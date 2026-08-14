@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><!-- DOC_TITLE -->Study: Project<!-- /DOC_TITLE --></title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --bg-elevated: #161922;
+    --bg-hover: #1e2230;
+    --border: #262b3a;
+    --text: #e4e6eb;
+    --text-dim: #9aa1b2;
+    --accent: #7aa2f7;
+    --accent-dim: #3d5a99;
+    --code-bg: #1a1d27;
+    --tag-bg: #1e2a44;
+    --tag-border: #3a5488;
+    --success: #7ec699;
+    --warn: #e0af68;
+    --sidebar-w: 280px;
+    --radius: 8px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  code, pre, .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+
+  /* Sidebar */
+  #sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    background: var(--bg-elevated);
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  #sidebar h1 {
+    font-size: 15px;
+    margin: 0 0 4px 6px;
+    color: var(--text);
+  }
+  #sidebar .subtitle {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 0 0 16px 6px;
+  }
+  #toc { list-style: none; padding: 0; margin: 0; }
+  #toc a {
+    display: block;
+    padding: 7px 8px;
+    border-radius: 6px;
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 13.5px;
+  }
+  #toc a:hover, #toc a.active { background: var(--bg-hover); color: var(--text); }
+  #toc .toc-sub { padding-left: 18px; font-size: 12.5px; }
+
+  /* Editor root config */
+  #root-config {
+    margin-top: 18px;
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  #root-config label { font-size: 11.5px; color: var(--text-dim); display: block; margin-bottom: 5px; }
+  #root-config input {
+    width: 100%;
+    padding: 6px 8px;
+    font-size: 12px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+  }
+  #root-config .hint { font-size: 10.5px; color: var(--text-dim); margin-top: 6px; }
+
+  /* Main content */
+  #content { flex: 1; padding: 40px 56px; max-width: 900px; }
+  #content h2 { font-size: 22px; margin-top: 44px; padding-top: 8px; border-top: 1px solid var(--border); }
+  #content h2:first-of-type { border-top: none; margin-top: 0; }
+  #content h3 { font-size: 17px; margin-top: 28px; color: var(--text); }
+  #content p { color: var(--text); }
+  #content .lead { color: var(--text-dim); font-size: 16px; }
+
+  section.doc-section { scroll-margin-top: 16px; }
+
+  details.doc-block {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin: 14px 0;
+    background: var(--bg-elevated);
+  }
+  details.doc-block > summary {
+    cursor: pointer;
+    padding: 12px 16px;
+    font-weight: 600;
+    list-style: none;
+  }
+  details.doc-block > summary::-webkit-details-marker { display: none; }
+  details.doc-block > summary::before { content: "▸ "; color: var(--accent); }
+  details.doc-block[open] > summary::before { content: "▾ "; }
+  details.doc-block .block-body { padding: 0 16px 16px; }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    overflow-x: auto;
+    font-size: 13px;
+  }
+  code.inline {
+    background: var(--code-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+
+  /* Citation chips: file:line references */
+  a.cite {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    background: var(--tag-bg);
+    border: 1px solid var(--tag-border);
+    color: var(--accent);
+    text-decoration: none;
+    padding: 1px 8px 1px 8px;
+    border-radius: 6px;
+    font-size: 0.85em;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    white-space: nowrap;
+    margin: 0 1px;
+  }
+  a.cite:hover { background: var(--accent-dim); color: #fff; }
+  a.cite .copy-btn {
+    cursor: pointer;
+    color: var(--text-dim);
+    font-family: -apple-system, sans-serif;
+    font-size: 11px;
+    padding-left: 3px;
+    border-left: 1px solid var(--tag-border);
+    margin-left: 2px;
+  }
+  a.cite .copy-btn:hover { color: var(--text); }
+  a.cite.copied .copy-btn { color: var(--success); }
+
+  /* Gap/unknown flag */
+  .gap {
+    background: var(--tag-bg);
+    border: 1px dashed var(--warn);
+    color: var(--warn);
+    border-radius: 6px;
+    padding: 1px 8px;
+    font-size: 0.85em;
+  }
+
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 13.5px; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+  th { background: var(--bg-elevated); color: var(--text-dim); font-weight: 600; }
+
+  .mermaid { display: none; } /* raw source kept for the study.md mirror; the canvas renders an SVG from it */
+  .diagram { margin: 16px 0; position: relative; }
+  .diagram--fullscreen {
+    position: fixed !important;
+    top: 0; left: 0; right: 0; bottom: 0;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 10000;
+    background: var(--bg);
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .diagram--fullscreen .diagram-canvas { height: 100vh !important; }
+  body.diagram-fullscreen #sidebar { display: none; }
+  body.diagram-fullscreen #content { padding: 0; max-width: none; }
+  .diagram-fs {
+    position: absolute;
+    top: 8px; right: 8px; z-index: 12;
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-dim);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .diagram-fs:hover { border-color: var(--accent); color: var(--text); }
+  .diagram-canvas {
+    height: 480px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--bg-elevated);
+    position: relative;
+  }
+  /* Mermaid-rendered diagram */
+  .diagram-canvas svg.study-svg { display: block; width: 100%; height: 100%; cursor: grab; }
+  .diagram-canvas svg.study-svg:active { cursor: grabbing; }
+
+  .glossary-term { font-weight: 600; color: var(--text); }
+
+  @media (max-width: 800px) {
+    body { flex-direction: column; }
+    #sidebar { width: 100%; height: auto; position: relative; }
+    #content { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <h1><!-- SIDEBAR_TITLE -->Project Name<!-- /SIDEBAR_TITLE --></h1>
+  <p class="subtitle"><!-- SIDEBAR_SUBTITLE -->Personal study docs<!-- /SIDEBAR_SUBTITLE --></p>
+  <ul id="toc">
+    <!-- TOC_ITEMS -->
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#flows">Flows</a></li>
+    <li><a href="#concepts">Concepts</a></li>
+    <li><a href="#business-logic">Business Logic</a></li>
+    <li><a href="#functions-index">Function Index</a></li>
+    <!-- /TOC_ITEMS -->
+  </ul>
+
+  <div id="root-config">
+    <label for="root-input">Local repo root (for file links)</label>
+    <input id="root-input" type="text" value="<!-- REPO_ROOT_DEFAULT -->" placeholder="/Users/you/code/project">
+    <div class="hint">Citations link to VS Code using this path. Set it once — it applies to every citation on the page.</div>
+  </div>
+</nav>
+
+<main id="content">
+
+  <!-- SECTION:overview -->
+  <section class="doc-section" id="overview">
+    <h2>Overview</h2>
+    <p class="lead"><!-- what the project is, in 2-3 sentences; include studied commit / scope / depth and *Last Updated: YYYY-MM-DD* --></p>
+    <p><!-- tech stack, entry points, how it's run --></p>
+  </section>
+  <!-- /SECTION:overview -->
+
+  <!-- SECTION:architecture -->
+  <section class="doc-section" id="architecture">
+    <h2>Architecture</h2>
+    <p><!-- the shape of the system: monolith / monorepo / modular / microservices, with evidence; module map; layers; cross-cutting concerns --></p>
+    <div class="diagram" data-diagram-id="architecture">
+      <div class="mermaid">
+graph LR
+  A[Client] --> B[API Layer]
+  B --> C[Core Logic]
+  C --> D[(Database)]
+      </div>
+      <div class="diagram-canvas"></div>
+    </div>
+  </section>
+  <!-- /SECTION:architecture -->
+
+  <!-- SECTION:flows -->
+  <section class="doc-section" id="flows">
+    <h2>Flows</h2>
+    <p><!-- one line: what flows were traced --></p>
+    <details class="doc-block" open>
+      <summary>Flow 1: [flow name]</summary>
+      <div class="block-body">
+        <p>Narrative of the flow, hop-by-hop, with citation chips, e.g. request enters at
+          <!-- CITE:relpath/to/file.ts:12-20 --> and is handled by ...
+        </p>
+        <p>End-to-end chain:
+          <!-- CITE:relpath/router.ts:34 --> → <!-- CITE:relpath/handler.ts:88 --> → <!-- CITE:relpath/service.ts:120 --></p>
+      </div>
+    </details>
+    <details class="doc-block">
+      <summary>Flow 2: [flow name]</summary>
+      <div class="block-body">
+        <p>...</p>
+      </div>
+    </details>
+  </section>
+  <!-- /SECTION:flows -->
+
+  <!-- SECTION:concepts -->
+  <section class="doc-section" id="concepts">
+    <h2>Concepts</h2>
+    <p><!-- domain vocabulary, design patterns in use, mental models -- all with citations --></p>
+    <table>
+      <tr><th>Term</th><th>Meaning</th><th>Where it shows up</th></tr>
+      <tr><td><!-- term --></td><td><!-- definition --></td><td><!-- CITE:relpath/file.ts:12 --></td></tr>
+    </table>
+  </section>
+  <!-- /SECTION:concepts -->
+
+  <!-- SECTION:business-logic -->
+  <section class="doc-section" id="business-logic">
+    <h2>Business Logic</h2>
+    <p><!-- key rules, important functions, edge cases, gotchas ("things you must know before changing code") --></p>
+    <details class="doc-block">
+      <summary>Key rules</summary>
+      <div class="block-body">
+        <table>
+          <tr><th>Rule</th><th>Where implemented</th><th>Edge cases</th></tr>
+          <tr><td><!-- rule --></td><td><!-- CITE:relpath/file.ts:33 --></td><td><!-- edge cases --></td></tr>
+        </table>
+      </div>
+    </details>
+    <details class="doc-block">
+      <summary>Gotchas</summary>
+      <div class="block-body">
+        <ul>
+          <li><!-- surprising behavior / hidden side effect / ordering dependency --> @ <!-- CITE:relpath/file.ts:55 --></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+  <!-- /SECTION:business-logic -->
+
+  <!-- SECTION:functions-index -->
+  <section class="doc-section" id="functions-index">
+    <h2>Function Index</h2>
+    <p><!-- annotated per-module function index; entry points / shared utils / dangerous-to-change files marked --></p>
+    <details class="doc-block">
+      <summary>Module / directory name</summary>
+      <div class="block-body">
+        <pre><code>path/to/file.ext
+- function create_user(name, email) "validates, hashes pw, creates row" (lines 45-88) <!-- CITE:path/to/file.ext:45 -->
+- function deactivate(user) "soft-delete, schedules purge job" (lines 90-130) <!-- CITE:path/to/file.ext:90 --></code></pre>
+      </div>
+    </details>
+  </section>
+  <!-- /SECTION:functions-index -->
+
+  <!--
+    Optional sections — add only when they apply (and mirror them in #toc):
+    database (schema, relationships, migrations), dependencies (categorized, never the lockfile),
+    glossary (terms), patterns (recurring patterns), cli-reference (for CLI-first repos).
+    Example:
+    <section class="doc-section" id="glossary">
+      <h2>Glossary</h2>
+      <p><span class="glossary-term">Term</span> — definition specific to this codebase's domain language.</p>
+    </section>
+  -->
+
+</main>
+
+<script src="mermaid.min.js"></script>
+<script>
+  // --- VS Code citation links ---
+  // Each <a class="cite"> carries data-relpath and data-line.
+  // href is (re)computed whenever the user sets a repo root.
+  function rebuildCiteLinks(root) {
+    // strip any leftover template comment token (e.g. <!-- REPO_ROOT_DEFAULT -->)
+    root = (root || '').replace(/<!--.*?-->/g, '').trim();
+    document.querySelectorAll('a.cite').forEach(function (el) {
+      var rel = el.getAttribute('data-relpath');
+      var line = el.getAttribute('data-line');
+      if (!root) {
+        el.removeAttribute('href');
+        return;
+      }
+      var base = root.replace(/\/+$/, '');
+      var path = rel.replace(/^\/+/, '');
+      var uri = 'vscode://file/' + base + '/' + path;
+      if (line) uri += ':' + line;
+      el.setAttribute('href', uri);
+    });
+  }
+  var rootInput = document.getElementById('root-input');
+  rootInput.addEventListener('input', function () { rebuildCiteLinks(this.value.trim()); });
+  rebuildCiteLinks(rootInput.value.trim());
+
+  // Copy-path fallback button inside each citation chip
+  document.querySelectorAll('a.cite .copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var chip = btn.closest('a.cite');
+      var label = chip.getAttribute('data-label');
+      navigator.clipboard.writeText(label).then(function () {
+        chip.classList.add('copied');
+        setTimeout(function () { chip.classList.remove('copied'); }, 1200);
+      });
+    });
+  });
+
+  // --- Diagram rendering: mermaid renders each .mermaid source block to SVG ---
+  // Each `.diagram` wrapper holds a hidden `.mermaid` source block (kept as the
+  // source of truth for the study.md mirror) and an empty `.diagram-canvas`,
+  // which the page fills with a pan/zoom SVG. Falls back to showing the raw
+  // mermaid source if the mermaid bundle isn't copied next to study.html.
+  var diagramEntries = window.__studyDiagrams = {};
+  if (typeof mermaid === 'undefined') {
+    document.querySelectorAll('.mermaid').forEach(function (m) { m.style.display = 'block'; });
+  } else {
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      securityLevel: 'strict',
+      themeVariables: {
+        fontFamily: '"SF Mono", Menlo, Consolas, monospace',
+        fontSize: '13px',
+        primaryColor: '#161922',
+        primaryBorderColor: '#3a5488',
+        primaryTextColor: '#e4e6eb',
+        secondaryColor: '#1a1d27',
+        tertiaryColor: '#1a1d27',
+        lineColor: '#9aa1b2',
+        textColor: '#e4e6eb',
+        edgeLabelBackground: '#161922',
+        clusterBkg: '#1a1d27',
+        clusterBorder: '#262b3a',
+        titleColor: '#9aa1b2'
+      },
+      flowchart: { htmlLabels: true, curve: 'basis', nodeSpacing: 40, rankSpacing: 55 }
+    });
+
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+    function el(tag, attrs, parent) {
+      var node = document.createElementNS(SVG_NS, tag);
+      for (var k in attrs) node.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(node);
+      return node;
+    }
+
+    function renderDiagram(canvas, source, id) {
+      return mermaid.render('mmd-' + id.replace(/[^A-Za-z0-9_-]/g, '_'), source).then(function (res) {
+        var holder = document.createElement('div');
+        holder.innerHTML = res.svg;
+        var srcSvg = holder.querySelector('svg');
+        if (!srcSvg) throw new Error('mermaid returned no <svg>');
+        var vb = (srcSvg.getAttribute('viewBox') || '0 0 0 0').split(/\s+/).map(parseFloat);
+        var W = vb[2] || 600, H = vb[3] || 400;
+
+        canvas.innerHTML = '';
+        var svg = el('svg', { class: 'study-svg', width: '100%', height: '100%' }, canvas);
+        var srcId = srcSvg.getAttribute('id');
+        if (srcId) svg.setAttribute('id', srcId);
+        var zoom = el('g', { class: 'study-zoom' }, svg);
+        while (srcSvg.firstChild) zoom.appendChild(srcSvg.firstChild);
+
+        // Pan/zoom (vanilla, transform on the zoom group; no extra deps).
+        var k = 1, tx = 0, ty = 0;
+        function apply() {
+          zoom.setAttribute('transform', 'translate(' + tx + ',' + ty + ') scale(' + k + ')');
+        }
+        function fit(vw, vh) {
+          if (!vw || !vh) return;
+          k = Math.max(Math.min((vw - 36) / W, (vh - 36) / H, 1.5), 0.05);
+          tx = (vw - W * k) / 2;
+          ty = (vh - H * k) / 2;
+          apply();
+        }
+        function refit() {
+          var r = canvas.getBoundingClientRect();
+          fit(r.width, r.height);
+        }
+        canvas.addEventListener('wheel', function (ev) {
+          ev.preventDefault();
+          var r = canvas.getBoundingClientRect();
+          var mx = ev.clientX - r.left, my = ev.clientY - r.top;
+          var nk = Math.min(Math.max(k * (ev.deltaY < 0 ? 1.15 : 1 / 1.15), 0.15), 4);
+          var ratio = nk / k;
+          tx = mx - (mx - tx) * ratio;
+          ty = my - (my - ty) * ratio;
+          k = nk;
+          apply();
+        }, { passive: false });
+        var panning = null;
+        canvas.addEventListener('mousedown', function (ev) {
+          if (ev.button !== 0 && ev.button !== 2) return;
+          panning = { x: ev.clientX, y: ev.clientY, tx: tx, ty: ty };
+          ev.preventDefault();
+        });
+        window.addEventListener('mousemove', function (ev) {
+          if (!panning) return;
+          tx = panning.tx + (ev.clientX - panning.x);
+          ty = panning.ty + (ev.clientY - panning.y);
+          apply();
+        });
+        window.addEventListener('mouseup', function () { panning = null; });
+        window.addEventListener('resize', refit);
+        canvas._refit = refit;
+        refit();
+      });
+    }
+
+    document.querySelectorAll('.diagram').forEach(function (wrap) {
+      var id = wrap.getAttribute('data-diagram-id') || ('diagram-' + Math.random().toString(36).slice(2));
+      var canvas = wrap.querySelector('.diagram-canvas');
+      var sourceEl = wrap.querySelector('.mermaid');
+      if (!canvas) return;
+      var source = sourceEl ? sourceEl.textContent.trim() : '';
+      if (!source) return;
+      renderDiagram(canvas, source, id).then(function () {
+        diagramEntries[id] = canvas;
+      }).catch(function (err) {
+        console.error('Diagram "' + id + '" failed to render:', err);
+        if (sourceEl) sourceEl.style.display = 'block';
+      });
+    });
+
+    // --- Fullscreen toggle for diagram canvases ---
+    function addFsButton(wrap) {
+      if (wrap.querySelector('.diagram-fs')) return;
+      var btn = document.createElement('button');
+      btn.className = 'diagram-fs';
+      btn.type = 'button';
+      btn.title = 'Expand diagram';
+      btn.textContent = '⛶';
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var now = wrap.classList.toggle('diagram--fullscreen');
+        document.body.classList.toggle('diagram-fullscreen', now);
+        var c = wrap.querySelector('.diagram-canvas');
+        if (c && c._refit) setTimeout(c._refit, 60);
+      });
+      wrap.appendChild(btn);
+    }
+    document.querySelectorAll('.diagram').forEach(addFsButton);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && document.querySelector('.diagram--fullscreen')) {
+        document.querySelectorAll('.diagram--fullscreen').forEach(function (w) {
+          w.classList.remove('diagram--fullscreen');
+          var c = w.querySelector('.diagram-canvas');
+          if (c && c._refit) setTimeout(c._refit, 60);
+        });
+        document.body.classList.remove('diagram-fullscreen');
+      }
+    });
+  }
+
+  // --- Active TOC highlight on scroll ---
+  var sections = Array.from(document.querySelectorAll('section.doc-section'));
+  var tocLinks = Array.from(document.querySelectorAll('#toc a'));
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      var link = tocLinks.find(function (a) { return a.getAttribute('href') === '#' + entry.target.id; });
+      if (!link) return;
+      if (entry.isIntersecting) {
+        tocLinks.forEach(function (a) { a.classList.remove('active'); });
+        link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-10% 0px -80% 0px' });
+  sections.forEach(function (sec) { observer.observe(sec); });
+</script>
+</body>
+</html>

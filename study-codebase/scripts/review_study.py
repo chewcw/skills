@@ -1,0 +1,344 @@
+#!/usr/bin/env python3
+"""review_study.py — static QA gate for a finished .study/study.html.
+
+Usage:
+  python3 scripts/review_study.py .study/study.html \
+      [--md .study/study.md] [--repo-root /abs/path] [--no-mirror] [--json]
+
+Exits 0 (pass) or 1 (fail). Prints a per-check PASS/FAIL/WARN report. Run this
+before reporting a study doc as done; fix everything it flags and re-run. It
+is the skill's self-review gate — the doc is not finished until it passes.
+
+Catches the failure modes that leave a diagram unrendered in the page:
+  - empty `.mermaid` source inside a `.diagram` wrapper (renders nothing)
+  - a source whose first line isn't a recognized mermaid diagram type keyword
+    (so mermaid.render would reject it and the page falls back to raw text)
+  - the template's placeholder diagram left unchanged
+Also gates: leftover template placeholder tokens, malformed citation chips,
+invented/out-of-range citation paths (only when the repo root is known), and
+study.md mirror freshness (re-generates it and diffs).
+
+The page renders the full mermaid engine, so any valid mermaid source renders;
+the browser render check in SKILL.md Phase 8 is the authoritative pass/fail.
+This script only catches the cheap, deterministic failures.
+
+Requires: python3 (stdlib only).
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+MIRROR_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_mirror.py")
+
+# Diagram type keywords the mermaid engine recognizes as a first line.
+KNOWN_MERMAID_TYPES = (
+    "graph", "flowchart", "sequenceDiagram", "classDiagram", "stateDiagram",
+    "stateDiagram-v2", "erDiagram", "gantt", "pie", "journey", "mindmap",
+    "gitGraph", "quadrantChart", "requirementDiagram", "block-beta",
+    "timeline", "sankey-beta", "zenuml", "architecture-beta",
+)
+_TYPE_RE = re.compile(
+    r"^\s*(?:" + "|".join(re.escape(t) for t in KNOWN_MERMAID_TYPES) + r")(?:[- \t]|\s*$)",
+    re.I,
+)
+
+# Distinctive template strings that must never survive into a finished doc.
+TEMPLATE_LEFTOVERS = [
+    "<!-- CITE:",
+    "<!-- DOC_TITLE -->",
+    "<!-- SIDEBAR_TITLE -->",
+    "<!-- SIDEBAR_SUBTITLE -->",
+    "<!-- what the project",
+    "<!-- tech stack, entry",
+    "<!-- the shape of the system",
+    "<!-- one line: what flows",
+    "<!-- domain vocabulary",
+    "<!-- key rules, important functions",
+    "<!-- annotated per-module",
+    "[flow name]",
+    "relpath/to/",
+    "path/to/file.ext",
+    '"validates, hashes pw, creates row"',
+    "A[Client] --> B[API Layer]",
+    "B[API Layer] --> C[Core Logic]",
+    "C[Core Logic] --> D[(Database)]",
+    "<!-- term -->",
+    "<!-- definition -->",
+    "<!-- rule -->",
+    "<!-- edge cases -->",
+    "<!-- surprising behavior",
+]
+
+P_PLACEHOLDER_PARA = re.compile(r"<p>\s*\.\.\.\s*</p>")
+
+ATTR_RE = re.compile(r'(\w[\w-]*)="([^"]*)"')
+CITE_RE = re.compile(r'<a class="cite"([^>]*)>')
+CITE_ATTRS = ("data-relpath", "data-line", "data-label")
+
+
+def diagram_blocks(html):
+    """Yield each `<div class="diagram">` block, div-balanced (handles nesting)."""
+    pos = 0
+    while True:
+        start = html.find('<div class="diagram"', pos)
+        if start < 0:
+            return
+        depth = 0
+        i = start
+        while True:
+            o = html.find("<div", i)
+            c = html.find("</div>", i)
+            if c < 0:
+                break
+            if o != -1 and o < c:
+                depth += 1
+                i = o + 4
+            else:
+                depth -= 1
+                i = c + 6
+                if depth == 0:
+                    break
+        yield html[start:i]
+        pos = i
+
+
+def mermaid_type(source):
+    """Return the recognized mermaid diagram type keyword, or None if the
+    first meaningful line isn't a known mermaid type."""
+    for line in source.splitlines():
+        line = line.strip()
+        if not line or line.startswith("%%"):
+            continue
+        m = _TYPE_RE.match(line)
+        if m:
+            return m.group(0).strip()
+        return None
+    return None
+
+
+def strip_script_style(html):
+    return re.sub(r"<(script|style)\b.*?</\1>", "", html, flags=re.S | re.I)
+
+
+def check_template_leftovers(html):
+    issues = []
+    for token in TEMPLATE_LEFTOVERS:
+        if token in html:
+            issues.append(f'leftover template token found: {token!r}')
+    for m in P_PLACEHOLDER_PARA.finditer(html):
+        issues.append(f"placeholder paragraph at offset {m.start()} (\"<p>...</p>\")")
+    return issues
+
+
+def check_diagrams(html):
+    """Every diagram must have a non-empty, recognized, non-placeholder mermaid."""
+    issues = []
+    seen_ids = {}
+    blocks = list(diagram_blocks(html))
+    if not blocks:
+        issues.append("no .diagram blocks found — at least one architecture diagram is expected")
+    for idx, block in enumerate(blocks):
+        tag_m = re.search(r'<div class="diagram"\s*([^>]*)>', block)
+        attrs = dict(ATTR_RE.findall(tag_m.group(1))) if tag_m else {}
+        did = attrs.get("data-diagram-id", "")
+        label = f'diagram "{did}"' if did else f"diagram #{idx} (missing data-diagram-id)"
+
+        if not did:
+            issues.append(f"{label}: missing data-diagram-id (needed to identify the diagram)")
+        elif did in seen_ids:
+            issues.append(f'diagram "{did}": duplicate data-diagram-id (must be unique)')
+        else:
+            seen_ids[did] = idx
+
+        if '<div class="diagram-canvas"></div>' not in block:
+            issues.append(f"{label}: missing empty .diagram-canvas div (the renderer mounts the SVG into it)")
+
+        mm = re.search(r'<div class="mermaid">(.*?)</div>', block, re.S)
+        if not mm:
+            issues.append(f"{label}: missing .mermaid source div")
+            continue
+        source = mm.group(1).strip()
+        if not source:
+            issues.append(f"{label}: EMPTY mermaid source → nothing renders. "
+                          "Write a real diagram here.")
+            continue
+
+        if "A[Client] --> B[API Layer]" in source or "B[API Layer] --> C[Core Logic]" in source:
+            issues.append(f"{label}: template placeholder diagram left unchanged — replace it "
+                          "with this repo's real architecture")
+            continue
+
+        if mermaid_type(source) is None:
+            issues.append(f"{label}: first line is not a recognized mermaid diagram type "
+                          "(graph/flowchart, sequenceDiagram, classDiagram, stateDiagram, "
+                          "erDiagram, gantt, pie, journey, mindmap, gitGraph, ...) — the page's "
+                          "mermaid renderer would reject it and fall back to raw source. Fix the "
+                          "first line.")
+            continue
+
+        # mermaid parses the rest — any syntax error surfaces in the Phase 8 browser
+        # render check (the page falls back to raw source); nothing more to gate here.
+    return issues
+
+
+def check_citations(html, repo_root):
+    issues = []
+    html = strip_script_style(html)  # the template's JS comments mention <a class="cite">
+    chips = CITE_RE.findall(html)
+    if not chips:
+        issues.append("no <a class=\"cite\"> chips found — every code claim should be cited")
+    line_counts = {}
+    for tag in chips:
+        attrs = dict(ATTR_RE.findall(tag))
+        missing = [a for a in CITE_ATTRS if not attrs.get(a)]
+        if missing:
+            issues.append(f"cite chip missing {', '.join(missing)}: <a class=\"cite\"{tag}>")
+            continue
+        rel = attrs["data-relpath"]
+        line = attrs["data-line"]
+        if not re.match(r"^\d+$", line) or int(line) < 1:
+            issues.append(f"cite {rel}: data-line {line!r} is not a positive integer")
+            continue
+        if rel.startswith("/"):
+            issues.append(f"cite {rel}: data-relpath must be relative to the repo root, not absolute")
+            continue
+        if not repo_root:
+            continue
+        path = os.path.join(repo_root, rel)
+        if not os.path.exists(path):
+            issues.append(f"cite {rel}:{line} → no such file at {path} (invented path?)")
+            continue
+        if rel not in line_counts:
+            try:
+                with open(path, "r", encoding="utf-8", errors="replace") as fh:
+                    line_counts[rel] = sum(1 for _ in fh)
+            except OSError:
+                line_counts[rel] = None
+        total = line_counts.get(rel)
+        if total is not None and int(line) > total:
+            issues.append(f"cite {rel}:{line} → file has only {total} lines (out of range)")
+    return issues
+
+
+def check_mirror(html_path, md_path):
+    if not os.path.exists(md_path):
+        return [f"study.md mirror not found at {md_path} — run "
+                "python3 scripts/build_mirror.py .study/study.html"]
+    fd, tmp = tempfile.mkstemp(suffix=".md")
+    os.close(fd)
+    try:
+        res = subprocess.run(
+            [sys.executable, MIRROR_SCRIPT, html_path, tmp],
+            capture_output=True, text=True,
+        )
+        if res.returncode != 0:
+            return [f"build_mirror.py failed: {res.stderr.strip()[:200]}"]
+        with open(tmp, encoding="utf-8") as fh:
+            regen = fh.read()
+        with open(md_path, encoding="utf-8") as fh:
+            existing = fh.read()
+        if regen == existing:
+            return []
+        for i, (a, b) in enumerate(zip(regen.splitlines(), existing.splitlines())):
+            if a != b:
+                return [f"study.md is STALE (differs at line {i + 1}) — re-run "
+                        "python3 scripts/build_mirror.py .study/study.html after editing the HTML"]
+        return [f"study.md is STALE (line count {len(existing.splitlines())} != "
+                f"{len(regen.splitlines())}) — re-run build_mirror.py"]
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
+def resolve_repo_root(args, html_path):
+    if args.repo_root:
+        return os.path.abspath(args.repo_root)
+    state = os.path.join(os.path.dirname(html_path), ".state.json")
+    if os.path.exists(state):
+        try:
+            with open(state, encoding="utf-8") as fh:
+                return json.load(fh).get("repo")
+        except (OSError, ValueError):
+            pass
+    return None
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("html", help="path to study.html")
+    ap.add_argument("--md", help="path to study.md (default: sibling of study.html)")
+    ap.add_argument("--repo-root", help="absolute repo root (default: from .study/.state.json)")
+    ap.add_argument("--no-mirror", action="store_true", help="skip the study.md freshness check")
+    ap.add_argument("--json", action="store_true", help="emit a machine-readable JSON report")
+    args = ap.parse_args()
+
+    if not os.path.exists(args.html):
+        print(f"error: {args.html} not found", file=sys.stderr)
+        sys.exit(2)
+
+    with open(args.html, encoding="utf-8") as fh:
+        html = fh.read()
+
+    content = strip_script_style(html)
+    repo_root = resolve_repo_root(args, args.html)
+    checks = [
+        ("template tokens", check_template_leftovers(content)),
+        ("diagrams (mermaid render)", check_diagrams(content)),
+        ("citations", check_citations(content, repo_root)),
+    ]
+    if not args.no_mirror:
+        md_path = args.md or os.path.join(os.path.dirname(args.html), "study.md")
+        checks.append(("mirror freshness", check_mirror(args.html, md_path)))
+
+    # Last-Updated marker (informational only).
+    if not re.search(r"Last Updated:\s*\d{4}-\d{2}-\d{2}", html):
+        checks.append(("meta", ['no "*Last Updated: YYYY-MM-DD*" line in the Overview lead']))
+    if 'value="<!-- REPO_ROOT_DEFAULT -->"' in content:
+        checks.append(("meta", ["REPO_ROOT_DEFAULT token still in the sidebar input — preset the "
+                                "absolute repo root or clear the value"]))
+
+    if args.json:
+        report = {
+            "passed": all(not msgs for _, msgs in checks),
+            "html": args.html,
+            "repo_root": repo_root,
+            "checks": [
+                {"name": name, "status": "fail" if msgs else "pass", "messages": msgs}
+                for name, msgs in checks
+            ],
+        }
+        print(json.dumps(report, indent=2))
+        sys.exit(0 if report["passed"] else 1)
+
+    fails = 0
+    warns = 0
+    print(f"review_study.py — {args.html}")
+    if repo_root:
+        print(f"  repo root: {repo_root} (citation file/line checks active)")
+    else:
+        print("  repo root: unknown (citation existence/range checks skipped)")
+    for name, msgs in checks:
+        if not msgs:
+            print(f"  [PASS] {name}")
+        else:
+            for msg in msgs:
+                if "Last Updated" in msg or "REPO_ROOT_DEFAULT" in msg:
+                    warns += 1
+                    print(f"  [WARN] {name}: {msg}")
+                else:
+                    fails += 1
+                    print(f"  [FAIL] {name}: {msg}")
+    print(f"\n{fails} failing check(s), {warns} warning(s) — "
+          + ("docs NOT ready; fix and re-run." if fails else "docs ready to report."))
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == "__main__":
+    main()

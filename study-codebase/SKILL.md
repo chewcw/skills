@@ -1,0 +1,191 @@
+---
+name: study-codebase
+description: "Produces personal study knowledge docs for any existing codebase. Use when the user wants to learn or grasp an unfamiliar repository — \"study this codebase\", \"learn this repo\", \"explore this codebase\", \"understand how this project works\", \"make study notes\", \"generate .study docs\" — or lands on a repo they don't know and wants to know how it fits together, even if they never say \"study\". Also use for targeted deep dives: \"study just the auth flow\", \"explain the payment module\". Produces an interactive HTML study doc (primary deliverable — sidebar, and citations that open straight to the line in VS Code via a configurable repo root) plus a portable Markdown mirror."
+---
+
+# Study Codebase
+
+Generate a personal study kit for any existing codebase: an **interactive HTML study doc** in `.study/` (primary deliverable), plus a portable **Markdown mirror**. Docs teach how the system works — architecture, flows, concepts, business logic, where important code lives — every claim tied to exact `file:line` citations. Audience: future-you. Docs must be scannable, accurate, fast to ground in. NOT a CLAUDE.md/AGENTS.md generator, docs site, or quiz generator.
+
+## The two outputs
+
+- **`study.html` — primary.** One interactive page: sidebar (title, TOC), collapsible sections, interactive diagrams (each Mermaid block renders as a pan/zoom SVG via the vendored `mermaid.min.js` bundle — full mermaid syntax), and citation chips that become `vscode://` links into the real code once the reader sets the **"Local repo root"** field once at the top of the sidebar. Built from `assets/template.html` — author it directly; never render it from markdown.
+- **`study.md` — mirror.** Generated from the HTML by `scripts/build_mirror.py`. Same content and section structure for grepping, diffing, wiki pasting, or Obsidian. Citations are Markdown links using a `{REPO_ROOT}` placeholder (see `references/citation-format.md`).
+
+## Inputs (clarify only when genuinely ambiguous)
+
+Usually inferable from user's words. Ask at most 1-2 questions, only when the answer would change output materially:
+
+- **Target path**: repo to study. Default: current working directory.
+- **Scope**: whole repo (default) or targeted area ("study just the auth flow"). Scope every phase when targeted.
+- **Depth**: auto (scaled by repo size), or user's explicit override (`--light` skim, `--deep` full).
+
+## Progress checklist
+
+Copy and check off:
+
+```
+Study Progress:
+- [ ] Phase 0: freshness check (re-runs only)
+- [ ] Phase 1: reconnaissance (bounded, parallel signals)
+- [ ] Phase 2: architecture mapping
+- [ ] Phase 3: flow tracing (3-5 flows, verified hops)
+- [ ] Phase 4: concepts & business logic
+- [ ] Phase 5: function index
+- [ ] Phase 6: write the interactive study.html
+- [ ] Phase 7: build the markdown mirror (study.md)
+- [ ] Phase 8: self-review (review_study.py + render check) and iterate until it passes
+- [ ] Phase 9: write .state.json + report
+```
+
+## Workflow
+
+### Phase 0 — Freshness check (only on re-runs)
+
+Read `.study/.state.json` if present: repo path, last studied commit SHA, scope, depth, per-file SHA-256 hashes (study.html, study.md).
+
+- Commit unchanged: tell user docs are fresh; offer targeted update or deeper pass instead of regenerating.
+- Commit changed: list changed files, trace only affected areas, update only affected sections. Verify staleness via stored hashes vs current contents.
+- Report short diff summary ("updated X sections because Y changed").
+
+### Phase 1 — Reconnaissance (bounded, never read-everything)
+
+Resolve root (`git rev-parse --show-toplevel` or `pwd`). Gather raw signals in parallel:
+
+- **Codegraph if available**: if `<root>/.codegraph/` exists, use `codegraph:codegraph_explore` for structural queries — cheaper and more accurate than reading files. Else grep/glob/read.
+- **Source inventory**: `git ls-files` (or `find`), filtered to source. Ignore: `node_modules`, `vendor`, `.git`, `dist`, `build`, `__pycache__`, `.next`, `.venv`, lockfiles, `*.min.js`, generated files.
+- **Manifests** (language detection): `package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml`, `setup.py`, `requirements.txt`, `pom.xml`, `build.gradle`, `Gemfile`, `composer.json`, `mix.exs`, `pubspec.yaml`, `CMakeLists.txt`, `Makefile`. Per-language hints: `references/recon-cheatsheet.md`.
+- **Directory snapshot**: top 2-3 tree levels with one-line purpose annotations.
+- **Entry points**: `main`/`index` files, routes, CLI commands, background jobs, test entries.
+- **Config & tooling**: config files, linters, CI, build system, test runner.
+
+Count source files to pick depth tier. Note the absolute repo root — you'll preset it in the HTML sidebar.
+
+### Phase 2 — Architecture mapping
+
+- Tech stack table (manifests + code; trust code over manifest).
+- Architecture pattern (monolith/monorepo/modular/microservices/plugin...).
+- Key modules/directories mapped to purpose.
+- Module dependencies (Mermaid, 10-20 nodes; arrow points from dependent to dependency).
+- Cross-cutting concerns: auth, logging, config, caching, error handling, async.
+- Entry points catalog.
+
+### Phase 3 — Flow tracing
+
+Pick 3-5 representative flows (user-facing + data): a request lifecycle, a background job, a data mutation, an external integration. Trace end-to-end, hopping exact locations:
+
+```
+POST /api/users -> UserController.store() @ src/Http/Controllers/UserController.php:34
+  -> UserService.create() @ src/Services/UserService.php:88
+  -> UserRepository::save() @ src/Repositories/UserRepository.php:120
+  -> users table (schema @ db/migrations/2024_01_create_users.php:5)
+  -> WelcomeEmail::send() @ src/Notifications/WelcomeEmail.php:41
+```
+
+Verify every hop before writing. Document both data flow and user flow (what a user does vs what data does).
+
+### Phase 4 — Concepts & business logic
+
+- **Concepts**: domain terms, mental models, design patterns in use (with code locations), "why" behind the structure.
+- **Business logic**: value-carrying functions and rules — main rules, invariants, edge cases, gotchas ("things you must know before changing code"). All with citation chips.
+
+### Phase 5 — Function index
+
+Per core module, annotated index (code2prompt-style):
+
+```
+src/services/user_service.py
+- function create_user(name, email) "validates, hashes pw, creates row" (lines 45-88)
+- function update_profile(user, data) (lines 90-130)
+- function deactivate(user) "soft-delete, schedules purge job" (lines 132-150)
+```
+
+Mark entry points, config hubs, shared utilities, files dangerous to change without coordination. Useful, not exhaustive — no every-getter listing.
+
+### Phase 6 — Write the interactive study.html
+
+Create `.study/` inside the repo's git root (fallback: the target path itself); create it if missing. Never write elsewhere; never touch CLAUDE.md/AGENTS.md/README.
+
+1. Copy `assets/template.html` → `.study/study.html`, and copy `assets/mermaid.min.js` → `.study/` (same directory — the page references it by relative path). Keep the template's CSS/JS exactly as-is — the citation chips, TOC, diagram canvases, and copy buttons depend on it.
+2. Fill in every `<!-- SECTION:xxx --> ... <!-- /SECTION:xxx -->` block with real content, per `references/section-templates.md` (read it first). Sections map to the study areas: **Overview, Architecture, Flows, Concepts, Business Logic, Function Index**; add optional sections (Database, Dependencies, Glossary, Patterns, CLI Reference) only when they apply — and mirror them in the `<!-- TOC_ITEMS -->` list.
+3. Replace `<!-- DOC_TITLE -->`, `<!-- SIDEBAR_TITLE -->`, `<!-- SIDEBAR_SUBTITLE -->` with the project name and one-line description.
+4. Replace the placeholder `graph LR` mermaid block with a real diagram of the system (10-20 nodes max, split instead of sprawling).
+5. **Citations**: every code claim gets an `<a class="cite">` chip with `data-relpath`/`data-line`/`data-label` — read `references/citation-format.md` and follow its exact markup. Paths are always relative to the repo root.
+6. **REPO_ROOT**: replace the `<!-- REPO_ROOT_DEFAULT -->` token in the sidebar input's `value` with the repo's absolute root from Phase 1 when the reader will be on the same machine; leave it empty otherwise (the field stays editable and recomputes every link on input). Tell the reader in your report where to set it.
+7. Mermaid diagram blocks are authored as `<div class="mermaid">` **inside** a `<div class="diagram" data-diagram-id="...">` wrapper — copy the template's Architecture block shape exactly (hidden `.mermaid` source div + empty `.diagram-canvas` div). Each diagram renders through the real mermaid library as a pan/zoom SVG: wheel to zoom, drag to pan, press the ⛶ button (or Escape) for a fullscreen view of that diagram. Give every `.diagram` a unique `data-diagram-id`. The page works fully offline.
+
+   **Any mermaid diagram type renders** — `graph`/`flowchart`, `sequenceDiagram`, `classDiagram`, `erDiagram`, `stateDiagram`, `gantt`, `pie`, `journey`, `mindmap`, `gitGraph`, subgraphs, etc. (this is the full mermaid engine, not a subset). Represent schema/ER content as `erDiagram` directly. A diagram that fails to parse falls back to showing its raw source text. Keep diagrams to 10-20 nodes; prefer `graph` flowcharts for architecture (arrow = depends-on). Phase 8 verifies all of this; don't skip it.
+8. Keep an `*Last Updated: YYYY-MM-DD*` line in the Overview lead.
+
+HTML is the source of truth — the mirror is generated from it, never the other way around.
+
+### Phase 7 — Build the markdown mirror
+
+Run `python3 scripts/build_mirror.py .study/study.html` (from the skill directory; output defaults to `study.md` next to the HTML). The script converts sections to `##` headings, citation chips to `[label](vscode://file/{REPO_ROOT}/relpath:line)` links, mermaid divs to ` ```mermaid ` fenced blocks, and tables to GFM tables. Re-run it after any HTML change. If you hand-write the mirror instead, follow the `{REPO_ROOT}` convention in `references/citation-format.md` and add the file-links note at the top.
+
+### Phase 8 — Self-review & iterate (do not skip)
+
+The doc is **not finished until this passes**. This phase exists because several failure modes (most importantly an empty, unsupported, or unparseable mermaid diagram) leave a diagram unrendered in the reader's browser — it falls back to showing the raw source. Catch them here, not after delivery.
+
+1. **Static gate.** Run the bundled QA script on the finished HTML (pass the repo root so citation paths and line ranges get verified against real files):
+   ```
+   python3 scripts/review_study.py .study/study.html --repo-root <abs-repo-root>
+   ```
+   It checks, with exit code 0/1: leftover template placeholder tokens; every `.diagram` having a non-empty, supported, non-placeholder mermaid source and a `diagram-canvas` div; citation chips carrying valid `data-relpath`/`data-line`/`data-label` pointing at existing in-range lines; and `study.md` freshness (re-generates the mirror and diffs it).
+2. **Fix everything it flags, then re-run.** Common fixes: write/complete a real diagram, rewrite an unsupported type or subgraph as a `graph` flowchart, correct a citation path/line, re-run `build_mirror.py` after any HTML change. Loop — `review_study.py` must exit 0 before you continue.
+3. **Render check (authoritative, when you have browser tooling).** If a browser-automation tool is available (agent-browser skill, chrome-devtools MCP, Playwright), open `file://<abs-repo-root>/.study/study.html`, wait for the page and diagrams to finish loading, then confirm every diagram canvas actually rendered — `window.__studyDiagrams` maps each `data-diagram-id` to its `.diagram-canvas` element; each must contain an `svg.study-svg` with mermaid diagram markup (a missing SVG means `mermaid.render` threw and the source fell back to raw text). Fix and re-open until all canvases have diagrams. Without browser tooling, the static gate in steps 1-2 is the fallback.
+4. **Bound the loop.** Iterate until the gate passes (usually 1-2 rounds). If a check genuinely can't be satisfied after 3 rounds, don't fabricate — record the failure as a known gap in the report and note it. Never hand-edit `study.md`; only ever re-run `build_mirror.py`.
+
+### Phase 9 — State + report
+
+Write `.study/.state.json`:
+
+```json
+{
+  "repo": "/abs/path",
+  "commit": "abc123...",
+  "scope": "whole-repo",
+  "depth": "auto-medium",
+  "generated_at": "2026-08-05T10:00:00Z",
+  "docs": {
+    "study.html": "sha256...",
+    "study.md": "sha256..."
+  }
+}
+```
+
+Report: what was generated, the path to `study.html`, reading order (start at Overview, then Architecture → Flows → Concepts → Business Logic → Function Index), key findings, known gaps/unknowns (flagged, not guessed). Mention the sidebar "Local repo root" field if it wasn't preset.
+
+## Quality rules
+
+- **Accuracy over completeness.** Every path, line number, field, endpoint, function name must exist in code. Never invent. Unverifiable: write "unknown — see source at chip" or flag as gap.
+- **Flag gaps, don't fill them.** "Could not determine the test runner" beats a wrong answer.
+- **Cite every code claim** with a citation chip (`<a class="cite" data-relpath="..." data-line="..." data-label="...">`). Relative paths only — the sidebar root field turns them into working `vscode://` links. Don't improvise a different chip shape; the JS, CSS, and mirror script depend on it.
+- **No secrets.** Note that a config/secrets file exists and where; never write actual credential values, tokens, keys.
+- **Don't read everything.** Recon uses glob/grep/codegraph; deep-read only traced flows and key logic.
+- **Stay concise.** Scannable in minutes. No README copying, no obvious-directory-name descriptions, no exhaustive dependency lists.
+- **Mermaid diagrams**: 10-20 nodes max, meaningful direction, short prose explanation alongside.
+- **Any mermaid diagram type renders** (full mermaid engine) — a diagram that fails to parse falls back to showing its raw source. Every diagram must survive Phase 8's review.
+- **HTML is generated from the template, the mirror from the HTML.** Never hand-edit `study.html`'s CSS/JS mechanics; never hand-edit `study.md`.
+
+## Depth tiers
+
+- **small** (< ~50 source files): full deep dive, complete function index.
+- **medium** (50-300): full sections; function index over core modules (skip trivial/support code).
+- **large** (>300): deep overview sections (Overview, Architecture, Flows, Concepts, Business Logic); function index scoped to key modules; offer deeper per-module passes on demand.
+- **--light**: skim — Architecture + Flows + Overview only, thin function index (entry points + core only), fewer traced flows.
+- **--deep**: force full depth regardless of size.
+
+## Targeted scope
+
+User names an area: scope Phases 1-5 to it (entry points, flows, functions), write the study.html with only the sections that apply (e.g. just Flows + Function Index for "study the auth flow"), note scope in the Overview lead and sidebar, record `"scope": "auth-flow"` in `.state.json`. Keep whole-repo docs untouched.
+
+## References
+
+- `references/citation-format.md` — exact citation chip markup and the `{REPO_ROOT}` mirror convention. Read before writing the first citation (Phase 6).
+- `references/section-templates.md` — exact content for every study.html section. Read in Phase 6.
+- `references/recon-cheatsheet.md` — manifests, entry-point patterns, per-language hints, flow-tracing prompts. Read in Phase 1.
+- `assets/template.html` — the interactive study-doc template (sidebar, TOC, REPO_ROOT field, citation chips, mermaid-rendered diagram canvases). Copy in Phase 6 with the mermaid bundle.
+- `assets/mermaid.min.js` — the vendored mermaid rendering engine (MIT). The template's diagram renderer depends on it; copy it next to study.html in Phase 6.
+- `scripts/build_mirror.py` — study.html → study.md mirror converter (Phase 7). Scripts execute without loading.
+- `scripts/review_study.py` — the Phase 8 QA gate: verifies diagrams render (non-empty, supported mermaid type), citations, template leftovers, and mirror freshness; iterate until it exits 0.
