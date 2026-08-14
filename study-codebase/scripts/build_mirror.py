@@ -10,6 +10,7 @@ the <main id="content"> region, and writes a portable Markdown mirror:
   - mermaid divs      -> ```mermaid fenced blocks
   - tables, lists     -> GFM tables, bullet/numbered lists
   - code blocks       -> fenced blocks
+  - .diagram-cites    -> a bullet list of vscode:// links right after the mermaid fence
 
 The mirror is GENERATED — never hand-edit it; re-run after any HTML change.
 

@@ -14,6 +14,8 @@ Catches the failure modes that leave a diagram unrendered in the page:
   - a source whose first line isn't a recognized mermaid diagram type keyword
     (so mermaid.render would reject it and the page falls back to raw text)
   - the template's placeholder diagram left unchanged
+  - a `.diagram` missing its `.diagram-cites` text file/line list (or a list
+    with no citation chips) — every diagram needs the text fallback beneath it
 Also gates: leftover template placeholder tokens, malformed citation chips,
 invented/out-of-range citation paths (only when the repo root is known), and
 study.md mirror freshness (re-generates it and diffs).
@@ -183,6 +185,17 @@ def check_diagrams(html):
 
         # mermaid parses the rest — any syntax error surfaces in the Phase 8 browser
         # render check (the page falls back to raw source); nothing more to gate here.
+
+        # Every diagram must carry a text file/line list beneath it: readable without
+        # the SVG, and each entry is a cite chip that becomes a vscode:// link.
+        cites_start = block.find('<div class="diagram-cites">')
+        if cites_start < 0:
+            issues.append(f"{label}: missing .diagram-cites block — every diagram needs a "
+                          "text file/line list beneath the canvas "
+                          "(see references/section-templates.md)")
+        elif not CITE_RE.search(block[cites_start:]):
+            issues.append(f"{label}: .diagram-cites has no citation chips — map each node "
+                          "to a file:line chip so the list links into the code")
     return issues
 
 

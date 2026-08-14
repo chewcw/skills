@@ -44,6 +44,8 @@ inside `<p>`, table cells (`<td>`), list items, `<summary>` lines.
 
 Chips open the `vscode://` link on click (computed from the sidebar's "Local repo root" field) and carry a small copy-path button. They are plain links — not draggable. Diagrams are read-only SVG renders; no extra markup needed, the page wiring handles it.
 
+**Diagram file lists** — every diagram also carries a `.diagram-cites` block beneath its canvas: a bullet list mapping each node to its source, using the exact same chip markup (one chip per `<li>`). The chips there become `vscode://` links exactly like inline ones. See `references/section-templates.md` → "Diagrams: the text file/line list" for the block shape.
+
 ## Presetting the repo root
 
 The sidebar input has a `<!-- REPO_ROOT_DEFAULT -->` token in its `value`

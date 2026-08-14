@@ -39,10 +39,41 @@ Add a "Study meta" line early: studied commit, scope, depth (mirrors
 
 - **Shape** — monolith / monorepo / modular / microservices / plugin, with evidence chips.
 - **Module map** — table: `Directory / module | Purpose | Key files` (Key files = chips).
-- **Dependency diagram** — one `<div class="diagram" data-diagram-id="..."><div class="mermaid">graph LR ...</div><div class="diagram-canvas"></div></div>` (copy the template's Architecture block shape; the `.mermaid` source stays hidden in the page for the mirror, `.diagram-canvas` renders the pan/zoom SVG via the page's mermaid renderer), 10-20 nodes max, arrow = depends-on, with a short prose explanation.
+- **Dependency diagram** — one `<div class="diagram" data-diagram-id="...">` wrapper (copy the template's Architecture block shape; the `.mermaid` source stays hidden in the page for the mirror, `.diagram-canvas` renders the pan/zoom SVG via the page's mermaid renderer, and a `.diagram-cites` block carries the text file/line list beneath — see "Diagrams: the text file/line list" below), 10-20 nodes max, arrow = depends-on, with a short prose explanation.
 - **Layers** — how code is organized vertically (presentation / domain / data, or equivalent).
 - **Cross-cutting concerns** — table: `Concern | How handled | Location`
   (auth, config, logging, error handling, async...).
+
+## Diagrams: the text file/line list
+
+**Every diagram — the dependency diagram and any other diagram anywhere in the doc (Flows, Database `erDiagram`, ...) — gets a text file/line list beneath it.** The SVG is a rendered view; the list is the grep-able, jumpable text equivalent: each node maps to its source via a regular citation chip, which the sidebar's repo-root field turns into a working `vscode://` link (same chip markup as everywhere else — `references/citation-format.md`).
+
+The block sits **inside** the `.diagram` wrapper, right after `.diagram-canvas`:
+
+```html
+<div class="diagram" data-diagram-id="architecture">
+  <div class="mermaid">
+graph LR
+  A[Client] --> B[API Layer]
+  B --> C[Core Logic]
+  C --> D[(Database)]
+  </div>
+  <div class="diagram-canvas"></div>
+  <div class="diagram-cites">
+    <p class="diagram-cites-title">Files behind this diagram</p>
+    <ul>
+      <li><code>API Layer</code> — <a class="cite" data-relpath="src/server/router.ts" data-line="34" data-label="src/server/router.ts:34">src/server/router.ts:34<span class="copy-btn" title="Copy path">⧉</span></a></li>
+      <li><code>Core Logic</code> — <a class="cite" data-relpath="src/services/core.ts" data-line="88" data-label="src/services/core.ts:88">src/services/core.ts:88<span class="copy-btn" title="Copy path">⧉</span></a></li>
+      <li><code>Database</code> — <a class="cite" data-relpath="db/migrations/2024_01_init.sql" data-line="5" data-label="db/migrations/2024_01_init.sql:5">db/migrations/2024_01_init.sql:5<span class="copy-btn" title="Copy path">⧉</span></a></li>
+    </ul>
+  </div>
+</div>
+```
+
+Rules:
+- One `<li>` per node (or per meaningful edge/relationship), each ending in a citation chip. A short `<code>NodeName</code>` label before the chip is the convention — the chip itself is the link.
+- The `<p class="diagram-cites-title">` label is free-form; "Files behind this diagram" is the default. Keep it short.
+- The `review_study.py` gate (Phase 8) **requires** this block and ≥1 citation chip inside it for every `.diagram`; the mirror converter renders it as a bullet list of `vscode://` links beneath the mermaid fence.
 
 ## Flows
 
@@ -170,7 +201,7 @@ navigation. Don't hand-write mirror anchor markers.
 
 ## Optional sections (only when applicable)
 
-### Database — schema overview (table list, or a mermaid diagram), relationships, migrations/versioning, where queries live. The page renders the full mermaid engine — use `erDiagram` for schema relationships, or a `graph` flowchart when you want node-level control. Keep diagrams readable (10-20 elements).
+### Database — schema overview (table list, or a mermaid diagram), relationships, migrations/versioning, where queries live. The page renders the full mermaid engine — use `erDiagram` for schema relationships, or a `graph` flowchart when you want node-level control. Keep diagrams readable (10-20 elements). Any mermaid diagram here also gets the `.diagram-cites` text file/line list beneath it (see "Diagrams: the text file/line list" above).
 
 ### Dependencies — table: `Dep | Why | Where used`; external services table
 `Service | Purpose | How accessed`. Never transcribe the lockfile. Group by
