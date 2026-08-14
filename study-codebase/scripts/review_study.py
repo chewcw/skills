@@ -225,6 +225,87 @@ def check_citations(html, repo_root):
     return issues
 
 
+def extract_details(text):
+    """Yield each balanced `<details ...>...</details>` block from text."""
+    pos = 0
+    while True:
+        start = text.find("<details", pos)
+        if start < 0:
+            return
+        depth = 0
+        i = start
+        while True:
+            o = text.find("<details", i)
+            c = text.find("</details>", i)
+            if c < 0:
+                break
+            if o != -1 and o < c:
+                depth += 1
+                i = o + len("<details")
+            else:
+                depth -= 1
+                i = c + len("</details>")
+                if depth == 0:
+                    break
+        yield text[start:i]
+        pos = i
+
+
+def check_classes_and_anchors(html):
+    """The Classes section's linking contract: unique ids, every #anchor
+    resolving to a real element, and each per-type block being complete.
+
+    Broken anchors are the same class of failure as an invented citation path —
+    the reader clicks a jump and nothing happens. Duplicate ids are worse: a
+    link silently lands on the wrong type.
+    """
+    issues = []
+    content = re.sub(r"<!--.*?-->", "", strip_script_style(html), flags=re.S)
+
+    ids = re.findall(r'(?<![\w-])id="([^"]+)"', content)
+    seen = {}
+    for i in ids:
+        if i in seen:
+            issues.append(f'duplicate id "{i}" — ids must be unique (class/struct '
+                          "blocks share the anchor namespace; disambiguate with the module path)")
+        else:
+            seen[i] = True
+
+    for a in re.findall(r'href="#([^"]+)"', content):
+        if a not in seen:
+            issues.append(f'anchor href="#{a}" → no element with that id (broken jump link)')
+
+    m = re.search(r'<section\b[^>]*\bid="classes-index"[^>]*>', content)
+    if not m:
+        return issues
+    end = content.find("</section>", m.end())
+    if end < 0:
+        issues.append('Classes section (#classes-index) has no closing </section>')
+        return issues
+    sec = content[m.end():end]
+    blocks = list(extract_details(sec))
+    if not blocks:
+        issues.append('Classes section (#classes-index) has no <details class="doc-block"> '
+                      "per-type blocks — see references/section-templates.md")
+    for blk in blocks:
+        tm = re.search(r"<details\b([^>]*)>", blk)
+        attrs = dict(ATTR_RE.findall(tm.group(1))) if tm else {}
+        bid = attrs.get("id", "")
+        label = f'class block "{bid}"' if bid else "class block (missing id)"
+        if not bid:
+            issues.append(f"{label}: missing id — every class/struct block needs "
+                          'id="class-<slug>" or id="struct-<slug>"')
+        elif not (bid.startswith("class-") or bid.startswith("struct-")):
+            issues.append(f'class block id "{bid}": must start with "class-" or "struct-" '
+                          "(the other sections link to exactly these anchors)")
+        if "<summary" not in blk:
+            issues.append(f"{label}: missing <summary> (drives the ### heading and the "
+                          "sidebar sub-TOC)")
+        if not CITE_RE.search(blk):
+            issues.append(f"{label}: no citation chips — every method should carry a file:line")
+    return issues
+
+
 def check_mirror(html_path, md_path):
     if not os.path.exists(md_path):
         return [f"study.md mirror not found at {md_path} — run "
@@ -292,6 +373,7 @@ def main():
         ("template tokens", check_template_leftovers(content)),
         ("diagrams (mermaid render)", check_diagrams(content)),
         ("citations", check_citations(content, repo_root)),
+        ("classes & anchors", check_classes_and_anchors(html)),
     ]
     if not args.no_mirror:
         md_path = args.md or os.path.join(os.path.dirname(args.html), "study.md")

@@ -31,7 +31,7 @@ Study Progress:
 - [ ] Phase 2: architecture mapping
 - [ ] Phase 3: flow tracing (3-5 flows, verified hops)
 - [ ] Phase 4: concepts & business logic
-- [ ] Phase 5: function index
+- [ ] Phase 5: function index (+ classes for class-bearing repos)
 - [ ] Phase 6: write the interactive study.html
 - [ ] Phase 7: build the markdown mirror (study.md)
 - [ ] Phase 8: self-review (review_study.py + render check) and iterate until it passes
@@ -58,6 +58,7 @@ Resolve root (`git rev-parse --show-toplevel` or `pwd`). Gather raw signals in p
 - **Directory snapshot**: top 2-3 tree levels with one-line purpose annotations.
 - **Entry points**: `main`/`index` files, routes, CLI commands, background jobs, test entries.
 - **Config & tooling**: config files, linters, CI, build system, test runner.
+- **Class-bearing detection**: if the dominant language has a `class` keyword, or structs-with-methods (Go/Rust/Swift), the doc gains a **Classes** section — record it so Phases 5-6 plan for per-type blocks. Detection patterns per language: `references/recon-cheatsheet.md`.
 
 Count source files to pick depth tier. Note the absolute repo root — you'll preset it in the HTML sidebar.
 
@@ -102,12 +103,14 @@ src/services/user_service.py
 
 Mark entry points, config hubs, shared utilities, files dangerous to change without coordination. Useful, not exhaustive — no every-getter listing.
 
+**Class-bearing repos** (from Phase 1): also build the class index here. One `id="class-<slug>"` (or `id="struct-<slug>"` for Go/Rust/Swift) per class/struct, with role, constructor/entry, and important methods, each cited — the exact block shape and slug rules are in `references/section-templates.md`. Non-OOP repos skip this entirely.
+
 ### Phase 6 — Write the interactive study.html
 
 Create `.study/` inside the repo's git root (fallback: the target path itself); create it if missing. Never write elsewhere; never touch CLAUDE.md/AGENTS.md/README.
 
 1. Copy `assets/template.html` → `.study/study.html`, and copy `assets/mermaid.min.js` → `.study/` (same directory — the page references it by relative path). Keep the template's CSS/JS exactly as-is — the citation chips, TOC, diagram canvases, and copy buttons depend on it.
-2. Fill in every `<!-- SECTION:xxx --> ... <!-- /SECTION:xxx -->` block with real content, per `references/section-templates.md` (read it first). Sections map to the study areas: **Overview, Architecture, Flows, Concepts, Business Logic, Function Index**; add optional sections (Database, Dependencies, Glossary, Patterns, CLI Reference) only when they apply — and mirror them in the `<!-- TOC_ITEMS -->` list.
+2. Fill in every `<!-- SECTION:xxx --> ... <!-- /SECTION:xxx -->` block with real content, per `references/section-templates.md` (read it first). Sections map to the study areas: **Overview, Architecture, Flows, Concepts, Business Logic, Function Index**; add optional sections (Database, Dependencies, Glossary, Patterns, CLI Reference, and — for class-bearing repos — **Classes**) only when they apply — and mirror them in the `<!-- TOC_ITEMS -->` list. For the Classes section: one `<details class="doc-block" id="class-<slug>">` per type, and **every mention of a class anywhere in the doc** (Architecture, Flows, Concepts, Business Logic, Function Index) becomes `<a href="#class-<slug>">ClassName</a>` — the template auto-opens the target block on jump and auto-builds the sidebar "Classes" list.
 3. Replace `<!-- DOC_TITLE -->`, `<!-- SIDEBAR_TITLE -->`, `<!-- SIDEBAR_SUBTITLE -->` with the project name and one-line description.
 4. Replace the placeholder `graph LR` mermaid block with a real diagram of the system (10-20 nodes max, split instead of sprawling).
 5. **Citations**: every code claim gets an `<a class="cite">` chip with `data-relpath`/`data-line`/`data-label` — read `references/citation-format.md` and follow its exact markup. Paths are always relative to the repo root.
@@ -131,7 +134,7 @@ The doc is **not finished until this passes**. This phase exists because several
    ```
    python3 scripts/review_study.py .study/study.html --repo-root <abs-repo-root>
    ```
-   It checks, with exit code 0/1: leftover template placeholder tokens; every `.diagram` having a non-empty, supported, non-placeholder mermaid source and a `diagram-canvas` div; citation chips carrying valid `data-relpath`/`data-line`/`data-label` pointing at existing in-range lines; and `study.md` freshness (re-generates the mirror and diffs it).
+   It checks, with exit code 0/1: leftover template placeholder tokens; every `.diagram` having a non-empty, supported, non-placeholder mermaid source and a `diagram-canvas` div; citation chips carrying valid `data-relpath`/`data-line`/`data-label` pointing at existing in-range lines; unique element ids with every `href="#…"` anchor resolving to a real target and, when a Classes section exists, complete per-type blocks (`class-`/`struct-` ids, `<summary>`, ≥1 citation chip); and `study.md` freshness (re-generates the mirror and diffs it).
 2. **Fix everything it flags, then re-run.** Common fixes: write/complete a real diagram, rewrite an unsupported type or subgraph as a `graph` flowchart, correct a citation path/line, re-run `build_mirror.py` after any HTML change. Loop — `review_study.py` must exit 0 before you continue.
 3. **Render check (authoritative, when you have browser tooling).** If a browser-automation tool is available (agent-browser skill, chrome-devtools MCP, Playwright), open `file://<abs-repo-root>/.study/study.html`, wait for the page and diagrams to finish loading, then confirm every diagram canvas actually rendered — `window.__studyDiagrams` maps each `data-diagram-id` to its `.diagram-canvas` element; each must contain an `svg.study-svg` with mermaid diagram markup (a missing SVG means `mermaid.render` threw and the source fell back to raw text). Fix and re-open until all canvases have diagrams. Without browser tooling, the static gate in steps 1-2 is the fallback.
 4. **Bound the loop.** Iterate until the gate passes (usually 1-2 rounds). If a check genuinely can't be satisfied after 3 rounds, don't fabricate — record the failure as a known gap in the report and note it. Never hand-edit `study.md`; only ever re-run `build_mirror.py`.
@@ -161,6 +164,7 @@ Report: what was generated, the path to `study.html`, reading order (start at Ov
 - **Accuracy over completeness.** Every path, line number, field, endpoint, function name must exist in code. Never invent. Unverifiable: write "unknown — see source at chip" or flag as gap.
 - **Flag gaps, don't fill them.** "Could not determine the test runner" beats a wrong answer.
 - **Cite every code claim** with a citation chip (`<a class="cite" data-relpath="..." data-line="..." data-label="...">`). Relative paths only — the sidebar root field turns them into working `vscode://` links. Don't improvise a different chip shape; the JS, CSS, and mirror script depend on it.
+- **Class-bearing repos get a Classes section; every class mention is a jump link.** When the repo's dominant language has classes (or structs-with-methods), author per-type blocks with `class-`/`struct-` ids and link to them from everywhere the type is named (`<a href="#class-…">`). No invented or duplicate ids — the reviewer enforces this.
 - **No secrets.** Note that a config/secrets file exists and where; never write actual credential values, tokens, keys.
 - **Don't read everything.** Recon uses glob/grep/codegraph; deep-read only traced flows and key logic.
 - **Stay concise.** Scannable in minutes. No README copying, no obvious-directory-name descriptions, no exhaustive dependency lists.
@@ -170,15 +174,15 @@ Report: what was generated, the path to `study.html`, reading order (start at Ov
 
 ## Depth tiers
 
-- **small** (< ~50 source files): full deep dive, complete function index.
-- **medium** (50-300): full sections; function index over core modules (skip trivial/support code).
-- **large** (>300): deep overview sections (Overview, Architecture, Flows, Concepts, Business Logic); function index scoped to key modules; offer deeper per-module passes on demand.
-- **--light**: skim — Architecture + Flows + Overview only, thin function index (entry points + core only), fewer traced flows.
+- **small** (< ~50 source files): full deep dive, complete function index (and complete Classes section for class-bearing repos).
+- **medium** (50-300): full sections; function index over core modules (skip trivial/support code); Classes over core types only (skip value/DTO classes with no logic).
+- **large** (>300): deep overview sections (Overview, Architecture, Flows, Concepts, Business Logic); function index scoped to key modules; Classes scoped to the types the traced flows touch; offer deeper per-module passes on demand.
+- **--light**: skim — Architecture + Flows + Overview only, thin function index (entry points + core only), top public/entry-point classes only, fewer traced flows.
 - **--deep**: force full depth regardless of size.
 
 ## Targeted scope
 
-User names an area: scope Phases 1-5 to it (entry points, flows, functions), write the study.html with only the sections that apply (e.g. just Flows + Function Index for "study the auth flow"), note scope in the Overview lead and sidebar, record `"scope": "auth-flow"` in `.state.json`. Keep whole-repo docs untouched.
+User names an area: scope Phases 1-5 to it (entry points, flows, functions, classes), write the study.html with only the sections that apply (e.g. just Flows + Function Index for "study the auth flow"; for an OOP area, include Classes for the types that area touches), note scope in the Overview lead and sidebar, record `"scope": "auth-flow"` in `.state.json`. Keep whole-repo docs untouched.
 
 ## References
 

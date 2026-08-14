@@ -19,6 +19,7 @@ but cross-referenced by link (`<a href="#flows">`).
 - **Concepts** — vocabulary, patterns, mental models (was concepts.md)
 - **Business Logic** — rules, functions, gotchas (was business-logic.md)
 - **Function Index** — annotated index, search tips (was functions-index.md)
+- **Classes** — class/struct types + important methods, anchor targets (optional; class-bearing repos only)
 - Optional (only when applicable, add to `#toc` too): Database, Dependencies, Glossary, Patterns, CLI Reference
 
 ## Overview
@@ -93,6 +94,79 @@ Mark **ENTRY** points, **SHARED** utilities, **DANGER** files risky to
 change without coordination. Useful, not exhaustive — no every-getter
 listing. End the section with a short "Search tips" paragraph (grep patterns
 that find things fast — route prefixes, event names).
+
+## Classes (class-bearing repos only)
+
+Include this section **only when the repo's dominant language is
+class-bearing** — it has a `class` keyword (Python, Java, Kotlin, C#, C++,
+PHP, Ruby, Swift, Dart, TypeScript/JS) or structs-with-methods (Go
+`type X struct`, Rust `struct` + `impl`). For such repos the Classes section
+is the primary per-type API reference; the Function Index keeps module-level
+and free functions instead of duplicating methods. Non-OOP repos (C, Go
+without methods, Elixir, shell...) omit this section entirely and keep a
+function-only index.
+
+### Per-type block
+
+One `<details class="doc-block">` per class/struct, each with an `id` so every
+other section can jump to it:
+
+```html
+<details class="doc-block" id="class-userservice">
+  <summary>Class UserService — creates &amp; updates users</summary>
+  <div class="block-body">
+    <p>Role: wraps user persistence; the only path that hashes passwords.
+       Constructed via <code>UserService()</code>. Inherits BaseService.</p>
+    <table>
+      <tr><th>Method</th><th>What it does</th><th>Location</th></tr>
+      <tr><td>create(user)</td><td>validates, hashes pw, inserts row</td>
+          <td>chip src/services/user_service.py:45-88</td></tr>
+      <tr><td>deactivate(user)</td><td>soft-delete, schedules purge job</td>
+          <td>chip src/services/user_service.py:132-150</td></tr>
+    </table>
+  </div>
+</details>
+```
+
+Go/Rust/Swift structs-with-methods use the same shape with the kind label
+and id prefix swapped (`Struct UserService`, `id="struct-userservice"`) so a
+class and a struct never collide on an anchor.
+
+### What belongs in each block
+
+- The type's **role** and how it's obtained (constructor / factory /
+  struct literal / DI wiring), with a chip.
+- **Important methods** only — public API surface, lifecycle, entry points,
+  "DANGER" methods. Same spirit as the Function Index: no every-getter
+  listing.
+- **Inheritance / interfaces / embedded structs / traits implemented**
+  (informational, when it clarifies the type). If the user's language has
+  abstract classes or interfaces worth naming as study anchors, mention them
+  here — but do not open separate blocks for them.
+
+### Slug + anchor rules (the linking contract)
+
+- `id` = `class-` (or `struct-`) + the type name lowercased, stripped of
+  spaces and punctuation; drop generic parameters (`HashMap<K,V>` → `hashmap`).
+- If two types in the repo slug to the same id, disambiguate with the module
+  path in both the `id` and the heading (e.g. `id="class-auth-user"`, heading
+  `Class User (auth/user.py)`).
+- **Every mention of a class anywhere in the doc links to it** — Architecture,
+  Flows, Concepts, Business Logic, Function Index all use
+  `<a href="#class-userservice">UserService</a>`. That's the point of the
+  section: one authoritative per-type entry, linked from everywhere it's named.
+- The template auto-opens the target `<details>` when a link jumps to it and
+  auto-builds a sidebar "Classes" list from these blocks — you only author the
+  blocks.
+
+### Mirror behavior
+
+`build_mirror.py` turns each block into a `### Class UserService` heading and
+each `<a href="#class-...">` into `[UserService](#class-userservice)`
+automatically. Heading anchors differ slightly across Markdown renderers
+(GitHub/GFM slug matches the id; Obsidian uses the heading text verbatim), so
+mirror class links are best-effort — the HTML is the authoritative
+navigation. Don't hand-write mirror anchor markers.
 
 ## Optional sections (only when applicable)
 

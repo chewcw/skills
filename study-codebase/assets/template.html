@@ -69,6 +69,24 @@
   #toc a:hover, #toc a.active { background: var(--bg-hover); color: var(--text); }
   #toc .toc-sub { padding-left: 18px; font-size: 12.5px; }
 
+  /* Auto-built per-class links (populated from the Classes section; hidden when absent) */
+  #toc-classes {
+    list-style: none;
+    margin: 8px 0 0 6px;
+    padding: 0 0 0 10px;
+    border-left: 2px solid var(--border);
+  }
+  #toc-classes:empty { display: none; }
+  #toc-classes a {
+    display: block;
+    padding: 5px 8px;
+    border-radius: 6px;
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 12.5px;
+  }
+  #toc-classes a:hover { background: var(--bg-hover); color: var(--text); }
+
   /* Editor root config */
   #root-config {
     margin-top: 18px;
@@ -98,6 +116,7 @@
   #content .lead { color: var(--text-dim); font-size: 16px; }
 
   section.doc-section { scroll-margin-top: 16px; }
+  details.doc-block { scroll-margin-top: 16px; } /* class blocks are anchor targets too */
 
   details.doc-block {
     border: 1px solid var(--border);
@@ -238,6 +257,9 @@
     <!-- /TOC_ITEMS -->
   </ul>
 
+  <!-- Auto-filled with per-class anchor links when the doc has a Classes section. -->
+  <ul id="toc-classes" aria-label="Classes"></ul>
+
   <div id="root-config">
     <label for="root-input">Local repo root (for file links)</label>
     <input id="root-input" type="text" value="<!-- REPO_ROOT_DEFAULT -->" placeholder="/Users/you/code/project">
@@ -348,7 +370,26 @@ graph LR
     Optional sections — add only when they apply (and mirror them in #toc):
     database (schema, relationships, migrations), dependencies (categorized, never the lockfile),
     glossary (terms), patterns (recurring patterns), cli-reference (for CLI-first repos).
+    classes-index: ONLY for class-bearing repos (a `class` keyword, or structs-with-methods in
+    Go/Rust/Swift). One <details class="doc-block" id="class-<slug>"> per type; every mention of a
+    class elsewhere in the page links to it with <a href="#class-<slug>">. See
+    references/section-templates.md for the exact block shape and slug rules.
     Example:
+    <section class="doc-section" id="classes-index">
+      <h2>Classes</h2>
+      <p>Core class/struct types and their important methods — every class below is a jump
+         target from the other sections.</p>
+      <details class="doc-block" id="class-userservice">
+        <summary>Class UserService — creates &amp; updates users</summary>
+        <div class="block-body">
+          <p>Role: wraps user persistence; the only path that hashes passwords.</p>
+          <table>
+            <tr><th>Method</th><th>What it does</th><th>Location</th></tr>
+            <tr><td>create(user)</td><td>validates, hashes pw, inserts row</td><td><!-- CITE:relpath/to/file.py:45-88 --></td></tr>
+          </table>
+        </div>
+      </details>
+    </section>
     <section class="doc-section" id="glossary">
       <h2>Glossary</h2>
       <p><span class="glossary-term">Term</span> — definition specific to this codebase's domain language.</p>
@@ -396,6 +437,40 @@ graph LR
       });
     });
   });
+
+  // --- Class anchors: auto-open a <details> when jumped to via #hash ---
+  // Per-class blocks are <details class="doc-block">, so a link from another
+  // section lands on a closed block unless we open it. Open the target (and
+  // any ancestor <details> on the way — e.g. a class block inside a Flows block).
+  function openHashTarget() {
+    var id = (location.hash || '').slice(1);
+    if (!id) return;
+    var el = document.getElementById(id);
+    while (el) {
+      if (el.tagName === 'DETAILS') el.open = true;
+      el = el.parentElement;
+    }
+  }
+  window.addEventListener('hashchange', openHashTarget);
+  openHashTarget();
+
+  // --- Build the sidebar "Classes" sub-TOC from the Classes section ---
+  // Populated only when a #classes-index section exists; the empty <ul> stays
+  // hidden (see #toc-classes:empty). Clicking a link jumps + opens the block.
+  (function () {
+    var sec = document.getElementById('classes-index');
+    var box = document.getElementById('toc-classes');
+    if (!sec || !box) return;
+    sec.querySelectorAll('details.doc-block[id]').forEach(function (d) {
+      var sum = d.querySelector('summary');
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.href = '#' + d.id;
+      a.textContent = (sum && sum.textContent.trim()) || d.id;
+      li.appendChild(a);
+      box.appendChild(li);
+    });
+  })();
 
   // --- Diagram rendering: mermaid renders each .mermaid source block to SVG ---
   // Each `.diagram` wrapper holds a hidden `.mermaid` source block (kept as the

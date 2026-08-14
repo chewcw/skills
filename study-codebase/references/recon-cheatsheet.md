@@ -56,6 +56,39 @@ Use in Phase 1 (Reconnaissance). Goal: gather raw signals with glob/grep/codegra
 - **Ruby**: Rails `config/routes.rb`, `Gemfile`; entry via `bin/rails`.
 - **Multi-language repos**: treat each language's module as a subsystem; note the integration boundary (HTTP, shared DB, message queue).
 
+## Class-bearing detection (decides whether to add the Classes section)
+
+In Phase 1, determine whether the repo's dominant language is class-bearing
+(a `class` keyword, or structs-with-methods). If yes, the study doc gets a
+**Classes** section (see `section-templates.md`); if no, function-only index.
+
+| Language | Class-bearing constructs to detect | Grep pattern |
+|----------|------------------------------------|--------------|
+| Python | classes | `^\s*class \w+` |
+| Java / Kotlin | classes, records, data classes | `\b(class|record)\s+\w+` |
+| C# | classes, records, structs | `\b(class|record|struct)\s+\w+` |
+| C++ | classes, structs (with methods) | `\b(class|struct)\s+\w+` |
+| PHP | classes | `\bclass\s+\w+` |
+| Ruby | classes | `^\s*class \w+` |
+| Swift | classes and structs (both have methods) | `\b(class|struct)\s+\w+` |
+| Dart | classes | `^\s*class \w+` |
+| TypeScript/JS | classes | `\bclass\s+\w+` |
+| Go | structs + their methods | `^\s*type \w+ struct` and `func \([^)]*\) \w+` |
+| Rust | structs + `impl` blocks | `^\s*(pub\s+)?struct \w+` and `^\s*impl` |
+| Not class-bearing | C, Elixir, Erlang, Go without methods, shell, SQL, etc. | — |
+
+Rules of thumb:
+
+- Count matches across the source tree (bounded grep, not read-everything).
+  A handful of `class` hits in one library doesn't make a JS repo
+  class-first — trust the dominant pattern of the code.
+- Structs-with-methods count as class-bearing (Go/Rust/Swift). Bare structs
+  used only as data records (no methods) don't warrant per-type blocks —
+  record them in Function Index / Database as needed instead.
+- Interfaces/traits/protocols/abstract classes are **not** given their own
+  blocks (the Classes section indexes concrete classes and structs-with-
+  methods); mention them inside the blocks that implement them.
+
 ## Anti-patterns
 
 - Reading every file "to be safe" — bounded exploration always.
