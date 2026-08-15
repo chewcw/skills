@@ -11,6 +11,19 @@ chip (see `citation-format.md`). The page ends with a `*Last Updated:
 YYYY-MM-DD*` line (usually in the Overview lead). Sections are self-contained
 but cross-referenced by link (`<a href="#flows">`).
 
+**Write for a reader with zero context on this codebase.** Every template
+below shows the *shape* of the content (tables, `<details>` blocks, diagram
+wrappers) — but shape alone produces an index, not a study doc. Wrap the
+factual content in enough plain-English sentences that someone who's never
+opened this repo can follow what's happening and why, not just look up a
+fact. Define a term or acronym the first time it appears in a section, say
+what a function or class is *for* before or alongside its name, and prefer a
+short narrating paragraph over a bare list wherever you're describing *how*
+or *why* something works. Tables stay the right shape for genuinely
+reference-y content (indexes, dependency lists, glossaries) — the fix is
+adding explanation around and above the table, not replacing every table
+with prose.
+
 ## Section inventory
 
 - **Overview** — purpose, stack, entry points, fit (was overview.md)
@@ -26,11 +39,18 @@ but cross-referenced by link (`<a href="#flows">`).
 
 ```
 <p class="lead"> 2-3 sentences — why the project exists, what problem it
-  solves, who uses it. Include: *Last Updated: YYYY-MM-DD* line. </p>
+  solves, who uses it. Written for someone with zero context: plain
+  language first, this codebase's specific jargon/acronyms introduced only
+  with a gloss. Include: *Last Updated: YYYY-MM-DD* line. </p>
 <p> Tech stack table (Layer | Choice | Evidence), entry points table
   (Entry | What it does | Location), how it fits together, what's NOT in
   this codebase (boundaries). </p>
 ```
+
+This is the reader's first five minutes with the codebase — everything
+later in the doc assumes they've read and understood this section, so it's
+worth the extra sentence to make something explicit rather than assuming
+it's obvious.
 
 Add a "Study meta" line early: studied commit, scope, depth (mirrors
 `.state.json`).
@@ -43,6 +63,27 @@ Add a "Study meta" line early: studied commit, scope, depth (mirrors
 - **Layers** — how code is organized vertically (presentation / domain / data, or equivalent).
 - **Cross-cutting concerns** — table: `Concern | How handled | Location`
   (auth, config, logging, error handling, async...).
+
+## Diagrams: picking the right type
+
+Match the mermaid diagram type to the shape of what you're showing —
+forcing everything into a generic `graph` loses information a reader would
+otherwise get for free:
+
+| Content | Diagram type |
+|---|---|
+| Module/dependency map (Architecture) | `graph`/`flowchart`, arrow = depends-on |
+| A traced flow (Flows) | `sequenceDiagram`, participants = real components in call order |
+| Schema / entity relationships (Database) | `erDiagram` |
+| States and transitions (a lifecycle in Business Logic, a state machine anywhere) | `stateDiagram-v2` |
+| Class/struct hierarchy (Classes) | `classDiagram`, alongside — not instead of — the per-type `<details>` blocks |
+| A relational/hierarchical concept map (Concepts, when it's genuinely graph-shaped) | `mindmap` or `graph` |
+
+A study doc that only diagrams Architecture is under-diagrammed for
+anything beyond a trivial repo — Flows, Database, stateful Business Logic,
+and a real Classes hierarchy should each usually get their own. Skip a
+diagram only where prose is clearly faster to read (a single rule, a short
+list) — the goal is reader comprehension, not hitting a diagram count.
 
 ## Diagrams: the text file/line list
 
@@ -77,10 +118,26 @@ Rules:
 
 ## Flows
 
-One line intro: what flows were traced. Then one `<details class="doc-block">`
-per flow. Trace 3-5 representative flows (user-facing + data): a request
-lifecycle, a background job, a data mutation, an external integration.
-End-to-end, hopping exact locations:
+One or two sentences up front: what flows were traced and why these ones
+(the ones that best show how the system actually behaves). Then one
+`<details class="doc-block">` per flow. Trace 3-5 representative flows
+(user-facing + data): a request lifecycle, a background job, a data
+mutation, an external integration.
+
+Each flow block has three parts, in this order:
+
+1. **A one- or two-sentence plain-English narration** of what happens and
+   why, as if walking someone through it live: what triggers it, what the
+   system does in response, what the end state is. This is the part that
+   makes the flow make sense on its own — write it before you write the hop
+   chain, not as an afterthought.
+2. **A `sequenceDiagram`** with the real components/functions as
+   participants, in call order — see "Diagrams: the text file/line list"
+   below for the wrapper shape and required file/line list. This is what
+   makes call order and request/response direction visible at a glance;
+   include one for every flow except a genuinely trivial single-hop case.
+3. **The verified hop-by-hop trace**, exact locations, as the precise
+   ground truth the diagram is a picture of:
 
 ```
 POST /api/users -> UserController.store() chip at src/Http/Controllers/UserController.php:34
@@ -90,22 +147,47 @@ POST /api/users -> UserController.store() chip at src/Http/Controllers/UserContr
   -> WelcomeEmail::send() chip at src/Notifications/WelcomeEmail.php:41
 ```
 
-Verify every hop before writing. Cover both data flow and user flow (what a
-user does vs what data does). Small mermaid diagram where it helps.
+Verify every hop before writing — the narration and the diagram both have
+to match it exactly. Cover both data flow and user flow (what a user does
+vs what data does).
 
 ## Concepts
 
-- **Domain vocabulary** — table: `Term | Meaning | Where it shows up` (chips in the last column).
-- **Design patterns in use** — table: `Pattern | Where | Why`.
-- **Mental models** — the "why" behind the structure; how to think about this codebase.
+- **Domain vocabulary** — table: `Term | Meaning | Where it shows up` (chips
+  in the last column). Write the "Meaning" column as a real plain-English
+  definition a newcomer could understand, not a restatement of the term.
+- **Design patterns in use** — table: `Pattern | Where | Why`. If a pattern
+  name might not be familiar (e.g. "repository pattern", "CQRS", a
+  project-coined term), gloss it in a clause before the table, don't assume
+  it.
+- **Mental models** — the "why" behind the structure; how to think about
+  this codebase. Write this as 2-4 sentences of real prose per model, the
+  way you'd explain it out loud — this is the section most worth writing as
+  a narrative rather than fragments, since its whole job is building
+  intuition, not indexing facts. When the model is genuinely relational or
+  hierarchical (a set of concepts that connect to each other more than they
+  form a line of reasoning), a `mindmap` or `graph` diagram alongside the
+  prose can make the shape click faster than paragraphs alone — use one
+  when it adds something a sentence can't, not as decoration.
 
 ## Business Logic
 
-- **Key rules** — table: `Rule | Where implemented | Edge cases`. Main rules, invariants.
-- **Important functions** — table: `Function | What it does | Location` (chips).
+- **Key rules** — table: `Rule | Where implemented | Edge cases`. Main
+  rules, invariants. Where a rule is really a sequence of states an entity
+  moves through (an order's status, a job's lifecycle, a request's
+  processing states), add a `stateDiagram-v2` showing the states and valid
+  transitions — this is usually clearer than prose for anything with more
+  than two or three states, and prevents the reader from having to
+  reconstruct the state machine from scattered `if` statements themselves.
+- **Important functions** — table: `Function | What it does | Location`
+  (chips). Say what the function accomplishes in context, not just its
+  literal action — "rejects the order if inventory is insufficient" beats
+  "checks inventory."
 - **Gotchas — things to know before changing code** — bullet list of
   surprising behavior, hidden side effects, ordering dependencies, each with
-  a chip. If something couldn't be determined, flag it as a gap rather than
+  a chip. Write each as a short "why this matters" sentence, not just a
+  label — a gotcha that isn't explained is just a warning sign with no
+  content. If something couldn't be determined, flag it as a gap rather than
   guessing (use the `.gap` chip style or just say "unknown — see source at
   chip").
 
@@ -136,6 +218,15 @@ is the primary per-type API reference; the Function Index keeps module-level
 and free functions instead of duplicating methods. Non-OOP repos (C, Go
 without methods, Elixir, shell...) omit this section entirely and keep a
 function-only index.
+
+When there's a real hierarchy worth seeing at a glance — meaningful
+inheritance, a handful of related interfaces/implementations, not just a
+flat bag of unrelated types — open the section with a `classDiagram`
+showing the relationships, before the per-type blocks. The diagram is a
+map for orientation; the `<details>` blocks stay the authoritative
+reference with the actual method-level detail. Skip the diagram for a
+small number of unrelated, non-inheriting types — it wouldn't show
+anything a scan of the block titles doesn't already.
 
 ### Per-type block
 
@@ -201,7 +292,7 @@ navigation. Don't hand-write mirror anchor markers.
 
 ## Optional sections (only when applicable)
 
-### Database — schema overview (table list, or a mermaid diagram), relationships, migrations/versioning, where queries live. The page renders the full mermaid engine — use `erDiagram` for schema relationships, or a `graph` flowchart when you want node-level control. Keep diagrams readable (10-20 elements). Any mermaid diagram here also gets the `.diagram-cites` text file/line list beneath it (see "Diagrams: the text file/line list" above).
+### Database — schema overview, relationships, migrations/versioning, where queries live. Use `erDiagram` for schema relationships (this is what it's for — prefer it over a generic `graph` unless you specifically need node-level control mermaid's ER syntax doesn't give you). Keep diagrams readable (10-20 elements). Any mermaid diagram here also gets the `.diagram-cites` text file/line list beneath it (see "Diagrams: the text file/line list" above). Precede the diagram with a sentence or two on what the schema is modeling and any relationship that isn't obvious from the diagram alone (e.g. a soft-delete convention, a polymorphic association).
 
 ### Dependencies — table: `Dep | Why | Where used`; external services table
 `Service | Purpose | How accessed`. Never transcribe the lockfile. Group by

@@ -5,7 +5,14 @@ description: "Produces personal study knowledge docs for any existing codebase. 
 
 # Study Codebase
 
-Generate a personal study kit for any existing codebase: an **interactive HTML study doc** in `.study/` (primary deliverable), plus a portable **Markdown mirror**. Docs teach how the system works — architecture, flows, concepts, business logic, where important code lives — every claim tied to exact `file:line` citations. Audience: future-you. Docs must be scannable, accurate, fast to ground in. NOT a CLAUDE.md/AGENTS.md generator, docs site, or quiz generator.
+Generate a personal study kit for any existing codebase: an **interactive HTML study doc** in `.study/` (primary deliverable), plus a portable **Markdown mirror**. Docs teach how the system works — architecture, flows, concepts, business logic, where important code lives — every claim tied to exact `file:line` citations. Audience: future-you, possibly returning to this codebase after months away, or a teammate who has never opened it. Docs must be scannable, accurate, fast to ground in — and, just as important, genuinely easy to follow without already knowing the codebase. NOT a CLAUDE.md/AGENTS.md generator, docs site, or quiz generator.
+
+**Writing voice — teach, don't just index.** The single biggest failure mode of a study doc is writing it the way you'd write it *after* you already understand the system: terse noun-phrase table cells, unexplained jargon, a chain of arrows with no sentence around it. That's an index, not a study doc. Write instead like you're explaining the codebase out loud to a smart colleague who has zero context on this specific project:
+- **Define before you use.** The first time a domain term, acronym, internal service name, or pattern name appears, give a one-clause plain-English gloss ("the `Reconciler` — the background loop that re-syncs desired vs. actual state") before you rely on it elsewhere.
+- **Say what a thing *is for*, not just what it's *called*.** "`UserService.create()` — validates the signup form, hashes the password, and inserts the row" beats "`UserService.create()` — creates user."
+- **Prefer short prose paragraphs over bare fact lists** wherever you're describing *how something works* or *why it's shaped this way* — tables are still right for scannable reference data (indexes, dependency lists), but a flow, a mental model, or a design rationale reads better as 2-4 sentences a human can follow start to finish.
+- **Narrate flows as a story, not just a call chain.** Before or after the hop-by-hop trace, write a short paragraph that says what's actually happening and why it matters, in order, the way you'd explain it to someone watching over your shoulder.
+- **Never assume the reader remembers this codebase's conventions.** If a pattern ("repository pattern", "event sourcing", a project-specific abbreviation) is load-bearing for understanding a section, explain it in a sentence at first use even if it's also covered in Concepts — a cross-reference link doesn't substitute for the reader actually understanding the sentence they're on.
 
 ## The two outputs
 
@@ -83,7 +90,7 @@ POST /api/users -> UserController.store() @ src/Http/Controllers/UserController.
   -> WelcomeEmail::send() @ src/Notifications/WelcomeEmail.php:41
 ```
 
-Verify every hop before writing. Document both data flow and user flow (what a user does vs what data does).
+Verify every hop before writing. Document both data flow and user flow (what a user does vs what data does). For every traced flow, pair the hop chain with a `sequenceDiagram` (participants = the real components/functions involved, in call order) — a sequence diagram makes call order and request/response direction visually obvious in a way a text chain doesn't, and it costs little once you've already verified the hops. Skip it only for a genuinely trivial one-hop flow.
 
 ### Phase 4 — Concepts & business logic
 
@@ -117,10 +124,20 @@ Create `.study/` inside the repo's git root (fallback: the target path itself); 
 6. **REPO_ROOT**: replace the `<!-- REPO_ROOT_DEFAULT -->` token in the sidebar input's `value` with the repo's absolute root from Phase 1 when the reader will be on the same machine; leave it empty otherwise (the field stays editable and recomputes every link on input). Tell the reader in your report where to set it.
 7. Mermaid diagram blocks are authored as `<div class="mermaid">` **inside** a `<div class="diagram" data-diagram-id="...">` wrapper — copy the template's Architecture block shape exactly (hidden `.mermaid` source div + empty `.diagram-canvas` div + a `.diagram-cites` text file/line list beneath). Each diagram renders through the real mermaid library as a pan/zoom SVG: wheel to zoom, drag to pan, press the ⛶ button (or Escape) for a fullscreen view of that diagram. Give every `.diagram` a unique `data-diagram-id`. The page works fully offline.
 
-   **Any mermaid diagram type renders** — `graph`/`flowchart`, `sequenceDiagram`, `classDiagram`, `erDiagram`, `stateDiagram`, `gantt`, `pie`, `journey`, `mindmap`, `gitGraph`, subgraphs, etc. (this is the full mermaid engine, not a subset). Represent schema/ER content as `erDiagram` directly. A diagram that fails to parse falls back to showing its raw source text. Keep diagrams to 10-20 nodes; prefer `graph` flowcharts for architecture (arrow = depends-on). Phase 8 verifies all of this; don't skip it.
+   **Any mermaid diagram type renders** — `graph`/`flowchart`, `sequenceDiagram`, `classDiagram`, `erDiagram`, `stateDiagram`, `gantt`, `pie`, `journey`, `mindmap`, `gitGraph`, subgraphs, etc. (this is the full mermaid engine, not a subset). A diagram that fails to parse falls back to showing its raw source text. Keep diagrams to 10-20 nodes; Phase 8 verifies all of this; don't skip it.
+
+   **Default to a diagram wherever one would actually save the reader work**, not only in Architecture — a picture answers "what talks to what, in what order, in what state" far faster than prose alone, and it's cheap to add once the underlying facts are already verified. Pick the mermaid type that matches the shape of what you're showing, don't force everything into `graph`:
+   - **Architecture / module map** → `graph`/`flowchart` (arrow = depends-on).
+   - **Flows (Phase 3)** → `sequenceDiagram` per flow (see Phase 3) — call order and request/response direction.
+   - **Schema / entity relationships (Database section)** → `erDiagram` directly, not a generic graph.
+   - **Anything with states and transitions** (a request lifecycle, a job's states, an object's states, a state machine mentioned in Business Logic or Concepts) → `stateDiagram-v2`.
+   - **Class/struct hierarchies worth seeing at a glance** (a Classes section with inheritance or a handful of related types) → `classDiagram`, alongside the per-type `<details>` blocks (which stay the authoritative reference — the diagram is a map, not a replacement).
+   - **A sprawling concept map or vocabulary with no natural flow** (Concepts' mental models, when genuinely graph-shaped) → `mindmap` or `graph`, only when it clarifies more than a paragraph would.
+   Don't force a diagram where prose is clearly better (a single rule, a short list) — the goal is reader comprehension, not a diagram quota. When in doubt on a non-trivial section, err toward including one.
 
    **Every diagram gets a text file/line list beneath it** (the `.diagram-cites` block after `.diagram-canvas`): a bulleted list mapping each diagram node to its source via regular citation chips (`<a class="cite">`), so a reader can jump from the diagram straight into the code — exact block shape in `references/section-templates.md`. This applies to the dependency diagram and any other diagram anywhere in the doc (Flows, Database `erDiagram`, ...).
 8. Keep an `*Last Updated: YYYY-MM-DD*` line in the Overview lead.
+9. The Overview lead should orient a reader with zero context: what the project does, in plain terms, before any jargon or acronym specific to this codebase is used unexplained. Treat the Overview as the reader's first five minutes — it should be readable standalone, with everything else in the doc building on it.
 
 HTML is the source of truth — the mirror is generated from it, never the other way around.
 
@@ -165,12 +182,15 @@ Report: what was generated, the path to `study.html`, reading order (start at Ov
 
 - **Accuracy over completeness.** Every path, line number, field, endpoint, function name must exist in code. Never invent. Unverifiable: write "unknown — see source at chip" or flag as gap.
 - **Flag gaps, don't fill them.** "Could not determine the test runner" beats a wrong answer.
+- **Teach, don't just index.** Every section should be understandable by someone who has never seen this codebase, without them first reading a different section or already knowing the domain. Define terms and acronyms at first use, explain what a piece of code is *for* (not just its name), and narrate flows and design decisions in short prose sentences, not just bare fact fragments. A reader should never hit a claim and think "okay, but *why*?" without an answer nearby. See the "Writing voice" note above — apply it in every section, not just the ones that call it out by name.
+- **Reach for a diagram whenever one would save the reader work.** Flows get sequence diagrams, state-shaped logic gets state diagrams, schemas get ER diagrams, class hierarchies get class diagrams, in addition to the architecture dependency diagram — see Phase 6 for the full mapping. A study doc with only one diagram in the whole thing is under-diagrammed for anything beyond a trivial codebase.
 - **Cite every code claim** with a citation chip (`<a class="cite" data-relpath="..." data-line="..." data-label="...">`). Relative paths only — the sidebar root field turns them into working `vscode://` links. Don't improvise a different chip shape; the JS, CSS, and mirror script depend on it.
 - **Class-bearing repos get a Classes section; every class mention is a jump link.** When the repo's dominant language has classes (or structs-with-methods), author per-type blocks with `class-`/`struct-` ids and link to them from everywhere the type is named (`<a href="#class-…">`). No invented or duplicate ids — the reviewer enforces this.
 - **No secrets.** Note that a config/secrets file exists and where; never write actual credential values, tokens, keys.
 - **Don't read everything.** Recon uses glob/grep/codegraph; deep-read only traced flows and key logic.
 - **Stay concise.** Scannable in minutes. No README copying, no obvious-directory-name descriptions, no exhaustive dependency lists.
-- **Mermaid diagrams**: 10-20 nodes max, meaningful direction, short prose explanation alongside, and a `.diagram-cites` text file/line list beneath every diagram (each node mapped to a citation chip that links into the code).
+- **Mermaid diagrams**: 10-20 nodes max, meaningful direction, a short prose explanation alongside that says what the diagram shows and why it's shaped that way (don't just drop a diagram with no framing sentence), and a `.diagram-cites` text file/line list beneath every diagram (each node mapped to a citation chip that links into the code).
+- **Diagram type should match content shape** — architecture/module maps as `graph`, flows as `sequenceDiagram`, schemas as `erDiagram`, anything with states/transitions as `stateDiagram-v2`, class hierarchies as `classDiagram`. See Phase 6 for the full mapping. Use more than just the one architecture diagram — most non-trivial sections (Flows, Database, stateful Business Logic, a real Classes hierarchy) benefit from their own.
 - **Any mermaid diagram type renders** (full mermaid engine) — a diagram that fails to parse falls back to showing its raw source. Every diagram must survive Phase 8's review.
 - **HTML is generated from the template, the mirror from the HTML.** Never hand-edit `study.html`'s CSS/JS mechanics; never hand-edit `study.md`.
 
