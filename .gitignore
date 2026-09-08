@@ -1,2 +1,7 @@
 __pycache__/
 *.pyc
+.venv/
+last_login_result.json
+token_cache.json
+last_operation_result.json
+last_search_result.json
