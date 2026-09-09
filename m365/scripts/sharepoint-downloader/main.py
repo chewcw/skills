@@ -68,7 +68,41 @@ def main(args=None):
     print(f"Video URL: {parsed.video_url}")
     print(f"Format: {parsed.format}")
     print(f"Concurrency: {parsed.concurrency}")
-    return parsed
+
+    # Transcript flow uses MSAL auth (no browser session needed).
+    if parsed.transcript_format and parsed.format != "video-audio":
+        pass  # handled below alongside video unless transcript-only
+
+    try:
+        from transcript_download import download_transcript
+        from video_download import DrmProtectedError, download_video
+
+        if parsed.format == "video-audio" or parsed.format in ("video-only", "audio-m4a"):
+            try:
+                download_video(
+                    parsed.video_url,
+                    parsed.format,
+                    parsed.filename,
+                    concurrency=parsed.concurrency,
+                )
+            except DrmProtectedError as e:
+                print(str(e), file=sys.stderr)
+                return 2
+            except RuntimeError as e:
+                print(f"Video download failed: {e}", file=sys.stderr)
+                return 1
+
+        if parsed.transcript_format:
+            token = acquire_token()
+            download_transcript(
+                parsed.video_url,
+                parsed.transcript_format,
+                parsed.filename + "_transcript",
+                token=token,
+            )
+    except SystemExit:
+        raise
+    return 0
 
 
 if __name__ == "__main__":
