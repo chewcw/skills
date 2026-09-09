@@ -20,7 +20,7 @@ Behavior:
 
 This script is intentionally harness-agnostic: it does not assume any
 particular agent framework, chat tool, or file layout beyond the ones it
-creates itself (all default to living next to this script).
+creates itself (all default to living in the scripts/.state/ directory).
 
 Usage:
   python3 m365_login.py --client-id <ID> --tenant-id <ID> --scopes "Mail.Read Calendars.ReadWrite"
@@ -54,6 +54,21 @@ except ImportError:
     sys.exit(2)
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+STATE_DIR = os.path.join(SCRIPT_DIR, ".state")
+SCOPES_FILE = os.path.join(os.path.dirname(SCRIPT_DIR), "references", "scopes.md")
+
+
+def load_all_scopes():
+    scopes = []
+    try:
+        with open(SCOPES_FILE, "r") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("- "):
+                    scopes.append(line[2:].strip())
+    except Exception as e:
+        eprint(f"Warning: could not load scopes from {SCOPES_FILE}: {e}")
+    return scopes
 
 
 def eprint(*args, **kwargs):
@@ -67,6 +82,7 @@ def log(*args, **kwargs):
 
 
 def write_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp_path = path + ".tmp"
     with open(tmp_path, "w") as f:
         json.dump(data, f, indent=2)
@@ -84,12 +100,13 @@ def parse_args():
                    help="Space-separated Microsoft Graph scopes, e.g. "
                         "\"Mail.Read Mail.ReadWrite Calendars.ReadWrite User.Read\". "
                         "Also read from M365_SCOPES.")
-    p.add_argument("--cache-file", default=os.path.join(SCRIPT_DIR, "token_cache.json"),
+    p.add_argument("--cache-file", default=os.path.join(STATE_DIR, "token_cache.json"),
                    help="Where the MSAL token cache (access+refresh tokens) is persisted. "
-                        "Default: token_cache.json next to this script.")
-    p.add_argument("--result-file", default=os.path.join(SCRIPT_DIR, "last_login_result.json"),
-                   help="Where the outcome of this run (access token + metadata) is written.")
-    p.add_argument("--prompt-file", default=os.path.join(SCRIPT_DIR, "device_flow_prompt.json"),
+                        "Default: .state/token_cache.json next to this script.")
+    p.add_argument("--result-file", default=os.path.join(STATE_DIR, "last_login_result.json"),
+                   help="Where the outcome of this run (access token + metadata) is written. "
+                        "Default: .state/last_login_result.json next to this script.")
+    p.add_argument("--prompt-file", default=os.path.join(STATE_DIR, "device_flow_prompt.json"),
                    help="Where the device-code prompt (URL + code) is written the moment it's "
                         "issued, so a caller polling this file sees it before the run finishes.")
     p.add_argument("--force-device-flow", action="store_true",
@@ -103,7 +120,10 @@ def parse_args():
         eprint("ERROR: --scopes is required (or set M365_SCOPES), "
                "e.g. \"Mail.Read Calendars.ReadWrite User.Read\".")
         sys.exit(2)
-    args.scopes = args.scopes.split()
+    args.scopes = args.scopes.split() if args.scopes else load_all_scopes()
+    if not args.scopes:
+        eprint("ERROR: --scopes is required (or set M365_SCOPES), or provide references/scopes.md with scopes.")
+        sys.exit(2)
     args.tenant_id = args.tenant_id or "common"
     return args
 
@@ -116,13 +136,14 @@ def build_app(args, cache):
 def save_cache_if_changed(cache, cache_file):
     if cache.has_state_changed:
         try:
+            os.makedirs(os.path.dirname(cache_file), exist_ok=True)
             with open(cache_file, "w") as f:
                 f.write(cache.serialize())
         except Exception as e:
             eprint(f"Warning: failed to persist token cache to {cache_file}: {e}")
 
 
-def result_from_msal(result, obtained_via, app):
+def result_from_msal(result, obtained_via, app, args):
     """Build the small JSON summary written to --result-file."""
     account_username = None
     try:
@@ -131,15 +152,25 @@ def result_from_msal(result, obtained_via, app):
             account_username = accounts[0].get("username")
     except Exception:
         pass
+    # MSAL's silent-acquisition response doesn't always echo back a "scope"
+    # field (unlike the device-flow response, which does), so fall back to
+    # the scopes that were actually requested for this run. Either way we
+    # want this populated so a caller can read it back next time instead of
+    # asking the user for scopes again.
+    scope = result.get("scope") or args.scopes
     return {
         "status": "success",
         "access_token": result["access_token"],
         "token_type": result.get("token_type", "Bearer"),
-        "scope": result.get("scope", []),
+        "scope": scope,
         "expires_on": int(time.time()) + int(result.get("expires_in", 0)),
         "account_username": account_username,
         "obtained_via": obtained_via,  # "silent" or "device_flow"
         "updated_at": int(time.time()),
+        # Persisted so a caller can reuse these on the next run without
+        # having to ask the user for them again.
+        "tenant_id": args.tenant_id,
+        "client_id": args.client_id,
     }
 
 
@@ -173,7 +204,7 @@ def main():
             result = app.acquire_token_silent(args.scopes, account=accounts[0])
             if result and "access_token" in result:
                 save_cache_if_changed(cache, args.cache_file)
-                summary = result_from_msal(result, "silent", app)
+                summary = result_from_msal(result, "silent", app, args)
                 write_json(args.result_file, summary)
                 log("=== LOGIN_SUCCESS (silent / cached) ===")
                 log(json.dumps({k: v for k, v in summary.items() if k != "access_token"}, indent=2))
@@ -219,7 +250,7 @@ def main():
 
     if result and "access_token" in result:
         save_cache_if_changed(cache, args.cache_file)
-        summary = result_from_msal(result, "device_flow", app)
+        summary = result_from_msal(result, "device_flow", app, args)
         write_json(args.result_file, summary)
         log("=== LOGIN_SUCCESS (device_flow) ===")
         log(json.dumps({k: v for k, v in summary.items() if k != "access_token"}, indent=2))

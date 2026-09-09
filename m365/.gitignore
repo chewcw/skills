@@ -1,0 +1,6 @@
+# M365 skill state files (secrets: tokens, caches)
+scripts/.state/
+
+# Python
+__pycache__/
+.venv/
