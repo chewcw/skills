@@ -58,35 +58,6 @@ Always-on rules for this script:
 - If `onlineMeeting.id` is null but the event has `onlineMeeting.joinUrl` or event-level `joinUrl`, attempt to resolve the meeting ID via `/users/{user}/onlineMeetings?$filter=JoinWebUrl eq '...'`. If resolution fails (e.g., organizer-ID mismatch between token and endpoint, or no meeting record found), still report "No transcription access available" — do not invent content.
 - Extract join URLs from `onlineMeeting.joinUrl` first, then fall back to event-level `joinUrl`. Deduplicate candidates before filtering.
 
-## Getting a meeting transcription
-
-Run from the skill directory:
-
-```bash
-python3 scripts/get_meeting_transcript.py --user-id <id> --online-meeting-id <id>
-```
-
-Before running, activate `scripts/.venv` (e.g. `source scripts/.venv/bin/activate`) and install required libraries into the virtual environment (`pip install msal` inside `scripts/.venv`), not system-wide.
-
-Requires transcript scopes (`callTranscript.Read.All`, `OnlineMeetingTranscript.Read.All`) — already included in saved token. Never fabricate transcript content if the endpoint returns no file; always report "No transcription access available" when `onlineMeeting.id` is missing or transcript retrieval fails.
-
-## Downloading a SharePoint/Teams recording
-
-For recorded meetings hosted in SharePoint/Stream, use the downloader CLI (`scripts/sharepoint-downloader/`):
-
-```bash
-python3 scripts/sharepoint-downloader/main.py \
-  --video-url "<sharepoint stream url>" \
-  --format video-audio --filename out --transcript-format vtt
-```
-
-- `--format video-audio|audio-m4a|video-only` (default `video-audio`), `--transcript-format json|vtt|vtt-grouped` (default `vtt`), `--filename` (output base), `--concurrency 1|2|4|8|16` (default 4).
-- Auth reuses `scripts/.state/` via `load_token_via_msal()`; video additionally requires agent-browser (`npm i -g agent-browser && agent-browser install`) to capture the session-bound `x-spopactoken` — never extract cookies or service workers. Transcript-only use works without agent-browser.
-- Module layout: `dash_parser.py` (manifest + AES-128-CBC key/IV), `segment_fetcher.py` (retry + decrypt), `mux_builder.py` (fMP4 → flat MP4), `transcript_converter.py` (VTT/grouped VTT), `video_download.py`, `transcript_download.py`, `drm.py`.
-- Hard-DRM streams (Widevine/PlayReady/FairPlay) are rejected clearly; AES-128-CBC (DASH-SEA) segments are decrypted locally.
-- Concurrency budget: default 4 segments in-flight, max 16; 429/503 retry honors `Retry-After`, exponential backoff capped at 30s, max 6 attempts.
-- If segment fetches return 401, the `x-spopactoken` expired — re-run the CLI to recapture a fresh session.
-
 ## Testing
 
 ```bash
@@ -99,8 +70,6 @@ cd scripts/sharepoint-downloader
 ## References
 
 - `references/scopes.md` — full scope list; always merge transcript scopes rather than replacing saved scopes.
-- `references/graph-event-resolution.md` — Graph event/meeting ID resolution notes, including the `urllib` fallback when `msal` is not importable.
-- See Microsoft Graph docs: `onlineMeeting` resource (`id`, `joinUrl`, `joinWebUrl`, `videoTeleconferenceId`) vs calendar `Event` resource (`onlineMeeting` nested object, `joinUrl` event property). They use different property names for similar concepts; mix-ups trigger API errors.
 
 ## Security notes
 
