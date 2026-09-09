@@ -1,3 +1,9 @@
+# Microsoft Graph delegated scopes
+
+Used by `scripts/m365_login.py` (via `load_all_scopes()`) when no `--scopes`
+are passed. The downloader CLI additionally needs the transcript scopes
+below; merge them into the saved token rather than replacing the scope list.
+
 - Calendars.ReadWrite
 - CallTranscripts.Read.All
 - ChannelMessage.ReadWrite
