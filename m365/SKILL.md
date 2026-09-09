@@ -14,6 +14,7 @@ Always check `scripts/.state/last_login_result.json` before any Graph call. Reus
 - `scripts/m365_login.py` — OAuth device-code login, silent refresh, writes `scripts/.state/last_login_result.json`
 - `scripts/get_meeting_transcript.py` — Retrieve meeting transcription via Graph (`/onlineMeetings/{id}/transcripts`)
 - `scripts/find_meeting.py` — Search calendar events by title keyword (`contains(subject,...)`) and resolve meeting IDs
+- `scripts/sharepoint-downloader/main.py` — Download video (MP4), audio (M4A), and transcript (JSON/VTT/grouped VTT) from SharePoint/Teams recording pages; uses agent-browser (headless Chrome CDP CLI) for video session capture, MSAL auth for transcripts. See `scripts/sharepoint-downloader/README-cli.md`
 
 ## Authentication (always first)
 
@@ -61,6 +62,20 @@ python3 scripts/get_meeting_transcript.py --user-id <id> --online-meeting-id <id
 Before running, activate `.venv` (e.g. `source .venv/bin/activate`) and install required libraries into the virtual environment (`pip install msal` inside `.venv`), not system-wide.
 
 Requires transcript scopes (`callTranscript.Read.All`, `OnlineMeetingTranscript.Read.All`) — already included in saved token. Never fabricate transcript content if the endpoint returns no file; always report "No transcription access available" when `onlineMeeting.id` is missing or transcript retrieval fails.
+
+## Downloading a SharePoint/Teams recording
+
+For recorded meetings hosted in SharePoint/Stream, use the downloader CLI:
+
+```bash
+python3 scripts/sharepoint-downloader/main.py \
+  --video-url "<sharepoint stream url>" \
+  --format video-audio --filename out --transcript-format vtt
+```
+
+- Auth reuses `scripts/.state/` via `load_token_via_msal()`; video additionally requires agent-browser (`npm i -g agent-browser && agent-browser install`) to capture the session-bound `x-spopactoken` — never extract cookies or service workers.
+- Hard-DRM streams (Widevine/PlayReady/FairPlay) are rejected clearly; AES-128-CBC (DASH-SEA) segments are decrypted locally.
+- Concurrency budget: default 4 segments in-flight, max 16.
 
 ## References
 
