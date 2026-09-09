@@ -15,6 +15,21 @@ import json
 import re
 import subprocess
 
+from drm import is_hard_drm
+
+
+class DrmProtectedError(RuntimeError):
+    """Raised when a stream is protected by a hard DRM scheme (Widevine/PlayReady/FairPlay)."""
+
+
+def check_drm(manifest_text):
+    """Raise DrmProtectedError if the manifest uses hard DRM (extension showDrmWarning port)."""
+    if is_hard_drm(manifest_text):
+        raise DrmProtectedError(
+            "DRM_PROTECTED: This video is protected by digital rights management "
+            "(Widevine/PlayReady/FairPlay) and cannot be downloaded."
+        )
+
 
 def run_agent_browser(*args, timeout=120):
     """Run an agent-browser CLI command; return parsed JSON output when possible."""
@@ -135,6 +150,7 @@ def download_video(url, format_type, filename, concurrency=4, token=None):
     headers = {"x-spopactoken": token}
 
     manifest_text = fetch_manifest_text(session)
+    check_drm(manifest_text)  # reject hard-DRM streams before any segment download
     tracks = fetch_manifest(manifest_text, session["manifest_url"])
     video, audio = select_tracks(tracks, format_type)
 
