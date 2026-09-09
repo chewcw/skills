@@ -11,8 +11,21 @@ import time
 import urllib.error
 import urllib.request
 
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
 MAX_ATTEMPTS = 6
 BACKOFF_CAP_SECONDS = 30
+
+
+def decrypt_segment(buf, crypto_key, iv_bytes):
+    """Decrypt an AES-128-CBC encrypted segment (crypto.subtle.decrypt port).
+
+    Returns raw decrypted bytes; padding removal is left to the caller since
+    SharePoint segments may be padded or padding-stripped upstream.
+    """
+    cipher = Cipher(algorithms.AES(crypto_key), modes.CBC(iv_bytes))
+    decryptor = cipher.decryptor()
+    return decryptor.update(buf) + decryptor.finalize()
 
 
 def compute_backoff(attempt, retry_after=None):
