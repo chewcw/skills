@@ -74,6 +74,10 @@ def load_token_via_msal(scopes=None):
                 saved_scopes = saved_scopes_raw.split()
             elif isinstance(saved_scopes_raw, list) and saved_scopes_raw:
                 saved_scopes = saved_scopes_raw
+            # MSAL rejects reserved scopes (profile/openid/offline_access) in
+            # acquire_token_silent; strip them if a saved scope list contains them.
+            reserved = {"profile", "openid", "offline_access"}
+            saved_scopes = [s for s in saved_scopes if s not in reserved] or list(scopes)
         except Exception:
             pass
 
