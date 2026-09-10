@@ -90,9 +90,44 @@ def cmd_download(args):
 
 
 def cmd_update_item(args):
-    result = {"subcommand":"update-item","list_id":args.list_id,"item_id":args.item_id,"fields_json":args.fields_json,"status":"stub","note":"PATCH /sites/{site-id}/lists/{list-id}/items/{item-id}/fields"}
-    print(json.dumps(result, indent=2))
-    return 0
+    try:
+        fields = json.loads(args.fields_json)
+    except json.JSONDecodeError as e:
+        print(json.dumps({"status":"error","subcommand":"update-item","message":"Invalid fields JSON","detail":str(e)}))
+        return 2
+    url = f"/sites/root/lists/{args.list_id}/items/{args.item_id}/fields"
+    body = json.dumps({"fields": fields}).encode()
+    req = urllib.request.Request(
+        GRAPH_BASE + url,
+        data=body,
+        headers={
+            "Authorization": f"Bearer {args.token}",
+            "Content-Type": "application/json",
+        },
+        method="PATCH",
+    )
+    try:
+        with urllib.request.urlopen(req) as resp:
+            result_data = json.loads(resp.read())
+        result = {
+            "subcommand":"update-item",
+            "list_id":args.list_id,
+            "item_id":args.item_id,
+            "status":"success",
+            "response_id":result_data.get("id"),
+        }
+        if not result["response_id"]:
+            result["status"] = "warning"
+            result["message"] = "Response did not contain id"
+        print(json.dumps(result, indent=2))
+        return 0
+    except urllib.error.HTTPError as e:
+        body = e.read().decode()
+        print(json.dumps({"status":"error","subcommand":"update-item","message":f"Graph HTTP {e.code}","body":body}))
+        return 1
+    except Exception as e:
+        print(json.dumps({"status":"error","subcommand":"update-item","message":str(e)}))
+        return 1
 
 
 def main():
