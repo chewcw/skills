@@ -17,6 +17,20 @@ except ImportError as e:
     sys.exit(2)
 
 
+def cmd_sites_search(args):
+    query = args.query if args.query else "*"
+    url = f"/sites?search={query}&$select=id,name,displayName,webUrl"
+    result_data = graph_request(url, args.token)
+    if result_data is None:
+        print(json.dumps({"status":"error","subcommand":"sites-search","message":"Graph request failed","query":query}))
+        return 1
+    value = result_data.get("value", [])
+    sites = [{"id": s.get("id"), "name": s.get("displayName"), "url": s.get("webUrl")} for s in value]
+    result = {"subcommand":"sites-search","count":len(sites),"sites":sites,"query":query}
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def cmd_sites_followed(args):
     url = "/me/followedSites?$select=id,displayName,webUrl"
     result_data = graph_request(url, args.token)
@@ -146,6 +160,8 @@ def main():
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("sites", help="List SharePoint sites")
     sub.add_parser("sites-followed", help="List sites followed by the user (delegated Sites.Read.All)")
+    search_p = sub.add_parser("sites-search", help="Search SharePoint sites (delegated Sites.Read.All); empty query = '*'")
+    search_p.add_argument("--query", default="", help="Search term (default empty = '*')")
     drives_p = sub.add_parser("drives", help="List document libraries")
     drives_p.add_argument("--site-id", required=True)
     items_p = sub.add_parser("items", help="List list items")
@@ -167,6 +183,7 @@ def main():
     token = load_token_via_msal(scopes=["Sites.Read.All", "Files.ReadWrite.All"])
     args.token = token
     return cmd_sites_followed(args) if args.command == "sites-followed" else \
+           cmd_sites_search(args) if args.command == "sites-search" else \
            cmd_sites(args) if args.command == "sites" else \
            cmd_drives(args) if args.command == "drives" else \
            cmd_items(args) if args.command == "items" else \
