@@ -139,12 +139,137 @@ def cmd_notifications(args):
 
 def cmd_search(args):
     token = args.token
-    filters = {"keyword": args.keyword, "start_from": args.start_from, "end_to": args.end_to}
-    url = f"/me/calendar/events?$select=subject,start,end,location,isOnlineMeeting"
-    result_data = graph_request(url, token)
-    events = result_data.get("value", []) if result_data else []
-    filtered = [e for e in events if (not args.keyword or (e.get("subject") or "").lower().find((args.keyword or "").lower()) >= 0)]
-    result = {"subcommand":"search","filters_applied":filters,"count":len(filtered),"matches":[{"subject":e.get("subject"),"start":e.get("start"),"end":e.get("end")} for e in filtered]}
+    import urllib.parse
+    filter_expr = build_filter(args)
+    user_path = f"/users/{args.user_id}" if args.user_id not in ("me", "") else "/me"
+    base_path = f"{user_path}/calendar/events"
+    select_clause = args.select
+    expand_clause = ""
+    if args.attendee:
+        expand_clause = "&$expand=attendees($select=emailAddress,name)"
+        if "attendees" not in select_clause:
+            select_clause += ",attendees"
+    filter_param = f"$filter={urllib.parse.quote(filter_expr)}" if filter_expr else ""
+    select_param = f"$select={urllib.parse.quote(select_clause)}"
+
+    all_events = []
+    next_link = None
+    first = True
+    max_pages = 20
+    page_count = 0
+
+    while first or next_link:
+        first = False
+        page_count += 1
+        if page_count > max_pages:
+            print("Pagination cap reached; stopping.", file=sys.stderr)
+            break
+        if next_link:
+            url_path = next_link.replace("https://graph.microsoft.com/v1.0", "") if next_link.startswith("https://") else next_link
+        else:
+            parts = [base_path, f"?{select_param}"]
+            if filter_param:
+                parts.append(f"&{filter_param}")
+            if expand_clause:
+                parts.append(expand_clause)
+            url_path = "".join(parts)
+        result_data = graph_request(url_path, token)
+        if result_data is None:
+            print(json.dumps({"status":"error","subcommand":"search","message":"Graph request failed"}))
+            return 1
+        events = result_data.get("value", [])
+        all_events.extend(events)
+        next_link = result_data.get("@odata.nextLink")
+        if not next_link:
+            break
+
+    attendee_substring = args.attendee.lower() if args.attendee else None
+    keyword_substring = args.keyword.lower() if args.keyword else None
+    is_teams_filter_str = args.is_teams_meeting if args.is_teams_meeting else None
+    venue_substring = (args.venue or args.location or "").lower()
+
+    matches = []
+    for ev in all_events:
+        subject = ev.get("subject", "")
+        if keyword_substring and keyword_substring not in (subject or "").lower():
+            continue
+        if attendee_substring:
+            attendees = ev.get("attendees", [])
+            attendee_str = " ".join(
+                f"{a.get('emailAddress',{}).get('address','')} {a.get('name','')}" for a in attendees
+            ).lower()
+            if attendee_substring not in attendee_str:
+                continue
+        if is_teams_filter_str is not None:
+            ev_is_online = ev.get("isOnlineMeeting", False)
+            target = (is_teams_filter_str == "true")
+            if bool(ev_is_online) != target:
+                continue
+        if venue_substring:
+            loc_display = ev.get("location", {}).get("displayName", "")
+            if venue_substring not in (loc_display or "").lower():
+                continue
+
+        start = ev.get("start", {}).get("dateTime", "N/A")
+        end = ev.get("end", {}).get("dateTime", "N/A")
+        online_meeting = ev.get("onlineMeeting")
+        meeting_id = online_meeting.get("id") if isinstance(online_meeting, dict) else None
+
+        join_url_candidates = []
+        if isinstance(online_meeting, dict) and online_meeting.get("joinUrl"):
+            join_url_candidates.append(online_meeting.get("joinUrl"))
+        if ev.get("joinUrl"):
+            join_url_candidates.append(ev.get("joinUrl"))
+        seen = set()
+        unique_candidates = []
+        for url in join_url_candidates:
+            if url not in seen:
+                seen.add(url)
+                unique_candidates.append(url)
+        join_web_url = unique_candidates[0] if unique_candidates else "N/A"
+        location_display = ev.get("location", {}).get("displayName", "N/A")
+
+        user_for_meeting = args.user_id if args.user_id not in ("me", "") else "me"
+        if not meeting_id and unique_candidates:
+            for candidate_url in unique_candidates:
+                try:
+                    filter_url = urllib.parse.quote(f"JoinWebUrl eq '{candidate_url}'")
+                    meeting_result = graph_request(f"/users/{user_for_meeting}/onlineMeetings?$filter={filter_url}", token)
+                    if meeting_result and meeting_result.get("value"):
+                        meeting_id = meeting_result["value"][0].get("id")
+                        if meeting_id:
+                            break
+                except Exception:
+                    pass
+        if not meeting_id:
+            meeting_id = "No transcription access available"
+
+        matches.append({
+            "title": subject,
+            "meeting_id": meeting_id if meeting_id else "No transcription access available",
+            "start": start,
+            "end": end,
+            "join_web_url": join_web_url,
+            "location": location_display,
+            "isOnlineMeeting": ev.get("isOnlineMeeting", False),
+            "attendees": ev.get("attendees", []),
+        })
+
+    result = {
+        "subcommand": "search",
+        "filters_applied": {
+            "keyword": args.keyword,
+            "start_from": getattr(args, "start_from", None),
+            "end_to": getattr(args, "end_to", None),
+            "attendee": args.attendee,
+            "is_teams_meeting": args.is_teams,
+            "venue": args.venue or args.location,
+            "user_id": args.user_id,
+        },
+        "count": len(matches),
+        "matches": matches,
+        "status": "ok"
+    }
     print(json.dumps(result, indent=2))
 
 
