@@ -230,14 +230,13 @@ def main():
                 except Exception:
                     pass
 
-        if meeting_id and meeting_id != "unknown":
-            print("Note: meeting ID available; transcript retrieval possible.")
-        else:
-            print("No transcription access available (no valid onlineMeeting.id or resolvable join URL).")
+        # Resolution complete; result will reflect meeting_id or no-access message
+        if not meeting_id:
+            meeting_id = "No transcription access available"
 
         matches.append({
             "title": subject,
-            "meeting_id": meeting_id or "unknown",
+            "meeting_id": meeting_id if meeting_id else "No transcription access available",
             "start": start,
             "end": end,
             "join_web_url": join_web_url,
