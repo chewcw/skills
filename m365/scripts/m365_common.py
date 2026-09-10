@@ -122,6 +122,19 @@ def _token_from_auth_file():
         return None
 
 
+def load_token(scopes=None):
+    """Unified token loader. Returns access_token string or exits with JSON error."""
+    result = load_token_via_msal(scopes=scopes)
+    if isinstance(result, dict):
+        access_token = result.get("access_token")
+    else:
+        access_token = result
+    if not access_token:
+        print(json.dumps({"status":"error","message":"Auth missing or invalid. Check .state/last_login_result.json"}), file=sys.stderr)
+        sys.exit(1)
+    return access_token
+
+
 def graph_request(url_path, token):
     """Authenticated GET against Microsoft Graph. Returns parsed JSON, or None on HTTP error."""
     req = urllib.request.Request(
