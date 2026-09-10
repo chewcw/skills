@@ -16,7 +16,7 @@ Always check `scripts/.state/last_login_result.json` before any Graph call. Reus
 - `scripts/m365_common.py` — shared helpers used by all Graph scripts: MSAL token loading (`load_token_via_msal`), authenticated Graph GET (`graph_request`), and file-path constants (`scripts/.state/`)
 - `scripts/m365_login.py` — OAuth device-code login, silent refresh, writes `scripts/.state/last_login_result.json`; token cache in `scripts/.state/token_cache.json`
 - `scripts/find_meeting.py` — Search calendar events with flexible filters (title/keyword, time windows, attendee, Teams-meeting flag, location) and resolve meeting IDs
-- `scripts/get_meeting_transcript.py` — Retrieve meeting transcription via Graph (`/onlineMeetings/{id}/transcripts`)
+- `scripts/get_meeting_transcript.py` — MISSING. Skill references transcript retrieval via `/onlineMeetings/{id}/transcripts`, but the script is not present; no CLI subcommand downloads transcripts solely through this skill.
 - `scripts/calendar_cli.py` — General-purpose calendar CLI for any agent. Subcommands: `event` (list/create/update/delete + recurring/reminders/sensitivity/timezone/attendees/attachments), `ooof` (get/set automatic replies), `calendar` (list calendars), `freebusy` (schedule/getAvailability), `notifications` (delta changes), `search` (keyword/time/attendee filters). Outputs JSON. Uses `m365_common` auth; never references `m365_login.py` in output. Exit codes: 0/1/2.
 - `scripts/sharepoint_cli.py` — SharePoint site/drive/item/download CLI (`sites`, `drives`, `items`, `download`, `update-item`). Uses `m365_common` auth with `Sites.Read.All`, `Files.ReadWrite.All`. Does NOT search docs by keyword; only lists sites (`/sites`) and list items by site/list ID. Must be used before claiming no site access exists.
 - `scripts/teams_cli.py` — Microsoft Teams CLI for any agent. Subcommands: `list-joined-teams` (GET /me/joinedTeams), `create-meeting` (POST /me/onlineMeetings), `post-channel-message` (POST /teams/{team-id}/channels/{channel-id}/messages), `post-meeting-link` (combined meeting + post), `get-presence` (GET /me/presence), `set-presence` (POST /me/presence/setPresence — note: POST, not PATCH; `sessionId` must be the app GUID from the saved `client_id`, `availability`/`activity` must be a valid MS-documented pair, and `Offline` does not pair with any tested activity for this registered app). Uses `m365_common` auth. Requires scopes: `Teams.Read.All`, `Calendars.ReadWrite`, `ChannelMessage.Send`, `Presence.ReadWrite`. Outputs JSON; exit codes 0/1/2. Has comprehensive help texts (`--help` and per-subcommand `--help`) describing endpoints, permissions, args, and output format.
@@ -91,7 +91,8 @@ Output is JSON: `filters_applied`, `count`, and `matches` (each with `title`, `m
 - Do NOT include `isOnlineMeeting` in `$filter`; it does NOT support filtering (`ErrorInvalidProperty`) and must be filtered client-side.
 - Do NOT include `joinWebUrl` or `joinUrl` in `$select` for events (`Microsoft.OutlookServices.Event` rejects both — triggers `RequestBroker--ParseUri` or `ErrorInvalidProperty`). The `$select` should stay to event-supported fields only (`subject,start,end,location,onlineMeeting,isOnlineMeeting,attendees`).
 - Resolve meeting ID only from `onlineMeeting.id`. If `id` is `null` or missing (common when the event has no linked online meeting), transcript retrieval is blocked; never invent an ID and never fabricate transcript content. Report "No transcription access available".
-- If `onlineMeeting.id` is null but the event has `onlineMeeting.joinUrl` or event-level `joinUrl`, attempt to resolve the meeting ID via `/users/{user}/onlineMeetings?$filter=JoinWebUrl eq '...'`. If resolution fails (e.g., organizer-ID mismatch between token and endpoint, or no meeting record found), still report "No transcription access available" — do not invent content.
+- If `onlineMeeting.id` is null but the event has `onlineMeeting.joinUrl` or event-level `joinUrl`, attempt to resolve the meeting ID via `/users/{user}/onlineMeetings?$filter=JoinWebUrl eq '...'`. If resolution fails (e.g., organizer-ID mismatch between token user and endpoint, or no meeting record found), still report "No transcription access available" — do not invent content.
+- Caveat (verified via CLI): when the meeting organizer differs from the token user, `/users/{user}/onlineMeetings?$filter=JoinWebUrl eq '...'` cannot resolve the meeting ID; the script exits with `meeting_id: "No transcription access available"` rather than returning the actual ID.
 - Extract join URLs from `onlineMeeting.joinUrl` first, then fall back to event-level `joinUrl`. Deduplicate candidates before filtering.
 
 ## Testing
@@ -105,6 +106,13 @@ cd scripts/sharepoint-downloader && npm test && npm run typecheck
 ```
 
 The Node suite covers transcript conversion, DASH parsing (SEA + DRM fixtures), retry/backoff, AES decryption, mux box building, filename sanitization, capture helpers, and CLI dispatch (browser/network mocked — no live calls needed).
+
+## Transcript retrieval — current reality
+
+- `scripts/get_meeting_transcript.py` does NOT exist. There is no bridge from `find_meeting.py`'s `meeting_id` output to a downloaded transcript file using only this skill's CLI.
+- The skill's docs reference `/onlineMeetings/{id}/transcripts`, but solely using the bundled Python CLI cannot retrieve or download the transcript.
+- For video/audio/transcript download, use the separate `scripts/sharepoint-downloader/bin.js` (Node/TS CLI, Playwright-based). It is independent of MSAL/Graph auth: run `node scripts/sharepoint-downloader/bin.js login` once to save a persistent browser session (`scripts/sharepoint-downloader/.auth/`), then provide the SharePoint/Teams recording URL (not the Graph meeting ID) to download MP4/M4A/JSON/VTT. See `node scripts/sharepoint-downloader/bin.js --help` for authoritative usage.
+- Actual working path: `find_meeting.py` (to locate event and `join_web_url`) → manually obtain SharePoint recording URL → `node scripts/sharepoint-downloader/bin.js` with that URL. There is no automated meeting-ID → transcript-file pipeline within this skill.
 
 ## References
 
