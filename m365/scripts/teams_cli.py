@@ -113,20 +113,24 @@ def cmd_get_presence(args):
 
 def cmd_set_presence(args):
     token = load_token()
-    url = "/me/presence"
-    payload = {}
-    if args.activity: payload["activity"] = args.activity
-    if args.availability: payload["availability"] = args.availability
-    if args.status_message: payload["statusMessage"] = {"message": {"content": args.status_message}}
+    # Official endpoint: POST /me/presence/setPresence (or /users/{id}/presence/setPresence)
+    # Method is POST (not PATCH). Body must include sessionId (app GUID), availability, activity.
+    payload = {
+        "sessionId": args.session_id or "teams-cli-session",
+        "availability": args.availability or "Available",
+        "activity": args.activity or args.availability or "Available",
+    }
+    if args.expiration_duration:
+        payload["expirationDuration"] = args.expiration_duration
     req = urllib.request.Request(
-        "https://graph.microsoft.com/v1.0/me/presence",
-        data=json.dumps(payload).encode() if payload else None,
+        "https://graph.microsoft.com/v1.0/me/presence/setPresence",
+        data=json.dumps(payload).encode(),
         headers={"Authorization":"Bearer "+token["access_token"],"Content-Type":"application/json"},
-        method="PATCH"
+        method="POST"
     )
     try:
         with urllib.request.urlopen(req) as r:
-            resp = json.loads(r.read())
+            resp = json.loads(r.read()) if r.read() else {"status":"updated","presenceUrl":"/me/presence/setPresence"}
     except urllib.error.HTTPError as e:
         resp = None
         print(f"Graph API error ({e.code}): {e.read().decode()}", file=sys.stderr)
@@ -208,7 +212,7 @@ def main():
     # set-presence
     p = sub.add_parser(
         "set-presence",
-        help="Update the current user's presence. Graph endpoint: PATCH /me/presence. Returns JSON with updated presence. Requires Presence.ReadWrite or Presence.ReadWrite.All.",
+        help="Update the current user's presence via POST /me/presence/setPresence. Returns 200 OK on success. Requires Presence.ReadWrite or Presence.ReadWrite.All. Body requires sessionId (app GUID), availability, activity; optional expirationDuration (PT5M-PT4H).",
     )
     p.add_argument(
         "--activity", default=None, metavar="VALUE",
@@ -219,8 +223,12 @@ def main():
         help="Availability value: 'Available', 'Busy', 'Away', 'DoNotDisturb', 'Offline'. Optional.",
     )
     p.add_argument(
-        "--status-message", default=None, metavar="TEXT",
-        help="Custom status message text (e.g. 'In a meeting until 3pm'). Optional.",
+        "--session-id", default="teams-cli-session", metavar="GUID",
+        help="Application session ID (required by Graph). Default: 'teams-cli-session'. String.",
+    )
+    p.add_argument(
+        "--expiration-duration", default=None, metavar="ISO",
+        help="Session expiration duration in ISO 8601 duration format (e.g. 'PT1H' = 1 hour, 'PT5M' = 5 minutes). Range: PT5M to PT4H. Optional.",
     )
 
     args = parser.parse_args()
