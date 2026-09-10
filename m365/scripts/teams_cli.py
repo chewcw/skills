@@ -11,27 +11,11 @@ if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 try:
-    from m365_common import load_token_via_msal, graph_request
+    from m365_common import load_token, graph_request, GRAPH_BASE
 except ImportError as e:
     print(json.dumps({"status":"error","message":"Failed to import m365_common: "+str(e)}), file=sys.stderr)
     sys.exit(2)
 
-AUTH_FILE = os.path.join(os.path.dirname(SCRIPT_DIR), ".state", "last_login_result.json")
-GRAPH_BASE = "https://graph.microsoft.com/v1.0"
-
-
-def load_token():
-    result = load_token_via_msal()
-    # load_token_via_msal may return a raw access_token string or a dict
-    if isinstance(result, dict):
-        access_token = result.get("access_token")
-    else:
-        access_token = result
-    if not access_token:
-        print(json.dumps({"status":"error","message":"Auth missing or invalid. Check .state/last_login_result.json"}), file=sys.stderr)
-        sys.exit(1)
-    # Return the raw token string consistently for all callers
-    return access_token
 
 
 def cmd_list_teams(args):
