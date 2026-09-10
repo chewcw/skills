@@ -59,9 +59,34 @@ def cmd_items(args):
 
 
 def cmd_download(args):
-    result = {"subcommand":"download","site_id":args.site_id,"drive_id":args.drive_id,"item_id":args.item_id,"status":"stub","note":"GET /sites/{site-id}/drives/{drive-id}/items/{item-id}"}
-    print(json.dumps(result, indent=2))
-    return 0
+    url = f"/sites/{args.site_id}/drives/{args.drive_id}/items/{args.item_id}/content"
+    req = urllib.request.Request(
+        GRAPH_BASE + url,
+        headers={"Authorization": f"Bearer {args.token}"},
+    )
+    try:
+        with urllib.request.urlopen(req) as resp:
+            data = resp.read()
+        with open(args.output, "wb") as f:
+            f.write(data)
+        result = {
+            "subcommand":"download",
+            "site_id":args.site_id,
+            "drive_id":args.drive_id,
+            "item_id":args.item_id,
+            "output_path":args.output,
+            "bytes_written":len(data),
+            "status":"success"
+        }
+        print(json.dumps(result, indent=2))
+        return 0
+    except urllib.error.HTTPError as e:
+        body = e.read().decode()
+        print(json.dumps({"status":"error","subcommand":"download","message":f"Graph HTTP {e.code}","body":body}))
+        return 1
+    except Exception as e:
+        print(json.dumps({"status":"error","subcommand":"download","message":str(e)}))
+        return 1
 
 
 def cmd_update_item(args):
