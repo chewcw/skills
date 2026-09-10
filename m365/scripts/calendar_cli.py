@@ -393,6 +393,53 @@ def build_stream_url(site_host, server_path):
     return f"{base}?id={enc}&referrer=StreamWebApp.Web&referrerScenario=AddressBarCopied.view"
 
 
+def _personal_from_email(email):
+    local, _, domain = (email or "").strip().lower().partition("@")
+    if not local or not domain:
+        return ""
+    base = f"{local}_{domain}".replace(".", "_").replace("-", "_")
+    return f"{base}_my"
+
+
+def _site_host_from_token(token):
+    try:
+        d = graph_request("/me/drive", token) or {}
+        w = d.get("webUrl") or ""
+        if w:
+            import urllib.parse as _up
+            return _up.urlparse(w).netloc
+    except Exception:
+        pass
+    return ""
+
+
+def _stamp_from_start(start):
+    import re
+    if not start:
+        return ""
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):?(\d{2})?", str(start))
+    if not m:
+        return ""
+    y, mo, d, h, mi, s = m.groups()
+    return f"{y}{mo}{d}_{h}{mi}{s or '00'}"
+
+
+def construct_stream_url_direct(org_email, title, start, token):
+    host = _site_host_from_token(token)
+    if not host:
+        return ""
+    personal = _personal_from_email(org_email)
+    if not personal:
+        return ""
+    t = (title or "").strip()
+    if not t:
+        return ""
+    stamp = _stamp_from_start(start)
+    fname = f"{t}-{stamp}-Meeting Recording.mp4" if stamp else f"{t}-Meeting Recording.mp4"
+    server_path = f"/personal/{personal}/Documents/Recording/{fname}"
+    return build_stream_url(host, server_path)
+
+
 def cmd_recordings(args):
     token = args.token
     import urllib.parse
@@ -412,6 +459,10 @@ def cmd_recordings(args):
         return 1
     item = find_recording_file(org_email, ctx.get("title", ""), token)
     if not item:
+        direct = construct_stream_url_direct(org_email, ctx.get("title", ""), ctx.get("start", ""), token)
+        if direct:
+            print(json.dumps({"subcommand":"recordings","status":"ok","meeting_id":meeting_id,"recording_url":direct,"source":"constructed"}, indent=2))
+            return 0
         print(json.dumps({"status":"error","subcommand":"recordings","message":"Recording file not found in organizer Recording folder","meeting_id":meeting_id}))
         return 1
     import urllib.parse as _up
