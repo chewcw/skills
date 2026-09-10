@@ -134,40 +134,94 @@ def cmd_set_presence(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Microsoft Teams CLI")
-    sub = parser.add_subparsers(dest="cmd")
+    parser = argparse.ArgumentParser(
+        description=(
+            "Microsoft Teams CLI — manage Teams via Microsoft Graph API.\n\n"
+            "Usage: python3 scripts/teams_cli.py <subcommand> [options]\n"
+            "Requires saved auth (scripts/m365_login.py or .state/last_login_result.json).\n"
+            "Subcommands: list-joined-teams | create-meeting | post-channel-message | post-meeting-link | get-presence | set-presence\n"
+            "Output: JSON to stdout. Exit codes: 0=success, 1=auth/graph error, 2=bad invocation."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    sub = parser.add_subparsers(dest="cmd", title="subcommands", help="Available commands")
 
     # list-joined-teams
-    sub.add_parser("list-joined-teams", help="List joined teams")
+    sub.add_parser(
+        "list-joined-teams",
+        help="List joined Microsoft Teams. Graph endpoint: GET /me/joinedTeams. Returns JSON array of team objects (id, displayName, description). Requires Teams.Read.All or User.Read.All. No extra args.",
+    )
 
     # create-meeting
-    p = sub.add_parser("create-meeting", help="Create online meeting")
-    p.add_argument("--subject", required=True)
-    p.add_argument("--start", required=True)
-    p.add_argument("--end", required=True)
+    p = sub.add_parser(
+        "create-meeting",
+        help="Create an online meeting. Graph endpoint: POST /me/onlineMeetings. Returns JSON with meeting id, joinUrl, start/end. Requires Calendars.ReadWrite.",
+    )
+    p.add_argument(
+        "--subject", required=True, metavar="TEXT",
+        help="Meeting subject/title (e.g. 'Sprint Planning'). Required. String.",
+    )
+    p.add_argument(
+        "--start", required=True, metavar="ISO",
+        help="Meeting start time in ISO 8601 format (e.g. '2026-09-10T14:00:00'). Required.",
+    )
+    p.add_argument(
+        "--end", required=True, metavar="ISO",
+        help="Meeting end time in ISO 8601 format (e.g. '2026-09-10T15:00:00'). Required.",
+    )
 
     # post-channel-message
-    p = sub.add_parser("post-channel-message", help="Post message to channel")
-    p.add_argument("--team-id", required=True)
-    p.add_argument("--channel-id", required=True)
-    p.add_argument("--body", required=True)
+    p = sub.add_parser(
+        "post-channel-message",
+        help="Send a text message to a team channel. Graph endpoint: POST /teams/{team-id}/channels/{channel-id}/messages. Returns JSON message object (id, replyToId). Requires ChannelMessage.Send.",
+    )
+    p.add_argument(
+        "--team-id", required=True, metavar="GUID",
+        help="Team GUID (e.g. '19:xyz@thread.tacv2'). Required. Obtain via list-joined-teams.",
+    )
+    p.add_argument(
+        "--channel-id", required=True, metavar="GUID",
+        help="Channel GUID within the team. Required.",
+    )
+    p.add_argument(
+        "--body", required=True, metavar="TEXT",
+        help="Message body content (plain text). Required.",
+    )
 
     # post-meeting-link
-    p = sub.add_parser("post-meeting-link", help="Create meeting and post link to channel")
-    p.add_argument("--team-id", required=True)
-    p.add_argument("--channel-id", required=True)
-    p.add_argument("--subject", required=True)
-    p.add_argument("--start", required=True)
-    p.add_argument("--end", required=True)
+    p = sub.add_parser(
+        "post-meeting-link",
+        help="Combined flow: create a meeting (POST /me/onlineMeetings) then post its joinUrl to a channel (POST /teams/{team-id}/channels/{channel-id}/messages). Returns combined JSON: {'meeting': {...}, 'message': {...}}. Requires both Calendars.ReadWrite and ChannelMessage.Send.",
+    )
+    p.add_argument("--team-id", required=True, metavar="GUID", help="Target team GUID for the message. Required.")
+    p.add_argument("--channel-id", required=True, metavar="GUID", help="Target channel GUID. Required.")
+    p.add_argument("--subject", required=True, metavar="TEXT", help="Meeting subject. Required.")
+    p.add_argument("--start", required=True, metavar="ISO", help="Meeting start ISO datetime. Required.")
+    p.add_argument("--end", required=True, metavar="ISO", help="Meeting end ISO datetime. Required.")
 
     # get-presence
-    sub.add_parser("get-presence", help="Get user presence")
+    sub.add_parser(
+        "get-presence",
+        help="Retrieve current user's presence status. Graph endpoint: GET /me/presence. Returns JSON with activity, availability, statusMessage. Requires Presence.Read or Presence.Read.All.",
+    )
 
     # set-presence
-    p = sub.add_parser("set-presence", help="Set user presence")
-    p.add_argument("--activity", default=None)
-    p.add_argument("--availability", default=None)
-    p.add_argument("--status-message", default=None)
+    p = sub.add_parser(
+        "set-presence",
+        help="Update the current user's presence. Graph endpoint: PATCH /me/presence. Returns JSON with updated presence. Requires Presence.ReadWrite or Presence.ReadWrite.All.",
+    )
+    p.add_argument(
+        "--activity", default=None, metavar="VALUE",
+        help="Activity value: e.g. 'Available', 'Busy', 'Away', 'InACall', 'InAMeeting', 'Presenting', 'DoNotDisturb'. Optional.",
+    )
+    p.add_argument(
+        "--availability", default=None, metavar="VALUE",
+        help="Availability value: 'Available', 'Busy', 'Away', 'DoNotDisturb', 'Offline'. Optional.",
+    )
+    p.add_argument(
+        "--status-message", default=None, metavar="TEXT",
+        help="Custom status message text (e.g. 'In a meeting until 3pm'). Optional.",
+    )
 
     args = parser.parse_args()
     if not args.cmd:
