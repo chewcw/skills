@@ -123,6 +123,13 @@ def cmd_search(args):
     print(json.dumps(result, indent=2))
 
 
+def cmd_calendarview(args):
+    token = args.token
+    result = {"subcommand":"calendarview","status":"not_implemented","note":"Requires --start and --end; uses /me/calendar/calendarView"}
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="M365 Outlook Calendar CLI — manage calendar events, automatic replies, calendar groups, free/busy, and more.\n\n"
@@ -180,6 +187,14 @@ def main():
     p_search.add_argument("--start-from", default=None, metavar="ISO", help="Filter events with start >= this ISO datetime.")
     p_search.add_argument("--end-to", default=None, metavar="ISO", help="Filter events with end <= this ISO datetime.")
     p_search.set_defaults(func=cmd_search)
+
+    # calendarview — Expanded calendar instances (includes recurring occurrences)
+    p_calendarview = sub.add_parser("calendarview", help="Calendar view with expanded instances (includes recurring). Uses /me/calendar/calendarView. Requires --start and --end.")
+    p_calendarview.add_argument("--start", default=None, metavar="ISO", help="Window start time (ISO datetime, required).")
+    p_calendarview.add_argument("--end", default=None, metavar="ISO", help="Window end time (ISO datetime, required).")
+    p_calendarview.add_argument("--keyword", default=None, metavar="TERM", help="Client-side filter substring on event subject (optional).")
+    p_calendarview.add_argument("--timezone", default="UTC", metavar="TZ", help="Time zone for response times (sets Prefer header). Default UTC.")
+    p_calendarview.set_defaults(func=cmd_calendarview)
 
     args = parser.parse_args()
 
