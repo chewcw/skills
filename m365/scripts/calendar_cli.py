@@ -14,12 +14,11 @@ if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 try:
-    from m365_common import graph_request, load_token_via_msal
+    from m365_common import graph_request, load_token_via_msal, load_token, AUTH_FILE
 except ImportError as e:
     print(json.dumps({"status":"error","message":"Failed to import m365_common: " + str(e)}), file=sys.stderr)
     sys.exit(2)
 
-AUTH_FILE = os.path.join(os.path.dirname(SCRIPT_DIR), ".state", "last_login_result.json")
 
 
 def get_auth_result():
@@ -36,14 +35,10 @@ def get_auth_result():
 
 def get_token():
     """Obtain token via m365_common without exposing m365_login.py references."""
-    auth_data = get_auth_result()
-    if auth_data is None:
-        return None
-    # Suppress stderr so any "Run m365_login.py first" message doesn't leak
     old_stderr = sys.stderr
     sys.stderr = open(os.devnull, "w")
     try:
-        token = load_token_via_msal(scopes=["Calendars.ReadWrite", "User.Read"])
+        token = load_token(scopes=["Calendars.ReadWrite", "User.Read"])
     except SystemExit:
         token = None
     finally:
