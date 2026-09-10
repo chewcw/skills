@@ -220,6 +220,12 @@ def main():
     p_search.add_argument("--keyword", default=None, metavar="TERM", help="Search substring to filter event subjects (case-insensitive match).")
     p_search.add_argument("--start-from", default=None, metavar="ISO", help="Filter events with start >= this ISO datetime.")
     p_search.add_argument("--end-to", default=None, metavar="ISO", help="Filter events with end <= this ISO datetime.")
+    p_search.add_argument("--attendee", default=None, metavar="SUBSTRING", help="Attendee email or name substring filter (forces attendee expand).")
+    p_search.add_argument("--is-teams", default=None, choices=["true","false"], help="Filter by Teams meeting flag (client-side only): true or false.")
+    p_search.add_argument("--venue", default=None, metavar="NAME", help="Location displayName substring (alias --location behavior).")
+    p_search.add_argument("--location", default=None, metavar="NAME", help="Alias for --venue; location displayName substring.")
+    p_search.add_argument("--user-id", default="me", metavar="USER", help="Graph user id or email (default: me).")
+    p_search.add_argument("--select", default="subject,start,end,location,onlineMeeting,isOnlineMeeting,attendees", metavar="FIELDS", help="Comma-separated fields to select (default includes onlineMeeting for meeting-ID resolution).")
     p_search.set_defaults(func=cmd_search)
 
     # calendarview — Expanded calendar instances (includes recurring occurrences)
