@@ -22,16 +22,22 @@ GRAPH_BASE = "https://graph.microsoft.com/v1.0"
 
 def load_token():
     result = load_token_via_msal()
-    if not result or not result.get("access_token"):
+    # load_token_via_msal may return a raw access_token string or a dict
+    if isinstance(result, dict):
+        access_token = result.get("access_token")
+    else:
+        access_token = result
+    if not access_token:
         print(json.dumps({"status":"error","message":"Auth missing or invalid. Check .state/last_login_result.json"}), file=sys.stderr)
         sys.exit(1)
-    return result
+    # Return the raw token string consistently for all callers
+    return access_token
 
 
 def cmd_list_teams(args):
     token = load_token()
     url = "/me/joinedTeams"
-    resp = graph_request(url, token["access_token"])
+    resp = graph_request(url, token)
     print(json.dumps(resp, indent=2))
 
 
@@ -42,7 +48,7 @@ def cmd_create_meeting(args):
     req = urllib.request.Request(
         "https://graph.microsoft.com/v1.0/me/onlineMeetings",
         data=json.dumps(payload).encode(),
-        headers={"Authorization":"Bearer "+token["access_token"],"Content-Type":"application/json"},
+        headers={"Authorization":"Bearer " + token, "Content-Type":"application/json"},
         method="POST"
     )
     try:
@@ -61,7 +67,7 @@ def cmd_post_channel_message(args):
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
-        headers={"Authorization":"Bearer "+token["access_token"],"Content-Type":"application/json"},
+        headers={"Authorization":"Bearer " + token, "Content-Type":"application/json"},
         method="POST"
     )
     try:
@@ -79,7 +85,7 @@ def cmd_post_meeting_link(args):
     meeting_req = urllib.request.Request(
         "https://graph.microsoft.com/v1.0/me/onlineMeetings",
         data=json.dumps({"startDateTime": args.start, "endDateTime": args.end, "subject": args.subject}).encode(),
-        headers={"Authorization":"Bearer "+token["access_token"],"Content-Type":"application/json"},
+        headers={"Authorization":"Bearer " + token, "Content-Type":"application/json"},
         method="POST"
     )
     try:
@@ -92,7 +98,7 @@ def cmd_post_meeting_link(args):
     msg_req = urllib.request.Request(
         f"https://graph.microsoft.com/v1.0/teams/{args.team_id}/channels/{args.channel_id}/messages",
         data=json.dumps({"body":{"contentType":"text","content":"Meeting link: "+join_url}}).encode(),
-        headers={"Authorization":"Bearer "+token["access_token"],"Content-Type":"application/json"},
+        headers={"Authorization":"Bearer " + token, "Content-Type":"application/json"},
         method="POST"
     )
     try:
@@ -107,7 +113,7 @@ def cmd_post_meeting_link(args):
 def cmd_get_presence(args):
     token = load_token()
     url = "/me/presence"
-    resp = graph_request(url, token["access_token"])
+    resp = graph_request(url, token)
     print(json.dumps(resp, indent=2))
 
 
@@ -125,7 +131,7 @@ def cmd_set_presence(args):
     req = urllib.request.Request(
         "https://graph.microsoft.com/v1.0/me/presence/setPresence",
         data=json.dumps(payload).encode(),
-        headers={"Authorization":"Bearer "+token["access_token"],"Content-Type":"application/json"},
+        headers={"Authorization":"Bearer " + token, "Content-Type":"application/json"},
         method="POST"
     )
     try:
