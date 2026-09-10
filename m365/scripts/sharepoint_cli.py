@@ -52,7 +52,7 @@ def cmd_sites(args):
         return 1
     value = result_data.get("value", [])
     sites = [{"id": s.get("id"), "name": s.get("displayName"), "url": s.get("webUrl")} for s in value]
-    result = {"subcommand":"sites","count":len(sites),"sites":sites}
+    result = {"subcommand":"sites","count":len(sites),"sites":sites,"note":"Requires application permissions (not delegated)"}
     print(json.dumps(result, indent=2))
     return 0
 
