@@ -14,7 +14,8 @@ Always check `scripts/.state/last_login_result.json` before any Graph call. Reus
 - `scripts/m365_login.py` — OAuth device-code login, silent refresh, writes `scripts/.state/last_login_result.json`; token cache in `scripts/.state/token_cache.json`
 - `scripts/find_meeting.py` — Search calendar events with flexible filters (title/keyword, time windows, attendee, Teams-meeting flag, location) and resolve meeting IDs
 - `scripts/get_meeting_transcript.py` — Retrieve meeting transcription via Graph (`/onlineMeetings/{id}/transcripts`)
-- `scripts/sharepoint-downloader/main.py` — Download video (MP4), audio (M4A), and transcript (JSON/VTT/grouped VTT) from SharePoint/Teams recording pages; uses agent-browser (headless Chrome CDP CLI) for video session capture, MSAL auth for transcripts. Details in `scripts/sharepoint-downloader/README-cli.md`
+- `scripts/calendar.py` — General-purpose calendar CLI for any agent. Subcommands: `event` (list/create/update/delete + recurring/reminders/sensitivity/timezone/attendees/attachments), `ooof` (get/set automatic replies), `calendar` (list calendars), `freebusy` (schedule/getAvailability), `notifications` (delta changes), `search` (keyword/time/attendee filters). Outputs JSON. Uses `m365_common` auth; never references `m365_login.py` in output. Exit codes: 0/1/2.
+- `scripts/sharepoint-downloader/bin.js` — Node/TS CLI (Playwright) to download video (MP4), audio (M4A), and transcripts (JSON/VTT/grouped) from SharePoint/Teams recording URLs. One-time `node scripts/sharepoint-downloader/bin.js login` saves a persistent browser session to `scripts/sharepoint-downloader/.auth/` (git-ignored). Run `node scripts/sharepoint-downloader/bin.js --help` for full usage — the help text is the authoritative doc (commands, flags, exit codes, limitations). Independent of MSAL/Graph auth — do not pass Graph tokens to it.
 
 ## Authentication (always first)
 
@@ -36,6 +37,38 @@ python3 scripts/m365_login.py \
 ```
 
 Login behavior: tries MSAL silent acquisition from the persisted cache first, and only falls back to the interactive device-code flow when no cached account exists or the refresh token is dead. The device-code prompt is written to `scripts/.state/device_flow_prompt.json` the moment it's issued, so background callers can poll it instead of waiting for the run to finish.
+
+## Calendar queries (any agent)
+
+ALWAYS interpret the user's calendar query as Kuala Lumpur (MYT / Asia/Kuala_Lumpur, UTC+8) timezone. When creating events, reading times, or interpreting `--start` / `--end`, assume the user's context is Kuala Lumpur time unless explicitly stated otherwise. Use `--timezone "Asia/Kuala_Lumpur"` or `"Singapore Standard Time"` / `"Pacific Standard Time"` mapped accordingly for event creation.
+
+For any calendar-related work (list events, create/update/delete, out-of-office, free/busy, notifications, search), use `python3 scripts/calendar.py <subcommand>`.
+
+Always check auth first (`scripts/.state/last_login_result.json`). The CLI reads the saved token via MSAL (`load_token_via_msal`); it never references `m365_login.py` in its output. It exits with JSON and code 1 if auth is missing.
+
+Key subcommands:
+- `event list` — read events; `event create/update/delete` with flags (`--event-id`, `--recurring`, `--reminder`, `--sensitivity`, `--timezone`, `--attendee`, `--attachment-file`)
+- `ooof --get` / `--set` — automatic replies (`/me/mailboxSettings`)
+- `calendar` — list calendars (`/me/calendars`)
+- `freebusy --user-id me --start ... --end ...` — schedule/getAvailability
+- `notifications` — delta change notifications
+- `search --keyword ... --start-from ... --end-to ...` — event search
+
+Output is JSON. Exit codes: 0 = success, 1 = auth/graph error, 2 = bad invocation.
+
+Pitfall — expired saved access token: if `last_login_result.json` has `status: "success"` but the `access_token` is expired (Graph returns 401), do NOT print the token or ask for new credentials blindly. Use MSAL `PublicClientApplication` with the saved `client_id`, `tenant_id`, and `token_cache.json` to call `acquire_token_silent()`; the refresh token typically revives access without interactive login. Only fall back to `m365_login.py` if silent refresh fails.
+
+Pitfall — `calendar.py` broken import: `calendar.py` can fail with a circular import (`email.utils`). If the CLI errors, bypass it and call Graph directly via MSAL + `urllib.request` (see Authentication + Calendar event creation below).
+
+## Calendar event creation (direct Graph — when CLI broken)
+
+When `calendar.py event create` is unavailable (import failure or missing flags for `showAs`/timezone), use MSAL silent refresh + `urllib.request` POST to `/me/calendar/events`. Always include:
+- `subject`, `start` (`dateTime` + `timeZone`), `end` (`dateTime` + `timeZone`)
+- `showAs`: `oof` for out-of-office, `busy`, `tentative`, `free`, or `workingElsewhere`
+- `timezone`: name from IANA (e.g. `Pacific Standard Time`); default to user's zone or `UTC`
+- `body`: `{"contentType":"HTML","content":"..."}` optional
+
+After POST, verify the response JSON has `showAs` matching the request and `id` present; if `showAs` is missing, the event may not reflect the intended status.
 
 ## Finding a meeting by keyword/title
 
@@ -61,11 +94,14 @@ Always-on rules for this script:
 ## Testing
 
 ```bash
-cd scripts/sharepoint-downloader
-../../scripts/.venv/bin/python -m pytest .
+# Python scripts (from skill root)
+cd scripts && ./.venv/bin/python -m pytest ..
+
+# sharepoint-downloader (Node/TS)
+cd scripts/sharepoint-downloader && npm test && npm run typecheck
 ```
 
-45 tests cover CLI args, auth integration, transcript conversion, DASH parsing, retry/backoff, AES decryption, mux box building, DRM detection, and end-to-end dispatch (browser/network mocked — no live calls needed).
+The Node suite covers transcript conversion, DASH parsing (SEA + DRM fixtures), retry/backoff, AES decryption, mux box building, filename sanitization, capture helpers, and CLI dispatch (browser/network mocked — no live calls needed).
 
 ## References
 
