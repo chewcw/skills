@@ -180,7 +180,7 @@ def cmd_search(args):
 
     attendee_substring = args.attendee.lower() if args.attendee else None
     keyword_substring = args.keyword.lower() if args.keyword else None
-    is_teams_filter_str = args.is_teams_meeting if args.is_teams_meeting else None
+    is_teams_filter_str = args.is_teams if args.is_teams else None
     venue_substring = (args.venue or args.location or "").lower()
 
     matches = []
