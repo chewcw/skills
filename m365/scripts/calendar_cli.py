@@ -398,6 +398,8 @@ def _personal_from_email(email):
     if not local or not domain:
         return ""
     base = f"{local}_{domain}".replace(".", "_").replace("-", "_")
+    if base.endswith("_my"):
+        return base
     return f"{base}_my"
 
 
@@ -424,7 +426,24 @@ def _stamp_from_start(start):
     return f"{y}{mo}{d}_{h}{mi}{s or '00'}"
 
 
-def construct_stream_url_direct(org_email, title, start, token):
+def _recording_stamp(meeting_id, user_path, token):
+    import urllib.parse
+    if not meeting_id:
+        return ""
+    try:
+        data = graph_request(f"{user_path}/onlineMeetings/{urllib.parse.quote(meeting_id)}/recordings", token)
+    except Exception:
+        return ""
+    if not isinstance(data, dict):
+        return ""
+    vals = data.get("value", [])
+    if not isinstance(vals, list) or not vals:
+        return ""
+    first = vals[0] if isinstance(vals[0], dict) else {}
+    return _stamp_from_start(first.get("createdDateTime", ""))
+
+
+def construct_stream_url_direct(org_email, title, start, token, meeting_id="", user_path="/me"):
     host = _site_host_from_token(token)
     if not host:
         return ""
@@ -434,7 +453,7 @@ def construct_stream_url_direct(org_email, title, start, token):
     t = (title or "").strip()
     if not t:
         return ""
-    stamp = _stamp_from_start(start)
+    stamp = _recording_stamp(meeting_id, user_path, token) or _stamp_from_start(start)
     fname = f"{t}-{stamp}-Meeting Recording.mp4" if stamp else f"{t}-Meeting Recording.mp4"
     server_path = f"/personal/{personal}/Documents/Recording/{fname}"
     return build_stream_url(host, server_path)
@@ -459,7 +478,7 @@ def cmd_recordings(args):
         return 1
     item = find_recording_file(org_email, ctx.get("title", ""), token)
     if not item:
-        direct = construct_stream_url_direct(org_email, ctx.get("title", ""), ctx.get("start", ""), token)
+        direct = construct_stream_url_direct(org_email, ctx.get("title", ""), ctx.get("start", ""), token, meeting_id, user_path)
         if direct:
             print(json.dumps({"subcommand":"recordings","status":"ok","meeting_id":meeting_id,"recording_url":direct,"source":"constructed"}, indent=2))
             return 0
