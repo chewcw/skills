@@ -52,6 +52,31 @@ def get_token():
     return token
 
 
+def build_filter(args):
+    import urllib.parse
+    filters = []
+    if args.keyword:
+        val = args.keyword.replace("'", "''")
+        filters.append(f"contains(subject,'{val}')")
+    if args.start_from:
+        val = args.start_from.replace("'", "''")
+        filters.append(f"start/dateTime ge '{val}'")
+    if args.end_to:
+        val = args.end_to.replace("'", "''")
+        filters.append(f"end/dateTime le '{val}'")
+    if args.attendee:
+        val = args.attendee.replace("'", "''")
+        filters.append(f"(contains(attendees/emailAddress/address,'{val}') or contains(attendees/name,'{val}'))")
+    loc_filter = None
+    venue_substring = (args.venue or args.location or "")
+    if venue_substring:
+        val = venue_substring.replace("'", "''")
+        loc_filter = f"contains(location/displayName,'{val}')"
+    if loc_filter:
+        filters.append(loc_filter)
+    return " and ".join(filters) if filters else None
+
+
 def cmd_event(args):
     action = args.action
     token = args.token
