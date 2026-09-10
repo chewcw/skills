@@ -16,6 +16,7 @@ Always check `scripts/.state/last_login_result.json` before any Graph call. Reus
 - `scripts/get_meeting_transcript.py` — Retrieve meeting transcription via Graph (`/onlineMeetings/{id}/transcripts`)
 - `scripts/calendar_cli.py` — General-purpose calendar CLI for any agent. Subcommands: `event` (list/create/update/delete + recurring/reminders/sensitivity/timezone/attendees/attachments), `ooof` (get/set automatic replies), `calendar` (list calendars), `freebusy` (schedule/getAvailability), `notifications` (delta changes), `search` (keyword/time/attendee filters). Outputs JSON. Uses `m365_common` auth; never references `m365_login.py` in output. Exit codes: 0/1/2.
 - `scripts/sharepoint_cli.py` — SharePoint site/drive/item/download CLI (`sites`, `drives`, `items`, `download`, `update-item`). Uses `m365_common` auth with `Sites.Read.All`, `Files.ReadWrite.All`. Does NOT search docs by keyword; only lists sites (`/sites`) and list items by site/list ID. Must be used before claiming no site access exists.
+- `scripts/teams_cli.py` — Microsoft Teams CLI for any agent. Subcommands: `list-joined-teams` (GET /me/joinedTeams), `create-meeting` (POST /me/onlineMeetings), `post-channel-message` (POST /teams/{team-id}/channels/{channel-id}/messages), `post-meeting-link` (combined meeting + post), `get-presence` (GET /me/presence), `set-presence` (PATCH /me/presence). Uses `m365_common` auth. Requires scopes: `Teams.Read.All`, `Calendars.ReadWrite`, `ChannelMessage.Send`, `Presence.ReadWrite`. Outputs JSON; exit codes 0/1/2. Has comprehensive help texts (`--help` and per-subcommand `--help`) describing endpoints, permissions, args, and output format.
 - `scripts/sharepoint-downloader/bin.js` — Node/TS CLI (Playwright) to download video (MP4), audio (M4A), and transcripts (JSON/VTT/grouped) from SharePoint/Teams recording URLs. One-time `node scripts/sharepoint-downloader/bin.js login` saves a persistent browser session to `scripts/sharepoint-downloader/.auth/` (git-ignored). Run `node scripts/sharepoint-downloader/bin.js --help` for full usage — the help text is the authoritative doc (commands, flags, exit codes, limitations). Independent of MSAL/Graph auth — do not pass Graph tokens to it.
 
 ## Authentication (always first)
@@ -70,6 +71,8 @@ When `calendar.py event create` is unavailable (import failure or missing flags 
 After POST, verify the response JSON has `showAs` matching the request and `id` present; if `showAs` is missing, the event may not reflect the intended status.
 
 ## Finding a meeting by keyword/title
+
+For any Teams-related work (list joined teams, create online meeting, post to channel, manage presence), use `python3 scripts/teams_cli.py <subcommand>`. See the CLI help for endpoints (`--help`) and per-subcommand help (`list-joined-teams --help`, etc.).
 
 Run `scripts/find_meeting.py` with optional filters (all AND-ed together):
 - `--keyword` / `--title`: substring on `subject`
