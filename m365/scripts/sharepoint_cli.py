@@ -20,7 +20,14 @@ except ImportError as e:
 
 
 def cmd_sites(args):
-    result = {"subcommand":"sites","status":"stub","note":"GET /sites"}
+    url = "/sites?$select=id,name,displayName,webUrl"
+    result_data = graph_request(url, args.token)
+    if result_data is None:
+        print(json.dumps({"status":"error","subcommand":"sites","message":"Graph request failed"}))
+        return 1
+    value = result_data.get("value", [])
+    sites = [{"id": s.get("id"), "name": s.get("displayName"), "url": s.get("webUrl")} for s in value]
+    result = {"subcommand":"sites","count":len(sites),"sites":sites}
     print(json.dumps(result, indent=2))
     return 0
 
