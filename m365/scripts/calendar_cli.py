@@ -229,7 +229,8 @@ def cmd_search(args):
             for candidate_url in unique_candidates:
                 try:
                     filter_url = urllib.parse.quote(f"JoinWebUrl eq '{candidate_url}'")
-                    meeting_result = graph_request(f"/users/{user_for_meeting}/onlineMeetings?$filter={filter_url}", token)
+                    online_path = "/me/onlineMeetings" if user_for_meeting == "me" else f"/users/{user_for_meeting}/onlineMeetings"
+                    meeting_result = graph_request(f"{online_path}?$filter={filter_url}", token)
                     if meeting_result and meeting_result.get("value"):
                         meeting_id = meeting_result["value"][0].get("id")
                         if meeting_id:
