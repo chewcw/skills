@@ -384,7 +384,7 @@ def find_recording_file(organizer_email, title_hint, token):
 
 def build_stream_url(site_host, server_path):
     import urllib.parse
-    enc = urllib.parse.quote(server_path)
+    enc = urllib.parse.quote(server_path, safe='')
     personal = ""
     parts = server_path.split("/")
     if len(parts) >= 3 and parts[1] == "personal":
@@ -417,13 +417,18 @@ def _site_host_from_token(token):
 
 def _stamp_from_start(start):
     import re
+    from datetime import datetime, timedelta
     if not start:
         return ""
     m = re.search(r"(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):?(\d{2})?", str(start))
     if not m:
         return ""
     y, mo, d, h, mi, s = m.groups()
-    return f"{y}{mo}{d}_{h}{mi}{s or '00'}"
+    try:
+        dt = datetime(int(y), int(mo), int(d), int(h), int(mi), int(s or '00')) + timedelta(hours=8)
+        return dt.strftime("%Y%m%d_%H%M%S")
+    except Exception:
+        return f"{y}{mo}{d}_{h}{mi}{s or '00'}"
 
 
 def _recording_stamp(meeting_id, user_path, token):
@@ -453,7 +458,7 @@ def construct_stream_url_direct(org_email, title, start, token, meeting_id="", u
     t = (title or "").strip()
     if not t:
         return ""
-    stamp = _recording_stamp(meeting_id, user_path, token) or _stamp_from_start(start)
+    stamp = _stamp_from_start(start) or _recording_stamp(meeting_id, user_path, token)
     fname = f"{t}-{stamp}-Meeting Recording.mp4" if stamp else f"{t}-Meeting Recording.mp4"
     server_path = f"/personal/{personal}/Documents/Recording/{fname}"
     return build_stream_url(host, server_path)
