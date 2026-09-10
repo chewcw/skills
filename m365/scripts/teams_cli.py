@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Microsoft Teams CLI for Microsoft 365 (Graph API)."""
 import argparse
+import urllib.request
 import json
 import os
 import sys
@@ -29,54 +30,106 @@ def load_token():
 
 def cmd_list_teams(args):
     token = load_token()
-    url = f"{GRAPH_BASE}/me/joinedTeams"
+    url = "/me/joinedTeams"
     resp = graph_request(url, token["access_token"])
     print(json.dumps(resp, indent=2))
 
 
 def cmd_create_meeting(args):
     token = load_token()
-    url = f"{GRAPH_BASE}/me/onlineMeetings"
+    url = "/me/onlineMeetings"
     payload = {"startDateTime": args.start, "endDateTime": args.end, "subject": args.subject}
-    resp = graph_request(url, token["access_token"], method="POST", data=json.dumps(payload))
+    req = urllib.request.Request(
+        "https://graph.microsoft.com/v1.0/me/onlineMeetings",
+        data=json.dumps(payload).encode(),
+        headers={"Authorization":"Bearer "+token["access_token"],"Content-Type":"application/json"},
+        method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req) as r:
+            resp = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        resp = None
+        print(f"Graph API error ({e.code}): {e.read().decode()}", file=sys.stderr)
     print(json.dumps(resp, indent=2))
 
 
 def cmd_post_channel_message(args):
     token = load_token()
-    url = f"{GRAPH_BASE}/teams/{args.team_id}/channels/{args.channel_id}/messages"
+    url = f"https://graph.microsoft.com/v1.0/teams/{args.team_id}/channels/{args.channel_id}/messages"
     payload = {"body": {"contentType": "text", "content": args.body}}
-    resp = graph_request(url, token["access_token"], method="POST", data=json.dumps(payload))
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode(),
+        headers={"Authorization":"Bearer "+token["access_token"],"Content-Type":"application/json"},
+        method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req) as r:
+            resp = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        resp = None
+        print(f"Graph API error ({e.code}): {e.read().decode()}", file=sys.stderr)
     print(json.dumps(resp, indent=2))
 
 
 def cmd_post_meeting_link(args):
+    import urllib.request
     token = load_token()
-    meeting_url = f"{GRAPH_BASE}/me/onlineMeetings"
-    payload = {"startDateTime": args.start, "endDateTime": args.end, "subject": args.subject}
-    meeting_resp = graph_request(meeting_url, token["access_token"], method="POST", data=json.dumps(payload))
-    join_url = meeting_resp.get("joinUrl", "")
-    msg_url = f"{GRAPH_BASE}/teams/{args.team_id}/channels/{args.channel_id}/messages"
-    msg_payload = {"body": {"contentType":"text","content":"Meeting link: "+join_url}}
-    msg_resp = graph_request(msg_url, token["access_token"], method="POST", data=json.dumps(msg_payload))
+    meeting_req = urllib.request.Request(
+        "https://graph.microsoft.com/v1.0/me/onlineMeetings",
+        data=json.dumps({"startDateTime": args.start, "endDateTime": args.end, "subject": args.subject}).encode(),
+        headers={"Authorization":"Bearer "+token["access_token"],"Content-Type":"application/json"},
+        method="POST"
+    )
+    try:
+        with urllib.request.urlopen(meeting_req) as r:
+            meeting_resp = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        meeting_resp = None
+        print(f"Graph API error ({e.code}): {e.read().decode()}", file=sys.stderr)
+    join_url = meeting_resp.get("joinUrl", "") if meeting_resp else ""
+    msg_req = urllib.request.Request(
+        f"https://graph.microsoft.com/v1.0/teams/{args.team_id}/channels/{args.channel_id}/messages",
+        data=json.dumps({"body":{"contentType":"text","content":"Meeting link: "+join_url}}).encode(),
+        headers={"Authorization":"Bearer "+token["access_token"],"Content-Type":"application/json"},
+        method="POST"
+    )
+    try:
+        with urllib.request.urlopen(msg_req) as r:
+            msg_resp = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        msg_resp = None
+        print(f"Graph API error ({e.code}): {e.read().decode()}", file=sys.stderr)
     print(json.dumps({"meeting": meeting_resp, "message": msg_resp}, indent=2))
 
 
 def cmd_get_presence(args):
     token = load_token()
-    url = f"{GRAPH_BASE}/me/presence"
+    url = "/me/presence"
     resp = graph_request(url, token["access_token"])
     print(json.dumps(resp, indent=2))
 
 
 def cmd_set_presence(args):
     token = load_token()
-    url = f"{GRAPH_BASE}/me/presence"
+    url = "/me/presence"
     payload = {}
     if args.activity: payload["activity"] = args.activity
     if args.availability: payload["availability"] = args.availability
     if args.status_message: payload["statusMessage"] = {"message": {"content": args.status_message}}
-    resp = graph_request(url, token["access_token"], method="PATCH", data=json.dumps(payload))
+    req = urllib.request.Request(
+        "https://graph.microsoft.com/v1.0/me/presence",
+        data=json.dumps(payload).encode() if payload else None,
+        headers={"Authorization":"Bearer "+token["access_token"],"Content-Type":"application/json"},
+        method="PATCH"
+    )
+    try:
+        with urllib.request.urlopen(req) as r:
+            resp = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        resp = None
+        print(f"Graph API error ({e.code}): {e.read().decode()}", file=sys.stderr)
     print(json.dumps(resp, indent=2))
 
 
