@@ -373,15 +373,38 @@ def cmd_recordings(args):
     import urllib.parse
     meeting_id = args.meeting_id
     user_path = f"/users/{args.user_id}" if args.user_id not in ("me", "") else "/me"
-    # Direct query per official docs: /recording endpoint accepts both organizer and attendee tokens
-    url_path = f"{user_path}/onlineMeetings/{urllib.parse.quote(meeting_id)}/recording"
-    result_data = graph_request(url_path, token)
-    if result_data is None:
-        print(json.dumps({"status":"error","subcommand":"recordings","message":"Graph request failed","meeting_id":meeting_id}))
+    # SharePoint direct path: organizer site -> /Documents/Recording/ -> stream.aspx (no binary-stream endpoint)
+    ctx = resolve_organizer_context(meeting_id, user_path, token)
+    org_email = (ctx.get("organizer_email") or "").strip() or (None if args.user_id in ("me", "") else args.user_id)
+    if not org_email:
+        try:
+            me = graph_request("/me", token) or {}
+            org_email = me.get("mail") or me.get("userPrincipalName") or ""
+        except Exception:
+            org_email = ""
+    if not org_email:
+        print(json.dumps({"status":"error","subcommand":"recordings","message":"Could not resolve organizer email","meeting_id":meeting_id}))
         return 1
-    recording_url = None
-    if isinstance(result_data, dict):
-        recording_url = result_data.get("downloadUrl") or result_data.get("recordingUrl") or result_data.get("url")
+    item = find_recording_file(org_email, ctx.get("title", ""), token)
+    if not item:
+        print(json.dumps({"status":"error","subcommand":"recordings","message":"Recording file not found in organizer Recording folder","meeting_id":meeting_id}))
+        return 1
+    import urllib.parse as _up
+    web_url = item.get("webUrl") or ""
+    if "stream.aspx" in web_url:
+        recording_url = web_url
+    elif web_url:
+        parts = _up.urlparse(web_url)
+        host = parts.netloc
+        server_path = _up.unquote(parts.path)
+        recording_url = build_stream_url(host, server_path) if (host and server_path) else web_url
+    else:
+        local, _, domain = org_email.partition("@")
+        tenant = (domain.split(".")[0] if domain else "tenant")
+        host = f"{tenant}-my.sharepoint.com"
+        personal = (local.replace(".", "_") + "_" + domain.replace(".", "_")) if domain else local
+        server_path = f"/personal/{personal}/Documents/Recording/{item.get('name', '')}"
+        recording_url = build_stream_url(host, server_path)
     if not recording_url:
         result = {
             "subcommand":"recordings",
