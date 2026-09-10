@@ -125,7 +125,41 @@ def cmd_search(args):
 
 def cmd_calendarview(args):
     token = args.token
-    result = {"subcommand":"calendarview","status":"not_implemented","note":"Requires --start and --end; uses /me/calendar/calendarView"}
+    if not args.start or not args.end:
+        result = {"subcommand":"calendarview","status":"error","message":"--start and --end are required (ISO datetime)"}
+        print(json.dumps(result, indent=2))
+        return 2
+    url = f"/me/calendar/calendarView?startDateTime={args.start}&endDateTime={args.end}&$select=subject,start,end,location,isOnlineMeeting,attendees"
+    result_data = graph_request(url, token)
+    if result_data is None:
+        print(json.dumps({"status":"error","subcommand":"calendarview","message":"Graph request failed"}))
+        return 1
+    events = result_data.get("value", [])
+    matches = []
+    for e in events:
+        subject = e.get("subject", "")
+        if args.keyword and (args.keyword or "").lower() not in (subject or "").lower():
+            continue
+        matches.append({
+            "subject": subject,
+            "start": e.get("start"),
+            "end": e.get("end"),
+            "location": e.get("location"),
+            "isOnlineMeeting": e.get("isOnlineMeeting"),
+            "type": e.get("type"),
+            "seriesMasterId": e.get("seriesMasterId"),
+        })
+    result = {
+        "subcommand":"calendarview",
+        "action":"view",
+        "start": args.start,
+        "end": args.end,
+        "timezone": args.timezone,
+        "filters_applied":{"keyword": args.keyword},
+        "count": len(matches),
+        "matches": matches,
+        "status":"ok"
+    }
     print(json.dumps(result, indent=2))
     return 0
 
