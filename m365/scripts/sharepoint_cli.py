@@ -33,13 +33,27 @@ def cmd_sites(args):
 
 
 def cmd_drives(args):
-    result = {"subcommand":"drives","site_id":args.site_id,"status":"stub","note":"GET /sites/{site-id}/drives"}
+    url = f"/sites/{args.site_id}/drives?$select=id,name,driveType"
+    result_data = graph_request(url, args.token)
+    if result_data is None:
+        print(json.dumps({"status":"error","subcommand":"drives","message":"Graph request failed","site_id":args.site_id}))
+        return 1
+    value = result_data.get("value", [])
+    drives = [{"id": d.get("id"), "name": d.get("name"), "type": d.get("driveType")} for d in value]
+    result = {"subcommand":"drives","site_id":args.site_id,"count":len(drives),"drives":drives}
     print(json.dumps(result, indent=2))
     return 0
 
 
 def cmd_items(args):
-    result = {"subcommand":"items","list_id":args.list_id,"site_id":args.site_id,"status":"stub","note":"GET /sites/{site-id}/lists/{list-id}/items"}
+    url = f"/sites/{args.site_id}/lists/{args.list_id}/items?$select=id,fields,createdBy,modified"
+    result_data = graph_request(url, args.token)
+    if result_data is None:
+        print(json.dumps({"status":"error","subcommand":"items","message":"Graph request failed","list_id":args.list_id}))
+        return 1
+    value = result_data.get("value", [])
+    items = [{"id": i.get("id"), "fields": i.get("fields"), "createdBy": i.get("createdBy"), "modified": i.get("modified")} for i in value]
+    result = {"subcommand":"items","list_id":args.list_id,"site_id":args.site_id,"count":len(items),"items":items}
     print(json.dumps(result, indent=2))
     return 0
 
