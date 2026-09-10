@@ -93,10 +93,7 @@ Output is JSON: `filters_applied`, `count`, and `matches` (each with `title`, `m
 
 ## Transcript retrieval
 
-- `scripts/get_meeting_transcript.py` does NOT exist. There is no bridge from `calendar_cli.py search`'s `meeting_id` output to a downloaded transcript file using only this skill's CLI.
-- The skill's docs reference `/onlineMeetings/{id}/transcripts`, but solely using the bundled Python CLI cannot retrieve or download the transcript.
 - For video/audio/transcript download, use the separate `scripts/sharepoint-downloader/bin.js` (Node/TS CLI, Playwright-based). It is independent of MSAL/Graph auth: run `node scripts/sharepoint-downloader/bin.js login` once to save a persistent browser session (`scripts/sharepoint-downloader/.auth/`), then provide the SharePoint/Teams recording URL (not the Graph meeting ID) to download MP4/M4A/JSON/VTT. See `node scripts/sharepoint-downloader/bin.js --help` for authoritative usage.
-- Actual working path: `python3 scripts/calendar_cli.py search ...` (to locate event and `join_web_url`) → manually obtain SharePoint recording URL → `node scripts/sharepoint-downloader/bin.js` with that URL. There is no automated meeting-ID → transcript-file pipeline within this skill.
 
 ## References
 
