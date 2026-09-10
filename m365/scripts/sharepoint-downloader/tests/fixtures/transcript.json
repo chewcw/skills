@@ -1,0 +1,7 @@
+{
+  "entries": [
+    { "id": 1, "startOffset": "00:00:00.0000000", "endOffset": "00:00:02.5000000", "speakerDisplayName": "Adele", "text": "Hello world" },
+    { "id": 2, "startOffset": "00:00:03.0000000", "endOffset": "00:00:05.0000000", "speakerDisplayName": "Adele", "text": "Second line" },
+    { "id": 3, "startOffset": "00:00:05.2000000", "endOffset": "00:00:08.0000000", "speakerDisplayName": "Megan", "text": "Hi Adele" }
+  ]
+}
