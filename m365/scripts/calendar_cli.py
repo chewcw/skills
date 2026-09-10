@@ -335,6 +335,39 @@ def resolve_organizer_context(meeting_id, user_path, token):
     }
 
 
+def find_recording_file(organizer_email, title_hint, token):
+    import urllib.parse
+    folder = f"/users/{urllib.parse.quote(organizer_email)}/drive/root:/Documents/Recording:/children"
+    data = graph_request(folder, token)
+    items = data.get("value", []) if isinstance(data, dict) else []
+    if not isinstance(items, list):
+        return {}
+    mp4s = [it for it in items if isinstance(it, dict) and str(it.get("name", "")).lower().endswith(".mp4")]
+    if not mp4s:
+        return items[0] if items else {}
+    hint = (title_hint or "").lower()[:20].strip()
+    if hint:
+        for it in mp4s:
+            if hint in str(it.get("name", "")).lower():
+                return it
+    try:
+        mp4s.sort(key=lambda it: it.get("createdDateTime", ""), reverse=True)
+    except Exception:
+        pass
+    return mp4s[0]
+
+
+def build_stream_url(site_host, server_path):
+    import urllib.parse
+    enc = urllib.parse.quote(server_path)
+    personal = ""
+    parts = server_path.split("/")
+    if len(parts) >= 3 and parts[1] == "personal":
+        personal = f"/personal/{parts[2]}"
+    base = f"https://{site_host}{personal}/_layouts/15/stream.aspx"
+    return f"{base}?id={enc}&referrer=StreamWebApp.Web&referrerScenario=AddressBarCopied.view"
+
+
 def cmd_recordings(args):
     token = args.token
     import urllib.parse
