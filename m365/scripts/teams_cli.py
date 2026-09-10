@@ -119,24 +119,23 @@ def cmd_get_presence(args):
 
 def cmd_set_presence(args):
     token = load_token()
-    # Official endpoint: POST /me/presence/setPresence (or /users/{id}/presence/setPresence)
-    # Method is POST (not PATCH). Body must include sessionId (app GUID), availability, activity.
+    # Official endpoint: POST /users/{id}/presence/setUserPreferredPresence (or /me/presence/setUserPreferredPresence for current user)
+    # Method: POST. Body: availability (required), activity (required), expirationDuration (optional duration like PT8H). No sessionId.
     payload = {
-        "sessionId": args.session_id or "teams-cli-session",
         "availability": args.availability or "Available",
         "activity": args.activity or args.availability or "Available",
     }
     if args.expiration_duration:
         payload["expirationDuration"] = args.expiration_duration
     req = urllib.request.Request(
-        "https://graph.microsoft.com/v1.0/me/presence/setPresence",
+        "https://graph.microsoft.com/v1.0/me/presence/setUserPreferredPresence",
         data=json.dumps(payload).encode(),
         headers={"Authorization":"Bearer " + token, "Content-Type":"application/json"},
         method="POST"
     )
     try:
         with urllib.request.urlopen(req) as r:
-            resp = json.loads(r.read()) if r.read() else {"status":"updated","presenceUrl":"/me/presence/setPresence"}
+            resp = json.loads(r.read()) if r.read() else {"status":"updated","presenceUrl":"/me/presence/setUserPreferredPresence"}
     except urllib.error.HTTPError as e:
         resp = None
         print(f"Graph API error ({e.code}): {e.read().decode()}", file=sys.stderr)
@@ -241,25 +240,23 @@ def main():
     p = sub.add_parser(
         "set-presence",
         help=(
-            "POST /me/presence/setPresence — update user's presence session (method is POST, not PATCH). Request body must include: sessionId (string, application GUID — REQUIRED; default 'teams-cli-session'), availability (string enum: 'Available', 'Busy', 'Away', 'DoNotDisturb', 'Offline'), activity (string enum matching availability combinations per MS docs, e.g. 'Available', 'InACall', 'InAMeeting', 'Presenting', 'Away', 'BeRightBack', 'OffWork'). Optional: expirationDuration (ISO 8601 duration, PT5M-PT4H, default 5 min if omitted). "
-            "Response: 200 OK (empty body or presence object). Permissions: Presence.ReadWrite (delegated, least privileged); Presence.ReadWrite.All (application — but /me is NOT allowed with application permissions). Note: sessionId must be the application's ID."
+            "POST /users/{id}/presence/setUserPreferredPresence (use /me/presence/setUserPreferredPresence for current user) — set preferred availability/activity. "
+            "Request body (JSON): availability (string enum: 'Available', 'Busy', 'Away', 'DoNotDisturb', 'Offline', 'BeRightBack'), activity (string enum matching MS combos: 'Available', 'InACall', 'InAMeeting', 'Presenting', 'Away', 'BeRightBack', 'OffWork', 'DoNotDisturb'), expirationDuration (ISO 8601 duration, optional; defaults: 1 day for DoNotDisturb/Busy, 7 days for others). "
+            "Response: 200 OK. Note: preferred presence takes effect only when at least one presence session exists (e.g., user signed in on Teams client or setPresence session active); otherwise shows Offline. "
+            "Permissions: Presence.ReadWrite (delegated, least privileged); Presence.ReadWrite.All (application — but /me is NOT allowed with application permissions)."
         ),
     )
     p.add_argument(
         "--activity", default=None, metavar="VALUE",
-        help="Activity value (string). Optional but strongly recommended (defaults to --availability if omitted). Supported values (must match availability per MS docs): 'Available', 'InACall', 'InAConferenceCall', 'InAMeeting', 'Presenting', 'Away', 'BeRightBack', 'OffWork', 'DoNotDisturb'. Passed to request body 'activity'.",
+        help="Activity value (string). Optional but strongly recommended (defaults to --availability if omitted). Supported values per MS docs: 'Available', 'InACall', 'InAConferenceCall', 'InAMeeting', 'Presenting', 'Away', 'BeRightBack', 'OffWork', 'DoNotDisturb'. Must match availability combo rules (e.g. 'Available' with 'Available', 'Busy' with 'InACall'/'InAConferenceCall', 'DoNotDisturb' with 'Presenting'). Passed to request body 'activity'.",
     )
     p.add_argument(
         "--availability", default=None, metavar="VALUE",
-        help="Availability value (string enum): 'Available', 'Busy', 'Away', 'DoNotDisturb', 'Offline'. Optional (defaults to 'Available' if omitted). Passed to request body 'availability'. Must be paired with a compatible 'activity' value.",
-    )
-    p.add_argument(
-        "--session-id", default="teams-cli-session", metavar="GUID",
-        help="Application session ID (REQUIRED by Graph POST /me/presence/setPresence). Must be the application's GUID or a consistent identifier. Default: 'teams-cli-session'. String. Example real app GUID format: '22553876-f5ab-4529-bffb-cfe50aa89f87'.",
+        help="Availability value (string enum): 'Available', 'Busy', 'Away', 'DoNotDisturb', 'Offline', 'BeRightBack'. Optional (defaults to 'Available' if omitted). Passed to request body 'availability'. Must be paired with a compatible 'activity' value per MS presence combo rules.",
     )
     p.add_argument(
         "--expiration-duration", default=None, metavar="ISO",
-        help="Session expiration duration in ISO 8601 duration format (e.g. 'PT5M' = 5 minutes, 'PT1H' = 1 hour, 'PT4H' = 4 hours). Range: PT5M to PT4H. Optional; if omitted, default is 5 minutes (PT5M). Passed to request body 'expirationDuration'.",
+        help="Session expiration duration in ISO 8601 duration format (e.g. 'PT8H' = 8 hours, 'PT5M' = 5 minutes, 'PT1H' = 1 hour). Range: typically PT5M to PT4H+; MS docs say default is 1 day for DoNotDisturb/Busy, 7 days for others. Optional.",
     )
 
     args = parser.parse_args()
