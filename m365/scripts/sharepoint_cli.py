@@ -6,8 +6,6 @@ import sys
 import urllib.request
 import urllib.error
 
-# Prevent circular import conflict with scripts/calendar.py
-# Import urllib modules before modifying sys.path
 SCRIPT_DIR = __file__.replace("sharepoint_cli.py", "")
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)

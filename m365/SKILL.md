@@ -14,7 +14,7 @@ Always check `scripts/.state/last_login_result.json` before any Graph call. Reus
 - `scripts/m365_login.py` — OAuth device-code login, silent refresh, writes `scripts/.state/last_login_result.json`; token cache in `scripts/.state/token_cache.json`
 - `scripts/find_meeting.py` — Search calendar events with flexible filters (title/keyword, time windows, attendee, Teams-meeting flag, location) and resolve meeting IDs
 - `scripts/get_meeting_transcript.py` — Retrieve meeting transcription via Graph (`/onlineMeetings/{id}/transcripts`)
-- `scripts/calendar.py` — General-purpose calendar CLI for any agent. Subcommands: `event` (list/create/update/delete + recurring/reminders/sensitivity/timezone/attendees/attachments), `ooof` (get/set automatic replies), `calendar` (list calendars), `freebusy` (schedule/getAvailability), `notifications` (delta changes), `search` (keyword/time/attendee filters). Outputs JSON. Uses `m365_common` auth; never references `m365_login.py` in output. Exit codes: 0/1/2.
+- `scripts/calendar_cli.py` — General-purpose calendar CLI for any agent. Subcommands: `event` (list/create/update/delete + recurring/reminders/sensitivity/timezone/attendees/attachments), `ooof` (get/set automatic replies), `calendar` (list calendars), `freebusy` (schedule/getAvailability), `notifications` (delta changes), `search` (keyword/time/attendee filters). Outputs JSON. Uses `m365_common` auth; never references `m365_login.py` in output. Exit codes: 0/1/2.
 - `scripts/sharepoint-downloader/bin.js` — Node/TS CLI (Playwright) to download video (MP4), audio (M4A), and transcripts (JSON/VTT/grouped) from SharePoint/Teams recording URLs. One-time `node scripts/sharepoint-downloader/bin.js login` saves a persistent browser session to `scripts/sharepoint-downloader/.auth/` (git-ignored). Run `node scripts/sharepoint-downloader/bin.js --help` for full usage — the help text is the authoritative doc (commands, flags, exit codes, limitations). Independent of MSAL/Graph auth — do not pass Graph tokens to it.
 
 ## Authentication (always first)
@@ -42,7 +42,7 @@ Login behavior: tries MSAL silent acquisition from the persisted cache first, an
 
 ALWAYS interpret the user's calendar query as Kuala Lumpur (MYT / Asia/Kuala_Lumpur, UTC+8) timezone. When creating events, reading times, or interpreting `--start` / `--end`, assume the user's context is Kuala Lumpur time unless explicitly stated otherwise. Use `--timezone "Asia/Kuala_Lumpur"` or `"Singapore Standard Time"` / `"Pacific Standard Time"` mapped accordingly for event creation.
 
-For any calendar-related work (list events, create/update/delete, out-of-office, free/busy, notifications, search), use `python3 scripts/calendar.py <subcommand>`.
+For any calendar-related work (list events, create/update/delete, out-of-office, free/busy, notifications, search), use `python3 scripts/calendar_cli.py <subcommand>`.
 
 Always check auth first (`scripts/.state/last_login_result.json`). The CLI reads the saved token via MSAL (`load_token_via_msal`); it never references `m365_login.py` in its output. It exits with JSON and code 1 if auth is missing.
 
@@ -57,8 +57,6 @@ Key subcommands:
 Output is JSON. Exit codes: 0 = success, 1 = auth/graph error, 2 = bad invocation.
 
 Pitfall — expired saved access token: if `last_login_result.json` has `status: "success"` but the `access_token` is expired (Graph returns 401), do NOT print the token or ask for new credentials blindly. Use MSAL `PublicClientApplication` with the saved `client_id`, `tenant_id`, and `token_cache.json` to call `acquire_token_silent()`; the refresh token typically revives access without interactive login. Only fall back to `m365_login.py` if silent refresh fails.
-
-Pitfall — `calendar.py` broken import: `calendar.py` can fail with a circular import (`email.utils`). If the CLI errors, bypass it and call Graph directly via MSAL + `urllib.request` (see Authentication + Calendar event creation below).
 
 ## Calendar event creation (direct Graph — when CLI broken)
 

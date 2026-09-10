@@ -126,7 +126,7 @@ def cmd_search(args):
 def main():
     parser = argparse.ArgumentParser(
         description="M365 Outlook Calendar CLI — manage calendar events, automatic replies, calendar groups, free/busy, and more.\n\n"
-        "Usage: python3 calendar.py <subcommand> [options]\n"
+        "Usage: python3 calendar_cli.py <subcommand> [options]\n"
         "Requires saved auth from scripts/m365_login.py (checks scripts/.state/last_login_result.json).\n"
         "Subcommands: event | ooof | calendar | freebusy | notifications | search\n"
         "Output: JSON to stdout. Exit codes: 0 = success, 1 = auth/graph error, 2 = bad invocation.",
