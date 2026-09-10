@@ -9,6 +9,8 @@ import { downloadVideo, type VideoFormat } from "./download/video.js";
 import { downloadTranscript, type TranscriptFormat } from "./download/transcript.js";
 import { EXIT, progress, clearProgress, result, fail } from "./util/output.js";
 import { sanitizeUrl } from "./util/sanitize.js";
+import { existsSync } from "node:fs";
+import { AUTH_DIR } from "./browser/session.js";
 
 const HELP = `sharepoint-downloader — download MS Teams / SharePoint Stream recordings & transcripts
 
@@ -157,12 +159,26 @@ function defaultFileName(capture: { transcriptContext: { fileName: string | null
   }
 }
 
+function hasAuthProfile(): boolean {
+  try {
+    return existsSync(AUTH_DIR) && existsSync(AUTH_DIR + "/Default") && existsSync(AUTH_DIR + "/Default/Cookies");
+  } catch {
+    return false;
+  }
+}
+
 export async function main(argv: string[]): Promise<number> {
   const opts = parseCli(argv);
 
   if (opts.command === "login") {
     await runLogin();
     return EXIT.OK;
+  }
+
+  // Auto-trigger interactive login if .auth/ profile is missing.
+  if (!hasAuthProfile()) {
+    console.error("No .auth/ session found. Opening interactive login...");
+    await runLogin();
   }
 
   let anyFailed = false;
