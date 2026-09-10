@@ -335,26 +335,51 @@ def resolve_organizer_context(meeting_id, user_path, token):
     }
 
 
+def _pick_recording(items, title_hint):
+    if not isinstance(items, list) or not items:
+        return {}
+    def _name(it):
+        if not isinstance(it, dict):
+            return ""
+        n = it.get("name") or ""
+        if not n:
+            ri = it.get("remoteItem") or {}
+            if isinstance(ri, dict):
+                n = ri.get("name") or ""
+        return str(n)
+    mp4s = [it for it in items if isinstance(it, dict) and _name(it).lower().endswith(".mp4")]
+    pool = mp4s or [it for it in items if isinstance(it, dict)]
+    if not pool:
+        return {}
+    hint = (title_hint or "").lower()[:20].strip()
+    if not hint:
+        return {}
+    for it in pool:
+        if hint in _name(it).lower():
+            return it
+    return {}
+
+
 def find_recording_file(organizer_email, title_hint, token):
     import urllib.parse
     folder = f"/users/{urllib.parse.quote(organizer_email)}/drive/root:/Documents/Recording:/children"
     data = graph_request(folder, token)
-    items = data.get("value", []) if isinstance(data, dict) else []
-    if not isinstance(items, list):
-        return {}
-    mp4s = [it for it in items if isinstance(it, dict) and str(it.get("name", "")).lower().endswith(".mp4")]
-    if not mp4s:
-        return items[0] if items else {}
-    hint = (title_hint or "").lower()[:20].strip()
-    if hint:
-        for it in mp4s:
-            if hint in str(it.get("name", "")).lower():
-                return it
-    try:
-        mp4s.sort(key=lambda it: it.get("createdDateTime", ""), reverse=True)
-    except Exception:
-        pass
-    return mp4s[0]
+    if isinstance(data, dict):
+        hit = _pick_recording(data.get("value", []), title_hint)
+        if hit:
+            return hit
+    shared = graph_request("/me/drive/sharedWithMe", token)
+    if isinstance(shared, dict):
+        hit = _pick_recording(shared.get("value", []), title_hint)
+        if hit:
+            return hit
+    q = (title_hint or "").strip().split()[0] if (title_hint or "").strip() else "Meeting Recording"
+    s = graph_request(f"/me/drive/root/search(q='{urllib.parse.quote(q)}')", token)
+    if isinstance(s, dict):
+        hit = _pick_recording(s.get("value", []), title_hint)
+        if hit:
+            return hit
+    return {}
 
 
 def build_stream_url(site_host, server_path):
