@@ -2,17 +2,18 @@
 """SharePoint CLI using Microsoft Graph and existing M365 auth."""
 import argparse
 import json
+import os
 import sys
 import urllib.request
 import urllib.error
 import urllib.parse
 
-SCRIPT_DIR = __file__.replace("sharepoint_cli.py", "")
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 try:
-    from m365_common import load_token_via_msal, graph_request, GRAPH_BASE
+    from m365_common import load_token_via_msal, load_token, graph_request, GRAPH_BASE
 except ImportError as e:
     print(json.dumps({"status":"error","message":"Failed to import m365_common: " + str(e)}), file=sys.stderr)
     sys.exit(2)
@@ -297,7 +298,7 @@ def main():
     if not args.command:
         parser.print_help()
         sys.exit(2)
-    token = load_token_via_msal(scopes=["Sites.Read.All", "Files.ReadWrite.All"])
+    token = load_token(scopes=["Sites.Read.All", "Files.ReadWrite.All"])
     args.token = token
     return cmd_search(args) if args.command == "search" else \
            cmd_sites_followed(args) if args.command == "sites-followed" else \
