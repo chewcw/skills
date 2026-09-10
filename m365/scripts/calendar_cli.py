@@ -308,12 +308,46 @@ def cmd_calendarview(args):
     return 0
 
 
+def cmd_recordings(args):
+    token = args.token
+    import urllib.parse
+    meeting_id = args.meeting_id
+    user_path = f"/users/{args.user_id}" if args.user_id not in ("me", "") else "/me"
+    # Direct query per official docs: /recording endpoint accepts both organizer and attendee tokens
+    url_path = f"{user_path}/onlineMeetings/{urllib.parse.quote(meeting_id)}/recording"
+    result_data = graph_request(url_path, token)
+    if result_data is None:
+        print(json.dumps({"status":"error","subcommand":"recordings","message":"Graph request failed","meeting_id":meeting_id}))
+        return 1
+    recording_url = None
+    if isinstance(result_data, dict):
+        recording_url = result_data.get("downloadUrl") or result_data.get("recordingUrl") or result_data.get("url")
+    if not recording_url:
+        result = {
+            "subcommand":"recordings",
+            "status":"ok",
+            "message":"Meeting found but no recording URL available",
+            "meeting_id":meeting_id,
+            "recording_url":"",
+        }
+        print(json.dumps(result, indent=2))
+        return 1
+    result = {
+        "subcommand":"recordings",
+        "status":"ok",
+        "meeting_id":meeting_id,
+        "recording_url":recording_url,
+    }
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="M365 Outlook Calendar CLI — manage calendar events, automatic replies, calendar groups, free/busy, and more.\n\n"
         "Usage: python3 calendar_cli.py <subcommand> [options]\n"
         "Requires saved auth from scripts/m365_login.py (checks scripts/.state/last_login_result.json).\n"
-        "Subcommands: event | ooof | calendar | freebusy | notifications | search\n"
+        "Subcommands: event | ooof | calendar | freebusy | notifications | search | recordings\n"
         "Output: JSON to stdout. Exit codes: 0 = success, 1 = auth/graph error, 2 = bad invocation.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -379,6 +413,14 @@ def main():
     p_calendarview.add_argument("--keyword", default=None, metavar="TERM", help="Client-side filter substring on event subject (optional).")
     p_calendarview.add_argument("--timezone", default="UTC", metavar="TZ", help="Time zone for response times (sets Prefer header). Default UTC.")
     p_calendarview.set_defaults(func=cmd_calendarview)
+
+    # recordings — Resolve recording URL from meeting ID via direct Graph endpoint.
+    # Uses /onlineMeetings/{meetingId}/recording (official docs: works with organizer and attendee tokens).
+    # No joinWebUrl resolution, no organizer comparison.
+    p_recordings = sub.add_parser("recordings", help="Resolve recording URL from meeting ID. Uses direct /onlineMeetings/{meetingId}/recording endpoint (no organizer check). Returns JSON paired with sharepoint-downloader.")
+    p_recordings.add_argument("--meeting-id", required=True, metavar="ID", help="Graph onlineMeeting 'id' (GUID) from calendar event onlineMeeting.id.")
+    p_recordings.add_argument("--user-id", default="me", metavar="USER", help="Graph user id or email (default: me).")
+    p_recordings.set_defaults(func=cmd_recordings)
 
     args = parser.parse_args()
 
