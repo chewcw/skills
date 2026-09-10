@@ -308,6 +308,33 @@ def cmd_calendarview(args):
     return 0
 
 
+def resolve_organizer_context(meeting_id, user_path, token):
+    import urllib.parse
+    ev_path = f"{user_path}/onlineMeetings/{urllib.parse.quote(meeting_id)}"
+    data = graph_request(ev_path, token)
+    if not isinstance(data, dict):
+        return {}
+    org_email = ""
+    org_id = ""
+    parts = data.get("participants")
+    if isinstance(parts, dict):
+        org = parts.get("organizer") or {}
+        if isinstance(org, dict):
+            org_email = org.get("upn") or ""
+            ident = org.get("identity") or {}
+            if isinstance(ident, dict):
+                u = ident.get("user") or {}
+                if isinstance(u, dict):
+                    org_email = org_email or u.get("upn") or u.get("email") or ""
+                    org_id = u.get("id") or ""
+    return {
+        "organizer_email": org_email or data.get("organizer_upn", ""),
+        "organizer_id": org_id,
+        "title": data.get("subject", ""),
+        "start": data.get("startDateTime", ""),
+    }
+
+
 def cmd_recordings(args):
     token = args.token
     import urllib.parse
