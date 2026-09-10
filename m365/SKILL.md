@@ -16,7 +16,7 @@ Always check `scripts/.state/last_login_result.json` before any Graph call. Reus
 - `scripts/get_meeting_transcript.py` — Retrieve meeting transcription via Graph (`/onlineMeetings/{id}/transcripts`)
 - `scripts/calendar_cli.py` — General-purpose calendar CLI for any agent. Subcommands: `event` (list/create/update/delete + recurring/reminders/sensitivity/timezone/attendees/attachments), `ooof` (get/set automatic replies), `calendar` (list calendars), `freebusy` (schedule/getAvailability), `notifications` (delta changes), `search` (keyword/time/attendee filters). Outputs JSON. Uses `m365_common` auth; never references `m365_login.py` in output. Exit codes: 0/1/2.
 - `scripts/sharepoint_cli.py` — SharePoint site/drive/item/download CLI (`sites`, `drives`, `items`, `download`, `update-item`). Uses `m365_common` auth with `Sites.Read.All`, `Files.ReadWrite.All`. Does NOT search docs by keyword; only lists sites (`/sites`) and list items by site/list ID. Must be used before claiming no site access exists.
-- `scripts/teams_cli.py` — Microsoft Teams CLI for any agent. Subcommands: `list-joined-teams` (GET /me/joinedTeams), `create-meeting` (POST /me/onlineMeetings), `post-channel-message` (POST /teams/{team-id}/channels/{channel-id}/messages), `post-meeting-link` (combined meeting + post), `get-presence` (GET /me/presence), `set-presence` (PATCH /me/presence). Uses `m365_common` auth. Requires scopes: `Teams.Read.All`, `Calendars.ReadWrite`, `ChannelMessage.Send`, `Presence.ReadWrite`. Outputs JSON; exit codes 0/1/2. Has comprehensive help texts (`--help` and per-subcommand `--help`) describing endpoints, permissions, args, and output format.
+- `scripts/teams_cli.py` — Microsoft Teams CLI for any agent. Subcommands: `list-joined-teams` (GET /me/joinedTeams), `create-meeting` (POST /me/onlineMeetings), `post-channel-message` (POST /teams/{team-id}/channels/{channel-id}/messages), `post-meeting-link` (combined meeting + post), `get-presence` (GET /me/presence), `set-presence` (POST /me/presence/setPresence — note: POST, not PATCH; `sessionId` must be the app GUID from the saved `client_id`, `availability`/`activity` must be a valid MS-documented pair, and `Offline` does not pair with any tested activity for this registered app). Uses `m365_common` auth. Requires scopes: `Teams.Read.All`, `Calendars.ReadWrite`, `ChannelMessage.Send`, `Presence.ReadWrite`. Outputs JSON; exit codes 0/1/2. Has comprehensive help texts (`--help` and per-subcommand `--help`) describing endpoints, permissions, args, and output format.
 - `scripts/sharepoint-downloader/bin.js` — Node/TS CLI (Playwright) to download video (MP4), audio (M4A), and transcripts (JSON/VTT/grouped) from SharePoint/Teams recording URLs. One-time `node scripts/sharepoint-downloader/bin.js login` saves a persistent browser session to `scripts/sharepoint-downloader/.auth/` (git-ignored). Run `node scripts/sharepoint-downloader/bin.js --help` for full usage — the help text is the authoritative doc (commands, flags, exit codes, limitations). Independent of MSAL/Graph auth — do not pass Graph tokens to it.
 
 ## Authentication (always first)
@@ -86,12 +86,17 @@ Run `scripts/find_meeting.py` with optional filters (all AND-ed together):
 
 Output is JSON: `filters_applied`, `count`, and `matches` (each with `title`, `meeting_id`, `start`, `end`, `join_web_url`, `location`, `isOnlineMeeting`, `attendees`).
 
-Always-on rules for this script:
+- Always-on rules for this script:
 - Do NOT include `isOnlineMeeting` in `$filter`; it does NOT support filtering (`ErrorInvalidProperty`) and must be filtered client-side.
 - Do NOT include `joinWebUrl` or `joinUrl` in `$select` for events (`Microsoft.OutlookServices.Event` rejects both — triggers `RequestBroker--ParseUri` or `ErrorInvalidProperty`). The `$select` should stay to event-supported fields only (`subject,start,end,location,onlineMeeting,isOnlineMeeting,attendees`).
 - Resolve meeting ID only from `onlineMeeting.id`. If `id` is `null` or missing (common when the event has no linked online meeting), transcript retrieval is blocked; never invent an ID and never fabricate transcript content. Report "No transcription access available".
 - If `onlineMeeting.id` is null but the event has `onlineMeeting.joinUrl` or event-level `joinUrl`, attempt to resolve the meeting ID via `/users/{user}/onlineMeetings?$filter=JoinWebUrl eq '...'`. If resolution fails (e.g., organizer-ID mismatch between token and endpoint, or no meeting record found), still report "No transcription access available" — do not invent content.
 - Extract join URLs from `onlineMeeting.joinUrl` first, then fall back to event-level `joinUrl`. Deduplicate candidates before filtering.
+
+## Pitfalls (Teams presence)
+
+- `set-presence` uses `POST /me/presence/setPresence` (not PATCH) and requires `sessionId` equal to the registered app `client_id`. `Offline` availability does not pair with any tested activity (`OffWork`, `Offline`, `PresenceUnknown`, `Away`, `OutOfOffice`) for this app; it returns 400 `InvalidArgument`. If the user asks for Offline, confirm the exact MS-documented pair or fall back to a working pair (e.g., `Away`/`Away`).
+- Presence scopes (`Presence.ReadWrite`) must be present in the saved token; reuse rather than replace scopes.
 
 ## Testing
 
@@ -108,6 +113,7 @@ The Node suite covers transcript conversion, DASH parsing (SEA + DRM fixtures), 
 ## References
 
 - `references/scopes.md` — full scope list; always merge transcript scopes rather than replacing saved scopes.
+- `references/teams-presence.md` — valid `setPresence` pairs, `sessionId` rule, and `Offline` limitation.
 
 ## Security notes
 
