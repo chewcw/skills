@@ -234,14 +234,12 @@ def cmd_search(args):
                         meeting_id = meeting_result["value"][0].get("id")
                         if meeting_id:
                             break
-                except Exception:
+                except Exception:  # noqa: BLE001, S110
                     pass
-        if not meeting_id:
-            meeting_id = "No transcription access available"
 
         matches.append({
             "title": subject,
-            "meeting_id": meeting_id if meeting_id else "No transcription access available",
+            "meeting_id": meeting_id if meeting_id else "",
             "start": start,
             "end": end,
             "join_web_url": join_web_url,
