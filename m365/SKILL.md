@@ -15,7 +15,6 @@ Always check `scripts/.state/last_login_result.json` before any Graph call. Reus
 
 - `scripts/m365_common.py` — shared helpers used by all Graph scripts: MSAL token loading (`load_token_via_msal`), authenticated Graph GET (`graph_request`), and file-path constants (`scripts/.state/`)
 - `scripts/m365_login.py` — OAuth device-code login, silent refresh, writes `scripts/.state/last_login_result.json`; token cache in `scripts/.state/token_cache.json`
-- `scripts/find_meeting.py` — Search calendar events with flexible filters (title/keyword, time windows, attendee, Teams-meeting flag, location) and resolve meeting IDs
 - `scripts/get_meeting_transcript.py` — MISSING. Skill references transcript retrieval via `/onlineMeetings/{id}/transcripts`, but the script is not present; no CLI subcommand downloads transcripts solely through this skill.
 - `scripts/calendar_cli.py` — General-purpose calendar CLI for any agent. Subcommands: `event` (list/create/update/delete + recurring/reminders/sensitivity/timezone/attendees/attachments), `ooof` (get/set automatic replies), `calendar` (list calendars), `freebusy` (schedule/getAvailability), `notifications` (delta changes), `search` (keyword/time/attendee filters). Outputs JSON. Uses `m365_common` auth; never references `m365_login.py` in output. Exit codes: 0/1/2.
 - `scripts/sharepoint_cli.py` — SharePoint site/drive/item/download CLI (`sites`, `drives`, `items`, `download`, `update-item`). Uses `m365_common` auth with `Sites.Read.All`, `Files.ReadWrite.All`. Does NOT search docs by keyword; only lists sites (`/sites`) and list items by site/list ID. Must be used before claiming no site access exists.
@@ -57,7 +56,7 @@ Key subcommands:
 - `calendar` — list calendars (`/me/calendars`)
 - `freebusy --user-id me --start ... --end ...` — schedule/getAvailability
 - `notifications` — delta change notifications
-- `search --keyword ... --start-from ... --end-to ...` — event search
+- `search --keyword ... [--start-from ... --end-to ... --attendee ... --is-teams true/false --venue ... --location ... --user-id ... --select ...]` — event search with attendee/Teams/venue filters, pagination (20-page cap), and meeting-ID resolution (`onlineMeeting.id` → `/onlineMeetings`). Outputs JSON: `filters_applied`, `count`, `matches` (`title`, `meeting_id`, `start`, `end`, `join_web_url`, `location`, `isOnlineMeeting`, `attendees`).
 
 Output is JSON. Exit codes: 0 = success, 1 = auth/graph error, 2 = bad invocation.
 
@@ -73,26 +72,24 @@ After POST, verify the response JSON has `showAs` matching the request and `id` 
 
 ## Finding a meeting by keyword/title
 
-For any Teams-related work (list joined teams, create online meeting, post to channel, manage presence), use `python3 scripts/teams_cli.py <subcommand>`. See the CLI help for endpoints (`--help`) and per-subcommand help (`list-joined-teams --help`, etc.).
-
-Run `scripts/find_meeting.py` with optional filters (all AND-ed together):
-- `--keyword` / `--title`: substring on `subject`
-- `--start-from` / `--start-to` / `--end-from` / `--end-to`: ISO datetime range filters
+Use `python3 scripts/calendar_cli.py search` with optional filters (all AND-ed together):
+- `--keyword` / `--title`: substring on `subject` (`--keyword`)
+- `--start-from` / `--end-to`: ISO datetime range filters (`start-from` / `end-to`)
 - `--attendee`: attendee email/name substring (forces `attendees` `$expand`)
-- `--is-teams-meeting true` or `false`: `isOnlineMeeting` filter (client-side only)
-- `--location` / `--venue`: `location/displayName` filter (`--venue` is an alias)
+- `--is-teams true` or `false`: `isOnlineMeeting` filter (client-side only)
+- `--location` / `--venue`: `location/displayName` filter (`--venue` alias)
 - `--user-id`: query another user's calendar (default `me`)
-- `--select`: comma-separated fields to return
+- `--select`: comma-separated fields to return (default includes `onlineMeeting`, `isOnlineMeeting`, `attendees`)
 - If none provided, paginates through all events (`@odata.nextLink`, capped at 20 pages)
 
 Output is JSON: `filters_applied`, `count`, and `matches` (each with `title`, `meeting_id`, `start`, `end`, `join_web_url`, `location`, `isOnlineMeeting`, `attendees`).
 
-- Always-on rules for this script:
+- Always-on rules for `search`:
 - Do NOT include `isOnlineMeeting` in `$filter`; it does NOT support filtering (`ErrorInvalidProperty`) and must be filtered client-side.
 - Do NOT include `joinWebUrl` or `joinUrl` in `$select` for events (`Microsoft.OutlookServices.Event` rejects both — triggers `RequestBroker--ParseUri` or `ErrorInvalidProperty`). The `$select` should stay to event-supported fields only (`subject,start,end,location,onlineMeeting,isOnlineMeeting,attendees`).
-- Resolve meeting ID only from `onlineMeeting.id`. If `id` is `null` or missing (common when the event has no linked online meeting), transcript retrieval is blocked; never invent an ID and never fabricate transcript content. Report "No transcription access available".
-- If `onlineMeeting.id` is null but the event has `onlineMeeting.joinUrl` or event-level `joinUrl`, attempt to resolve the meeting ID via `/users/{user}/onlineMeetings?$filter=JoinWebUrl eq '...'`. If resolution fails (e.g., organizer-ID mismatch between token user and endpoint, or no meeting record found), still report "No transcription access available" — do not invent content.
-- Caveat (verified via CLI): when the meeting organizer differs from the token user, `/users/{user}/onlineMeetings?$filter=JoinWebUrl eq '...'` cannot resolve the meeting ID; the script exits with `meeting_id: "No transcription access available"` rather than returning the actual ID.
+- Resolve meeting ID only from `onlineMeeting.id`. If `id` is `null` or missing, transcript retrieval is blocked; never invent an ID. Report `"No transcription access available"`.
+- If `onlineMeeting.id` is null but event has `onlineMeeting.joinUrl` or event-level `joinUrl`, attempt resolution via `/users/{user}/onlineMeetings?$filter=JoinWebUrl eq '...'`. If resolution fails, still report `"No transcription access available"`.
+- Caveat (verified via CLI): when the meeting organizer differs from the token user, `/users/{user}/onlineMeetings?$filter=JoinWebUrl eq '...'` cannot resolve the meeting ID; output remains `meeting_id: "No transcription access available"`.
 - Extract join URLs from `onlineMeeting.joinUrl` first, then fall back to event-level `joinUrl`. Deduplicate candidates before filtering.
 
 ## Testing
@@ -107,12 +104,12 @@ cd scripts/sharepoint-downloader && npm test && npm run typecheck
 
 The Node suite covers transcript conversion, DASH parsing (SEA + DRM fixtures), retry/backoff, AES decryption, mux box building, filename sanitization, capture helpers, and CLI dispatch (browser/network mocked — no live calls needed).
 
-## Transcript retrieval — current reality
+## Transcript retrieval
 
-- `scripts/get_meeting_transcript.py` does NOT exist. There is no bridge from `find_meeting.py`'s `meeting_id` output to a downloaded transcript file using only this skill's CLI.
+- `scripts/get_meeting_transcript.py` does NOT exist. There is no bridge from `calendar_cli.py search`'s `meeting_id` output to a downloaded transcript file using only this skill's CLI.
 - The skill's docs reference `/onlineMeetings/{id}/transcripts`, but solely using the bundled Python CLI cannot retrieve or download the transcript.
 - For video/audio/transcript download, use the separate `scripts/sharepoint-downloader/bin.js` (Node/TS CLI, Playwright-based). It is independent of MSAL/Graph auth: run `node scripts/sharepoint-downloader/bin.js login` once to save a persistent browser session (`scripts/sharepoint-downloader/.auth/`), then provide the SharePoint/Teams recording URL (not the Graph meeting ID) to download MP4/M4A/JSON/VTT. See `node scripts/sharepoint-downloader/bin.js --help` for authoritative usage.
-- Actual working path: `find_meeting.py` (to locate event and `join_web_url`) → manually obtain SharePoint recording URL → `node scripts/sharepoint-downloader/bin.js` with that URL. There is no automated meeting-ID → transcript-file pipeline within this skill.
+- Actual working path: `python3 scripts/calendar_cli.py search ...` (to locate event and `join_web_url`) → manually obtain SharePoint recording URL → `node scripts/sharepoint-downloader/bin.js` with that URL. There is no automated meeting-ID → transcript-file pipeline within this skill.
 
 ## References
 
