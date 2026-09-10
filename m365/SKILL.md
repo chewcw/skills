@@ -1,5 +1,6 @@
 ---
 name: m365
+description: M365 skill for Microsoft 365 auth, calendar, Teams, SharePoint, Graph, meeting transcripts, and recordings. Triggers: calendar event, Teams meeting, SharePoint download, Graph token, authenticate M365, meeting lookup, transcript retrieval
 ---
 
 # Universal Microsoft 365 (M365) Skill
@@ -58,8 +59,6 @@ Key subcommands:
 
 Output is JSON. Exit codes: 0 = success, 1 = auth/graph error, 2 = bad invocation.
 
-Pitfall — expired saved access token: if `last_login_result.json` has `status: "success"` but the `access_token` is expired (Graph returns 401), do NOT print the token or ask for new credentials blindly. Use MSAL `PublicClientApplication` with the saved `client_id`, `tenant_id`, and `token_cache.json` to call `acquire_token_silent()`; the refresh token typically revives access without interactive login. Only fall back to `m365_login.py` if silent refresh fails.
-
 ## Calendar event creation (direct Graph — when CLI broken)
 
 When `calendar.py event create` is unavailable (import failure or missing flags for `showAs`/timezone), use MSAL silent refresh + `urllib.request` POST to `/me/calendar/events`. Always include:
@@ -93,11 +92,6 @@ Output is JSON: `filters_applied`, `count`, and `matches` (each with `title`, `m
 - If `onlineMeeting.id` is null but the event has `onlineMeeting.joinUrl` or event-level `joinUrl`, attempt to resolve the meeting ID via `/users/{user}/onlineMeetings?$filter=JoinWebUrl eq '...'`. If resolution fails (e.g., organizer-ID mismatch between token and endpoint, or no meeting record found), still report "No transcription access available" — do not invent content.
 - Extract join URLs from `onlineMeeting.joinUrl` first, then fall back to event-level `joinUrl`. Deduplicate candidates before filtering.
 
-## Pitfalls (Teams presence)
-
-- `set-presence` uses `POST /me/presence/setPresence` (not PATCH) and requires `sessionId` equal to the registered app `client_id`. `Offline` availability does not pair with any tested activity (`OffWork`, `Offline`, `PresenceUnknown`, `Away`, `OutOfOffice`) for this app; it returns 400 `InvalidArgument`. If the user asks for Offline, confirm the exact MS-documented pair or fall back to a working pair (e.g., `Away`/`Away`).
-- Presence scopes (`Presence.ReadWrite`) must be present in the saved token; reuse rather than replace scopes.
-
 ## Testing
 
 ```bash
@@ -113,7 +107,6 @@ The Node suite covers transcript conversion, DASH parsing (SEA + DRM fixtures), 
 ## References
 
 - `references/scopes.md` — full scope list; always merge transcript scopes rather than replacing saved scopes.
-- `references/teams-presence.md` — valid `setPresence` pairs, `sessionId` rule, and `Offline` limitation.
 
 ## Security notes
 
