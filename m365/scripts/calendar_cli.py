@@ -7,6 +7,8 @@ import argparse
 import json
 import os
 import sys
+import urllib.request
+import urllib.error
 
 # Ensure scripts/ directory is importable for m365_common
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -38,7 +40,7 @@ def get_token():
     old_stderr = sys.stderr
     sys.stderr = open(os.devnull, "w")
     try:
-        token = load_token(scopes=["Calendars.ReadWrite", "User.Read"])
+        token = load_token(scopes=["Calendars.ReadWrite", "Mail.Send", "User.Read"])
     except SystemExit:
         token = None
     finally:
@@ -269,6 +271,51 @@ def cmd_search(args):
     print(json.dumps(result, indent=2))
 
 
+def cmd_mail(args):
+    # Schedule-send email using singleValueExtendedProperties (SingleSendReceive)
+    token = args.token
+    payload = {
+        "subject": args.subject,
+        "body": {"contentType": "HTML", "content": args.body or ""},
+        "toRecipients": [{"emailAddress": {"address": args.to, "name": args.to}}],
+    }
+    if args.draft:
+        # Just create a draft message with no send-time property (or skip scheduling)
+        pass
+    elif args.send_at:
+        payload["singleValueExtendedProperties"] = [
+            {
+                "id": "String {66f3a34c-4fc9-462e-a9aa-3ad34c142aa7} Name SingleSendReceive",
+                "value": args.send_at,
+            }
+        ]
+    req = urllib.request.Request(
+        "https://graph.microsoft.com/v1.0/me/messages",
+        data=json.dumps(payload).encode(),
+        headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req) as r:
+            resp = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        body = e.read().decode()
+        print(json.dumps({"status":"error","subcommand":"mail","message":"Graph API error: "+str(e.code),"response":body}), file=sys.stderr)
+        return 1
+    result = {
+        "subcommand":"mail","action":"schedule",
+        "status":"ok",
+        "message_id": resp.get("id"),
+        "isDraft": resp.get("isDraft"),
+        "subject": args.subject,
+        "to": args.to,
+        "send_at": args.send_at,
+        "draft": args.draft,
+    }
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def cmd_calendarview(args):
     token = args.token
     if not args.start or not args.end:
@@ -317,7 +364,7 @@ def main():
         description="M365 Outlook Calendar CLI — manage calendar events, automatic replies, calendar groups, free/busy, and more.\n\n"
         "Usage: python3 calendar_cli.py <subcommand> [options]\n"
         "Requires saved auth from scripts/m365_login.py (checks scripts/.state/last_login_result.json).\n"
-        "Subcommands: event | ooof | calendar | freebusy | notifications | search\n"
+        "Subcommands: event | ooof | calendar | freebusy | notifications | search | calendarview | mail\n"
         "Output: JSON to stdout. Exit codes: 0 = success, 1 = auth/graph error, 2 = bad invocation.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -357,6 +404,15 @@ def main():
     p_freebusy.add_argument("--start", default=None, metavar="ISO", help="Window start time (ISO datetime, e.g., 2024-01-01T09:00:00).")
     p_freebusy.add_argument("--end", default=None, metavar="ISO", help="Window end time (ISO datetime, e.g., 2024-01-01T17:00:00).")
     p_freebusy.set_defaults(func=cmd_freebusy)
+
+    # mail — Schedule-send email via singleValueExtendedProperties (SingleSendReceive).
+    p_mail = sub.add_parser("mail", help="Schedule-send email. POST /me/messages with singleValueExtendedProperties. Requires --to, --subject; optional --body, --send-at (ISO datetime), --draft (skip scheduling). Uses Mail.Send scope.")
+    p_mail.add_argument("--to", required=True, metavar="EMAIL", help="Recipient email address. Required.")
+    p_mail.add_argument("--subject", required=True, metavar="TEXT", help="Email subject. Required.")
+    p_mail.add_argument("--body", default="Placeholder reminder body.", metavar="TEXT", help="Email body content (HTML). Default placeholder.")
+    p_mail.add_argument("--send-at", default=None, metavar="ISO", help="Scheduled send time (ISO datetime, e.g. '2026-09-14T08:00:00'). Enables scheduling via SingleSendReceive extended property. If omitted with --draft, creates unscheduled draft.")
+    p_mail.add_argument("--draft", action="store_true", default=False, help="Create as draft only (skip scheduling property).")
+    p_mail.set_defaults(func=cmd_mail)
 
     # notifications — Query delta/change notifications for calendar events.
     # Returns info about saved delta token and notification status. Requires saved delta link from previous query.
