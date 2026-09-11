@@ -18,7 +18,7 @@ Always check `scripts/.state/last_login_result.json` before any Graph call. Reus
 - `scripts/calendar_cli.py` — General-purpose calendar CLI for any agent. Subcommands: `event` (list/create/update/delete + recurring/reminders/sensitivity/timezone/attendees/attachments), `ooof` (get/set automatic replies), `calendar` (list calendars), `freebusy` (schedule/getAvailability), `notifications` (delta changes), `search` (keyword/time/attendee filters). Outputs JSON. Uses `m365_common` auth; never references `m365_login.py` in output. Exit codes: 0/1/2.
 - `scripts/sharepoint_cli.py` — SharePoint site/drive/item/download CLI (`sites`, `drives`, `items`, `download`, `update-item`). Uses `m365_common` auth with `Sites.Read.All`, `Files.ReadWrite.All`. Does NOT search docs by keyword; only lists sites (`/sites`) and list items by site/list ID. Must be used before claiming no site access exists.
 - `scripts/teams_cli.py` — Microsoft Teams CLI for any agent. Subcommands: `list-joined-teams` (GET /me/joinedTeams), `create-meeting` (POST /me/onlineMeetings), `post-channel-message` (POST /teams/{team-id}/channels/{channel-id}/messages), `post-meeting-link` (combined meeting + post), `get-presence` (GET /me/presence), `set-presence` (POST /me/presence/setPresence — note: POST, not PATCH; `sessionId` must be the app GUID from the saved `client_id`, `availability`/`activity` must be a valid MS-documented pair, and `Offline` does not pair with any tested activity for this registered app). Uses `m365_common` auth. Requires scopes: `Teams.Read.All`, `Calendars.ReadWrite`, `ChannelMessage.Send`, `Presence.ReadWrite`. Outputs JSON; exit codes 0/1/2. Has comprehensive help texts (`--help` and per-subcommand `--help`) describing endpoints, permissions, args, and output format.
-- `scripts/sharepoint-downloader/bin.js` — Node/TS CLI (Playwright) to download video (MP4), audio (M4A), and transcripts (JSON/VTT/grouped) from SharePoint/Teams recording URLs. One-time `node scripts/sharepoint-downloader/bin.js login` saves a persistent browser session to `scripts/sharepoint-downloader/.auth/` (git-ignored). Run `node scripts/sharepoint-downloader/bin.js --help` for full usage — the help text is the authoritative doc (commands, flags, exit codes, limitations). Independent of MSAL/Graph auth — do not pass Graph tokens to it.
+- `scripts/browser/bin.js` — Node/TS CLI (Playwright) unified browser automation: `login`, `download`, `inspect`. One-time `node scripts/browser/bin.js login` saves a persistent browser session to `scripts/browser/src/browser/.auth/` (git-ignored). `download` fetches video (MP4), audio (M4A), transcripts (JSON/VTT/grouped) from SharePoint/Teams recording URLs. `inspect` captures a SharePoint stream URL from an Outlook event URL (from `calendar_cli.py search`). Run `node scripts/browser/bin.js --help` for full usage — the help text is the authoritative doc (commands, flags, exit codes, limitations). Independent of MSAL/Graph auth — do not pass Graph tokens to it.
 
 ## Authentication (always first)
 
@@ -55,7 +55,7 @@ Key subcommands:
 - `calendar` — list calendars (`/me/calendars`)
 - `freebusy --user-id me --start ... --end ...` — schedule/getAvailability
 - `notifications` — delta change notifications
-- `search --keyword ... [--start-from ... --end-to ... --attendee ... --is-teams true/false --venue ... --location ... --user-id ... --select ...]` — event search with attendee/Teams/venue filters, pagination (20-page cap), and meeting-ID resolution (`onlineMeeting.id` → `/onlineMeetings`). Outputs JSON: `filters_applied`, `count`, `matches` (`title`, `meeting_id`, `start`, `end`, `join_web_url`, `location`, `isOnlineMeeting`, `attendees`).
+- `search --keyword ... [--start-from ... --end-to ... --attendee ... --is-teams true/false --venue ... --location ... --user-id ... --select ...]` — event search with attendee/Teams/venue filters, pagination (20-page cap), and meeting-ID resolution (`onlineMeeting.id` → `/onlineMeetings`). Outputs JSON: `filters_applied`, `count`, `matches` (`title`, `meeting_id`, `start`, `end`, `outlook_url`, `join_web_url`, `location`, `isOnlineMeeting`, `attendees`).
 
 Output is JSON. Exit codes: 0 = success, 1 = auth/graph error, 2 = bad invocation.
 
@@ -81,7 +81,7 @@ Use `python3 scripts/calendar_cli.py search` with optional filters (all AND-ed t
 - `--select`: comma-separated fields to return (default includes `onlineMeeting`, `isOnlineMeeting`, `attendees`)
 - If none provided, paginates through all events (`@odata.nextLink`, capped at 20 pages)
 
-Output is JSON: `filters_applied`, `count`, and `matches` (each with `title`, `meeting_id`, `start`, `end`, `join_web_url`, `location`, `isOnlineMeeting`, `attendees`).
+Output is JSON: `filters_applied`, `count`, and `matches` (each with `title`, `meeting_id`, `start`, `end`, `outlook_url`, `join_web_url`, `location`, `isOnlineMeeting`, `attendees`).
 
 - Always-on rules for `search`:
 - Do NOT include `isOnlineMeeting` in `$filter`; it does NOT support filtering (`ErrorInvalidProperty`) and must be filtered client-side.
@@ -91,9 +91,33 @@ Output is JSON: `filters_applied`, `count`, and `matches` (each with `title`, `m
 - Caveat (verified via CLI): when the meeting organizer differs from the token user, `/users/{user}/onlineMeetings?$filter=JoinWebUrl eq '...'` cannot resolve the meeting ID; output remains `meeting_id: "No transcription access available"`.
 - Extract join URLs from `onlineMeeting.joinUrl` first, then fall back to event-level `joinUrl`. Deduplicate candidates before filtering.
 
-## Transcript retrieval
+## Meeting transcript workflow (mandatory)
 
-- For video/audio/transcript download, use the separate `scripts/sharepoint-downloader/bin.js` (Node/TS CLI, Playwright-based). It is independent of MSAL/Graph auth: run `node scripts/sharepoint-downloader/bin.js login` once to save a persistent browser session (`scripts/sharepoint-downloader/.auth/`), then provide the SharePoint/Teams recording URL (not the Graph meeting ID) to download MP4/M4A/JSON/VTT. See `node scripts/sharepoint-downloader/bin.js --help` for authoritative usage.
+Whenever the user asks for the transcript (or video/audio/transcript) of a specific meeting, ALWAYS follow this 3-step chain. Do NOT use Graph `onlineMeeting/transcripts` — use browser automation end-to-end.
+
+1. Search the meeting to get its Outlook URL:
+```bash
+source scripts/.venv/bin/activate
+python3 scripts/calendar_cli.py search --keyword "<meeting keywords from user>"
+```
+Output JSON: `count`, `matches` (each with `title`, `start`, `end`, `outlook_url` (= Graph `webLink`), `meeting_id`, `join_web_url`, `location`, `isOnlineMeeting`, `attendees`).
+- If `count == 0`: report no match, suggest broader keywords or `--start-from/--end-to` range.
+- If `count > 1`: STOP and ask the user to pick from `title` + `start` list. Never auto-pick.
+- If `count == 1`: take its `outlook_url` to step 2.
+
+2. Resolve the SharePoint recording URL from the Outlook URL:
+```bash
+node scripts/browser/bin.js inspect "<outlook_url>" --timeout 90
+```
+Prints the SharePoint `stream.aspx?...` URL to stdout. Flow: opens Outlook event -> clicks `View recap` (opens Teams recap popup) -> clicks `Watch in browser` (`[data-tid="recap-open-in-stream-button"]`) -> waits for load -> copies address -> returns. If it fails, retry with `--headed` for debug.
+
+3. Download using browser defaults (follow CLI defaults unless user overrides):
+```bash
+node scripts/browser/bin.js download "<sharepoint_url>"
+```
+Defaults: `--format all` (video-audio + transcript), `--transcript-format vtt-grouped`, `--out ./downloads`, `--concurrency 4`, `--timeout 60`. Use `--format transcript` only when user explicitly wants transcript-only. See `node scripts/browser/bin.js --help` for authoritative flags.
+
+Auth: `browser` uses its own Playwright profile (`scripts/browser/src/browser/.auth/`), independent of MSAL/Graph. If `inspect`/`download` reports missing session, run `node scripts/browser/bin.js login` once, then retry.
 
 ## References
 
