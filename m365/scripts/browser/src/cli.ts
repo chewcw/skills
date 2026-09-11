@@ -1,35 +1,36 @@
-// sharepoint-downloader CLI — arg parsing, dispatch, batch processing.
-// The --help text is the authoritative documentation (no separate README).
+// browser CLI — unified entry for download + inspect + login.
+// Shared session/auth in ./browser/, subcommands in ./download/ and ./inspect/.
+// The --help text is the authoritative documentation.
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
-import { launchSession, looksLikeLoginRedirect } from "./browser/session.js";
+import { launchSession, looksLikeLoginRedirect, AUTH_DIR } from "./browser/session.js";
 import { runLogin } from "./browser/login.js";
 import { captureFromPage } from "./browser/capture.js";
 import { downloadVideo, type VideoFormat } from "./download/video.js";
 import { downloadTranscript, type TranscriptFormat } from "./download/transcript.js";
+import { run as runInspectCapture, NoTranscriptButtonError } from "./inspect/inspector.js";
 import { EXIT, progress, clearProgress, result, fail } from "./util/output.js";
 import { sanitizeUrl } from "./util/sanitize.js";
 import { existsSync } from "node:fs";
-import { AUTH_DIR } from "./browser/session.js";
 
-const HELP = `sharepoint-downloader — download MS Teams / SharePoint Stream recordings & transcripts
-
-Port of the ms-teams-sharepoint-downloader Chrome extension as a CLI.
-Uses a headless browser only to capture the player's manifest URL + tokens;
-the download engine is pure Node (parallel segments, AES-128-CBC decrypt, fMP4 mux).
+const HELP = `browser — unified MS 365 browser automation (SharePoint + Outlook)
 
 USAGE
-  sharepoint-downloader login
+  browser login
       One-time interactive login: opens a visible browser window, you sign in
-      to Microsoft 365, the session profile is saved to .auth/ and reused by
-      all later (headless) runs.
+      to Microsoft 365, the session profile is saved to src/browser/.auth/
+      and reused by all later (headless) runs.
 
-  sharepoint-downloader <url>... [options]
+  browser download <url>... [options]
       Download video, audio, and/or transcript for one or more recording URLs.
       Accepts *.sharepoint.com stream/recording links and Teams recording /
       meeting-recap pages. Multiple URLs are processed sequentially.
 
-OPTIONS
+  browser inspect <url> [options]
+      Capture SharePoint stream URL from an Outlook event URL
+      (from calendar_cli search). Prints the stream URL to stdout.
+
+DOWNLOAD OPTIONS
   --format <f>            Which output(s) to produce:
                             video-audio   MP4 (video+audio muxed)
                             video-only    MP4 (video track only)
@@ -37,45 +38,39 @@ OPTIONS
                             transcript    transcript only
                             all           video-audio + transcript (default)
   --transcript-format <f> json | vtt | vtt-grouped   (default: vtt-grouped)
-                          json          raw MS Stream JSON (full metadata)
-                          vtt           WebVTT subtitles with <v Speaker> tags
-                          vtt-grouped   consecutive same-speaker lines collapsed
-                                        into blocks — best for LLM consumption
   --out <dir>             Output directory (default: ./downloads)
   --filename <base>       Base filename without extension
                           (default: derived from page title / g_fileInfo)
   --concurrency <n>       Parallel segment downloads, 1–16 (default: 4).
-                          Higher is faster but risks SharePoint 429 throttling;
-                          429s are auto-retried honoring Retry-After.
   --timeout <sec>         Capture timeout per URL (default: 60)
   --headed                Run the browser visibly (debug)
+
+INSPECT OPTIONS
+  --timeout <sec>  Capture timeout (default: 30)
+  --headed         Run browser visibly (debug)
+
+GLOBAL
   -h, --help              Show this help
 
 EXIT CODES
   0  success
-  1  auth/session failure        → run: sharepoint-downloader login
+  1  auth/session failure        → run: browser login
   2  bad invocation
   3  capture failure             → no manifest/context within timeout
   4  DRM-protected recording     → cannot be downloaded by any client-side tool
   5  download/decrypt/mux failure
 
 EXAMPLES
-  sharepoint-downloader login
-  sharepoint-downloader "https://contoso.sharepoint.com/personal/me/_layouts/15/stream.aspx?v=abc"
-  sharepoint-downloader <url> --format transcript --transcript-format vtt --out ./out
-  sharepoint-downloader <url1> <url2> --format video-audio --concurrency 8
-
-LIMITATIONS
-  - DRM-protected recordings cannot be downloaded (detected, exit 4).
-  - Guest/unauthenticated viewers may fail token minting (sign in as a tenant
-    member, or ask the owner to share via OneDrive).
-  - The recording must be viewable by the signed-in account; access rules are
-    enforced by SharePoint, not bypassed here.
+  browser login
+  browser download "https://contoso.sharepoint.com/personal/me/_layouts/15/stream.aspx?v=abc"
+  browser download <url> --format transcript --transcript-format vtt --out ./out
+  browser download <url1> <url2> --format video-audio --concurrency 8
+  browser inspect "https://outlook.office.com/calendar/..." --timeout 30
 `;
 
 export interface CliOptions {
+  command: "login" | "download" | "inspect";
   urls: string[];
-  command?: string;
   format: string;
   transcriptFormat: string;
   out: string;
@@ -89,22 +84,55 @@ const VIDEO_FORMATS = ["video-audio", "video-only", "audio-m4a", "transcript", "
 const TRANSCRIPT_FORMATS = ["json", "vtt", "vtt-grouped"];
 
 export function parseCli(argv: string[]): CliOptions {
-  let opts: CliOptions;
-  try {
-    const { values, positionals } = parseArgs({
-      args: argv,
+  const [sub, ...rest] = argv;
+  if (!sub || sub === "-h" || sub === "--help") {
+    process.stdout.write(HELP);
+    process.exit(0);
+  }
+  if (sub === "login") {
+    const { values } = parseArgs({
+      args: rest,
       allowPositionals: true,
       options: {
-        format: { type: "string", default: "all" },
-        "transcript-format": { type: "string", default: "vtt-grouped" },
-        out: { type: "string", default: "./downloads" },
-        filename: { type: "string" },
-        concurrency: { type: "string", default: "4" },
-        timeout: { type: "string", default: "60" },
-        headed: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
     });
+    if (values.help) {
+      process.stdout.write(HELP);
+      process.exit(0);
+    }
+    return {
+      command: "login",
+      urls: [],
+      format: "all",
+      transcriptFormat: "vtt-grouped",
+      out: "./downloads",
+      concurrency: 4,
+      timeoutSec: 60,
+      headed: false,
+    };
+  }
+  if (sub === "download") {
+    let parsed: any;
+    try {
+      parsed = parseArgs({
+        args: rest,
+        allowPositionals: true,
+        options: {
+          format: { type: "string", default: "all" },
+          "transcript-format": { type: "string", default: "vtt-grouped" },
+          out: { type: "string", default: "./downloads" },
+          filename: { type: "string" },
+          concurrency: { type: "string", default: "4" },
+          timeout: { type: "string", default: "60" },
+          headed: { type: "boolean", default: false },
+          help: { type: "boolean", short: "h", default: false },
+        },
+      });
+    } catch (e: any) {
+      fail("ARGS", e?.message || String(e));
+    }
+    const { values, positionals } = parsed;
     if (values.help) {
       process.stdout.write(HELP);
       process.exit(0);
@@ -123,30 +151,64 @@ export function parseCli(argv: string[]): CliOptions {
     if (!TRANSCRIPT_FORMATS.includes(values["transcript-format"]!)) {
       fail("ARGS", `--transcript-format must be one of: ${TRANSCRIPT_FORMATS.join(", ")} (got: ${values["transcript-format"]})`);
     }
-    const command = positionals[0] === "login" ? "login" : undefined;
-    const urls = command ? positionals.slice(1) : positionals;
-    if (!command && urls.length === 0) {
+    if (positionals.length === 0) {
       process.stdout.write(HELP);
-      fail("ARGS", "No URL provided. Pass one or more recording URLs, or `login` first.");
+      fail("ARGS", "No URL provided. Usage: browser download <url>... [options]");
     }
-    opts = {
-      urls,
-      command,
+    return {
+      command: "download",
+      urls: positionals,
       format: values.format!,
       transcriptFormat: values["transcript-format"]!,
       out: values.out!,
       filename: values.filename,
       concurrency,
       timeoutSec,
-      headed: values.headed,
+      headed: !!values.headed,
     };
-  } catch (e: any) {
-    if (e && typeof e.message === "string" && e.message.includes("failed to parse")) {
-      fail("ARGS", e.message);
-    }
-    throw e;
   }
-  return opts;
+  if (sub === "inspect") {
+    let parsed: any;
+    try {
+      parsed = parseArgs({
+        args: rest,
+        allowPositionals: true,
+        options: {
+          timeout: { type: "string", default: "30" },
+          headed: { type: "boolean", default: false },
+          help: { type: "boolean", short: "h", default: false },
+        },
+      });
+    } catch (e: any) {
+      fail("ARGS", e?.message || String(e));
+    }
+    const { values, positionals } = parsed;
+    if (values.help) {
+      process.stdout.write(HELP);
+      process.exit(0);
+    }
+    const timeoutSec = parseInt(values.timeout as string, 10);
+    if (!Number.isFinite(timeoutSec) || timeoutSec <= 0) {
+      fail("ARGS", `--timeout must be positive (got: ${values.timeout})`);
+    }
+    const url = positionals[0];
+    if (!url) {
+      process.stdout.write(HELP);
+      fail("ARGS", "No URL provided. Usage: browser inspect <url> [--timeout <sec>] [--headed]");
+    }
+    return {
+      command: "inspect",
+      urls: [url],
+      format: "all",
+      transcriptFormat: "vtt-grouped",
+      out: "./downloads",
+      concurrency: 4,
+      timeoutSec,
+      headed: !!values.headed,
+    };
+  }
+  process.stdout.write(HELP);
+  fail("ARGS", `Unknown subcommand: ${sub}. Expected one of: login, download, inspect`);
 }
 
 function defaultFileName(capture: { transcriptContext: { fileName: string | null } | null }, url: string): string {
@@ -167,20 +229,11 @@ function hasAuthProfile(): boolean {
   }
 }
 
-export async function main(argv: string[]): Promise<number> {
-  const opts = parseCli(argv);
-
-  if (opts.command === "login") {
-    await runLogin();
-    return EXIT.OK;
-  }
-
-  // Auto-trigger interactive login if .auth/ profile is missing.
+async function runDownload(opts: CliOptions): Promise<number> {
   if (!hasAuthProfile()) {
     console.error("No .auth/ session found. Opening interactive login...");
     await runLogin();
   }
-
   let anyFailed = false;
   for (const rawUrl of opts.urls) {
     const url = sanitizeUrl(rawUrl);
@@ -188,17 +241,14 @@ export async function main(argv: string[]): Promise<number> {
     const { context, page } = await launchSession(opts.headed);
     try {
       const capture = await captureFromPage(page, url, opts.timeoutSec * 1000, (t) => progress(t));
-
       if (looksLikeLoginRedirect(page.url())) {
         clearProgress();
         console.error("ERROR: Browser landed on a Microsoft sign-in page — no valid session.");
-        console.error("Run: node bin.js login   (then retry this command)");
+        console.error("Run: browser login   (then retry this command)");
         return EXIT.AUTH;
       }
-
       const baseName = opts.filename || defaultFileName(capture, url);
       const outDir = resolve(opts.out);
-
       if (opts.format !== "transcript") {
         progress("Downloading video/audio...");
         const path = await downloadVideo({
@@ -211,7 +261,6 @@ export async function main(argv: string[]): Promise<number> {
         });
         result(path);
       }
-
       if (opts.format === "transcript" || opts.format === "all") {
         progress("Downloading transcript...");
         const status = await downloadTranscript({
@@ -227,9 +276,6 @@ export async function main(argv: string[]): Promise<number> {
         } else {
           clearProgress();
           console.error(`WARNING (${status.kind}): ${status.message}`);
-          // "none"/"unknown" transcript is not fatal for the overall run —
-          // but per spec semantics it is a capture-level failure when the
-          // user asked ONLY for the transcript.
           if (opts.format === "transcript") anyFailed = true;
         }
       }
@@ -252,6 +298,45 @@ export async function main(argv: string[]): Promise<number> {
     }
   }
   return anyFailed ? EXIT.CAPTURE : EXIT.OK;
+}
+
+async function runInspect(opts: CliOptions): Promise<number> {
+  if (!hasAuthProfile()) {
+    console.error("No .auth/ session found. Opening interactive login...");
+    await runLogin();
+  }
+  const url = opts.urls[0];
+  try {
+    const streamUrl = await runInspectInner(url, opts.timeoutSec, opts.headed);
+    result(streamUrl);
+    return EXIT.OK;
+  } catch (e: any) {
+    if (e instanceof NoTranscriptButtonError) {
+      console.error(String(e));
+      return EXIT.AUTH;
+    }
+    console.error("Capture failed: " + (e?.message || e));
+    return EXIT.AUTH;
+  }
+}
+
+async function runInspectInner(url: string, timeoutSec: number, headed: boolean): Promise<string> {
+  return runInspectCapture(url, timeoutSec, headed);
+}
+
+export async function main(argv: string[]): Promise<number> {
+  const opts = parseCli(argv);
+  if (opts.command === "login") {
+    await runLogin();
+    return EXIT.OK;
+  }
+  if (opts.command === "download") {
+    return runDownload(opts);
+  }
+  if (opts.command === "inspect") {
+    return runInspect(opts);
+  }
+  fail("ARGS", "Unknown command");
 }
 
 // Entry when run directly (bin.js spawns this file)

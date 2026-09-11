@@ -4,6 +4,7 @@ scripts/.state/
 # Shared Playwright auth profile (shared by sharepoint-downloader and outlook_transcript_inspector)
 .auth/
 scripts/.auth/
+scripts/browser/src/browser/.auth/
 
 # Python
 __pycache__/
