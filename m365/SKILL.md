@@ -128,7 +128,7 @@ Auth: `browser` uses its own Playwright profile (`scripts/browser/src/browser/.a
 - `mail get --message-id <GUID>` — single message with same fields (`body`, `uniqueBody`, `sender`, `conversationId`, `parentFolderId`, `webLink`, etc.); includes full body content. `webLink` = Outlook URL.
 - `mail search --keyword ... [--from-email ...] [--received-after ...] [--received-before ...] [--top N]` — `GET /me/messages` with `$filter` (`contains(subject,'...')`, `contains(from/emailAddress/address,'...')`, `receivedDateTime ge/le`). Same output fields including `conversationId`, `parentFolderId`, `webLink`.
 
-Always check the response has `status: ok` and `message_id` present; `isDraft` indicates draft state.
+- `mail update --message-id <GUID> --is-read true|false` — `PATCH /me/messages/{id}` with `{"isRead": true/false}`. Updates message read state. Returns `status: ok`, updated payload.
 
 ## References
 

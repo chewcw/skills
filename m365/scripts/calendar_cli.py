@@ -9,6 +9,7 @@ import os
 import sys
 import urllib.request
 import urllib.error
+import urllib.parse
 
 # Ensure scripts/ directory is importable for m365_common
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -389,7 +390,6 @@ def cmd_mail(args):
         return 0
     elif action == 'search':
         # Build OData filter for messages
-        import urllib.parse
         filter_parts = []
         if args.keyword:
             val = args.keyword.replace("'","''")
@@ -453,8 +453,45 @@ def cmd_mail(args):
         }
         print(json.dumps(result, indent=2))
         return 0
+    elif action == 'update':
+        msg_id = args.message_id
+        payload = {}
+        if args.is_read is not None:
+            payload["isRead"] = (args.is_read == "true")
+        if args.categories is not None:
+            payload["categories"] = [c.strip() for c in args.categories.split(",") if c.strip()]
+        if args.flag_status is not None:
+            payload["flag"] = {"flagStatus": args.flag_status}
+        if args.importance is not None:
+            payload["importance"] = args.importance
+        if not payload:
+            print(json.dumps({"status":"error","subcommand":"mail","action":"update","message":"No update fields provided (use --is-read)"}), file=sys.stderr)
+            return 2
+        req = urllib.request.Request(
+            f"https://graph.microsoft.com/v1.0/me/messages/{msg_id}",
+            data=json.dumps(payload).encode(),
+            headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+            method="PATCH",
+        )
+        try:
+            with urllib.request.urlopen(req) as r:
+                raw = r.read()
+                resp = json.loads(raw) if raw else {"status":"updated","message_id":msg_id,"isRead":payload.get("isRead"),"categories":payload.get("categories"),"flag":payload.get("flag"),"importance":payload.get("importance")}
+        except urllib.error.HTTPError as e:
+            body = e.read().decode()
+            print(json.dumps({"status":"error","subcommand":"mail","action":"update","message":"Graph API error: "+str(e.code),"response":body}), file=sys.stderr)
+            return 1
+        result = {
+            "subcommand":"mail","action":"update",
+            "status":"ok",
+            "message_id": msg_id,
+            "updated": payload,
+            "response": resp,
+        }
+        print(json.dumps(result, indent=2))
+        return 0
     else:
-        print(json.dumps({"status":"error","subcommand":"mail","action":"unknown","message":"Unknown mail action. Use schedule, list, get, or search."}), file=sys.stderr)
+        print(json.dumps({"status":"error","subcommand":"mail","action":"unknown","message":"Unknown mail action. Use schedule, list, get, search, or update."}), file=sys.stderr)
         return 2
 
 
@@ -575,6 +612,15 @@ def main():
     p_search_mail.add_argument("--is-read", default=None, choices=["true","false"], help="Filter by isRead: true (read) or false (unread). Passed to $filter as isRead eq 'value'.")
     p_search_mail.add_argument("--top", type=int, default=20)
     p_search_mail.set_defaults(func=cmd_mail)
+
+    # update — PATCH /me/messages/{id} (e.g. mark read: isRead=true)
+    p_update = mail_sub.add_parser("update", help="PATCH /me/messages/{id}. Supports --message-id and --is-read (true/false).")
+    p_update.add_argument("--message-id", required=True, metavar="GUID", help="Message GUID to update.")
+    p_update.add_argument("--is-read", default=None, choices=["true","false"], metavar="VALUE", help="Set isRead: true or false.")
+    p_update.add_argument("--categories", default=None, metavar="LIST", help="Comma-separated categories (e.g. 'Red Category,Work').")
+    p_update.add_argument("--flag-status", default=None, choices=["notFlagged","flagged","complete"], metavar="VALUE", help="Flag status: notFlagged, flagged, or complete.")
+    p_update.add_argument("--importance", default=None, choices=["low","normal","high"], metavar="VALUE", help="Importance: low, normal, or high.")
+    p_update.set_defaults(func=cmd_mail)
 
     # notifications — Query delta/change notifications for calendar events.
     # Returns info about saved delta token and notification status. Requires saved delta link from previous query.
