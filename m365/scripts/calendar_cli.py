@@ -397,6 +397,9 @@ def cmd_mail(args):
         if args.received_before:
             val = args.received_before
             filter_parts.append(f"receivedDateTime le '{val}'")
+        if args.is_read:
+            val = args.is_read  # 'true' or 'false'
+            filter_parts.append(f"isRead eq {val}")
         filter_expr = " and ".join(filter_parts) if filter_parts else None
         select_param = urllib.parse.quote(select_clause)
         filter_param = f"$filter={urllib.parse.quote(filter_expr)}" if filter_expr else ""
@@ -434,7 +437,7 @@ def cmd_mail(args):
             })
         result = {
             "subcommand":"mail","action":"search",
-            "filters_applied":{"keyword":args.keyword,"from_email":args.from_email,"received_after":args.received_after,"received_before":args.received_before},
+            "filters_applied":{"keyword":args.keyword,"from_email":args.from_email,"received_after":args.received_after,"received_before":args.received_before,"is_read":args.is_read},
             "count":len(matches),
             "matches":matches,
             "status":"ok",
@@ -560,6 +563,7 @@ def main():
     p_search_mail.add_argument("--from-email", default=None, dest="from_email")
     p_search_mail.add_argument("--received-after", default=None)
     p_search_mail.add_argument("--received-before", default=None)
+    p_search_mail.add_argument("--is-read", default=None, choices=["true","false"], help="Filter by isRead: true (read) or false (unread). Passed to $filter as isRead eq 'value'.")
     p_search_mail.add_argument("--top", type=int, default=20)
     p_search_mail.set_defaults(func=cmd_mail)
 
