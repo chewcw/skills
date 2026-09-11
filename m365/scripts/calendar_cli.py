@@ -312,52 +312,6 @@ def cmd_calendarview(args):
     return 0
 
 
-def cmd_inspect(args):
-    import subprocess
-    import json
-    url = getattr(args, "url", None)
-    if not url:
-        result = {"subcommand":"inspect","status":"error","message":"--url is required","code":"bad_invocation"}
-        print(json.dumps(result, indent=2))
-        return 2
-    timeout = getattr(args, "timeout", 30) or 30
-    try:
-        script_path = os.path.join(SCRIPT_DIR, "outlook-transcript-inspector", "bin.js")
-        env = os.environ.copy()
-        # Ensure playwright module from sharepoint-downloader is discoverable
-        node_modules_path = os.path.join(SCRIPT_DIR, "sharepoint-downloader", "node_modules")
-        env["NODE_PATH"] = node_modules_path + os.pathsep + env.get("NODE_PATH", "")
-        result = subprocess.run(
-            ["node", script_path, url, "--timeout", str(timeout)],
-            capture_output=True,
-            text=True,
-            timeout=timeout + 5,
-            env=env,
-        )
-        output = result.stdout.strip()
-        if result.returncode == 0:
-            captured_url = output
-            result_json = {"subcommand":"inspect","status":"ok","url": captured_url}
-            print(json.dumps(result_json, indent=2))
-            return 0
-        else:
-            # Try to parse stderr for error message, else use raw
-            stderr_text = result.stderr.strip()
-            error_msg = stderr_text if stderr_text else "Capture failed"
-            code = "no_transcript" if "No transcript button" in error_msg else "capture_failed"
-            result_json = {"subcommand":"inspect","status":"error","message": error_msg,"code": code}
-            print(json.dumps(result_json, indent=2))
-            return 1
-    except subprocess.TimeoutExpired:
-        result_json = {"subcommand":"inspect","status":"error","message":"Capture timed out","code":"capture_failed"}
-        print(json.dumps(result_json, indent=2))
-        return 1
-    except Exception as e:
-        result_json = {"subcommand":"inspect","status":"error","message":"Capture failed: " + str(e),"code":"capture_failed"}
-        print(json.dumps(result_json, indent=2))
-        return 1
-
-
 def main():
     parser = argparse.ArgumentParser(
         description="M365 Outlook Calendar CLI — manage calendar events, automatic replies, calendar groups, free/busy, and more.\n\n"
@@ -430,12 +384,8 @@ def main():
     p_calendarview.add_argument("--timezone", default="UTC", metavar="TZ", help="Time zone for response times (sets Prefer header). Default UTC.")
     p_calendarview.set_defaults(func=cmd_calendarview)
 
-    # inspect — Open Outlook event URL (outlook_url) and capture SharePoint stream URL.
-    # Uses Python Playwright persistent session from scripts/.auth/ (shared with sharepoint-downloader).
-    p_inspect = sub.add_parser("inspect", help="Open Outlook event URL and capture the SharePoint stream/recording URL. Uses Playwright persistent session (scripts/.auth/). Returns JSON with the captured URL or an error if no transcript is found.")
-    p_inspect.add_argument("--url", default=None, metavar="URL", help="The outlook_url (event webLink) from calendar search/calendarview. Required.")
-    p_inspect.add_argument("--timeout", type=int, default=30, metavar="SEC", help="Navigation/capture timeout in seconds (default: 30).")
-    p_inspect.set_defaults(func=cmd_inspect)
+    # inspect subcommand removed — Outlook transcript inspector is called separately
+    # via: node scripts/outlook-transcript-inspector/bin.js --url <url> [--timeout <sec>] [--headed]
 
     args = parser.parse_args()
 

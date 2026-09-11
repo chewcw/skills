@@ -5,10 +5,12 @@ import { run, NoTranscriptButtonError } from "./browser/inspector";
 const HELP = `outlook-transcript-inspector — capture SharePoint stream URL from Outlook event
 
 USAGE
-  node bin.js <url> [--timeout <sec>]
+  node bin.js <url> [--timeout <sec>] [--headed]
 
 OPTIONS
   --timeout <sec>  Capture timeout (default: 30)
+  --headed          Run browser visibly (debug)
+  -h, --help        Show help
 `;
 
 function main(argv: string[] = process.argv.slice(2)): void {
@@ -17,6 +19,7 @@ function main(argv: string[] = process.argv.slice(2)): void {
     allowPositionals: true,
     options: {
       timeout: { type: "string", default: "30" },
+      headed: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -35,7 +38,8 @@ function main(argv: string[] = process.argv.slice(2)): void {
     console.error("ERROR: No URL provided. Pass the outlook_url from calendar_cli search.");
     process.exit(2);
   }
-  run(url, timeoutSec)
+  const headed = !!values.headed;
+  run(url, timeoutSec, headed)
     .then((streamUrl: string) => {
       console.log(streamUrl);
       process.exit(0);
