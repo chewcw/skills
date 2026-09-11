@@ -312,6 +312,39 @@ def cmd_calendarview(args):
     return 0
 
 
+def cmd_inspect(args):
+    url = getattr(args, "url", None)
+    if not url:
+        result = {"subcommand":"inspect","status":"error","message":"--url is required","code":"bad_invocation"}
+        print(json.dumps(result, indent=2))
+        return 2
+    timeout = getattr(args, "timeout", 30) or 30
+    try:
+        from outlook_transcript_inspector.inspector import run, NoTranscriptButtonError
+        captured_url = run(url, timeout)
+        result = {"subcommand":"inspect","status":"ok","url": captured_url}
+        print(json.dumps(result, indent=2))
+        return 0
+    except NoTranscriptButtonError as e:
+        result = {
+            "subcommand":"inspect",
+            "status":"error",
+            "message":"No transcript button found — meeting may not be recorded",
+            "code":"no_transcript",
+        }
+        print(json.dumps(result, indent=2))
+        return 1
+    except Exception as e:
+        result = {
+            "subcommand":"inspect",
+            "status":"error",
+            "message":"Capture failed: " + str(e),
+            "code":"capture_failed",
+        }
+        print(json.dumps(result, indent=2))
+        return 1
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="M365 Outlook Calendar CLI — manage calendar events, automatic replies, calendar groups, free/busy, and more.\n\n"
@@ -383,6 +416,13 @@ def main():
     p_calendarview.add_argument("--keyword", default=None, metavar="TERM", help="Client-side filter substring on event subject (optional).")
     p_calendarview.add_argument("--timezone", default="UTC", metavar="TZ", help="Time zone for response times (sets Prefer header). Default UTC.")
     p_calendarview.set_defaults(func=cmd_calendarview)
+
+    # inspect — Open Outlook event URL (outlook_url) and capture SharePoint stream URL.
+    # Uses Python Playwright persistent session from scripts/.auth/ (shared with sharepoint-downloader).
+    p_inspect = sub.add_parser("inspect", help="Open Outlook event URL and capture the SharePoint stream/recording URL. Uses Playwright persistent session (scripts/.auth/). Returns JSON with the captured URL or an error if no transcript is found.")
+    p_inspect.add_argument("--url", default=None, metavar="URL", help="The outlook_url (event webLink) from calendar search/calendarview. Required.")
+    p_inspect.add_argument("--timeout", type=int, default=30, metavar="SEC", help="Navigation/capture timeout in seconds (default: 30).")
+    p_inspect.set_defaults(func=cmd_inspect)
 
     args = parser.parse_args()
 
