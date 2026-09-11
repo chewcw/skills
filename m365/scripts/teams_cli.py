@@ -101,6 +101,25 @@ def cmd_get_presence(args):
     print(json.dumps(resp, indent=2))
 
 
+def cmd_set_work_location(args):
+    token = load_token()
+    payload = {"workLocationType": args.location}
+    if args.place_id:
+        payload["placeId"] = args.place_id
+    req = urllib.request.Request(
+        "https://graph.microsoft.com/v1.0/me/presence/setAutomaticLocation",
+        data=json.dumps(payload).encode(),
+        headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+        method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req) as r:
+            resp = {"status":"updated","code":r.status,"workLocationType":args.location,"message":"Automatic work location set"}
+    except urllib.error.HTTPError as e:
+        resp = {"status":"error","code":e.code,"message":e.read().decode()}
+    print(json.dumps(resp, indent=2))
+
+
 def cmd_set_presence(args):
     token = load_token()
     # Official endpoint: POST /users/{id}/presence/setUserPreferredPresence (or /me/presence/setUserPreferredPresence for current user)
@@ -132,7 +151,7 @@ def main():
             "Microsoft Teams CLI — manage Teams via Microsoft Graph API.\n\n"
             "Usage: python3 scripts/teams_cli.py <subcommand> [options]\n"
             "Requires saved auth (scripts/m365_login.py or .state/last_login_result.json).\n"
-            "Subcommands: list-joined-teams | create-meeting | post-channel-message | post-meeting-link | get-presence | set-presence\n"
+            "Subcommands: list-joined-teams | create-meeting | post-channel-message | post-meeting-link | get-presence | set-work-location | set-presence\n"
             "Output: JSON to stdout. Exit codes: 0=success, 1=auth/graph error, 2=bad invocation."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -220,6 +239,26 @@ def main():
         ),
     )
 
+    # set-work-location
+    p = sub.add_parser(
+        "set-work-location",
+        help=(
+            "POST /me/presence/setAutomaticLocation — set the user's automatic work location signal. "
+            "Request body (JSON): workLocationType (required enum: 'office', 'remote', 'timeOff'), placeId (optional GUID for office location). "
+            "This updates the automatic layer; manual/scheduled settings can still override. Response: 200 OK. "
+            "Permissions: Presence.ReadWrite (delegated, least privileged)."
+        ),
+    )
+    p.add_argument(
+        "--location", required=True, metavar="TYPE", choices=["office","remote","timeOff"],
+        help="Work location type: office, remote, or timeOff. Required. Passed as 'workLocationType'.",
+    )
+    p.add_argument(
+        "--place-id", default=None, metavar="GUID",
+        help="Place identifier GUID (optional, mainly for office locations). Passed as 'placeId'.",
+    )
+    p.set_defaults(func=cmd_set_work_location)
+
     # set-presence
     p = sub.add_parser(
         "set-presence",
@@ -254,6 +293,7 @@ def main():
         "post-channel-message": cmd_post_channel_message,
         "post-meeting-link": cmd_post_meeting_link,
         "get-presence": cmd_get_presence,
+        "set-work-location": cmd_set_work_location,
         "set-presence": cmd_set_presence,
     }
     func_map[args.cmd](args)
