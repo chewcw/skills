@@ -313,6 +313,8 @@ def cmd_calendarview(args):
 
 
 def cmd_inspect(args):
+    import subprocess
+    import json
     url = getattr(args, "url", None)
     if not url:
         result = {"subcommand":"inspect","status":"error","message":"--url is required","code":"bad_invocation"}
@@ -320,28 +322,39 @@ def cmd_inspect(args):
         return 2
     timeout = getattr(args, "timeout", 30) or 30
     try:
-        from outlook_transcript_inspector.inspector import run, NoTranscriptButtonError
-        captured_url = run(url, timeout)
-        result = {"subcommand":"inspect","status":"ok","url": captured_url}
-        print(json.dumps(result, indent=2))
-        return 0
-    except NoTranscriptButtonError as e:
-        result = {
-            "subcommand":"inspect",
-            "status":"error",
-            "message":"No transcript button found — meeting may not be recorded",
-            "code":"no_transcript",
-        }
-        print(json.dumps(result, indent=2))
+        script_path = os.path.join(SCRIPT_DIR, "outlook-transcript-inspector", "bin.js")
+        env = os.environ.copy()
+        # Ensure playwright module from sharepoint-downloader is discoverable
+        node_modules_path = os.path.join(SCRIPT_DIR, "sharepoint-downloader", "node_modules")
+        env["NODE_PATH"] = node_modules_path + os.pathsep + env.get("NODE_PATH", "")
+        result = subprocess.run(
+            ["node", script_path, url, "--timeout", str(timeout)],
+            capture_output=True,
+            text=True,
+            timeout=timeout + 5,
+            env=env,
+        )
+        output = result.stdout.strip()
+        if result.returncode == 0:
+            captured_url = output
+            result_json = {"subcommand":"inspect","status":"ok","url": captured_url}
+            print(json.dumps(result_json, indent=2))
+            return 0
+        else:
+            # Try to parse stderr for error message, else use raw
+            stderr_text = result.stderr.strip()
+            error_msg = stderr_text if stderr_text else "Capture failed"
+            code = "no_transcript" if "No transcript button" in error_msg else "capture_failed"
+            result_json = {"subcommand":"inspect","status":"error","message": error_msg,"code": code}
+            print(json.dumps(result_json, indent=2))
+            return 1
+    except subprocess.TimeoutExpired:
+        result_json = {"subcommand":"inspect","status":"error","message":"Capture timed out","code":"capture_failed"}
+        print(json.dumps(result_json, indent=2))
         return 1
     except Exception as e:
-        result = {
-            "subcommand":"inspect",
-            "status":"error",
-            "message":"Capture failed: " + str(e),
-            "code":"capture_failed",
-        }
-        print(json.dumps(result, indent=2))
+        result_json = {"subcommand":"inspect","status":"error","message":"Capture failed: " + str(e),"code":"capture_failed"}
+        print(json.dumps(result_json, indent=2))
         return 1
 
 
