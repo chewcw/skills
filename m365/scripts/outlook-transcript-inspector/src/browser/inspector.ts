@@ -71,8 +71,8 @@ export function findWatchInBrowserButton(page: Page): string | null {
   return null;
 }
 
-export async function run(url: string, timeoutSec: number = 30): Promise<string> {
-  const { context, page } = await launchSharedSession(false);
+export async function run(url: string, timeoutSec: number = 30, headed: boolean = false): Promise<string> {
+  const { context, page } = await launchSharedSession(headed);
   try {
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: timeoutSec * 1000 });
 
