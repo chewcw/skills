@@ -271,49 +271,179 @@ def cmd_search(args):
     print(json.dumps(result, indent=2))
 
 
+def _message_fields():
+    return "id,conversationId,parentFolderId,subject,from,toRecipients,ccRecipients,bccRecipients,receivedDateTime,sentDateTime,isRead,isDraft,importance,hasAttachments,categories,bodyPreview,flag,webLink"
+
 def cmd_mail(args):
     # Schedule-send email using singleValueExtendedProperties (SingleSendReceive)
+    # Extended with list/get/search branches via args.action
     token = args.token
-    payload = {
-        "subject": args.subject,
-        "body": {"contentType": "HTML", "content": args.body or ""},
-        "toRecipients": [{"emailAddress": {"address": args.to, "name": args.to}}],
-    }
-    if args.draft:
-        # Just create a draft message with no send-time property (or skip scheduling)
-        pass
-    elif args.send_at:
-        payload["singleValueExtendedProperties"] = [
-            {
-                "id": "String {66f3a34c-4fc9-462e-a9aa-3ad34c142aa7} Name SingleSendReceive",
-                "value": args.send_at,
-            }
-        ]
-    req = urllib.request.Request(
-        "https://graph.microsoft.com/v1.0/me/messages",
-        data=json.dumps(payload).encode(),
-        headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req) as r:
-            resp = json.loads(r.read())
-    except urllib.error.HTTPError as e:
-        body = e.read().decode()
-        print(json.dumps({"status":"error","subcommand":"mail","message":"Graph API error: "+str(e.code),"response":body}), file=sys.stderr)
-        return 1
-    result = {
-        "subcommand":"mail","action":"schedule",
-        "status":"ok",
-        "message_id": resp.get("id"),
-        "isDraft": resp.get("isDraft"),
-        "subject": args.subject,
-        "to": args.to,
-        "send_at": args.send_at,
-        "draft": args.draft,
-    }
-    print(json.dumps(result, indent=2))
-    return 0
+    action = getattr(args, 'mail_action', getattr(args, 'action', 'schedule'))
+    select_clause = _message_fields()
+    if action == 'schedule':
+        payload = {
+            "subject": args.subject,
+            "body": {"contentType": "HTML", "content": args.body or ""},
+            "toRecipients": [{"emailAddress": {"address": args.to, "name": args.to}}],
+        }
+        if args.draft:
+            pass
+        elif args.send_at:
+            payload["singleValueExtendedProperties"] = [
+                {
+                    "id": "String {66f3a34c-4fc9-462e-a9aa-3ad34c142aa7} Name SingleSendReceive",
+                    "value": args.send_at,
+                }
+            ]
+        req = urllib.request.Request(
+            "https://graph.microsoft.com/v1.0/me/messages",
+            data=json.dumps(payload).encode(),
+            headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req) as r:
+                resp = json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            body = e.read().decode()
+            print(json.dumps({"status":"error","subcommand":"mail","message":"Graph API error: "+str(e.code),"response":body}), file=sys.stderr)
+            return 1
+        result = {
+            "subcommand":"mail","action":"schedule",
+            "status":"ok",
+            "message_id": resp.get("id"),
+            "isDraft": resp.get("isDraft"),
+            "subject": args.subject,
+            "to": args.to,
+            "send_at": args.send_at,
+            "draft": args.draft,
+        }
+        print(json.dumps(result, indent=2))
+        return 0
+    elif action == 'list':
+        top = args.top or 20
+        url_path = f"/me/messages?$select={select_clause}&$top={top}"
+        result_data = graph_request(url_path, token)
+        if result_data is None:
+            print(json.dumps({"status":"error","subcommand":"mail","action":"list","message":"Graph request failed"}))
+            return 1
+        messages = result_data.get("value", [])
+        matches = []
+        for m in messages:
+            matches.append({
+                "message_id": m.get("id"),
+                "conversationId": m.get("conversationId"),
+                "parentFolderId": m.get("parentFolderId"),
+                "subject": m.get("subject"),
+                "from": m.get("from",{}),
+                "toRecipients": m.get("toRecipients",[]),
+                "receivedDateTime": m.get("receivedDateTime"),
+                "sentDateTime": m.get("sentDateTime"),
+                "isRead": m.get("isRead"),
+                "isDraft": m.get("isDraft"),
+                "importance": m.get("importance"),
+                "hasAttachments": m.get("hasAttachments"),
+                "categories": m.get("categories",[]),
+                "bodyPreview": m.get("bodyPreview"),
+                "flag": m.get("flag",{}),
+                "webLink": m.get("webLink"),
+            })
+        result = {"subcommand":"mail","action":"list","count":len(matches),"matches":matches,"status":"ok"}
+        print(json.dumps(result, indent=2))
+        return 0
+    elif action == 'get':
+        msg_id = args.message_id
+        url_path = f"/me/messages/{msg_id}?$select={select_clause}"
+        result_data = graph_request(url_path, token)
+        if result_data is None:
+            print(json.dumps({"status":"error","subcommand":"mail","action":"get","message":"Graph request failed"}))
+            return 1
+        m = result_data
+        result = {
+            "subcommand":"mail","action":"get",
+            "message_id": m.get("id"),
+            "conversationId": m.get("conversationId"),
+            "parentFolderId": m.get("parentFolderId"),
+            "subject": m.get("subject"),
+            "from": m.get("from",{}),
+            "toRecipients": m.get("toRecipients",[]),
+            "receivedDateTime": m.get("receivedDateTime"),
+            "sentDateTime": m.get("sentDateTime"),
+            "isRead": m.get("isRead"),
+            "isDraft": m.get("isDraft"),
+            "importance": m.get("importance"),
+            "hasAttachments": m.get("hasAttachments"),
+            "categories": m.get("categories",[]),
+            "bodyPreview": m.get("bodyPreview"),
+            "flag": m.get("flag",{}),
+            "webLink": m.get("webLink"),
+            "status":"ok",
+        }
+        print(json.dumps(result, indent=2))
+        return 0
+    elif action == 'search':
+        # Build OData filter for messages
+        import urllib.parse
+        filter_parts = []
+        if args.keyword:
+            val = args.keyword.replace("'","''")
+            filter_parts.append(f"contains(subject,'{val}')")
+        if args.from_email:
+            val = args.from_email.replace("'","''")
+            filter_parts.append(f"contains(from/emailAddress/address,'{val}')")
+        if args.received_after:
+            val = args.received_after
+            filter_parts.append(f"receivedDateTime ge '{val}'")
+        if args.received_before:
+            val = args.received_before
+            filter_parts.append(f"receivedDateTime le '{val}'")
+        filter_expr = " and ".join(filter_parts) if filter_parts else None
+        select_param = urllib.parse.quote(select_clause)
+        filter_param = f"$filter={urllib.parse.quote(filter_expr)}" if filter_expr else ""
+        base = f"/me/messages?$select={select_param}"
+        if filter_param:
+            url_path = base + "&" + filter_param
+        else:
+            url_path = base
+        if args.top:
+            url_path += f"&$top={args.top}"
+        result_data = graph_request(url_path, token)
+        if result_data is None:
+            print(json.dumps({"status":"error","subcommand":"mail","action":"search","message":"Graph request failed"}))
+            return 1
+        messages = result_data.get("value", [])
+        matches = []
+        for m in messages:
+            matches.append({
+                "message_id": m.get("id"),
+                "conversationId": m.get("conversationId"),
+                "parentFolderId": m.get("parentFolderId"),
+                "subject": m.get("subject"),
+                "from": m.get("from",{}),
+                "toRecipients": m.get("toRecipients",[]),
+                "receivedDateTime": m.get("receivedDateTime"),
+                "sentDateTime": m.get("sentDateTime"),
+                "isRead": m.get("isRead"),
+                "isDraft": m.get("isDraft"),
+                "importance": m.get("importance"),
+                "hasAttachments": m.get("hasAttachments"),
+                "categories": m.get("categories",[]),
+                "bodyPreview": m.get("bodyPreview"),
+                "flag": m.get("flag",{}),
+                "webLink": m.get("webLink"),
+            })
+        result = {
+            "subcommand":"mail","action":"search",
+            "filters_applied":{"keyword":args.keyword,"from_email":args.from_email,"received_after":args.received_after,"received_before":args.received_before},
+            "count":len(matches),
+            "matches":matches,
+            "status":"ok",
+        }
+        print(json.dumps(result, indent=2))
+        return 0
+    else:
+        print(json.dumps({"status":"error","subcommand":"mail","action":"unknown","message":"Unknown mail action. Use schedule, list, get, or search."}), file=sys.stderr)
+        return 2
 
 
 def cmd_calendarview(args):
@@ -405,14 +535,33 @@ def main():
     p_freebusy.add_argument("--end", default=None, metavar="ISO", help="Window end time (ISO datetime, e.g., 2024-01-01T17:00:00).")
     p_freebusy.set_defaults(func=cmd_freebusy)
 
-    # mail — Schedule-send email via singleValueExtendedProperties (SingleSendReceive).
-    p_mail = sub.add_parser("mail", help="Schedule-send email. POST /me/messages with singleValueExtendedProperties. Requires --to, --subject; optional --body, --send-at (ISO datetime), --draft (skip scheduling). Uses Mail.Send scope.")
-    p_mail.add_argument("--to", required=True, metavar="EMAIL", help="Recipient email address. Required.")
-    p_mail.add_argument("--subject", required=True, metavar="TEXT", help="Email subject. Required.")
-    p_mail.add_argument("--body", default="Placeholder reminder body.", metavar="TEXT", help="Email body content (HTML). Default placeholder.")
-    p_mail.add_argument("--send-at", default=None, metavar="ISO", help="Scheduled send time (ISO datetime, e.g. '2026-09-14T08:00:00'). Enables scheduling via SingleSendReceive extended property. If omitted with --draft, creates unscheduled draft.")
-    p_mail.add_argument("--draft", action="store_true", default=False, help="Create as draft only (skip scheduling property).")
-    p_mail.set_defaults(func=cmd_mail)
+    # mail — Email: schedule, list, get, search. Uses Mail.Send / Mail.Read.
+    p_mail = sub.add_parser("mail", help="Mail operations: schedule, list, get, search. Uses /me/messages.")
+    mail_sub = p_mail.add_subparsers(dest="mail_action", required=True, help="Mail subcommand")
+    # schedule
+    p_sched = mail_sub.add_parser("schedule", help="Schedule-send email via POST /me/messages + SingleSendReceive property.")
+    p_sched.add_argument("--to", required=True)
+    p_sched.add_argument("--subject", required=True)
+    p_sched.add_argument("--body", default="Placeholder reminder body.")
+    p_sched.add_argument("--send-at", default=None)
+    p_sched.add_argument("--draft", action="store_true", default=False)
+    p_sched.set_defaults(func=cmd_mail)
+    # list
+    p_list = mail_sub.add_parser("list", help="List messages from /me/messages. Output includes webLink (Outlook URL), conversationId, parentFolderId.")
+    p_list.add_argument("--top", type=int, default=20)
+    p_list.set_defaults(func=cmd_mail)
+    # get
+    p_get = mail_sub.add_parser("get", help="Get a single message by ID from /me/messages/{id}. Includes webLink, conversationId, parentFolderId.")
+    p_get.add_argument("--message-id", required=True)
+    p_get.set_defaults(func=cmd_mail)
+    # search
+    p_search_mail = mail_sub.add_parser("search", help="Search messages with $filter. Supports --keyword (subject), --from (from/emailAddress), --received-after, --received-before. Output includes webLink, conversationId, parentFolderId.")
+    p_search_mail.add_argument("--keyword", default=None)
+    p_search_mail.add_argument("--from-email", default=None, dest="from_email")
+    p_search_mail.add_argument("--received-after", default=None)
+    p_search_mail.add_argument("--received-before", default=None)
+    p_search_mail.add_argument("--top", type=int, default=20)
+    p_search_mail.set_defaults(func=cmd_mail)
 
     # notifications — Query delta/change notifications for calendar events.
     # Returns info about saved delta token and notification status. Requires saved delta link from previous query.
