@@ -7,4 +7,9 @@ scripts/.auth/
 
 # Python
 __pycache__/
+*.pyc
 .venv/
+
+# Docs / docs output (existing rules kept)
+docs/
+.pi/

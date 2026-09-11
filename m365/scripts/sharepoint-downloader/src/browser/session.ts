@@ -8,7 +8,7 @@ import { chromium, type BrowserContext, type Page } from "playwright";
 
 const projectDir = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
-export const AUTH_DIR = join(projectDir, ".auth");
+export const AUTH_DIR = join(projectDir, "..", ".auth");
 
 export interface BrowserSession {
   context: BrowserContext;
