@@ -76,13 +76,13 @@ def cmd_event(args):
     action = args.action
     token = args.token
     if action == "list":
-        url = "/me/calendar/events?$select=subject,start,end,location,isOnlineMeeting,attendees&$top=20"
+        url = "/me/calendar/events?$select=id,subject,start,end,location,isOnlineMeeting,attendees,webLink&$top=20"
         result_data = graph_request(url, token)
         if result_data is None:
             print(json.dumps({"status":"error","subcommand":"event","action":"list","message":"Graph request failed"}))
             return 1
         events = result_data.get("value", [])
-        matches = [{"subject": e.get("subject"), "start": e.get("start"), "end": e.get("end"), "location": e.get("location"), "isOnlineMeeting": e.get("isOnlineMeeting")} for e in events]
+        matches = [{"event_id": e.get("id", ""), "subject": e.get("subject"), "start": e.get("start"), "end": e.get("end"), "location": e.get("location"), "isOnlineMeeting": e.get("isOnlineMeeting"), "outlook_url": e.get("webLink", "")} for e in events]
         result = {"subcommand":"event","action":"list","count":len(matches),"matches":matches,"filters_applied":{}}
     elif action == "create":
         flags = {"recurring": args.recurring, "reminder": args.reminder, "sensitivity": args.sensitivity, "timezone": args.timezone, "attendee": args.attendee, "attachment_file": args.attachment_file}
@@ -239,6 +239,7 @@ def cmd_search(args):
                     pass
 
         matches.append({
+            "event_id": ev.get("id", ""),
             "title": subject,
             "meeting_id": meeting_id if meeting_id else "",
             "start": start,
@@ -247,6 +248,7 @@ def cmd_search(args):
             "location": location_display,
             "isOnlineMeeting": ev.get("isOnlineMeeting", False),
             "attendees": ev.get("attendees", []),
+            "outlook_url": ev.get("webLink", ""),
         })
 
     result = {
@@ -273,7 +275,7 @@ def cmd_calendarview(args):
         result = {"subcommand":"calendarview","status":"error","message":"--start and --end are required (ISO datetime)"}
         print(json.dumps(result, indent=2))
         return 2
-    url = f"/me/calendar/calendarView?startDateTime={args.start}&endDateTime={args.end}&$select=subject,start,end,location,isOnlineMeeting,attendees"
+    url = f"/me/calendar/calendarView?startDateTime={args.start}&endDateTime={args.end}&$select=id,subject,start,end,location,isOnlineMeeting,attendees,webLink"
     result_data = graph_request(url, token)
     if result_data is None:
         print(json.dumps({"status":"error","subcommand":"calendarview","message":"Graph request failed"}))
@@ -285,6 +287,7 @@ def cmd_calendarview(args):
         if args.keyword and (args.keyword or "").lower() not in (subject or "").lower():
             continue
         matches.append({
+            "event_id": e.get("id", ""),
             "subject": subject,
             "start": e.get("start"),
             "end": e.get("end"),
@@ -292,6 +295,7 @@ def cmd_calendarview(args):
             "isOnlineMeeting": e.get("isOnlineMeeting"),
             "type": e.get("type"),
             "seriesMasterId": e.get("seriesMasterId"),
+            "outlook_url": e.get("webLink", ""),
         })
     result = {
         "subcommand":"calendarview",
@@ -369,7 +373,7 @@ def main():
     p_search.add_argument("--venue", default=None, metavar="NAME", help="Location displayName substring (alias --location behavior).")
     p_search.add_argument("--location", default=None, metavar="NAME", help="Alias for --venue; location displayName substring.")
     p_search.add_argument("--user-id", default="me", metavar="USER", help="Graph user id or email (default: me).")
-    p_search.add_argument("--select", default="subject,start,end,location,onlineMeeting,isOnlineMeeting,attendees", metavar="FIELDS", help="Comma-separated fields to select (default includes onlineMeeting for meeting-ID resolution).")
+    p_search.add_argument("--select", default="id,subject,start,end,location,onlineMeeting,isOnlineMeeting,attendees,webLink", metavar="FIELDS", help="Comma-separated fields to select (default includes id, webLink, onlineMeeting for meeting-ID and Outlook URL resolution).")
     p_search.set_defaults(func=cmd_search)
 
     # calendarview — Expanded calendar instances (includes recurring occurrences)

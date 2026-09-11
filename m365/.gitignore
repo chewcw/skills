@@ -1,6 +1,10 @@
 # M365 skill state files (secrets: tokens, caches)
 scripts/.state/
 
+# Shared Playwright auth profile (shared by sharepoint-downloader and outlook_transcript_inspector)
+.auth/
+scripts/.auth/
+
 # Python
 __pycache__/
 .venv/
