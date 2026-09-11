@@ -124,8 +124,8 @@ Auth: `browser` uses its own Playwright profile (`scripts/browser/src/browser/.a
 `calendar_cli.py mail` supports four sub-actions (`schedule`, `list`, `get`, `search`). Requires `Mail.Send` (schedule) and `Mail.Read` (list/get/search); `get_token()` includes both.
 
 - `mail schedule --to EMAIL --subject TEXT [--body ...] [--send-at "..."] [--draft]` — `POST /me/messages` with `singleValueExtendedProperties` (`String {66f3a34c-4fc9-462e-a9aa-3ad34c142aa7} Name SingleSendReceive`). Creates a draft (`isDraft: true`) that sends at `--send-at`.
-- `mail list [--top N]` — `GET /me/messages` with `$select=...` (default `id,conversationId,parentFolderId,subject,from,toRecipients,ccRecipients,bccRecipients,receivedDateTime,sentDateTime,isRead,isDraft,importance,hasAttachments,categories,bodyPreview,flag,webLink`). Output: `message_id`, `conversationId`, `parentFolderId`, `subject`, `from`, `toRecipients`, `receivedDateTime`, `sentDateTime`, `isRead`, `isDraft`, `importance`, `hasAttachments`, `categories`, `bodyPreview`, `flag`, `webLink`.
-- `mail get --message-id <GUID>` — single message with same fields; includes `webLink` (Outlook web URL, e.g. `https://outlook.office365.com/owa/?ItemID=...`).
+- `mail list [--top N]` — `GET /me/messages` with `$select=...` (default fields include `body`, `uniqueBody`, `sender`, `conversationId`, `parentFolderId`, `webLink`, `isRead`, `isDraft`, `importance`, `hasAttachments`, `categories`, `bodyPreview`, `flag`). Output includes full `body` (`contentType`, `content`).
+- `mail get --message-id <GUID>` — single message with same fields (`body`, `uniqueBody`, `sender`, `conversationId`, `parentFolderId`, `webLink`, etc.); includes full body content. `webLink` = Outlook URL.
 - `mail search --keyword ... [--from-email ...] [--received-after ...] [--received-before ...] [--top N]` — `GET /me/messages` with `$filter` (`contains(subject,'...')`, `contains(from/emailAddress/address,'...')`, `receivedDateTime ge/le`). Same output fields including `conversationId`, `parentFolderId`, `webLink`.
 
 Always check the response has `status: ok` and `message_id` present; `isDraft` indicates draft state.

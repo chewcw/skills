@@ -272,7 +272,7 @@ def cmd_search(args):
 
 
 def _message_fields():
-    return "id,conversationId,parentFolderId,subject,from,toRecipients,ccRecipients,bccRecipients,receivedDateTime,sentDateTime,isRead,isDraft,importance,hasAttachments,categories,bodyPreview,flag,webLink"
+    return "id,conversationId,parentFolderId,subject,from,sender,toRecipients,ccRecipients,bccRecipients,receivedDateTime,sentDateTime,isRead,isDraft,importance,hasAttachments,categories,body,bodyPreview,uniqueBody,flag,webLink"
 
 def cmd_mail(args):
     # Schedule-send email using singleValueExtendedProperties (SingleSendReceive)
@@ -345,6 +345,9 @@ def cmd_mail(args):
                 "hasAttachments": m.get("hasAttachments"),
                 "categories": m.get("categories",[]),
                 "bodyPreview": m.get("bodyPreview"),
+                "body": m.get("body"),
+                "uniqueBody": m.get("uniqueBody"),
+                "sender": m.get("sender",{}),
                 "flag": m.get("flag",{}),
                 "webLink": m.get("webLink"),
             })
@@ -375,6 +378,9 @@ def cmd_mail(args):
             "hasAttachments": m.get("hasAttachments"),
             "categories": m.get("categories",[]),
             "bodyPreview": m.get("bodyPreview"),
+            "body": m.get("body"),
+            "uniqueBody": m.get("uniqueBody"),
+            "sender": m.get("sender",{}),
             "flag": m.get("flag",{}),
             "webLink": m.get("webLink"),
             "status":"ok",
@@ -432,6 +438,9 @@ def cmd_mail(args):
                 "hasAttachments": m.get("hasAttachments"),
                 "categories": m.get("categories",[]),
                 "bodyPreview": m.get("bodyPreview"),
+                "body": m.get("body"),
+                "uniqueBody": m.get("uniqueBody"),
+                "sender": m.get("sender",{}),
                 "flag": m.get("flag",{}),
                 "webLink": m.get("webLink"),
             })
