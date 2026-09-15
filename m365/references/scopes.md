@@ -6,8 +6,11 @@ below; merge them into the saved token rather than replacing the scope list.
 
 - Calendars.ReadWrite
 - CallTranscripts.Read.All
+- ChannelMessage.Read.All
 - ChannelMessage.ReadWrite
 - ChannelMessage.Send
+- Channel.ReadBasic.All
+- ChannelMember.ReadWrite.All
 - Chat.ReadWrite
 - Chat.ReadWrite.All
 - email

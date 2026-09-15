@@ -17,7 +17,7 @@ Always check `scripts/.state/last_login_result.json` before any Graph call. Reus
 - `scripts/m365_login.py` — OAuth device-code login, silent refresh, writes `scripts/.state/last_login_result.json`; token cache in `scripts/.state/token_cache.json`
 - `scripts/calendar_cli.py` — Calendar + mail CLI. Subcommands: `event` (list/create/update/delete), `ooof`, `calendar`, `freebusy`, `notifications`, `search`, `calendarview`, `mail` (`schedule` / `list` / `get` / `search`). Mail uses `Mail.Send` + `Mail.Read`; outputs include `conversationId`, `parentFolderId`, `webLink`, `isRead`, `isDraft`, `importance`, `hasAttachments`, `categories`, `bodyPreview`, `flag`.
 - `scripts/sharepoint_cli.py` — SharePoint site/drive/item/download CLI (`sites`, `drives`, `items`, `download`, `update-item`). Uses `m365_common` auth with `Sites.Read.All`, `Files.ReadWrite.All`. Does NOT search docs by keyword; only lists sites (`/sites`) and list items by site/list ID. Must be used before claiming no site access exists.
-- `scripts/teams_cli.py` — Microsoft Teams CLI for any agent. Subcommands: `list-joined-teams` (GET /me/joinedTeams), `create-meeting` (POST /me/onlineMeetings), `post-channel-message` (POST /teams/{team-id}/channels/{channel-id}/messages), `post-meeting-link` (combined meeting + post), `get-presence` (GET /me/presence), `set-presence` (POST /me/presence/setPresence — note: POST, not PATCH; `sessionId` must be the app GUID from the saved `client_id`, `availability`/`activity` must be a valid MS-documented pair, and `Offline` does not pair with any tested activity for this registered app). Uses `m365_common` auth. Requires scopes: `Teams.Read.All`, `Calendars.ReadWrite`, `ChannelMessage.Send`, `Presence.ReadWrite`. Outputs JSON; exit codes 0/1/2. Has comprehensive help texts (`--help` and per-subcommand `--help`) describing endpoints, permissions, args, and output format.
+- `scripts/teams_cli.py` — Microsoft Teams CLI for any agent. Subcommands: `list-joined-teams` (GET /me/joinedTeams), `list-channels` (GET /teams/{team-id}/channels), `list-channel-messages` (GET /teams/{team-id}/channels/{channel-id}/messages), `list-chats` (GET /chats), `list-chat-messages` (GET /chats/{chat-id}/messages), `create-meeting` (POST /me/onlineMeetings), `post-channel-message` (POST /teams/{team-id}/channels/{channel-id}/messages), `post-meeting-link` (combined meeting + post), `get-presence` (GET /me/presence), `set-presence` (POST /me/presence/setUserPreferredPresence). Uses `m365_common` auth. Requires scopes: `Channel.ReadBasic.All`, `ChannelMember.ReadWrite.All`, `ChannelMessage.Read.All`, `ChannelMessage.ReadWrite`, `ChannelMessage.Send`, `Chat.Read`, `Teams.Read.All`, `Calendars.ReadWrite`, `Presence.ReadWrite`. Outputs JSON; exit codes 0/1/2. Has comprehensive help texts (`--help` and per-subcommand `--help`).
 - `scripts/browser/bin.js` — Node/TS CLI (Playwright) unified browser automation: `login`, `download`, `inspect`. One-time `node scripts/browser/bin.js login` saves a persistent browser session to `scripts/browser/src/browser/.auth/` (git-ignored). `download` fetches video (MP4), audio (M4A), transcripts (JSON/VTT/grouped) from SharePoint/Teams recording URLs. `inspect` captures a SharePoint stream URL from an Outlook event URL (from `calendar_cli.py search`). Run `node scripts/browser/bin.js --help` for full usage — the help text is the authoritative doc (commands, flags, exit codes, limitations). Independent of MSAL/Graph auth — do not pass Graph tokens to it.
 
 ## Authentication (always first)
@@ -119,16 +119,63 @@ Defaults: `--format all` (video-audio + transcript), `--transcript-format vtt-gr
 
 Auth: `browser` uses its own Playwright profile (`scripts/browser/src/browser/.auth/`), independent of MSAL/Graph. If `inspect`/`download` reports missing session, run `node scripts/browser/bin.js login` once, then retry.
 
-## Mail commands (`mail` subcommand)
+## Teams channel workflow
 
-`calendar_cli.py mail` supports four sub-actions (`schedule`, `list`, `get`, `search`). Requires `Mail.Send` (schedule) and `Mail.Read` (list/get/search); `get_token()` includes both.
+List channels for a team and read channel messages via `teams_cli.py`.
 
-- `mail schedule --to EMAIL --subject TEXT [--body ...] [--send-at "..."] [--draft]` — `POST /me/messages` with `singleValueExtendedProperties` (`String {66f3a34c-4fc9-462e-a9aa-3ad34c142aa7} Name SingleSendReceive`). Creates a draft (`isDraft: true`) that sends at `--send-at`.
-- `mail list [--top N]` — `GET /me/messages` with `$select=...` (default fields include `body`, `uniqueBody`, `sender`, `conversationId`, `parentFolderId`, `webLink`, `isRead`, `isDraft`, `importance`, `hasAttachments`, `categories`, `bodyPreview`, `flag`). Output includes full `body` (`contentType`, `content`).
-- `mail get --message-id <GUID>` — single message with same fields (`body`, `uniqueBody`, `sender`, `conversationId`, `parentFolderId`, `webLink`, etc.); includes full body content. `webLink` = Outlook URL.
-- `mail search --keyword ... [--from-email ...] [--received-after ...] [--received-before ...] [--top N]` — `GET /me/messages` with `$filter` (`contains(subject,'...')`, `contains(from/emailAddress/address,'...')`, `receivedDateTime ge/le`). Same output fields including `conversationId`, `parentFolderId`, `webLink`.
+List channels:
+```bash
+source scripts/.venv/bin/activate
+python3 scripts/teams_cli.py list-channels --team-id <TEAM_ID> [--select id,displayName,description,webUrl] [--top N]
+```
+Requires scope `Channel.ReadBasic.All`.
 
-- `mail update --message-id <GUID> --is-read true|false` — `PATCH /me/messages/{id}` with `{"isRead": true/false}`. Updates message read state. Returns `status: ok`, updated payload.
+List channel messages:
+```bash
+python3 scripts/teams_cli.py list-channel-messages --team-id <TEAM_ID> --channel-id <CHANNEL_ID> [--top 50] [--select id,createdDateTime,lastModifiedDateTime,from,body,attachments,mentions,replyToId,webUrl]
+```
+Requires scope `ChannelMessage.Read.All`.
+
+## Teams chat workflow
+
+List chats and read chat messages. Chats include one-to-one, group and meeting chats.
+
+List chats:
+```bash
+python3 scripts/teams_cli.py list-chats [--top N]
+```
+Returns `id`, `displayName`, `chatType`, `topic`, `lastUpdatedDateTime`, `viewpoint.lastMessageReadDateTime`.
+
+List chat messages:
+```bash
+python3 scripts/teams_cli.py list-chat-messages --chat-id <CHAT_ID> [--top N]
+```
+Returns messages with `id`, `createdDateTime`, `from`, `body`, `attachments`.
+
+Unread detection: compare `lastUpdatedDateTime` with `viewpoint.lastMessageReadDateTime`. If `lastUpdatedDateTime > lastMessageReadDateTime` or `lastMessageReadDateTime == 0001-01-01T00:00:00Z`, the chat has unread messages.
+
+## SharePoint file download workflow
+
+Download files from SharePoint via Microsoft Graph.
+
+1. Find site:
+```bash
+python3 scripts/sharepoint_cli.py sites --search ProjectSCALE
+```
+2. Find drive:
+```bash
+python3 scripts/sharepoint_cli.py drives --site-id <SITE_ID>
+```
+3. Locate file by walking folders or filtering by name, then get download URL:
+```bash
+python3 scripts/sharepoint_cli.py items --drive-id <DRIVE_ID> --folder-id <FOLDER_ID> --name "SgRasauContractTest.xlsx"
+```
+4. Download via Graph `@microsoft.graph.downloadUrl`:
+```bash
+python3 scripts/sharepoint_cli.py download --drive-id <DRIVE_ID> --item-id <ITEM_ID> --out /path/to/file.xlsx
+```
+Requires scopes `Sites.Read.All`, `Files.ReadWrite.All`.
+
 
 ## References
 
