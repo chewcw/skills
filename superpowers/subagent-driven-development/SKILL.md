@@ -227,6 +227,7 @@ and fix-round diffs need it.
   a pointer to that ledger entry in the dispatch.
 - Record the implementer's agent identity from the dispatch result —
   fix-loop rounds 1-3 resume this agent.
+- **Code-block file labels:** When the task brief or implementer report reproduces source code from a target-project file, preserve the file label on the first line inside the code block. Use the project-relative path when known, or the available filename, with valid language-native comment syntax. Generic commands, diagrams, logs, output, and documentation examples do not need labels.
 - Never dispatch multiple implementation subagents in parallel (conflicts).
 
 Template: [implementer-prompt.md](implementer-prompt.md)
@@ -280,6 +281,11 @@ needed.
   Y"). The reviewer's template already carries the process rules (YAGNI,
   test hygiene, review method) — the constraints block is for what THIS
   project's spec demands.
+- A code block representing source code from a target-project file must
+  identify that file on its first line inside the code block. Treat a
+  missing project-relative path or known filename as a finding; the
+  task-level `Files:` list does not replace the in-block label. Generic
+  commands, diagrams, logs, output, and documentation examples are exempt.
 - Do not add open-ended directives like "check all uses" or "run race tests
   if useful" without a concrete, task-specific reason
 - Do not ask a reviewer to re-run tests the implementer already ran on the
