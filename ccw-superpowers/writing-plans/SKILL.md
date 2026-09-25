@@ -80,6 +80,10 @@ include this section.]
 
 Every code block that represents source code from a target-project file must identify that file on its first line inside the code block. Use the project-relative path when known, or the available filename when no path is known, with valid language-native comment syntax (`# path/to/file.ext`, `-- path/to/file.sql`, `<!-- path/to/file.html -->`, or the equivalent for the language). Do not add a fabricated path to generic commands, diagrams, logs, output, JSON payloads, or documentation examples.
 
+## Code Change Views
+
+When a plan step changes existing source code, use a fenced code block tagged `diff` whenever a clear before/after view is possible. Keep the file label as the first line inside the block, then show removed lines with `-`, added lines with `+`, and unchanged context with a leading space. Use the normal language-specific code block for entirely new files, changes too large or unclear to represent as a useful diff, or steps that only show a complete file rather than a modification.
+
 ````markdown
 ### Task N: [Component Name]
 
@@ -110,10 +114,11 @@ Expected: FAIL with "function not defined"
 
 - [ ] **Step 3: Write minimal implementation**
 
-```python
+```diff
 # src/path/file.py
-def function(input):
-    return expected
+ def function(input):
+-    return None
++    return expected
 ```
 
 - [ ] **Step 4: Run test to verify it passes**
@@ -149,7 +154,7 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 **3. Type consistency:** Do the types, method signatures, and property names you used in later tasks match what you defined in earlier tasks? A function called `clearLayers()` in Task 3 but `clearFullLayers()` in Task 7 is a bug.
 
-**4. Code-block file labels:** Check that every code block representing target-project source starts with a project-relative path or known filename, and that generic commands, diagrams, logs, output, JSON payloads, and documentation examples remain unlabeled.
+**4. Code-block file labels:** Check that every code block representing target-project source starts with a project-relative path or known filename, including `diff` blocks, and that generic commands, diagrams, logs, output, JSON payloads, and documentation examples remain unlabeled. Check that code changes use the `diff` view whenever a clear before/after representation is possible.
 
 **5. Self-contained naming:** Plans are read without the brainstorming session — never carry its shorthand forward. No approach letters ("Option A", "C hook"); no project-reserved terms reused for sequencing ("Phase 2" in a repo where phases already mean something). Name every component by what it is, and use the spec's exact terms so plan and spec agree word-for-word.
 
