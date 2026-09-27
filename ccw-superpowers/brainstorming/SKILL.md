@@ -119,6 +119,18 @@ After writing the spec document, look at it with fresh eyes:
 
 Fix any issues inline. No need to re-review — just fix and move on.
 
+## Output Clarity: The Spec
+
+The spec is the contract between you and your human partner. It must be readable by someone who was not in the brainstorming conversation.
+
+- **Start with what we're building and why.** Two sentences. No preamble.
+- **Narrative flow, not bullet-point soup.** Each section should read like you're explaining it to a new teammate over coffee.
+- **One idea per paragraph.** If a paragraph has two ideas, split it.
+- **Show, don't tell.** Instead of "the system handles errors gracefully," show what happens when an error occurs.
+- **A stranger test:** Read the spec as if you've never seen this project. Could you build it from this document alone? If not, what's missing?
+
+See `output-clarity.md` for the full contract.
+
 **User Review Gate:**
 After the spec review loop passes, ask the user to review the written spec before proceeding:
 

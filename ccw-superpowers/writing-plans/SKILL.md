@@ -160,6 +160,18 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 
+## Output Clarity: The Plan
+
+The plan is read by an implementer who has zero context. It must be self-contained and scannable.
+
+- **30-second summary at the top.** What does this plan build? What's the approach? What are the key constraints?
+- **Each task is self-contained.** A reader can jump to any task and understand it without reading the others.
+- **Consistent terminology.** Use the spec's exact words. Never invent shorthand.
+- **Every step is verifiable.** The implementer knows exactly what "done" looks like.
+- **The "new engineer" test:** Hand this plan to a competent developer who has never seen this codebase. Could they execute it without asking questions? If not, what's missing?
+
+See `output-clarity.md` for the full contract.
+
 ## Execution Handoff
 
 After saving the plan, offer execution choice:

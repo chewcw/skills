@@ -20,7 +20,7 @@ Subagent (general-purpose):
     |----------|------------------|
     | Completeness | TODOs, placeholders, "TBD", incomplete sections |
     | Consistency | Internal contradictions, conflicting requirements |
-    | Clarity | Requirements ambiguous enough to cause someone to build the wrong thing |
+    | Clarity | Requirements are unambiguous AND the document is readable by a stranger in one pass. Would a new team member know what to build and why? |
     | Scope | Focused enough for a single plan — not covering multiple independent subsystems |
     | YAGNI | Unrequested features, over-engineering |
 
