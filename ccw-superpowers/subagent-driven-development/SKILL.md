@@ -506,15 +506,4 @@ Final reviewer: All requirements met. Deferred minors triaged: none block merge.
 [Delete this plan's workspace — the record now lives in git]
 
 Done! Using ccw-superpowers:finishing-a-development-branch.
-
-## Final Pass: The Bro Filter
-
-Before showing this output to your human partner, apply the bro filter:
-
-- **Restate it in plain language.** Cut every word that doesn't earn its place.
-- **Kill the jargon.** Every technical term either gets a plain-language explanation or gets cut.
-- **Make it sound like one human explaining to another.** Not a manual. Not a spec. A conversation.
-- **If it's still hard to read, it's not ready.** Go back and simplify.
-
-See `output-clarity.md` for the full contract.
 ```
