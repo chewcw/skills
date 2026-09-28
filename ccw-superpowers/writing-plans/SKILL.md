@@ -1,6 +1,6 @@
 ---
 name: writing-plans
-description: Use when you have a spec or requirements for a multi-step task, before touching code
+description: Use when you have a spec or requirements for a multi-step task, before touching code. Also audits the comments in every code block it drafts or revises, so the plan never ships comments that only make sense to the author.
 ---
 
 # Writing Plans
@@ -134,6 +134,36 @@ git commit -m "feat: add specific feature"
 ```
 ````
 
+## Comment Context Audit (every section, both directions)
+
+Code blocks in a plan get copy-pasted straight into real source files. A comment that made sense while you were drafting — because *you* had the spec, the plan, and the brainstorming conversation in your context — turns into an orphan the moment the implementer commits it. So comments are audited as you write them, not swept at the end.
+
+**When the audit runs — both directions, no exceptions:**
+- **New generation.** Every new code block you draft — inline, before you move on to the next step.
+- **Updating a section.** Every code block you rewrite, split, merge, or extend while revising the plan — before you move on.
+
+Never batch this until the plan is finished. A comment you just wrote is fresh in your mind; a comment forty steps back is not, and you will miss the ones that only make sense to you.
+
+**The test:** could a human with only this repository checked out — no chat history, no external docs, no memory of this conversation — fully understand this comment? If no, it fails and gets fixed now.
+
+**What to catch:**
+- **Orphaned references.** "Per the spec", "per the plan", "per Task 3", "as discussed", "per approach B", "see the design doc", a ticket or session ID, or a bare "this"/"that" with no resolvable antecedent. The spec in particular is usually *not* checked into the repo, so a comment pointing at it points at nothing.
+- **Shorthand that assumes your context.** Internal names for things the plan never defines, reasoning you left in your head, or a rationale the reader has to reverse-engineer from the diff.
+- **Comments that restate the code.** If the code already says what happens, the comment is noise. Keep the "why" — the constraint, the failure this prevents, the non-obvious tradeoff.
+
+**How to fix:** capture the actual reason inline, in one or two sentences the reader can act on. If the reasoning genuinely lives elsewhere, point at a *tracked, stable* artifact — an issue URL, or a path to a file that is in the repo. Never a conversation, a session, or an uncommitted document. If a comment is already fine, leave it alone.
+
+| Bad | Good |
+|-----|------|
+| `# per the spec, cache this` | `# Cache the lookup — the same key is read 3-4 times per request in the profile endpoint` |
+| `# as discussed, we chose approach B` | `# Chose a dict over a list here: lookups are per-request, so O(1) beats O(n) at ~50k rows` |
+| `# see spec.md for details` | `# Cap the batch at 500 rows — larger batches exceed the 30s statement timeout` |
+| `# retry logic (Task 4)` | `# Retry up to 3 times with backoff — the upstream occasionally returns 503 on cold cache` |
+
+The same test applies to the `git commit -m` lines in your plan — implementers copy them verbatim. A commit message states what changed and why, on its own; "implements the plan", "final fix", and "as specified" are orphans.
+
+Plan prose gets the same treatment: an Interfaces block or a step description that says "as discussed" or "per the spec" is the same orphan in a different costume.
+
 ## No Placeholders
 
 Every step must contain the actual content an engineer needs. These are **plan failures** — never write them:
@@ -157,6 +187,8 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 **4. Code-block file labels:** Check that every code block representing target-project source starts with a project-relative path or known filename, including `diff` blocks, and that generic commands, diagrams, logs, output, JSON payloads, and documentation examples remain unlabeled. Check that code changes use the `diff` view whenever a clear before/after representation is possible.
 
 **5. Self-contained naming:** Plans are read without the brainstorming session — never carry its shorthand forward. No approach letters ("Option A", "C hook"); no project-reserved terms reused for sequencing ("Phase 2" in a repo where phases already mean something). Name every component by what it is, and use the spec's exact terms so plan and spec agree word-for-word.
+
+**6. Comment context:** Re-read every comment in every code block of the plan — including ones you drafted early and never revisited — and apply the test in "Comment Context Audit": self-contained for a reader with only the repo. Fix orphans in place. This is the backstop, not the first pass; the per-section audit while writing is what actually catches them.
 
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 
