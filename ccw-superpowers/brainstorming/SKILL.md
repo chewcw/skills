@@ -106,7 +106,9 @@ digraph brainstorming {
 
 - Write the validated design (spec) to `docs/ccw-superpowers/specs/YYYY-MM-DD-<topic>-design.md`
   - (User preferences for spec location override this default)
-- Use elements-of-style:writing-clearly-and-concisely skill if available
+- Before writing or revising the spec, find and read `$asd-ste100` if available. If unavailable, continue without it.
+- Apply Strict mode to requirements and procedures. Apply STE-flavored mode to explanatory prose.
+- Preserve facts, conditions, scope, certainty, technical names, and exact values. Keep code, commands, file paths, and verbatim quotations unchanged.
 
 **Spec Self-Review:**
 After writing the spec document, look at it with fresh eyes:

@@ -18,6 +18,14 @@ Assume they are a skilled developer, but know almost nothing about our toolset o
 **Save plans to:** `docs/ccw-superpowers/plans/YYYY-MM-DD-<feature-name>.md`
 - (User preferences for plan location override this default)
 
+## Plan language
+
+Before writing or revising the plan, find and read `$asd-ste100` if available. If unavailable, continue without it.
+
+Apply Strict mode to requirements and procedures. Apply STE-flavored mode to explanatory prose.
+
+Preserve facts, conditions, scope, certainty, technical names, and exact values. Keep code, commands, file paths, and verbatim quotations unchanged.
+
 ## Scope Check
 
 If the spec covers multiple independent subsystems, it should have been broken into sub-project specs during brainstorming. If it wasn't, suggest breaking this into separate plans — one per subsystem. Each plan should produce working, testable software on its own. Spec never get commited unless user specifically asks for.
