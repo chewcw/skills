@@ -214,15 +214,17 @@ The disk file is the source of truth. Your memory is stale by definition once th
 
 - Source of truth: this file on disk. NEVER reconstruct it from memory.
 - Baseline SHA-256 (canonical content with this line's value normalized to `PENDING`): `<hex-or-PENDING>`
-- Executor procedure: normalize with `sed 's/\(Baseline SHA-256.*: `\)[^`]*`/\1PENDING`/' <plan-file> | sha256sum` (`shasum -a 256` on macOS) and compare the hex field to Baseline. If different, STOP: Read the full file from disk, discard any in-memory copy, run a scoped re-review (Self-Review steps 1-6 on the edited regions only), do NOT silently "fix" user edits away — ask before changing them — then record the new baseline and proceed.
+- Executor procedure: normalize with `sed '/^- Baseline SHA-256/s/[0-9a-fA-F]\{64\}/PENDING/' <plan-file> | sha256sum` (`shasum -a 256` on macOS) and compare the hex field to Baseline. If different, STOP: Read the full file from disk, discard any in-memory copy, run a scoped re-review (Self-Review steps 1-6 on the edited regions only), do NOT silently "fix" user edits away — ask before changing them — then re-record the baseline: set the Baseline value to `PENDING`, run this normalize command, write its hex output into the value field, and proceed.
 ```
 
 **Seal procedure (after Self-Review passes, before presenting the plan):**
 1. Save the plan with the footer appended, Baseline set to `PENDING`.
-2. Hash the file as-is (it already contains `PENDING`, so this is the canonical hash):
-   `sha256sum docs/ccw-superpowers/plans/<filename>.md`
-   (macOS fallback: `shasum -a 256 docs/ccw-superpowers/plans/<filename>.md`). Use the first (hex) field only.
-3. Edit the footer and replace only the Baseline value's `PENDING` (the last one on that line) with that hex value — leave the prose `PENDING` intact, or verification will fail. Touch nothing else afterward — any further edit, by you or the user, anywhere in the file, requires recomputing (re-normalize: the verify command must return the recorded Baseline).
+2. Record the baseline by piping through the same normalize command the executor will use:
+   `sed '/^- Baseline SHA-256/s/[0-9a-fA-F]\{64\}/PENDING/' docs/ccw-superpowers/plans/<filename>.md | sha256sum`
+   (macOS: `shasum -a 256` instead of `sha256sum`). Use the first (hex) field only. With the value `PENDING` the normalization is a no-op, but always record this pipe's output — a direct `sha256sum` of a file whose value already holds a hex can never match verification, which normalizes the value away before hashing.
+3. Edit the footer and replace only the Baseline value's `PENDING` (the last one on that line) with that hex value — leave the prose `PENDING` intact, or verification will fail. Match the literal `` `): `PENDING` `` (unique on the line); never rewrite it via a `$1<hex>`/`\1<hex>` capture-group substitution — a hex starting with a digit merges into the backreference and silently destroys the line. Touch nothing else afterward — any further edit, by you or the user, anywhere in the file, requires re-recording: set the value back to `PENDING`, run step 2 again, and write the new hex in — until the verify command returns the recorded Baseline.
+
+> The normalize pattern is anchored to the Baseline line on purpose. The footer's own Executor-procedure line quotes this command, so an unanchored pattern matches its own text, rewrites that line, and makes every verification fail. Keep the address anchor and the backtick-free pattern if you ever change this command.
 4. Tell the user: "Review and edit the file directly; I will re-verify it from disk before executing."
 
 ## Output Clarity: The Plan
@@ -242,9 +244,9 @@ See `output-clarity.md` for the full contract.
 **Stale-context guard (MANDATORY before any execution — same session or new, no exceptions):**
 1. NEVER Write or overwrite the plan file from memory. The disk file is the source of truth.
 2. Read the full plan file from disk fresh.
-3. Recompute by normalizing the Baseline line back to `PENDING` and hashing the whole file: `sed 's/\(Baseline SHA-256.*: `\)[^`]*`/\1PENDING`/' <plan-file> | sha256sum` (macOS: `shasum -a 256`). Compare its hex field to the footer's Baseline.
+3. Recompute by normalizing the Baseline value back to `PENDING` and hashing the whole file: `sed '/^- Baseline SHA-256/s/[0-9a-fA-F]\{64\}/PENDING/' <plan-file> | sha256sum` (macOS: `shasum -a 256`). Compare its hex field to the footer's Baseline.
 4. If it matches: proceed to the execution choice below.
-5. If it differs (user edited the plan): discard your in-memory copy and adopt the disk version. Run a scoped re-review of the edited regions only — placeholder scan, type/signature consistency across tasks, comment-context audit on touched code blocks, spec coverage only if edits add requirements. If the re-review finds defects, present them as one batched question and do NOT edit the plan without user approval. Then update Baseline to the new hash and proceed.
+5. If it differs (user edited the plan): discard your in-memory copy and adopt the disk version. Run a scoped re-review of the edited regions only — placeholder scan, type/signature consistency across tasks, comment-context audit on touched code blocks, spec coverage only if edits add requirements. If the re-review finds defects, present them as one batched question and do NOT edit the plan without user approval. Then re-seal: set the Baseline value to `PENDING`, recompute with the footer's normalize command, write the new hex into the value (Seal procedure), and proceed.
 6. If the footer is missing or Baseline is `PENDING` (old plan): Read fresh, run the full Self-Review, append the footer and seal it, then proceed.
 
 After the guard passes, offer execution choice:
