@@ -198,7 +198,32 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 **6. Comment context:** Re-read every comment in every code block of the plan — including ones you drafted early and never revisited — and apply the test in "Comment Context Audit": self-contained for a reader with only the repo. Fix orphans in place. This is the backstop, not the first pass; the per-section audit while writing is what actually catches them.
 
-If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
+If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task. When the plan is clean, seal it per "Plan Integrity Seal" before presenting it for review — never present an unsealed plan.
+
+## Plan Integrity Seal (stale-context guard)
+
+Root cause this blocks: after you save the plan, the user reviews and edits the file on disk. Your session still holds the pre-edit copy. If you then Write the plan from memory or execute from memory, you silently discard the user's edits.
+
+The disk file is the source of truth. Your memory is stale by definition once the user can edit. The seal makes staleness detectable.
+
+**Every plan MUST end with this footer (verbatim structure, values filled in):**
+
+```markdown
+---
+## Plan Integrity
+
+- Source of truth: this file on disk. NEVER reconstruct it from memory.
+- Baseline SHA-256 (canonical content with this line's value normalized to `PENDING`): `<hex-or-PENDING>`
+- Executor procedure: normalize with `sed 's/\(Baseline SHA-256.*: `\)[^`]*`/\1PENDING`/' <plan-file> | sha256sum` (`shasum -a 256` on macOS) and compare the hex field to Baseline. If different, STOP: Read the full file from disk, discard any in-memory copy, run a scoped re-review (Self-Review steps 1-6 on the edited regions only), do NOT silently "fix" user edits away — ask before changing them — then record the new baseline and proceed.
+```
+
+**Seal procedure (after Self-Review passes, before presenting the plan):**
+1. Save the plan with the footer appended, Baseline set to `PENDING`.
+2. Hash the file as-is (it already contains `PENDING`, so this is the canonical hash):
+   `sha256sum docs/ccw-superpowers/plans/<filename>.md`
+   (macOS fallback: `shasum -a 256 docs/ccw-superpowers/plans/<filename>.md`). Use the first (hex) field only.
+3. Edit the footer and replace only the Baseline value's `PENDING` (the last one on that line) with that hex value — leave the prose `PENDING` intact, or verification will fail. Touch nothing else afterward — any further edit, by you or the user, anywhere in the file, requires recomputing (re-normalize: the verify command must return the recorded Baseline).
+4. Tell the user: "Review and edit the file directly; I will re-verify it from disk before executing."
 
 ## Output Clarity: The Plan
 
@@ -214,7 +239,15 @@ See `output-clarity.md` for the full contract.
 
 ## Execution Handoff
 
-After saving the plan, offer execution choice:
+**Stale-context guard (MANDATORY before any execution — same session or new, no exceptions):**
+1. NEVER Write or overwrite the plan file from memory. The disk file is the source of truth.
+2. Read the full plan file from disk fresh.
+3. Recompute by normalizing the Baseline line back to `PENDING` and hashing the whole file: `sed 's/\(Baseline SHA-256.*: `\)[^`]*`/\1PENDING`/' <plan-file> | sha256sum` (macOS: `shasum -a 256`). Compare its hex field to the footer's Baseline.
+4. If it matches: proceed to the execution choice below.
+5. If it differs (user edited the plan): discard your in-memory copy and adopt the disk version. Run a scoped re-review of the edited regions only — placeholder scan, type/signature consistency across tasks, comment-context audit on touched code blocks, spec coverage only if edits add requirements. If the re-review finds defects, present them as one batched question and do NOT edit the plan without user approval. Then update Baseline to the new hash and proceed.
+6. If the footer is missing or Baseline is `PENDING` (old plan): Read fresh, run the full Self-Review, append the footer and seal it, then proceed.
+
+After the guard passes, offer execution choice:
 
 **"Plan complete and saved to `docs/ccw-superpowers/plans/<filename>.md`. Two execution options:**
 
