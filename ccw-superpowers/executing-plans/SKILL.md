@@ -7,7 +7,7 @@ description: Use when you have a written implementation plan to execute in a sep
 
 ## Overview
 
-Load plan, review critically, execute all tasks, report when complete.
+Load plan, choose a workspace, review critically, execute all tasks, report when complete.
 
 **Announce at start:** "I'm using the executing-plans skill to implement this plan."
 
@@ -15,14 +15,141 @@ Load plan, review critically, execute all tasks, report when complete.
 
 ## The Process
 
-### Step 1: Load and Review Plan
-1. Ensure an isolated workspace: use ccw-superpowers:using-git-worktrees to create one or verify the existing one
-2. Read plan file
-3. Review critically - identify any questions or concerns about the plan
-4. If concerns: Raise them with your human partner before starting
-5. If no concerns: Create todos for the plan items and proceed
+### Step 1: Choose the Workspace
 
-### Step 2: Execute Tasks
+Decide where this plan's code gets written **before** touching a file. The
+decision is yours to make; this skill defines one question with three answers
+so every agent asks the same thing the same way.
+
+**Never start implementation on `main` / `master` / `develop` without your human partner's explicit consent.**
+
+#### Step 1.0: Skip the Ask
+
+Do **not** ask when any of these hold:
+
+| Condition | Check | Action |
+|---|---|---|
+| Already in a linked worktree | `GIT_DIR != GIT_COMMON` (Step 1.1), and not a submodule | Proceed. Report which worktree |
+| Workspace owned by the harness | herdr session worktree, a platform-provided throwaway checkout, or another environment-managed workspace | Proceed. Report the workspace |
+| Preference already declared | your instructions this session named a mode ("use a worktree", "just make a branch", "skip worktrees") | Honor it verbatim. Do not re-ask |
+| Non-interactive session | CI, `claude -p`, a scheduled run, or any run with no human to answer | Take the default: **option 2, new branch in place**. Report which mode you took and why |
+
+Everything else asks.
+
+#### Step 1.1: Detect Current State
+
+```bash
+GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
+GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
+BRANCH=$(git branch --show-current)          # empty means detached HEAD
+STATUS=$(git status --porcelain | wc -l)      # count of changed/untracked entries
+ROOT=$(git rev-parse --show-toplevel)
+```
+
+`GIT_DIR != GIT_COMMON` is also true inside a **submodule**. Before treating
+that as an existing worktree, confirm:
+
+```bash
+git rev-parse --show-superproject-working-tree 2>/dev/null   # any output = submodule, not a worktree
+```
+
+A submodule is a normal repo checkout for this skill's purposes — you still ask.
+
+#### Step 1.2: Ask
+
+Present this block **verbatim**, with the slots filled in. Do not add, drop,
+merge, or reword an option. If the answer is unclear, ask once more about the
+answer itself — do not repeat the whole block.
+
+```
+Before I write any code: how should this plan's work be isolated?
+
+Current state: <root> on branch `<branch>` (<N> uncommitted files).
+
+1. Worktree at `.worktrees/<branch-name>` — your current branch and working
+   directory stay untouched; the code lands in a second checkout
+2. New branch in place — `git checkout -b <branch-name>`; one directory, no
+   second checkout, uncommitted files carry over
+3. Work in place on `<branch>` — no new branch; this is not main/master/develop
+
+Which option?
+```
+
+Slot rules:
+
+- `<branch>`: the current branch name. On a detached HEAD, write
+  `detached HEAD` in place of the name.
+- `<N>`: the `git status --porcelain` count from Step 1.1. Write `clean` when
+  it is 0, otherwise `<N> uncommitted files`.
+- `<branch-name>`: a kebab-case name derived from the plan's subject. Name it
+  before you ask; do not ask the human partner to invent it.
+
+**Omit option 3 when `<branch>` is `main`, `master`, or `develop`.** In that
+case present only options 1 and 2, and add this line directly after the
+`Current state:` line:
+
+```
+Implementation on `<branch>` needs your explicit consent — choose 1 or 2, or
+tell me to work here anyway.
+```
+
+Asking this way keeps option 3 available by explicit request while never
+offering it as the default on a protected branch.
+
+#### Step 1.3: Act on the Answer
+
+**Option 1 — worktree.** Use ccw-superpowers:using-git-worktrees. It owns the
+mechanics and must run in this order:
+
+1. Prefer a **native worktree tool** if the platform provides one — a tool
+   named something like `EnterWorktree`, `WorktreeCreate`, a `/worktree`
+   command, a `--worktree` flag, or herdr's workspace/worktree feature. Native
+   tools own directory placement, branching, and cleanup; bypassing them leaves
+   state your harness cannot see.
+2. Only with no native tool, fall back to `git worktree add`. That skill
+   covers directory selection, the `git check-ignore` safety check, dependency
+   install, and the clean-baseline test run.
+
+**Option 2 — new branch in place.**
+
+```bash
+git checkout -b <branch-name>
+```
+
+Uncommitted changes follow you onto the new branch. Report them so nothing
+surprises your human partner at finish time.
+
+**Option 3 — work in place.** Create nothing. Report the branch you are on and
+that no isolation was added.
+
+Then run Steps 2 and 3 of ccw-superpowers:using-git-worktrees — **Project
+Setup** and **Verify Clean Baseline** — regardless of which option was chosen.
+Install dependencies and run the project's test suite to confirm a clean
+baseline. A dirty baseline makes every later failure ambiguous. If tests fail,
+report the failures and ask whether to proceed.
+
+#### Step 1.4: Restate the Choice
+
+State the decision in one line as part of your running narration, so it is in
+the transcript and later steps can rely on it:
+
+```
+Isolated: worktree at `.worktrees/<branch-name>`   # or
+Isolated: new branch `<branch-name>` in place      # or
+Isolated: none, working in place on `<branch>`
+```
+
+Skip this line only in a case Step 1.0 already covered — and then say which
+skip condition applied.
+
+### Step 2: Load and Review Plan
+
+1. Read plan file
+2. Review critically — identify any questions or concerns about the plan
+3. If concerns: Raise them with your human partner before starting
+4. If no concerns: Create todos for the plan items and proceed
+
+### Step 3: Execute Tasks
 
 For each task:
 1. Mark as in_progress
@@ -30,12 +157,17 @@ For each task:
 3. Run verifications as specified
 4. Mark as completed
 
-### Step 3: Complete Development
+### Step 4: Complete Development
 
 After all tasks complete and verified:
 - Announce: "I'm using the finishing-a-development-branch skill to complete this work."
 - **REQUIRED SUB-SKILL:** Use ccw-superpowers:finishing-a-development-branch
 - Follow that skill to verify tests, present options, execute choice
+
+All three workspace modes are supported downstream. That skill reads git state,
+not this skill's decision: a normal repo with a feature branch, a linked
+worktree on a named branch, and a detached HEAD each get the right menu and
+cleanup path.
 
 ## When to Stop and Ask for Help
 
@@ -49,16 +181,44 @@ After all tasks complete and verified:
 
 ## When to Revisit Earlier Steps
 
-**Return to Review (Step 1) when:**
+**Return to Step 2 when:**
 - Partner updates the plan based on your feedback
 - Fundamental approach needs rethinking
 
-**Don't force through blockers** - stop and ask.
+**Don't force through blockers** — stop and ask.
+
+## Quick Reference
+
+| Situation | Action |
+|---|---|
+| Already in a linked worktree | Skip the ask (Step 1.0) |
+| In a submodule | Treat as a normal repo; ask |
+| Harness-provided workspace | Skip the ask (Step 1.0) |
+| Preference declared in instructions | Honor it; do not re-ask |
+| Non-interactive session | Option 2, new branch in place |
+| Native worktree tool exists | Use it; never `git worktree add` around it |
+| No native tool | `git worktree add` per using-git-worktrees |
+| On `main`/`master`/`develop` | Omit option 3; ask for explicit consent |
+| Baseline tests fail | Report failures + ask before writing code |
+
+## Common Rationalizations
+
+| Excuse | Reality |
+|---|---|
+| "The user said 'go ahead', that's consent to work here" | "Go ahead" answers the task, not the isolation question. Ask Step 1.2 once; only an explicit "work on `<branch>` anyway" authorizes option 3. |
+| "A worktree is obviously safer, I'll just make one" | Isolation is your human partner's call, not a safety detail. Present all three options and wait. |
+| "The tree is dirty, I'll stash and make a worktree" | Stashing loses the human partner's uncommitted work if anything goes wrong. Report the count and let them choose. |
+| "They already answered this an hour ago" | A stated preference in instructions is a skip (Step 1.0). An answer to a past question in chat is not — re-ask. |
+| "We're on a detached HEAD, so I must use a worktree" | Detached HEAD is just another state. Options 2 and 3 both work; the finish skill already narrows the menu. |
+| "I'll pick a worktree and mention it in passing at the end" | Isolation is settled before code is written, by question. Announcing it afterwards is not a choice. |
+| "This is a one-file fix, the question is overkill" | The friction is the point. Two extra seconds buys a workspace every later step can assume. |
 
 ## Remember
+- Settle the workspace before writing any code, with the literal question
+- Honor skip conditions instead of re-asking
+- Never start implementation on `main`/`master`/`develop` without explicit consent
 - Review plan critically first
 - Follow plan steps exactly
 - Don't skip verifications
 - Reference skills when plan says to
 - Stop when blocked, don't guess
-- Never start implementation on main/master branch without explicit user consent
