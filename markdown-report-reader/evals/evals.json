@@ -1,0 +1,23 @@
+{
+  "skill_name": "markdown-report-reader",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Turn these assessment notes and three existing diagrams into one document like the panel FAT architecture reader. I need Markdown and HTML. Markdown must be the source of truth.",
+      "expected_output": "One authoritative Markdown report and its generated offline HTML companion, with all diagrams and visible legends.",
+      "expectations": ["Authors document content in Markdown", "Uses the bundled renderer", "Embeds images and includes a sidebar", "Checks source preservation and real-browser behavior"]
+    },
+    {
+      "id": 2,
+      "prompt": "Update the recommendation in the existing Markdown report and regenerate its HTML reader. Preserve the figures and references.",
+      "expected_output": "Edits the Markdown first and regenerates HTML, preserving existing assets and references.",
+      "expectations": ["Does not edit document prose in generated HTML", "Runs render.py --check", "Preserves unrelated source files"]
+    },
+    {
+      "id": 3,
+      "prompt": "Make an offline HTML assessment from my Markdown. The file contains Mermaid fences and a remote image URL.",
+      "expected_output": "Resolves figures into local rendered assets with editable sources, or identifies the missing assets precisely before claiming offline completion.",
+      "expectations": ["Does not silently present Mermaid as a rendered diagram", "Does not introduce runtime CDN dependencies", "Does not claim remote assets are available offline"]
+    }
+  ]
+}
