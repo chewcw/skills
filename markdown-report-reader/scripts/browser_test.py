@@ -62,7 +62,40 @@ The repeated phrase appears here. The repeated phrase appears again.
  return 'PASS: reload persistence and highlights';
 })()
 ''')
+            header_check = """
+(async () => {
+ const wait = () => new Promise(resolve => setTimeout(resolve, 60));
+ const check = (ok, message) => { if (!ok) throw new Error(message); };
+ await wait();
+ const header = document.querySelector('body > header');
+ const heading = document.getElementById('change-assessment');
+ heading.scrollIntoView({behavior: 'instant'}); await wait();
+ let bounds = header.getBoundingClientRect();
+ check(getComputedStyle(header).position === 'fixed' && Math.abs(bounds.top) < 1, 'Header must remain fixed while scrolling');
+ check(heading.getBoundingClientRect().top >= bounds.bottom, 'Header must not cover heading links');
+ const button = document.getElementById('review-add').getBoundingClientRect();
+ check(button.top >= 0 && button.bottom <= bounds.bottom, 'Add note must stay visible');
+ if (innerWidth >= 1200) {
+   const nav = document.querySelector('nav').getBoundingClientRect();
+   check(nav.top >= bounds.bottom, 'Header must not cover sticky contents');
+   document.getElementById('review-toggle').click(); await wait();
+   bounds = header.getBoundingClientRect();
+   check(bounds.right <= document.getElementById('review-panel').getBoundingClientRect().left, 'Header must fit beside open notes');
+   document.getElementById('review-close').click(); await wait();
+ }
+ const title = header.querySelector('h1');
+ const originalTitle = title.textContent;
+ title.textContent = 'A longer report title to verify wrapped header sizing and accessible selection controls';
+ await wait(); heading.scrollIntoView({behavior: 'instant'}); await wait();
+ check(heading.getBoundingClientRect().top >= header.getBoundingClientRect().bottom, 'Wrapped title must update anchor offset');
+ title.textContent = originalTitle; await wait();
+ check(document.body.scrollWidth <= innerWidth, 'Fixed header must not cause horizontal overflow');
+ return 'PASS: fixed header, wrapped title, action visibility and anchor offsets';
+})()
+"""
+            browser('eval', '--stdin', script=header_check)
             browser('set', 'viewport', '390', '844')
+            browser('eval', '--stdin', script=header_check)
             browser('click', '#review-toggle')
             browser('eval', '--stdin', script='''
 (() => {

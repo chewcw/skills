@@ -38,3 +38,10 @@ dialog.addEventListener('keydown', event => {
   if (event.key === '+' || event.key === '=') document.getElementById('zoom-in').click();
   if (event.key === '-') document.getElementById('zoom-out').click();
 });
+
+const reportHeader = document.querySelector('body > header');
+function measureHeader() {
+  document.documentElement.style.setProperty('--reader-header-height', `${Math.ceil(reportHeader.getBoundingClientRect().height)}px`);
+}
+new ResizeObserver(measureHeader).observe(reportHeader);
+measureHeader();

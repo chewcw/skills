@@ -17,6 +17,23 @@ figure{margin:22px 0}.image-button{display:block;border:0;padding:0;width:100%;b
 @media(min-width:1200px){body.review-open{padding-right:400px}.review-open .layout{grid-template-columns:190px minmax(0,1fr);gap:18px;padding-inline:22px}}
 @media(max-width:600px){#review-panel{width:100%;padding:16px}#review-prompt{padding:14px}.review-heading h2{font-size:21px}}
 @media print{#review-panel,#review-prompt{display:none!important}body.review-open{padding-right:0}}
+
+:root{--reader-header-height:176px}
+html{scroll-padding-top:calc(var(--reader-header-height) + 20px)}
+body{padding-top:var(--reader-header-height)}
+body>header{position:fixed;inset:0 0 auto;z-index:4;max-width:none;margin:0;padding:16px 38px 12px;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 4px 18px #0000000a}
+body>header h1{max-width:1304px;margin:0 auto;font-size:26px;line-height:1.25;overflow-wrap:anywhere}
+body>header .actions{max-width:1304px;margin:12px auto 0}
+nav{top:calc(var(--reader-header-height) + 16px);max-height:calc(100dvh - var(--reader-header-height) - 32px)}
+.skip-link:focus{position:fixed;top:8px;left:8px;z-index:6;background:var(--paper);padding:8px}
+@supports(backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px)){
+ body>header{background:rgb(244 246 250 / 88%);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+ :root[data-theme=dark] body>header{background:rgb(14 20 32 / 88%)}
+}
+@media(min-width:1200px){.review-open>header{right:400px}}
+@media(max-width:900px){body>header{padding:12px 18px}body>header h1{font-size:22px}nav{max-height:230px}}
+@media(max-width:600px){body>header .actions{gap:6px;margin-top:10px;font-size:13px}body>header button{padding:6px 9px}}
+@media print{html{scroll-padding-top:0}body{padding-top:0}body>header,.review-open>header{position:static;inset:auto;padding:0;background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style></head>
 <body><a class="skip-link" href="#main">Skip to content</a><header><h1>Document preparation assessment</h1><div class="actions"><button id="theme" type="button" aria-pressed="false">Dark theme</button><button id="review-toggle" type="button" aria-controls="review-panel" aria-expanded="false">Notes <span id="review-count">0</span></button><button id="review-add" type="button" disabled>Add note to selection</button><button id="print" type="button">Print</button><a href="report.md">Markdown source</a></div></header>
 <div class="layout"><nav aria-label="Contents"><p><strong>Contents</strong></p><ul><li style="margin-left:0px"><a href="#scope">Scope</a></li><li style="margin-left:0px"><a href="#glossary">Glossary</a></li><li style="margin-left:0px"><a href="#proposed-flow">Proposed flow</a></li><li style="margin-left:0px"><a href="#change-assessment">Change assessment</a></li><li style="margin-left:0px"><a href="#checks">Checks</a></li><li style="margin-left:0px"><a href="#terminology-consistency-validation">Terminology consistency validation</a></li></ul></nav><main id="main" tabindex="-1"><span id="document-preparation-assessment"></span>
@@ -201,6 +218,13 @@ dialog.addEventListener('keydown', event => {
   if (event.key === '+' || event.key === '=') document.getElementById('zoom-in').click();
   if (event.key === '-') document.getElementById('zoom-out').click();
 });
+
+const reportHeader = document.querySelector('body > header');
+function measureHeader() {
+  document.documentElement.style.setProperty('--reader-header-height', `${Math.ceil(reportHeader.getBoundingClientRect().height)}px`);
+}
+new ResizeObserver(measureHeader).observe(reportHeader);
+measureHeader();
 
 (() => {
   const main = document.getElementById('main');

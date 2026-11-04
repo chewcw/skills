@@ -60,6 +60,17 @@
         "Explains missing or ambiguous anchors and older-version notes after regeneration",
         "Does not promise selection inside embedded diagram images"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "Create a long Markdown report with an offline HTML reader. Keep the title and Add note to selection button accessible while scrolling, including on a narrow screen.",
+      "expected_output": "Uses the shared reader with a fixed glass header, measured content and anchor offsets, and a normal header for print.",
+      "expectations": [
+        "Keeps title and actions visible while scrolling",
+        "Offsets report content and heading navigation by the measured header height",
+        "Handles wrapped title/buttons and the open notes panel",
+        "Preserves source Markdown and normal print layout"
+      ]
     }
   ]
 }
