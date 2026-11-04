@@ -40,6 +40,10 @@ def main():
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
         first = reader.render(source)
         assert first == reader.render(source)
+        assert f'name="report-version" content="{digest}"' in first
+        assert 'name="report-source" content="Report with spaces.md"' in first
+        assert 'id="review-panel"' in first
+        assert 'report-notes:v1:' in first
         assert hashlib.sha256(source.read_bytes()).hexdigest() == digest
         assert 'JSON CONTENT CSS TOC JS $title café.' in first
         assert 'href="Report%20with%20spaces.md"' in first
@@ -59,6 +63,7 @@ def main():
         rejected(source, '# Example\n\n```mermaid\nflowchart LR\n A-->B\n```', 'Render Mermaid')
         rejected(source, '# Example\n\n[Bad](#missing)', 'Broken document anchors')
         rejected(source, '# Example\n\n## Theme\n', 'conflicts with reader controls')
+        rejected(source, '# Example\n\n## Review panel\n', 'conflicts with reader controls')
         rejected(source, '# Example\n\n<script>alert(1)</script>', 'active raw HTML')
         rejected(source, '# Example\n\n<img src="flow.svg">', 'Markdown image syntax')
         rejected(source, 'No report title.', 'exactly one H1')

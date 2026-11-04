@@ -1,6 +1,17 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="generator" content="markdown-report-reader"><title>$title</title><style>$css</style></head>
-<body><a class="skip-link" href="#main">Skip to content</a><header><h1>$title</h1><div class="actions"><button id="theme" type="button" aria-pressed="false">Dark theme</button><button id="print" type="button">Print</button><a href="$source_href">Markdown source</a></div></header>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="report-source" content="$report_source"><meta name="report-version" content="$report_version"><meta name="generator" content="markdown-report-reader"><title>$title</title><style>$css</style></head>
+<body><a class="skip-link" href="#main">Skip to content</a><header><h1>$title</h1><div class="actions"><button id="theme" type="button" aria-pressed="false">Dark theme</button><button id="review-toggle" type="button" aria-controls="review-panel" aria-expanded="false">Notes <span id="review-count">0</span></button><button id="review-add" type="button" disabled>Add note to selection</button><button id="print" type="button">Print</button><a href="$source_href">Markdown source</a></div></header>
 <div class="layout"><nav aria-label="Contents">$toc</nav><main id="main" tabindex="-1">$content</main></div>
 <dialog id="zoom" aria-labelledby="zoom-title"><div class="dialog-controls"><button id="zoom-close" type="button">Close</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><span id="zoom-title"></span></div><div class="zoom-area"><img alt="" id="zoom-image"></div></dialog>
+<aside id="review-panel" aria-labelledby="review-title" hidden>
+<div class="review-heading"><h2 id="review-title">Review notes</h2><button id="review-close" type="button">Close notes</button></div>
+<p class="review-help">Select report text, then choose Add note to selection. Ask AI prepares text to paste into your AI chat.</p>
+<p id="review-status" role="status" aria-live="polite"></p>
+<div class="review-actions"><button id="review-ask-all" type="button">Ask AI about all notes</button><button id="review-export" type="button">Export notes</button><button id="review-import" type="button">Import notes</button><button id="review-markdown" type="button">Export review Markdown</button></div>
+<input id="review-file" type="file" accept=".json,application/json" hidden>
+<form id="review-editor" hidden><h3 id="review-editor-title">Add note</h3><blockquote id="review-quote"></blockquote><label for="review-body">Your note or question</label><textarea id="review-body" rows="4" maxlength="20000" required></textarea><div class="review-actions"><button type="submit">Save note</button><button id="review-cancel" type="button">Cancel</button></div></form>
+<ol id="review-list"></ol>
+<p class="review-help">Notes stay separate from the report. Export notes to keep a portable backup. Sharing the HTML alone does not share your notes.</p>
+</aside>
+<dialog id="review-prompt" aria-labelledby="review-prompt-title"><div class="review-heading"><h2 id="review-prompt-title">Ask AI</h2><button id="review-prompt-close" type="button">Close</button></div><p>Copy this text into your AI chat. Nothing is sent from this reader.</p><label for="review-prompt-text">Prepared question and report context</label><textarea id="review-prompt-text" readonly rows="15"></textarea><button id="review-copy" type="button">Copy question</button><p id="review-copy-status" role="status"></p></dialog>
 <script>$js</script></body></html>

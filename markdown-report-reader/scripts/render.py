@@ -133,7 +133,7 @@ def render(source):
     fragment = '<span id="' + html.escape(title_id, quote=True) + '"></span>\n' + fragment
     parser = CheckHTML()
     parser.feed(fragment)
-    reserved = {'main', 'theme', 'print', 'zoom', 'zoom-close', 'zoom-out', 'zoom-in', 'zoom-title', 'zoom-image'}
+    reserved = set(re.findall(r'\bid="([^"]+)"', (ASSETS / 'reader.html').read_text()))
     if parser.ids & reserved:
         raise ValueError('Heading id conflicts with reader controls: ' + ', '.join(sorted(parser.ids & reserved)))
     missing = set(parser.anchors) - parser.ids
@@ -144,11 +144,12 @@ def render(source):
         html.escape(ident, quote=True) + '">' + html.escape(label) + '</a></li>'
         for level, ident, label in parser.headings) + '</ul>'
     fragment = re.sub(r'(<table>.*?</table>)', r'<div class="table-wrap">\1</div>', fragment, flags=re.S)
-    values = {'title': html.escape(title), 'source_href': quote(source.name), 'toc': toc,
-              'content': fragment, 'css': (ASSETS / 'reader.css').read_text(),
-              'js': (ASSETS / 'reader.js').read_text()}
-    output = Template((ASSETS / 'reader.html').read_text()).substitute(values)
     digest = hashlib.sha256(before).hexdigest()
+    values = {'report_source': html.escape(source.name, quote=True), 'report_version': digest,
+              'title': html.escape(title), 'source_href': quote(source.name), 'toc': toc,
+              'content': fragment, 'css': (ASSETS / 'reader.css').read_text(),
+              'js': (ASSETS / 'reader.js').read_text() + '\n' + (ASSETS / 'annotations.js').read_text()}
+    output = Template((ASSETS / 'reader.html').read_text()).substitute(values)
     output = output.replace('<head>', '<head><!-- Markdown SHA-256: ' + digest + ' -->', 1)
     if source.read_bytes() != before:
         raise ValueError('Markdown changed during rendering; retry from the current source.')
