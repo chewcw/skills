@@ -109,5 +109,9 @@
   document.querySelector('main .image-button').click(); check(id('zoom').open, 'Existing image zoom');
   id('zoom-close').click(); await tick(); check(document.activeElement.classList.contains('image-button'), 'Zoom focus return');
   id('review-toggle').click();
-  return {passed: 'Selection, inline formatting, editing, draft stability, prompt, clipboard fallback, focus, import validation, versions, ambiguity, XSS, conflict merge, export, storage failure/recovery, deletion, theme and zoom', count: id('review-count').textContent};
+  const cell = document.querySelector('.table-wrap td .cell');
+  const cellStyle = cell && getComputedStyle(cell);
+  check(cellStyle && (cellStyle.webkitLineClamp || cellStyle.getPropertyValue('-webkit-line-clamp')) === '6', 'Table cells must cap wrapped lines');
+  check(getComputedStyle(document.querySelector('.table-wrap')).overflowX === 'auto', 'Wide tables must scroll horizontally');
+  return {passed: 'Selection, inline formatting, editing, draft stability, prompt, clipboard fallback, focus, import validation, versions, ambiguity, XSS, conflict merge, export, storage failure/recovery, deletion, theme, zoom and table layout', count: id('review-count').textContent};
 })()

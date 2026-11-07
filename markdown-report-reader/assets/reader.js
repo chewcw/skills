@@ -39,6 +39,10 @@ dialog.addEventListener('keydown', event => {
   if (event.key === '-') document.getElementById('zoom-out').click();
 });
 
+document.querySelectorAll('.table-wrap .cell').forEach(cell => {
+  if (cell.scrollHeight > cell.clientHeight + 1) cell.tabIndex = 0;
+});
+
 const reportHeader = document.querySelector('body > header');
 function measureHeader() {
   document.documentElement.style.setProperty('--reader-header-height', `${Math.ceil(reportHeader.getBoundingClientRect().height)}px`);

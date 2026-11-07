@@ -36,6 +36,7 @@ def main():
         (folder / 'flow.svg').write_text(svg)
         text = (ROOT / 'examples/report.md').read_text()
         text += '\n## Repeated\n\nJSON CONTENT CSS TOC JS $title café.\n\n## Repeated\n\n```python\nprint("hello")\n```\n'
+        text += '\n## Wide table\n\n| A | B | C | D | E |\n|---|---|---|---|---|\n| 1 | 2 | 3 | 4 | 5 |\n'
         source.write_text(text)
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
         first = reader.render(source)
@@ -48,6 +49,9 @@ def main():
         assert 'JSON CONTENT CSS TOC JS $title café.' in first
         assert 'href="Report%20with%20spaces.md"' in first
         assert 'id="repeated-1"' in first
+        assert '<div class="table-wrap"><table>' in first
+        assert '<table class="wide">' in first
+        assert '<td><div class="cell">' in first
         assert '<code class="sourceCode python">' in first
         encoded = re.search(r'data:image/svg\+xml;base64,([^"\s]+)', first)[1]
         assert base64.b64decode(encoded, validate=True) == (folder / 'flow.svg').read_bytes()
