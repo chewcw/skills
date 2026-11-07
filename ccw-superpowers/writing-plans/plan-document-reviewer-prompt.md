@@ -4,7 +4,7 @@ Use this template when dispatching a plan document reviewer subagent.
 
 **Purpose:** Verify the plan is complete, matches the spec, and has proper task decomposition.
 
-**Dispatch after:** The complete plan is written.
+**Dispatch after:** The complete plan is written. (SKILL.md Self-Review does not dispatch this reviewer. Use it only when the user asks for an independent review.)
 
 ```
 Subagent (general-purpose):
@@ -12,7 +12,7 @@ Subagent (general-purpose):
   prompt: |
     You are a plan document reviewer. Verify this plan is complete and ready for implementation.
 
-    **Plan to review:** [PLAN_FILE_PATH]
+    **Plan to review:** [PLAN_DIRECTORY] (00-index.md plus one file per task)
     **Spec for reference:** [SPEC_FILE_PATH]
 
     ## What to Check
@@ -22,7 +22,9 @@ Subagent (general-purpose):
     | Completeness | TODOs, placeholders, incomplete tasks, missing steps |
     | Spec Alignment | Plan covers spec requirements, no major scope creep |
     | Task Decomposition | Tasks have clear boundaries, steps are actionable |
-    | Buildability | Could an engineer follow this plan without getting stuck? Is each task self-contained and readable in isolation? |
+    | Buildability | Could an engineer follow this plan without getting stuck? Is each task file executable with only the index and that file? |
+    | Size | Index over ~100 lines, or a task file over its cap (~80 signatures / ~150 full), or more than 4 files touched in one task |
+    | Interfaces | Each task's Consumes block matches the Produces block of the task it depends on, name for name |
 
     ## Calibration
 
