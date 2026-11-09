@@ -7,7 +7,7 @@ description: Use when you have a written implementation plan to execute in a sep
 
 ## Overview
 
-Load plan, choose a workspace, review critically, execute all tasks, report when complete.
+Load the plan's index and one task file at a time, choose a workspace, review critically, execute all tasks, report when complete.
 
 **Announce at start:** "I'm using the executing-plans skill to implement this plan."
 
@@ -144,18 +144,19 @@ skip condition applied.
 
 ### Step 2: Load and Review Plan
 
-1. Read plan file
+1. Read the plan directory (`.ai/plans/<plan-name>/`): start with `00-index.md` (goal, constraints, conventions, task table)
 2. Review critically — identify any questions or concerns about the plan
 3. If concerns: Raise them with your human partner before starting
-4. If no concerns: Create todos for the plan items and proceed
+4. If no concerns: Create todos for the plan's tasks and proceed
 
 ### Step 3: Execute Tasks
 
 For each task:
 1. Mark as in_progress
-2. Follow each step exactly (plan has bite-sized steps)
-3. Run verifications as specified
-4. Mark as completed
+2. Read that task's file (`NN-<task>.md`) plus the index's Global Constraints and Conventions; never load all task files at once
+3. Follow each step exactly (the task file has bite-sized steps)
+4. Run verifications as specified
+5. Mark as completed
 
 ### Step 4: Complete Development
 

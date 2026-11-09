@@ -4,20 +4,29 @@
 # call. Using the recorded per-task BASE (not HEAD~1) keeps multi-commit
 # tasks intact.
 #
-# Usage: review-package PLAN_FILE BASE HEAD [OUTFILE]
-# Default OUTFILE: <repo-root>/.ai/sdd/<plan-basename>/review-<base7>..<head7>.diff
+# Usage: review-package PLAN BASE HEAD [OUTFILE]
+# Default OUTFILE: <repo-root>/.ai/sdd/<plan-name>/review-<base7>..<head7>.diff
 # (named per range, so a re-review after fixes gets a distinct fresh file).
 set -euo pipefail
 
 if [ $# -lt 3 ] || [ $# -gt 4 ]; then
-  echo "usage: review-package PLAN_FILE BASE HEAD [OUTFILE]" >&2
+  echo "usage: review-package PLAN BASE HEAD [OUTFILE]" >&2
   exit 2
 fi
 
-plan=$1
+plan=${1%/}
 base=$2
 head=$3
-[ -f "$plan" ] || { echo "no such plan file: $plan" >&2; exit 2; }
+if [ -d "$plan" ]; then
+  plan_dir=$plan
+elif [ -f "$plan" ]; then
+  plan_dir=$(dirname "$plan")
+else
+  echo "no such plan directory: $plan" >&2
+  exit 2
+fi
+[ -f "$plan_dir/00-index.md" ] \
+  || { echo "not a plan directory (no 00-index.md): $plan_dir" >&2; exit 2; }
 
 git rev-parse --verify --quiet "$base" >/dev/null || { echo "bad BASE: $base" >&2; exit 2; }
 git rev-parse --verify --quiet "$head" >/dev/null || { echo "bad HEAD: $head" >&2; exit 2; }

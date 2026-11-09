@@ -3,20 +3,34 @@
 # implementer reads in one call, so the task text never has to be pasted
 # through the controller's context.
 #
-# Usage: task-brief PLAN_FILE TASK_NUMBER [OUTFILE]
-# Default OUTFILE: <repo-root>/.ai/sdd/<plan-basename>/task-<N>-brief.md
+# The plan is a directory (.ai/plans/<plan-name>/) holding 00-index.md and one
+# NN-<task>.md per task. Task N is the file NN-<task>.md.
+#
+# Usage: task-brief PLAN TASK_NUMBER [OUTFILE]
+# Default OUTFILE: <repo-root>/.ai/sdd/<plan-name>/task-<N>-brief.md
 # (per plan and per worktree; concurrent runs of the SAME plan in the same
 # working tree share it).
 set -euo pipefail
 
 if [ $# -lt 2 ] || [ $# -gt 3 ]; then
-  echo "usage: task-brief PLAN_FILE TASK_NUMBER [OUTFILE]" >&2
+  echo "usage: task-brief PLAN TASK_NUMBER [OUTFILE]" >&2
   exit 2
 fi
 
-plan=$1
+plan=${1%/}
 n=$2
-[ -f "$plan" ] || { echo "no such plan file: $plan" >&2; exit 2; }
+
+if [ -d "$plan" ]; then
+  plan_dir=$plan
+elif [ -f "$plan" ]; then
+  plan_dir=$(dirname "$plan")
+else
+  echo "no such plan directory: $plan" >&2
+  exit 2
+fi
+
+[ -f "$plan_dir/00-index.md" ] \
+  || { echo "not a plan directory (no 00-index.md): $plan_dir" >&2; exit 2; }
 
 if [ $# -eq 3 ]; then
   out=$3
@@ -25,16 +39,20 @@ else
   out="$dir/task-${n}-brief.md"
 fi
 
-awk -v n="$n" '
-  /^```/ { infence = !infence }
-  !infence && /^#+[ \t]+Task[ \t]+[0-9]+/ {
-    intask = ($0 ~ ("^#+[ \t]+Task[ \t]+" n "([^0-9]|$)"))
-  }
-  intask { print }
-' "$plan" > "$out"
+# Task N lives in its own NN-<task>.md file.
+src=
+for f in "$plan_dir"/[0-9][0-9]-*.md; do
+  [ -e "$f" ] || continue
+  num=$(basename "$f"); num=${num%%-*}
+  if [ "$((10#$num))" -eq "$n" ]; then src=$f; break; fi
+done
+[ -n "$src" ] \
+  || { echo "task ${n} not found in ${plan_dir} (no NN-*.md numbered ${n})" >&2; exit 3; }
+
+cat "$src" > "$out"
 
 if [ ! -s "$out" ]; then
-  echo "task ${n} not found in ${plan} (no heading matching 'Task ${n}')" >&2
+  echo "task ${n} not found in ${plan}" >&2
   exit 3
 fi
 
