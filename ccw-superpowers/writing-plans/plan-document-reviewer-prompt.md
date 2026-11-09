@@ -23,7 +23,8 @@ Subagent (general-purpose):
     | Spec Alignment | Plan covers spec requirements, no major scope creep |
     | Task Decomposition | Tasks have clear boundaries, steps are actionable |
     | Buildability | Could an engineer follow this plan without getting stuck? Is each task file executable with only the index and that file? |
-    | Size | Index over ~100 lines, or a task file over its cap (~80 signatures / ~150 full), or more than 4 files touched in one task |
+    | Size | Index over ~100 lines, or a task file over ~200 lines, or more than 4 files touched in one task |
+    | Duplication | The same code shown twice in one file or across task files, instead of once with later uses as a diff or an Interfaces signature |
     | Interfaces | Each task's Consumes block matches the Produces block of the task it depends on, name for name |
 
     ## Calibration

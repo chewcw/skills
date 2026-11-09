@@ -7,13 +7,16 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 
 ## Overview
 
-Write implementation plans for an engineer who has zero context for our codebase. Skilled developer, unfamiliar toolset, shaky test design. DRY. YAGNI. TDD. Frequent commits.
+Write implementation plans for an engineer with zero context for this codebase.
+The engineer has skill but does not know this toolset.
+Test design is weak.
+Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 
-**The plan must fit small context windows.** No agent may need the whole plan in context. The executor loads the index plus one task file at a time. Every rule below serves that.
+**The plan must fit small context windows.** No agent reads the whole plan. The executor loads the index plus one task file at a time. Split the plan into small files. Then each task carries full code.
 
 **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
 
-**Context:** If working in an isolated worktree, it should have been created via the `ccw-superpowers:using-git-worktrees` skill at execution time.
+**Context:** If you work in an isolated worktree, create it with the `ccw-superpowers:using-git-worktrees` skill at execution time.
 
 **Save plans to a directory:** `docs/ccw-superpowers/plans/YYYY-MM-DD-<feature-name>/`
 (User preferences for plan location override this default.)
@@ -36,47 +39,54 @@ Preserve facts, conditions, scope, certainty, technical names, and exact values.
 
 ## Scope Check
 
-If the spec covers multiple independent subsystems, it should have been broken into sub-project specs during brainstorming. If it wasn't, suggest separate plans, one per subsystem. Each plan produces working, testable software on its own. Never commit the spec unless the user asks.
+If the spec covers multiple independent subsystems, brainstorming should have split it into sub-project specs.
+If brainstorming did not split it, suggest separate plans. Use one plan per subsystem.
+Each plan produces working, testable software on its own.
+Never commit the spec unless the user asks.
 
-If the plan would need more than ~12 tasks, treat that as a scope signal and propose splitting it into separate plans.
+If the plan needs more than ~12 tasks, treat that as a scope signal. Propose separate plans.
 
 ## File Structure
 
-Before defining tasks, map which files are created or modified and what each is responsible for. This locks in decomposition.
+Before you define tasks, map which files each task creates or changes. State what each file does. This sets the breakdown.
 
-- Design units with clear boundaries and well-defined interfaces. One responsibility per file.
-- Prefer smaller, focused files. Files that change together live together. Split by responsibility, not technical layer.
-- In existing codebases, follow established patterns. Do not restructure unilaterally, but a split of an unwieldy file you must modify is reasonable.
+- Give each unit clear boundaries and a defined interface. Give each file one responsibility.
+- Prefer smaller, focused files. Files that change together live together. Split files by responsibility. Do not split by technical layer.
+- In existing codebases, follow established patterns. Do not restructure code on your own. You may split an unwieldy file that you must change.
 
-## Size Limits (hard caps; they override Task Right-Sizing)
+## Size Limits (hard caps that override Task Right-Sizing)
 
 | File | Cap |
 |------|-----|
 | `00-index.md` | ~100 lines |
-| Task file, `signatures` detail | ~80 lines, max 4 files touched |
-| Task file, `full` detail | ~150 lines, max 4 files touched |
+| Task file | ~200 lines, max 4 files touched |
 
-A task should be finishable in about 15-20 tool calls. When a task breaks a cap, split it. Before saving, run `wc -l` on every plan file and fix any breach.
+The split keeps each file small. Never meet a cap by removing code. When a task file breaks a cap, split the task into two tasks. A task should take about 15-20 tool calls. Before you save, run `wc -l` on every plan file. Fix any breach.
 
 ## Detail level
 
-Choose one level per plan and record it in the index header. Default: `signatures`.
+Choose one level per plan. Record it in the index header. Default: `full`.
 
-- **`signatures`** (default): say *what* and *where*. The executor sees the real code and writes the implementation.
-- **`full`**: complete code in every step. Use only when the user asks for it or the executor is a weak model that drifts without it.
+- **`full`** (default): Give complete, ready-to-use code in every code step. Include full test bodies. Include full implementation. Give exact commands with expected output. The implementer designs nothing.
+- **`signatures`** (opt-in, only when the user asks for a lean plan): Give paths, signatures, behavior bullets, and test case lists. Include code only for non-obvious logic.
 
-In `signatures` mode a task contains:
-- Exact file paths (create or modify) and the symbols touched.
-- Signatures and types that other tasks consume or produce.
-- Behavior in 2-5 bullets, including edge cases and error conditions.
-- Tests as a list of case names, each with the input and the asserted result. No full test bodies.
-- References to existing code by path and symbol. Never paste existing code.
-- Code only for non-obvious logic: a tricky algorithm, exact regex, schema, or config. Show it as a labeled block.
-- No imports, boilerplate, or obvious steps.
+## Write each piece of code once
+
+You may include full code. Do not repeat code.
+
+- **One home per piece of code.** Code stays in the task that creates it. No other step or task file reprints it.
+- **Later tasks that change it show a `diff`.** Do not show the whole file again.
+- **Later tasks that use it get the signature.** They do not get the body. Put the signature in the Interfaces block under Consumes. Copy it from the producing task. This keeps the file self-contained.
+- **Never paste existing repository code.** Reference it by path and symbol. Show only the lines you change as a `diff`.
+- **Within one task file**, show each snippet once. Do not show the same snippet in the test step, the implementation step, and the summary.
+- **Create shared fixtures, helpers, and types in the first task that needs them.** Name them in Interfaces in later tasks.
 
 ## Task Right-Sizing
 
-A task is the smallest unit that carries its own test cycle and is worth a fresh reviewer's gate. Fold setup, configuration, scaffolding, and documentation into the task whose deliverable needs them. Split only where a reviewer could meaningfully reject one task while approving its neighbor, or where a Size Limit is exceeded. Each task ends with an independently testable deliverable.
+A task is the smallest unit with its own test cycle. It is worth a fresh reviewer check.
+Add setup, configuration, scaffolding, and documentation to the task that needs them.
+Split tasks only where a reviewer can reject one task and approve its neighbor. Split also where a task breaks a Size Limit.
+Each task ends with a deliverable you can test on its own.
 
 ## Index template (`00-index.md`)
 
@@ -90,7 +100,7 @@ A task is the smallest unit that carries its own test cycle and is worth a fresh
 **Goal:** [one sentence]
 **Architecture:** [2-3 sentences]
 **Tech Stack:** [key technologies]
-**Detail level:** signatures | full
+**Detail level:** full | signatures
 
 ## Global Constraints
 [Project-wide requirements from the spec, one line each, exact values verbatim. Every task includes these.]
@@ -104,7 +114,7 @@ A task is the smallest unit that carries its own test cycle and is worth a fresh
 | 1 | 01-<name>.md | [one line] | none |
 ```
 
-The task table has no status column. Status lives in `progress.md`, so plan files stay unchanged during execution and the seal stays valid.
+The task table has no status column. Record status in `progress.md`. Plan files stay unchanged during execution. This keeps the seal valid.
 
 ## Task file template (`NN-<name>.md`)
 
@@ -114,49 +124,76 @@ A task file must be executable by an agent that has read only `00-index.md` and 
 # Task N: [Component Name]
 
 **Depends on:** [task numbers]
-**Files:**
-- Create: `exact/path/file.py`
-- Modify: `exact/path/existing.py` (`symbol_name`)
-- Test: `tests/exact/path/test_file.py`
 
-**Interfaces** (copied here; do not point at other task files):
+**Files:**
+- Create: `exact/path/to/file.py`
+- Change: `exact/path/to/existing.py:123-145`
+- Test: `tests/exact/path/to/test.py`
+
+**Interfaces** (signatures copied here; do not point at other task files):
 - Consumes: [exact signatures from earlier tasks]
 - Produces: [exact names, parameter and return types that later tasks rely on]
 
-**Behavior:**
-- [2-5 bullets, including edge cases]
+- [ ] **Step 1: Write the failing test**
 
-**Steps:**
-- [ ] Write tests: [case name: input -> asserted result] (list)
-- [ ] Run `<command>`; expect FAIL ([reason])
-- [ ] Implement [what, in which symbols]
-- [ ] Run `<command>`; expect PASS
-- [ ] Commit: `<type>: <what changed and why>`
+```python
+# tests/path/test_file.py
+def test_specific_behavior():
+    result = function(input)
+    assert result == expected
+```
+
+- [ ] **Step 2: Run test to check it fails**
+
+Run: `pytest tests/path/test_file.py::test_specific_behavior -v`
+Expected: FAIL with "function not defined"
+
+- [ ] **Step 3: Write minimal implementation**
+
+```python
+# src/path/file.py
+def function(input):
+    return expected
+```
+
+- [ ] **Step 4: Run test to check it passes**
+
+Run: `pytest tests/path/test_file.py::test_specific_behavior -v`
+Expected: PASS
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add tests/path/test_file.py src/path/file.py
+git commit -m "feat: add specific feature"
+```
 
 **Non-goals:** [what this task must not do]
 ````
 
-Checkboxes show the steps; the executor tracks real status in `progress.md`.
+Steps are one action each (2-5 minutes). Checkboxes list the steps. The executor tracks real status in `progress.md`. In `signatures` mode, replace the code blocks with behavior bullets and a test case list.
 
 ## Code blocks (when the plan has any)
 
-- Every code block that represents source from a target-project file starts with the file path in a language-native comment (`# path/to/file.ext`, `-- path/to/file.sql`, `<!-- path -->`). Do not add a fabricated path to generic commands, diagrams, logs, output, JSON payloads, or documentation examples.
-- When changing existing source, use a fenced `diff` block (file label first, then `-`, `+`, and a leading space for context) whenever a clear before/after view is possible. Use a normal block for new files or changes too large to diff.
-- Run the comment audit in `comment-audit.md` on every code block as you write or revise it, never in a batch at the end. Short form of the test: could a human with only this repository, no chat history and no external docs, fully understand each comment and each `git commit -m` line? If no, fix it now.
+- Every source code block from a target-project file starts with the file path. Use a language-native comment for the path (`# path/to/file.ext`, `-- path/to/file.sql`, `<!-- path -->`). Do not add a fabricated path to generic commands, diagrams, logs, output, JSON payloads, or documentation examples.
+- When you change existing source, use a fenced `diff` block if a clear before/after view is possible. Put the file label first. Use `-`, `+`, and a leading space for context. Use a normal block for new files. Use a normal block for changes too large to diff.
+- Run the comment audit in `comment-audit.md` on every code block. Run it as you write or revise the block. Never run it in a batch at the end. Short form of the test: could a human with only this repository, no chat history and no external docs, understand each comment and each `git commit -m` line? If the answer is no, fix the comment now.
 
 ## No Placeholders
 
 These are plan failures:
 - "TBD", "TODO", "implement later", "fill in details".
-- "Add appropriate error handling", "add validation", "handle edge cases" (name the cases and the expected behavior).
-- "Write tests for the above" without a case list (in `full` mode: without test code).
-- "Similar to Task N". Restate what this task needs; the executor may read it alone.
-- Steps with no signature, behavior, or command (in `full` mode: no code).
+- "Add appropriate error handling", "add validation", "handle edge cases" (name the cases and show the code).
+- "Write tests for the above" without the test code.
+- "Similar to Task N". The implementer may read task files out of order. Show the code this task needs, or in a later task that only changes earlier code, show a `diff`.
+- Steps that describe what to do without showing how (code blocks required for code steps).
 - References to types, functions, or methods not defined in any task.
+
+Duplicated code is also a plan failure. See "Write each piece of code once".
 
 ## Self-Review
 
-After writing the complete plan, check it against the spec yourself. No subagent dispatch.
+After writing the complete plan, check it against the spec yourself. Do not dispatch subagents.
 
 1. **Spec coverage:** every requirement maps to a task. List gaps and add tasks.
 2. **Placeholder scan:** apply "No Placeholders".
@@ -164,13 +201,13 @@ After writing the complete plan, check it against the spec yourself. No subagent
 4. **Code-block labels:** labeled source blocks, `diff` views where possible, generic blocks unlabeled.
 5. **Self-contained naming:** no approach letters ("Option A"), no project-reserved terms reused for sequencing, spec's exact terms throughout.
 6. **Comment context:** re-read every comment in every code block against the audit test.
-7. **Size:** `wc -l` every file against Size Limits. No pasted code that already exists in the repo. No task file that needs another task file to make sense.
+7. **Size and duplication:** Run `wc -l` on every file. Check results against Size Limits. Search for any snippet that appears twice. Keep one copy. Change later uses to a `diff` or an Interfaces signature. Do not paste code that already exists in the repo. Each task file must make sense on its own.
 
-Fix issues inline and move on. When clean, seal the plan.
+Fix issues inline. Then move on. When the plan is clean, seal it.
 
 ## Plan Integrity Seal (stale-context guard)
 
-Blocks this failure: the user edits plan files on disk after you save them, your session still holds the old copy, and you or an executor overwrite or run the old version. The disk is the source of truth.
+This seal blocks one failure. The user edits plan files on disk after you save them. Your session still holds the old copy. You or an executor can overwrite or run the old version. The disk is the source of truth.
 
 **Seal (after Self-Review passes, before presenting):**
 ```bash
@@ -178,17 +215,17 @@ cd docs/ccw-superpowers/plans/<dir> && sha256sum [0-9][0-9]-*.md > SEAL.sha256
 ```
 (macOS: `shasum -a 256`.) Tell the user: "Review and edit the files directly; I will verify them from disk before executing." Any later edit to a plan file requires re-sealing with the same command.
 
-**Verify (before any execution):**
+**Check (before any execution):**
 ```bash
 cd docs/ccw-superpowers/plans/<dir> && sha256sum -c SEAL.sha256
 ```
-The shell reads the files, so verification does not load task files into context. If all lines say `OK`, proceed. If any say `FAILED`:
+The shell reads the files. So this check does not load task files into context. If all lines say `OK`, proceed. If any say `FAILED`:
 1. Discard any in-memory copy of those files. Read only the failed files from disk.
-2. Run a scoped re-review of those files: placeholder scan, interface consistency with neighbors, comment audit on touched code blocks, size caps.
+2. Run a scoped re-check of those files. Check placeholders, interface consistency with neighbors, comment audits on touched code blocks, and size caps.
 3. Present defects as one batched question. Do not change the user's edits without approval.
-4. Re-seal, then proceed.
+4. Re-seal. Then proceed.
 
-If `SEAL.sha256` is missing (old or hand-made plan), read the plan, run full Self-Review, seal it, then proceed. Never write or overwrite a plan file from memory.
+If `SEAL.sha256` is missing, the plan is old or hand-made. Read the plan. Run full Self-Review. Seal it. Then proceed. Never write or overwrite a plan file from memory.
 
 ## Output Clarity
 
@@ -196,7 +233,7 @@ Follow `output-clarity.md`. The index is the 30-second summary. Each task file r
 
 ## Execution Handoff
 
-Run Verify from the seal section first. Then offer:
+Run Check from the seal section first. Then offer:
 
 **"Plan complete and saved to `docs/ccw-superpowers/plans/<dir>/`. Two execution options:**
 
@@ -209,11 +246,11 @@ Run Verify from the seal section first. Then offer:
 **Executor contract (both options):**
 - The orchestrator loads only `00-index.md` and `progress.md`. It never loads all task files into one context.
 - Each task runs with fresh context: index (Global Constraints and Conventions) plus that one task file.
-- On finishing, the task agent commits and returns a report of at most 10 lines: done or blocked, deviations from the plan, and any interface that differs from what the task file declared.
+- On finishing, the task agent commits. It returns a report of at most 10 lines. Report done or blocked status. Report deviations from the plan. Report any interface that differs from what the task file states.
 - The orchestrator appends that report to `progress.md`. It does not edit plan files.
-- If a deviation changes an interface a later task consumes, the orchestrator stops, tells the user, and re-plans only the affected task files, then re-seals.
-- Inline execution follows the same rule: finish a task, write its progress entry, then treat the next task as fresh and re-read only the next task file.
+- If a deviation changes an interface a later task consumes, the orchestrator stops. It tells the user. It re-plans only the affected task files. Then it re-seals.
+- Inline execution follows the same rule. Finish a task. Write its progress entry. Then treat the next task as fresh. Re-read only the next task file.
 
-**If Subagent-Driven chosen:** REQUIRED SUB-SKILL: ccw-superpowers:subagent-driven-development. Fresh subagent per task and two-stage review.
+**If you choose Subagent-Driven:** REQUIRED SUB-SKILL: ccw-superpowers:subagent-driven-development. Use a fresh subagent per task with two-stage review.
 
-**If Inline Execution chosen:** REQUIRED SUB-SKILL: ccw-superpowers:executing-plans.
+**If you choose Inline Execution:** REQUIRED SUB-SKILL: ccw-superpowers:executing-plans.
