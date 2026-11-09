@@ -1,0 +1,33 @@
+---
+name: commit
+description: Write a commit message for staged git changes and create the commit. Use when the user asks to commit, write a commit message, or says "commit my changes" / "commit the staged files". Only commits what is already staged — never stages files.
+---
+
+# Commit
+
+Write and create a commit for staged changes only.
+
+## Preconditions
+
+1. Confirm the working directory is a git repository. If not, stop and report it.
+2. List staged files with `git diff --cached --name-only`. If empty, stop and tell the user to `git add` first.
+3. Never stage anything yourself — never run `git add`, `git commit -a`, or any flag/command that includes unstaged files.
+
+## Gather context
+
+Run these before writing the message — do not ask the user for what git already shows:
+
+- `git log -5 --oneline` — match the recent title style/format.
+- `git diff --cached --stat` — scope of the change.
+- `git diff --cached` — the actual staged content. Never use `git diff` or `git diff HEAD` for this; those can show unstaged work.
+
+## Write the message
+
+- Title: maximum 50 characters. Imperative mood, no trailing period. Follow the format seen in the recent log where consistent.
+- Body (only when the change needs explanation beyond the title): wrap at 72 characters. Say what and why, not how.
+- Keep the message self-contained — understandable from the repo alone.
+
+## Create the commit
+
+- Commit with plain `git commit` (with `-m`/`-F` as needed) so only staged files are included.
+- Do not add files that are not already staged. Do not amend unless asked.
