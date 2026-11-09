@@ -114,8 +114,8 @@ Decide the workspace first. Follow Step 1 of ccw-superpowers:executing-plans. Th
 
 Conversation memory does not survive compaction. Controllers that lost their place have re-dispatched entire completed task sequences. That is the most expensive failure observed. Track progress in a ledger file. Do not rely only on todos.
 
-- Each plan owns a workspace. At skill start, run this skill's `scripts/sdd-workspace PLAN_FILE`. It prints the plan's git-ignored directory. The path is `<repo-root>/.ccw-superpowers/sdd/<plan-basename>/`. That directory holds every artifact for THIS plan. It holds the ledger. It holds briefs. It holds reports. It holds review packages. Never read another plan's directory. Never write to another plan's directory.
-- Check for this plan's ledger at `<workspace>/progress.md`. Read its first line. If the first line names your plan file, the ledger belongs to you. Tasks with a `Task <N>: complete` line count as DONE. Do not re-dispatch them. Resume at the first task without that line. A task whose last line names a fix round is mid-loop. Resume the loop at the next round. A ledger whose first line names a different plan file belongs to another plan. Leave it in place. Start your own ledger. A stray ledger at the old flat path `.ccw-superpowers/sdd/progress.md` also belongs to another plan. Leave it in place. Start your own ledger.
+- Each plan owns a workspace. At skill start, run this skill's `scripts/sdd-workspace PLAN_FILE`. It prints the plan's working directory. The path is `<repo-root>/.ai/sdd/<plan-basename>/`. That directory holds every artifact for THIS plan. It holds the ledger. It holds briefs. It holds reports. It holds review packages. Never read another plan's directory. Never write to another plan's directory. Never add `.ai/` to `.gitignore` — the user decides whether to commit it.
+- Check for this plan's ledger at `<workspace>/progress.md`. Read its first line. If the first line names your plan file, the ledger belongs to you. Tasks with a `Task <N>: complete` line count as DONE. Do not re-dispatch them. Resume at the first task without that line. A task whose last line names a fix round is mid-loop. Resume the loop at the next round. A ledger whose first line names a different plan file belongs to another plan. Leave it in place. Start your own ledger. A stray ledger at the old flat path `.ai/sdd/progress.md` also belongs to another plan. Leave it in place. Start your own ledger.
 - Create the ledger with its identity as the first line. The line is `# SDD ledger — plan: <plan file path>`.
 - The ledger is your recovery map. The commits it names exist in git. They exist even when your context no longer remembers them. After compaction, trust the ledger and `git log`. Do not trust your own recollection.
 - `git clean -fdx` destroys the workspace. The workspace is git-ignored scratch. If that happens, recover from `git log`.
@@ -273,8 +273,8 @@ Use ccw-superpowers:finishing-a-development-branch.
 You: I use Subagent-Driven Development to execute this plan.
 
 [Setup: worktree checked]
-[Read plan file once: docs/ccw-superpowers/plans/feature-plan.md]
-[Resolve workspace: scripts/sdd-workspace docs/ccw-superpowers/plans/feature-plan.md — no ledger inside, fresh start]
+[Read plan file once: .ai/plans/feature-plan.md]
+[Resolve workspace: scripts/sdd-workspace .ai/plans/feature-plan.md — no ledger inside, fresh start]
 [Create todos for all tasks]
 
 Task 1: Hook installation script

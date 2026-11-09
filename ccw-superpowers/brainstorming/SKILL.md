@@ -26,7 +26,7 @@ You MUST create a task for each of these items and complete them in order:
 3. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
 4. **Propose 2-3 approaches** — with trade-offs and your recommendation
 5. **Present design** — in sections scaled to their complexity, get user approval after each section
-6. **Write design doc** — save to `docs/ccw-superpowers/specs/YYYY-MM-DD-<topic>-design.md`
+6. **Write design doc** — save to `.ai/specs/YYYY-MM-DD-<topic>-design.md`
 7. **Spec self-review** — quick inline check for placeholders, contradictions, ambiguity, scope (see below)
 8. **User reviews written spec** — ask user to review the spec file before proceeding
 9. **Transition to implementation** — invoke writing-plans skill to create implementation plan
@@ -104,7 +104,8 @@ digraph brainstorming {
 
 **Documentation:**
 
-- Write the validated design (spec) to `docs/ccw-superpowers/specs/YYYY-MM-DD-<topic>-design.md`
+- Write the validated design (spec) to `.ai/specs/YYYY-MM-DD-<topic>-design.md`
+  - Do NOT add `.ai/` to `.gitignore` — the user decides whether to commit it.
   - (User preferences for spec location override this default)
 - Before writing or revising the spec, find and read `$asd-ste100` if available. If unavailable, continue without it.
 - Apply Strict mode to requirements and procedures. Apply STE-flavored mode to explanatory prose.

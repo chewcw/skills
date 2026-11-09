@@ -18,7 +18,8 @@ Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 
 **Context:** If you work in an isolated worktree, create it with the `ccw-superpowers:using-git-worktrees` skill at execution time.
 
-**Save plans to a directory:** `docs/ccw-superpowers/plans/YYYY-MM-DD-<feature-name>/`
+**Save plans to a directory:** `.ai/plans/YYYY-MM-DD-<feature-name>/`
+(Do NOT add `.ai/` to `.gitignore` — the user decides whether to commit it.)
 (User preferences for plan location override this default.)
 
 ```
@@ -211,13 +212,13 @@ This seal blocks one failure. The user edits plan files on disk after you save t
 
 **Seal (after Self-Review passes, before presenting):**
 ```bash
-cd docs/ccw-superpowers/plans/<dir> && sha256sum [0-9][0-9]-*.md > SEAL.sha256
+cd .ai/plans/<dir> && sha256sum [0-9][0-9]-*.md > SEAL.sha256
 ```
 (macOS: `shasum -a 256`.) Tell the user: "Review and edit the files directly; I will verify them from disk before executing." Any later edit to a plan file requires re-sealing with the same command.
 
 **Check (before any execution):**
 ```bash
-cd docs/ccw-superpowers/plans/<dir> && sha256sum -c SEAL.sha256
+cd .ai/plans/<dir> && sha256sum -c SEAL.sha256
 ```
 The shell reads the files. So this check does not load task files into context. If all lines say `OK`, proceed. If any say `FAILED`:
 1. Discard any in-memory copy of those files. Read only the failed files from disk.
@@ -235,7 +236,7 @@ Follow `output-clarity.md`. The index is the 30-second summary. Each task file r
 
 Run Check from the seal section first. Then offer:
 
-**"Plan complete and saved to `docs/ccw-superpowers/plans/<dir>/`. Two execution options:**
+**"Plan complete and saved to `.ai/plans/<dir>/`. Two execution options:**
 
 **1. Subagent-Driven (recommended)**: fresh subagent per task, review between tasks.
 
