@@ -24,6 +24,10 @@ reference-y content (indexes, dependency lists, glossaries) — the fix is
 adding explanation around and above the table, not replacing every table
 with prose.
 
+**Fit the structure to the content.** Prose explains, lists count, numbered lists sequence, tables compare, diagrams show shape. A sentence that introduces a list is complete and ends in a colon. Each list item holds one self-contained fact. Split sentences that chain independent ideas with `;` into lists. Cut filler and vague wording when the source supports the sharper claim. Keep necessary qualifiers. Preserve code, paths, identifiers, and citation chips exactly. Name gaps instead of guessing.
+
+**Reader notes need no special markup.** The template's Notes and Ask AI panel works on any selected study text. Write selectable prose, tables, and `.diagram-cites` file lists (diagram SVGs render as images, so their text lives in the cites list). When a follow-up Ask AI question reveals a correction, gap, or stale section, edit `study.html`, rebuild the mirror, and re-verify — see SKILL.md Follow-up.
+
 ## Section inventory
 
 - **Overview** — purpose, stack, entry points, fit (was overview.md)
@@ -312,3 +316,15 @@ sections become `##` headings, `<details>` become `###` headings, citation
 chips become `[label](vscode://file/{REPO_ROOT}/relpath:line)` links, mermaid
 divs become ` ```mermaid ` fenced blocks, tables stay tables. The mirror is
 generated — never hand-edit it; re-run the script after any HTML change.
+
+## Linked answers
+
+`answer_slug(title) -> str`: lowercase the title, replace runs of non `a-z0-9` with one hyphen, strip edge hyphens, append `-2` on clash.
+
+Reference block shape (place directly after the block that holds the quoted passage):
+
+```html
+<p class="answer-ref">Further reading: <a class="answer-link" href="answers/<slug>.html">Title</a></p>
+```
+
+Answer page tokens (`study-codebase/assets/answer.html`): `<!-- ANSWER_TITLE -->`, `<!-- ANSWER_BACK -->` (value: `../study.html#<section-id>`), `<!-- ANSWER_BODY -->`. The back link targets a section id that exists in `study.html`. The body holds plain paragraphs plus citation chips in the same markup as the study.

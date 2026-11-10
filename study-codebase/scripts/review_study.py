@@ -74,6 +74,8 @@ TEMPLATE_LEFTOVERS = [
     "<!-- rule -->",
     "<!-- edge cases -->",
     "<!-- surprising behavior",
+    "<!-- STUDY_VERSION -->",
+    "<!-- STUDY_COMMIT -->",
 ]
 
 P_PLACEHOLDER_PARA = re.compile(r"<p>\s*\.\.\.\s*</p>")
@@ -319,6 +321,98 @@ def check_classes_and_anchors(html):
     return issues
 
 
+def check_notes(html):
+    """The Notes and Ask AI panel ships in the template and must survive authoring.
+
+    Notes are browser-side review data; Ask AI copies a prompt for AI chat.
+    Stripping the panel removes the reader's way to question the study, so the
+    gate fails when it is missing. The study identity metas key saved notes to
+    the right study version; leftover tokens are caught by the template check.
+    """
+    issues = []
+    for token in ('id="review-panel"', 'id="review-add"', 'id="review-prompt"',
+                   'id="review-prompt-text"', 'id="review-count"', 'Ask AI'):
+        if token not in html:
+            issues.append(f"notes/Ask AI panel missing {token} — keep the template's "
+                          "Notes and Ask AI markup and script intact")
+    if 'name="study-source"' not in html:
+        issues.append('missing <meta name="study-source"> — the panel keys saved notes to the study file')
+    return issues
+
+
+def check_answers(html, study_dir):
+    """Validate linked answer pages. Returns one message per problem, or []."""
+    issues = []
+    answers_dir = os.path.join(study_dir, "answers")
+
+    def strip_comments(text):
+        return re.sub(r"<!--.*?-->", "", text, flags=re.S)
+
+    main_m = re.search(r'<main\b[^>]*\bid="content"[^>]*>', html)
+    if main_m:
+        end = html.find("</main>", main_m.end())
+        main_html = html[main_m.end():end] if end != -1 else html[main_m.end():]
+    else:
+        main_html = ""
+    main_html = strip_comments(main_html)
+
+    link_re = re.compile(r'<a\b[^>]*class="[^"]*\banswer-link\b[^"]*"[^>]*>', re.I)
+    href_re = re.compile(r'\bhref="([^"]*)"')
+    linked_targets = set()
+    linked = []
+    for tag in link_re.findall(main_html):
+        hm = href_re.search(tag)
+        if not hm:
+            continue
+        href = hm.group(1)
+        target = os.path.normpath(os.path.join(study_dir, href))
+        linked_targets.add(target)
+        linked.append((href, target))
+
+    study_ids = set(re.findall(r'\bid="([^"]+)"', strip_comments(html)))
+    reported_missing = set()
+    reported_leftover = set()
+    reported_no_back = set()
+    for href, target in linked:
+        if not os.path.isfile(target):
+            if target not in reported_missing:
+                issues.append(f"answer link target missing: {href}")
+                reported_missing.add(target)
+            continue
+        try:
+            with open(target, "r", encoding="utf-8") as fh:
+                ahtml = fh.read()
+        except OSError:
+            if target not in reported_missing:
+                issues.append(f"answer link target unreadable: {href}")
+                reported_missing.add(target)
+            continue
+        if "ANSWER_" in ahtml and target not in reported_leftover:
+            issues.append(f"answer page has leftover ANSWER_ token: {href}")
+            reported_leftover.add(target)
+        ahtml_scan = strip_comments(ahtml)
+        backs = re.findall(r'href="\.\./study\.html#([^"]+)"', ahtml_scan)
+        if not backs:
+            if target not in reported_no_back:
+                issues.append(f"answer page missing back-link to ../study.html#<id>: {href}")
+                reported_no_back.add(target)
+        else:
+            for bid in backs:
+                if bid not in study_ids:
+                    issues.append(f"answer back-link id not found in study: {href} -> #{bid}")
+
+    try:
+        for name in sorted(os.listdir(answers_dir)):
+            if not name.endswith(".html"):
+                continue
+            path = os.path.normpath(os.path.join(answers_dir, name))
+            if path not in linked_targets:
+                issues.append(f"orphaned answer page (no inbound link): answers/{name}")
+    except OSError:
+        pass
+    return issues
+
+
 def check_mirror(html_path, md_path):
     if not os.path.exists(md_path):
         return [f"study.md mirror not found at {md_path} — run "
@@ -387,7 +481,11 @@ def main():
         ("diagrams (mermaid render)", check_diagrams(content)),
         ("citations", check_citations(content, repo_root)),
         ("classes & anchors", check_classes_and_anchors(html)),
+        ("notes & Ask AI", check_notes(html)),
     ]
+    study_dir = os.path.dirname(os.path.abspath(args.html))
+    if os.path.isdir(os.path.join(study_dir, "answers")):
+        checks.append(("answers", check_answers(html, study_dir)))
     if not args.no_mirror:
         md_path = args.md or os.path.join(os.path.dirname(args.html), "study.md")
         checks.append(("mirror freshness", check_mirror(args.html, md_path)))
