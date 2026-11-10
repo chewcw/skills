@@ -413,8 +413,6 @@ def mirror_answers(study_dir: str) -> list[str]:
         if not name.endswith(".html"):
             continue
         src = os.path.join(answers_dir, name)
-        if src.endswith(".md"):
-            continue
         dst = convert_file(src)
         written.append(dst)
     return written
