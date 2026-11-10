@@ -247,7 +247,7 @@ Notes are review data in the reader's browser, separate from `study.html` and `s
 4. **Execute Option 1.** Edit `study.html` minimally when the reader chooses Option 1 and an update is warranted.  
    Apply only the correction or gap fix that the answer reveals.
 
-5. **Execute Option 2.** Apply the slug rule from Task 1 to derive `answers/<slug>.html`.  
+5. **Execute Option 2.** Apply the slug rule in `references/section-templates.md` to derive `answers/<slug>.html`.  
    Write the answer page from `study-codebase/assets/answer.html`.  
    Fill all three answer tokens: `<!-- ANSWER_TITLE -->`, `<!-- ANSWER_BACK -->`, and `<!-- ANSWER_BODY -->`.  
    Point `<!-- ANSWER_BACK -->` at `../study.html#<section-id>` for the passage section.  
@@ -259,7 +259,7 @@ Notes are review data in the reader's browser, separate from `study.html` and `s
    Note that adding the reference block changes the study hash and demotes old browser notes to an earlier version.
 
 7. **Report.** Report what changed and why.  
-   Otherwise answer without touching the docs and say no doc change was needed.
+   When nothing changed, say no doc change was needed.
 
 ## References
 
