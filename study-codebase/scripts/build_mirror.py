@@ -383,12 +383,9 @@ class Converter(HTMLParser):
         return header.format(title=title) + body
 
 
-def main() -> None:
-    if len(sys.argv) < 2:
-        print(__doc__)
-        sys.exit(1)
-    src = sys.argv[1]
-    dst = sys.argv[2] if len(sys.argv) > 2 else os.path.splitext(src)[0] + ".md"
+def convert_file(src: str, dst: str | None = None) -> str:
+    if dst is None:
+        dst = os.path.splitext(src)[0] + ".md"
     with open(src, encoding="utf-8") as f:
         html_text = f.read()
     m = re.search(r'<main id="content">(.*?)</main>', html_text, re.S)
@@ -404,7 +401,36 @@ def main() -> None:
     conv.close()
     with open(dst, "w", encoding="utf-8") as f:
         f.write(conv.render())
-    print(f"wrote {dst}")
+    return dst
+
+
+def mirror_answers(study_dir: str) -> list[str]:
+    answers_dir = os.path.join(study_dir, "answers")
+    if not os.path.isdir(answers_dir):
+        return []
+    written: list[str] = []
+    for name in sorted(os.listdir(answers_dir)):
+        if not name.endswith(".html"):
+            continue
+        src = os.path.join(answers_dir, name)
+        if src.endswith(".md"):
+            continue
+        dst = convert_file(src)
+        written.append(dst)
+    return written
+
+
+def main() -> None:
+    if len(sys.argv) < 2:
+        print(__doc__)
+        sys.exit(1)
+    src = sys.argv[1]
+    dst = sys.argv[2] if len(sys.argv) > 2 else None
+    out = convert_file(src, dst)
+    print(f"wrote {out}")
+    study_dir = os.path.dirname(src) or "."
+    for path in mirror_answers(study_dir):
+        print(f"wrote {path}")
 
 
 if __name__ == "__main__":
