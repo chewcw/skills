@@ -74,6 +74,8 @@ TEMPLATE_LEFTOVERS = [
     "<!-- rule -->",
     "<!-- edge cases -->",
     "<!-- surprising behavior",
+    "<!-- STUDY_VERSION -->",
+    "<!-- STUDY_COMMIT -->",
 ]
 
 P_PLACEHOLDER_PARA = re.compile(r"<p>\s*\.\.\.\s*</p>")
@@ -319,6 +321,25 @@ def check_classes_and_anchors(html):
     return issues
 
 
+def check_notes(html):
+    """The Notes and Ask AI panel ships in the template and must survive authoring.
+
+    Notes are browser-side review data; Ask AI copies a prompt for AI chat.
+    Stripping the panel removes the reader's way to question the study, so the
+    gate fails when it is missing. The study identity metas key saved notes to
+    the right study version; leftover tokens are caught by the template check.
+    """
+    issues = []
+    for token in ('id="review-panel"', 'id="review-add"', 'id="review-prompt"',
+                   'id="review-prompt-text"', 'id="review-count"', 'Ask AI'):
+        if token not in html:
+            issues.append(f"notes/Ask AI panel missing {token} — keep the template's "
+                          "Notes and Ask AI markup and script intact")
+    if 'name="study-source"' not in html:
+        issues.append('missing <meta name="study-source"> — the panel keys saved notes to the study file')
+    return issues
+
+
 def check_mirror(html_path, md_path):
     if not os.path.exists(md_path):
         return [f"study.md mirror not found at {md_path} — run "
@@ -387,6 +408,7 @@ def main():
         ("diagrams (mermaid render)", check_diagrams(content)),
         ("citations", check_citations(content, repo_root)),
         ("classes & anchors", check_classes_and_anchors(html)),
+        ("notes & Ask AI", check_notes(html)),
     ]
     if not args.no_mirror:
         md_path = args.md or os.path.join(os.path.dirname(args.html), "study.md")

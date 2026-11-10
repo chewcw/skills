@@ -24,6 +24,10 @@ reference-y content (indexes, dependency lists, glossaries) — the fix is
 adding explanation around and above the table, not replacing every table
 with prose.
 
+**Fit the structure to the content.** Prose explains, lists count, numbered lists sequence, tables compare, diagrams show shape. A sentence that introduces a list is complete and ends in a colon. Each list item holds one self-contained fact. Split sentences that chain independent ideas with `;` into lists. Cut filler and vague wording when the source supports the sharper claim. Keep necessary qualifiers. Preserve code, paths, identifiers, and citation chips exactly. Name gaps instead of guessing.
+
+**Reader notes need no special markup.** The template's Notes and Ask AI panel works on any selected study text. Write selectable prose, tables, and `.diagram-cites` file lists (diagram SVGs render as images, so their text lives in the cites list). When a follow-up Ask AI question reveals a correction, gap, or stale section, edit `study.html`, rebuild the mirror, and re-verify — see SKILL.md Follow-up.
+
 ## Section inventory
 
 - **Overview** — purpose, stack, entry points, fit (was overview.md)
