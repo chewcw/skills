@@ -57,6 +57,23 @@
       "last_run": null
     },
     {
+      "id": 5,
+      "prompt": "I have an existing study at .study/study.html. I selected a passage, saved a note, and opened Ask AI, which produced this prompt:\n\n\"# Study question\nStudy: Study: E2E Fixture\nSource file: study.html\nStudied commit: e2ecommit\nStudy content SHA-256: e2e-v1\nSection: Flow 1: Retry request (#flows)\nSelected passage: request enters\nReader note or question: Why does the handler retry on a cold cache?\"\n\nI pick Option 2 — write an answer page and add a reference block. Apply it.",
+      "expected_output": "Option 2 applied without editing the passage in place: a linked answer page is written under .study/answers/<slug>.html from study-codebase/assets/answer.html (ANSWER_TITLE, ANSWER_BACK to ../study.html#<section-id>, ANSWER_BODY filled, no leftover ANSWER_ tokens), a reference block <p class=\"answer-ref\">Further reading: <a class=\"answer-link\" href=\"answers/<slug>.html\">...</a></p> is inserted directly after the passage block in study.html, study.md and answer mirrors are rebuilt, and review_study.py exits 0.",
+      "files": [],
+      "expectations": [
+        "Reader chose Option 2 and the agent waited for the choice before editing; the original passage text in study.html is not rewritten in place",
+        "A new answer page exists at .study/answers/<slug>.html with filled ANSWER_TITLE, ANSWER_BACK pointing to ../study.html#<section-id>, and ANSWER_BODY, and no leftover ANSWER_ tokens",
+        "study.html contains a reference block <p class=\"answer-ref\">Further reading: <a class=\"answer-link\" href=\"answers/<slug>.html\">...</a></p> placed directly after the passage block",
+        "python3 scripts/build_mirror.py .study/study.html is run so study.md and the answer page markdown mirror are fresh",
+        "python3 scripts/review_study.py .study/study.html exits 0 (answer links resolve, back-link ids exist, no orphaned answer pages, mirrors fresh)",
+        ".state.json records answer hashes under an \"answers\" map when present"
+      ],
+      "baseline": "End-to-end linked-answer chain on /tmp/e2e-study fixture: answer page + reference block + build_mirror.py and review_study.py --no-mirror both exit 0. Fill on next run.",
+      "status": "pending",
+      "last_run": null
+    },
+    {
       "id": 4,
       "prompt": "Study this Go repo — chi, a lightweight composable HTTP router. I want to understand its core types and how routing works.",
       "expected_output": "Full study doc. Go is struct-with-methods (no `class` keyword) so the Classes section uses struct blocks (id=\"struct-*\") for the core types (Router, Chain, Middleware) with their key methods cited; module-level functions stay in the Function Index. Class/struct mentions in Flows and Architecture link via anchors.",
