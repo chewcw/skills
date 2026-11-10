@@ -344,12 +344,17 @@ def check_answers(html, study_dir):
     """Validate linked answer pages. Returns one message per problem, or []."""
     issues = []
     answers_dir = os.path.join(study_dir, "answers")
+
+    def strip_comments(text):
+        return re.sub(r"<!--.*?-->", "", text, flags=re.S)
+
     main_m = re.search(r'<main\b[^>]*\bid="content"[^>]*>', html)
     if main_m:
         end = html.find("</main>", main_m.end())
         main_html = html[main_m.end():end] if end != -1 else html[main_m.end():]
     else:
         main_html = ""
+    main_html = strip_comments(main_html)
 
     link_re = re.compile(r'<a\b[^>]*class="[^"]*\banswer-link\b[^"]*"[^>]*>', re.I)
     href_re = re.compile(r'\bhref="([^"]*)"')
@@ -364,7 +369,7 @@ def check_answers(html, study_dir):
         linked_targets.add(target)
         linked.append((href, target))
 
-    study_ids = set(re.findall(r'\bid="([^"]+)"', html))
+    study_ids = set(re.findall(r'\bid="([^"]+)"', strip_comments(html)))
     reported_missing = set()
     reported_leftover = set()
     reported_no_back = set()
@@ -385,7 +390,8 @@ def check_answers(html, study_dir):
         if "ANSWER_" in ahtml and target not in reported_leftover:
             issues.append(f"answer page has leftover ANSWER_ token: {href}")
             reported_leftover.add(target)
-        backs = re.findall(r'href="\.\./study\.html#([^"]+)"', ahtml)
+        ahtml_scan = strip_comments(ahtml)
+        backs = re.findall(r'href="\.\./study\.html#([^"]+)"', ahtml_scan)
         if not backs:
             if target not in reported_no_back:
                 issues.append(f"answer page missing back-link to ../study.html#<id>: {href}")
