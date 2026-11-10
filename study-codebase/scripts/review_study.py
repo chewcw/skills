@@ -340,6 +340,73 @@ def check_notes(html):
     return issues
 
 
+def check_answers(html, study_dir):
+    """Validate linked answer pages. Returns one message per problem, or []."""
+    issues = []
+    answers_dir = os.path.join(study_dir, "answers")
+    main_m = re.search(r'<main\b[^>]*\bid="content"[^>]*>', html)
+    if main_m:
+        end = html.find("</main>", main_m.end())
+        main_html = html[main_m.end():end] if end != -1 else html[main_m.end():]
+    else:
+        main_html = ""
+
+    link_re = re.compile(r'<a\b[^>]*class="[^"]*\banswer-link\b[^"]*"[^>]*>', re.I)
+    href_re = re.compile(r'\bhref="([^"]*)"')
+    linked_targets = set()
+    linked = []
+    for tag in link_re.findall(main_html):
+        hm = href_re.search(tag)
+        if not hm:
+            continue
+        href = hm.group(1)
+        target = os.path.normpath(os.path.join(study_dir, href))
+        linked_targets.add(target)
+        linked.append((href, target))
+
+    study_ids = set(re.findall(r'\bid="([^"]+)"', html))
+    reported_missing = set()
+    reported_leftover = set()
+    reported_no_back = set()
+    for href, target in linked:
+        if not os.path.isfile(target):
+            if target not in reported_missing:
+                issues.append(f"answer link target missing: {href}")
+                reported_missing.add(target)
+            continue
+        try:
+            with open(target, "r", encoding="utf-8") as fh:
+                ahtml = fh.read()
+        except OSError:
+            if target not in reported_missing:
+                issues.append(f"answer link target unreadable: {href}")
+                reported_missing.add(target)
+            continue
+        if "ANSWER_" in ahtml and target not in reported_leftover:
+            issues.append(f"answer page has leftover ANSWER_ token: {href}")
+            reported_leftover.add(target)
+        backs = re.findall(r'href="\.\./study\.html#([^"]+)"', ahtml)
+        if not backs:
+            if target not in reported_no_back:
+                issues.append(f"answer page missing back-link to ../study.html#<id>: {href}")
+                reported_no_back.add(target)
+        else:
+            for bid in backs:
+                if bid not in study_ids:
+                    issues.append(f"answer back-link id not found in study: {href} -> #{bid}")
+
+    try:
+        for name in sorted(os.listdir(answers_dir)):
+            if not name.endswith(".html"):
+                continue
+            path = os.path.normpath(os.path.join(answers_dir, name))
+            if path not in linked_targets:
+                issues.append(f"orphaned answer page (no inbound link): answers/{name}")
+    except OSError:
+        pass
+    return issues
+
+
 def check_mirror(html_path, md_path):
     if not os.path.exists(md_path):
         return [f"study.md mirror not found at {md_path} — run "
@@ -410,6 +477,9 @@ def main():
         ("classes & anchors", check_classes_and_anchors(html)),
         ("notes & Ask AI", check_notes(html)),
     ]
+    study_dir = os.path.dirname(os.path.abspath(args.html))
+    if os.path.isdir(os.path.join(study_dir, "answers")):
+        checks.append(("answers", check_answers(html, study_dir)))
     if not args.no_mirror:
         md_path = args.md or os.path.join(os.path.dirname(args.html), "study.md")
         checks.append(("mirror freshness", check_mirror(args.html, md_path)))
