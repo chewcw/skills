@@ -316,3 +316,15 @@ sections become `##` headings, `<details>` become `###` headings, citation
 chips become `[label](vscode://file/{REPO_ROOT}/relpath:line)` links, mermaid
 divs become ` ```mermaid ` fenced blocks, tables stay tables. The mirror is
 generated — never hand-edit it; re-run the script after any HTML change.
+
+## Linked answers
+
+`answer_slug(title) -> str`: lowercase the title, replace runs of non `a-z0-9` with one hyphen, strip edge hyphens, append `-2` on clash.
+
+Reference block shape (place directly after the block that holds the quoted passage):
+
+```html
+<p class="answer-ref">Further reading: <a class="answer-link" href="answers/<slug>.html">Title</a></p>
+```
+
+Answer page tokens (`study-codebase/assets/answer.html`): `<!-- ANSWER_TITLE -->`, `<!-- ANSWER_BACK -->` (value: `../study.html#<section-id>`), `<!-- ANSWER_BODY -->`. The back link targets a section id that exists in `study.html`. The body holds plain paragraphs plus citation chips in the same markup as the study.
