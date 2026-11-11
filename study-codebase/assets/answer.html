@@ -3,13 +3,160 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><!-- ANSWER_TITLE --></title>
+<style>
+  /* Reading styles for linked answer pages.
+     Keep the tokens in sync with study-codebase/assets/template.html so an
+     answer page looks like the study page it belongs to. */
+  :root {
+    --bg: #0f1115;
+    --bg-elevated: #161922;
+    --bg-hover: #1e2230;
+    --border: #262b3a;
+    --text: #e4e6eb;
+    --text-dim: #9aa1b2;
+    --accent: #7aa2f7;
+    --accent-dim: #3d5a99;
+    --code-bg: #1a1d27;
+    --tag-bg: #1e2a44;
+    --tag-border: #3a5488;
+    --success: #7ec699;
+    --warn: #e0af68;
+    --radius: 8px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  code, pre, .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+
+  /* Main content */
+  #content { max-width: 900px; margin: 0 auto; padding: 32px 56px 72px; }
+  #content h1 { font-size: 30px; line-height: 1.25; margin: 8px 0 22px; }
+  #content h2 {
+    font-size: 24px;
+    margin-top: 40px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  #content h3 { font-size: 19px; margin-top: 28px; }
+  #content p { color: var(--text); }
+  a { color: var(--accent); }
+
+  .answer-back { margin: 0 0 18px; font-size: 15px; }
+  .answer-back a {
+    display: inline-block;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    color: var(--text-dim);
+    text-decoration: none;
+  }
+  .answer-back a:hover { border-color: var(--accent); color: var(--text); }
+
+  ul, ol { padding-left: 24px; }
+  li { margin: 6px 0; }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    overflow-x: auto;
+    font-size: 15px;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  code.inline {
+    background: var(--code-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+
+  blockquote {
+    margin: 16px 0;
+    padding: 2px 16px;
+    border-left: 3px solid var(--accent-dim);
+    color: var(--text-dim);
+  }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 15.5px; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+  th { background: var(--bg-elevated); color: var(--text-dim); font-weight: 600; }
+
+  /* Citation chips: file:line references (same markup as study.html) */
+  a.cite {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    background: var(--tag-bg);
+    border: 1px solid var(--tag-border);
+    color: var(--accent);
+    text-decoration: none;
+    padding: 1px 8px 1px 8px;
+    border-radius: 6px;
+    font-size: 0.85em;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    white-space: nowrap;
+    margin: 0 1px;
+  }
+  a.cite:hover { background: var(--accent-dim); color: #fff; }
+  a.cite .copy-btn {
+    cursor: pointer;
+    color: var(--text-dim);
+    font-family: -apple-system, sans-serif;
+    font-size: 13px;
+    padding-left: 3px;
+    border-left: 1px solid var(--tag-border);
+    margin-left: 2px;
+  }
+  a.cite .copy-btn:hover { color: var(--text); }
+  a.cite.copied .copy-btn { color: var(--success); }
+
+  /* Gap/unknown flag */
+  .gap {
+    background: var(--tag-bg);
+    border: 1px dashed var(--warn);
+    color: var(--warn);
+    border-radius: 6px;
+    padding: 1px 8px;
+    font-size: 0.85em;
+  }
+
+  @media (max-width: 800px) {
+    #content { padding: 20px 20px 48px; }
+    #content h1 { font-size: 26px; }
+  }
+</style>
 </head>
 <body>
 <main id="content">
-<p><a href="<!-- ANSWER_BACK -->">Back to the study</a></p><!-- href="../study.html#<section-id>" -->
+<p class="answer-back"><a href="<!-- ANSWER_BACK -->">← Back to the study</a></p><!-- href="../study.html#<section-id>" -->
 <h1><!-- ANSWER_TITLE --></h1>
 <!-- ANSWER_BODY -->
 </main>
+<script>
+  // Copy-path fallback button inside each citation chip (mirrors study.html).
+  document.querySelectorAll('a.cite .copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var chip = btn.closest('a.cite');
+      var label = chip.getAttribute('data-label');
+      navigator.clipboard.writeText(label).then(function () {
+        chip.classList.add('copied');
+        setTimeout(function () { chip.classList.remove('copied'); }, 1200);
+      });
+    });
+  });
+</script>
 </body>
 </html>

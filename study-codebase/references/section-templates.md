@@ -328,3 +328,5 @@ Reference block shape (place directly after the block that holds the quoted pass
 ```
 
 Answer page tokens (`study-codebase/assets/answer.html`): `<!-- ANSWER_TITLE -->`, `<!-- ANSWER_BACK -->` (value: `../study.html#<section-id>`), `<!-- ANSWER_BODY -->`. The back link targets a section id that exists in `study.html`. The body holds plain paragraphs plus citation chips in the same markup as the study.
+
+The template ships its own inline `<style>` block, back-link header, and copy-path script so the answer page renders like `study.html` (same tokens, typography, code blocks, tables, and `.cite` chips). Keep them; replace only the three tokens and the body. `review_study.py` rejects linked answer pages that have no `<style>` block or stylesheet link.

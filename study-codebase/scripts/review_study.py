@@ -372,6 +372,7 @@ def check_answers(html, study_dir):
     study_ids = set(re.findall(r'\bid="([^"]+)"', strip_comments(html)))
     reported_missing = set()
     reported_leftover = set()
+    reported_unstyled = set()
     reported_no_back = set()
     for href, target in linked:
         if not os.path.isfile(target):
@@ -391,6 +392,13 @@ def check_answers(html, study_dir):
             issues.append(f"answer page has leftover ANSWER_ token: {href}")
             reported_leftover.add(target)
         ahtml_scan = strip_comments(ahtml)
+        has_style = (
+            re.search(r'<style\b[^>]*>.+?</style>', ahtml_scan, re.S | re.I)
+            or re.search(r'<link\b[^>]*\brel="stylesheet"', ahtml_scan, re.I)
+        )
+        if not has_style and target not in reported_unstyled:
+            issues.append(f"answer page has no stylesheet: {href}")
+            reported_unstyled.add(target)
         backs = re.findall(r'href="\.\./study\.html#([^"]+)"', ahtml_scan)
         if not backs:
             if target not in reported_no_back:

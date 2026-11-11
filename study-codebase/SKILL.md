@@ -250,6 +250,7 @@ Notes are review data in the reader's browser, separate from `study.html` and `s
 5. **Execute Option 2.** Apply the slug rule in `references/section-templates.md` to derive `answers/<slug>.html`.  
    Write the answer page from `study-codebase/assets/answer.html`.  
    Fill all three answer tokens: `<!-- ANSWER_TITLE -->`, `<!-- ANSWER_BACK -->`, and `<!-- ANSWER_BODY -->`.  
+   Keep the template's inline `<style>` block, back-link paragraph, and copy-path script intact — they give the answer page the same dark palette, typography, and citation chips as `study.html`. Replace only the tokens and body.  
    Point `<!-- ANSWER_BACK -->` at `../study.html#<section-id>` for the passage section.  
    Place the reference block `<p class="answer-ref">Further reading: <a class="answer-link" href="answers/<slug>.html">Title</a></p>` directly after the passage block in `study.html`.
 
