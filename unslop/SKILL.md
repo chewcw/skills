@@ -1,12 +1,13 @@
 ---
 name: unslop
 description: Cut AI tells from any writing. Must always apply.
-disable-model-invocation: true
 ---
 
 # Unslop
 
 Edit text to remove AI patterns.
+
+Apply this to your own replies, commit messages, and plan text, not only to documents.
 
 ## Process
 
@@ -66,3 +67,4 @@ Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
 31. **Prefer the plain word.** "utilize" becomes "use", "leverage" becomes "use", "facilitate" becomes "help", "numerous" becomes "many", "in the event that" becomes "if". The fancier synonym is rarely clearer.
 32. **Mannered prose.** Metaphor or flourish where a literal phrase exists: aphorisms ("wire it or delete it"), rhetorical fragments for effect, personified code ("the plan holds it"), figurative verbs ("rides along", "stands on"), stock framing phrases. "A dial worth turning" becomes "a parameter worth varying". Say what you mean. Rule 26 covers the metaphor nouns.
 33. **Over-compression.** Dropped articles, verbless fragments, symbol-speak, and abbreviations that make the reader decode instead of read. "Parser rejects bad date → exit 2, no write" becomes "The parser rejects a bad date, exits with code 2, and writes nothing." Write whole sentences with their articles and verbs, and spell out arrows and abbreviations.
+34. **Name the concrete thing.** Write for a reader who does not share your context. A term they may not know becomes the file, the action, or the number. "Barrel" becomes "the index.ts file that re-exports a folder". "Residual" becomes "9 imports in src and 60 in tests". "Blanket rewire" becomes "change all imports in one pass". Test: a new teammate reads the sentence once, asks nothing, and knows what to do.
