@@ -68,14 +68,14 @@ digraph process {
         "Append completion to ledger, mark todo complete" [shape=box];
     }
 
-    "Setup: choose workspace, ledger check, read plan, pre-flight review" [shape=box];
+    "Setup: git isolation, scratch dir, ledger check, read plan, pre-flight review" [shape=box];
     "More tasks remain?" [shape=diamond];
     "Dispatch final code reviewer (../requesting-code-review/code-reviewer.md)" [shape=box];
     "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" [shape=box];
-    "Final review clean: delete this plan's workspace" [shape=box];
+    "Final review clean: delete this plan's scratch dir" [shape=box];
     "Use ccw-superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
 
-    "Setup: choose workspace, ledger check, read plan, pre-flight review" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Setup: git isolation, scratch dir, ledger check, read plan, pre-flight review" -> "Dispatch implementer subagent (./implementer-prompt.md)";
     "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer asks questions?";
     "Implementer asks questions?" -> "Answer questions, provide context" [label="yes"];
     "Answer questions, provide context" -> "Implementer implements, tests, commits, self-reviews";
@@ -101,8 +101,8 @@ digraph process {
     "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
     "More tasks remain?" -> "Dispatch final code reviewer (../requesting-code-review/code-reviewer.md)" [label="no"];
     "Dispatch final code reviewer (../requesting-code-review/code-reviewer.md)" -> "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals";
-    "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" -> "Final review clean: delete this plan's workspace";
-    "Final review clean: delete this plan's workspace" -> "Use ccw-superpowers:finishing-a-development-branch";
+    "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" -> "Final review clean: delete this plan's scratch dir";
+    "Final review clean: delete this plan's scratch dir" -> "Use ccw-superpowers:finishing-a-development-branch";
 }
 ```
 
@@ -110,15 +110,27 @@ Kept as-is: semicolons inside the dot graphs above remain. Dot syntax requires t
 
 ## Setup
 
-Decide the workspace first. Follow Step 1 of ccw-superpowers:executing-plans. That step is the single source of truth for the isolation question. It defines the literal wording. It defines the four skip conditions. It defines the option set. It defines the non-interactive default. The default is a new branch in place. Follow that step as written. Do not paraphrase it. Do not trim it. Do not re-ask it here. ccw-superpowers:using-git-worktrees supplies the mechanics for its worktree option. Its dependency-install and clean-baseline steps apply to every option. Never start implementation on a main or master or develop branch without explicit consent from your human partner.
+### Step 0: Git isolation (blocking)
+
+Read `ccw-superpowers:executing-plans` SKILL.md Steps 1.0-1.4 now and execute them in order. That step is the single source of truth for the isolation question. Do not paraphrase its question block. Do not trim its option set. Do not skip it because this skill also has a scratch directory (Step 1 below — different thing).
+
+1. Run the Step 1.1 detection commands (`GIT_DIR` vs `GIT_COMMON`, submodule guard, `BRANCH`, `STATUS`).
+2. Apply the Step 1.0 skip table (already in worktree / harness-owned workspace / declared preference / non-interactive → default to option 2, new branch in place).
+3. Otherwise ask the Step 1.2 block verbatim and act per Step 1.3 (option 1 via `ccw-superpowers:using-git-worktrees`, option 2 via `git checkout -b`, option 3 in place). Fill `<branch-name>` from Step 1.2.1 — do not invent your own.
+4. Run Steps 2-3 of `ccw-superpowers:using-git-worktrees` (Project Setup + Verify Clean Baseline) regardless of option chosen.
+5. Emit the Step 1.4 `Isolated: ...` line in transcript before doing anything else.
+
+Gate: do not run `scripts/sdd-workspace`, ledger check, plan read, pre-flight scan, or `task-brief` until the `Isolated:` line exists. Never start implementation on `main` / `master` / `develop` without explicit consent from your human partner.
+
+### Step 1: Plan scratch dir + ledger
 
 Conversation memory does not survive compaction. Controllers that lost their place have re-dispatched entire completed task sequences. That is the most expensive failure observed. Track progress in a ledger file. Do not rely only on todos.
 
-- A plan is a directory (`.ai/plans/<plan-name>/`) holding `00-index.md` and one `NN-<task>.md` per task. Each plan owns a workspace. At skill start, run this skill's `scripts/sdd-workspace PLAN_DIR`. It prints the plan's working directory. The path is `<repo-root>/.ai/sdd/<plan-name>/`, named after the plan directory. Pass the plan directory, its index, or any task file — all resolve to the same workspace. That directory holds every artifact for THIS plan. It holds the ledger. It holds briefs. It holds reports. It holds review packages. Never read another plan's directory. Never write to another plan's directory. Never add `.ai/` to `.gitignore` — the user decides whether to commit it.
-- Check for this plan's ledger at `<workspace>/progress.md`. Read its first line. If the first line names your plan, the ledger belongs to you. Tasks with a `Task <N>: complete` line count as DONE. Do not re-dispatch them. Resume at the first task without that line. A task whose last line names a fix round is mid-loop. Resume the loop at the next round. A ledger whose first line names a different plan belongs to another plan. Leave it in place. Start your own ledger. A stray ledger at the old flat path `.ai/sdd/progress.md` also belongs to another plan. Leave it in place. Start your own ledger.
-- Create the ledger with its identity as the first line. The line is `# SDD ledger — plan: <plan directory path>`.
+- A plan is a directory (`.ai/plans/<plan-name>/`) holding `00-index.md` and one `NN-<task>.md` per task. Each plan owns a scratch dir for SDD artifacts (not a git checkout — see Step 0 for git isolation). At skill start, run this skill's `scripts/sdd-workspace PLAN_DIR`. It prints the plan's scratch-dir path. The path is `<repo-root>/.ai/sdd/<plan-name>/`, named after the plan directory. Pass the plan directory, its index, or any task file — all resolve to the same scratch dir. That directory holds every artifact for THIS plan. It holds the ledger. It holds briefs. It holds reports. It holds review packages. Never read another plan's directory. Never write to another plan's directory. Never add `.ai/` to `.gitignore` — the user decides whether to commit it.
+- Check for this plan's ledger at `<scratch-dir>/progress.md`. Read its first line. If the first line names your plan, the ledger belongs to you. Tasks with a `Task <N>: complete` line count as DONE. Do not re-dispatch them. Resume at the first task without that line. A task whose last line names a fix round is mid-loop. Resume the loop at the next round. A ledger whose first line names a different plan belongs to another plan. Leave it in place. Start your own ledger. A stray ledger at the old flat path `.ai/sdd/progress.md` also belongs to another plan. Leave it in place. Start your own ledger.
+- Create the ledger with its identity as the first two lines. Line 1 is `# SDD ledger — plan: <plan directory path>`. Line 2 is `Isolation: <worktree path | new branch <name> in place | in place on <branch>>` (copy of Step 0 `Isolated:` line).
 - The ledger is your recovery map. The commits it names exist in git. They exist even when your context no longer remembers them. After compaction, trust the ledger and `git log`. Do not trust your own recollection.
-- `git clean -fdx` destroys the workspace. The workspace is git-ignored scratch. If that happens, recover from `git log`.
+- `git clean -fdx` destroys the scratch dir. The scratch dir is git-ignored scratch. If that happens, recover from `git log`.
 
 Read the plan's index once (`00-index.md`). Note its context and Global Constraints. Create one todo for each task. Do not read task files here; `task-brief` extracts each one for its implementer.
 
@@ -155,10 +167,11 @@ Everything you paste into a dispatch prompt stays in your context for the rest o
 
 ### 1. Dispatch the implementer
 
-Record BASE before you dispatch. Run `git rev-parse HEAD`. The review package and fix-round diffs need BASE.
+Gate: the Step 0 `Isolated:` line must already be in transcript. Then record BASE before you dispatch. Run `git rev-parse HEAD` inside the isolated checkout. The review package and fix-round diffs need BASE.
 
-- **Task brief:** Before you dispatch an implementer, run this skill's `scripts/task-brief PLAN_DIR N`. It extracts the full task text to a uniquely named file. It prints the path. Keep the brief as the single source of requirements. Your dispatch holds five items. State one line on where this task fits in the project. Name the brief path. Introduce it as "read this first. It is your requirements. Use the exact values verbatim". State interfaces and decisions from earlier tasks that the brief cannot know. State your resolution of any ambiguity you saw in the brief. State the report-file path and the report contract. Exact values appear only in the brief. Exact values include numbers and magic strings and signatures and test cases. Never make a subagent read the whole plan.
+- **Task brief:** Before you dispatch an implementer, run this skill's `scripts/task-brief PLAN_DIR N`. It extracts the full task text to a uniquely named file. It prints the path. Keep the brief as the single source of requirements. Your dispatch holds six items. State one line on where this task fits in the project. Name the brief path. Introduce it as "read this first. It is your requirements. Use the exact values verbatim". State interfaces and decisions from earlier tasks that the brief cannot know. State your resolution of any ambiguity you saw in the brief. State the report-file path and the report contract. State the stream-file path and the append-only stream contract. Exact values appear only in the brief. Exact values include numbers and magic strings and signatures and test cases. Never make a subagent read the whole plan.
 - **Report file:** Name the implementer's report file after the brief. Brief `…/task-N-brief.md` maps to report `…/task-N-report.md`. Put the report path in the dispatch prompt. The implementer writes the full report there. It returns only status and commits and a one-line test summary and concerns.
+- **Stream file:** Name it after the brief too. Brief `…/task-N-brief.md` maps to stream `…/task-N-stream.md`. Put the stream path in the dispatch prompt. The implementer appends timestamped one-line progress entries there. It never rewrites the file. It never pastes the stream into its report or final message.
 - A dispatch prompt describes one task. It does not describe the session history. Do not paste accumulated prior-task summaries into later dispatches. Do not paste text such as "state after Tasks 1 to 3". In one real session, a dispatch reached 42k chars. Pasted history formed 99 percent of those chars. A fresh subagent needs its task. It needs the interfaces it touches. It needs the global constraints. It needs nothing else.
 - If an earlier task parked a finding in the area this task touches, include a pointer to that ledger entry in the dispatch.
 - Record the implementer's agent identity from the dispatch result. Fix-loop rounds 1 to 3 resume this agent.
@@ -173,7 +186,7 @@ Implementer subagents report one of four statuses. Handle each status as follows
 
 **DONE:** Generate the review package. Run `scripts/review-package PLAN_DIR BASE HEAD` from this skill's directory. It prints the unique file path it wrote. BASE is the commit you recorded before you dispatched the implementer. Never use `HEAD~1`. `HEAD~1` silently drops all but the last commit of a multi-commit task. Then dispatch the task reviewer with the printed path.
 
-**DONE_WITH_CONCERNS:** The implementer completed the work but flagged doubts. Read the concerns before you proceed. If the concerns address correctness or scope, resolve them before review. If the concerns are observations, note them and proceed to review. One example of an observation is "this file is getting large".
+**DONE_WITH_CONCERNS:** The implementer completed the work but flagged doubts. Read the concerns before you proceed. If the concerns address correctness or scope, resolve them before review. If the concerns are observations, note them and proceed to review. One example of an observation is "this file is getting large". When a concern needs chronology, read the stream file first; it holds the step-by-step record without the report's bulk.
 
 **NEEDS_CONTEXT:** The implementer needs information you did not provide. Provide the missing context and re-dispatch.
 
@@ -213,11 +226,11 @@ Before the loop starts, two routes leave it immediately.
 
 Everything else enters the loop. One fix round is one fix dispatch plus one scoped re-check. Five rounds maximum for each task.
 
-**Rounds 1 to 3 — resume the original implementer.** Send it the open findings verbatim. Its context is intact. It knows the task and the code and its own choices. If your harness cannot send another message to a live subagent, dispatch a fresh implementer. Include the brief path and the report-file path and the findings. The report file is the persistent memory either way.
+**Rounds 1 to 3 — resume the original implementer.** Send it the open findings verbatim. Its context is intact. It knows the task and the code and its own choices. If your harness cannot send another message to a live subagent, dispatch a fresh implementer. Include the brief path and the report-file path and the stream-file path and the findings. The report file is the persistent memory either way. The implementer appends fix-round entries to the same stream file.
 
-**Rounds 4 to 5 — dispatch a fresh implementer on a more capable model** (see Model Selection). Include the brief path and the report-file path and the open findings. Include this framing: "A prior implementer attempted this task [N] times. You own it now. Read the report file for what the prior implementer tried." A loop that survives three resumes usually means the implementer cannot see its own problem. Fresh eyes plus a capability increase fix that in one move.
+**Rounds 4 to 5 — dispatch a fresh implementer on a more capable model** (see Model Selection). Include the brief path and the report-file path and the stream-file path and the open findings. Include this framing: "A prior implementer attempted this task [N] times. You own it now. Read the report file for what the prior implementer tried. Read the stream file for the chronology." A loop that survives three resumes usually means the implementer cannot see its own problem. Fresh eyes plus a capability increase fix that in one move.
 
-**Every round, either way:** The implementer fixes the code. It re-runs the tests that cover the amended code. It appends its fix report to the same report file. It returns the short contract. Before you re-dispatch the reviewer, check the fix report. It must hold the covering tests and the command run and the output. Dispatch the re-check only when all three are present. Name the covering test files in the fix message. A one-line fix does not need the whole suite.
+**Every round, either way:** The implementer fixes the code. It re-runs the tests that cover the amended code. It appends its fix report to the same report file. It appends a fix-round entry to the same stream file. It returns the short contract. Before you re-dispatch the reviewer, check the fix report. It must hold the covering tests and the command run and the output. Dispatch the re-check only when all three are present. Name the covering test files in the fix message. A one-line fix does not need the whole suite.
 
 **The re-check has a limited scope.** Run `scripts/review-package PLAN_DIR FIX_BASE HEAD`. FIX_BASE is the head the previous check saw. Dispatch [re-review-prompt.md](re-review-prompt.md) with the findings list and the brief and the report file and the printed diff path. The re-reviewer verdicts each finding as ADDRESSED or NOT ADDRESSED. It flags new breakage in the fix diff only. New Critical or Important breakage in the fix diff joins the open findings list. Out-of-scope observations go to the ledger as deferred minors. They never extend the loop.
 
@@ -240,17 +253,19 @@ When the check returns clean, close the task. When every open finding has a park
 - `Task <N>: complete (commits <base7>..<head7>, review clean)`
 - `Task <N>: complete (commits <base7>..<head7>, <K> parked)` after a tripped breaker
 
+Append the stream path only when you need it for recovery; the stream file is named `task-<N>-stream.md` in the plan scratch dir.
+
 Then mark the todo complete and move on. Never move to the next task while open Critical or Important issues remain. Close them by fix. Or park them with a ruling at the cap.
 
 ## Final Check
 
-The final whole-branch check also gets a package. Run `scripts/review-package PLAN_DIR MERGE_BASE HEAD`. MERGE_BASE is the commit the branch started from. One example is `git merge-base main HEAD`. Include the printed path in the final check dispatch. The final reviewer then reads one file. It does not re-derive the branch diff with git commands. Dispatch on the most capable available model (see Model Selection). Use ccw-superpowers:requesting-code-review's [code-reviewer.md](../requesting-code-review/code-reviewer.md). Point it at the ledger deferred-minor and parked lines. It triages which need a fix before merge.
+The final whole-branch check also gets a package. Run `scripts/review-package PLAN_DIR MERGE_BASE HEAD`. MERGE_BASE is the commit the branch started from. One example is `git merge-base main HEAD`. Include the printed path in the final check dispatch. The final reviewer then reads one file. It does not re-derive the branch diff with git commands. Dispatch on the most capable available model (see Model Selection). If `ccw-superpowers:requesting-code-review` exists in your install, use its `code-reviewer.md`; otherwise dispatch a whole-branch reviewer with the same brief + ledger deferred-minor and parked lines. Point it at the ledger deferred-minor and parked lines. It triages which need a fix before merge.
 
 If the final whole-branch check returns findings, dispatch ONE fix subagent with the complete findings list. Do not dispatch one fixer for each finding. Each fixer rebuilds context and re-runs suites. In one real session, the final-check fix wave cost more than all its tasks combined. Then run exactly one scoped re-check of the fix wave. Run `scripts/review-package PLAN_DIR FIX_BASE HEAD` over the fix range. Use [re-review-prompt.md](re-review-prompt.md). Adjudicate any residual findings as in the task loop breaker. Park with rulings. Or stop on load-bearing ones. There is no second fix wave. Residual load-bearing findings go to your human partner when finishing-a-development-branch presents the options.
 
 ## Finish
 
-When the final whole-branch check is clean and you merged its fixes, delete this plan's workspace. Run `rm -rf <workspace>`. The git history is the record now. Sibling directories belong to other plans. Leave them alone.
+When the final whole-branch check is clean and you merged its fixes, delete this plan's scratch dir. Run `rm -rf <scratch-dir>` (`scripts/sdd-workspace PLAN_DIR` prints it). The git history is the record now. Sibling directories under `.ai/sdd/` belong to other plans. Leave them alone.
 
 Use ccw-superpowers:finishing-a-development-branch.
 
@@ -266,15 +281,17 @@ Use ccw-superpowers:finishing-a-development-branch.
 | "The fix was small, skip the re-check" | Unchecked fixes cause regressions. Every round ends with a scoped re-check. |
 | "Reviews slow the loop" | The loop without checks is raw churn without direction. Checks are the loop brakes and steering. |
 | "Ledger bookkeeping is overhead" | The ledger survives compaction. Controllers without one have re-dispatched entire completed task sequences. |
+| "Isolation is delegated to executing-plans, so I can skip it" | Delegation means execute Steps 1.0-1.4 verbatim in order. No `Isolated:` line, no Task 1 dispatch. |
+| "sdd-workspace resolved, so workspace is settled" | `sdd-workspace` only resolves the `.ai/sdd/` scratch dir. Git isolation (worktree / branch / in-place) is Step 0 and comes first. |
 
 ## Example Workflow
 
 ```
 You: I use Subagent-Driven Development to execute this plan.
 
-[Setup: worktree checked]
+[Setup Step 0: ask isolation question verbatim, act on answer, emit Isolated: line]
 [Read plan directory once: .ai/plans/2026-11-09-auth-refresh/00-index.md]
-[Resolve workspace: scripts/sdd-workspace .ai/plans/2026-11-09-auth-refresh — no ledger inside, fresh start]
+[Resolve scratch dir: scripts/sdd-workspace .ai/plans/2026-11-09-auth-refresh — no ledger inside, fresh start, write Isolation: line 2]
 [Create todos for all tasks]
 
 Task 1: Hook installation script
@@ -329,7 +346,7 @@ Re-reviewer: Missing progress reporting — ADDRESSED (src/recovery.js:41).
 [Run review-package PLAN_DIR MERGE_BASE HEAD. Dispatch final code-reviewer, most capable model]
 Final reviewer: All requirements met. Deferred minors triaged: none block merge.
 
-[Delete this plan's workspace — the record now lives in git]
+[Delete this plan's scratch dir — the record now lives in git]
 
 Done! Use ccw-superpowers:finishing-a-development-branch.
 ```

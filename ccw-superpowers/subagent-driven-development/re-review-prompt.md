@@ -98,6 +98,8 @@ Subagent (general-purpose):
 - `[FINDINGS]` — the Critical/Important findings and spec gaps from the
   previous review, copied verbatim, one per bullet
 - `[REPORT_FILE]` — the implementer's report file (fix reports appended)
+- `[STREAM_FILE]` — OPTIONAL: append-only progress log for this task. Read
+  only to evaluate a named chronology risk; do not read by default.
 - `[FIX_BASE_SHA]` — the head the previous review saw
 - `[HEAD_SHA]` — current commit
 - `[DIFF_FILE]` — the path `scripts/review-package PLAN_DIR FIX_BASE HEAD` printed

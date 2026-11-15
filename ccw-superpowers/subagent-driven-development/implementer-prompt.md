@@ -15,6 +15,8 @@ Subagent (general-purpose):
     Read your task brief first: [BRIEF_FILE]
     It contains the full task text from the plan.
 
+    Stream file (append-only progress log): [STREAM_FILE]
+
     ## Context
 
     [Scene-setting: where this fits, dependencies, architectural context]
@@ -39,7 +41,7 @@ Subagent (general-purpose):
     5. Self-review (see below)
     6. Report back
 
-    Work from: [directory]
+    Work from git checkout: [ISOLATED_CHECKOUT_PATH from Step 0 Isolated: line — the worktree or repo directory where code lands, not the .ai/sdd scratch dir]
 
     **While you work:** If you encounter something unexpected or unclear, **ask questions**.
     It's always OK to pause and clarify. Don't guess or make assumptions.
@@ -125,6 +127,12 @@ Subagent (general-purpose):
     - Self-review findings (if any)
     - Any issues or concerns
 
+    Append a timestamped one-line entry to [STREAM_FILE] after each
+    meaningful step (questions asked or answered, implementation start,
+    test run with result, commit, self-review finding, concern). Append
+    only; never rewrite the stream file. Do not paste the stream contents
+    into this report or your final message.
+
     Then report back with ONLY (under 15 lines — the detail lives in the
     report file):
     - **Status:** DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT
@@ -132,6 +140,7 @@ Subagent (general-purpose):
     - One-line test summary (e.g. "14/14 passing, output pristine")
     - Your concerns, if any
     - The report file path
+    - The stream file path
 
     If BLOCKED or NEEDS_CONTEXT, put the specifics in the final message
     itself — the controller acts on it directly.

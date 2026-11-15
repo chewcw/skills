@@ -175,6 +175,8 @@ Subagent (general-purpose):
   are already in this template)
 - `[REPORT_FILE]` — REQUIRED: the file the implementer wrote its detailed
   report to
+- `[STREAM_FILE]` — OPTIONAL: append-only progress log for this task. Read
+  only to evaluate a named chronology risk; do not read by default.
 - `[BASE_SHA]` — commit before this task
 - `[HEAD_SHA]` — current commit
 - `[DIFF_FILE]` — REQUIRED: the path the controller wrote the review

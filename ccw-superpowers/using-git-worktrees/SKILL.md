@@ -60,6 +60,22 @@ Only proceed to Step 1b if you have no native worktree tool available.
 
 **Only use this if Step 1a does not apply** — you have no native worktree tool available. Create a worktree manually using git.
 
+#### Branch Name
+
+`BRANCH_NAME` comes from the caller. `ccw-superpowers:executing-plans`
+Step 1.2.1 settles it before it asks the isolation question.
+
+Called standalone with no name handed to you? Apply that same rule:
+`<type>/<feature-name>`, lowercase kebab-case, `feat` unless the work is a fix
+or a docs/tooling change.
+
+Validate before creating anything:
+
+```bash
+git check-ref-format --branch "$BRANCH_NAME" || echo "invalid branch name"
+git branch --list "$BRANCH_NAME"   # any output = taken; suffix -2 and retry
+```
+
 #### Directory Selection
 
 Follow this priority order. Explicit user preference always beats observed filesystem state.
@@ -96,6 +112,10 @@ path="$LOCATION/$BRANCH_NAME"
 git worktree add "$path" -b "$BRANCH_NAME"
 cd "$path"
 ```
+
+A typed branch name nests one level: `.worktrees/feat/answer-reference-links`.
+`git worktree add` creates the parent directory, and `git worktree remove`
+takes the nested path. Both work; do not flatten the name to avoid the nesting.
 
 **Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead. Then run setup and baseline tests in place.
 
@@ -147,6 +167,8 @@ Ready to implement <feature-name>
 | In a submodule | Treat as normal repo (Step 0 guard) |
 | Native worktree tool available | Use it (Step 1a) |
 | No native tool | Git worktree fallback (Step 1b) |
+| Branch name | `<type>/<feature-name>`; from the caller or Step 1b |
+| Name already exists | Append `-2` and retry; never reuse a branch |
 | `.worktrees/` exists | Use it (verify ignored) |
 | `worktrees/` exists | Use it (verify ignored) |
 | Both exist | Use `.worktrees/` |

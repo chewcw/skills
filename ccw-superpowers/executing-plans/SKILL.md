@@ -81,8 +81,8 @@ Slot rules:
   `detached HEAD` in place of the name.
 - `<N>`: the `git status --porcelain` count from Step 1.1. Write `clean` when
   it is 0, otherwise `<N> uncommitted files`.
-- `<branch-name>`: a kebab-case name derived from the plan's subject. Name it
-  before you ask; do not ask the human partner to invent it.
+- `<branch-name>`: built by the rule in Step 1.2.1. Name it before you ask;
+  do not ask the human partner to invent it.
 
 **Omit option 3 when `<branch>` is `main`, `master`, or `develop`.** In that
 case present only options 1 and 2, and add this line directly after the
@@ -95,6 +95,40 @@ tell me to work here anyway.
 
 Asking this way keeps option 3 available by explicit request while never
 offering it as the default on a protected branch.
+
+#### Step 1.2.1: Name the Branch
+
+Every branch and worktree this skill creates is named `<type>/<feature-name>`.
+
+| Part | Rule |
+|---|---|
+| `<feature-name>` | The plan directory name with its leading `YYYY-MM-DD-` removed. `.ai/plans/2026-11-10-answer-reference-links/` becomes `answer-reference-links` |
+| `<type>` | `feat` by default. `fix` when the plan's goal is a bug fix. `chore` when the plan only touches docs, tooling, or config. `hotfix` only when your human partner says the fix is urgent |
+| Full name | `feat/answer-reference-links` |
+
+No plan directory, because the plan was pasted into chat or saved elsewhere?
+Slugify the plan's title: lowercase it, replace every run of non-alphanumeric
+characters with one `-`, trim leading and trailing `-`, cap at 50 characters.
+
+`refactor` and `docs` are not valid branch types under Conventional Branch.
+Put that work under `chore`.
+
+The worktree path is the worktree root plus the branch name. So
+`feat/answer-reference-links` lives at `.worktrees/feat/answer-reference-links`.
+
+Validate the name before you present it:
+
+```bash
+BRANCH="feat/answer-reference-links"
+git check-ref-format --branch "$BRANCH" || echo "invalid branch name"
+git branch --list "$BRANCH"   # any output = the name is taken
+```
+
+If the name is taken, append `-2`, then `-3`, until it is free. Never reuse,
+reset, or force-move an existing branch.
+
+Never name a branch `main`, `master`, `develop`, or a bare type with no
+feature name.
 
 #### Step 1.3: Act on the Answer
 
@@ -197,6 +231,8 @@ cleanup path.
 | Harness-provided workspace | Skip the ask (Step 1.0) |
 | Preference declared in instructions | Honor it; do not re-ask |
 | Non-interactive session | Option 2, new branch in place |
+| Branch name needed | `<type>/<feature-name>` per Step 1.2.1 |
+| Name already exists | Append `-2`, `-3`; never reuse a branch |
 | Native worktree tool exists | Use it; never `git worktree add` around it |
 | No native tool | `git worktree add` per using-git-worktrees |
 | On `main`/`master`/`develop` | Omit option 3; ask for explicit consent |
