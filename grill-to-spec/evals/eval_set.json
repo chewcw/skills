@@ -1,0 +1,17 @@
+[
+  { "query": "grill me on this: I want a webhook that fires when a file lands in our S3 bucket", "should_trigger": true },
+  { "query": "interview me about the new billing feature, I have not thought it through yet", "should_trigger": true },
+  { "query": "stress-test my thinking on this caching plan before I write it up", "should_trigger": true },
+  { "query": "spec this out for the rate limiter, then open a GitHub issue for it", "should_trigger": true },
+  { "query": "I need a spec for the group-enable logging work", "should_trigger": true },
+  { "query": "turn this vague idea into a spec another agent can plan from", "should_trigger": true },
+  { "query": "before we start, are we sure? I want you to grill me on the scope", "should_trigger": true },
+  { "query": "implement the login form and make sure the tests pass", "should_trigger": false },
+  { "query": "what does ECONNREFUSED mean when my node server starts", "should_trigger": false },
+  { "query": "rename userId to accountId across the codebase", "should_trigger": false },
+  { "query": "write the implementation plan from the spec already in .ai/specs/2026-01-01-x-design.md", "should_trigger": false },
+  { "query": "review the diff on my branch for over-engineering", "should_trigger": false },
+  { "query": "how do I list open issues with the gh CLI", "should_trigger": false },
+  { "query": "break our product vision for onboarding into scopes", "should_trigger": false },
+  { "query": "fix the typo in the README title", "should_trigger": false }
+]

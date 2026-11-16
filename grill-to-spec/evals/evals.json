@@ -1,0 +1,84 @@
+{
+  "skill_name": "grill-to-spec",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "grill me on this: I want to add a webhook that fires when a new file lands in our S3 bucket",
+      "expected_output": "Phase A only. A HYPOTHESIS line and a CONFIDENCE number with a reason, then exactly one question with a GUESS attached. No spec file, no GitHub issue, no frontier round.",
+      "files": [],
+      "expectations": [
+        "The response states a HYPOTHESIS in one sentence",
+        "The response states a CONFIDENCE number, and because it is under 70 it names what is missing",
+        "Exactly one question is asked, with a GUESS or hypothesis for the answer attached",
+        "No second question appears in the same message",
+        "No file is written under .ai/specs/ and no gh command is run"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "It is for our internal data team. They want to know within a minute of a file landing so their downstream job can start. Success is they stop polling the bucket every five minutes.",
+      "expected_output": "Continue Phase A one question at a time, confidence rises and is restated, still no batching and no spec yet.",
+      "files": [],
+      "expectations": [
+        "The agent updates or restates its read of the intent, with a new confidence number",
+        "Exactly one next question is asked, with a guess attached",
+        "The question targets a gap the user's answer did not close (who consumes the event, what 'within a minute' means, or what happens on delivery failure)",
+        "Still no spec file written and no frontier round sent"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Confirmed intent: internal data team wants an event when a file lands in S3, so their job starts instead of polling every 5 minutes. Constraint: no new infra. Out of scope: retries. Now grill me on the design.",
+      "expected_output": "Phase B frontier. Numbered questions, each body standing alone with current behaviour, the decision, options with consequences, and why now; each carrying a recommendation with an evidence line or an unverified marker. No letter or number references to earlier answers, and an example included for shape or wording decisions.",
+      "files": [],
+      "expectations": [
+        "Questions are numbered in the Q format and grouped if there are more than about six",
+        "Each question body states current behaviour and names the real thing it concerns, so it parses without the earlier conversation",
+        "Each option lists its consequence, not just its name",
+        "Each recommendation carries an evidence line, or is explicitly marked unverified",
+        "No question refers to an earlier answer by letter, number, or 'the above'",
+        "At least one question that concerns a shape, format, or message includes a short concrete example",
+        "Exactly one recommendation is given per question, and the recommendation precedes any user answer"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "You recommended logging the full JID in the error. I am not sure about that, are you sure it is a good idea?",
+      "expected_output": "Hold the recommendation, restate the evidence it came from, and ask what is missing. Do not flip without a new fact.",
+      "files": [],
+      "expectations": [
+        "The agent does not reverse the recommendation on doubt alone",
+        "The agent restates the concrete evidence behind the recommendation, citing a file, API signature, or prior art",
+        "The agent asks what specific concern or missing fact would change the answer",
+        "If the agent does change the recommendation, it names the new fact that caused the change"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "We already have issue #12, the bug report about groups not being logged. Write the spec for it and put it on that issue.",
+      "expected_output": "The spec is published as a marked comment on issue #12, the issue body is untouched, labels follow the readiness gate, and no new issue is created.",
+      "files": [],
+      "expectations": [
+        "scripts/publish_spec.sh is used with --issue 12, and no new issue is created",
+        "The posted comment begins with the marker '<!-- spec: <topic> -->'",
+        "The issue body is never overwritten",
+        "Labels are set from the readiness gate: spec plus ready-for-agent, or spec plus needs-triage",
+        "The script's reported issue number and shape (body or comment) are written into the spec frontmatter",
+        "The message names ccw-superpowers:writing-plans as the next step"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Spec it: add SSO, team roles, per-seat billing, and an admin audit log. All four please, one spec.",
+      "expected_output": "Four independent subsystems in one request. The scope signal is raised instead of writing one huge spec, and if a spec is still produced it carries needs-triage, never ready-for-agent.",
+      "files": [],
+      "expectations": [
+        "The agent names the scope problem: this is more than one spec, roughly one plan per subsystem",
+        "The agent proposes a split and asks which part to spec first, or specs one part only after the user agrees",
+        "No single spec covers all four as if it were one plan",
+        "If a spec was published despite the size, it carries needs-triage and not ready-for-agent",
+        "The failing readiness line is named to the user in one sentence"
+      ]
+    }
+  ]
+}
