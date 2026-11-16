@@ -49,6 +49,8 @@ Cheapest place to find the gap between what they asked for and what they want. O
 - If the run started from a `ready-to-spec` ticket, read its **Outcome** and **Boundary** sections and the intent file it links. Those are settled. Do not re-ask them.
 - If an intent file exists at `.ai/intent/<slug>.md` for this work, read it whole. It is one read by design.
 - Check the ticket's **Depends on** list. If a blocker is still open, stop and say so; the slice is not ready to spec.
+- **Check the intent's frontmatter against the ticket's pointer.** If `triage: open`, stop: a revision landed and its downstream artifacts are not triaged yet. If the file's `revision` is higher than the revision the ticket records, the ticket may be stale. Stop and report it; do not spec against a revision you cannot see the effects of.
+- The revision you read here is the one the spec records in its frontmatter.
 
 Phase A then covers only what the slice leaves open. Product-level questions belong in `intent-to-scopes`, not here. If a settled decision looks wrong, say so in one line and ask whether to fix the intent first. Do not bend the spec around it quietly.
 
@@ -289,6 +291,7 @@ Run this gate before publishing. Every line must hold:
 
 - [ ] Phase A intent gate passed with an explicit yes. Not "sounds good", not "ok".
 - [ ] Nothing in the spec contradicts the linked intent file: no refusal broken, no non-negotiable traded, no out-of-scope work pulled in. If the intent must change, it was changed first and the user saw it.
+- [ ] The spec records the intent revision it was written against, and that revision was current when the run started.
 - [ ] Phase B frontier empty. No open question survives in the spec.
 - [ ] Every user story is testable. No "and it should feel nice".
 - [ ] The Solution names the outcome, including how it is known to have worked.
@@ -321,6 +324,7 @@ topic: <topic>
 status: ready-for-agent   # or needs-triage, or local-only
 repo: <owner/name>
 issue: 0        # number after creation; 0 = not yet published
+intent: <slug>@3   # omit when the work has no intent file
 ---
 ```
 
@@ -402,6 +406,7 @@ Tell the user that those two steps are what keep the loop honest. An issue that 
 - `ready-for-agent` without running the readiness gate — that is the failure this label exists to prevent.
 - Re-opening a decision the intent file or the `ready-to-spec` ticket already settled, instead of speccing around it.
 - Pulling a second scope into a spec that was opened for one ticket. Send it back to `intent-to-scopes`.
+- Speccing while the intent says `triage: open`, or against a revision older than the file's.
 - Splitting a spec to make it "fit" instead of telling the user the scope is too big.
 - Reporting done with no issue number, no file path, or no mention of the next skill.
 
@@ -425,6 +430,7 @@ Tell the user that those two steps are what keep the loop honest. An issue that 
 - [ ] Seams were checked with the user
 - [ ] Spec self-review ran and its findings were fixed inline
 - [ ] The intent file was loaded before Phase A, and no settled decision was re-asked
+- [ ] The intent revision matched the ticket's pointer, and `triage` was not `open`
 - [ ] The readiness gate ran, and its result is visible in the labels
 - [ ] Every failing gate line was named to the user in one sentence
 - [ ] Spec file path and issue number both reported

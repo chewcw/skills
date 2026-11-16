@@ -1,11 +1,11 @@
 ---
 name: intent-to-scopes
-description: Interview the user about a vague, product-level idea, then write `.ai/intent/<slug>.md` and cut the idea into a small set of bounded slices, published as scope tickets labeled `ready-to-spec`. Upstream of grill-to-spec, which turns one scope ticket into a spec. Use when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"), or when the user has a vision but no agreed boundary.
+description: Interview the user about a vague, product-level idea, then write `.ai/intent/<slug>.md` and cut the idea into a small set of bounded slices, published as scope tickets labeled `ready-to-spec`. Upstream of grill-to-spec, which turns one scope ticket into a spec. Also re-triages the artifacts already built from an intent that has since changed. Use when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"), when the user has a vision but no agreed boundary, or when the intent changed and the specs below it may be stale.
 ---
 
 # Intent to Scopes
 
-**Announce at start:** "I'm using the intent-to-scopes skill. Intent interview, then slices with boundaries, then an intent file and `ready-to-spec` tickets."
+**Announce at start:** "I'm using the intent-to-scopes skill. Intent interview, then slices with boundaries, then an intent file and `ready-to-spec` tickets." When re-entered for a changed intent: "I'm using the intent-to-scopes Phase D triage. I will not rewrite specs that already have code behind them."
 
 This is the rung above `grill-to-spec`. It settles the product, then names the pieces. It does not write a spec for any piece.
 
@@ -24,6 +24,7 @@ One artifact per rung. A rung that repeats the rung above it is a bug.
 | A. Intent | One question at a time | A confirmed product statement |
 | B. Slices | Breadth-first, then a round of numbered questions | 3–7 bounded slices, with edges |
 | C. Publish | No interview | `.ai/intent/` file + epic issue + `ready-to-spec` tickets |
+| D. Triage | No interview, cheapest rung first | a verdict on every artifact built against an old revision |
 
 ## When to use
 
@@ -31,6 +32,7 @@ One artifact per rung. A rung that repeats the rung above it is a bug.
 - The user asks what to build first, or which part to start with.
 - The user wants the intent written down before any feature work.
 - A previous `grill-to-spec` run came out too big and needs splitting. Start at Phase B in that case.
+- The intent changed and the specs below it may now be stale. That is Phase D.
 
 **When NOT to use:**
 
@@ -49,10 +51,13 @@ One artifact per rung. A rung that repeats the rung above it is a bug.
 6. **Slices are capability, not layer or phase.** "Search by tag", not "the database work", not "phase 1".
 7. **Facts are yours. Decisions are theirs.** Read the repo, the docs, the tracker. Never ask what you can find. Never decide what is the user's call.
 8. **Two gates, both explicit.** No slices before an intent yes. No publishing before a slice-set yes.
+9. **The intent has a revision, and every artifact records it.** A direction change bumps the number; a reworded sentence does not. Stale is a comparison, never a feeling.
 
 ## Phase A — Intent, one question at a time
 
 **Step 0. Load what is already settled.** Read the repo, existing docs, `AGENTS.md` / `CLAUDE.md`, prior `.ai/intent/` files, and open issues. If an intent file already covers this idea, say so and ask whether to revise it or start a second one. Two intents for one product is usually a mistake.
+
+If that intent file has `triage: open` in its frontmatter, stop. A revision landed and its downstream artifacts have not been triaged yet. Run Phase D first; do not slice against a revision whose effects are still unresolved.
 
 **Step 1. Hypothesize with a number, before asking anything.**
 
@@ -166,8 +171,10 @@ If `$asd-ste100` is available, apply Strict mode to the intent's constraints and
 ```markdown
 ---
 slug: <slug>
+revision: 1    # bump on a direction change, never on a reworded sentence
 updated: YYYY-MM-DD
 epic: 0        # issue number; 0 = not yet published
+triage: done   # open while a revision's downstream artifacts are untriaged
 ---
 
 # <Name>
@@ -206,6 +213,15 @@ Index only: one line each, link to the ticket.
 ## Out of scope
 Work the intent rules out. Never graduates. If it ever comes back, that is a
 new intent, not a resumed one.
+
+## Changelog
+Newest first. One entry per revision. This is the index triage reads, so name
+the affected slices and sections.
+
+### YYYY-MM-DD — revision 1
+What changed: intent created.
+Why: —
+Affected: all slices.
 ```
 
 ### Slice ticket template
@@ -222,8 +238,10 @@ new intent, not a resumed one.
 - #<N> scope: <name>
 
 ## Intent
-`.ai/intent/<slug>.md` — serves **<section name>**. The intent is settled;
-do not reopen it here. If this slice contradicts it, stop and say so.
+`.ai/intent/<slug>.md` @ revision <N> — serves **<section name>**. The intent
+is settled; do not reopen it here. If this slice contradicts it, stop and say
+so. If the file's revision is higher than <N>, the slice may be stale: report
+it and stop.
 
 ## Why this slice exists
 <one line: what it proves, unblocks, or de-risks>
@@ -242,6 +260,16 @@ Two artifacts, two jobs. The file is the source of truth. The tracker is the wor
 | Slice issues (`ready-to-spec`) | outcome, boundary, edges | a spec, or a restatement of intent |
 
 Do not paste the intent into the epic. A second copy drifts from the file silently, and the file wins the argument.
+
+**Every artifact records the revision it was built against.** One file with many readers needs a pointer, or drift is invisible until it costs a re-spec.
+
+```
+slice ticket   ## Intent section   `.ai/intent/<slug>.md` @ revision 3
+spec file      frontmatter         intent: <slug>@3
+plan index     frontmatter         intent: <slug>@3
+```
+
+Nothing else carries a revision. No copies and no versions folder: git history is the archive.
 
 | Field | Epic | Slice |
 |---|---|---|
@@ -293,9 +321,91 @@ gh issue edit <N> --remove-label ready-to-spec
 
 **Picking a slice:** skip any slice whose **Depends on** list still has an open issue. The remaining ones are the frontier. Take one. Parallel runs on two slices share no context, so they can answer the same intent question two ways; when that risk matters, take one at a time.
 
+## Phase D — Triage after an intent change
+
+The intent is the top of the ladder. One real change at the top makes part of everything below it stale, and the bulk fix ("update all the specs to match") is the expensive, shallow, wrong one. Triage instead: a verdict per artifact, cheapest rung first.
+
+### 1. Classify the change
+
+| Kind | Test | What happens |
+|---|---|---|
+| Clarification | same product, sharper words | edit in place. No revision bump, no triage, nothing below moves |
+| Direction change | a non-negotiable, a refusal, the success measure, or the destination moved | bump `revision`, write the changelog entry, run triage |
+| Replacement | you would rewrite more than half of **What it is** or **Success** | new intent at `.ai/intent/<slug>-v2.md`. Old artifacts close as superseded. Do not graft onto the old file |
+
+Most edits are clarifications. Re-triaging six tickets over a reworded sentence is how this workflow stops being used.
+
+### 2. Changelog entry, then bump
+
+Write the entry and bump `revision` in the same edit. The entry is the index triage reads, so it names what it touches: "affects tag search, ingest" beats "various".
+
+```markdown
+### <YYYY-MM-DD> — revision <N>
+What changed: <one line>
+Why: <one line>
+Affected: <slices and sections, by name>
+```
+
+### 3. Freeze the frontier
+
+Set `triage: open` in the intent frontmatter before touching anything else. From that moment no `ready-to-spec` ticket is picked up, and any session that loads the intent stops and says so.
+
+The freeze covers the **ticket** frontier only. A spec or plan built against an older revision is stopped by its own revision pointer, so work already past the ticket rung is not blocked globally.
+
+### 4. Find the stale set
+
+Stale means: recorded revision is lower than the current revision.
+
+```bash
+sed -n '1,12p' .ai/intent/<slug>.md        # revision and triage flag
+rg -n "intent: <slug>@" .ai/specs .ai/plans
+gh issue list --state open --search '"<slug>@<old revision>"' --json number,title,labels
+```
+
+If an artifact carries no pointer (written before this rule, or by another tool), fall back to the changelog's **Affected** list and read only what it names. Nothing else.
+
+### 5. Verdict each artifact, cheapest first
+
+Tickets, then specs, then plans. A slice killed at ticket level never opens its spec at all.
+
+| Artifact state | Verdict surface |
+|---|---|
+| closed scope ticket | leave it. History, not work |
+| open `ready-to-spec`, not specced | still valid / boundary edit / close |
+| spec gated, not planned | edit the affected sections, re-run the readiness gate, keep the issue number |
+| spec `planned`, not started | edit the spec, then regenerate its plan tickets |
+| spec partly implemented | do not rewrite it. Add a divergence note, open a scope ticket for the remaining gap |
+| merged | never rewrite. Note the divergence on the spec |
+
+Exactly four verdicts, each ending in one action:
+
+- **Still valid** → bump the recorded revision. Touch nothing else.
+- **Boundary shifted** → edit outcome, boundary, or out-of-scope, then bump the revision.
+- **Superseded** → close with one line and a link to what replaced it.
+- **Out of scope now** → close, and add the one line of reason to the intent's **Out of scope**.
+
+### 6. Record and unfreeze
+
+Post one comment on the epic issue with the whole table, then set `triage: done`.
+
+```
+| Artifact | Was | Verdict | Why |
+|---|---|---|---|
+| scope: Tag search (#41) | @2 | boundary edit | tag matching is now fuzzy-only |
+| spec: Bulk import (#52) | @2 | superseded | import merged into ingest |
+```
+
+One comment, no new label. Any later agent reads it in ten seconds and knows what moved.
+
+### Rules that keep triage cheap
+
+- **Never rewrite a spec that has code behind it.** A spec is the decision record at its revision. Divergence gets a note and a new scope ticket, never a retrofit. Retrofitting destroys the audit trail and teaches the next agent that specs are fiction.
+- **An intent change does not mean re-grill everything.** Re-grill only the affected slices, and skip Phase A for what the intent already settles.
+- **Unfreeze the ticket rung as soon as the tickets are done.** Specs and plans gate themselves by their own pointers, so they do not have to hold the frontier.
+
 ## Keeping the loop honest
 
-- **Intent changed?** Re-read every open `ready-to-spec` ticket. Each is either still valid, needs its boundary edited, or is now out of scope. Do this before speccing any of them. Cheap now, expensive after specs exist.
+- **Intent changed?** That is Phase D. Classify, freeze, verdict, record. Do not re-read every open ticket by hand and hope you catch them all.
 - **A slice turned out too big?** Split it into two slices, with the same boundary discipline. Do not quietly raise its size and let the spec rung cope.
 - **A slice turned out wrong?** Close it with a one-line reason, and move it to the intent's **Out of scope** if the reason is scope. Delete it if it was a mistake.
 - **An intent question reopened in a slice session?** That is a bug in the intent, not in the slice. Fix the file, then continue.
@@ -314,6 +424,10 @@ gh issue edit <N> --remove-label ready-to-spec
 - Slices ordered by ease instead of by risk.
 - Accepting "scalable", "clean", "modern", or "the standard way" as a goal.
 - Publishing before gate B.
+- An intent edit with no changelog entry, or a revision bumped for a reworded sentence.
+- Triaging by editing specs in bulk instead of judging artifacts one at a time.
+- Rewriting a spec to match code that already exists.
+- Slicing, speccing, or planning while `triage: open` is set.
 - Reporting done with no file path, no epic number, or no slice numbers.
 
 ## Verification
@@ -336,3 +450,16 @@ gh issue edit <N> --remove-label ready-to-spec
 - [ ] The pickup loop is stated in the report and in the epic body
 - [ ] File path, epic number, and slice numbers were all reported
 - [ ] Next skill named: `grill-to-spec` on the first unblocked slice
+
+### Phase D only
+
+- [ ] The change was classified as clarification, direction change, or replacement, and the user agreed
+- [ ] A direction change bumped `revision` and wrote a changelog entry naming the affected slices
+- [ ] `triage: open` was set before any artifact was touched
+- [ ] The stale set came from revision pointers, or from the changelog's affected list, not from guesswork
+- [ ] Tickets were verdicted before specs, and specs before plans
+- [ ] Every artifact got one of the four verdicts, and its action was taken
+- [ ] No spec with code behind it was rewritten; divergence was noted instead
+- [ ] Every out-of-scope verdict added its reason to the intent's **Out of scope**
+- [ ] The verdict table is posted as one comment on the epic issue
+- [ ] `triage: done` is set and the frontier is unfrozen
