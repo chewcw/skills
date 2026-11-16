@@ -1,6 +1,6 @@
 ---
 name: comment-context-audit
-description: Checks whether AI-agent-written code comments and git commit messages are self-contained and clear to a human reader with zero access to ephemeral context — no chat sessions, no unstaged specs, no planning docs outside source control. Use this skill whenever you (the agent) have just written or edited code with comments, whenever you are about to finalize a commit message, or whenever the user explicitly asks to "audit comments," "audit commit messages," "check for orphaned references," "review comment quality," or similar. Also trigger if the user reports that comments or commit messages in a repo reference a spec, plan, ticket, or conversation that doesn't exist in the repo, or complains that AI-written comments/commits are confusing to future readers. Do NOT trigger for general code review, linting, or style-guide enforcement unrelated to comment/commit-message clarity.
+description: Audit AI-written code comments and git commit messages for text that needs context the reader lacks — chat history, unstaged specs, or untracked plans. Use after writing or editing comments, before finalizing a commit message, or when the user asks to audit comments, commit messages, comment quality, or orphaned references, or reports a reference to a spec, ticket, or discussion not in the repo. Do not use for general code review, linting, or style enforcement.
 ---
 
 # Comment Context Audit
