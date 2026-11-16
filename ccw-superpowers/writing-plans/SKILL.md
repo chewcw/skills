@@ -188,6 +188,9 @@ Steps are one action each (2-5 minutes). Checkboxes show the steps; the executor
 - Every code block that represents source from a target-project file starts with the file path in a language-native comment (`# path/to/file.ext`, `-- path/to/file.sql`, `<!-- path -->`). Do not add a fabricated path to generic commands, diagrams, logs, output, JSON payloads, or documentation examples.
 - When changing existing source, use a fenced `diff` block (file label first, then `-`, `+`, and a leading space for context) whenever a clear before/after view is possible. Use a normal block for new files or changes too large to diff.
 - Run the comment audit in `comment-audit.md` on every code block as you write or revise it, never in a batch at the end. Short form of the test: could a human with only this repository, no chat history and no external docs, fully understand each comment and each `git commit -m` line? If no, fix it now.
+- Never put a plan or spec identifier into a code block. Assertion numbers (`A5`), requirement IDs (`R3`), and task numbers mean something only to a reader holding the document that defines them, and that document is not in the repository. Test titles, log lines, symbol names, and string literals state the behaviour instead: `it('keeps group detection in step with the declared flag')`, not `it('A5 keeps group detection in step with the declared flag')`. The number stays in the plan, where its table is.
+
+This is the same failure as an unresolvable comment, and it is worse: the executor copies the identifier into shipped code, and it outlives the plan.
 
 ## No Placeholders
 
@@ -210,7 +213,7 @@ After writing the complete plan, check it against the spec yourself. No subagent
 3. **Type consistency:** names and signatures in later tasks match earlier ones (`clearLayers()` in Task 3 and `clearFullLayers()` in Task 7 is a bug). Check each task's Interfaces block.
 4. **Code-block labels:** labeled source blocks, `diff` views where possible, generic blocks unlabeled.
 5. **Self-contained naming:** no approach letters ("Option A"), no project-reserved terms reused for sequencing, spec's exact terms throughout.
-6. **Comment context:** re-read every comment in every code block against the audit test.
+6. **Comment and identifier context:** re-read every comment in every code block against the audit test, then scan the code blocks for plan or spec identifiers in titles, log lines, symbol names, and string literals.
 7. **Size and duplication:** `wc -l` every file against Size Limits. Search for any snippet that appears twice, in one file or across files, and keep one copy (later uses become a `diff` or an Interfaces signature). No pasted code that already exists in the repo. No task file that needs another task file to make sense.
 
 Fix issues inline and move on. When clean, seal the plan.
