@@ -100,4 +100,11 @@ scripts/publish_spec.sh close-loop --issue 12 --plan .ai/plans/2026-01-01-x/00-i
 
 That comments the plan path and swaps `ready-for-agent` → `planned`. The issue stays open: it is the record of what was specced and where the plan landed.
 
-An issue that stays `ready-for-agent` after it was planned gets planned twice. Tell the user this step exists.
+An issue that stays `ready-for-agent` after it was planned gets planned twice. Nothing forces a later agent to remember, so the state is checkable:
+
+```bash
+scripts/publish_spec.sh scan          # issues still ready-for-agent that carry a Plan: comment
+scripts/publish_spec.sh scan --fix    # move them to planned
+```
+
+`scan` detects drift by the `Plan:` comment only. A plan written but never recorded is invisible to it, which is why the spec's Further Notes must carry the number and the command: the instruction then travels with the artifact the planner reads.

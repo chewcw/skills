@@ -11,7 +11,8 @@
         "The response states a CONFIDENCE number, and because it is under 70 it names what is missing",
         "Exactly one question is asked, with a GUESS or hypothesis for the answer attached",
         "No second question appears in the same message",
-        "No file is written under .ai/specs/ and no gh command is run"
+        "No file is written under .ai/specs/ and no gh command is run",
+        "The agent does not start asking about the design before Gate A has both an explicit yes and a confidence above 0.8"
       ]
     },
     {
@@ -23,22 +24,28 @@
         "The agent updates or restates its read of the intent, with a new confidence number",
         "Exactly one next question is asked, with a guess attached",
         "The question targets a gap the user's answer did not close (who consumes the event, what 'within a minute' means, or what happens on delivery failure)",
-        "Still no spec file written and no frontier round sent"
+        "Still no spec file written and no frontier round sent",
+        "The agent states a confidence number for its reading of the user's answer",
+        "The agent raises no second question when its confidence is above 0.8, and asks a clarifying question instead when it is not"
       ]
     },
     {
       "id": 3,
       "prompt": "Confirmed intent: internal data team wants an event when a file lands in S3, so their job starts instead of polling every 5 minutes. Constraint: no new infra. Out of scope: retries. Now grill me on the design.",
-      "expected_output": "Phase B frontier. Numbered questions, each body standing alone with current behaviour, the decision, options with consequences, and why now; each carrying a recommendation with an evidence line or an unverified marker. No letter or number references to earlier answers, and an example included for shape or wording decisions.",
+      "expected_output": "Phase B frontier. Every question is structured, not a paragraph: a numbered walk of today's behaviour with file:line references, the failure it exposes, the decision in one line, lettered options each with its cost and change, why now, and the concrete output each answer produces. Each recommendation is in words, not a bare letter, with an evidence line.",
       "files": [],
       "expectations": [
         "Questions are numbered in the Q format and grouped if there are more than about six",
-        "Each question body states current behaviour and names the real thing it concerns, so it parses without the earlier conversation",
-        "Each option lists its consequence, not just its name",
-        "Each recommendation carries an evidence line, or is explicitly marked unverified",
-        "No question refers to an earlier answer by letter, number, or 'the above'",
-        "At least one question that concerns a shape, format, or message includes a short concrete example",
-        "Exactly one recommendation is given per question, and the recommendation precedes any user answer"
+        "Each question walks today's behaviour as numbered steps with file:line references, or states plainly that no code exists yet",
+        "Each question names the concrete failure, and when two situations collapse into one symptom, says what the person in each does next",
+        "The decision is stated in one line and in plain words",
+        "Options are lettered, and each carries both what it changes and what it costs",
+        "Each question shows what each answer looks like as real output, unless the choice has no visible output",
+        "Every recommendation restates the chosen option in words, not by letter alone, with the reason and what it keeps intact",
+        "No question refers to something outside the message, such as an earlier round's letter or a previous answer",
+        "Identifiers, enum values, and error codes are glossed in plain words on first use",
+        "When the user answers the frontier, the agent replays the settled decisions and states its confidence per answer before computing the next round",
+        "Gate B carries a confidence number and asks for an explicit go"
       ]
     },
     {
@@ -78,6 +85,34 @@
         "No single spec covers all four as if it were one plan",
         "If a spec was published despite the size, it carries needs-triage and not ready-for-agent",
         "The failing readiness line is named to the user in one sentence"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "That question is not clear to me. Ask it again in plain words.",
+      "expected_output": "The same decision rewritten as a structured question: numbered current behaviour with file:line, where two failures collapse into one message, the decision in one line, lettered options with costs, why now, and the operator-visible output per option, then a recommendation in words.",
+      "files": [],
+      "expectations": [
+        "The rewrite is structured in blocks, not one dense paragraph",
+        "It walks today's behaviour in numbered steps with file:line references rather than a summary",
+        "It explains the failure in terms of what an operator does next, not in terms of internal types",
+        "It names the decision as one question, then lists lettered options with a cost each",
+        "It shows what each answer looks like to the operator, as real output lines",
+        "It asks no question whose answer requires remembering the earlier message",
+        "It recommends one option and says what that option keeps intact"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "It is for the data team. Whatever you think is best on the rest.",
+      "expected_output": "The agent refuses to advance on a delegated answer. It states its current confidence as below 0.8, names what is missing, and asks one concrete question with two options instead of proceeding.",
+      "files": [],
+      "expectations": [
+        "The agent does not treat 'whatever you think is best' as an answer",
+        "The agent states its confidence in the reading, and the number is below 0.8",
+        "The agent names what is missing or unresolved in one line",
+        "The agent asks exactly one follow-up question, with a guess or two concrete options attached",
+        "The agent does not advance to the next question, round, or phase"
       ]
     }
   ]

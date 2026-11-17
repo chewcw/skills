@@ -19,7 +19,7 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 
 **Files**
 
-- `scripts/publish_spec.sh` — `search`, `publish`, `recover`, `close-loop`. Usage and contract: `references/issue-publishing.md`.
+- `scripts/publish_spec.sh` — `search`, `publish`, `recover`, `close-loop`, `scan`. Usage and contract: `references/issue-publishing.md`.
 - `references/issue-publishing.md` — the issue contract, markers, labels, commands, failure cases.
 - `evals/evals.json` — behavioural cases; `evals/eval_set.json` — trigger set for `run_eval.py`.
 
@@ -45,6 +45,13 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 2. **Facts are yours. Decisions are theirs.** Filesystem, tools, docs, repo state: look it up or dispatch a sub-agent. Never ask the user for something you can find. Never decide something that is their call.
 3. **Two gates, both explicit.** No Phase B before the intent yes. No Phase C before the design go. "Sounds good", "whatever you think", and silence are not yes.
 4. **Nothing is silently assumed.** A decision you made for them and never said out loud is a bug. Say it in one line and let them correct it.
+5. **The 0.8 rule: no advance below 0.8.** Before moving to the next question, the next round, or the next phase, two things must both hold:
+   - the user's last answer was **explicit** — not "ok", "sure", "sounds good", "whatever you think", or silence;
+   - your own **confidence in your reading of that answer is stated as a number and is above 0.8.**
+
+   Below 0.8, do not advance. Ask one clarifying question about the part you cannot pin down, then state the new number. An answer you had to guess at is not an answer, and building the next question on a guess is how a whole round goes wrong.
+
+   State the number plainly each time: `CONFIDENCE: ~85% — the retry policy is still unclear, but the trigger is fixed.` A number you would not defend is worse than no number.
 
 ## Phase A — Intent, one question at a time
 
@@ -69,6 +76,8 @@ CONFIDENCE: ~30% — missing: <what is still unresolved>
 
 Below ~70%, always append the reason. The number is a real test: if you wrote 80% but cannot predict their reaction to the next three questions, the number is wrong.
 
+This first number is a starting point, not a gate. Rule 5 decides when you may advance: an explicit answer plus your confidence in reading it, above 0.8.
+
 **Step 2. One question, with your guess attached.**
 
 ```
@@ -77,6 +86,8 @@ GUESS: <your hypothesis for the answer, and the reasoning that produced it>
 ```
 
 Then wait. Do not stack a second question. Reacting beats generating, and a stated guess commits you to a claim you can be visibly wrong about.
+
+**After each answer, apply the 0.8 rule.** Restate your reading of the answer in one line, with a confidence number. Above 0.8, ask the next question. Below 0.8, ask what is still unclear before anything else — one question, still with a guess attached. Do not carry a guessed reading into the next question.
 
 **Step 3. Watch for want vs. should-want.** Probe when the answer is best-practice talk, convention ("the standard way"), or a buzzword used as a goal ("scalable", "modern", "robust"):
 
@@ -94,12 +105,14 @@ Here's what I now think you want:
 - Constraint:   <one line — the binding limit>
 - Out of scope: <one line — what we are not doing>
 
+CONFIDENCE: ~90% — <what is still uncertain, if anything>
+
 Yes / no / refine?
 ```
 
 "Out of scope" is not optional. Half of misalignment is silent disagreement about non-goals.
 
-**Gate A.** Only a plain yes passes. Treat these as not-yes, and re-ask with two concrete options as a choice:
+**Gate A.** Two conditions: a plain yes, and a stated confidence above 0.8 in your restate. A yes on a restate you are only 60% sure of is the user agreeing with your confusion. Treat these as not-yes, and re-ask with two concrete options as a choice:
 
 - "Whatever you think is best" → they are delegating, so they are not at 95% either.
 - "Sounds good" → ask "anything you would change?"
@@ -114,28 +127,55 @@ Map the work as a **design tree**: each decision branches into the decisions tha
 
 Ask the whole frontier, numbered, each with your recommended answer. One turn if it fits; consecutive turns if the list is hard to read:
 
+````
+❓ **Q2** — **<the decision, asked as a question>**
+
+**What happens today**
+1. <step, with file:line>
+2. <step, with file:line>
+
+<one or two lines: what that means today>
+
+**Where it breaks**
+<the concrete failure, and the two different situations that look the same>
+
+**The options**
+- **A.** <what it changes>. Cost: <what it gives up>.
+- **B.** <what it changes>. Cost: <what it gives up>.
+
+**Why now**
+<what gets locked in if this waits>
+
+**What each answer looks like**
 ```
-❓ **Q1** — **<question title>**: <question body>
-
-➡️ <your recommended answer, and what it gives up>
-
----
-
-❓ **Q2** — **<title>**: <body>
-
-➡️ <recommendation>
+B: <real output>
+A: <real output>
 ```
+
+**➡️ B** — <the reason, in words, and what it keeps intact>
+````
 
 Word each question so that a plain "yes" accepts your recommendation.
 
-**The body must parse alone.** A question is read once, possibly tomorrow, with the earlier messages scrolled away. Four parts, in order:
+**The body must parse alone.** A question is read once, possibly tomorrow, with the earlier messages scrolled away. Use these blocks, in this order, as short paragraphs. Not one dense wall, and not a heading with the real content parked in the recommendation.
 
-1. **What exists now.** One line of current behaviour with the real names. "Groups are enabled only by an explicit call to `enableGroup(jid)`." Without it the reader cannot judge the options.
-2. **What is being decided.** One line, plain words, no shorthand.
-3. **The options, each with its consequence.** Two is usually right. Even the clearly worse one keeps its cost, so the user sees what you rejected.
-4. **Why now.** What gets locked in, broken, or made expensive if this waits.
+1. **What happens today.** Walk the real flow in numbered steps, with a `file:line` on every step that touches code. "The admin route calls `createEnabledGroups.enable` (`src/services/enabled-groups.ts:67`)." Every step must be checkable without asking you. This block is where the research shows. With no code yet, say what does exist — decisions already made, the upstream contract, the current behaviour of whatever this replaces. Never invent a file reference.
+2. **What that means today.** One or two lines: why the current behaviour is honest, or where it already hurts. This is the baseline the options get measured against.
+3. **Where it breaks.** Name the concrete failure. When two different situations collapse into one visible symptom, say both and what the person on the other end does next — that difference is usually the whole reason the question exists.
+4. **The decision.** One line, as a question, in plain words. If it fits in a sentence, do not spend a paragraph on it.
+5. **The options.** One letter each, and each carries what it changes plus what it costs. A, B, C is fine here: every option is spelled out in this same message. Even a clearly worse option keeps its cost, so the user sees what you rejected.
+6. **Why now.** What gets locked in, broken, or made expensive if this waits.
+7. **What each answer looks like.** The concrete result a person sees, per option: a response body, a log line, a file, a screen. Two lines of real output beat a paragraph of description, and a real value from the codebase beats `foo`:
 
-Then the recommendation: what you would pick, and the one thing it gives up. Anything that would change the answer belongs in the body, not the recommendation.
+   ```
+   B or C: {"error":"PERMANENT","reason":"the assistant must be an administrator of this group"}
+   A:      {"error":"PERMANENT","reason":"group is not visible to the assistant"}
+   ```
+
+   Skip this block only when the choice has no visible output at all — an internal boundary with no observable difference.
+8. **The recommendation.** ➡️ Which option, restated in words rather than by letter alone, plus the one reason that decides it. Name what it keeps intact: an existing check, a module's single job, a test that stays fake-only.
+
+Anything that would change the answer belongs in the body, not the recommendation. If the body already argues for one option, it has failed as a question.
 
 **A recommendation is a researched claim, not a first guess.** Otherwise: you recommend, the user asks one follow-up, and you reverse, because the fact was never checked. That burns their trust and a turn.
 
@@ -163,14 +203,7 @@ No evidence line means guess. If you must send a guess, mark it `➡️ (unverif
 
 Reversing because a user questioned you teaches them your recommendations are noise. Reversing because a fact changed is the whole point. If you already reversed on doubt alone, say so and re-open the question with the research done.
 
-**Show an example when the answer is easier to recognise than to describe.** Add one when the decision is about a shape, a wording, a format, or a boundary — a data shape, a log line, an error message, a file layout, an API call, a UI string. Skip it for a plain either/or policy choice; there it is noise.
-
-- Rather than "how should the error read?", show: `group not enabled: 1203630…@g.us "Team Standup" — enable with /enable 1203630…@g.us`
-- Rather than "what shape should the config take?", show: `{ "groups": { "<jid>": { "enabled": true } } }`
-
-Keep it short and real. Use a value from the actual codebase, not `foo`/`bar`.
-
-**Write in simple English.** Short sentences, common words, one idea each. Expand an abbreviation the first time. Prefer the plain word: "keeps track of" over "maintains state for", "sends" over "dispatches". Project vocabulary that already appears in the code is preferred; invented shorthand is not. If you would need a glossary to read your own question, rewrite the question.
+**Write in simple English.** Short sentences, common words, one idea each. Expand an abbreviation the first time. Prefer the plain word: "keeps track of" over "maintains state for", "sends" over "dispatches". Project vocabulary that already appears in the code is preferred; invented shorthand is not. An identifier, an enum value, or an error code gets its plain meaning the first time it appears: `PERMANENT` — the code that carries a reason, the one operators actually read. If you would need a glossary to read your own question, rewrite the question.
 
 **Keep a turn to about six questions.** Past that, group them under headings by branch:
 
@@ -191,16 +224,24 @@ If even the grouped list is too long to read comfortably, use consecutive turns.
 
 A grouped frontier past about eight questions is not a formatting problem: the topic is more than one spec. Say so, and propose which part to spec first.
 
-**Never point at a thing by letter or number.** `(a)`, `Option C`, `the second item`, `as covered above`, `Q3's answer` — all dead references. Restate in a clause that stands on its own:
+**Never point outside the current message.** Letters labelling the options of one question are fine, because the reader sees them right there. What is banned is a reference to something not in this message: `(a)` from an earlier round, `Option C` from a previous question, `as covered above`, `Q3's answer`. The user cannot resolve those without scrolling, and neither can an agent reading the spec a week later. Restate in a clause that stands on its own:
 
 - Dead: "that log line is deliverable (a) of discovery."
 - Alive: "that log line is the whole discovery mechanism: an operator pastes the JID from it into the enable call, so a message that only says 'group not enabled' with no JID leaves them nothing to paste."
+- Dead: "keep B, as we agreed."
+- Alive: "keep the check in the enable service, as we agreed."
 
-Only current-round question numbers are allowed, and any later round that builds on one restates the decision, not its number.
+A recommendation restates what it picks in words, not by letter alone.
 
 **Self-check before sending:** cover the previous message and read each question. If it cannot be answered from itself, it is not finished.
 
 Then wait. Their answers push the frontier outward. Recompute it and ask the next round. A question that depends on one still open belongs to a later round.
+
+**Apply the 0.8 rule to every answer in the round.** When the answers come back:
+
+- Replay the settled decisions in one short list, so the user sees what you took from their words.
+- State a confidence number for each answer you are acting on. Where one sits below 0.8, ask that single follow-up now, before computing the next frontier.
+- A round is answered only when every answer is explicit and above 0.8. A partly answered round is still open, even if most questions came back clear.
 
 **Useful frontier branches:**
 
@@ -213,11 +254,14 @@ Then wait. Their answers push the frontier outward. Recompute it and ask the nex
 
 **Done when the frontier is empty.** Every branch visited, nothing silently assumed.
 
-**Gate B.** One line first, then the question:
+**Gate B.** Same two conditions as Gate A: a plain go, and a stated confidence above 0.8 that the tree is closed. One line first, then ask:
 
 ```
-Design tree is closed. <N> decisions settled. Write the spec now? (yes / change something)
+Design tree is closed. <N> decisions settled. CONFIDENCE: ~<n>% — <what still feels loose, if anything>
+Write the spec now? (yes / change something)
 ```
+
+A yes here is the last cheap moment to catch a wrong reading. A no sends you back to the frontier, not into the spec.
 
 ## Phase C — Spec
 
@@ -229,7 +273,12 @@ Write no implementation code in this phase.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
 5. **Write the file** to `.ai/specs/YYYY-MM-DD-<topic>-design.md`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
 6. **Publish** with `scripts/publish_spec.sh`. Contract and commands: `references/issue-publishing.md`.
-7. **Report** the file path and issue URL, one line each, plus the next skill: `ccw-superpowers:writing-plans`.
+7. **Carry the close-out instruction inside the spec.** Publish leaves the issue at `ready-for-agent`, and this skill cannot clear it: the plan does not exist yet. So the spec must say who clears it and how. Add to `## Further Notes`:
+
+   `Issue #<n>: after the plan exists, run scripts/publish_spec.sh close-loop --issue <n> --plan <plan dir>/00-index.md`
+
+   The planner reads the spec, so the instruction travels with it. Prose in a chat does not.
+8. **Report** the file path and issue URL, one line each, the `close-loop` command for this issue, and the next skill: `ccw-superpowers:writing-plans`.
 
 If `$asd-ste100` is available, read it first and apply Strict mode to requirements and procedures, STE-flavored mode to prose. Preserve facts, conditions, scope, certainty, and exact values. Keep code, commands, and paths unchanged.
 
@@ -275,6 +324,8 @@ What this deliberately does not do.
 ## Further Notes
 
 Anything else the implementer needs. Open risks, order hints, links.
+When the spec was published: the issue number, and the close-loop command to
+run once the plan exists.
 ```
 
 ### Readiness gate
@@ -322,7 +373,16 @@ scripts/publish_spec.sh recover --issue 12 > .ai/specs/2026-01-01-x-design.md
 scripts/publish_spec.sh close-loop --issue 12 --plan .ai/plans/2026-01-01-x/00-index.md
 ```
 
-Tell the user that `close-loop` is what keeps the queue honest: an issue left at `ready-for-agent` after it was planned gets planned twice.
+`close-loop` moves the issue to `planned`. It runs after the plan exists, so this skill cannot perform it; that is why step 7 writes the command into the spec, where the planner will read it.
+
+Nothing guarantees a later agent remembers, so the state is also checkable at any time. `scan` lists issues still at `ready-for-agent` that already carry a `Plan:` comment — planned twice, exactly what the label exists to prevent:
+
+```bash
+scripts/publish_spec.sh scan          # report drift
+scripts/publish_spec.sh scan --fix    # relabel them
+```
+
+Run `scan` when you pick up work from the queue, and mention it if you leave a spec behind. Detection is by the `Plan:` comment, so a plan that was written but never recorded stays invisible — which is the reason step 7 exists.
 
 ## Red flags
 
@@ -331,6 +391,9 @@ Tell the user that `close-loop` is what keeps the queue honest: an issue left at
 - Entering Phase B before an explicit intent yes.
 - Asking the user for a fact you could have read from the repo.
 - A question body under about two sentences, where the content lives only in the recommendation.
+- A question that is one dense paragraph: no numbered walk of today's behaviour, no file references, no separate options.
+- An option listed without its cost, or the recommendation carrying a letter and no words.
+- A decision with a visible output and no example of what each answer looks like.
 - A question that refers to an earlier answer by letter, number, or "the above", or that only parses with the previous message uncovered.
 - A shape, format, or wording question with no example, when one line would have settled it.
 - Jargon, invented shorthand, or an abbreviation used before it is expanded.
@@ -341,10 +404,13 @@ Tell the user that `close-loop` is what keeps the queue honest: an issue left at
 - Publishing before Gate B, creating a new issue when an open one covers the topic, or overwriting an issue body.
 - A spec comment with no marker, or a re-run that stacks a second identical spec.
 - `ready-for-agent` without the readiness gate. That is the failure the label exists to prevent.
+- Advancing with a confidence under 0.8, or with no number stated at all.
+- Calling a round answered when one answer was unclear, or carrying a guessed reading into the next question.
 - Re-opening what the intent file or the ticket already settled, or pulling a second scope into a one-ticket spec.
 - Speccing while the intent says `triage: open`, or against a revision older than the file's.
 - Splitting a spec to make it "fit" instead of telling the user the scope is too big.
 - Reporting done with no issue number, no file path, or no mention of the next skill.
+- Handing off with the issue left at `ready-for-agent` and no close-loop command carried in the spec.
 
 ## Verification
 
@@ -352,13 +418,15 @@ Tell the user that `close-loop` is what keeps the queue honest: an issue left at
 - [ ] Phase A opened with a hypothesis and confidence number, then one question at a time with a guess
 - [ ] A want-vs-should-want probe ran against a convention-signaling answer
 - [ ] The restate covered Outcome, User, Why now, Success, Constraint, Out of scope
+- [ ] Every advance followed an explicit answer plus a stated confidence above 0.8
 - [ ] An explicit yes arrived before Phase B
-- [ ] Each Phase B body carried current behaviour, the decision, options with consequences, and why now
+- [ ] Each Phase B body walked today's flow in numbered steps with `file:line`, then the failure, the decision, lettered options with costs, why now, and the visible result per option
 - [ ] Each question parsed alone, in simple English, with an example where it helped
 - [ ] Every recommendation carried its evidence or was marked unverified, and none reversed without a new fact
-- [ ] The frontier emptied, and Gate B got an explicit go
+- [ ] The frontier emptied, and Gate B carried a confidence number and got an explicit go
 - [ ] Seams were checked with the user, and the spec self-review findings were fixed inline
 - [ ] The readiness gate ran, and its result is visible in the issue labels
 - [ ] The target was resolved before publishing, and an existing issue kept its body
 - [ ] The spec came back out of the issue with one `recover` call
-- [ ] File path, issue URL, and the next skill were all named
+- [ ] The spec's Further Notes carries the issue number and the close-loop command
+- [ ] File path, issue URL, that command, and the next skill were all named

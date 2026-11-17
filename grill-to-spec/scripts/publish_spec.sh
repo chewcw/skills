@@ -6,12 +6,15 @@
 #                           (--issue N | --new) [--dry-run]
 #   publish_spec.sh recover --issue N         # newest spec comment, else body
 #   publish_spec.sh close-loop --issue N --plan PATH
+#   publish_spec.sh scan [--fix]              # ready-for-agent issues already planned
 #
 # publish: strips YAML frontmatter from FILE, then comments the spec on an
 # existing issue behind a `<!-- spec: TOPIC -->` marker (issue body untouched)
 # or creates a new issue, and sets labels from the readiness gate.
 # recover: prints the newest marked spec comment, else the issue body.
 # close-loop: comments the plan path and swaps ready-for-agent -> planned.
+# scan: finds issues still labeled ready-for-agent that already carry a Plan:
+# comment, i.e. planned twice. --fix moves their label to planned.
 #
 # Run from the target repo, or set GH_REPO=owner/name.
 # Exit: 0 ok, 1 bad usage or missing input, 2 gh missing/not authenticated.
@@ -150,6 +153,41 @@ cmd_recover() {
     | sed '/^<!-- spec:/d' | sed '/./,$!d'
 }
 
+cmd_scan() {
+  need_gh
+  local fix=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --fix) fix=1; shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+
+  local stale=0 num plan
+  while IFS=$'\t' read -r num plan; do
+    [ -n "$num" ] || continue
+    stale=$((stale + 1))
+    printf '#%s still ready-for-agent but already planned: %s\n' "$num" "$plan"
+    if [ "$fix" = 1 ]; then
+      if gh issue edit "$num" --remove-label ready-for-agent --add-label planned >/dev/null; then
+        printf '  #%s moved to planned\n' "$num"
+      else
+        warn "could not relabel #$num"
+      fi
+    fi
+  done < <(gh issue list --label ready-for-agent --state open --limit 200 \
+    --json number,comments \
+    --jq '.[] | .number as $n
+          | ([.comments[].body | select(startswith("Plan:"))] | last // "")
+          | select(. != "") | "\($n)\t\(.)"')
+
+  if [ "$stale" -eq 0 ]; then
+    echo 'no drift: no ready-for-agent issue carries a Plan: comment'
+  else
+    [ "$fix" = 1 ] || echo 'rerun with --fix to move these to planned'
+  fi
+}
+
 cmd_close_loop() {
   need_gh
   local issue='' plan=''
@@ -167,7 +205,7 @@ cmd_close_loop() {
   echo "#$issue: plan recorded, label moved to planned"
 }
 
-[ $# -ge 1 ] || die 'usage: publish_spec.sh {search|publish|recover|close-loop} ...'
+[ $# -ge 1 ] || die 'usage: publish_spec.sh {search|publish|recover|close-loop|scan} ...'
 case "$1" in -h|--help|help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
 sub="$1"; shift
 case "$sub" in
@@ -175,5 +213,6 @@ case "$sub" in
   publish)    cmd_publish "$@" ;;
   recover)    cmd_recover "$@" ;;
   close-loop) cmd_close_loop "$@" ;;
+  scan)       cmd_scan "$@" ;;
   *) die "unknown command: $sub" ;;
 esac
