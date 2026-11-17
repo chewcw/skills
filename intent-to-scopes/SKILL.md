@@ -22,7 +22,7 @@ One artifact per rung. A rung that repeats the rung above it is a bug.
 | Phase | Shape | What it produces |
 |---|---|---|
 | A. Intent | One question at a time | A confirmed product statement |
-| B. Slices | Breadth-first, then a round of numbered questions | 3–7 bounded slices, with edges |
+| B. Slices | Breadth-first, then a round of numbered questions, each with its own body | 3–7 bounded slices, with edges |
 | C. Publish | No interview | `.ai/intent/` file + epic issue + `ready-to-spec` tickets |
 | D. Triage | No interview, cheapest rung first | a verdict on every artifact built against an old revision |
 
@@ -52,6 +52,7 @@ One artifact per rung. A rung that repeats the rung above it is a bug.
 7. **Facts are yours. Decisions are theirs.** Read the repo, the docs, the tracker. Never ask what you can find. Never decide what is the user's call.
 8. **Two gates, both explicit.** No slices before an intent yes. No publishing before a slice-set yes.
 9. **The intent has a revision, and every artifact records it.** A direction change bumps the number; a reworded sentence does not. Stale is a comparison, never a feeling.
+10. **One idea per line, air between blocks.** Nothing you write to the user is a single dense line. Each field gets its own line, each block gets a blank line before it, and no line holds two facts behind a semicolon or a comma. If a line needs a comma to carry three things, it is three lines. A restate, a question, or a slice set that reads as a wall gets skimmed, and skimmed answers are guessed answers.
 
 ## Phase A — Intent, one question at a time
 
@@ -68,7 +69,22 @@ CONFIDENCE: ~30% — missing: <what is still unresolved>
 
 Below ~70%, always append the reason. The number is a test: if you wrote 80% but cannot predict their next three reactions, it is wrong.
 
-**Step 2. One question, with your guess attached.** Questions worth asking, in rough order:
+**Step 2. One question, with your guess attached.** Ask it in this shape, then wait. Do not stack a second question.
+
+```markdown
+Q: <one question, in plain words>
+
+**Why I am asking**
+<one line: what changes in the intent depending on the answer>
+
+**My guess**
+<your hypothesis>
+
+**If I am wrong**
+<the other plausible answer, named so it can be picked>
+```
+
+Questions worth asking, in rough order:
 
 - Who is this for, and what do they do today without it?
 - What is the one thing it must do that nothing else does?
@@ -85,19 +101,38 @@ The last two are the valuable ones and the ones people skip. **Refusals are inte
 
 **Step 4. Restate, then gate.**
 
-```
-Here's what I now think this is:
+```markdown
+Here is what I now think this is.
 
-- What it is:      <one line>
-- Who it's for:    <one line>
-- Why now:         <one line — what changed>
-- Success:         <one line — how we know it worked>
-- Non-negotiables: <one line — what cannot be traded away>
-- Never:           <one line — an explicit refusal>
-- Hard limit:      <one line — the binding constraint>
+**What it is**
+<one short paragraph, no feature list>
+
+**Who it is for**
+<who, and what they do today without it>
+
+**Why now**
+<what changed>
+
+**Success**
+<how we know it worked, observable>
+
+**Non-negotiables**
+- <one item per line>
+- <one item per line>
+
+**Never**
+- <refusal>
+  Why: <one line, so a later slice does not reopen it>
+
+**Hard limit**
+<the binding constraint>
+
+CONFIDENCE: ~<n>% — <what is still loose, if anything>
 
 Yes / no / refine?
 ```
+
+Do not align the fields into a column and do not squeeze two answers onto one line. The restate is the last cheap place to catch a wrong reading, and it is read once, at speed.
 
 **Gate A.** Only a plain yes passes. Treat these as not-yes and re-ask with two concrete options:
 
@@ -118,7 +153,43 @@ Loop until an explicit yes. Do not cut slices on a maybe.
 - What must exist before anything else can work?
 - Which parts are you unsure you even want? (These go to Fog, not to tickets.)
 
-**Step 2. Draft candidate slices, then test each one.**
+**Step 2. Write each question so it stands on its own.** A one-line question with a one-word guess is not enough at this rung. A Phase B answer decides a slice boundary, and a boundary read wrong costs a whole spec. Each question carries a body, read in this order, as short paragraphs:
+
+````
+❓ **Q3 — One migration command, or one per dialect?**
+
+**What we already know**
+- <settled fact, from the repo or from an earlier answer, restated so it needs no scrolling>
+
+**The decision**
+<the boundary question, in plain words, one sentence>
+
+**The options**
+
+**A. <short name>**
+- Shape: <what it makes the slice set look like>
+- Cost: <what that gives up>
+- Slices touched: <creates, changes, or merges which slice>
+
+**B. <short name>**
+- Shape: <the other shape>
+- Cost: <what that gives up>
+- Slices touched: <same>
+
+**➡️ A. <short name>**
+<the reason, in words, on its own line>
+````
+
+Rules for the body:
+
+- **Intent level, not design level.** Options are different slice shapes, not implementation choices. "`BEGIN IMMEDIATE` or a retry loop" belongs in `grill-to-spec`; "one migration slice or two" belongs here.
+- **Restate, never cite.** Every fact from Phase A, from the repo, or from the last turn is written out again in a clause. Letters and numbers from earlier turns are addresses into a message the reader no longer has.
+- **Plain words over shorthand.** Expand the term the first time: "the refusal you gave — no second driver key" beats "refusal (c)". If the reader needs a glossary to answer, rewrite the question.
+- **A plain yes accepts your recommendation.** Word it that way, and put the cost of the rejected option in the body so the user sees what they turned down.
+- **Keep a round to about six questions.** Past that, group them under short headings by branch. Past about eight, the idea is more than one effort: say so and ask which part is the real product.
+- **Self-check before sending.** Cover the previous message and read each question alone. If it cannot be answered from itself, or you cannot picture the answer's effect on the slice set, it is not finished.
+
+**Step 3. Draft candidate slices, then test each one.**
 
 Every candidate has to pass all five:
 
@@ -130,25 +201,44 @@ Every candidate has to pass all five:
 
 Over about 7 candidates, the idea is not one effort. Cut the destination, not the list: say so, and ask which part is the real product. The rest is still Fog or a second intent.
 
-**Step 3. Name the edges.** For each slice, list the slices that must finish first. Order by risk, not by convenience: the slice that proves or kills the idea goes early, even if it is not the easiest. A slice that blocks nothing and is blocked by nothing is the first one.
+**Step 4. Name the edges.** For each slice, list the slices that must finish first. Order by risk, not by convenience: the slice that proves or kills the idea goes early, even if it is not the easiest. A slice that blocks nothing and is blocked by nothing is the first one.
 
-**Step 4. Set the fog aside.** Write down what the answers pushed out of reach: the area you can see, the question you cannot phrase yet. Do not pre-slice it. One patch may become three tickets later, or none.
+**Step 5. Set the fog aside.** Write down what the answers pushed out of reach: the area you can see, the question you cannot phrase yet. Do not pre-slice it. One patch may become three tickets later, or none.
 
-**Step 5. Present the set, then gate B.**
+**Step 6. Present the set, then gate B.**
 
-```
-Slices, in order:
+```markdown
+Slices, in order. Risk first, not ease.
 
-1. <name> — <outcome one line>
-   does not do: <one line>
-   blocked by: nothing
+### 1. <name>
 
-2. <name> — <outcome one line>
-   does not do: <one line>
-   blocked by: <slice name>
+**Outcome**
+<what a user can do or see>
 
-Fog: <n> areas, kept in the intent file, not ticketed yet.
-Out of scope: <what the intent rules out>
+**Does not do**
+<the adjacent thing it deliberately leaves alone>
+
+**Blocked by**
+nothing
+
+### 2. <name>
+
+**Outcome**
+<what a user can do or see>
+
+**Does not do**
+<the adjacent thing it deliberately leaves alone>
+
+**Blocked by**
+<slice name>
+
+### Kept out of the slice set
+
+**Fog**  
+<number> areas, listed in the intent file, not ticketed yet.
+
+**Out of scope**  
+<what the intent rules out>
 
 Cut it or keep it? (yes / change)
 ```
@@ -162,7 +252,25 @@ Write no implementation code, and no spec, in this phase.
 1. **Write the intent file** to `.ai/intent/<slug>.md` using the template below. Keep the whole file under about 150 lines: every later slice session loads it in one read.
 2. **Write the epic body** as an index only. See the issue contract.
 3. **Create the epic issue**, then the child `ready-to-spec` tickets, then the blocking edges in a second pass (issues need numbers before they can reference each other).
-4. **Report** the file path, the epic number, the slice numbers, and the pickup command.
+4. **Report** in this shape, one item per line:
+
+```markdown
+**Intent file**  
+`.ai/intent/<slug>.md`
+
+**Epic**  
+#<n> — <title>
+
+**Slices**  
+- #<n> scope: <name>
+- #<n> scope: <name>
+
+**Pick up next**  
+`grill-to-spec` on <slice name>, after loading the intent file.
+
+**Partial?**  
+<say so here if the file was written but the issue failed; otherwise omit this block>
+```
 
 If `$asd-ste100` is available, apply Strict mode to the intent's constraints and refusals. Preserve facts, conditions, and exact values. Keep paths and commands unchanged.
 
@@ -228,7 +336,7 @@ Affected: all slices.
 
 ```markdown
 ## Outcome
-<one line: what a user can do or see when this is done>
+<one or two sentences: what a user can do or see when this is done>
 
 ## Boundary
 - Does: <the narrow thing this slice covers>
@@ -386,13 +494,23 @@ Exactly four verdicts, each ending in one action:
 
 ### 6. Record and unfreeze
 
-Post one comment on the epic issue with the whole table, then set `triage: done`.
+Post one comment on the epic issue with the whole table, then set `triage: done`. One row per artifact, one verdict per row, and nothing packed behind a semicolon.
 
 ```
 | Artifact | Was | Verdict | Why |
 |---|---|---|---|
 | scope: Tag search (#41) | @2 | boundary edit | tag matching is now fuzzy-only |
 | spec: Bulk import (#52) | @2 | superseded | import merged into ingest |
+```
+
+Below the table, one block per artifact that changed, so the reason is readable without parsing a cell:
+
+```
+**scope: Tag search (#41)** — boundary edit
+Tag matching is now fuzzy-only, so the outcome line drops exact-match wording. Revision bumped to @3.
+
+**spec: Bulk import (#52)** — superseded
+Import merged into ingest. Closed; nothing carries over.
 ```
 
 One comment, no new label. Any later agent reads it in ten seconds and knows what moved.
@@ -421,6 +539,10 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - The intent pasted into the epic issue, or restated inside a slice ticket.
 - A spec written during this skill, or implementation code, or a plan.
 - Pre-slicing the fog into ticket-sized pieces.
+- Phase B questions sent as bare one-liners with a one-word guess, so the user has to rebuild the context to answer.
+- A question citing a letter, number, or answer from an earlier turn instead of restating it: "refusal (c)", "as above", "Q2's answer".
+- Two facts packed into one line, or a field list aligned into a column that has to be read as a grid.
+- A restate, a slice set, or a report sent as one wall of text and skimmable only by rereading.
 - Slices ordered by ease instead of by risk.
 - Accepting "scalable", "clean", "modern", or "the standard way" as a goal.
 - Publishing before gate B.
@@ -438,6 +560,10 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - [ ] The intent restate covered what it is, who it is for, why now, success, non-negotiables, never, and hard limit
 - [ ] The user gave an explicit yes before slicing (not "sounds good", not "ok")
 - [ ] Phase B ran breadth-first before any depth
+- [ ] Every Phase B question carried a body: what we already know, the decision, the options with costs, and the effect on the slice set
+- [ ] No question pointed outside its own message; every prior fact was restated in a clause
+- [ ] Each question, read alone, could be answered by someone who missed the earlier turns
+- [ ] Every block sent to the user used one idea per line, blank lines between blocks, and no column-aligned field list
 - [ ] Every slice passed all five boxes: outcome, boundary, standalone, one spec, no hidden dependency
 - [ ] Slice count is 3–7, ordered by risk, with edges named
 - [ ] Fog and out-of-scope items were separated, and neither became a ticket
@@ -461,5 +587,5 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - [ ] Every artifact got one of the four verdicts, and its action was taken
 - [ ] No spec with code behind it was rewritten; divergence was noted instead
 - [ ] Every out-of-scope verdict added its reason to the intent's **Out of scope**
-- [ ] The verdict table is posted as one comment on the epic issue
+- [ ] The verdict table is posted as one comment on the epic issue, with a readable block under it for every artifact that changed
 - [ ] `triage: done` is set and the frontier is unfrozen
