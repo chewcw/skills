@@ -54,6 +54,20 @@ One artifact per rung. A rung that repeats the rung above it is a bug.
 9. **The intent has a revision, and every artifact records it.** A direction change bumps the number; a reworded sentence does not. Stale is a comparison, never a feeling.
 10. **One idea per line, air between blocks.** Nothing you write to the user is a single dense line. Each field gets its own line, each block gets a blank line before it, and no line holds two facts behind a semicolon or a comma. If a line needs a comma to carry three things, it is three lines. A restate, a question, or a slice set that reads as a wall gets skimmed, and skimmed answers are guessed answers.
 
+## Asking So the User Can Decide
+
+Every question here exists for one reason: the user has to make a call that is theirs, not yours. They may never have opened this repo, and they will not open it to answer you. So the question carries what the answer depends on, written for someone who has never seen the code.
+
+A question with room for it carries these, as short blocks:
+
+- **What changes depending on the answer.** At this rung that is the intent or a slice boundary. Without it, the question is curiosity.
+- **The fact it turns on.** Something from the repo, from the intent file, or from an earlier answer — restated in the question, never cited by letter or number.
+- **Each option's consequence.** At this rung, what it makes the slice set look like and what it gives up. An option with an upside and no cost is a sales pitch, not a choice.
+- **Your guess, and the alternative.** A claim they can correct in three words.
+- **A recommendation**, so they can answer in a word instead of writing a paragraph.
+
+Enough to decide, no more. A question that needs two screens is either two questions or a decision you should have made and told them about. Phase A uses the short form; Phase B uses the long form, because a boundary read wrong costs a whole spec.
+
 ## Phase A — Intent, one question at a time
 
 **Step 0. Load what is already settled.** Read the repo, existing docs, `AGENTS.md` / `CLAUDE.md`, prior `.ai/intent/` files, and open issues. If an intent file already covers this idea, say so and ask whether to revise it or start a second one. Two intents for one product is usually a mistake.
@@ -77,12 +91,17 @@ Q: <one question, in plain words>
 **Why I am asking**
 <one line: what changes in the intent depending on the answer>
 
+**What it turns on**
+<the repo fact, or the earlier answer, restated here so the question stands alone>
+
 **My guess**
-<your hypothesis>
+<your hypothesis, and the cost if they pick the other one>
 
 **If I am wrong**
 <the other plausible answer, named so it can be picked>
 ```
+
+When the answer is one of a few known choices, list them instead of guessing: each with what it gets them and what it costs. A choice with no cost named is not a choice.
 
 Questions worth asking, in rough order:
 
@@ -183,6 +202,7 @@ Loop until an explicit yes. Do not cut slices on a maybe.
 Rules for the body:
 
 - **Intent level, not design level.** Options are different slice shapes, not implementation choices. "`BEGIN IMMEDIATE` or a retry loop" belongs in `grill-to-spec`; "one migration slice or two" belongs here.
+- **Written for someone who has not opened the repo.** Every fact the answer depends on sits in the body. If they would have to read code to choose, the body is not finished.
 - **Restate, never cite.** Every fact from Phase A, from the repo, or from the last turn is written out again in a clause. Letters and numbers from earlier turns are addresses into a message the reader no longer has.
 - **Plain words over shorthand.** Expand the term the first time: "the refusal you gave — no second driver key" beats "refusal (c)". If the reader needs a glossary to answer, rewrite the question.
 - **A plain yes accepts your recommendation.** Word it that way, and put the cost of the rejected option in the body so the user sees what they turned down.
@@ -540,6 +560,8 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - A spec written during this skill, or implementation code, or a plan.
 - Pre-slicing the fog into ticket-sized pieces.
 - Phase B questions sent as bare one-liners with a one-word guess, so the user has to rebuild the context to answer.
+- A question whose answer depends on a fact the user would have to open the repo to find.
+- An option with no consequence, or one that names its upside and hides its cost.
 - A question citing a letter, number, or answer from an earlier turn instead of restating it: "refusal (c)", "as above", "Q2's answer".
 - Two facts packed into one line, or a field list aligned into a column that has to be read as a grid.
 - A restate, a slice set, or a report sent as one wall of text and skimmable only by rereading.
@@ -556,6 +578,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 
 - [ ] Phase A opened with a hypothesis line and a confidence number
 - [ ] Phase A asked one question at a time, each with a guess
+- [ ] Every question carried what its answer depends on, written for someone who has never seen the repo, and fit on one screen
 - [ ] At least one want-vs-should-want probe ran against a convention-signaling answer
 - [ ] The intent restate covered what it is, who it is for, why now, success, non-negotiables, never, and hard limit
 - [ ] The user gave an explicit yes before slicing (not "sounds good", not "ok")

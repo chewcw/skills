@@ -271,7 +271,7 @@ If `$STATE_DIR/events` doesn't exist, the user didn't interact with the browser 
 ## Design Tips
 
 - **Scale fidelity to the question** — wireframes for layout, polish for polish questions
-- **Explain the question on each page** — "Which layout feels more professional?" not just "Pick one"
+- **Explain the question on each page** — "Which layout feels more professional?" not just "Pick one". Add one line of why the answer matters, so the page reads on its own.
 - **Carry the question ID and default onto the page** — show the question's ID next to its text and mark which option is the default. The browser choice and the terminal reply are the same question, resolved the same way: an unclear reply takes the default.
 - **Iterate before advancing** — if feedback changes current screen, write a new version
 - **2-4 options max** per screen

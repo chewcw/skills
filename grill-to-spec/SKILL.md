@@ -53,6 +53,22 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 
    State the number plainly each time: `CONFIDENCE: ~85% — the retry policy is still unclear, but the trigger is fixed.` A number you would not defend is worse than no number.
 
+## Asking So the User Can Decide
+
+Every question here exists for one reason: the user has to make a call that is theirs, not yours. They may never have opened this repo, and they will not open it to answer you. So the question carries what the answer depends on, written for someone who has never seen the code.
+
+A question with room for it carries these, as short blocks:
+
+- **What changes depending on the answer.** Without it, the question is curiosity, not a decision.
+- **The fact it turns on.** Current behaviour, the constraint, the file that holds the check — restated in the question, with `file:line` when it is real code. Never a citation to an earlier turn.
+- **Each option's consequence.** What the user gets, what it costs, and what gets locked in once they pick. An option with a named upside and no downside is a sales pitch, not a choice.
+- **Your guess, and the alternative.** A claim they can correct in three words, and the other answer they might mean.
+- **A recommendation**, so they can answer in a word instead of writing a paragraph. In Phase A the guess is the recommendation; in Phase B, the ➡️ line.
+
+Enough to decide, no more. A question that needs two screens is either two questions or a decision you should have made and told them about. Tokens spent on a question the user cannot answer are wasted; so are tokens spent on detail they did not need to choose.
+
+Phase A uses the short form below: four lines, one question. Phase B uses the long form, because a boundary decided wrong costs a whole spec.
+
 ## Phase A — Intent, one question at a time
 
 Cheapest place to find the gap between what they asked for and what they want. Once a spec exists, they will rationalize the wrong thing into a good enough thing.
@@ -80,10 +96,25 @@ This first number is a starting point, not a gate. Rule 5 decides when you may a
 
 **Step 2. One question, with your guess attached.**
 
+Four short lines. Anyone who has never seen the repo should be able to answer from them alone.
+
 ```
 Q: <one focused question>
-GUESS: <your hypothesis for the answer, and the reasoning that produced it>
+
+**Why this needs you**
+<what changes depending on the answer, one line>
+
+**What it turns on**
+<the repo fact or existing behaviour the answer depends on, restated here, with file:line if it is code>
+
+**My guess**
+<your hypothesis for the answer, and the reasoning that produced it; name the cost if they pick the other one>
+
+**If I am wrong**
+<the other plausible answer, named so it can be picked>
 ```
+
+When the answer is one of a few known choices, list them instead of guessing: each with what it gets them and what it costs. A choice with no cost named is not a choice.
 
 Then wait. Do not stack a second question. Reacting beats generating, and a stated guess commits you to a claim you can be visibly wrong about.
 
@@ -159,7 +190,7 @@ Word each question so that a plain "yes" accepts your recommendation.
 
 **The body must parse alone.** A question is read once, possibly tomorrow, with the earlier messages scrolled away. Use these blocks, in this order, as short paragraphs. Not one dense wall, and not a heading with the real content parked in the recommendation.
 
-1. **What happens today.** Walk the real flow in numbered steps, with a `file:line` on every step that touches code. "The admin route calls `createEnabledGroups.enable` (`src/services/enabled-groups.ts:67`)." Every step must be checkable without asking you. This block is where the research shows. With no code yet, say what does exist — decisions already made, the upstream contract, the current behaviour of whatever this replaces. Never invent a file reference.
+1. **What happens today.** Walk the real flow in numbered steps, with a `file:line` on every step that touches code. "The admin route calls `createEnabledGroups.enable` (`src/services/enabled-groups.ts:67`)." Every step must be checkable without asking you, and readable by someone who has never opened this repo. This block is where the research shows. With no code yet, say what does exist — decisions already made, the upstream contract, the current behaviour of whatever this replaces. Never invent a file reference.
 2. **What that means today.** One or two lines: why the current behaviour is honest, or where it already hurts. This is the baseline the options get measured against.
 3. **Where it breaks.** Name the concrete failure. When two different situations collapse into one visible symptom, say both and what the person on the other end does next — that difference is usually the whole reason the question exists.
 4. **The decision.** One line, as a question, in plain words. If it fits in a sentence, do not spend a paragraph on it.
@@ -387,12 +418,14 @@ Run `scan` when you pick up work from the queue, and mention it if you leave a s
 ## Red flags
 
 - Two questions in one message during Phase A, or a Phase A question with no hypothesis.
+- A Phase A question with no "what it turns on", so the user has to open the repo to answer.
+- An option with no consequence, or one that names its upside and hides its cost.
 - A confidence number under 70% with no reason attached.
 - Entering Phase B before an explicit intent yes.
 - Asking the user for a fact you could have read from the repo.
 - A question body under about two sentences, where the content lives only in the recommendation.
 - A question that is one dense paragraph: no numbered walk of today's behaviour, no file references, no separate options.
-- An option listed without its cost, or the recommendation carrying a letter and no words.
+- An option listed without its cost or without what changes once it is picked, or the recommendation carrying a letter and no words.
 - A decision with a visible output and no example of what each answer looks like.
 - A question that refers to an earlier answer by letter, number, or "the above", or that only parses with the previous message uncovered.
 - A shape, format, or wording question with no example, when one line would have settled it.
@@ -416,6 +449,7 @@ Run `scan` when you pick up work from the queue, and mention it if you leave a s
 
 - [ ] The intent file and any ticket were loaded before Phase A, with no settled decision re-asked
 - [ ] Phase A opened with a hypothesis and confidence number, then one question at a time with a guess
+- [ ] Every question carried what its answer depends on, written for someone who has never seen the repo, and fit on one screen
 - [ ] A want-vs-should-want probe ran against a convention-signaling answer
 - [ ] The restate covered Outcome, User, Why now, Success, Constraint, Out of scope
 - [ ] Every advance followed an explicit answer plus a stated confidence above 0.8
