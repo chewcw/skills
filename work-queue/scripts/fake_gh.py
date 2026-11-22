@@ -83,6 +83,10 @@ def issue_json(i):
 
 def main():
     a = sys.argv[1:]
+    log = os.environ.get("FAKEGH_LOG")
+    if log:
+        with open(log, "a") as f:
+            f.write(" ".join(a) + "\n")
     d = load()
 
     if a[:2] == ["auth", "status"]:
@@ -105,7 +109,9 @@ def main():
         sys.exit(0)
 
     if a[:2] == ["label", "list"]:
-        out([{"name": l["name"]} for l in d["labels"]], jq_of(a))
+        items = [{"name": l["name"]} for l in d["labels"]]
+        limit = opt(a, "--limit")
+        out(items[: int(limit)] if limit else items, jq_of(a))
 
     if a[:2] == ["label", "delete"]:
         name = a[2]
@@ -136,7 +142,8 @@ def main():
                 if label and label not in i["labels"]:
                     continue
                 items.append(issue_json(i))
-            out(items, jq_of(a))
+            limit = opt(a, "--limit")
+            out(items[: int(limit)] if limit else items, jq_of(a))
 
         if sub == "edit":
             i = find(d, a[2])

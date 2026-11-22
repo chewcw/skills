@@ -165,6 +165,24 @@ hasnt "agent:build" "$(labels_of_issue 5)" "agent:build removed"
 check "closed issue stripped" "$(labels_of_issue 6)" ""
 check "verify is clean again" "$("$queue" verify >/dev/null 2>&1; echo $?)" "0"
 
+echo "T11b a ready spec is fine at agent:build (V5 must not fire)"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: t\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/t.md
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+"$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
+check "move to agent:build" "$?" "0"
+out=$("$queue" verify 2>&1)
+case "$out" in *"V5 #2"*) bad "V5 stays quiet at agent:build" "$out" ;; *) ok "V5 stays quiet at agent:build" ;; esac
+case "$out" in *"V4 #2"*) bad "V4 accepts the sealed plan" "$out" ;; *) ok "V4 accepts the sealed plan" ;; esac
+
+echo "T11c a ready spec on a closed issue is delivered work, not drift"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: t\nstatus: ready\nissue: 6\n---\n\n## Problem Statement\nx\n' > .ai/specs/done.md
+out=$("$queue" verify 2>&1)
+case "$out" in *"V5 #6"*) bad "no V5 for closed work" "$out" ;; *) ok "no V5 for closed work" ;; esac
+
 echo "T12 migrate"
 newrepo; seed
 python3 - "$FAKEGH_STATE" <<'PY'
@@ -194,6 +212,26 @@ out=$("$queue" list --stage agent:spec 2>&1)
 contains "2	scope" "$out" "unblocked ticket listed"
 case "$out" in *"3	"*) bad "blocked ticket hidden" "$out" ;; *) ok "blocked ticket hidden" ;; esac
 contains '"number":2' "$("$queue" list --stage agent:spec --json 2>&1)" "list --json emits one object per row"
+
+echo "T13b the page size is configurable, not hardcoded"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+"$queue" move --issue 5 --to agent:spec >/dev/null 2>&1
+check "two at the rung, #3 still blocked" "$("$queue" list --stage agent:spec | wc -l)" "2"
+rm -f "$tmp/gh.log"; FAKEGH_LOG="$tmp/gh.log" QUEUE_MAX_ISSUES=7 "$queue" list --stage agent:spec >/dev/null
+check "the page size reaches gh" "$(grep -c -- '--limit 7' "$tmp/gh.log")" "1"
+rm -f "$tmp/gh.log"; FAKEGH_LOG="$tmp/gh.log" "$queue" verify >/dev/null 2>&1 || true
+check "the default is 800" \
+  "$([ "$(grep -c -- '--limit 800' "$tmp/gh.log")" -gt 0 ] && echo yes || echo no)" "yes"
+check "no bare limit is left in the source" "$(grep -c -- '--limit 800' "$here/queue.sh")" "0"
+
+echo "T13c a truncated page is announced"
+newrepo; seed; "$queue" init >/dev/null
+err=$(QUEUE_MAX_ISSUES=2 "$queue" verify 2>&1 >/dev/null)
+contains "hit the page limit (2)" "$err" "warns instead of lying"
+err=$("$queue" verify 2>&1 >/dev/null)
+case "$err" in *"hit the page limit"*) bad "quiet under the limit" "$err" ;; *) ok "quiet under the limit" ;; esac
 
 echo "T14 dry run changes nothing"
 newrepo; seed; "$queue" init >/dev/null

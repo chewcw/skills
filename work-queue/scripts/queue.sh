@@ -485,13 +485,16 @@ cmd_verify() {
   done < <(gh issue list --state all --limit 800 --json number,state,labels \
              --jq '.[] | "\(.number)\t\(.state)\t\([.labels[].name] | join(" "))"')
 
-  local sissue spath sstatus at_plan
+  local sissue spath sstatus at_plan at_build open_set
+  open_set=$(gh issue list --state open --limit 800 --json number --jq '.[].number') || open_set=''
   at_plan=$(gh issue list --label agent:plan --state open --limit 800 --json number --jq '.[].number') || at_plan=''
+  at_build=$(gh issue list --label agent:build --state open --limit 800 --json number --jq '.[].number') || at_build=''
   while IFS=$'\t' read -r sissue spath sstatus; do
     [ -n "$sissue" ] || continue
     [ "$sstatus" = ready ] || continue
-    printf '%s\n' "$at_plan" | grep -Fxq "$sissue" \
-      || addf V5 "$sissue" "spec $spath is ready but the issue is not at agent:plan"
+    printf '%s\n' "$open_set" | grep -Fxq "$sissue" || continue
+    { printf '%s\n' "$at_plan"; printf '%s\n' "$at_build"; } | grep -Fxq "$sissue" \
+      || addf V5 "$sissue" "spec $spath is ready but the issue is at neither agent:plan nor agent:build"
   done <<< "$specs"
 
   if [ "$findings" -eq 0 ]; then
@@ -569,18 +572,17 @@ cmd_reconcile() {
   done < <(gh issue list --state all --limit 800 --json number,state,labels \
              --jq '.[] | "\(.number)\t\(.state)\t\([.labels[].name] | join(" "))"')
 
-  local sissue spath sstatus at_plan
+  local sissue spath sstatus at_plan at_build open_set
+  open_set=$(gh issue list --state open --limit 800 --json number --jq '.[].number') || open_set=''
   at_plan=$(gh issue list --label agent:plan --state open --limit 800 --json number --jq '.[].number') || at_plan=''
+  at_build=$(gh issue list --label agent:build --state open --limit 800 --json number --jq '.[].number') || at_build=''
   while IFS=$'\t' read -r sissue spath sstatus; do
     [ -n "$sissue" ] || continue
     [ "$sstatus" = ready ] || continue
-    printf '%s\n' "$at_plan" | grep -Fxq "$sissue" && continue
-    if gh issue view "$sissue" --json state --jq '.state' 2>/dev/null | grep -Fxq OPEN; then
-      say "#$sissue: spec is ready, moving it to agent:plan"
-      apply_queue_label "$sissue" agent:plan
-    else
-      warn "#$sissue: spec $spath is ready but the issue is missing or closed"
-    fi
+    printf '%s\n' "$open_set" | grep -Fxq "$sissue" || continue
+    { printf '%s\n' "$at_plan"; printf '%s\n' "$at_build"; } | grep -Fxq "$sissue" && continue
+    say "#$sissue: spec is ready, moving it to agent:plan"
+    apply_queue_label "$sissue" agent:plan
   done <<< "$(spec_index)"
 
   say 'reconcile done'

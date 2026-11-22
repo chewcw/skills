@@ -37,6 +37,21 @@ One script owns every label write. No skill, no agent, and no human should run `
 
 All commands accept `--dry-run`. Exit codes: 0 ok, 1 refused, 2 environment (no `gh`, not authenticated, no repo), 3 label did not land or drift found.
 
+## Configuration
+
+The script's knobs sit in one block at the top of `scripts/queue.sh`. Change them there; every env var exists for a repo whose layout differs, not for tuning a single run.
+
+| Variable | Default | What it is |
+|---|---|---|
+| `QUEUE_MAX_ISSUES` | `800` | page size for every `gh issue list` call |
+| `QUEUE_SPECS_DIR` | `.ai/specs` | where spec files live |
+| `QUEUE_PLANS_DIR` | `.ai/plans` | where plan directories live |
+| `QUEUE_PLAN_INDEX` | `00-index.md` | the plan file that carries `issue:` |
+| `QUEUE_SEAL_FILE` | `SEAL.sha256` | the plan's integrity seal |
+| `QUEUE_EXTRA_LABELS` | — | comma-separated labels `verify` must not flag as foreign |
+
+If `MAX_ISSUES` is reached, `verify` is reading a truncated list and says so: fix the page size before trusting its output.
+
 ## The pickup loop
 
 ```bash
