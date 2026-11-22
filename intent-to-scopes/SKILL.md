@@ -1,21 +1,24 @@
 ---
 name: intent-to-scopes
-description: Interview the user about a vague, product-level idea, then write `.ai/intent/<slug>.md` and cut the idea into a small set of bounded slices, published as scope tickets labeled `ready-to-spec`. Upstream of grill-to-spec, which turns one scope ticket into a spec. Also re-triages the artifacts already built from an intent that has since changed. Use when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"), when the user has a vision but no agreed boundary, or when the intent changed and the specs below it may be stale.
+description: Interview the user about a vague, product-level idea, then write `.ai/intent/<slug>.md` and cut the idea into a small set of bounded slices, published as scope tickets at `agent:spec`. Upstream of grill-to-spec, which turns one scope ticket into a spec. Also re-triages the artifacts already built from an intent that has since changed. Use when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"), when the user has a vision but no agreed boundary, or when the intent changed and the specs below it may be stale.
+disable-model-invocation: true
 ---
 
 # Intent to Scopes
 
-**Announce at start:** "I'm using the intent-to-scopes skill. Intent interview, then slices with boundaries, then an intent file and `ready-to-spec` tickets." When re-entered for a changed intent: "I'm using the intent-to-scopes Phase D triage. I will not rewrite specs that already have code behind them."
+**Announce at start:** "I'm using the intent-to-scopes skill. Intent interview, then slices with boundaries, then an intent file and `agent:spec` tickets." When re-entered for a changed intent: "I'm using the intent-to-scopes Phase D triage. I will not rewrite specs that already have code behind them."
 
 This is the rung above `grill-to-spec`. It settles the product, then names the pieces. It does not write a spec for any piece.
 
 ```
 idea
-  ├── intent.md            ← this skill
-  ├── scope ticket         ← this skill (label: ready-to-spec)
-  ├── spec                 ← grill-to-spec (label: spec + ready-for-agent)
-  └── plan                 ← to-spec-plan or ccw-superpowers:writing-plans
+  ├── intent.md            ← this skill        epic issue: kind:intent
+  ├── scope ticket         ← this skill        agent:spec
+  ├── spec                 ← spec-from-issue or grill-to-spec   agent:plan
+  └── plan                 ← ccw-superpowers:writing-plans      agent:build
 ```
+
+Labels, gates and the pickup loop: `../work-queue/references/pipeline.md`. This skill never writes a label by hand; it calls `../work-queue/scripts/queue.sh`.
 
 One artifact per rung. A rung that repeats the rung above it is a bug.
 
@@ -23,7 +26,7 @@ One artifact per rung. A rung that repeats the rung above it is a bug.
 |---|---|---|
 | A. Intent | One question at a time | A confirmed product statement |
 | B. Slices | Breadth-first, then a round of numbered questions, each with its own body | 3–7 bounded slices, with edges |
-| C. Publish | No interview | `.ai/intent/` file + epic issue + `ready-to-spec` tickets |
+| C. Publish | No interview | `.ai/intent/` file + epic issue + `agent:spec` tickets |
 | D. Triage | No interview, cheapest rung first | a verdict on every artifact built against an old revision |
 
 ## When to use
@@ -271,7 +274,7 @@ Write no implementation code, and no spec, in this phase.
 
 1. **Write the intent file** to `.ai/intent/<slug>.md` using the template below. Keep the whole file under about 150 lines: every later slice session loads it in one read.
 2. **Write the epic body** as an index only. See the issue contract.
-3. **Create the epic issue**, then the child `ready-to-spec` tickets, then the blocking edges in a second pass (issues need numbers before they can reference each other).
+3. **Create the epic issue**, then the child `agent:spec` tickets, then the blocking edges in a second pass (issues need numbers before they can reference each other).
 4. **Report** in this shape, one item per line:
 
 ```markdown
@@ -385,7 +388,7 @@ Two artifacts, two jobs. The file is the source of truth. The tracker is the wor
 |---|---|---|
 | `.ai/intent/<slug>.md` | the whole intent | ticket status |
 | Epic issue (`intent` label) | pointers + slice index | a copy of the intent |
-| Slice issues (`ready-to-spec`) | outcome, boundary, edges | a spec, or a restatement of intent |
+| Slice issues (`agent:spec`) | outcome, boundary, edges | a spec, or a restatement of intent |
 
 Do not paste the intent into the epic. A second copy drifts from the file silently, and the file wins the argument.
 
@@ -402,25 +405,27 @@ Nothing else carries a revision. No copies and no versions folder: git history i
 | Field | Epic | Slice |
 |---|---|---|
 | Title | `intent: <name>` | `scope: <name>` |
-| Labels | `intent` | `ready-to-spec` |
+| Labels | `kind:intent`, no queue label | `agent:spec` |
 | Body | index: file link, slice list, fog count | slice template |
 
 Commands. Native sub-issue and blocking links render better in the tracker UI, but the CLI support is uneven. Use them if this repo already does; otherwise the body text is the contract, so the edges stay readable everywhere.
 
 ```bash
-gh repo view --json nameWithOwner -q .nameWithOwner
-gh label create intent --force
-gh label create ready-to-spec --force
+../work-queue/scripts/queue.sh init          # creates kind:intent and the queue labels
 
-# epic
-gh issue create --title 'intent: <name>' --label intent --body-file /tmp/epic.md
+# epic: a container, not a queue item, so no queue label
+gh issue create --title 'intent: <name>' --body-file /tmp/epic.md
+../work-queue/scripts/queue.sh move --issue <epic> --to kind:intent
 
 # one per slice, then edit in the "Depends on" lines once numbers exist
-gh issue create --title 'scope: <name>' --label ready-to-spec --body-file /tmp/slice-<name>.md
+gh issue create --title 'scope: <name>' --body-file /tmp/slice-<name>.md
+../work-queue/scripts/queue.sh move --issue <N> --to agent:spec
 
 # index the slices back onto the epic and into the intent file
 gh issue edit <epic> --body-file /tmp/epic.md
 ```
+
+The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, removes any other queue label, and reads it back. Never add the label with `gh issue edit` — a label that quietly misses leaves the slice invisible for days.
 
 Write the epic number into the intent file's frontmatter. A partial publish (file written, issue failed) is fine: set `epic: 0`, say so in one line, and continue.
 
@@ -428,26 +433,31 @@ Write the epic number into the intent file's frontmatter. A partial publish (fil
 
 ### The pickup loop
 
-This is the loop the labels make possible. Tell the user, and put it in the epic body so any agent finds it:
+Tell the user, and put it in the epic body so any agent finds it:
 
 ```bash
-# an agent with no context asks what to spec next
-gh issue list --label ready-to-spec --state open --json number,title,body,url
+# an agent with no context asks what to spec next; blocked slices are hidden
+../work-queue/scripts/queue.sh list --stage agent:spec
+../work-queue/scripts/queue.sh claim --stage agent:spec
+```
 
-# read the linked intent before speccing anything
+`claim` prints the ticket and takes it, so two runs cannot both spec the same slice. Then read the linked intent before speccing anything:
+
+```bash
 cat .ai/intent/<slug>.md
 ```
 
-Then: one slice per `grill-to-spec` run, and it must load the intent first.
+One slice per spec run. The rung above moves it with `queue.sh move --to agent:plan`; this skill never touches a ticket again after handing it off.
 
-```bash
-# after the spec exists, the label moves forward and never comes back
-gh issue comment <N> --body 'Spec: #<spec issue> — .ai/specs/<date>-<topic>-design.md'
-gh issue edit <N> --remove-label ready-to-spec
-# the spec issue carries `spec` + `ready-for-agent` from here on
-```
+**Picking a slice:** the frontier is whatever `list` prints. A slice whose **Depends on** still has an open issue is hidden, not merely discouraged. Parallel runs on two slices share no context, so they can answer the same intent question two ways; when that risk matters, take one at a time.
 
-**Picking a slice:** skip any slice whose **Depends on** list still has an open issue. The remaining ones are the frontier. Take one. Parallel runs on two slices share no context, so they can answer the same intent question two ways; when that risk matters, take one at a time.
+### Handing off
+
+The next rung is a **human-started** interview, so you cannot invoke it:
+
+> Ask the human to run `/skill:grill-to-spec` on this ticket, or leave it in the queue for `/skill:spec-from-issue` in an unattended run.
+
+Say which one fits: a vague boundary needs the interview; a settled Outcome and Boundary is ready for the AFK path. Do not start either yourself.
 
 ## Phase D — Triage after an intent change
 
@@ -476,7 +486,7 @@ Affected: <slices and sections, by name>
 
 ### 3. Freeze the frontier
 
-Set `triage: open` in the intent frontmatter before touching anything else. From that moment no `ready-to-spec` ticket is picked up, and any session that loads the intent stops and says so.
+Set `triage: open` in the intent frontmatter before touching anything else. From that moment no `agent:spec` ticket is picked up, and any session that loads the intent stops and says so.
 
 The freeze covers the **ticket** frontier only. A spec or plan built against an older revision is stopped by its own revision pointer, so work already past the ticket rung is not blocked globally.
 
@@ -499,9 +509,9 @@ Tickets, then specs, then plans. A slice killed at ticket level never opens its 
 | Artifact state | Verdict surface |
 |---|---|
 | closed scope ticket | leave it. History, not work |
-| open `ready-to-spec`, not specced | still valid / boundary edit / close |
+| open `agent:spec`, not specced | still valid / boundary edit / close |
 | spec gated, not planned | edit the affected sections, re-run the readiness gate, keep the issue number |
-| spec `planned`, not started | edit the spec, then regenerate its plan tickets |
+| spec at `agent:build`, not started | edit the spec, then regenerate its plan tickets |
 | spec partly implemented | do not rewrite it. Add a divergence note, open a scope ticket for the remaining gap |
 | merged | never rewrite. Note the divergence on the spec |
 
@@ -595,7 +605,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - [ ] Epic issue is an index only, and links the file
 - [ ] Every slice ticket carries outcome, boundary, and a link to the intent file
 - [ ] Blocking edges are written with real issue numbers
-- [ ] Every ticket is labeled `ready-to-spec`, none carries a spec or triage label
+- [ ] Every ticket is at `agent:spec`, and the epic carries `kind:intent` with no queue label
 - [ ] The pickup loop is stated in the report and in the epic body
 - [ ] File path, epic number, and slice numbers were all reported
 - [ ] Next skill named: `grill-to-spec` on the first unblocked slice

@@ -1,6 +1,7 @@
 ---
 name: grill-to-spec
-description: Interview the user, then write a spec. Grills in two phases (one-question-at-a-time intent first, then a design frontier in rounds) and turns the confirmed understanding into a dated design file under `.ai/specs/` plus a GitHub issue, labeled `ready-for-agent` only if it passes a readiness gate, so any agent can find the issue, read the spec, and plan the work. Use when the user says "grill me", "interview me", "stress-test this", "spec this out", or gives a vague feature ask with no plan yet.
+description: Interview the user, then write a spec. Grills in two phases (one-question-at-a-time intent first, then a design frontier in rounds) and turns the confirmed understanding into a dated design file under `.ai/specs/` plus a GitHub issue, which moves to `agent:plan` only if it passes the readiness gate. Use when the user says "grill me", "interview me", "stress-test this", "spec this out", or gives a vague feature ask with no plan yet.
+disable-model-invocation: true
 ---
 
 # Grill to Spec
@@ -19,9 +20,13 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 
 **Files**
 
-- `scripts/publish_spec.sh` — `search`, `publish`, `recover`, `close-loop`, `scan`. Usage and contract: `references/issue-publishing.md`.
-- `references/issue-publishing.md` — the issue contract, markers, labels, commands, failure cases.
+- `scripts/publish_spec.sh` — `search`, `publish`, `recover`. Content only; it never moves a label. Usage and contract: `references/issue-publishing.md`.
+- `references/spec-format.md` — the spec file, frontmatter and template. Shared with `spec-from-issue`, one copy.
+- `references/gate.md` — the readiness lines, and the difference between a human answer and an AFK citation.
+- `references/issue-publishing.md` — the issue contract, markers, commands, failure cases.
 - `evals/evals.json` — behavioural cases; `evals/eval_set.json` — trigger set for `run_eval.py`.
+
+**This skill is human-started** (`disable-model-invocation`). Nobody should reach it on their own: the interview needs a person. When an item is at `agent:spec` and no human is present, that is `spec-from-issue`, not this skill.
 
 ## When to use
 
@@ -31,13 +36,13 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 
 **When NOT to use:**
 
-- The idea is product-level and no boundary is agreed. Use `intent-to-scopes` first, then come back with one `ready-to-spec` ticket.
+- The idea is product-level and no boundary is agreed. Use `intent-to-scopes` first, then come back with one `agent:spec` ticket.
 - One file, obvious fix, no decisions left open.
 - A spec already exists. Go to `ccw-superpowers:writing-plans` or `to-spec-plan`.
 - The user wants implementation now.
 - No live user. In CI, `/loop`, or an autonomous run, report the missing answers as a blocker. Do not guess.
 
-**One specification per run.** A `ready-to-spec` ticket gets that ticket and nothing else. A second scope appearing mid-interview goes back to `intent-to-scopes`.
+**One specification per run.** A `agent:spec` ticket gets that ticket and nothing else. A second scope appearing mid-interview goes back to `intent-to-scopes`.
 
 ## Rules that override everything
 
@@ -75,7 +80,14 @@ Cheapest place to find the gap between what they asked for and what they want. O
 
 **Step 0. Load what is already settled.** Before the first question:
 
-- From a `ready-to-spec` ticket: read its **Outcome** and **Boundary** sections, plus the intent file it links. Those are settled; do not re-ask.
+- **Claim it.** If the work is a ticket:
+
+  ```bash
+  ../work-queue/scripts/queue.sh claim --stage agent:spec --issue <n>
+  ```
+
+  Exit 1 means another runner holds it: stop. The claim matters most here, because an interview is long and an unclaimed ticket invites a second one.
+- From a `agent:spec` ticket: read its **Outcome** and **Boundary** sections, plus the intent file it links. Those are settled; do not re-ask.
 - An intent file at `.ai/intent/<slug>.md` is one read, whole.
 - Check the ticket's **Depends on** list. A blocker still open means stop and say so.
 - Check the intent frontmatter against the ticket's pointer. `triage: open` means stop: a revision landed and its downstream artifacts are not triaged. A file `revision` higher than the ticket's record means the ticket may be stale — stop and report. Do not spec against a revision whose effects you cannot see.
@@ -300,87 +312,38 @@ Write no implementation code in this phase.
 
 1. **Ground it in the repo.** Read the code the spec touches. Resolve real paths, build and test commands, existing patterns. The template omits file paths on purpose; *Seams* and *Testing Decisions* still need real names.
 2. **Check the seams with the user** in one short round. Existing seam before new seam. Highest seam that works. Fewest seams wins; the ideal number is one. If this changes anything from Phase B, say so.
-3. **Write the spec** with the template below.
+3. **Write the spec** with the template in `references/spec-format.md`.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
-5. **Write the file** to `.ai/specs/YYYY-MM-DD-<topic>-design.md`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
-6. **Publish** with `scripts/publish_spec.sh`. Contract and commands: `references/issue-publishing.md`.
-7. **Carry the close-out instruction inside the spec.** Publish leaves the issue at `ready-for-agent`, and this skill cannot clear it: the plan does not exist yet. So the spec must say who clears it and how. Add to `## Further Notes`:
+5. **Write the file** to `.ai/specs/YYYY-MM-DD-<topic>-design.md`, with the frontmatter that file describes. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
+6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug.
+7. **Publish** with `scripts/publish_spec.sh`, then move the rung:
 
-   `Issue #<n>: after the plan exists, run scripts/publish_spec.sh close-loop --issue <n> --plan <plan dir>/00-index.md`
+   ```bash
+   scripts/publish_spec.sh publish --spec .ai/specs/<date>-<topic>-design.md --topic <topic> --issue <n>
+   ../work-queue/scripts/queue.sh move --issue <n> --to agent:plan --spec .ai/specs/<date>-<topic>-design.md
+   ```
 
-   The planner reads the spec, so the instruction travels with it. Prose in a chat does not.
-8. **Report** the file path and issue URL, one line each, the `close-loop` command for this issue, and the next skill: `ccw-superpowers:writing-plans`.
+   `move` applies the label, checks the file rules and releases the claim. Publishing never moves a label.
+8. **Write the close-out instruction into `## Further Notes`.** This skill cannot move the issue past `agent:plan`: the plan does not exist yet. The planner reads the spec, so carry the command there:
+
+   `Issue #<n>: once the plan is sealed, run ../work-queue/scripts/queue.sh move --issue <n> --to agent:build --plan <plan dir>/00-index.md`
+
+9. **Report** the file path and issue URL, one line each, the command from step 8, and the next skill: `ccw-superpowers:writing-plans`.
 
 If `$asd-ste100` is available, read it first and apply Strict mode to requirements and procedures, STE-flavored mode to prose. Preserve facts, conditions, scope, certainty, and exact values. Keep code, commands, and paths unchanged.
 
 ### Spec template
 
-```markdown
-## Problem Statement
-
-The problem, from the user's perspective.
-
-## Solution
-
-The solution, from the user's perspective.
-
-## User Stories
-
-A long numbered list. `As an <actor>, I want a <feature>, so that <benefit>.`
-Cover every aspect, not the three obvious ones.
-
-## Implementation Decisions
-
-Modules built or modified. Interfaces changed. Architectural decisions.
-Schema changes. API contracts. Specific interactions.
-No file paths, no code snippets — they go stale.
-Exception: a prototype snippet that pins a decision better than prose can
-(state machine, reducer, schema, type shape). Inline it, trim to the decision.
-
-## Seams
-
-Where the feature is tested, at the highest existing seam that works.
-New seams get one line of justification. Fewer is better.
-
-## Testing Decisions
-
-What makes a good test here (external behaviour only, not implementation detail).
-Which modules get tests. The existing test that serves as prior art.
-Commands to run them.
-
-## Out of Scope
-
-What this deliberately does not do.
-
-## Further Notes
-
-Anything else the implementer needs. Open risks, order hints, links.
-When the spec was published: the issue number, and the close-loop command to
-run once the plan exists.
-```
+`references/spec-format.md`. One copy, shared with `spec-from-issue`. Read it rather than recalling it: the frontmatter fields are what `queue.sh verify` reads.
 
 ### Readiness gate
 
-`ready-for-agent` is a claim, not a stamp:
+The lines are in `references/gate.md`. Here you have a human to answer them; `spec-from-issue` has only a citation.
 
-> An agent with zero context can start a plan from this issue alone, without asking anyone anything.
+- **All pass** → `status: ready`, publish, `queue.sh move --to agent:plan`.
+- **Any miss** → `status: needs-triage`, `queue.sh move --issue <n> --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
 
-Every line must hold before publishing:
-
-- [ ] Gate A passed with an explicit yes. Not "sounds good", not "ok".
-- [ ] Nothing contradicts the linked intent: no refusal broken, no non-negotiable traded, no out-of-scope work pulled in. If the intent had to change, it changed first and the user saw it.
-- [ ] The spec records the intent revision it was written against, and that revision was current at the start of the run.
-- [ ] Phase B frontier empty. No open question survives in the spec.
-- [ ] Every user story is testable. No "and it should feel nice".
-- [ ] The Solution names the outcome, including how it is known to have worked.
-- [ ] Seams agreed and named.
-- [ ] No TBD, no "to be decided later", no placeholder in any section.
-- [ ] Scope fits one plan. More than about 12 tasks means split it, per `writing-plans`.
-- [ ] Self-review ran and its findings were fixed.
-
-**All pass → `spec` + `ready-for-agent`. Any miss → `spec` + `needs-triage`,** `status: needs-triage` in the frontmatter, and the failing line named to the user in one sentence. A spec still being questioned in the last round is a legitimate output; a green label on one is not.
-
-The common real miss is the last but one: a good interview can still produce something too big for one plan. That is a scope signal, not a defect. Split it in Phase B and spec one part.
+A spec still being questioned in the last round is a legitimate output. A green label on one is not.
 
 ### Publishing
 
@@ -388,32 +351,26 @@ Run `scripts/publish_spec.sh` from the repo. Resolve the target first: an issue 
 
 ```bash
 scripts/publish_spec.sh search "group enable logging"
-scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic x --gate pass --issue 12
-scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic x --gate pass --new --dry-run
+scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic x --issue 12
+scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic x --new --label agent:plan --dry-run
 ```
 
-`references/issue-publishing.md` covers the marker, the label moves, the 65536-byte limit, and what to do when `gh` is missing or the repo is not GitHub. Read it before the first publish in a session.
+`--label` only applies when creating the issue, and it exists so the fail-closed Action does not park a freshly created spec in `human:triage` for a second. For an existing issue, the label moves with `queue.sh move`.
+
+`references/issue-publishing.md` covers the marker, the 65536-byte limit, and what to do when `gh` is missing or the repo is not GitHub. Read it before the first publish in a session.
 
 ### Handoff
 
 Downstream is `ccw-superpowers:writing-plans`, which reads the spec file and writes `.ai/plans/YYYY-MM-DD-<feature-name>/`.
 
 ```bash
-gh issue list --label ready-for-agent --state open --json number,title,url
-scripts/publish_spec.sh recover --issue 12 > .ai/specs/2026-01-01-x-design.md
-scripts/publish_spec.sh close-loop --issue 12 --plan .ai/plans/2026-01-01-x/00-index.md
+../work-queue/scripts/queue.sh list --stage agent:plan
+../work-queue/scripts/queue.sh claim --stage agent:plan
 ```
 
-`close-loop` moves the issue to `planned`. It runs after the plan exists, so this skill cannot perform it; that is why step 7 writes the command into the spec, where the planner will read it.
+`claim` prints the spec path. Read that, not the issue thread.
 
-Nothing guarantees a later agent remembers, so the state is also checkable at any time. `scan` lists issues still at `ready-for-agent` that already carry a `Plan:` comment — planned twice, exactly what the label exists to prevent:
-
-```bash
-scripts/publish_spec.sh scan          # report drift
-scripts/publish_spec.sh scan --fix    # relabel them
-```
-
-Run `scan` when you pick up work from the queue, and mention it if you leave a spec behind. Detection is by the `Plan:` comment, so a plan that was written but never recorded stays invisible — which is the reason step 7 exists.
+The `agent:plan → agent:build` move belongs to `writing-plans`, because it needs the sealed plan. That is why step 8 writes the command into the spec, where the planner will read it. Drift is detected centrally by `queue.sh verify`, not by a per-skill scan.
 
 ## Red flags
 
@@ -436,14 +393,14 @@ Run `scan` when you pick up work from the queue, and mention it if you leave a s
 - A spec with no Out of Scope section, or one whose file paths crept into Implementation Decisions.
 - Publishing before Gate B, creating a new issue when an open one covers the topic, or overwriting an issue body.
 - A spec comment with no marker, or a re-run that stacks a second identical spec.
-- `ready-for-agent` without the readiness gate. That is the failure the label exists to prevent.
+- `agent:plan` without the readiness gate. `queue.sh move` refuses a spec that fails its file rules, but it cannot judge the content: that is yours.
 - Advancing with a confidence under 0.8, or with no number stated at all.
 - Calling a round answered when one answer was unclear, or carrying a guessed reading into the next question.
 - Re-opening what the intent file or the ticket already settled, or pulling a second scope into a one-ticket spec.
 - Speccing while the intent says `triage: open`, or against a revision older than the file's.
 - Splitting a spec to make it "fit" instead of telling the user the scope is too big.
 - Reporting done with no issue number, no file path, or no mention of the next skill.
-- Handing off with the issue left at `ready-for-agent` and no close-loop command carried in the spec.
+- Handing off with the issue left at `agent:plan` and no `agent:build` command carried in the spec.
 
 ## Verification
 
@@ -462,5 +419,5 @@ Run `scan` when you pick up work from the queue, and mention it if you leave a s
 - [ ] The readiness gate ran, and its result is visible in the issue labels
 - [ ] The target was resolved before publishing, and an existing issue kept its body
 - [ ] The spec came back out of the issue with one `recover` call
-- [ ] The spec's Further Notes carries the issue number and the close-loop command
+- [ ] The spec's Further Notes carries the issue number and the `agent:build` command
 - [ ] File path, issue URL, that command, and the next skill were all named

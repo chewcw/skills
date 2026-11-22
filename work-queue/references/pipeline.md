@@ -1,0 +1,91 @@
+# The pipeline
+
+The only place the label vocabulary is described. Every other skill links here instead of restating it: duplicated label rules are how the old drift started.
+
+## The chain
+
+```
+intent  →  scope  →  spec  →  plan  →  build
+```
+
+Five artefacts, each in a file:
+
+| Rung | Artefact | Path |
+|---|---|---|
+| intent | product intent, one copy | `.ai/intent/<slug>.md` |
+| scope | a slice, on the issue | issue body: `## Outcome`, `## Boundary`, `## Depends on` |
+| spec | the change, in full | `.ai/specs/<date>-<topic>-design.md` |
+| plan | the run, split into tasks | `.ai/plans/<date>-<name>/00-index.md` + `SEAL.sha256` |
+| build | code and a PR | the repository |
+
+## Labels
+
+| Label | Meaning | Who acts next |
+|---|---|---|
+| `agent:spec` | Scope settled; write the spec | agent |
+| `agent:plan` | Spec passed the readiness gate; write the plan | agent |
+| `agent:build` | Plan exists and is sealed; implement it | agent |
+| `human:triage` | A human decides where this enters | human |
+| `human:info` | Waiting on the reporter to answer | human |
+| `kind:intent` | Product intent; the epic indexes it | — (type axis) |
+
+Rules:
+
+- **Exactly one queue label** on every open work item.
+- **The epic is exempt.** An issue carrying `kind:intent` is a container, not a queue item: it has no queue label, and it never appears in `list --stage`.
+- **At most one `kind:` label**, independent of the queue axis.
+- **No queue label on a closed issue.**
+- No `spec` label: reaching `agent:plan` already proves a spec exists.
+
+## Edges
+
+| From | To | Owner | The gate |
+|---|---|---|---|
+| ticket | `agent:spec` | `intent-to-scopes`, triage router | body has `## Outcome` + `## Boundary`, or a triage marker; no spec file names the issue yet |
+| `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, and a `<!-- spec: … -->` marker comment is on the issue |
+| `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, and its `issue:` matches |
+| `agent:build` | closed | `executing-plans` | `close --reason done` |
+| any | `human:triage` | any | a non-empty `--reason` |
+| `human:triage` | `agent:spec`, `agent:plan` | triage router | a `<!-- triage: … -->` marker comment on the issue |
+
+`agent:build` is unreachable without a sealed plan. That is the requirement "an implementation plan must exist for each spec", expressed as a check rather than a promise.
+
+## Frontmatter contract
+
+The label is a cache of the artefacts. `verify` reads these fields, so both skills that write them must keep them:
+
+| File | Fields |
+|---|---|
+| `.ai/specs/*.md` | `topic`, `status: ready`, `issue: <n>` |
+| `.ai/plans/*/00-index.md` | `issue: <n>` |
+
+Missing or wrong frontmatter is not a style issue: `verify` reports V3/V4 and `reconcile` demotes the issue to `human:triage`, naming what it could not find.
+
+## One page
+
+| Entry | Who acts | The move |
+|---|---|---|
+| Inbound issue you did not create | human | fail-closed Action → `human:triage`; `/skill:triage` → `move --to agent:spec` or `agent:plan` |
+| Inbound request too big for one spec | human | stays `human:triage`, `route=intent`; runs `/skill:intent-to-scopes` |
+| Inbound report too thin to verify | human | `park --to human:info --reason …`; reporter replies → `move --to human:triage` |
+| An idea you had | human | `/skill:intent-to-scopes` → epic `kind:intent` + tickets `agent:spec` |
+| Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK) or `/skill:grill-to-spec` (interview), then `move --to agent:plan --spec F` |
+| Plan rung | agent | `/skill:writing-plans` → `move --to agent:build --plan F` |
+| Build rung | agent | `/skill:executing-plans` → `close --reason done` |
+| Any drift | anyone | `verify`, then `reconcile` |
+
+## Which skills start themselves
+
+A skill is `disable-model-invocation: true` when a **human decision** starts it. It stays model-invocable when it is a step inside a flow another skill already began.
+
+| Disabled (human types the command) | Invocable (an agent may reach for it) |
+|---|---|
+| `intent-to-scopes`, `grill-to-spec`, `triage`, `commit`, `finishing-a-development-branch`, `judgment-day` | `work-queue`, `spec-from-issue`, `writing-plans`, `executing-plans`, `systematic-debugging`, `subagent-driven-development` |
+
+Consequence: **a disabled skill cannot be called by another skill.** A handoff to one says "ask the human to run `/skill:X`", never "invoke X".
+
+## Claiming
+
+`claim` assigns the issue, posts `claim: <login> <iso8601> <host>`, then re-reads. If a newer foreign claim appeared, it releases the assignee and exits 1. There is no atomic compare-and-set in the GitHub API, so the window is real but tiny, and the loser backs off before touching any code.
+
+`list` hides any issue whose `## Depends on` names still-open work. That is the frontier, not a suggestion.

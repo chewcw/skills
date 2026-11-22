@@ -94,9 +94,35 @@ Full code is allowed. Repeated code is not.
 
 A task is the smallest unit that carries its own test cycle and is worth a fresh reviewer's gate. Fold setup, configuration, scaffolding, and documentation into the task whose deliverable needs them. Split only where a reviewer could meaningfully reject one task while approving its neighbor, or where a Size Limit is exceeded. Each task ends with an independently testable deliverable.
 
+## Queue
+
+A plan usually belongs to an issue at `agent:plan`. That label is what makes it findable, and `verify` traces the plan back to the issue by the `issue:` field below.
+
+**Before writing**, if you are working an issue:
+
+```bash
+../../work-queue/scripts/queue.sh claim --stage agent:plan --issue <n>
+```
+
+`claim` prints the spec path. Read the spec, not the issue thread. If it exits 1 the item belongs to another runner: stop.
+
+**After sealing**, move the rung:
+
+```bash
+../../work-queue/scripts/queue.sh move --issue <n> --to agent:build \
+  --plan .ai/plans/<dir>/00-index.md
+```
+
+`move` verifies the seal itself, so a plan edited after sealing cannot reach `agent:build`. That is why the seal step is not optional.
+
 ## Index template (`00-index.md`)
 
 ```markdown
+---
+issue: <n>
+stage: plan
+---
+
 # [Feature Name] Implementation Plan
 
 **Summary (30 seconds):** [what this builds, the approach, the key constraints]
@@ -228,6 +254,8 @@ cd .ai/plans/<dir> && sha256sum [0-9][0-9]-*.md > SEAL.sha256
 ```
 (macOS: `shasum -a 256`.) Tell the user: "Review and edit the files directly; I will verify them from disk before executing." Any later edit to a plan file requires re-sealing with the same command.
 
+`issue:` is how the queue traces this plan back to the issue: `0` when the plan has no issue, the number otherwise. A missing or wrong value makes `queue.sh verify` report the issue as having no plan.
+
 **Verify (before any execution):**
 ```bash
 cd .ai/plans/<dir> && sha256sum -c SEAL.sha256
@@ -246,7 +274,7 @@ Follow `output-clarity.md`. The index is the 30-second summary. Each task file r
 
 ## Execution Handoff
 
-Run Verify from the seal section first. Then offer:
+Run Verify from the seal section first, then move the issue to `agent:build` if it has one (see Queue). Then offer:
 
 **"Plan complete and saved to `.ai/plans/<dir>/`. Two execution options:**
 

@@ -1,20 +1,18 @@
 #!/usr/bin/env bash
-# Publish a grill-to-spec spec to a GitHub issue, or read it back.
+# Publish a spec to a GitHub issue, or read it back. Content only: labels are
+# owned by work-queue/scripts/queue.sh.
 #
 #   publish_spec.sh search  "KEYWORDS"        # open issues matching the topic
-#   publish_spec.sh publish --spec FILE --topic TOPIC --gate pass|fail \
-#                           (--issue N | --new) [--dry-run]
+#   publish_spec.sh publish --spec FILE --topic TOPIC \
+#                           (--issue N | --new) [--label L]... [--dry-run]
 #   publish_spec.sh recover --issue N         # newest spec comment, else body
-#   publish_spec.sh close-loop --issue N --plan PATH
-#   publish_spec.sh scan [--fix]              # ready-for-agent issues already planned
 #
 # publish: strips YAML frontmatter from FILE, then comments the spec on an
 # existing issue behind a `<!-- spec: TOPIC -->` marker (issue body untouched)
-# or creates a new issue, and sets labels from the readiness gate.
+# or creates a new issue. Never moves a label: the caller then runs
+# `queue.sh move --issue N --to agent:plan --spec FILE`, which is what applies
+# the rung label, checks the gate and reads the label back.
 # recover: prints the newest marked spec comment, else the issue body.
-# close-loop: comments the plan path and swaps ready-for-agent -> planned.
-# scan: finds issues still labeled ready-for-agent that already carry a Plan:
-# comment, i.e. planned twice. --fix moves their label to planned.
 #
 # Run from the target repo, or set GH_REPO=owner/name.
 # Exit: 0 ok, 1 bad usage or missing input, 2 gh missing/not authenticated.
@@ -45,25 +43,6 @@ newest_marked() { # $1 = issue number -> comment body, or empty
     --jq '[.comments[].body | select(startswith("<!-- spec:"))] | last // ""'
 }
 
-ensure_labels() {
-  for l in spec ready-for-agent needs-triage planned; do
-    gh label create "$l" --force >/dev/null 2>&1 || true
-  done
-}
-
-set_gate_labels() { # $1 = issue, $2 = pass|fail
-  local n="$1" g="$2"
-  if [ "$g" = pass ]; then
-    gh issue edit "$n" --add-label spec --add-label ready-for-agent \
-      --remove-label needs-triage --remove-label ready-to-spec >/dev/null || \
-      warn "could not set labels on #$n; set them by hand"
-  else
-    gh issue edit "$n" --add-label spec --add-label needs-triage \
-      --remove-label ready-for-agent >/dev/null || \
-      warn "could not set labels on #$n; set them by hand"
-  fi
-}
-
 cmd_search() {
   need_gh
   [ $# -ge 1 ] || die 'usage: publish_spec.sh search "KEYWORDS"'
@@ -73,13 +52,14 @@ cmd_search() {
 }
 
 cmd_publish() {
-  local spec='' topic='' gate='' issue='' new=0 dry=0
+  local spec='' topic='' issue='' new=0 dry=0
+  local labels=()
   while [ $# -gt 0 ]; do
     case "$1" in
       --spec)  spec="${2:-}";  shift 2 || shift ;;
       --topic) topic="${2:-}"; shift 2 || shift ;;
-      --gate)  gate="${2:-}";  shift 2 || shift ;;
       --issue) issue="${2:-}"; shift 2 || shift ;;
+      --label) labels+=("${2:-}"); shift 2 || shift ;;
       --new)   new=1; shift ;;
       --dry-run) dry=1; shift ;;
       *) die "unknown option: $1" ;;
@@ -89,7 +69,6 @@ cmd_publish() {
   [ -n "$spec" ] || die '--spec FILE is required'
   [ -f "$spec" ] || die "no such spec file: $spec"
   [ -n "$topic" ] || die '--topic TOPIC is required'
-  case "$gate" in pass|fail) ;; *) die '--gate must be pass or fail' ;; esac
   [ -n "$issue" ] || [ "$new" = 1 ] || \
     die 'pick a target: --issue N to reuse an issue, or --new to create one'
 
@@ -105,7 +84,6 @@ cmd_publish() {
 
     if [ "$dry" = 1 ]; then
       echo "WOULD comment on #$issue ($size bytes, marker '${MARKER_PREFIX} $topic -->')"
-      echo "WOULD set labels: spec, $( [ "$gate" = pass ] && echo ready-for-agent || echo needs-triage )"
       return 0
     fi
     need_gh
@@ -115,27 +93,29 @@ cmd_publish() {
       gh issue comment "$issue" --body-file "$tmp_marker" >/dev/null
       echo "#$issue: spec posted as a comment"
     fi
-    ensure_labels
-    set_gate_labels "$issue" "$gate"
-    echo "next: set issue: $issue and spec_in: comment in the spec frontmatter"
+    echo "next: set issue: $issue and spec_in: comment in the spec frontmatter,"
+    echo "      then queue.sh move --issue $issue --to agent:plan --spec $spec"
     return 0
   fi
 
   local size; size=$(wc -c < "$tmp_body")
   [ "$size" -le "$LIMIT" ] || die "spec is $size bytes; GitHub issue bodies stop at $LIMIT. Handle it by hand: open the issue with a link to the file."
 
+  local labelflags=()
+  local l
+  for l in ${labels[@]+"${labels[@]}"}; do labelflags+=(--label "$l"); done
+
   if [ "$dry" = 1 ]; then
-    echo "WOULD create issue: spec: $topic ($size bytes)"
-    echo "WOULD set labels: spec, $( [ "$gate" = pass ] && echo ready-for-agent || echo needs-triage )"
+    echo "WOULD create issue: spec: $topic ($size bytes) with labels: ${labels[*]:-none}"
     return 0
   fi
   need_gh
-  ensure_labels
   local url
   url=$(gh issue create --title "spec: $topic" --body-file "$tmp_body" \
-    --label spec --label "$( [ "$gate" = pass ] && echo ready-for-agent || echo needs-triage )")
+    ${labelflags[@]+"${labelflags[@]}"})
   echo "$url"
-  echo "next: set issue: <number from the URL> and spec_in: body in the spec frontmatter"
+  echo "next: set issue: <number from the URL> and spec_in: body in the spec frontmatter,"
+  echo "      then queue.sh move --issue <number> --to agent:plan --spec $spec"
 }
 
 cmd_recover() {
@@ -153,66 +133,12 @@ cmd_recover() {
     | sed '/^<!-- spec:/d' | sed '/./,$!d'
 }
 
-cmd_scan() {
-  need_gh
-  local fix=0
-  while [ $# -gt 0 ]; do
-    case "$1" in
-      --fix) fix=1; shift ;;
-      *) die "unknown option: $1" ;;
-    esac
-  done
-
-  local stale=0 num plan
-  while IFS=$'\t' read -r num plan; do
-    [ -n "$num" ] || continue
-    stale=$((stale + 1))
-    printf '#%s still ready-for-agent but already planned: %s\n' "$num" "$plan"
-    if [ "$fix" = 1 ]; then
-      if gh issue edit "$num" --remove-label ready-for-agent --add-label planned >/dev/null; then
-        printf '  #%s moved to planned\n' "$num"
-      else
-        warn "could not relabel #$num"
-      fi
-    fi
-  done < <(gh issue list --label ready-for-agent --state open --limit 200 \
-    --json number,comments \
-    --jq '.[] | .number as $n
-          | ([.comments[].body | select(startswith("Plan:"))] | last // "")
-          | select(. != "") | "\($n)\t\(.)"')
-
-  if [ "$stale" -eq 0 ]; then
-    echo 'no drift: no ready-for-agent issue carries a Plan: comment'
-  else
-    [ "$fix" = 1 ] || echo 'rerun with --fix to move these to planned'
-  fi
-}
-
-cmd_close_loop() {
-  need_gh
-  local issue='' plan=''
-  while [ $# -gt 0 ]; do
-    case "$1" in
-      --issue) issue="${2:-}"; shift 2 || shift ;;
-      --plan)  plan="${2:-}";  shift 2 || shift ;;
-      *) die "unknown option: $1" ;;
-    esac
-  done
-  [ -n "$issue" ] || die '--issue N is required'
-  [ -n "$plan" ] || die '--plan PATH is required'
-  gh issue comment "$issue" --body "Plan: $plan" >/dev/null
-  gh issue edit "$issue" --remove-label ready-for-agent --add-label planned >/dev/null
-  echo "#$issue: plan recorded, label moved to planned"
-}
-
-[ $# -ge 1 ] || die 'usage: publish_spec.sh {search|publish|recover|close-loop|scan} ...'
-case "$1" in -h|--help|help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
+[ $# -ge 1 ] || die 'usage: publish_spec.sh {search|publish|recover} ...'
+case "$1" in -h|--help|help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
 sub="$1"; shift
 case "$sub" in
-  search)     cmd_search "$@" ;;
-  publish)    cmd_publish "$@" ;;
-  recover)    cmd_recover "$@" ;;
-  close-loop) cmd_close_loop "$@" ;;
-  scan)       cmd_scan "$@" ;;
+  search)  cmd_search "$@" ;;
+  publish) cmd_publish "$@" ;;
+  recover) cmd_recover "$@" ;;
   *) die "unknown command: $sub" ;;
 esac

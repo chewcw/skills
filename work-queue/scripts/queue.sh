@@ -1,0 +1,681 @@
+#!/usr/bin/env bash
+# The only code in this repo that writes a GitHub label.
+#
+#   queue.sh init                                  create or repair the vocabulary
+#   queue.sh list --stage LABEL [--json]           open issues at that rung, frontier only
+#   queue.sh claim --stage LABEL [--issue N]       take one item, print its artefact
+#   queue.sh move --issue N --to LABEL [gates]      transition with the rung's gate
+#   queue.sh park --issue N --to human:triage|human:info --reason TEXT
+#   queue.sh close --issue N --reason done|wontfix|dup
+#   queue.sh verify [--json]                       drift, one line per finding
+#   queue.sh reconcile                             repair drift from the artefacts
+#   queue.sh triage --issue N                      context for the router; decides nothing
+#   queue.sh migrate --map FILE                    one-shot old->new label mapping
+#
+# Run from the target repo, or set GH_REPO=owner/name. --dry-run (or QUEUE_DRY_RUN=1)
+# prints mutations instead of running them.
+#
+# Exit: 0 ok, 1 refused (gate or lost claim), 2 gh missing/not authenticated/no repo,
+#       3 a label did not land or verify found drift.
+set -euo pipefail
+
+readonly VOCAB='
+agent:spec|FBCA04|Scope settled; an agent writes the spec
+agent:plan|1D76DB|Spec passed the readiness gate; an agent writes the plan
+agent:build|0E8A16|Plan exists and is sealed; an agent implements it
+human:triage|D93F0B|A human decides where this enters the flow
+human:info|BFD4F2|Waiting on the reporter to answer
+kind:intent|5319E7|Product intent; the epic indexes it
+'
+
+# Labels this script does not own but must not flag as foreign. Add more with
+# QUEUE_EXTRA_LABELS="label one,label two".
+readonly ALLOWED="${QUEUE_EXTRA_LABELS:-}"
+
+is_allowed() {
+  case "$1" in
+    bug|enhancement|documentation|duplicate|invalid|question|wontfix|dependencies|stale) return 0 ;;
+    "good first issue"|"help wanted") return 0 ;;
+  esac
+  local e
+  for e in ${ALLOWED//,/ }; do [ "$1" = "$e" ] && return 0; done
+  return 1
+}
+
+readonly SPECS_DIR='.ai/specs'
+readonly PLANS_DIR='.ai/plans'
+readonly TRIAGE_MARK='<!-- triage:'
+readonly SPEC_MARK='<!-- spec:'
+
+DRY="${QUEUE_DRY_RUN:-0}"
+
+say()  { printf '%s\n' "$*"; }
+warn() { printf 'warn: %s\n' "$*" >&2; }
+die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
+envfail() { printf 'error: %s\n' "$*" >&2; exit 2; }
+drift() { printf 'drift: %s\n' "$*" >&2; exit 3; }
+
+# ---------------------------------------------------------------- vocabulary
+
+vocab_names() {
+  local n
+  while IFS='|' read -r n _color _desc; do
+    [ -n "$n" ] && printf '%s\n' "$n"
+  done <<< "$VOCAB"
+}
+
+is_vocab() {
+  local n
+  while read -r n; do [ "$n" = "$1" ] && return 0; done < <(vocab_names)
+  return 1
+}
+
+is_queue() {
+  case "${1:-}" in agent:*|human:*) return 0 ;; esac
+  return 1
+}
+
+has_label() { # $1 space-separated list, $2 label
+  case " $1 " in *" $2 "*) return 0 ;; esac
+  return 1
+}
+
+# ---------------------------------------------------------------- gh helpers
+
+need_gh() {
+  command -v gh >/dev/null 2>&1 || envfail "gh is not installed; write the artefacts only"
+  gh auth status >/dev/null 2>&1 || envfail "gh is not authenticated; write the artefacts only"
+}
+
+ghm() { # every mutating gh call goes through here
+  if [ "$DRY" = 1 ]; then printf 'would: gh %s\n' "$*" >&2; return 0; fi
+  gh "$@"
+}
+
+ensure_labels() {
+  local n color desc
+  while IFS='|' read -r n color desc; do
+    [ -n "$n" ] || continue
+    if [ "$DRY" = 1 ]; then printf 'would: gh label create %s\n' "$n" >&2; continue; fi
+    gh label create "$n" --color "$color" --description "$desc" --force >/dev/null 2>&1 \
+      || envfail "could not create or update label '$n'"
+  done <<< "$VOCAB"
+}
+
+labels_of() { # $1 issue -> space-separated label names
+  gh issue view "$1" --json labels --jq '[.labels[].name] | join(" ")'
+}
+
+add_label() { # $1 issue, $2 label
+  local n="$1" l="$2" cur
+  ghm issue edit "$n" --add-label "$l" >/dev/null || drift "gh refused to add '$l' to #$n"
+  [ "$DRY" = 1 ] && return 0
+  cur=$(labels_of "$n") || die "cannot read labels of #$n"
+  has_label "$cur" "$l" || drift "'$l' did not land on #$n"
+}
+
+remove_label() { # $1 issue, $2 label
+  local n="$1" l="$2" cur
+  cur=$(labels_of "$n") || die "cannot read labels of #$n"
+  has_label "$cur" "$l" || return 0
+  ghm issue edit "$n" --remove-label "$l" >/dev/null || drift "gh refused to remove '$l' from #$n"
+  [ "$DRY" = 1 ] && return 0
+  cur=$(labels_of "$n") || die "cannot read labels of #$n"
+  has_label "$cur" "$l" && drift "'$l' is still on #$n"
+  return 0
+}
+
+clear_assignees() { # the assignee is the claim token; a move ends the claim
+  local n="$1" who
+  for who in $(gh issue view "$n" --json assignees --jq '.assignees[].login'); do
+    ghm issue edit "$n" --remove-assignee "$who" >/dev/null \
+      || drift "could not release #$n from $who"
+  done
+}
+
+apply_queue_label() { # $1 issue, $2 target queue label
+  local n="$1" target="$2" q cur
+  ensure_labels
+  add_label "$n" "$target"
+  [ "$DRY" = 1 ] && { say "#$n → $target (dry run)"; return 0; }
+  cur=$(labels_of "$n")
+  while read -r q; do
+    [ "$q" = "$target" ] && continue
+    has_label "$cur" "$q" && remove_label "$n" "$q"
+  done < <(vocab_names | grep -E '^(agent|human):' || true)
+  say "#$n → $target"
+}
+
+# ---------------------------------------------------------------- artefacts
+
+frontmatter_field() { # $1 file, $2 key -> value or empty
+  awk -v k="$2" '
+    NR==1 && $0!="---" { exit }
+    NR==1 { infm=1; next }
+    infm && $0=="---" { exit }
+    infm {
+      i=index($0,":")
+      if (i>0 && substr($0,1,i-1)==k) {
+        v=substr($0,i+1); gsub(/^[ \t]+|[ \t]+$/,"",v); print v; exit
+      }
+    }' "$1"
+}
+
+spec_index() { # issue <TAB> path <TAB> status, for every spec file
+  local f issue status
+  for f in "$SPECS_DIR"/*.md; do
+    [ -f "$f" ] || continue
+    issue=$(frontmatter_field "$f" issue)
+    [ -n "$issue" ] && [ "$issue" != 0 ] || continue
+    status=$(frontmatter_field "$f" status)
+    printf '%s\t%s\t%s\n' "$issue" "$f" "${status:-unknown}"
+  done
+}
+
+plan_index() { # issue <TAB> plan directory, for every sealed-or-not plan index
+  local f issue
+  for f in "$PLANS_DIR"/*/00-index.md; do
+    [ -f "$f" ] || continue
+    issue=$(frontmatter_field "$f" issue)
+    [ -n "$issue" ] && [ "$issue" != 0 ] || continue
+    printf '%s\t%s\n' "$issue" "$(dirname "$f")"
+  done
+}
+
+spec_path_for() { spec_index | awk -F'\t' -v n="$1" '$1==n{print $2; exit}'; }
+plan_dir_for()  { plan_index | awk -F'\t' -v n="$1" '$1==n{print $2; exit}'; }
+
+# ---------------------------------------------------------------- gates
+
+gate_scope() { # -> agent:spec
+  local n="$1" body tri existing
+  body=$(gh issue view "$n" --json body --jq '.body') || die "cannot read #$n"
+  if ! printf '%s' "$body" | grep -qiE '^#+ *(Outcome|Boundary)'; then
+    tri=$(gh issue view "$n" --json comments \
+      --jq "[.comments[].body | select(startswith(\"$TRIAGE_MARK\"))] | length")
+    [ "${tri:-0}" -gt 0 ] || die "#$n has neither Outcome/Boundary headings nor a triage marker; nothing to write a spec from"
+  fi
+  existing=$(spec_path_for "$n")
+  [ -z "$existing" ] || die "#$n already has a spec at $existing; move it to agent:plan instead"
+  return 0
+}
+
+gate_spec() { # $1 spec file, $2 issue -> agent:plan
+  local f="$1" n="$2" topic status marker owned
+  [ -n "$f" ] || die '--spec FILE is required to move to agent:plan'
+  [ -f "$f" ] || die "no such spec file: $f"
+  grep -qiE '^#+ *Problem Statement' "$f" || die "spec has no '## Problem Statement': $f"
+  topic=$(frontmatter_field "$f" topic)
+  status=$(frontmatter_field "$f" status)
+  [ -n "$topic" ] || die "spec frontmatter has no 'topic': $f"
+  [ "$status" = ready ] || die "spec status is '${status:-missing}', not 'ready': $f"
+  owned=$(frontmatter_field "$f" issue)
+  if [ -n "$owned" ] && [ "$owned" != "$n" ]; then
+    [ "$owned" = 0 ] \
+      && die "spec frontmatter still says 'issue: 0'; write 'issue: $n', then re-run"
+    die "spec is owned by issue $owned, not #$n"
+  fi
+  marker=$(gh issue view "$n" --json comments \
+    --jq "[.comments[].body | select(startswith(\"$SPEC_MARK\"))] | length")
+  [ "${marker:-0}" -gt 0 ] || die "#$n carries no '$SPEC_MARK' marker comment; publish the spec first"
+  return 0
+}
+
+gate_plan() { # $1 <plan dir>/00-index.md, $2 issue -> agent:build
+  local f="$1" dir owned
+  [ -n "$f" ] || die '--plan PATH is required to move to agent:build'
+  case "$f" in */00-index.md) ;; *) die "--plan must be <plan dir>/00-index.md, got: $f" ;; esac
+  [ -f "$f" ] || die "no such plan file: $f"
+  dir=$(dirname "$f")
+  [ -f "$dir/SEAL.sha256" ] || die "no SEAL.sha256 in $dir; seal the plan before it can be built"
+  ( cd "$dir" && sha256sum -c SEAL.sha256 >/dev/null 2>&1 ) \
+    || die "seal does not verify in $dir; re-seal before it can be built"
+  owned=$(frontmatter_field "$f" issue)
+  if [ -z "$owned" ]; then
+    warn "plan has no 'issue:' frontmatter; verify will not be able to trace it"
+  elif [ "$owned" != "$2" ]; then
+    die "plan is owned by issue $owned, not #$2"
+  fi
+  return 0
+}
+
+# ---------------------------------------------------------------- commands
+
+cmd_init() {
+  need_gh
+  ensure_labels
+  say "vocabulary ready: $(vocab_names | tr '\n' ' ')"
+}
+
+cmd_list() {
+  local stage='' json=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --stage) stage="${2:-}"; shift 2 || shift ;;
+      --json)  json=1; shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  [ -n "$stage" ] || die 'usage: queue.sh list --stage <label>'
+  is_queue "$stage" || die "'$stage' is not a queue label"
+  need_gh
+  gh issue list --state open --limit 800 --json number,title,body,labels,assignees \
+    | jq -r --arg s "$stage" --argjson j "$json" '
+        (map(.number)) as $open
+        | .[]
+        | select([.labels[].name] | index($s))
+        | . as $i
+        | ([ $i.body | split("\n")
+             | reduce .[] as $l ({in:false, out:[]};
+                 if   ($l | test("^#+ *(Depends on|Blocked by)"; "i")) then .in = true
+                 elif ($l | test("^#+")) then .in = false
+                 elif .in then .out += [ $l | scan("#[0-9]+") | .[1:] | tonumber ]
+                 else . end)
+             | .out ] | add // []) as $deps
+        | select(([ $deps[] | select($open | index(.)) ] | length) == 0)
+        | if $j == 1
+          then {number, title, assignees: [.assignees[].login], blocked_by: $deps}
+               | tojson
+          else "\(.number)\t\(.title)\t\([.assignees[].login] | join(","))"
+          end'
+}
+
+cmd_claim() {
+  local stage='' want='' target me cur newest art next
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --stage) stage="${2:-}"; shift 2 || shift ;;
+      --issue) want="${2:-}";  shift 2 || shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  [ -n "$stage" ] || die 'usage: queue.sh claim --stage <label> [--issue N]'
+  is_queue "$stage" || die "'$stage' is not a queue label"
+  need_gh
+  ensure_labels
+  me=$(gh api user --jq '.login' 2>/dev/null) || envfail "cannot determine the logged-in account"
+
+  if [ -n "$want" ]; then
+    target="$want"
+    cur=$(labels_of "$target") || die "cannot read #$target"
+    has_label "$cur" "$stage" || die "#$target is not at $stage"
+  else
+    target=$(cmd_list --stage "$stage" | awk -F'\t' '$3=="" {print $1; exit}')
+  fi
+  [ -n "${target:-}" ] || { say "nothing claimable at $stage"; return 0; }
+
+  ghm issue edit "$target" --add-assignee @me >/dev/null || drift "could not assign #$target"
+  ghm issue comment "$target" \
+    --body "claim: $me $(date -u +%Y-%m-%dT%H:%M:%SZ) $(hostname -s 2>/dev/null || echo host)" >/dev/null \
+    || drift "could not post the claim comment on #$target"
+
+  if [ "$DRY" = 1 ]; then say "would claim #$target"; return 0; fi
+
+  newest=$(gh issue view "$target" --json comments \
+    --jq '[.comments[].body | select(startswith("claim:"))] | last // ""')
+  case "$newest" in
+    "claim: $me "*) ;;
+    *)
+      gh issue edit "$target" --remove-assignee @me >/dev/null 2>&1 || true
+      die "lost the claim on #$target to: ${newest:-another runner}"
+      ;;
+  esac
+
+  case "$stage" in
+    agent:spec)  art="issue #$target (no spec file yet)"; next="grill-to-spec (ask the human to run /skill:grill-to-spec) or spec-from-issue" ;;
+    agent:plan)  art=$(spec_path_for "$target");  next="writing-plans" ;;
+    agent:build) art=$(plan_dir_for "$target");   next="executing-plans" ;;
+    *)           art="issue #$target";            next="triage" ;;
+  esac
+  say "claimed #$target"
+  say "artefact: ${art:-none found — see queue.sh verify}"
+  say "next:     $next"
+}
+
+cmd_move() {
+  local n='' to='' spec='' plan='' reason=''
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --issue)  n="${2:-}";      shift 2 || shift ;;
+      --to)     to="${2:-}";     shift 2 || shift ;;
+      --spec)   spec="${2:-}";   shift 2 || shift ;;
+      --plan)   plan="${2:-}";   shift 2 || shift ;;
+      --reason) reason="${2:-}"; shift 2 || shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  [ -n "$n" ] && [ -n "$to" ] || die 'usage: queue.sh move --issue N --to <label>'
+  is_vocab "$to" || die "'$to' is not in the vocabulary (see: queue.sh init --help)"
+  need_gh
+
+  case "$to" in
+    agent:spec)  gate_scope "$n" ;;
+    agent:plan)  gate_spec "$spec" "$n" ;;
+    agent:build) gate_plan "$plan" "$n" ;;
+    human:*)     [ -n "$reason" ] || die "--reason is required to move to $to" ;;
+    kind:intent) ;;
+  esac
+
+  if is_queue "$to"; then
+    apply_queue_label "$n" "$to"
+    clear_assignees "$n"
+    [ -n "$reason" ] && ghm issue comment "$n" --body "Moved to $to: $reason" >/dev/null || true
+  else
+    ensure_labels
+    add_label "$n" "$to"
+    say "#$n → $to"
+  fi
+  return 0
+}
+
+cmd_park() {
+  local n='' to='' reason=''
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --issue)  n="${2:-}";      shift 2 || shift ;;
+      --to)     to="${2:-}";     shift 2 || shift ;;
+      --reason) reason="${2:-}"; shift 2 || shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  [ -n "$n" ] || die '--issue N is required'
+  case "$to" in human:triage|human:info) ;; *) die "--to must be human:triage or human:info" ;; esac
+  [ -n "$reason" ] || die '--reason TEXT is required'
+  need_gh
+  ghm issue comment "$n" --body "Parked at $to: $reason" >/dev/null || drift "could not comment on #$n"
+  apply_queue_label "$n" "$to"
+  clear_assignees "$n"
+}
+
+cmd_close() {
+  local n='' reason=''
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --issue)  n="${2:-}";      shift 2 || shift ;;
+      --reason) reason="${2:-}"; shift 2 || shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  [ -n "$n" ] || die '--issue N is required'
+  case "$reason" in done|wontfix|dup) ;; *) die '--reason must be done, wontfix or dup' ;; esac
+  need_gh
+  ghm issue comment "$n" --body "Closing: $reason" >/dev/null || drift "could not comment on #$n"
+  ghm issue close "$n" >/dev/null || drift "could not close #$n"
+  clear_assignees "$n"
+  local q cur
+  cur=$(labels_of "$n") || die "cannot read #$n"
+  while read -r q; do
+    has_label "$cur" "$q" && remove_label "$n" "$q"
+  done < <(vocab_names | grep -E '^(agent|human):' || true)
+  say "#$n closed ($reason)"
+}
+
+cmd_verify() {
+  local json=0 findings=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --json) json=1; shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  need_gh
+
+  addf() { # $1 rule, $2 issue, $3 detail
+    findings=$((findings + 1))
+    if [ "$json" = 1 ]; then
+      printf '{"rule":"%s","issue":"%s","detail":"%s"}\n' "$1" "$2" "$3"
+    else
+      printf '%s #%s %s\n' "$1" "$2" "$3"
+    fi
+  }
+
+  local repo_labels n
+  repo_labels=$(gh label list --limit 500 --json name --jq '[.[].name] | .[]') || envfail "cannot list labels"
+  while read -r n; do
+    printf '%s\n' "$repo_labels" | grep -Fxq "$n" || addf V7 '-' "label '$n' is missing from the repo"
+  done < <(vocab_names)
+
+  local specs plans
+  specs=$(spec_index)
+  plans=$(plan_index)
+
+  local num state labels q qcount kindcnt
+  while IFS=$'\t' read -r num state labels; do
+    qcount=0; kindcnt=0
+    for q in $labels; do
+      is_queue "$q" && qcount=$((qcount + 1))
+      case "$q" in kind:*) kindcnt=$((kindcnt + 1)) ;; esac
+    done
+    if [ "$state" = OPEN ]; then
+      if has_label "$labels" kind:intent; then
+        [ "$qcount" -eq 0 ] || addf V1 "$num" "epic carries a queue label ($labels)"
+      else
+        [ "$qcount" -eq 1 ] || addf V1 "$num" "open with $qcount queue labels ($labels)"
+      fi
+    else
+      [ "$qcount" -eq 0 ] || addf V2 "$num" "closed but still queued ($labels)"
+    fi
+    [ "$kindcnt" -le 1 ] || addf V6 "$num" "$kindcnt kind labels ($labels)"
+
+    for q in $labels; do
+      is_vocab "$q" && continue
+      is_allowed "$q" || addf V8 "$num" "label '$q' is outside the vocabulary"
+    done
+
+    if [ "$state" = OPEN ] && has_label "$labels" agent:plan; then
+      [ -n "$(spec_path_for "$num")" ] || addf V3 "$num" "agent:plan but no spec file names issue $num"
+    fi
+    if [ "$state" = OPEN ] && has_label "$labels" agent:build; then
+      local pdir; pdir=$(plan_dir_for "$num")
+      if [ -z "$pdir" ]; then
+        addf V4 "$num" "agent:build but no plan directory names issue $num"
+      elif [ ! -f "$pdir/SEAL.sha256" ] || ! ( cd "$pdir" && sha256sum -c SEAL.sha256 >/dev/null 2>&1 ); then
+        addf V4 "$num" "agent:build but the seal does not verify in $pdir"
+      fi
+    fi
+    if [ "$state" = OPEN ] && has_label "$labels" agent:spec; then
+      local body tri
+      body=$(gh issue view "$num" --json body --jq '.body')
+      if ! printf '%s' "$body" | grep -qiE '^#+ *(Outcome|Boundary)'; then
+        tri=$(gh issue view "$num" --json comments \
+          --jq "[.comments[].body | select(startswith(\"$TRIAGE_MARK\"))] | length")
+        [ "${tri:-0}" -gt 0 ] || addf V9 "$num" "agent:spec but no Outcome/Boundary and no triage marker"
+      fi
+    fi
+  done < <(gh issue list --state all --limit 800 --json number,state,labels \
+             --jq '.[] | "\(.number)\t\(.state)\t\([.labels[].name] | join(" "))"')
+
+  local sissue spath sstatus at_plan
+  at_plan=$(gh issue list --label agent:plan --state open --limit 800 --json number --jq '.[].number') || at_plan=''
+  while IFS=$'\t' read -r sissue spath sstatus; do
+    [ -n "$sissue" ] || continue
+    [ "$sstatus" = ready ] || continue
+    printf '%s\n' "$at_plan" | grep -Fxq "$sissue" \
+      || addf V5 "$sissue" "spec $spath is ready but the issue is not at agent:plan"
+  done <<< "$specs"
+
+  if [ "$findings" -eq 0 ]; then
+    [ "$json" = 1 ] || say 'clean: no drift'
+    return 0
+  fi
+  [ "$json" = 1 ] || printf '\n%d finding(s). Run: queue.sh reconcile\n' "$findings"
+  exit 3
+}
+
+cmd_reconcile() {
+  local n labels state q qcount kindcnt target
+  need_gh
+  ensure_labels
+
+  while IFS=$'\t' read -r n state labels; do
+    qcount=0; kindcnt=0
+    for q in $labels; do
+      is_queue "$q" && qcount=$((qcount + 1))
+      case "$q" in kind:*) kindcnt=$((kindcnt + 1)) ;; esac
+    done
+
+    if [ "$state" != OPEN ]; then
+      if [ "$qcount" -gt 0 ]; then
+        for q in $labels; do is_queue "$q" && remove_label "$n" "$q"; done
+        say "#$n closed: queue label removed"
+      fi
+      continue
+    fi
+
+    if has_label "$labels" kind:intent; then
+      if [ "$qcount" -gt 0 ]; then
+        for q in $labels; do is_queue "$q" && remove_label "$n" "$q"; done
+        say "#$n epic: queue label removed"
+      fi
+    elif [ "$qcount" -eq 0 ]; then
+      ghm issue comment "$n" --body "Reconciled: no queue label found. Routed to human:triage." >/dev/null || true
+      apply_queue_label "$n" human:triage
+    elif [ "$qcount" -gt 1 ]; then
+      ghm issue comment "$n" --body "Reconciled: $qcount queue labels ($labels). A human decides which one is true." >/dev/null || true
+      apply_queue_label "$n" human:triage
+    elif has_label "$labels" agent:plan && [ -z "$(spec_path_for "$n")" ]; then
+      ghm issue comment "$n" --body "Reconciled: agent:plan but no spec file names issue $n." >/dev/null || true
+      apply_queue_label "$n" human:triage
+    elif has_label "$labels" agent:spec; then
+      local sbody stri
+      sbody=$(gh issue view "$n" --json body --jq '.body')
+      if ! printf '%s' "$sbody" | grep -qiE '^#+ *(Outcome|Boundary)'; then
+        stri=$(gh issue view "$n" --json comments \
+          --jq "[.comments[].body | select(startswith(\"$TRIAGE_MARK\"))] | length")
+        if [ "${stri:-0}" -eq 0 ]; then
+          ghm issue comment "$n" \
+            --body "Reconciled: agent:spec but no Outcome/Boundary section and no triage marker." >/dev/null || true
+          apply_queue_label "$n" human:triage
+        fi
+      fi
+    elif has_label "$labels" agent:build; then
+      local pdir; pdir=$(plan_dir_for "$n")
+      if [ -z "$pdir" ] || [ ! -f "$pdir/SEAL.sha256" ] \
+         || ! ( cd "$pdir" && sha256sum -c SEAL.sha256 >/dev/null 2>&1 ); then
+        ghm issue comment "$n" --body "Reconciled: agent:build but no verified plan for issue $n." >/dev/null || true
+        apply_queue_label "$n" human:triage
+      fi
+    fi
+
+    if [ "$kindcnt" -gt 1 ]; then
+      for q in $labels; do
+        case "$q" in
+          kind:intent) ;;
+          kind:*) remove_label "$n" "$q" ;;
+        esac
+      done
+      say "#$n: extra kind label removed"
+    fi
+  done < <(gh issue list --state all --limit 800 --json number,state,labels \
+             --jq '.[] | "\(.number)\t\(.state)\t\([.labels[].name] | join(" "))"')
+
+  local sissue spath sstatus at_plan
+  at_plan=$(gh issue list --label agent:plan --state open --limit 800 --json number --jq '.[].number') || at_plan=''
+  while IFS=$'\t' read -r sissue spath sstatus; do
+    [ -n "$sissue" ] || continue
+    [ "$sstatus" = ready ] || continue
+    printf '%s\n' "$at_plan" | grep -Fxq "$sissue" && continue
+    if gh issue view "$sissue" --json state --jq '.state' 2>/dev/null | grep -Fxq OPEN; then
+      say "#$sissue: spec is ready, moving it to agent:plan"
+      apply_queue_label "$sissue" agent:plan
+    else
+      warn "#$sissue: spec $spath is ready but the issue is missing or closed"
+    fi
+  done <<< "$(spec_index)"
+
+  say 'reconcile done'
+}
+
+cmd_triage() {
+  local n=''
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --issue) n="${2:-}"; shift 2 || shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  [ -n "$n" ] || die 'usage: queue.sh triage --issue N'
+  need_gh
+  local body labels tri spec plan
+  body=$(gh issue view "$n" --json body --jq '.body') || die "cannot read #$n"
+  labels=$(labels_of "$n")
+  tri=$(gh issue view "$n" --json comments \
+    --jq "[.comments[].body | select(startswith(\"$TRIAGE_MARK\"))] | last // \"\"")
+  spec=$(spec_path_for "$n"); plan=$(plan_dir_for "$n")
+  say "#$n labels: ${labels:-none}"
+  say "body headings: $(printf '%s' "$body" | grep -oiE '^#+ *[A-Za-z ]+' | sed 's/^#* *//' | paste -sd, - || true)"
+  say "outcome/boundary: $(printf '%s' "$body" | grep -qiE '^#+ *(Outcome|Boundary)' && echo yes || echo no)"
+  say "spec: ${spec:-none}"
+  say "plan: ${plan:-none}"
+  say "last triage marker: ${tri:-none}"
+  say 'exits: agent:spec | agent:plan | human:info | close'
+  say 'this command decides nothing; the skill does.'
+}
+
+cmd_migrate() {
+  local map=''
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --map) map="${2:-}"; shift 2 || shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  [ -n "$map" ] || die 'usage: queue.sh migrate --map FILE   (lines: old->new, or old->- to drop)'
+  [ -f "$map" ] || die "no such map file: $map"
+  need_gh
+  ensure_labels
+  local line old new nums n
+  while IFS= read -r line; do
+    line="${line%%#*}"
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [ -n "$line" ] || continue
+    case "$line" in *'->'*) ;; *) die "map line needs old->new: $line" ;; esac
+    old="${line%%->*}"; new="${line#*->}"
+    old="${old%"${old##*[![:space:]]}"}"; new="${new#"${new%%[![:space:]]*}"}"
+    [ -n "$old" ] || continue
+    nums=$(gh issue list --label "$old" --state all --limit 800 --json number --jq '.[].number') || continue
+    for n in $nums; do
+      if [ "$new" != '-' ]; then
+        ghm issue edit "$n" --add-label "$new" >/dev/null || warn "could not add $new to #$n"
+      fi
+      ghm issue edit "$n" --remove-label "$old" >/dev/null || warn "could not remove $old from #$n"
+      say "#$n: $old → ${new}"
+    done
+    ghm label delete "$old" --yes >/dev/null 2>&1 || warn "could not delete label $old"
+    say "label '$old' deleted"
+  done < "$map"
+  say 'migrate done. Next: queue.sh verify'
+}
+
+# ---------------------------------------------------------------- main
+
+usage() {
+  awk 'NR>1 && /^#/ { sub(/^# ?/, ""); print; next } NR>1 { exit }' "$0"
+}
+
+case "${1:-}" in
+  -h|--help|help|'') usage; exit 0 ;;
+esac
+sub="$1"; shift
+
+# --dry-run is accepted anywhere in the argument list.
+parsed=()
+for a in "$@"; do
+  if [ "$a" = '--dry-run' ]; then DRY=1; else parsed+=("$a"); fi
+done
+if [ ${#parsed[@]} -gt 0 ]; then set -- "${parsed[@]}"; else set --; fi
+
+case "$sub" in
+  init)      cmd_init "$@" ;;
+  list)      cmd_list "$@" ;;
+  claim)     cmd_claim "$@" ;;
+  move)      cmd_move "$@" ;;
+  park)      cmd_park "$@" ;;
+  close)     cmd_close "$@" ;;
+  verify)    cmd_verify "$@" ;;
+  reconcile) cmd_reconcile "$@" ;;
+  triage)    cmd_triage "$@" ;;
+  migrate)   cmd_migrate "$@" ;;
+  *) die "unknown command: $sub" ;;
+esac

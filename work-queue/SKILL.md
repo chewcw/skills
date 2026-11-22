@@ -1,0 +1,65 @@
+---
+name: work-queue
+description: The issue queue for agent work. Use when picking up agent-ready work, claiming an item so another runner does not take it, moving an issue between rungs (agent:spec, agent:plan, agent:build, human:triage, human:info), checking the pipeline for drift, or repairing drift. Every label write in the repo goes through scripts/queue.sh.
+---
+
+# Work queue
+
+One script owns every label write. No skill, no agent, and no human should run `gh issue edit --add-label` by hand: a label that misses is invisible for days, and that is the failure this skill exists to remove.
+
+## Read first
+
+`references/pipeline.md` — the vocabulary, the edges between rungs, and what each gate checks. Read it before the first queue command in a session. It is the only place the labels are described.
+
+## Hard rules
+
+- **Never apply a label by hand.** Use `queue.sh move`. It creates the label if the repo lacks it, applies it, removes the other queue labels, and reads back.
+- **Exit 3 means the label did not land.** Report it. Do not retry blindly and do not report success.
+- **Exit 1 is a gate refusal.** Say which criterion failed and what is missing. Never work around it by editing the label.
+- **The script never judges.** `spec-from-issue`, `grill-to-spec`, and `writing-plans` decide pass or fail, then call `move` or `park`.
+- **One item, one runner.** Claim before working. If `claim` exits 1, another runner won the item; pick the next one.
+- **`reconcile` never invents an artefact.** It demotes to `human:triage` and says what is missing.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `init` | create or repair the six labels |
+| `list --stage LABEL` | open issues at that rung, frontier only (blocked ones hidden) |
+| `claim --stage LABEL [--issue N]` | take one item; print its artefact path and the next skill |
+| `move --issue N --to LABEL [--spec F \| --plan F] [--reason T]` | transition, with the rung's gate |
+| `park --issue N --to human:triage\|human:info --reason T` | send to the human lane |
+| `close --issue N --reason done\|wontfix\|dup` | comment, close, strip the queue label |
+| `verify` | drift, one line per finding, exit 3 |
+| `reconcile` | repair drift from the artefacts |
+| `triage --issue N` | print the context a routing decision needs; decides nothing |
+| `migrate --map FILE` | one-shot `old->new` label mapping |
+
+All commands accept `--dry-run`. Exit codes: 0 ok, 1 refused, 2 environment (no `gh`, not authenticated, no repo), 3 label did not land or drift found.
+
+## The pickup loop
+
+```bash
+scripts/queue.sh list --stage agent:build
+scripts/queue.sh claim --stage agent:build
+```
+
+`claim` prints the artefact and the skill that owns the next edge. Read that artefact. Do not reconstruct context from the issue thread: the thread is history, the artefact is the contract.
+
+## Drift
+
+```bash
+scripts/queue.sh verify       # what is inconsistent
+scripts/queue.sh reconcile    # fix it from the artefacts
+```
+
+Run `verify` when you pick up work, and after any `migrate`.
+
+## Installing into a repo
+
+- `assets/triage-label.yml` → `.github/workflows/triage-label.yml`. One step, `issues: write`. An issue opened with no `agent:`/`human:` label gets `human:triage`, so nothing unvetted can be built.
+- Run `scripts/queue.sh init` once, or let the first `move` do it.
+
+## Testing
+
+`scripts/test.sh` runs the whole queue against a fake `gh` — 48 checks, no network. Run it after changing the script; it needs `jq` and `python3`.

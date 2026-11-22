@@ -11,6 +11,24 @@ Load the plan's index and one task file at a time, choose a workspace, review cr
 
 **Announce at start:** "I'm using the executing-plans skill to implement this plan."
 
+## Claim first
+
+If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), claim it before touching code:
+
+```bash
+../../work-queue/scripts/queue.sh claim --stage agent:build --issue <n>
+```
+
+Exit 1 means another runner holds it. Stop. `claim` prints the plan directory; if it disagrees with the plan you were handed, stop and ask — two plans for one issue is drift, and `queue.sh verify` will report it either way.
+
+When every task is done and the work is merged or handed off, close the loop:
+
+```bash
+../../work-queue/scripts/queue.sh close --issue <n> --reason done
+```
+
+That comments, closes, and strips the queue label, so the item leaves the queue instead of sitting at `agent:build` looking unstarted.
+
 **Note:** Tell your human partner that ccw-superpowers works much better with access to subagents (Claude Code, Codex CLI, Codex App, Copilot CLI, and Gemini CLI all qualify; see the per-platform tool refs in `../using-ccw-superpowers/references/`). If subagents are available, use ccw-superpowers:subagent-driven-development instead of this skill.
 
 ## The Process
@@ -259,3 +277,4 @@ cleanup path.
 - Don't skip verifications
 - Reference skills when plan says to
 - Stop when blocked, don't guess
+- Claim before building, close when done, or the label lies about the state
