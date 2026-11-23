@@ -16,6 +16,7 @@ One script owns every label write. No skill, no agent, and no human should run `
 - **Never apply a label by hand.** Use `queue.sh move`. It creates the label if the repo lacks it, applies it, removes the other queue labels, and reads back.
 - **Exit 3 means the label did not land.** Report it. Do not retry blindly and do not report success.
 - **Exit 1 is a gate refusal.** Say which criterion failed and what is missing. Never work around it by editing the label.
+- **Exit 2 means there is no tracker.** `gh` is missing, not authenticated, or the repo is not GitHub. Write the artefact, set `status: local-only`, run no further queue command, and say so in one line. There is no file-based queue to fall back to: `list`, `claim`, `verify`, `reconcile`, and `triage` all need `gh`. Do not rebuild them out of `grep` and a text file.
 - **The script never judges.** `spec-from-issue`, `grill-to-spec`, and `writing-plans` decide pass or fail, then call `move` or `park`.
 - **One item, one runner.** Claim before working. If `claim` exits 1, another runner won the item; pick the next one.
 - **`reconcile` never invents an artefact.** It demotes to `human:triage` and says what is missing.

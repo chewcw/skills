@@ -233,6 +233,22 @@ contains "hit the page limit (2)" "$err" "warns instead of lying"
 err=$("$queue" verify 2>&1 >/dev/null)
 case "$err" in *"hit the page limit"*) bad "quiet under the limit" "$err" ;; *) ok "quiet under the limit" ;; esac
 
+echo "T13d the layout is configurable"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p docs/specs docs/plans/x
+printf -- '---\ntopic: t\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/specs/t.md
+printf -- '---\nissue: 2\n---\n\n# plan\n' > docs/plans/x/INDEX.md
+(cd docs/plans/x && sha256sum INDEX.md > SEAL.txt)
+marker_on 2 '<!-- spec: t -->'
+export QUEUE_SPECS_DIR=docs/specs QUEUE_PLANS_DIR=docs/plans QUEUE_PLAN_INDEX=INDEX.md QUEUE_SEAL_FILE=SEAL.txt
+"$queue" move --issue 2 --to agent:plan --spec docs/specs/t.md >/dev/null 2>&1
+check "spec gate reads the configured dir" "$?" "0"
+"$queue" move --issue 2 --to agent:build --plan docs/plans/x/INDEX.md >/dev/null 2>&1
+check "plan gate reads the configured index and seal" "$?" "0"
+out=$("$queue" verify 2>&1)
+case "$out" in *"#2 "*) bad "no findings for #2 in the configured layout" "$out" ;; *) ok "no findings for #2 in the configured layout" ;; esac
+unset QUEUE_SPECS_DIR QUEUE_PLANS_DIR QUEUE_PLAN_INDEX QUEUE_SEAL_FILE
+
 echo "T14 dry run changes nothing"
 newrepo; seed; "$queue" init >/dev/null
 before=$(md5sum < "$FAKEGH_STATE")

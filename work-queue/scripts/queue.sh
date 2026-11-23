@@ -42,8 +42,11 @@ is_allowed() {
   return 1
 }
 
-readonly SPECS_DIR='.ai/specs'
-readonly PLANS_DIR='.ai/plans'
+readonly SPECS_DIR="${QUEUE_SPECS_DIR:-.ai/specs}"
+readonly PLANS_DIR="${QUEUE_PLANS_DIR:-.ai/plans}"
+readonly PLAN_INDEX="${QUEUE_PLAN_INDEX:-00-index.md}"
+readonly SEAL_FILE="${QUEUE_SEAL_FILE:-SEAL.sha256}"
+readonly MAX_ISSUES="${QUEUE_MAX_ISSUES:-800}"
 readonly TRIAGE_MARK='<!-- triage:'
 readonly SPEC_MARK='<!-- spec:'
 
@@ -90,6 +93,16 @@ need_gh() {
 ghm() { # every mutating gh call goes through here
   if [ "$DRY" = 1 ]; then printf 'would: gh %s\n' "$*" >&2; return 0; fi
   gh "$@"
+}
+
+list_json() { # every `gh issue list` goes through here, so the page size is one knob
+  local out n
+  out=$(gh issue list --limit "$MAX_ISSUES" "$@") || return 1
+  n=$(printf '%s' "$out" | jq 'length' 2>/dev/null || printf '0')
+  if [ "${n:-0}" -ge "$MAX_ISSUES" ]; then
+    warn "hit the page limit ($MAX_ISSUES); results are incomplete. Raise QUEUE_MAX_ISSUES."
+  fi
+  printf '%s' "$out"
 }
 
 ensure_labels() {
@@ -174,7 +187,7 @@ spec_index() { # issue <TAB> path <TAB> status, for every spec file
 
 plan_index() { # issue <TAB> plan directory, for every sealed-or-not plan index
   local f issue
-  for f in "$PLANS_DIR"/*/00-index.md; do
+  for f in "$PLANS_DIR"/*/"$PLAN_INDEX"; do
     [ -f "$f" ] || continue
     issue=$(frontmatter_field "$f" issue)
     [ -n "$issue" ] && [ "$issue" != 0 ] || continue
@@ -182,15 +195,15 @@ plan_index() { # issue <TAB> plan directory, for every sealed-or-not plan index
   done
 }
 
-spec_path_for() { spec_index | awk -F'\t' -v n="$1" '$1==n{print $2; exit}'; }
-plan_dir_for()  { plan_index | awk -F'\t' -v n="$1" '$1==n{print $2; exit}'; }
+spec_path_for() { spec_index | awk -F'\t' -v n="$1" '$1==n && !seen {print $2; seen=1}'; }
+plan_dir_for()  { plan_index | awk -F'\t' -v n="$1" '$1==n && !seen {print $2; seen=1}'; }
 
 # ---------------------------------------------------------------- gates
 
 gate_scope() { # -> agent:spec
   local n="$1" body tri existing
   body=$(gh issue view "$n" --json body --jq '.body') || die "cannot read #$n"
-  if ! printf '%s' "$body" | grep -qiE '^#+ *(Outcome|Boundary)'; then
+  if ! grep -qiE '^#+ *(Outcome|Boundary)' <<< "$body"; then
     tri=$(gh issue view "$n" --json comments \
       --jq "[.comments[].body | select(startswith(\"$TRIAGE_MARK\"))] | length")
     [ "${tri:-0}" -gt 0 ] || die "#$n has neither Outcome/Boundary headings nor a triage marker; nothing to write a spec from"
@@ -221,14 +234,14 @@ gate_spec() { # $1 spec file, $2 issue -> agent:plan
   return 0
 }
 
-gate_plan() { # $1 <plan dir>/00-index.md, $2 issue -> agent:build
+gate_plan() { # $1 <plan dir>/<index>, $2 issue -> agent:build
   local f="$1" dir owned
   [ -n "$f" ] || die '--plan PATH is required to move to agent:build'
-  case "$f" in */00-index.md) ;; *) die "--plan must be <plan dir>/00-index.md, got: $f" ;; esac
+  case "$f" in */"$PLAN_INDEX") ;; *) die "--plan must be <plan dir>/$PLAN_INDEX, got: $f" ;; esac
   [ -f "$f" ] || die "no such plan file: $f"
   dir=$(dirname "$f")
-  [ -f "$dir/SEAL.sha256" ] || die "no SEAL.sha256 in $dir; seal the plan before it can be built"
-  ( cd "$dir" && sha256sum -c SEAL.sha256 >/dev/null 2>&1 ) \
+  [ -f "$dir/$SEAL_FILE" ] || die "no $SEAL_FILE in $dir; seal the plan before it can be built"
+  ( cd "$dir" && sha256sum -c "$SEAL_FILE" >/dev/null 2>&1 ) \
     || die "seal does not verify in $dir; re-seal before it can be built"
   owned=$(frontmatter_field "$f" issue)
   if [ -z "$owned" ]; then
@@ -259,7 +272,7 @@ cmd_list() {
   [ -n "$stage" ] || die 'usage: queue.sh list --stage <label>'
   is_queue "$stage" || die "'$stage' is not a queue label"
   need_gh
-  gh issue list --state open --limit 800 --json number,title,body,labels,assignees \
+  list_json --state open --json number,title,body,labels,assignees \
     | jq -r --arg s "$stage" --argjson j "$json" '
         (map(.number)) as $open
         | .[]
@@ -300,7 +313,7 @@ cmd_claim() {
     cur=$(labels_of "$target") || die "cannot read #$target"
     has_label "$cur" "$stage" || die "#$target is not at $stage"
   else
-    target=$(cmd_list --stage "$stage" | awk -F'\t' '$3=="" {print $1; exit}')
+    target=$(cmd_list --stage "$stage" | awk -F'\t' '$3=="" && !seen {print $1; seen=1}')
   fi
   [ -n "${target:-}" ] || { say "nothing claimable at $stage"; return 0; }
 
@@ -432,7 +445,7 @@ cmd_verify() {
   local repo_labels n
   repo_labels=$(gh label list --limit 500 --json name --jq '[.[].name] | .[]') || envfail "cannot list labels"
   while read -r n; do
-    printf '%s\n' "$repo_labels" | grep -Fxq "$n" || addf V7 '-' "label '$n' is missing from the repo"
+    grep -Fxq "$n" <<< "$repo_labels" || addf V7 '-' "label '$n' is missing from the repo"
   done < <(vocab_names)
 
   local specs plans
@@ -469,31 +482,31 @@ cmd_verify() {
       local pdir; pdir=$(plan_dir_for "$num")
       if [ -z "$pdir" ]; then
         addf V4 "$num" "agent:build but no plan directory names issue $num"
-      elif [ ! -f "$pdir/SEAL.sha256" ] || ! ( cd "$pdir" && sha256sum -c SEAL.sha256 >/dev/null 2>&1 ); then
+      elif [ ! -f "$pdir/$SEAL_FILE" ] || ! ( cd "$pdir" && sha256sum -c "$SEAL_FILE" >/dev/null 2>&1 ); then
         addf V4 "$num" "agent:build but the seal does not verify in $pdir"
       fi
     fi
     if [ "$state" = OPEN ] && has_label "$labels" agent:spec; then
       local body tri
       body=$(gh issue view "$num" --json body --jq '.body')
-      if ! printf '%s' "$body" | grep -qiE '^#+ *(Outcome|Boundary)'; then
+      if ! grep -qiE '^#+ *(Outcome|Boundary)' <<< "$body"; then
         tri=$(gh issue view "$num" --json comments \
           --jq "[.comments[].body | select(startswith(\"$TRIAGE_MARK\"))] | length")
         [ "${tri:-0}" -gt 0 ] || addf V9 "$num" "agent:spec but no Outcome/Boundary and no triage marker"
       fi
     fi
-  done < <(gh issue list --state all --limit 800 --json number,state,labels \
-             --jq '.[] | "\(.number)\t\(.state)\t\([.labels[].name] | join(" "))"')
+  done < <(list_json --state all --json number,state,labels \
+             | jq -r '.[] | "\(.number)\t\(.state)\t\([.labels[].name] | join(" "))"')
 
   local sissue spath sstatus at_plan at_build open_set
-  open_set=$(gh issue list --state open --limit 800 --json number --jq '.[].number') || open_set=''
-  at_plan=$(gh issue list --label agent:plan --state open --limit 800 --json number --jq '.[].number') || at_plan=''
-  at_build=$(gh issue list --label agent:build --state open --limit 800 --json number --jq '.[].number') || at_build=''
+  open_set=$(list_json --state open --json number | jq -r '.[].number') || open_set=''
+  at_plan=$(list_json --label agent:plan --state open --json number | jq -r '.[].number') || at_plan=''
+  at_build=$(list_json --label agent:build --state open --json number | jq -r '.[].number') || at_build=''
   while IFS=$'\t' read -r sissue spath sstatus; do
     [ -n "$sissue" ] || continue
     [ "$sstatus" = ready ] || continue
-    printf '%s\n' "$open_set" | grep -Fxq "$sissue" || continue
-    { printf '%s\n' "$at_plan"; printf '%s\n' "$at_build"; } | grep -Fxq "$sissue" \
+    grep -Fxq "$sissue" <<< "$open_set" || continue
+    grep -Fxq "$sissue" <<< "$at_plan"$'\n'"$at_build" \
       || addf V5 "$sissue" "spec $spath is ready but the issue is at neither agent:plan nor agent:build"
   done <<< "$specs"
 
@@ -542,7 +555,7 @@ cmd_reconcile() {
     elif has_label "$labels" agent:spec; then
       local sbody stri
       sbody=$(gh issue view "$n" --json body --jq '.body')
-      if ! printf '%s' "$sbody" | grep -qiE '^#+ *(Outcome|Boundary)'; then
+      if ! grep -qiE '^#+ *(Outcome|Boundary)' <<< "$sbody"; then
         stri=$(gh issue view "$n" --json comments \
           --jq "[.comments[].body | select(startswith(\"$TRIAGE_MARK\"))] | length")
         if [ "${stri:-0}" -eq 0 ]; then
@@ -553,8 +566,8 @@ cmd_reconcile() {
       fi
     elif has_label "$labels" agent:build; then
       local pdir; pdir=$(plan_dir_for "$n")
-      if [ -z "$pdir" ] || [ ! -f "$pdir/SEAL.sha256" ] \
-         || ! ( cd "$pdir" && sha256sum -c SEAL.sha256 >/dev/null 2>&1 ); then
+      if [ -z "$pdir" ] || [ ! -f "$pdir/$SEAL_FILE" ] \
+         || ! ( cd "$pdir" && sha256sum -c "$SEAL_FILE" >/dev/null 2>&1 ); then
         ghm issue comment "$n" --body "Reconciled: agent:build but no verified plan for issue $n." >/dev/null || true
         apply_queue_label "$n" human:triage
       fi
@@ -569,18 +582,18 @@ cmd_reconcile() {
       done
       say "#$n: extra kind label removed"
     fi
-  done < <(gh issue list --state all --limit 800 --json number,state,labels \
-             --jq '.[] | "\(.number)\t\(.state)\t\([.labels[].name] | join(" "))"')
+  done < <(list_json --state all --json number,state,labels \
+             | jq -r '.[] | "\(.number)\t\(.state)\t\([.labels[].name] | join(" "))"')
 
   local sissue spath sstatus at_plan at_build open_set
-  open_set=$(gh issue list --state open --limit 800 --json number --jq '.[].number') || open_set=''
-  at_plan=$(gh issue list --label agent:plan --state open --limit 800 --json number --jq '.[].number') || at_plan=''
-  at_build=$(gh issue list --label agent:build --state open --limit 800 --json number --jq '.[].number') || at_build=''
+  open_set=$(list_json --state open --json number | jq -r '.[].number') || open_set=''
+  at_plan=$(list_json --label agent:plan --state open --json number | jq -r '.[].number') || at_plan=''
+  at_build=$(list_json --label agent:build --state open --json number | jq -r '.[].number') || at_build=''
   while IFS=$'\t' read -r sissue spath sstatus; do
     [ -n "$sissue" ] || continue
     [ "$sstatus" = ready ] || continue
-    printf '%s\n' "$open_set" | grep -Fxq "$sissue" || continue
-    { printf '%s\n' "$at_plan"; printf '%s\n' "$at_build"; } | grep -Fxq "$sissue" && continue
+    grep -Fxq "$sissue" <<< "$open_set" || continue
+    grep -Fxq "$sissue" <<< "$at_plan"$'\n'"$at_build" && continue
     say "#$sissue: spec is ready, moving it to agent:plan"
     apply_queue_label "$sissue" agent:plan
   done <<< "$(spec_index)"
@@ -606,7 +619,7 @@ cmd_triage() {
   spec=$(spec_path_for "$n"); plan=$(plan_dir_for "$n")
   say "#$n labels: ${labels:-none}"
   say "body headings: $(printf '%s' "$body" | grep -oiE '^#+ *[A-Za-z ]+' | sed 's/^#* *//' | paste -sd, - || true)"
-  say "outcome/boundary: $(printf '%s' "$body" | grep -qiE '^#+ *(Outcome|Boundary)' && echo yes || echo no)"
+  say "outcome/boundary: $(grep -qiE '^#+ *(Outcome|Boundary)' <<< "$body" && echo yes || echo no)"
   say "spec: ${spec:-none}"
   say "plan: ${plan:-none}"
   say "last triage marker: ${tri:-none}"
@@ -636,7 +649,7 @@ cmd_migrate() {
     old="${line%%->*}"; new="${line#*->}"
     old="${old%"${old##*[![:space:]]}"}"; new="${new#"${new%%[![:space:]]*}"}"
     [ -n "$old" ] || continue
-    nums=$(gh issue list --label "$old" --state all --limit 800 --json number --jq '.[].number') || continue
+    nums=$(list_json --label "$old" --state all --json number | jq -r '.[].number') || continue
     for n in $nums; do
       if [ "$new" != '-' ]; then
         ghm issue edit "$n" --add-label "$new" >/dev/null || warn "could not add $new to #$n"
@@ -644,8 +657,14 @@ cmd_migrate() {
       ghm issue edit "$n" --remove-label "$old" >/dev/null || warn "could not remove $old from #$n"
       say "#$n: $old → ${new}"
     done
-    ghm label delete "$old" --yes >/dev/null 2>&1 || warn "could not delete label $old"
-    say "label '$old' deleted"
+    ghm label delete "$old" --yes >/dev/null 2>&1 || true
+    if [ "$DRY" = 1 ]; then
+      say "label '$old' would be deleted"
+    elif grep -Fxq "$old" <<< "$(gh label list --limit 500 --json name --jq '.[].name')"; then
+      warn "could not delete label '$old'"
+    else
+      say "label '$old' gone"
+    fi
   done < "$map"
   say 'migrate done. Next: queue.sh verify'
 }
