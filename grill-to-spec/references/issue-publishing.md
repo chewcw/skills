@@ -74,7 +74,7 @@ The script prints the issue URL. Put the number and the shape into the spec's fr
 ## Failure cases
 
 - **Over 65536 bytes.** GitHub rejects the body or comment. The script stops with an error. Do not truncate: keep the file, open the issue with a link to it, and say the body did not fit.
-- **No `gh`, not authenticated, not a GitHub repo, no write access.** The script exits 2. Write the file, set `status: local-only`, skip the issue, say so in one line, and continue.
+- **No `gh`, not authenticated, not a GitHub repo, no write access.** The script exits 2. Write the file, set `status: local-only`, skip the issue, and continue. Do not run the `queue.sh move` that follows: with no published marker and a status other than `ready` it refuses, and the rung correctly stays where it is. The full contract is `../../work-queue/references/pipeline.md` → No tracker.
 - **Repo not found.** `gh` reports it. Check the remote, then retry. Do not fall back to creating a different repo.
 
 ## Reading it back

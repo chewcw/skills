@@ -28,9 +28,9 @@ The routing table, the moves, the marker shape and the needs-info format live in
 
 | File | For |
 |---|---|
-| `../work-queue/references/pipeline.md` | labels, edges, gates |
+| `../work-queue/references/pipeline.md` | labels, edges, gates, no tracker |
 | `references/routes.md` | routing table, marker, needs-info shape |
-| `../grill-to-spec/references/issue-publishing.md` | create-vs-comment, 65536-byte limit, exit 2 |
+| `../grill-to-spec/references/issue-publishing.md` | create-vs-comment, 65536-byte limit |
 
 ## Finding the script
 
@@ -186,7 +186,7 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
 
 - **The report is huge.** A pasted log or trace belongs as a link or attachment in `## Further Notes`, never inlined. A scope body is a few hundred bytes, so the 65536-byte limit is not a real risk here. Do not split or truncate the report to get under it: keep the link and say the body is short on purpose.
 - **Exit 1 (gate refusal).** Say which check failed and what is missing. Never work around it by editing the label.
-- **Exit 2 (no tracker).** Neither `gh issue create` nor `queue.sh` can run. Follow `../grill-to-spec/references/issue-publishing.md`: write nothing to the tracker, keep the brief in chat, set `status: local-only`, say it in one line, and stop.
+- **Exit 2 (no tracker).** Neither `gh issue create` nor `queue.sh` can run. Write nothing to the tracker, keep the brief in chat, set `status: local-only`, say it in one line, and stop. The contract is `../work-queue/references/pipeline.md` → No tracker.
 - **Exit 3 (label did not land).** Report it. Do not retry blind and do not report success.
 
 ## Red flags

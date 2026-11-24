@@ -76,3 +76,4 @@ Set `status: needs-triage` in the frontmatter before moving, so the file and the
 - **Infer a gate line from plausibility.** "It is probably small enough" is not a citation.
 - **Redesign.** The scope ticket settled the boundary and the intent settled the shape. A better idea is a note in `## Further Notes` and, if it matters, a new ticket.
 - **Publish a spec that already exists.** If a spec file names this issue, the rung is already done: report it and move on.
+- **Work the queue with no tracker.** `claim` and `move` exit 2 when there is no `gh` or no GitHub. Write the spec, set `status: local-only`, report the path, say the rung stays put, and stop. See `../work-queue/references/pipeline.md` → No tracker.

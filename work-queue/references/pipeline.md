@@ -89,3 +89,15 @@ Consequence: **a disabled skill cannot be called by another skill.** A handoff t
 `claim` assigns the issue, posts `claim: <login> <iso8601> <host>`, then re-reads. If a newer foreign claim appeared, it releases the assignee and exits 1. There is no atomic compare-and-set in the GitHub API, so the window is real but tiny, and the loser backs off before touching any code.
 
 `list` hides any issue whose `## Depends on` names still-open work. That is the frontier, not a suggestion.
+
+## No tracker
+
+Exit 2 from `queue.sh` or `publish_spec.sh` means there is no tracker: `gh` is missing, not authenticated, the repo is not on GitHub, or the token cannot write. It is one outcome, not four, and every skill handles it the same way.
+
+1. **Write the artefact file.** Set `status: local-only` in its frontmatter.
+2. **Make no tracker write.** No `gh issue create`, no `gh issue edit`, no `queue.sh` command, no label by hand.
+3. **Say it in one line and stop.** The rung stays where it is; the file is the whole record.
+
+There is no file-based queue, and none should be built. `list`, `claim`, `move`, `verify`, `reconcile`, and `triage` all read or write the tracker, so none of them can stand in. The read-back after every label write is the reason this queue exists, and a file has no read-back.
+
+Because the rung cannot move, the next skill never starts: nothing claims the item, so nothing picks it up. A `local-only` spec is not `status: ready`, and `move --to agent:plan` refuses it. That is the design, not a bug to route around.

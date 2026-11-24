@@ -422,6 +422,7 @@ gh issue create --title 'scope: <name>' --body-file /tmp/slice-<name>.md
 ../work-queue/scripts/queue.sh move --issue <N> --to agent:spec
 
 # index the slices back onto the epic and into the intent file
+test -s /tmp/epic.md || { echo "epic file is empty, stop"; exit 1; }
 gh issue edit <epic> --body-file /tmp/epic.md
 ```
 
@@ -429,7 +430,7 @@ The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome`
 
 Write the epic number into the intent file's frontmatter. A partial publish (file written, issue failed) is fine: set `epic: 0`, say so in one line, and continue.
 
-**No `gh`, not authed, not GitHub, or no write access:** write the file, keep the slice set in the file's **Slices** section as plain text, and say so. Do not stop the pipeline over it.
+**No `gh`, not authed, not GitHub, or no write access:** write the file, set `status: local-only`, keep the slice set in the file's **Slices** section as plain text, and say so. Nothing enters the queue, so the epic does not exist for other skills. The contract is `../work-queue/references/pipeline.md` → No tracker.
 
 ### The pickup loop
 
