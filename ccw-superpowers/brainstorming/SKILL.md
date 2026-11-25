@@ -23,7 +23,7 @@ You MUST create a task for each of these items and complete them in order:
 
 1. **Explore project context** — check files, docs, recent commits
 2. **Offer the visual companion just-in-time** — NOT upfront. The first time a question would genuinely be clearer shown than described, offer it then (its own message); on approval its browser tab opens for you. If no visual question ever arises, never offer it. See the Visual Companion section below.
-3. **Ask clarifying questions** — one numbered question at a time, each with a why, your guess, options that carry costs, and a marked default (see "Every Question Stands On Its Own")
+3. **Ask clarifying questions** — one numbered question per message, each with a why, options that carry costs, and one marked default that carries your guess (see "Every Question Stands On Its Own")
 4. **Propose 2-3 approaches** — with trade-offs and your recommendation; ask for the pick as a numbered question whose default is your recommendation, using the heavier decision body
 5. **Present design** — in sections scaled to their complexity, get user approval after each section
 6. **Write design doc** — save to `.ai/specs/YYYY-MM-DD-<topic>-design.md`
@@ -66,15 +66,13 @@ A question exists to get one thing: a decision that belongs to the user. They ma
 
 Two rules deliver that. Every question carries an **ID and a default**, so an unclear reply resolves instead of stalling. And every question carries its **own context**, so it reads correctly with nothing above it. This holds for clarifying questions, approach picks, section approvals, the spec review gate, and the visual companion offer.
 
-Enough to decide, no more. One screen per question. If it needs two, either it is two questions or it is a decision you should have made and stated in one line.
+Enough to decide, no more. One screen per question, and one question per screen. If it needs two screens, it is two questions — sent one message apart — or a decision you should have made and stated in one line.
 
 ### The shape
 
 > **Q3 — Where should the spec live?**
 >
 > **Why I am asking:** this path goes into every command you run later, and moving it afterwards means editing them all.
->
-> **My guess:** `.ai/specs/` — that is where your other specs already sit.
 >
 > - **A) `.ai/specs/`** — next to the existing specs, so nothing else has to change. Cost: none.
 > - **B) `docs/specs/`** — groups specs with the rest of the docs. Cost: your search tools look in `.ai/` only, so you would repoint them.
@@ -87,10 +85,13 @@ Enough to decide, no more. One screen per question. If it needs two, either it i
 Each block is one short line unless it needs two:
 
 - **Why I am asking** — what changes depending on the answer. A question with no consequence is one you should have decided yourself; decide it, and say that in one line.
-- **My guess** — your best read of the answer, stated before asking. The user corrects a claim in three words; a blank question gets an essay, or nothing.
 - **The options** — at least two, lettered, each with what it gets the user and **what it costs**: the work it adds, what it breaks, or what they lose. An option with no cost reads as filler, and the user skips it.
 - **If I am wrong** — the other plausible answer, named so it can be picked. Skip this block only when no second answer is plausible.
 - **Default** — exactly one option, plus the reason. The reason is what lets the user override it in three words.
+
+**The recommendation appears once, and last.** The default *is* your guess — say it there and nowhere else. Written twice, the two can drift apart and hand the user two answers to choose between, neither of them final. Options come before the default for the same reason: a guess read first becomes a filter over the list rather than a claim about it, and if it names a letter it points at something the reader has not reached yet.
+
+**When nothing can be lettered** — the answer is free text, not one of a few choices — replace the options and the default with **My guess:** `<the answer>, because <the fact it stands on>`. That guess is the default: an unclear reply resolves to it, and saying which one you took is how the user corrects it. The user corrects a claim in three words; a blank question gets an essay, or nothing.
 
 ### IDs and defaults
 
@@ -108,13 +109,26 @@ Each block is one short line unless it needs two:
 
 ### Self-check before sending
 
-Cover the previous message and read this one alone. Three questions:
+Cover the previous message and read this one alone. Four questions:
 
 - Can it be answered from itself? If it needs the scroll-back, restate the missing fact.
 - Can the user tell what changes depending on their answer? If not, the "why" is missing.
 - Is one option already the obvious pick because it carries no cost while the rest carry pain? Fix the costs, not the default.
+- Does it ask exactly one thing? Everything after the default line is the next message, not this one.
 
 Then send one question and wait.
+
+### One question, then stop
+
+A question message ends at its default line. Full stop.
+
+What must not follow:
+
+- **A teaser for the next question** — "Then Q4: the deliverable shape..." — the user is reading one question and being told to also answer another, with none of Q4's context written out.
+- **A second question, numbered or not**, in the same message.
+- **A summary or recap** of where the conversation stands. Useful to you, not to a reader answering one question.
+
+The message you have queued is Q4. It is the strongest message you have, because the answer just given is its context, and you can write that context out properly. Both of those are lost if you bolt it onto the current question. Hold it, wait, then send it as its own message with its own shape.
 
 ### When the question is a real decision
 
@@ -140,7 +154,7 @@ There is never a second ask for the same question. A wrong default costs the use
 - Before asking detailed questions, assess scope: if the request describes multiple independent subsystems (e.g., "build a platform with chat, file storage, billing, and analytics"), flag this immediately. Don't spend questions refining details of a project that needs to be decomposed first.
 - If the project is too large for a single spec, help the user decompose into sub-projects: what are the independent pieces, how do they relate, what order should they be built? Then brainstorm the first sub-project through the normal design flow. Each sub-project gets its own spec → plan → implementation cycle.
 - For appropriately-scoped projects, ask questions one at a time to refine the idea
-- Everything you ask is a numbered question in the shape above: why, your guess, lettered options with costs, a marked default — open-ended ones included
+- Everything you ask is a numbered question in the shape above: why, lettered options with costs, one marked default that carries your guess — a free-text question puts the guess in place of the options
 - Only one question per message - if a topic needs more exploration, break it into multiple questions
 - Focus on understanding: purpose, constraints, success criteria
 
@@ -255,7 +269,7 @@ If they agree to the companion, read the detailed guide before proceeding:
 ## Red Flags
 
 - A question with no "why I am asking", so the user cannot tell what their answer changes.
-- A question with no guess attached, so the user has to work out what you expect.
+- A marked default that is not your actual guess, so the user has to work out what you expect.
 - An option listed without its cost or without what changes once it is picked, or two options that end up meaning the same thing.
 - A question whose answer depends on a fact the user would have to open the repo to find.
 - A question that points at an earlier message — "option B", "as above", "Q2" — instead of restating the fact.
@@ -263,4 +277,6 @@ If they agree to the companion, read the detailed guide before proceeding:
 - A field list squeezed onto one line, or a restate written as a wall of text.
 - A lasting decision — an approach pick, a seam — asked as a one-line question with no body.
 - Two questions in one message during clarifying, or a second question asked before the first was answered.
+- Anything after the default line: a teaser for the next question, a recap, a "and also".
+- A guess and a default that disagree, or a guess that names a letter the reader has not reached yet.
 - Asking again after an unclear reply instead of taking the default and saying which one you took.
