@@ -1,0 +1,12 @@
+[
+  { "query": "all tasks are done, report completion", "should_trigger": true },
+  { "query": "the subagent says all 8 tests passed, wrap up", "should_trigger": true },
+  { "query": "is the work finished? prove it", "should_trigger": true },
+  { "query": "we're about to finish the branch, check everything one last time", "should_trigger": true },
+  { "query": "tests passed earlier this session, we can merge", "should_trigger": true },
+  { "query": "write the failing test first for this feature", "should_trigger": false },
+  { "query": "open the pull request and write the description", "should_trigger": false },
+  { "query": "review the diff for problems", "should_trigger": false },
+  { "query": "why does this bug happen?", "should_trigger": false },
+  { "query": "commit the staged changes", "should_trigger": false }
+]

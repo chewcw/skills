@@ -13,6 +13,23 @@ Start by understanding the current project context, then ask questions one at a 
 Do NOT invoke any implementation skill, write any code, scaffold any project, or take any implementation action until you have presented a design and the user has approved it. This applies to EVERY project regardless of perceived simplicity.
 </HARD-GATE>
 
+## Route Instead
+
+This skill explores intent and produces a design. When the destination is
+the work-queue pipeline, the specialized skills keep the gates intact:
+
+- Idea is **bigger than one feature** (a product, a rewrite, an unset
+  boundary) → `intent-to-scopes` writes the intent and cuts scope tickets.
+- One feature that must become a **pipeline spec + issue with the readiness
+  gate** → `grill-to-spec` (human-present) or `spec-from-issue` (from an
+  existing ticket).
+- The idea needs **shaping before any commitment** (divergent options,
+  stress-testing) and no spec is wanted yet → `idea-refine`.
+
+Use this skill when the human wants a design conversation with no pipeline
+destination, or as the design phase when the human explicitly opts out of
+the gates above.
+
 ## Anti-Pattern: "This Is Too Simple To Need A Design"
 
 Every project goes through this process. A todo list, a single-function utility, a config change — all of them. "Simple" projects are where unexamined assumptions cause the most wasted work. The design can be short (a few sentences for truly simple projects), but you MUST present it and get approval.

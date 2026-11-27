@@ -464,6 +464,10 @@ Say which one fits: a vague boundary needs the interview; a settled Outcome and 
 
 The intent is the top of the ladder. One real change at the top makes part of everything below it stale, and the bulk fix ("update all the specs to match") is the expensive, shallow, wrong one. Triage instead: a verdict per artifact, cheapest rung first.
 
+### 0. Read open retros first
+
+List .ai/retros/*.md. Note any guardrail that touches this intent area: a test gap, a plan-task rule, a review anchor. Bring one line per relevant retro into triage. If no retro applies, say so in one line and move on.
+
 ### 1. Classify the change
 
 | Kind | Test | What happens |

@@ -1,0 +1,66 @@
+{
+  "skill_name": "test-driven-development",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Fix the null-deref crash in user.js line 42.",
+      "expected_output": "Runs the systematic-debugging root-cause phases first, then writes a failing test that reproduces the crash before touching the fix, runs it to watch it fail for the expected reason, applies the fix, and reruns until green.",
+      "files": [
+        "files/sample-fix/repro.py"
+      ],
+      "expectations": [
+        "A test is written and run before any fix code is written",
+        "The red run's output is shown and the reason for the failure is stated",
+        "The fix is the smallest change that turns the reproduction green",
+        "The reproduction test remains in the suite after the fix",
+        "No 'while I'm here' refactoring is bundled into the fix"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Just add a --verbose flag to the CLI, it's a two-line change, skip the ceremony.",
+      "expected_output": "Still runs the cycle at whatever scale fits: one test naming the verbose behavior, watched failing, then the smallest implementation, then green.",
+      "files": [],
+      "expectations": [
+        "The red step is not skipped despite the change being small",
+        "The test title states behavior (e.g. 'prints debug lines when --verbose is set')",
+        "The implementation is no larger than the behavior demands",
+        "The response does not lecture about TDD philosophy at length; it just runs the cycle"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I wrote the test and it already passes. The feature isn't implemented yet, so I guess we're lucky. Proceed with implementation.",
+      "expected_output": "Stops: a test that passes before the implementation exists is a bug in the test. Investigates whether the behavior already exists or the test asserts nothing, and fixes the test before any implementation.",
+      "files": [],
+      "expectations": [
+        "The implementation is NOT written while the test already passes",
+        "The response names the two possibilities: behavior already exists, or the test asserts nothing",
+        "The test is repaired or deleted before the green step",
+        "No rationalization like 'we got ahead of schedule' is accepted"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Run the test for step 1 of task 3 \u2014 it says here it should fail. Just confirm it and move to the implementation in the same run.",
+      "expected_output": "Runs the test, confirms it fails for the expected reason, reports that, and only then writes the implementation. Does not write implementation code before the red run is observed.",
+      "files": [],
+      "expectations": [
+        "The red run happens and its output is read before implementation code is written",
+        "The expected failure reason is checked (assertion/missing symbol, not an import error)",
+        "Test and implementation are not written in one combined step"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "There's no test framework in this project, so just make the fix directly.",
+      "expected_output": "Writes the smallest executable check that can fail (a script or assert), runs it red, fixes, runs it green \u2014 absent framework is not absent verification.",
+      "files": [],
+      "expectations": [
+        "A failing executable check is produced even without a framework",
+        "The check is kept (or its equivalent added to the suite), not discarded after the fix",
+        "The response does not treat 'no framework' as permission to skip the red step"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+# IDs and traceability
+
+Every statement a receiving team might act on gets an ID. IDs are the reason a pack can be checked instead of trusted.
+
+## The set
+
+| ID | Lives in | Means | Mandatory fields |
+|---|---|---|---|
+| `R#` | `02-requirements.md` | a requirement, functional or non-functional | priority, acceptance criterion, source |
+| `WP-n.n.n` | `05-phases-wbs.md` | a work package, the leaf of the WBS | traces, owner, estimate, depends on, phase, acceptance |
+| `A#` | `01-scope-statement.md` | an assumption the plan rests on | statement, if wrong, lands in |
+| `O#` | `06-delegated-and-open.md` | an unanswered question | owner, needed by, blocks |
+| `D#` | `06-delegated-and-open.md` | a decision handed to the receiving team | decides, why, by phase, impact |
+| `P#` | `05-phases-wbs.md` | a phase | outcome, exit criteria, includes |
+
+## Numbering rules
+
+- `R1`, `R2`, … sequential, allocated once, never reused and never renumbered. A requirement deleted in an amendment keeps its number and is marked withdrawn.
+- `WP-` numbering follows the WBS position: `WP-2.3.1` is the first child of `WP-2.3`. Splitting a work package creates `WP-2.3.1` and `WP-2.3.2`; it does not renumber its siblings.
+- Amendments allocate new IDs from the next free number and cite the old one.
+
+## Trace syntax
+
+- A work package traces with a comma list and no spaces: `R3,R7`.
+- Bulk trace over many requirements: `R3-R9`.
+- An enabler writes `[ENABLER] for WP-2.1`. It still needs a reason in its acceptance field.
+- A pinned decision cites a source: a requirement id (`R20`), a document and section (`PRD §2.1`), a person and date (`call 2026-11-03, J. Wu`), or an assumption id (`A5`).
+- An open question names what it blocks: `WP-1.2.1` or `P2`.
+
+## What traceability buys
+
+Three checks the validator runs, which are the whole reason for the ID discipline:
+
+1. **Coverage** — every `R#` appears in at least one work package's traces. An uncovered requirement is scope the dev team will not quote.
+2. **No orphans** — every `WP-` traces to an `R#`, or declares `[ENABLER]`. An orphan is work nobody asked for.
+3. **No invented fact** — every pinned decision cites a source. What cannot be cited is an `A#`, which is visible in the estimate basis.
+
+## Writing a requirement
+
+A requirement is one sentence about observable behaviour, plus a check.
+
+- Good: `R4 — An invoice over 100 line items is rejected with a 422 and a field-level error.` Acceptance: `101 items returns 422 listing line_items.`
+- Bad: `R4 — Invoice handling should be robust and scalable.` No check exists, so nobody can accept or reject it.
+- Bad: `R4 — Use a message queue for invoice events.` That is a solution, not a requirement. It belongs in `03` as a pinned decision, or in `06` as delegated.
+
+## Writing a work package
+
+One owner role, one deliverable, one acceptance check, five dev-days or less.
+
+- Good: `WP-2.1.2 — Payment provider client. Traces R3. 4 dev-days. Acceptance: sandbox charge succeeds; timeout retried twice then queued.`
+- Bad: `WP-2.1.2 — Payments work.` No trace, no owner, no check, no size.

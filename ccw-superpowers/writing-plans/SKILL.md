@@ -101,7 +101,8 @@ A plan usually belongs to an issue at `agent:plan`. That label is what makes it 
 **Before writing**, if you are working an issue:
 
 ```bash
-../../work-queue/scripts/queue.sh claim --stage agent:plan --issue <n>
+ROOT=$(git rev-parse --show-toplevel)
+"$ROOT/work-queue/scripts/queue.sh" claim --stage agent:plan --issue <n>
 ```
 
 `claim` prints the spec path. Read the spec, not the issue thread. If it exits 1 the item belongs to another runner: stop.
@@ -109,7 +110,7 @@ A plan usually belongs to an issue at `agent:plan`. That label is what makes it 
 **After sealing**, move the rung:
 
 ```bash
-../../work-queue/scripts/queue.sh move --issue <n> --to agent:build \
+"$ROOT/work-queue/scripts/queue.sh" move --issue <n> --to agent:build \
   --plan .ai/plans/<dir>/00-index.md
 ```
 

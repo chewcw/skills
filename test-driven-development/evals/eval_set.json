@@ -1,0 +1,12 @@
+[
+  { "query": "fix this off-by-one in the parser", "should_trigger": true },
+  { "query": "add a small change to the config loader, no plan needed", "should_trigger": true },
+  { "query": "the bug is fixed, make sure it stays fixed", "should_trigger": true },
+  { "query": "execute step 1 of the plan task: write the failing test for the flag parsing", "should_trigger": true },
+  { "query": "the test passed on its first run, what does that mean?", "should_trigger": true },
+  { "query": "investigate why the build fails on CI", "should_trigger": false },
+  { "query": "write the implementation plan from the spec", "should_trigger": false },
+  { "query": "review my branch before merge", "should_trigger": false },
+  { "query": "prove all tasks are done before you report", "should_trigger": false },
+  { "query": "what does root cause analysis mean?", "should_trigger": false }
+]

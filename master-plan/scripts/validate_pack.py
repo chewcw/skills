@@ -1,0 +1,503 @@
+#!/usr/bin/env python3
+"""Gate a master-plan pack: coverage, orphans, sizing, freeze.
+
+PURPOSE
+    Parse the seven documents of a master-plan pack, check the mechanical rules
+    from references/gate.md, and optionally emit pack.json or write SEAL.sha256.
+
+USAGE
+    python3 validate_pack.py <pack-dir>                  findings only, exit 1 on any
+    python3 validate_pack.py <pack-dir> --emit           findings + write pack.json
+    python3 validate_pack.py <pack-dir> --seal           refuse on findings, else seal
+    python3 validate_pack.py <pack-dir> --seal --force   seal despite findings
+    python3 validate_pack.py <pack-dir> --quiet          no summary line
+
+EXIT CODES
+    0  clean            1  findings            2  usage or missing dir
+    3  frozen (the pack is sealed and its contents changed)
+
+CONTRACT
+    Tables are found by header name, so renaming a column fails the gate while
+    adding a column does not. Standard library only; no dependencies.
+"""
+
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+DOCS = [
+    "00-index.md",
+    "01-scope-statement.md",
+    "02-requirements.md",
+    "03-architecture.md",
+    "04-design.md",
+    "05-phases-wbs.md",
+    "06-delegated-and-open.md",
+]
+
+WP_RE = re.compile(r"^WP-\d+(?:\.\d+)*$")
+REQ_RE = re.compile(r"^R\d+$")
+OPEN_RE = re.compile(r"^O\d+$")
+DELEG_RE = re.compile(r"^D\d+$")
+PHASE_RE = re.compile(r"^P\d+$")
+EST_RE = re.compile(r"^\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?$")
+MAX_DAYS = 5.0
+PRIORITIES = {"M", "S", "C", "W"}
+
+
+class Finding:
+    __slots__ = ("path", "line", "code", "msg")
+
+    def __init__(self, path, line, code, msg):
+        self.path, self.line, self.code, self.msg = path, line, code, msg
+
+    def __str__(self):
+        return f"{self.path}:{self.line}: {self.code} {self.msg}"
+
+
+def read(path):
+    return path.read_text(encoding="utf-8").splitlines()
+
+
+def frontmatter(lines):
+    """Scalar-only YAML subset: `key: value`. Nested lists are skipped."""
+    if not lines or lines[0].strip() != "---":
+        return {}
+    out = {}
+    for raw in lines[1:]:
+        if raw.strip() == "---":
+            break
+        if ":" in raw and not raw.startswith((" ", "-", "\t")):
+            key, _, val = raw.partition(":")
+            out[key.strip()] = val.strip().strip('"').strip("'")
+    return out
+
+
+def section(lines, title_re):
+    """Return (heading_index, body_lines) for the first heading matching title_re."""
+    pat = re.compile(title_re, re.I)
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith("#") and pat.search(line):
+            level = len(line) - len(line.lstrip("#"))
+            body = []
+            for rest in lines[i + 1:]:
+                if rest.lstrip().startswith("#"):
+                    if len(rest) - len(rest.lstrip("#")) <= level:
+                        break
+                body.append(rest)
+            return i, body
+    return None, []
+
+
+def tables(lines, offset=0):
+    """Yield (lineno, header_cells, rows). lineno is 1-based in the parent document."""
+    i = 0
+    while i < len(lines):
+        if not lines[i].strip().startswith("|"):
+            i += 1
+            continue
+        start = i
+        block = []
+        while i < len(lines) and lines[i].strip().startswith("|"):
+            block.append(lines[i])
+            i += 1
+        cells = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in block]
+        if len(cells) >= 2 and re.match(r"^:?-{2,}", cells[1][0] or "x"):
+            yield start + offset + 1, cells[0], cells[2:]
+
+
+def named_tables(lines, *headers):
+    """Tables whose header contains every given name (substring, case-free)."""
+    wanted = [h.lower() for h in headers]
+    for lineno, header, rows in tables(lines):
+        low = [h.lower() for h in header]
+        if all(any(w in h for h in low) for w in wanted):
+            index = {}
+            for pos, name in enumerate(low):
+                index.setdefault(name, pos)
+            yield lineno, index, rows
+
+
+def pick(index, *candidates):
+    """Column position for the first candidate name present, else None."""
+    for c in candidates:
+        for name, pos in index.items():
+            if c in name:
+                return pos
+    return None
+
+
+def cell(row, pos):
+    if pos is None or pos >= len(row):
+        return ""
+    return row[pos].strip()
+
+
+def parse_requirements(lines):
+    reqs, nfr = {}, []
+    for _lineno, idx, rows in named_tables(lines, "requirement", "priority"):
+        cols = {
+            "id": pick(idx, "id"),
+            "text": pick(idx, "requirement"),
+            "priority": pick(idx, "priority"),
+            "acceptance": pick(idx, "acceptance"),
+            "source": pick(idx, "source"),
+        }
+        for row in rows:
+            rid = cell(row, cols["id"])
+            if not REQ_RE.match(rid):
+                continue
+            reqs[rid] = {k: cell(row, v) for k, v in cols.items()}
+            reqs[rid]["priority"] = reqs[rid]["priority"].upper()
+    for _lineno, idx, rows in named_tables(lines, "kind", "target"):
+        cols = {"id": pick(idx, "id"), "kind": pick(idx, "kind"),
+                "target": pick(idx, "target"), "source": pick(idx, "source")}
+        for row in rows:
+            rid = cell(row, cols["id"])
+            if REQ_RE.match(rid):
+                nfr.append({"id": rid, **{k: cell(row, v) for k, v in cols.items() if k != "id"}})
+    return reqs, nfr
+
+
+def parse_work_packages(lines):
+    out = {}
+    for _lineno, idx, rows in named_tables(lines, "wp", "traces"):
+        cols = {
+            "id": pick(idx, "wp"),
+            "title": pick(idx, "title"),
+            "traces_raw": pick(idx, "traces"),
+            "owner": pick(idx, "owner"),
+            "estimate": pick(idx, "estimate"),
+            "depends_raw": pick(idx, "depends"),
+            "phase": pick(idx, "phase"),
+            "acceptance": pick(idx, "acceptance"),
+        }
+        for row in rows:
+            wid = cell(row, cols["id"])
+            if not WP_RE.match(wid):
+                continue
+            out[wid] = {"line": _lineno, "id": wid,
+                        **{k: cell(row, v) for k, v in cols.items() if k != "id"}}
+    return out
+
+
+def parse_phases(lines):
+    out = {}
+    for _lineno, idx, rows in named_tables(lines, "phase", "outcome"):
+        cols = {"id": pick(idx, "phase"), "outcome": pick(idx, "outcome"),
+                "exit": pick(idx, "exit"), "includes": pick(idx, "includes")}
+        for row in rows:
+            pid = cell(row, cols["id"])
+            if not PHASE_RE.match(pid):
+                continue
+            out[pid] = {"line": _lineno, "id": pid,
+                        **{k: cell(row, v) for k, v in cols.items() if k != "id"}}
+    return out
+
+
+def parse_id_rows(lines, pattern, *headers):
+    """Rows whose first cell matches pattern, with columns found by header name."""
+    out = []
+    for lineno, idx, rows in named_tables(lines, *headers):
+        for row in rows:
+            key = cell(row, 0)
+            if not pattern.match(key):
+                continue
+            out.append((lineno, key, {name: cell(row, pos) for name, pos in idx.items()}))
+    return out
+
+
+def split_ids(raw):
+    if not raw or raw.strip() in {"—", "-", "–", "none"}:
+        return []
+    return [t for t in re.split(r"[,\s]+", raw.strip()) if t]
+
+
+def expand_traces(raw):
+    """`R3-R7` -> R3..R7, plus plain ids. An `[ENABLER] for WP-n` phrase is not a trace."""
+    stripped = re.sub(r"\[ENABLER\](?:\s+for\s+WP-[\d.]+)?", "", raw, flags=re.I)
+    ids = []
+    for tok in split_ids(stripped):
+        m = re.match(r"^(R\d+)-(R\d+)$", tok)
+        if m:
+            ids.extend(f"R{n}" for n in range(int(m.group(1)[1:]), int(m.group(2)[1:]) + 1))
+        else:
+            ids.append(tok)
+    return ids
+
+
+def estimate_max(raw):
+    cleaned = raw.replace("dev-days", "").replace("dev days", "").replace("days", "")
+    cleaned = cleaned.replace(" ", "").strip()
+    if not cleaned:
+        return None
+    if not EST_RE.match(cleaned):
+        return "unparsed"
+    return max(float(p) for p in re.split(r"[-–]", cleaned))
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def verify_seal(pack_dir):
+    seal = pack_dir / "SEAL.sha256"
+    if not seal.exists():
+        return []
+    bad = []
+    for line in seal.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        digest, _, name = line.partition("  ")
+        target = pack_dir / name.strip()
+        if not target.exists() or sha256(target) != digest.strip():
+            bad.append(name.strip())
+    return bad
+
+
+def check(pack_dir):
+    findings = []
+    texts = {}
+    for name in DOCS:
+        p = pack_dir / name
+        if p.exists():
+            texts[name] = read(p)
+        else:
+            texts[name] = []
+            findings.append(Finding(name, 0, "MISSING_DOC", "document is absent"))
+
+    index = frontmatter(texts["00-index.md"])
+    status = (index.get("status") or "").lower()
+
+    reqs, nfr = parse_requirements(texts["02-requirements.md"])
+    wps = parse_work_packages(texts["05-phases-wbs.md"])
+    phases = parse_phases(texts["05-phases-wbs.md"])
+
+    for rid, r in reqs.items():
+        if not r["acceptance"] or not r["source"] or r["priority"] not in PRIORITIES:
+            findings.append(Finding(
+                "02-requirements.md", 0, "REQ_MISSING_FIELD",
+                f"{rid} needs a priority from M/S/C/W, an acceptance criterion, and a source"))
+
+    covered = set()
+    for wid, w in wps.items():
+        traces = expand_traces(w["traces_raw"])
+        enabler = "[ENABLER]" in w["traces_raw"].upper()
+        for t in traces:
+            if REQ_RE.match(t):
+                covered.add(t)
+            elif not t.upper().startswith("[ENABLER]"):
+                findings.append(Finding(
+                    "05-phases-wbs.md", w["line"], "BAD_ID",
+                    f"{wid} traces `{t}`, which is not an R# or [ENABLER]"))
+        if not traces and not enabler:
+            findings.append(Finding(
+                "05-phases-wbs.md", w["line"], "ORPHAN_WP",
+                f"{wid} traces nothing and is not [ENABLER]"))
+        for field in ("title", "traces_raw", "owner", "estimate", "phase", "acceptance"):
+            if not w[field]:
+                findings.append(Finding(
+                    "05-phases-wbs.md", w["line"], "WP_MISSING_FIELD",
+                    f"{wid} has an empty `{field}` cell"))
+        top = estimate_max(w["estimate"])
+        if top == "unparsed":
+            findings.append(Finding(
+                "05-phases-wbs.md", w["line"], "WP_TOO_BIG",
+                f"{wid} estimate `{w['estimate']}` is not dev-days"))
+        elif top is not None and top > MAX_DAYS:
+            findings.append(Finding(
+                "05-phases-wbs.md", w["line"], "WP_TOO_BIG",
+                f"{wid} is {top:g} dev-days, above the {MAX_DAYS:g} limit; split it"))
+        if w["phase"] and not PHASE_RE.match(w["phase"]):
+            findings.append(Finding(
+                "05-phases-wbs.md", w["line"], "WP_NO_PHASE",
+                f"{wid} phase `{w['phase']}` is not a P#"))
+        elif w["phase"] and w["phase"] not in phases:
+            findings.append(Finding(
+                "05-phases-wbs.md", w["line"], "WP_NO_PHASE",
+                f"{wid} names {w['phase']}, which is in no phase row"))
+
+    for rid in list(reqs) + [r["id"] for r in nfr]:
+        if rid not in covered:
+            findings.append(Finding(
+                "02-requirements.md", 0, "UNCOVERED_REQ",
+                f"{rid} is traced by no work package"))
+
+    for wid, w in wps.items():
+        for dep in split_ids(w["depends_raw"]):
+            if not WP_RE.match(dep):
+                findings.append(Finding(
+                    "05-phases-wbs.md", w["line"], "BAD_ID",
+                    f"{wid} depends on `{dep}`, which is not a WP- id"))
+            elif dep not in wps:
+                findings.append(Finding(
+                    "05-phases-wbs.md", w["line"], "WP_BAD_DEP",
+                    f"{wid} depends on {dep}, which does not exist"))
+
+    graph = {wid: [d for d in split_ids(w["depends_raw"]) if d in wps] for wid, w in wps.items()}
+    color, reported = {}, set()
+
+    def walk(node, stack):
+        color[node] = 1
+        for nxt in graph.get(node, []):
+            if color.get(nxt) == 1:
+                cycle = tuple(sorted(set(stack + [node, nxt])))
+                if cycle not in reported:
+                    reported.add(cycle)
+                    findings.append(Finding(
+                        "05-phases-wbs.md", wps[node]["line"], "PHASE_CYCLE",
+                        "dependency cycle: " + " -> ".join(stack + [node, nxt])))
+                continue
+            if color.get(nxt) is None:
+                walk(nxt, stack + [node])
+        color[node] = 2
+
+    for wid in graph:
+        if color.get(wid) is None:
+            walk(wid, [])
+
+    for pid, p in phases.items():
+        if not p["exit"] or p["exit"].strip().lower() in {"tbd", "-", "—"}:
+            findings.append(Finding(
+                "05-phases-wbs.md", p["line"], "PHASE_NO_EXIT",
+                f"{pid} has no checkable exit criteria"))
+
+    idx, body = section(texts["01-scope-statement.md"], r"^\s*#+\s*out of scope")
+    rows = [r for _l, _h, trows in tables(body) for r in trows]
+    if idx is None or not rows:
+        findings.append(Finding(
+            "01-scope-statement.md", (idx or 0) + 1, "EMPTY_OUT_OF_SCOPE",
+            "`Out of scope` has no rows; name what is excluded, or write `nothing excluded` and why"))
+
+    idx, body = section(texts["03-architecture.md"], r"^\s*#+\s*pinned decisions")
+    pinned = 0
+    for lineno, header_idx, rows in named_tables(body, "decision"):
+        src = pick(header_idx, "source")
+        if src is None:
+            findings.append(Finding(
+                "03-architecture.md", lineno, "PIN_NO_SOURCE",
+                "pinned decisions table has no `Source` column"))
+            continue
+        for r in rows:
+            pinned += 1
+            if not cell(r, src):
+                findings.append(Finding(
+                    "03-architecture.md", lineno, "PIN_NO_SOURCE",
+                    f"`{cell(r, 0)}` is pinned with no source; cite one or make it an A#"))
+
+    opens = parse_id_rows(texts["06-delegated-and-open.md"], OPEN_RE, "owner")
+    for lineno, oid, cols in opens:
+        if not cols.get("owner") or not cols.get("needed by"):
+            findings.append(Finding(
+                "06-delegated-and-open.md", lineno, "OPEN_NO_OWNER",
+                f"{oid} needs an owner and a `Needed by` date"))
+
+    delegated = parse_id_rows(texts["06-delegated-and-open.md"], DELEG_RE, "decision")
+    if not delegated and status in {"ready", "handed-off"}:
+        findings.append(Finding(
+            "06-delegated-and-open.md", 0, "NO_DELEGATED",
+            f"status is {status} but nothing is delegated; the pack is doing the receiver's design"))
+
+    for name, lines in texts.items():
+        for i, line in enumerate(lines, 1):
+            for token in ("TBD", "TODO"):
+                if token in line and not re.search(r"\bO\d+\b", line):
+                    findings.append(Finding(
+                        name, i, "TBD_WITHOUT_OPEN",
+                        f"`{token}` with no O# reference; make it an open question"))
+
+    for name in verify_seal(pack_dir):
+        findings.append(Finding(
+            "SEAL.sha256", 0, "SEAL_STALE",
+            f"{name} changed after sealing; write an amendment instead of editing"))
+
+    return findings, {
+        "index": index, "requirements": reqs, "nfr": nfr,
+        "work_packages": wps, "phases": phases,
+        "delegated": delegated, "open": opens, "pinned": pinned,
+    }
+
+
+def emit(pack_dir, parsed):
+    wp_by_req = {rid: [] for rid in parsed["requirements"]}
+    for wid, w in parsed["work_packages"].items():
+        for t in expand_traces(w["traces_raw"]):
+            if t in wp_by_req:
+                wp_by_req[t].append(wid)
+    payload = {
+        "pack": parsed["index"].get("pack", ""),
+        "title": parsed["index"].get("title", ""),
+        "version": parsed["index"].get("version", ""),
+        "status": parsed["index"].get("status", ""),
+        "date": parsed["index"].get("date", ""),
+        "docs": [{"file": n, "sha256": sha256(pack_dir / n)}
+                 for n in DOCS if (pack_dir / n).exists()],
+        "requirements": [dict(r, work_packages=wp_by_req.get(rid, []))
+                         for rid, r in parsed["requirements"].items()],
+        "non_functional": parsed["nfr"],
+        "work_packages": [{"id": w["id"], "title": w["title"],
+                           "traces": expand_traces(w["traces_raw"]),
+                           "owner": w["owner"], "estimate": w["estimate"],
+                           "depends_on": split_ids(w["depends_raw"]),
+                           "phase": w["phase"], "acceptance": w["acceptance"]}
+                          for w in parsed["work_packages"].values()],
+        "phases": [{"id": p["id"], "outcome": p["outcome"], "exit": p["exit"],
+                    "includes": p["includes"]} for p in parsed["phases"].values()],
+    }
+    target = pack_dir / "pack.json"
+    target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return target
+
+
+def seal(pack_dir):
+    docs = sorted(p for p in pack_dir.glob("[0-9][0-9]-*.md"))
+    lines = [f"{sha256(p)}  {p.name}" for p in docs]
+    (pack_dir / "SEAL.sha256").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return len(docs)
+
+
+def main(argv):
+    args = [a for a in argv[1:] if not a.startswith("--")]
+    flags = {a for a in argv[1:] if a.startswith("--")}
+    if not args:
+        print("usage: validate_pack.py <pack-dir> [--emit] [--seal] [--force] [--quiet]")
+        return 2
+
+    pack_dir = Path(args[0])
+    if not pack_dir.is_dir():
+        print(f"validate_pack: not a directory: {pack_dir}")
+        return 2
+
+    findings, parsed = check(pack_dir)
+    for f in findings:
+        print(f)
+
+    if any(f.code == "SEAL_STALE" for f in findings) and "--seal" in flags:
+        print(f"\nFROZEN: {pack_dir} is sealed and its contents changed.", file=sys.stderr)
+        print("Write 07-amendment-NN.md and re-seal at a new version; never re-seal an edit.",
+              file=sys.stderr)
+        return 3
+
+    if findings:
+        if "--quiet" not in flags:
+            print(f"\n{len(findings)} finding(s). The pack is not handoff-ready.", file=sys.stderr)
+        if "--seal" in flags and "--force" not in flags:
+            print("refusing to seal with findings; fix them or pass --force", file=sys.stderr)
+            return 1
+        if "--emit" not in flags:
+            return 1
+
+    if "--seal" in flags:
+        n = seal(pack_dir)
+        print(f"sealed {n} document(s)")
+
+    if "--emit" in flags:
+        print(f"wrote {emit(pack_dir, parsed)}")
+
+    return 1 if findings else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

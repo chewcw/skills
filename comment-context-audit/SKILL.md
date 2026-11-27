@@ -1,6 +1,16 @@
 ---
 name: comment-context-audit
-description: Audit AI-written code comments and git commit messages for text that needs context the reader lacks — chat history, unstaged specs, or untracked plans. Use after writing or editing comments, before finalizing a commit message, or when the user asks to audit comments, commit messages, comment quality, or orphaned references, or reports a reference to a spec, ticket, or discussion not in the repo. Do not use for general code review, linting, or style enforcement.
+description: |
+  Audit code comments and git commit messages so they stay clear when the agent's context (spec, plan, chat) is gone.
+
+  Use when:
+  - you just wrote or edited code with comments
+  - you are about to finalize a commit message
+  - the user asks to audit comments or commit messages
+
+  Flags orphaned references ("per the plan", "see the design doc", ticket/session IDs) and identifiers only a spec defines (`A5`, `R3`, `task 4`).
+
+  Not for general code review, linting, or style enforcement.
 ---
 
 # Comment Context Audit
@@ -10,7 +20,7 @@ Catches a specific failure mode of AI coding agents: comments and commit message
 ## The two problems this catches
 
 1. **Unclear to a human.** The comment/message is jargon-heavy, elliptical, or written in a shorthand that made sense mid-generation but doesn't stand alone.
-2. **Orphaned references.** The text points at something that isn't in the repository: a spec or plan file that was never checked in, a ticket number with no accessible tracker, a phrase like "as discussed," "per the plan," "per our conversation," "as previously outlined," "see the design doc," a session/thread reference, or a vague "this" / "that approach" with no resolvable antecedent in the code itself.
+2. **Orphaned references.** The text points at something that isn't in the repository: a spec or plan file that was never checked in, a ticket number with no accessible tracker, a phrase like "as discussed," "per the plan," "per our conversation," "as previously outlined," "see the design doc," a session/thread reference, a vague "this" / "that approach" with no resolvable antecedent in the code itself, or an **identifier** — assertion number, requirement ID, task number — whose defining document is not in the repository.
 
 The test for both: **could a human (or a fresh agent) with only this repository checked out — no chat history, no external docs — fully understand this comment or commit message?** If no, it's a hit.
 
@@ -31,6 +41,7 @@ Run this right after you finish writing or editing code, before you consider the
 2. For each one, apply the test above. Specifically check for:
    - References to "the spec," "the plan," "the design doc," "our discussion," a ticket ID, a session, or any artifact not present in the current repo.
    - Shorthand or internal jargon that assumes context only you have (e.g., "per approach B" with no approach A/B ever defined in-repo).
+   - An identifier that only a spec, plan, or chat defines: `A5`, `R3`, `task 4`, `decision 2`. This applies to test titles, log messages, symbol names, and string literals, not only to comments — an identifier is a reference like any other, and the reader cannot resolve it. Name the behaviour instead: `it('keeps group detection in step with the declared flag')`.
    - Comments that explain *what* the code does when the code is already self-evident, or that explain *why* using an unresolvable reference instead of the actual reason.
 3. Fix in place: rewrite the comment so the reasoning ("why") is captured directly and self-sufficiently. If the "why" genuinely lives in an external doc, either (a) inline the relevant one or two sentences of that reasoning, or (b) reference it by a stable identifier that *will* remain resolvable (e.g., a URL to a tracked issue, or a path to a file that IS checked into the repo) — never a reference to a conversation or an ephemeral session.
 4. If a comment is fine, leave it untouched. Don't rewrite comments outside your diff in this mode — that's audit mode's job.
@@ -71,6 +82,14 @@ Run this right before finalizing a commit message you're about to write.
 
 **Bad comment:** `// see spec.md for details` (when spec.md is not tracked in the repo)
 **Good comment:** either inline the one or two sentences of actual reasoning, or point to a tracked, stable artifact (an issue URL, a doc that IS in the repo).
+
+**Bad test title:** `it('A5 keeps group detection in step with the declared flag')` — `A5` lives in a spec the repository does not contain
+**Good test title:** `it('keeps group detection in step with the declared flag')`
+
+**Bad issue body:** "conformance assertion A5 keeps the flag and the behaviour in step"
+**Good issue body:** "the conformance suite's group-detection assertion keeps the flag and the behaviour in step"
+
+A published issue or PR body counts as shipped text. It outlives the plan the identifier came from.
 
 ## Notes
 

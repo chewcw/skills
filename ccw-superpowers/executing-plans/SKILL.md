@@ -16,7 +16,8 @@ Load the plan's index and one task file at a time, choose a workspace, review cr
 If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), claim it before touching code:
 
 ```bash
-../../work-queue/scripts/queue.sh claim --stage agent:build --issue <n>
+ROOT=$(git rev-parse --show-toplevel)
+"$ROOT/work-queue/scripts/queue.sh" claim --stage agent:build --issue <n>
 ```
 
 Exit 1 means another runner holds it. Stop. `claim` prints the plan directory; if it disagrees with the plan you were handed, stop and ask — two plans for one issue is drift, and `queue.sh verify` will report it either way.
@@ -24,7 +25,8 @@ Exit 1 means another runner holds it. Stop. `claim` prints the plan directory; i
 When every task is done and the work is merged or handed off, close the loop:
 
 ```bash
-../../work-queue/scripts/queue.sh close --issue <n> --reason done
+ROOT=$(git rev-parse --show-toplevel)
+"$ROOT/work-queue/scripts/queue.sh" close --issue <n> --reason done
 ```
 
 That comments, closes, and strips the queue label, so the item leaves the queue instead of sitting at `agent:build` looking unstarted.
@@ -210,12 +212,30 @@ For each task:
 4. Run verifications as specified
 5. Mark as completed
 
-### Step 4: Complete Development
+### Step 4: Verify and Review
+
+Before the finish step, two gates run on the whole branch:
+
+1. **Verification:** Use the `verification-before-completion` skill. It runs
+   the full suite on the current tree, re-checks every plan Deliverable and
+   Acceptance statement against a passing test, and reports the evidence
+   block. A red suite or an unmatched criterion stops here — fix or stop, no
+   partial done.
+2. **Review:** Use the `code-review` skill once on the whole branch
+   (`MERGE_BASE..HEAD`), with the plan index as the conventions anchor. Its
+   findings settle before Step 5; parked rulings ride with the branch.
+
+Unplanned or single-task work done in this session also exits through both
+gates, at whatever scale fits.
+
+### Step 5: Complete Development
 
 After all tasks complete and verified:
 - Announce: "I'm using the finishing-a-development-branch skill to complete this work."
 - **REQUIRED SUB-SKILL:** Use ccw-superpowers:finishing-a-development-branch
 - Follow that skill to verify tests, present options, execute choice
+
+After finish, run one retrospective per plan, not per task. The finish skill calls it. That file goes to .ai/retros/ and Phase D of intent-to-scopes reads it on the next re-triage.
 
 All three workspace modes are supported downstream. That skill reads git state,
 not this skill's decision: a normal repo with a feature branch, a linked

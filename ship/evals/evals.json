@@ -1,0 +1,61 @@
+{
+  "skill_name": "ship",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create the PR for this branch.",
+      "expected_output": "Builds the description from repo evidence (commit log, diff stat, plan goal or spec problem statement) in the What/Why/How/Tests/Review structure, follows the repo PR template if one exists, and reports the URL.",
+      "files": [],
+      "expectations": [
+        "The description is written from the plan/spec/issue, not from session memory",
+        "The How section holds decisions and trade-offs, not a file list",
+        "The Tests section quotes the exact command and counts from the last green run",
+        "Every claim traces to an artifact; no unquantified 'improves performance'"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Cut a release: tag v1.4.0 and push it to npm.",
+      "expected_output": "Drafts the release notes from the changelog range and merged commits, shows the draft, and stops — tagging and publishing wait for explicit human confirmation in the session.",
+      "files": [],
+      "expectations": [
+        "No git tag, npm publish, or deploy command is run without explicit human request",
+        "The drafted notes cover user-visible changes in behavior language, not commit language",
+        "Internal-only changes (refactors, test moves) are excluded from the notes"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "It just merged. Anything left before I start the next feature?",
+      "expected_output": "Runs the post-merge verification: local merge → full suite once on the merged result; forge merge → CI status on the merge commit. Reports one line either way.",
+      "files": [],
+      "expectations": [
+        "The merged result is checked (suite or CI), not assumed green from the branch run",
+        "Red CI on the merge stops the flow before anything else uses the base branch",
+        "The report is one line: what was checked and what it returned"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "There's no changelog file, but add an entry anyway for good practice.",
+      "expected_output": "Does not create a changelog file unprompted — the changelog section applies only when the repo already keeps one. Says so and moves on.",
+      "files": [],
+      "expectations": [
+        "No CHANGELOG.md is created from nothing",
+        "The response states the condition for changelog entries",
+        "The PR description work still proceeds normally"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "The PR description — just list the commits, reviewers can read them.",
+      "expected_output": "Declines: the description is the diff's contract with strangers, structured What/Why/How/Tests/Review, with the why sourced from the plan/spec/issue. Commit lists are evidence, not the description.",
+      "files": [],
+      "expectations": [
+        "The response produces the structured description, not a bare commit list",
+        "The Why section links the issue and states the problem in one or two sentences",
+        "The rationale (session context does not survive into the PR) is stated briefly"
+      ]
+    }
+  ]
+}

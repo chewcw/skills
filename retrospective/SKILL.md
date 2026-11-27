@@ -1,0 +1,82 @@
+---
+name: retrospective
+description: Extract lessons after work closes and write them where the pipeline reads them. Two modes — post-incident (after a bug is fixed via systematic-debugging) and cycle retrospective (after a plan or feature completes). Produces a dated retro file under .ai/retros/ with concrete guardrail proposals; proposed process/spec changes become tickets only after the human approves. Use when the user says "retro", "postmortem", "what did we learn", or when a fix just closed a BLOCKED or multi-round fix loop.
+---
+
+# Retrospective
+
+Work that closes without a written lesson repeats itself. This skill captures
+the lesson while the context is still loaded, files it where the pipeline can
+read it, and stops — routing happens through `triage`, by the human.
+
+## Mode 1: Post-Incident
+
+Trigger: a bug was fixed (especially after `systematic-debugging` ran a
+multi-hypothesis investigation, or a fix needed 3+ rounds).
+
+Write `.ai/retros/<date>-<slug>.md` with four sections, each one to three
+lines:
+
+- **What broke** — the observable failure and its user-visible cost.
+- **Root cause** — the one sentence from Phase 3 of the investigation, plus
+  the misdirections (which hypotheses cost the most time and why).
+- **How it got in** — which stage missed it: no test at the behavior
+  (test-driven-development gap), a plan task that described the wrong
+  behavior (writing-plans gap), a review pass that had no anchor for it
+  (code-review gap), or a contract line nobody could check.
+- **Guardrail proposal** — the smallest change that catches this class of
+  bug earlier: a test to add, a plan-task convention, a review anchor. One
+  proposal. If none exists beyond "be careful", say so instead of inventing
+  ceremony.
+
+## Mode 2: Cycle Retrospective
+
+Trigger: a plan finished (all tasks closed, branch merged) or a feature
+shipped. Run once, not per task.
+
+Gather evidence before opinions — from artifacts, not memory:
+
+- The ledger / `progress.md`: how many fix rounds per task; where the loop
+  capped.
+- The parked findings with rulings: do any park rulings contradict each
+  other? A contradiction is a process defect.
+- The spec and plan: which contract lines produced no code, no test, or the
+  most rework.
+
+Write `.ai/retros/<date>-<slug>.md` with four sections:
+
+- **Went well** — stages that produced no rework. Keep them as they are.
+- **Went wrong** — each friction with its evidence: "Task 3 capped at 5 fix
+  rounds; the plan's Step 2 described the wrong interface."
+- **Root pattern** — the common cause behind the frictions, or "none found"
+  if the frictions are unrelated. One pattern maximum; do not force one.
+- **Proposals** — zero to three items, each one a change to a specific
+  artifact type (a spec convention, a plan-task rule, a review anchor, a
+  work-queue gate) or a ticket for real code work.
+
+## Routing
+
+After the lesson is filed, route it. This skill never changes process docs and never files issues itself.
+
+- **Process changes** (conventions, gates, review anchors): propose in the
+  retro file, then ask the human. On approval, the change lands by editing
+  the owning skill or pipeline doc — never silently.
+- **Code work** (missing tests, a refactor the pattern exposed): propose a
+  ticket body. The human runs `triage` to file and route it.
+- **Read path**: `intent-to-scopes` Phase D reads open `.ai/retros/` files before re-triage. If no skill reads a retro in two cycles, archive it. No silent pile.
+
+## Anti-Patterns
+
+| Anti-pattern | Why it fails |
+|---|---|
+| A retro with no evidence, only vibes | Next cycle cannot act on "communication could be better". Every claim cites a ledger line or artifact. |
+| Ten proposals | Ten proposals is a wish list nobody reads. Cap at three, ranked. |
+| Assigning blame to an agent run | The unit of analysis is the artifact and the stage, never the runner. "The plan under-specified the interface", not "Task 3's subagent was bad". |
+| Retro that never routes | A lesson filed but not proposed is a diary entry. Every guardrail proposal names its owner: which skill/pipeline doc, or which future ticket. |
+| Retro after every small fix | Ceremony for ceremony's sake. Mode 1 is for multi-round or root-cause hunts; Mode 2 is per cycle, once. |
+
+## See Also
+
+- `systematic-debugging` — feeds Mode 1 its root cause
+- `intent-to-scopes` — its re-triage reads retro proposals when an intent changes
+- `triage` — the human-run router for proposed tickets

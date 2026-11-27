@@ -1,0 +1,9 @@
+commit a1b2c3d Task 4: add retry wrapper
+ src/api.py | 12 ++++++++++++
++def fetch_with_retry(url, tries=3):
++    for i in range(tries):
++        try:
++            return fetch(url)
++        except Timeout:
++            continue
++    raise Timeout(url)

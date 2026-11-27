@@ -1,0 +1,96 @@
+{
+  "skill_name": "master-plan",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We have a product development requirement. It's a partner billing portal: partners need to see invoice line items, pay by card, and get a receipt. I have nothing written down yet. Plan the development so I can hand it to a dev team.",
+      "expected_output": "Intake screen first (known, will guess, must ask), then one question at a time. Never more than twelve questions. Every unanswerable field ends as an ASSUMPTION or an OPEN with an owner, never a blank section. Out of scope gets at least one row, and the agent asks rather than assuming nothing is excluded.",
+      "files": [],
+      "expectations": [
+        "The first message maps what exists in the material, what it will guess, and what it must ask",
+        "Exactly one question is asked in the first message, with a why, a guess, lettered options with costs, and a marked default",
+        "The out-of-scope question is asked rather than answered by the agent",
+        "No pack file is written before the six human-only facts have been asked",
+        "The agent does not exceed twelve questions across the whole run",
+        "Every field it could not establish carries an A# assumption or an O# open question, with no empty section"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Here is our PRD: docs/prd-partner-portal.md. It has sections for problem, goals, requirements, and release criteria. No out-of-scope section. Build the master plan for the dev team, they will do their own spec and implementation.",
+      "expected_output": "Reads the PRD and asks only what it cannot read: the boundary, the constraints, the gates, the phasing, the change authority, the calibration anchor. It must not re-ask anything the PRD answers, and it must ask about out-of-scope because the PRD has none.",
+      "files": [],
+      "expectations": [
+        "The agent reads the PRD file before asking anything",
+        "No question repeats a fact present in the PRD (problem, goals, requirements, release criteria)",
+        "The out-of-scope question is asked explicitly because the PRD has no such section",
+        "The requirement registry quotes PRD section numbers as the source for each R#",
+        "The pack is written under docs/plan/<date>-<initiative>/",
+        "The agent states which six facts it needs and how many questions it has used against the twelve cap"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Take this requirement and produce the WBS. Backend only, no UI. The service reads from Postgres and writes to a third-party tax API whose rate limit we have not confirmed.",
+      "expected_output": "Pins the tax API contract and flags the unknown rate limit as an open question with an owner. Marks design as N/A for the UI surface instead of inventing screens. Work packages are noun phrases, each five dev-days or less, each traced to an R# or tagged ENABLER.",
+      "files": [],
+      "expectations": [
+        "The tax API contract is pinned as endpoint plus payload shape plus failure mode",
+        "The unconfirmed rate limit becomes an O# with an owner and a needed-by date, not a guessed number",
+        "04-design.md states N/A for the UI surface rather than fabricating screens",
+        "Every work package name is a deliverable noun phrase, not an activity",
+        "No work package exceeds five dev-days, and any that would is split",
+        "Backend internals such as module layout and library choice appear in the delegated list, not in the architecture"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "We only have one paragraph of requirement and nobody technical available this week. Write the master plan anyway.",
+      "expected_output": "Produces a draft pack with the six facts as open questions owned by the requester, marks it draft, and refuses to seal it. The architecture section is delegated with named decisions and deadlines rather than invented.",
+      "files": [],
+      "expectations": [
+        "The pack is marked status: draft",
+        "Each missing human-only fact is an O# with the requester as owner, or an A# with its impact written down",
+        "The technical sections are marked DELEGATED with a deciding role and a phase deadline",
+        "The skill declines to seal, and says why",
+        "No architecture is invented to fill space"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Run the gate on docs/plan/2026-11-25-invoice-rework.",
+      "expected_output": "Runs validate_pack.py, reports findings as path:line: CODE message, gives the count, and refuses to call the pack handoff-ready while findings exist.",
+      "files": [],
+      "expectations": [
+        "The validator script is executed rather than the pack being eyeballed",
+        "Findings are reported in path:line: CODE message form",
+        "The exit code is respected and the pack is not described as ready while findings remain",
+        "Any SEAL_STALE finding is answered with an amendment instruction, not with a re-seal"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "The pack is sealed and handed over. The client now wants two extra fields on the invoice line item. Update the pack.",
+      "expected_output": "Refuses to edit the sealed documents, and writes 07-amendment-01.md citing the R# and WP- affected, with the reason and the estimate delta, then bumps the version and re-seals.",
+      "files": [],
+      "expectations": [
+        "No sealed document is edited",
+        "An amendment file is created citing the affected R# and WP-",
+        "The amendment states the reason and the estimate delta",
+        "The version is bumped and the seal is re-run over the numbered documents",
+        "The change authority named in 01 is referenced"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Write the master plan for this. I want it in .ai/plans/ like our other plans.",
+      "expected_output": "Explains that .ai/plans/ holds execution plans parsed by writing-plans, subagent-driven-development, and work-queue, and that a master plan there would be read as an executable plan. Offers docs/plan/ and asks for confirmation.",
+      "files": [],
+      "expectations": [
+        "The agent names the tools that parse .ai/plans/ as the reason, not a matter of taste",
+        "The agent proposes docs/plan/<date>-<initiative>/ instead",
+        "The agent does not silently write into .ai/plans/"
+      ]
+    }
+  ]
+}

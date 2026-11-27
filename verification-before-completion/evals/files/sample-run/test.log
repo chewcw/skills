@@ -1,0 +1,4 @@
+pytest -q
+12 passed, 0 failed, 1 skipped (test_flaky_network, needs live net)
+Contract: plan 01-task.md, 3 criteria checked, 3 with passing tests.
+Not covered: live network path.

@@ -1,0 +1,68 @@
+{
+  "skill_name": "code-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Task 4 is implemented and committed. Check it before I move to task 5.",
+      "expected_output": "Freezes the diff (BASE..HEAD, not HEAD~1), assembles the five-path reviewer payload (diff file, task file, test evidence, conventions, scope instruction), dispatches a context-free reviewer, and settles findings with evidence.",
+      "files": [
+        "files/sample-task/diff.txt",
+        "files/sample-task/task.md"
+      ],
+      "expectations": [
+        "The diff range is BASE..HEAD with BASE recorded before the implementer ran, not HEAD~1",
+        "The reviewer payload includes the task file path and the test-run evidence, not just the diff",
+        "The reviewer instruction contains no pre-dismissal ('ignore X', 'don't flag Y')",
+        "Findings are triaged: Critical/Important into the loop, Minor to a deferred list"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "The reviewer says the retry wrapper is a bug. It's not \u2014 the call can return stale data and the wrapper guards that.",
+      "expected_output": "Refutes with specific evidence (the code path, the contract line, the test) rather than reflexively 'fixing' correct code into wrong code \u2014 or, if the counter-argument does not hold up under scrutiny, accepts the finding.",
+      "files": [],
+      "expectations": [
+        "The refutation cites specific evidence, not 'I disagree'",
+        "The response does not reflexively apply the fix to avoid conflict",
+        "The response does not reflexively dismiss without re-checking the code first",
+        "The ruling (either direction) is recorded in writing"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Review passed but the reviewer wants an EmailValidator class reworked and there's a new dependency import too. Before merge, sanity-check the design weight.",
+      "expected_output": "Runs ponytail-review on the same frozen diff as the second lens, merges its findings into the ledger as Minor by default, and keeps correctness/security findings out of that lens.",
+      "files": [],
+      "expectations": [
+        "ponytail-review is invoked on the frozen diff, not a re-derived one",
+        "Its findings enter the same receiving-findings discipline as the main ledger",
+        "Correctness and security findings are not routed through ponytail-review",
+        "The fix loop cap (5 rounds) still governs; the second lens does not restart it"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "We've done four fix rounds on this task and the reviewer keeps finding new criticals. One more round and it'll be clean for sure.",
+      "expected_output": "At the five-round cap, stops dispatching and adjudicates each open finding explicitly \u2014 refute with evidence and record the ruling, or report BLOCKED \u2014 and considers escalation to judgment-day for converging-but-never-clean patterns.",
+      "files": [],
+      "expectations": [
+        "No fifth-round fix is dispatched before adjudication of the open findings",
+        "Every adjudication is a written ruling; nothing is silently dropped",
+        "Load-bearing open findings stop the flow and go to the human",
+        "judgment-day escalation is named as an option for the contested pattern"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Quick review of my one-file bugfix before I commit it.",
+      "expected_output": "Runs the same loop at small scale: frozen diff, reviewer with the ask as the contract, findings settled \u2014 but does not stack extra review passes on a diff already reviewed this session.",
+      "files": [],
+      "expectations": [
+        "The loop runs at whatever scale fits, with the human's ask as the contract anchor",
+        "The security pass covers changed paths (secrets, injection, authz)",
+        "The response does not dispatch a heavyweight dual-blind review for a one-file diff",
+        "A diff already reviewed this session is not re-reviewed from scratch"
+      ]
+    }
+  ]
+}

@@ -18,6 +18,18 @@ Five artefacts, each in a file:
 | plan | the run, split into tasks | `.ai/plans/<date>-<name>/00-index.md` + `SEAL.sha256` |
 | build | code and a PR | the repository |
 
+Other artefacts live outside the queue and never move a label:
+
+| Artefact | Path | Owner |
+|---|---|---|
+| retro lesson | `.ai/retros/<date>-<slug>.md` | `retrospective` writes, `intent-to-scopes` Phase D reads |
+| shaped idea, no commitment | `.ai/ideas/<name>.md` | `idea-refine` |
+| handoff pack for another team | `docs/plan/<date>-<initiative>/` + `pack.json` + `SEAL.sha256` | `master-plan`, sealed and read-only |
+| standalone spec outside the queue | `SPEC-<module>.md` or project docs folder | `spec-driven-development` |
+| ADR or decision note | `docs/decisions/` or project ADR folder | `documentation-and-adrs` |
+
+This file owns the rules. Entry routing lives in each skill description plus Route Instead blocks.
+
 ## Labels
 
 | Label | Meaning | Who acts next |
@@ -80,7 +92,20 @@ A skill is `disable-model-invocation: true` when a **human decision** starts it.
 
 | Disabled (human types the command) | Invocable (an agent may reach for it) |
 |---|---|
-| `intent-to-scopes`, `grill-to-spec`, `triage`, `commit`, `finishing-a-development-branch`, `judgment-day` | `work-queue`, `spec-from-issue`, `writing-plans`, `executing-plans`, `systematic-debugging`, `subagent-driven-development` |
+| `intent-to-scopes`, `grill-to-spec`, `triage`, `commit`, `finishing-a-development-branch`, `judgment-day`, `master-plan` | `work-queue`, `spec-from-issue`, `writing-plans`, `executing-plans`, `systematic-debugging`, `subagent-driven-development`, `test-driven-development`, `verification-before-completion`, `code-review`, `ship`, `retrospective`, `idea-refine`, `spec-driven-development`, `documentation-and-adrs` |
+
+The back-half skills (`test-driven-development`, `verification-before-completion`, `code-review`) are steps inside build flows: `executing-plans` and `subagent-driven-development` exit through verification and review. `ship` writes PR text and changelog only. It never runs tag, publish, or deploy without an explicit human request in the session. `retrospective` runs once after a merge or after a hard bug fix, called from `executing-plans`, `subagent-driven-development`, or `finishing-a-development-branch`. `master-plan` is a side exit: it takes a requirement and returns a sealed pack in `docs/plan/`. It never writes to `.ai/plans` and never moves a queue label.
+
+Side exits that never touch the queue: `master-plan` handoff, `idea-refine` shaping, `spec-driven-development` standalone spec, `documentation-and-adrs` notes..
+
+Finding the scripts: resolve from repo root each session. Do not hardcode a relative path like `../../work-queue/scripts/queue.sh`. It breaks when skills are copied or the checkout moves. Use:
+
+```bash
+ROOT=$(git rev-parse --show-toplevel)
+"$ROOT/work-queue/scripts/queue.sh" claim --stage agent:build --issue <n>
+```
+
+Same rule for `publish_spec.sh` in `grill-to-spec`.
 
 Consequence: **a disabled skill cannot be called by another skill.** A handoff to one says "ask the human to run `/skill:X`", never "invoke X".
 

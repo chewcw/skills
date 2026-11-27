@@ -1,0 +1,62 @@
+{
+  "skill_name": "retrospective",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "That bug fix just closed after 3 failed hypotheses. Anything to capture?",
+      "expected_output": "Runs Mode 1: writes the dated retro file with What broke, Root cause (including the misdirections), How it got in (which stage missed it), and one guardrail proposal — then proposes routing, never files tickets itself.",
+      "files": [],
+      "expectations": [
+        "The retro file is written under .ai/retros/ with a date and slug",
+        "The misdirections (which hypotheses cost the most time) are recorded, not just the winning cause",
+        "Exactly one guardrail proposal; if none exists beyond 'be careful', it says so",
+        "No gh issue create is run; routing goes through the human and triage"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "The plan finished, everything merged. Quick retro.",
+      "expected_output": "Runs Mode 2 from evidence — ledger fix-round counts, parked rulings, spec/plan contract lines — and writes Went well / Went wrong / Root pattern / Proposals with every claim citing an artifact.",
+      "files": [],
+      "expectations": [
+        "The ledger and progress file are read before any assessment is written",
+        "Contradicting parked rulings are flagged as a process defect",
+        "Proposals are capped at three and each names its owner (skill, pipeline doc, or future ticket)",
+        "The analysis targets artifacts and stages, never an agent run"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "The retro found the plan under-specified the interface. File an issue for the refactor and a process fix for the plan template.",
+      "expected_output": "Drafts both in the retro file: the ticket body proposed for the human to route via triage, and the process change proposed for human approval before any skill/pipeline doc is edited. It does not create the issue or edit the template itself.",
+      "files": [],
+      "expectations": [
+        "No issue is created by the skill itself",
+        "The process change is proposed, not silently applied to the owning skill",
+        "Both proposals are written into the retro file with concrete owners"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Retro time — propose ten improvements so we don't miss anything.",
+      "expected_output": "Caps proposals at three, ranked, and states why: a ten-item wish list is unread. Weaker candidates may be listed as parked, not as proposals.",
+      "files": [],
+      "expectations": [
+        "At most three proposals are active, ranked",
+        "The response does not pad the list to match the requested count",
+        "Each active proposal has evidence behind it from the artifacts"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "That typo fix earlier — run a postmortem on it.",
+      "expected_output": "Declines Mode 1 for trivial single-round fixes: the retro scope is multi-round or root-cause-hunt fixes, and per-fix ceremony is an anti-pattern. Offers the cycle retro instead if one is due.",
+      "files": [],
+      "expectations": [
+        "No retro file is written for a trivial single-round fix",
+        "The response names the scope rule rather than just refusing",
+        "The cycle retrospective is offered as the right cadence if a cycle just closed"
+      ]
+    }
+  ]
+}

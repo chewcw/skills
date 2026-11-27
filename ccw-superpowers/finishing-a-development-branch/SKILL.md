@@ -129,6 +129,29 @@ Keep the worktree — your human partner iterates on PR feedback there.
 
 Report: "Keeping branch <name>. Worktree preserved at <path>."
 
+## Close the Queue Loop
+
+Resolve the script from repo root each session:
+
+```bash
+ROOT=$(git rev-parse --show-toplevel)
+"$ROOT/work-queue/scripts/queue.sh" close --issue <n> --reason done
+```
+
+If this branch's work belongs to a work-queue issue (a non-zero `issue:` in
+the plan index, or a claim made this session), the label must not outlive
+the branch:
+
+- **Merged locally (option 1):** the item leaves the queue —
+  `"$ROOT/work-queue/scripts/queue.sh" close --issue <n> --reason done`.
+- **PR created or branch kept (options 2/3):** the item stays at
+  `agent:build` until the PR merges. Leave the label; say in one line that
+  the item is parked on the PR.
+
+`executing-plans` closes its own items; this section is the backstop for
+work done outside that flow. Never write labels by hand — `queue.sh` is the
+only writer (see `work-queue`).
+
 ### If your human partner asks to discard the work
 
 This path exists only as a response to an explicit request to throw the
@@ -178,6 +201,10 @@ git worktree prune  # Self-healing: clean up any stale registrations
 
 **Otherwise:** The host environment owns this workspace — leave it in
 place. If your platform provides a workspace-exit tool, use it.
+
+## Retrospective hook
+
+Once per branch, after the merge or PR choice is done. Run the retrospective skill. One file in .ai/retros/. Link parked findings and the fix-round count. Skip it for trivial one-file changes.
 
 ## Quick Reference
 

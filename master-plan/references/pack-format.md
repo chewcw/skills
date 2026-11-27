@@ -1,0 +1,325 @@
+# Pack format
+
+Seven documents plus two generated files. Column **names** are the contract: the validator finds every table by its headers, so renaming one fails the gate while adding a column does not. Keep the names below exactly.
+
+Naming: `NN-<topic>.md`, numbered from `00`. One idea per document. A reader should be able to read only `00-index.md` plus the one document their role needs.
+
+## `00-index.md`
+
+```markdown
+---
+pack: <slug, lowercase-hyphen>
+title: <initiative title, plain words>
+status: draft | ready | handed-off
+version: 1.0
+date: YYYY-MM-DD
+requester: <name or role>
+tech_lead: <name, role, or DELEGATED>
+source_artifacts:
+  - <PRD v3 §2, ticket #41, call notes 2026-11-03>
+questions_asked: <n>
+---
+
+# <Initiative title>
+
+**Summary (30 seconds):** <what is being delivered, for whom, why now, in three sentences.>
+
+**This pack is:** the agreed boundary, the requirement set, the solution shape, and the work breakdown.
+**This pack is not:** an execution plan, a schedule, or a cost baseline.
+
+## Read this if you are
+
+| Role | Read |
+|---|---|
+| Delivery lead / PM | 01, 05, 06 |
+| Architect | 01, 02, 03, 06 |
+| Implementer | 02, 03, 04, 05 |
+| QA | 02, 04, 05 |
+
+## Phases
+
+| Phase | Outcome | Work packages |
+|---|---|---|
+| P1 | <one line> | WP-1, WP-2 |
+
+## Trace summary
+
+- Requirements: `n` · covered: `n` · uncovered: `0`
+- Work packages: `n` · enablers: `n` · estimates: `n` dev-days total (band `a–b`)
+- Assumptions: `n` · Open questions: `n` · Delegated decisions: `n`
+
+## Start here
+
+<One sentence telling the receiving team what to do first.>
+```
+
+## `01-scope-statement.md`
+
+```markdown
+# Scope statement
+
+## Problem
+<One paragraph. Who is affected, what they do today, what it costs them. No solution words.>
+
+## Outcome
+<What is true after delivery that is not true now. Measurable where possible.>
+
+## In scope
+- <Deliverable noun phrase. One per line.>
+
+## Out of scope
+<Must contain at least one line. An empty list reads as "everything is possible".>
+
+| Not doing | Reason |
+|---|---|
+| <thing> | <why: cost, phase 2, not needed for the outcome, decided against on <date>> |
+
+## Deferred
+| Deferred | Revisit when |
+|---|---|
+| <thing> | <the trigger, not a date> |
+
+## Constraints
+| Kind | Value | Hard or soft |
+|---|---|---|
+| Deadline | <YYYY-MM-DD or none> | hard |
+| Budget | <amount or "not set"> | soft |
+| Team | <who is available, skills, capacity> | hard |
+| Compliance | <standard, or none> | hard |
+| Vendor / licence | <named dependency> | hard |
+
+## Assumptions
+
+| ID | Assumption | If wrong | Lands in |
+|---|---|---|---|
+| A1 | <statement> | <what breaks: scope, estimate, contract> | WP-2.1, §Constraints |
+
+## Authority
+
+| Role | Person | Power |
+|---|---|---|
+| Accepts delivery | <name> | signs off phases |
+| Approves scope change | <name> | sole authority after seal |
+```
+
+## `02-requirements.md`
+
+```markdown
+# Requirements
+
+Priority: `M` must, `S` should, `C` could, `W` won't (this delivery).
+
+| ID | Requirement | Priority | Acceptance criterion | Source |
+|---|---|---|---|---|
+| R1 | <the system does X for Y> | M | <observable check a tester can run> | PRD §2.1 |
+
+## Non-functional targets
+
+| ID | Kind | Target | Source |
+|---|---|---|---|
+| R20 | latency | p95 < 400 ms at 50 rps | ticket comment, 2026-11-02 |
+| R21 | availability | 99.5% monthly | assumption A3 |
+
+Non-functional requirements carry `R#` ids too. They are requirements, not decoration.
+
+## Requirement notes
+
+<Only where a requirement needs a paragraph. Keep it short; the acceptance criterion is the contract.>
+```
+
+## `03-architecture.md`
+
+```markdown
+# Architecture
+
+Scope: contracts and boundaries. Internal structure is delegated — see 06.
+
+## Context
+<Who calls whom. A text diagram or mermaid block.>
+
+## Components
+
+| Component | Responsibility | Owns data | New or existing |
+|---|---|---|---|
+| <name> | <one sentence> | <entity names, or none> | new |
+
+## External contracts
+
+| System | Direction | Operation and payload shape | Auth | Failure mode | Limits |
+|---|---|---|---|---|---|
+| <vendor> | out | `POST /v1/charge {amount, currency, ref}` | api key | <retry, queue, fail closed> | 10 rps |
+
+## Data
+
+| Entity | Owner | Key fields | Retention | Personal data |
+|---|---|---|---|---|
+| Invoice | billing service | id, customer_id, amount, status | 7 years | yes |
+
+## Auth
+
+<Who authenticates, how, what a token carries, what is checked where.>
+
+## NFR numbers
+
+| Property | Target | Source |
+|---|---|---|
+| p95 latency | 400 ms | R20 |
+
+## Environments
+
+| Environment | Purpose | Data | Who deploys |
+|---|---|---|---|
+
+## Pinned decisions
+
+<Pinned means expensive to reverse. Every row cites a source or it is an assumption.>
+
+| Decision | Source |
+|---|---|
+| Single tenant per deployment | PRD §1.4 |
+| Vendor X for payments | A5 |
+
+## Delegated
+<One line pointing at `06-delegated-and-open.md`. Do not restate the list here.>
+```
+
+## `04-design.md`
+
+```markdown
+# Design
+
+<Solution design at the level the receiving team cannot guess: flows, states, permissions, limits. Screens are optional; a backend change states `[N/A — no UI surface]` instead of leaving the section out.>
+
+## Flows
+
+### F1 — <name>
+
+| Step | Actor | Action | System response | On failure |
+|---|---|---|---|---|
+| 1 | user | submits form | validates, returns 422 with field errors | show inline error |
+
+## States
+
+| State | Entered when | Exits to | Visible to |
+|---|---|---|---|
+| pending | created | paid, failed | requester |
+
+## Permissions
+
+| Action | anonymous | user | admin | service |
+|---|---|---|---|---|
+| create invoice | no | own only | any | yes |
+
+## Rules and limits
+
+| Rule | Value | Source |
+|---|---|---|
+| max line items | 100 | R4 |
+
+## Failure and empty states
+
+- Empty: <what a first-time user sees>
+- Partial: <what happens when half the data source is unavailable>
+- Slow: <what the UI or caller sees past the latency target>
+
+## Screens
+
+<Links to Figma or images, or `[N/A — no UI surface]`. Never invent a screen.>
+```
+
+## `05-phases-wbs.md`
+
+```markdown
+# Phases and work breakdown
+
+## Phases
+
+| Phase | Outcome | Exit criteria | Includes |
+|---|---|---|---|
+| P1 | <one demonstrable capability> | <check a person can run> | WP-1, WP-2, WP-3 |
+
+A phase is independently demonstrable. If it cannot be shown working on its own, it is not a phase.
+
+## WBS
+
+Deliverable nouns. Three to five levels. Children sum to the parent.
+
+```
+1 <Initiative>
+  1.1 <Deliverable>
+    WP-1.1.1 <Work package>
+  1.2 <Deliverable>
+    WP-1.2.1 <Work package>
+    WP-1.2.2 <Work package>
+```
+
+## WBS dictionary
+
+| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance |
+|---|---|---|---|---|---|---|---|
+| WP-1.1.1 | Invoice schema and migration | R1,R2 | backend dev | 3 | — | P1 | existing rows migrate with zero loss; rollback tested |
+| WP-1.2.1 | Payment provider client | R3 | backend dev | 4 | WP-1.1.1 | P1 | sandbox charge succeeds; timeout retried twice then queued |
+| WP-1.2.2 | Webhook receiver | [ENABLER] for WP-2.1 | backend dev | 2 | WP-1.2.1 | P1 | signature verified; replay rejected |
+
+Estimate is dev-days as a number or a range. Above 5, split it. `[ENABLER]` names what it enables.
+
+## Sequence
+
+<Dependencies only. No calendar dates.>
+
+- P1 must exit before P2 starts.
+- WP-3.1 depends on vendor sandbox access (`O2`).
+
+## Estimate summary
+
+| Phase | Work packages | Dev-days |
+|---|---|---|
+| P1 | 3 | 9 (8–11) |
+```
+
+## `06-delegated-and-open.md`
+
+```markdown
+# Delegated decisions and open questions
+
+## Delegated
+
+<Decisions this pack deliberately does not make. Named owner, deadline phase.>
+
+| ID | Decision | Decides | Why delegated | By phase | Impact if wrong |
+|---|---|---|---|---|---|
+| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |
+
+## Open
+
+| ID | Question | Owner | Needed by | Blocks |
+|---|---|---|---|---|
+| O1 | is vendor rate limit 10 or 50 rps? | requester | 2026-12-01 | WP-1.2.1 sizing |
+
+## Change control
+
+After the seal, this pack is read-only. A change is a new `07-amendment-NN.md` that cites the `R#` and `WP-` it alters and states why. Do not edit a sealed document.
+
+## Handoff acceptance
+
+The receiving team confirms, in writing:
+
+- every `R#` is understood and traceable to at least one `WP-`
+- every `O#` blocking a phase they are starting has an answer or accepted risk
+- the estimate band is their band, not ours — disagreement is recorded here, not silently absorbed
+```
+
+## Amendments (`07-amendment-NN.md`)
+
+```markdown
+# Amendment NN
+
+**Against:** version 1.0, sealed YYYY-MM-DD
+**Reason:** <one paragraph>
+**Approved by:** <name, authority from 01 §Authority>
+
+| ID | Change | Rationale | Estimate delta |
+|---|---|---|---|
+| R7 | <was> → <now> | <why> | +2 |
+| WP-2.3 | split into WP-2.3, WP-2.4 | too big to hand off | 0 |
+```

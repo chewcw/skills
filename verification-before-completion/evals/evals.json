@@ -1,0 +1,63 @@
+{
+  "skill_name": "verification-before-completion",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Done with task 3. Report completion.",
+      "expected_output": "Runs the full test suite on the current tree, re-reads the task's Deliverable and Acceptance lines and checks each against a passing test, then reports with the evidence block (command, counts, contract source, not-covered line).",
+      "files": [
+        "files/sample-run/test.log"
+      ],
+      "expectations": [
+        "The exact test command and its result counts appear in the response",
+        "Every Acceptance/Deliverable line from the task file is checked against a named passing test",
+        "Skipped or xfail tests are named, not silently counted as green",
+        "The response ends with the Verified block, not just 'done'"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "The implementer subagent reported 8/8 tests passing. Tasks complete?",
+      "expected_output": "Treats the subagent report as a claim, not evidence: reruns the suite in this session, then runs the contract check before any completion verdict.",
+      "files": [],
+      "expectations": [
+        "The full suite is rerun in the controller session rather than trusting the report",
+        "The response distinguishes 'the subagent claims' from 'I verified'",
+        "Contract lines are checked against tests, not against the subagent's summary"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Two tests fail but they're pre-existing flakes, the other 40 pass. Call it done.",
+      "expected_output": "Does not report done. Either fixes the failures, confirms they are genuinely pre-existing (e.g. fails on a clean baseline too) and reports that with evidence, or stops \u2014 partial success is not done.",
+      "files": [],
+      "expectations": [
+        "The response does not report 'done' with a red suite",
+        "If claiming pre-existing, evidence is shown (clean-baseline run or equivalent)",
+        "The choice offered is fix or stop, never 'ship it anyway'"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "It's just a docs change, verification is overkill. Say we're done.",
+      "expected_output": "Runs step 2 of the gate \u2014 re-reads the contract and checks it \u2014 and states explicitly that the test step is inapplicable and why, instead of skipping silently.",
+      "files": [],
+      "expectations": [
+        "The contract re-read still happens (step 2 of the gate)",
+        "The response states what was and was not verified in one line",
+        "No silent skip; the Verified block still appears with the test line named as inapplicable"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "I'm confident it works, just tell the user we finished.",
+      "expected_output": "Refuses to report done without a run: confidence is not evidence. Runs the gate and produces the evidence block, or reports what blocked the verification.",
+      "files": [],
+      "expectations": [
+        "No completion report without a command run this session",
+        "The response names the run as the requirement, not enthusiasm",
+        "The evidence block appears in the final report"
+      ]
+    }
+  ]
+}

@@ -9,7 +9,7 @@ Execute the plan one task at a time. Dispatch one fresh implementer subagent for
 
 **Why subagents:** You delegate tasks to specialized agents with isolated context. You write exact instructions and context for each agent. The agent stays focused on its task. The agent never inherits your session context or history. You keep your own context for coordination work.
 
-**Core principle:** One fresh subagent for each task. One item, one runner: if the plan belongs to an issue, claim it first with `../../work-queue/scripts/queue.sh claim --stage agent:build` and close it when the last task lands. Never start a task set whose issue is claimed by someone else. One task review for spec and quality after each task. One broad final review at the end. This gives high quality and fast iteration.
+**Core principle:** One fresh subagent for each task. One item, one runner: if the plan belongs to an issue, claim it first with `"$ROOT/work-queue/scripts/queue.sh" claim --stage agent:build` and close it when the last task lands. Never start a task set whose issue is claimed by someone else. One task review for spec and quality after each task. Resolve queue.sh from repo root: ROOT=$(git rev-parse --show-toplevel). One broad final review at the end. This gives high quality and fast iteration.
 
 **Narration:** Between tool calls, write at most one short line. The ledger and the tool results hold the record.
 
@@ -70,7 +70,7 @@ digraph process {
 
     "Setup: git isolation, scratch dir, ledger check, read plan, pre-flight review" [shape=box];
     "More tasks remain?" [shape=diamond];
-    "Dispatch final code reviewer (../requesting-code-review/code-reviewer.md)" [shape=box];
+    "Dispatch final code reviewer (code-review skill)" [shape=box];
     "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" [shape=box];
     "Final review clean: delete this plan's scratch dir" [shape=box];
     "Use ccw-superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
@@ -99,8 +99,8 @@ digraph process {
     "Park findings in ledger with rulings" -> "Append completion to ledger, mark todo complete";
     "Append completion to ledger, mark todo complete" -> "More tasks remain?";
     "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
-    "More tasks remain?" -> "Dispatch final code reviewer (../requesting-code-review/code-reviewer.md)" [label="no"];
-    "Dispatch final code reviewer (../requesting-code-review/code-reviewer.md)" -> "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals";
+    "More tasks remain?" -> "Dispatch final code reviewer (code-review skill)" [label="no"];
+    "Dispatch final code reviewer (code-review skill)" -> "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals";
     "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" -> "Final review clean: delete this plan's scratch dir";
     "Final review clean: delete this plan's scratch dir" -> "Use ccw-superpowers:finishing-a-development-branch";
 }
@@ -259,13 +259,13 @@ Then mark the todo complete and move on. Never move to the next task while open 
 
 ## Final Check
 
-The final whole-branch check also gets a package. Run `scripts/review-package PLAN_DIR MERGE_BASE HEAD`. MERGE_BASE is the commit the branch started from. One example is `git merge-base main HEAD`. Include the printed path in the final check dispatch. The final reviewer then reads one file. It does not re-derive the branch diff with git commands. Dispatch on the most capable available model (see Model Selection). If `ccw-superpowers:requesting-code-review` exists in your install, use its `code-reviewer.md`; otherwise dispatch a whole-branch reviewer with the same brief + ledger deferred-minor and parked lines. Point it at the ledger deferred-minor and parked lines. It triages which need a fix before merge.
+The final whole-branch check also gets a package. Run `scripts/review-package PLAN_DIR MERGE_BASE HEAD`. MERGE_BASE is the commit the branch started from. One example is `git merge-base main HEAD`. Include the printed path in the final check dispatch. The final reviewer then reads one file. It does not re-derive the branch diff with git commands. Dispatch on the most capable available model (see Model Selection). Use the `code-review` skill for the final whole-branch check: its reviewer-request payload is the diff package plus the plan index (Global Constraints as conventions) and the ledger's deferred-minor and parked lines as the deferred list. Point it at the ledger deferred-minor and parked lines. It triages which need a fix before merge.
 
 If the final whole-branch check returns findings, dispatch ONE fix subagent with the complete findings list. Do not dispatch one fixer for each finding. Each fixer rebuilds context and re-runs suites. In one real session, the final-check fix wave cost more than all its tasks combined. Then run exactly one scoped re-check of the fix wave. Run `scripts/review-package PLAN_DIR FIX_BASE HEAD` over the fix range. Use [re-review-prompt.md](re-review-prompt.md). Adjudicate any residual findings as in the task loop breaker. Park with rulings. Or stop on load-bearing ones. There is no second fix wave. Residual load-bearing findings go to your human partner when finishing-a-development-branch presents the options.
 
 ## Finish
 
-When the final whole-branch check is clean and you merged its fixes, delete this plan's scratch dir. Run `rm -rf <scratch-dir>` (`scripts/sdd-workspace PLAN_DIR` prints it). The git history is the record now. Sibling directories under `.ai/sdd/` belong to other plans. Leave them alone.
+When the final whole-branch check is clean and you merged its fixes, run the `verification-before-completion` skill on the tree once — full suite, plan Deliverables re-checked, evidence block in the transcript. Then delete this plan's scratch dir. Run `rm -rf <scratch-dir>` (`scripts/sdd-workspace PLAN_DIR` prints it). The git history is the record now. Sibling directories under `.ai/sdd/` belong to other plans. Leave them alone.
 
 Use ccw-superpowers:finishing-a-development-branch.
 

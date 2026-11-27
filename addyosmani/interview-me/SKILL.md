@@ -31,6 +31,8 @@ Apply this skill when:
 - Mechanical operations (renames, formats, file moves)
 - You already have ≥95% confidence; re-read the stop condition below before assuming you don't
 
+**Route instead (where the interview lands):** this skill extracts intent but writes no artifact. Hand off the confirmed understanding, don't keep it in chat — one feature into the pipeline → `grill-to-spec` continues from the confirmed intent; bigger than one feature → `intent-to-scopes`; a shaped-but-uncommitted idea → `idea-refine`; requirements ready to write → `spec-driven-development`. When the user says "grill me" and a pipeline spec is the goal, prefer `grill-to-spec` — it owns the same interview plus the design frontier and the readiness gate.
+
 ## Loading Constraints
 
 This skill needs a live, responsive user. **Do not invoke in non-interactive contexts** like CI pipelines, scheduled runs, `/loop`, or autonomous-loop. If you're in one of those and the ask is underspecified, flag that as a blocker for the user instead of guessing.
@@ -179,11 +181,8 @@ Two questions in, the agent has discovered the actual ask isn't "a dashboard." I
 
 ## Interaction with Other Skills
 
-- **`idea-refine`**: downstream. If the confirmed intent is "I want X but I don't know how to scope it," hand off to `idea-refine` to generate variations against the now-explicit intent.
-- **`spec-driven-development`**: downstream. If the confirmed intent is concrete ("I want X for Y users with Z success criteria"), hand off to `spec-driven-development` to write it down.
-- **`planning-and-task-breakdown`**: two hops downstream of this skill (after the spec).
-- **`doubt-driven-development`**: opposite end of the timeline. Interview-me is pre-decision intent extraction; doubt-driven is post-decision artifact review. Both catch divergence, but at different moments.
-- **`source-driven-development`**: orthogonal. Interview-me clarifies what the user wants; SDD verifies framework facts. They don't compete.
+- **Pipeline handoff**: one feature into grill-to-spec from the confirmed intent. Bigger than one feature into intent-to-scopes..
+- **No-pipeline handoff**: vague idea that needs shaping into idea-refine. Standalone spec with no tracker into spec-driven-development.
 
 ## Common Rationalizations
 

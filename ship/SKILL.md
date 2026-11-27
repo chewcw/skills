@@ -1,0 +1,109 @@
+---
+name: ship
+description: Produce the shipping artifacts for finished work — PR description from the commit range, changelog entry, release notes — and verify the merge landed green. Use when a PR is about to be created (finishing-a-development-branch option 2), when the user says "open the PR", "write the release notes", "ship it", or after a merge to confirm the result.
+---
+
+# Ship
+
+The work is verified and reviewed; this skill makes it legible to everyone
+outside the session. Mechanics only — tagging, publishing, and deploying
+always wait for an explicit human request in this session.
+
+## Preconditions
+
+Run `verification-before-completion` first if it has not run on this tree in
+this session. A red suite stops everything here.
+
+Stop rule: this skill writes text. It never runs `git tag`, `npm publish`, or any deploy command. Those wait for an explicit human request in this session. Say the draft is ready and stop.
+
+## 1. PR Description
+
+Write it from evidence already in the repo, not from chat memory:
+
+- `git log --oneline <base>..HEAD` — the commit list.
+- `git diff --stat <base>..HEAD` — the scope.
+- The plan's `00-index.md` goal line, or the spec's `## Problem Statement`,
+  or the issue body — the "why".
+
+Structure:
+
+```
+## What
+One paragraph: the outcome, in behavior terms.
+
+## Why
+The problem, one or two sentences. Link the issue number; the plan's
+`issue:` field has it.
+
+## How
+Three to five bullets, the load-bearing decisions only (an approach worth
+recording, a trade-off, a constraint honored). Not a file list.
+
+Create with:
+
+```bash
+gh pr create --base <base-branch> --title "<what>" --body "$(cat PR_BODY.md)"
+```
+
+When no gh CLI exists, use the forge creation URL from push output.
+
+## Tests
+The exact command run and the counts from the last green run.
+
+## Review
+One line: loop used (code-review / judgment-day), open findings parked with
+rulings, or "clean".
+```
+
+Match the repo's PR template if one exists. Every claim in the description
+must trace to an artifact — no "improves performance" without the number.
+
+## 2. Changelog
+
+Only if the repo keeps one (`CHANGELOG.md` or `changelog/`):
+
+- Add one entry per user-visible change, under the unreleased/tip heading.
+- Behavior language, not commit language ("Search now matches partial
+  words", not "fix search regex bug").
+- Internal-only changes (refactors, test moves) get no entry. If the file
+  format is unclear from existing entries, follow the most recent ones.
+
+## 3. Release Notes (only on explicit human request)
+
+When the human asks for a release: draft the notes from the changelog range
+and the merged PRs since the last tag (`git tag` + `git log <last-tag>..HEAD
+--oneline`). Show the draft. The human cuts the tag and publishes; this
+skill never runs `git tag`, `npm publish`, or any deploy command itself.
+
+## Secrets pass
+
+Run before push or PR create. Check the diff for keys, tokens, and passwords:
+
+```bash
+git diff --stat <base>..HEAD
+git diff <base>..HEAD | grep -iE "api[_-]?key|secret|token|password" || true
+```
+
+A hit stops the push. Remove the secret, clean history for that file, re-check.
+
+## 4. Post-Merge Verification
+
+After a merge lands (option 1 of finishing-a-development-branch, or the PR
+merged on the forge):
+
+- On a local merge: run the full test suite on the merged result once. Green
+  → report done.
+- On a forge merge: check CI status on the merge commit (`gh pr checks` or
+  the checks page). Red CI on the merge → investigate before anything else
+  uses the base branch.
+
+One line either way: what was checked and what it returned.
+
+## Common Rationalizations
+
+| Excuse | Reality |
+|--------|---------|
+| "The commits speak for themselves" | Reviewers and release readers do not read 14 commits. The description is the diff's contract with strangers. |
+| "I remember what this feature is for" | You have session context; the PR reader does not. Write from the plan/spec/issue, the same rule as comment-context-audit. |
+| "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it now or not at all. |
+| "It merged, we're done" | A red merge commit poisons every branch that forks from it. Check once. |

@@ -31,6 +31,7 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 ## When to use
 
 - A feature ask with no spec and no plan: "add X", "make Y faster", "build me Z".
+- The ask is bigger than one feature → `intent-to-scopes` first; this skill turns ONE scope ticket into a spec.
 - The user explicitly invokes: "grill me", "interview me", "stress-test my thinking", "are we sure?".
 - The user wants a spec that another agent will pick up from a GitHub issue.
 

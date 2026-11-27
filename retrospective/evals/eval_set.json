@@ -1,0 +1,12 @@
+[
+  { "query": "the fix took three rounds, what did we learn?", "should_trigger": true },
+  { "query": "run a retro on this cycle", "should_trigger": true },
+  { "query": "postmortem the outage from yesterday", "should_trigger": true },
+  { "query": "the plan is merged — what should we change about how we plan?", "should_trigger": true },
+  { "query": "write down the guardrail for this bug class", "should_trigger": true },
+  { "query": "fix the bug", "should_trigger": false },
+  { "query": "file a ticket for the missing test", "should_trigger": false },
+  { "query": "review the branch", "should_trigger": false },
+  { "query": "write the plan for the next cycle", "should_trigger": false },
+  { "query": "what went well in this retro meeting we had last month?", "should_trigger": false }
+]
