@@ -73,6 +73,11 @@ for i in d["issues"]:
 json.dump(d, open(p, "w"), indent=1)
 PY
 }
+last_comment() { jq -r --argjson n "$1" \
+  '(.issues[] | select(.number==$n)) | .comments | last // ""' "$FAKEGH_STATE"; }
+claim_clean() { # claim with every ambient coding-agent marker removed
+  env -u PI_CODING_AGENT -u AI_AGENT -u CLAUDECODE -u OPENCODE -u COPILOT_CLI -u PI_SESSION_ID "$@"
+}
 
 echo "T1 init"
 newrepo; seed
@@ -139,6 +144,59 @@ contains "nothing claimable" "$out" "second claim finds nothing"
 FAKEGH_INJECT_CLAIM=other-agent "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
 check "lost race exits 1" "$?" "1"
 hasnt "chew-test" "$(field 2 assignees)" "assignee released after losing"
+
+echo "T9b the claim comment carries harness and session"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec >/dev/null 2>&1
+c=$(last_comment 2)
+case "$c" in
+  "claim: chew-test"$'\n'*) ok "first line is the anchor" ;;
+  *) bad "first line is the anchor" "$c" ;;
+esac
+case "$c" in *"- harness: unknown"*) ok "no marker reads as unknown" ;; *) bad "no marker reads as unknown" "$c" ;; esac
+case "$c" in *"- session:"*) bad "no session source omits the line" "$c" ;; *) ok "no session source omits the line" ;; esac
+case "$c" in *"- started: 2"*) ok "started keeps the UTC stamp" ;; *) bad "started keeps the UTC stamp" "$c" ;; esac
+case "$c" in *"
+- host: "*) ok "host keeps the short hostname" ;; *) bad "host keeps the short hostname" "$c" ;; esac
+probe_marker() { # $1 "VAR=value", $2 expected harness name, $3 issue number
+  marker_on "$3" '<!-- triage: probe -->'
+  "$queue" move --issue "$3" --to agent:spec >/dev/null 2>&1
+  claim_clean "$1" "$queue" claim --stage agent:spec --issue "$3" >/dev/null 2>&1
+  case "$(last_comment "$3")" in
+    *"- harness: $2"*) ok "marker $1 reads as $2" ;;
+    *) bad "marker $1 reads as $2" "$(last_comment "$3")" ;;
+  esac
+}
+probe_marker "PI_CODING_AGENT=1" pi 1
+probe_marker "AI_AGENT=pi" pi 3
+probe_marker "CLAUDECODE=1" claude-code 4
+probe_marker "OPENCODE=1" opencode 5
+probe_marker "COPILOT_CLI=1" copilot-cli 6
+
+echo "T9c flags win and the session falls back to PI_SESSION_ID"
+newrepo; seed; "$queue" init >/dev/null
+marker_on 1 '<!-- triage: probe -->'
+"$queue" move --issue 1 --to agent:spec >/dev/null 2>&1
+claim_clean PI_CODING_AGENT=1 "$queue" claim --stage agent:spec --issue 1 \
+  --harness opencode --session mysess >/dev/null 2>&1
+c=$(last_comment 1)
+case "$c" in *"- harness: opencode"*) ok "the flag beats the env marker" ;; *) bad "the flag beats the env marker" "$c" ;; esac
+case "$c" in *"- session: mysess"*) ok "the flag sets the session" ;; *) bad "the flag sets the session" "$c" ;; esac
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+claim_clean PI_SESSION_ID=01a22b07-uuid "$queue" claim --stage agent:spec --issue 3 >/dev/null 2>&1
+c=$(last_comment 3)
+case "$c" in *"- session: 01a22b07-uuid"*) ok "PI_SESSION_ID fills the session" ;; *) bad "PI_SESSION_ID fills the session" "$c" ;; esac
+
+echo "T9d the race check compares the first line, not the whole comment"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+FAKEGH_LOGIN=chew FAKEGH_INJECT_CLAIM=chew-test "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+check "a login that only prefixes ours is not ours" "$?" "1"
+hasnt "chew" "$(field 2 assignees)" "the prefix collision releases the assignee"
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+FAKEGH_INJECT_CLAIM=chew-test "$queue" claim --stage agent:spec --issue 3 >/dev/null 2>&1
+check "our own login in the old single-line format is still ours" "$?" "0"
 
 echo "T10 verify"
 newrepo; seed; "$queue" init >/dev/null

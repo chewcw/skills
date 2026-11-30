@@ -95,6 +95,15 @@ ghm() { # every mutating gh call goes through here
   gh "$@"
 }
 
+detect_harness() { # coding-agent markers set in subprocess shells. First match wins.
+  if [ -n "${PI_CODING_AGENT:-}" ] || [ "${AI_AGENT:-}" = pi ]; then echo pi
+  elif [ -n "${CLAUDECODE:-}" ]; then echo claude-code
+  elif [ -n "${OPENCODE:-}" ]; then echo opencode
+  elif [ -n "${COPILOT_CLI:-}" ]; then echo copilot-cli
+  else echo unknown
+  fi
+}
+
 list_json() { # every `gh issue list` goes through here, so the page size is one knob
   local out n
   out=$(gh issue list --limit "$MAX_ISSUES" "$@") || return 1
@@ -294,11 +303,13 @@ cmd_list() {
 }
 
 cmd_claim() {
-  local stage='' want='' target me cur newest art next
+  local stage='' want='' target me cur newest art next harness session body first
   while [ $# -gt 0 ]; do
     case "$1" in
       --stage) stage="${2:-}"; shift 2 || shift ;;
       --issue) want="${2:-}";  shift 2 || shift ;;
+      --harness) harness="${2:-}"; shift 2 || shift ;;
+      --session) session="${2:-}"; shift 2 || shift ;;
       *) die "unknown option: $1" ;;
     esac
   done
@@ -307,6 +318,20 @@ cmd_claim() {
   need_gh
   ensure_labels
   me=$(gh api user --jq '.login' 2>/dev/null) || envfail "cannot determine the logged-in account"
+  [ -n "${harness:-}" ] || harness=$(detect_harness)
+  if [ -z "${session:-}" ] && [ -n "${PI_SESSION_ID:-}" ]; then
+    session="$PI_SESSION_ID"
+  fi
+  body="claim: $me
+
+- harness: $harness"
+  if [ -n "${session:-}" ]; then
+    body="$body
+- session: $session"
+  fi
+  body="$body
+- started: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+- host: $(hostname -s 2>/dev/null || echo host)"
 
   if [ -n "$want" ]; then
     target="$want"
@@ -319,14 +344,16 @@ cmd_claim() {
 
   ghm issue edit "$target" --add-assignee @me >/dev/null || drift "could not assign #$target"
   ghm issue comment "$target" \
-    --body "claim: $me $(date -u +%Y-%m-%dT%H:%M:%SZ) $(hostname -s 2>/dev/null || echo host)" >/dev/null \
+    --body "$body" >/dev/null \
     || drift "could not post the claim comment on #$target"
 
   if [ "$DRY" = 1 ]; then say "would claim #$target"; return 0; fi
 
   newest=$(gh issue view "$target" --json comments \
     --jq '[.comments[].body | select(startswith("claim:"))] | last // ""')
-  case "$newest" in
+  first=$(printf '%s\n' "$newest" | head -1)
+  case "$first" in
+    "claim: $me") ;;
     "claim: $me "*) ;;
     *)
       gh issue edit "$target" --remove-assignee @me >/dev/null 2>&1 || true
