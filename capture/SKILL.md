@@ -8,6 +8,10 @@ description: File a finding you are not going to fix now. Use when a build task,
 File the finding and keep working. Nothing here decides a route, writes a scope, or
 changes the repository.
 
+## Evals
+
+- `evals/evals.json` — behavioural cases; `evals/eval_set.json` — trigger set for `run_eval.py`.
+
 ## When to use
 
 - A build task turns up a defect outside its own boundary.
