@@ -410,5 +410,48 @@ check "human:triage is claimable work" \
 check "a reopen with no reason is refused" "$?" "1"
 check "the refused reopen left it closed" "$(field 4 state)" "CLOSED"
 
+echo "T21 promote drains the inbox and verify reports leftovers"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/inbox
+cat > .ai/inbox/2026-11-30-missing-label.md <<'INBOX'
+---
+status: local-only
+captured: 2026-11-30
+title: bug: missing label
+---
+
+## What
+Issue 4 arrives with no headings.
+
+## Where seen
+- Task or step: plan task 3
+- Command: `queue.sh move --issue 4 --to agent:spec`
+- Output: refused
+
+## Why not now
+Another branch owns issue 4.
+INBOX
+out=$("$queue" verify 2>&1); check "verify exits 3" "$?" "3"
+contains "V10" "$out" "an unpromoted capture is drift"
+"$queue" promote --file .ai/inbox/2026-11-30-missing-label.md --dry-run >/dev/null 2>&1
+check "a dry run exits 0" "$?" "0"
+check "a dry run creates no issue" "$(jq '.issues | length' "$FAKEGH_STATE")" "6"
+out=$("$queue" verify 2>&1)
+case "$out" in *"V10"*) ok "a dry run leaves the file unpromoted" ;; *) bad "a dry run leaves the file unpromoted" "$out" ;; esac
+"$queue" promote --file .ai/inbox/2026-11-30-missing-label.md >/dev/null 2>&1
+check "promote exits 0" "$?" "0"
+check "the issue is parked" "$(labels_of_issue 20)" "human:triage"
+check "the title came from the frontmatter" "$(field 20 title)" "bug: missing label"
+contains "## What" "$(field 20 body)" "the body keeps its sections"
+case "$(field 20 body)" in ---*) bad "the body drops the frontmatter" ;; *) ok "the body drops the frontmatter" ;; esac
+check "the file names its issue" "$(grep -c '^issue: 20$' .ai/inbox/2026-11-30-missing-label.md)" "1"
+check "the file is marked promoted" "$(grep -c '^status: promoted$' .ai/inbox/2026-11-30-missing-label.md)" "1"
+out=$("$queue" verify 2>&1)
+case "$out" in *"V10"*) bad "a promoted file is not drift" "$out" ;; *) ok "a promoted file is not drift" ;; esac
+"$queue" promote --file .ai/inbox/2026-11-30-missing-label.md >/dev/null 2>&1
+check "promoting twice is refused" "$?" "1"
+"$queue" promote --file "$tmp/nothing-here.md" >/dev/null 2>&1
+check "a missing file is refused" "$?" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

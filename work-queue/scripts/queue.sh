@@ -14,6 +14,7 @@
 #   queue.sh reconcile                             repair drift from the artefacts
 #   queue.sh triage --issue N                      context for the router; decides nothing
 #   queue.sh migrate --map FILE                    one-shot old->new label mapping
+#   queue.sh promote --file F                      turn an inbox capture into an issue
 #
 # Run from the target repo, or set GH_REPO=owner/name. --dry-run (or QUEUE_DRY_RUN=1)
 # prints mutations instead of running them.
@@ -55,6 +56,7 @@ readonly SPECS_DIR="${QUEUE_SPECS_DIR:-.ai/specs}"
 readonly PLANS_DIR="${QUEUE_PLANS_DIR:-.ai/plans}"
 readonly PLAN_INDEX="${QUEUE_PLAN_INDEX:-00-index.md}"
 readonly SEAL_FILE="${QUEUE_SEAL_FILE:-SEAL.sha256}"
+readonly INBOX_DIR="${QUEUE_INBOX_DIR:-.ai/inbox}"
 readonly MAX_ISSUES="${QUEUE_MAX_ISSUES:-800}"
 QUEUE_REPO="${GH_REPO:-}"
 readonly TRIAGE_MARK='<!-- triage:'
@@ -218,6 +220,21 @@ plan_index() { # issue <TAB> plan directory, for every sealed-or-not plan index
     [ -n "$issue" ] && [ "$issue" != 0 ] || continue
     printf '%s\t%s\n' "$issue" "$(dirname "$f")"
   done
+}
+
+body_without_frontmatter() { # $1 file -> every line after the frontmatter block
+  awk 'NR==1 && $0=="---" { fm=1; next } fm && $0=="---" { fm=0; next } !fm' "$1"
+}
+
+promote_file() { # $1 inbox file, $2 issue number
+  local f="$1" n="$2"
+  awk -v n="$n" '
+    NR==1 && $0=="---" { print; print "status: promoted"; print "issue: " n; next }
+    $0 ~ /^status:/ { next }
+    $0 ~ /^issue:/  { next }
+    { print }
+  ' "$f" > "$f.tmp" || die "could not rewrite $f"
+  mv "$f.tmp" "$f"
 }
 
 spec_path_for() { spec_index | awk -F'\t' -v n="$1" '$1==n && !seen {print $2; seen=1}'; }
@@ -513,10 +530,41 @@ cmd_close() {
   say "#$n closed ($reason)"
 }
 
-cmd_icebox() {
-  need_gh
+cmd_icebox() {  need_gh
   list_json --state closed --label deferred --json number,title |
     jq -r '.[] | "#\(.number)\t\(.title)"'
+}
+
+cmd_promote() {
+  local f='' title='' url='' num='' tmp=''
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --file) f="${2:-}"; shift 2 || shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  [ -n "$f" ] || die 'usage: queue.sh promote --file <inbox file>'
+  [ -f "$f" ] || die "no such file: $f"
+  [ -n "$(frontmatter_field "$f" captured)" ] || die "$f has no 'captured:' frontmatter, so it is not a capture"
+  [ -z "$(frontmatter_field "$f" issue)" ] || die "$f is already promoted, its frontmatter names an issue"
+  title=$(frontmatter_field "$f" title)
+  [ -n "$title" ] || die "$f has no 'title:' frontmatter"
+  need_gh
+  if [ "$DRY" = 1 ]; then
+    say "would: gh issue create --title $title --body-file $f"
+    say "would: park the new issue at human:triage and write issue: into $f"
+    return 0
+  fi
+  tmp=$(mktemp)
+  body_without_frontmatter "$f" > "$tmp"
+  url=$(gh issue create --title "$title" --body-file "$tmp" 2>/dev/null) || url=''
+  rm -f "$tmp"
+  [ -n "$url" ] || die "could not create an issue from $f"
+  num="${url##*/}"
+  case "$num" in ''|*[!0-9]*) die "could not read an issue number from: $url" ;; esac
+  apply_queue_label "$num" human:triage
+  promote_file "$f" "$num"
+  say "#$num promoted from $f"
 }
 
 cmd_reopen() {
@@ -624,6 +672,13 @@ cmd_verify() {
     grep -Fxq "$sissue" <<< "$at_plan"$'\n'"$at_build" \
       || addf V5 "$sissue" "spec $spath is ready but the issue is at neither agent:plan nor agent:build"
   done <<< "$specs"
+
+  local f
+  for f in "$INBOX_DIR"/*.md; do
+    [ -f "$f" ] || continue
+    [ -n "$(frontmatter_field "$f" issue)" ] && continue
+    addf V10 '-' "captured but not promoted: $f"
+  done
 
   if [ "$findings" -eq 0 ]; then
     [ "$json" = 1 ] || say 'clean: no drift'
@@ -809,6 +864,7 @@ case "$sub" in
   icebox)    cmd_icebox "$@" ;;
   move)      cmd_move "$@" ;;
   park)      cmd_park "$@" ;;
+  promote)   cmd_promote "$@" ;;
   close)     cmd_close "$@" ;;
   reopen)    cmd_reopen "$@" ;;
   verify)    cmd_verify "$@" ;;
