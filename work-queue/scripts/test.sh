@@ -392,6 +392,9 @@ contains "#4	bug: missing label" "$("$queue" icebox 2>&1)" "the icebox lists it"
 "$queue" close --issue 4 --reason deferred --note "again" >/dev/null 2>&1
 check "closing twice is not fatal" "$?" "0"
 check "the icebox still has one line" "$("$queue" icebox 2>&1 | wc -l | tr -d ' ')" "1"
+"$queue" close --issue 4 --reason done >/dev/null 2>&1
+check "closing a deferred item as done clears the label" "$(labels_of_issue 4)" ""
+check "the icebox drops it" "$("$queue" icebox 2>&1 | wc -l | tr -d ' ')" "0"
 "$queue" move --issue 3 --to deferred >/dev/null 2>&1
 check "deferred is not a move target" "$?" "1"
 

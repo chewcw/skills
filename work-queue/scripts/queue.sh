@@ -251,12 +251,12 @@ record_rejection() { # $1 issue, $2 slug, $3 note
   local n="$1" slug="$2" note="$3" f
   f=".ai/out-of-scope/$slug.md"
   if [ "$DRY" = 1 ]; then say "would: write $f"; return 0; fi
-  mkdir -p .ai/out-of-scope
+  mkdir -p .ai/out-of-scope || die "could not create .ai/out-of-scope"
   if [ ! -f "$f" ]; then
     printf '# %s\n\n## Decision\nRejected on %s, from #%s. %s\n\n## Issues\n' \
-      "$slug" "$(date +%F)" "$n" "$note" > "$f"
+      "$slug" "$(date +%F)" "$n" "$note" > "$f" || die "could not write $f"
   fi
-  printf -- '- #%s: %s, %s\n' "$n" "$(date +%F)" "$note" >> "$f"
+  printf -- '- #%s: %s, %s\n' "$n" "$(date +%F)" "$note" >> "$f" || die "could not append to $f"
   say "recorded in $f"
 }
 
@@ -511,6 +511,7 @@ cmd_close() {
   if [ "$reason" = wontfix ]; then
     slug="$concept"
     [ -n "$slug" ] || slug=$(slug_of "$(gh issue view "$n" --json title --jq '.title')")
+    [ -n "$slug" ] || die "could not derive a concept name for #$n, pass --concept SLUG"
     record_rejection "$n" "$slug" "${note:-no reason given}"
     body="$body
 - recorded in .ai/out-of-scope/$slug.md"
@@ -526,6 +527,8 @@ cmd_close() {
   if [ "$reason" = deferred ]; then
     ensure_labels
     add_label "$n" deferred
+  else
+    remove_label "$n" deferred
   fi
   say "#$n closed ($reason)"
 }

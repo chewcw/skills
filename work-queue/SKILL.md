@@ -86,4 +86,4 @@ Run `verify` when you pick up work, and after any `migrate`.
 
 ## Testing
 
-`scripts/test.sh` runs the whole queue against a fake `gh` — 48 checks, no network. Run it after changing the script; it needs `jq` and `python3`.
+`scripts/test.sh` runs the whole queue against a fake `gh`, with no network access. Run it after changing the script; it needs `jq` and `python3`.
