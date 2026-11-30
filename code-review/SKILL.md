@@ -100,6 +100,9 @@ counter-argument should not be "fixed" into wrong code. No reflexive
 dismissal: a finding you cannot refute in one specific sentence is probably
 real. Sycophancy and stubbornness are both failures of this step.
 
+A finding outside the diff's scope is neither fixed nor dismissed. File it with
+`/skill:capture` and say so in the review reply, so the branch stays about the branch.
+
 ## The Loop
 
 1. Triage the ledger: Critical and Important enter the loop; Minor goes to a
