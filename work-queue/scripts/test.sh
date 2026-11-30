@@ -362,5 +362,22 @@ contains "#2" "$(last_comment 5)" "the duplicate target is named"
 "$queue" close --issue 3 --reason later >/dev/null 2>&1
 check "an unknown reason is refused" "$?" "1"
 
+echo "T18 a rejection leaves a file one concept wide"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" close --issue 4 --reason wontfix --note "by design" >/dev/null 2>&1
+check "wontfix exits 0" "$?" "0"
+check "one file, named from the title" "$(ls .ai/out-of-scope | tr '\n' ' ')" "missing-label.md "
+contains "#4" "$(cat .ai/out-of-scope/missing-label.md)" "the issue is recorded"
+contains "by design" "$(cat .ai/out-of-scope/missing-label.md)" "the reason is recorded"
+contains ".ai/out-of-scope/missing-label.md" "$(last_comment 4)" "the comment links the file"
+"$queue" close --issue 5 --reason wontfix --concept missing-label --note "same idea" >/dev/null 2>&1
+check "a second rejection exits 0" "$?" "0"
+check "still one file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "1"
+check "two issues recorded" "$(grep -c '^- #' .ai/out-of-scope/missing-label.md)" "2"
+"$queue" close --issue 3 --reason dup --of 2 >/dev/null 2>&1
+check "a duplicate writes no file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "1"
+"$queue" close --issue 6 --reason wontfix --concept dry-run-only --note "x" --dry-run >/dev/null 2>&1
+check "a dry run writes no file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
