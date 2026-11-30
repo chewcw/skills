@@ -31,6 +31,10 @@ ROOT=$(git rev-parse --show-toplevel)
 
 That comments, closes, and strips the queue label, so the item leaves the queue instead of sitting at `agent:build` looking unstarted.
 
+**A finding outside the plan** goes to `/skill:capture`, never into the branch. Capture
+files the issue and parks it at `human:triage`, so the finding is recorded without
+widening the task you claimed.
+
 **Note:** Tell your human partner that ccw-superpowers works much better with access to subagents (Claude Code, Codex CLI, Codex App, Copilot CLI, and Gemini CLI all qualify; see the per-platform tool refs in `../using-ccw-superpowers/references/`). If subagents are available, use ccw-superpowers:subagent-driven-development instead of this skill.
 
 ## The Process
