@@ -89,7 +89,7 @@ A missing file or a blank file means stop. Never run `gh issue create` with an e
 
 ```bash
 gh issue create --title "bug: <name>" --body-file /tmp/capture-<slug>.md
-queue.sh park --issue <N> --to human:triage --reason "captured, unverified"
+$Q park --issue <N> --to human:triage --reason "captured, unverified"
 ```
 
 Use `idea: <name>` when the finding is a wanted change rather than a defect. Do not rename
