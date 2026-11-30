@@ -2,6 +2,7 @@
 # The only code in this repo that writes a GitHub label.
 #
 #   queue.sh init                                  create or repair the vocabulary
+#   queue.sh icebox                                deferred work, one line per issue
 #   queue.sh list --stage LABEL [--json]           open issues at that rung, frontier only
 #   queue.sh claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]
 #                                                  take one item, print its artefact
@@ -29,13 +30,19 @@ human:info|BFD4F2|Waiting on the reporter to answer
 kind:intent|5319E7|Product intent; the epic indexes it
 '
 
+# Labels the script owns that are not queue labels. `deferred` marks a closed issue as
+# "later" rather than "never". It never appears on an open issue.
+readonly STATE_VOCAB='
+deferred|6E7781|Not now; closed with a reason
+'
+
 # Labels this script does not own but must not flag as foreign. Add more with
 # QUEUE_EXTRA_LABELS="label one,label two".
 readonly ALLOWED="${QUEUE_EXTRA_LABELS:-}"
 
 is_allowed() {
   case "$1" in
-    bug|enhancement|documentation|duplicate|invalid|question|wontfix|dependencies|stale) return 0 ;;
+    bug|enhancement|documentation|duplicate|invalid|question|wontfix|dependencies|stale|deferred) return 0 ;;
     "good first issue"|"help wanted") return 0 ;;
   esac
   local e
@@ -121,13 +128,15 @@ list_json() { # every `gh issue list` goes through here, so the page size is one
 }
 
 ensure_labels() {
-  local n color desc
-  while IFS='|' read -r n color desc; do
-    [ -n "$n" ] || continue
-    if [ "$DRY" = 1 ]; then printf 'would: gh label create %s\n' "$n" >&2; continue; fi
-    gh label create "$n" --color "$color" --description "$desc" --force >/dev/null 2>&1 \
-      || envfail "could not create or update label '$n'"
-  done <<< "$VOCAB"
+  local n color desc block
+  for block in "$VOCAB" "$STATE_VOCAB"; do
+    while IFS='|' read -r n color desc; do
+      [ -n "$n" ] || continue
+      if [ "$DRY" = 1 ]; then printf 'would: gh label create %s\n' "$n" >&2; continue; fi
+      gh label create "$n" --color "$color" --description "$desc" --force >/dev/null 2>&1 \
+        || envfail "could not create or update label '$n'"
+    done <<< "$block"
+  done
 }
 
 labels_of() { # $1 issue -> space-separated label names
@@ -470,7 +479,8 @@ cmd_close() {
     done)     state=completed ;;
     wontfix)  state='not planned' ;;
     dup)      state=duplicate ;;
-    *) die '--reason must be done, wontfix or dup' ;;
+    deferred) state='not planned' ;;
+    *) die '--reason must be done, wontfix, dup or deferred' ;;
   esac
   need_gh
   folded="$reason"
@@ -495,7 +505,17 @@ cmd_close() {
   while read -r q; do
     has_label "$cur" "$q" && remove_label "$n" "$q"
   done < <(vocab_names | grep -E '^(agent|human):' || true)
+  if [ "$reason" = deferred ]; then
+    ensure_labels
+    add_label "$n" deferred
+  fi
   say "#$n closed ($reason)"
+}
+
+cmd_icebox() {
+  need_gh
+  list_json --state closed --label deferred --json number,title |
+    jq -r '.[] | "#\(.number)\t\(.title)"'
 }
 
 cmd_verify() {
@@ -766,6 +786,7 @@ case "$sub" in
   init)      cmd_init "$@" ;;
   list)      cmd_list "$@" ;;
   claim)     cmd_claim "$@" ;;
+  icebox)    cmd_icebox "$@" ;;
   move)      cmd_move "$@" ;;
   park)      cmd_park "$@" ;;
   close)     cmd_close "$@" ;;

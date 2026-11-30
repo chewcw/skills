@@ -82,10 +82,10 @@ claim_clean() { # claim with every ambient coding-agent marker removed
 echo "T1 init"
 newrepo; seed
 "$queue" init >/dev/null; check "init exit" "$?" "0"
-check "six labels" "$(jq '.labels | length' "$FAKEGH_STATE")" "6"
+check "seven labels" "$(jq '.labels | length' "$FAKEGH_STATE")" "7"
 check "colour of agent:build" "$(jq -r '.labels[] | select(.name=="agent:build").color' "$FAKEGH_STATE")" "0E8A16"
 check "every label has a description" "$(jq -r '[.labels[] | select(.description=="")] | length' "$FAKEGH_STATE")" "0"
-"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "6"
+"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "7"
 
 echo "T2 move to agent:plan with no spec"
 "$queue" move --issue 2 --to agent:plan >/dev/null 2>&1; check "exit 1" "$?" "1"
@@ -378,6 +378,22 @@ check "two issues recorded" "$(grep -c '^- #' .ai/out-of-scope/missing-label.md)
 check "a duplicate writes no file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "1"
 "$queue" close --issue 6 --reason wontfix --concept dry-run-only --note "x" --dry-run >/dev/null 2>&1
 check "a dry run writes no file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "1"
+
+echo "T19 deferred leaves a label that the icebox lists"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" close --issue 4 --reason deferred --note "after the transports land" >/dev/null 2>&1
+check "deferred exits 0" "$?" "0"
+check "deferred records not planned" "$(field 4 state_reason)" "not planned"
+check "only the deferred label remains" "$(labels_of_issue 4)" "deferred"
+contains "after the transports land" "$(last_comment 4)" "the note reaches the comment"
+out=$("$queue" verify 2>&1)
+case "$out" in *"V8 #4"*) bad "deferred is inside the vocabulary" "$out" ;; *) ok "deferred is inside the vocabulary" ;; esac
+contains "#4	bug: missing label" "$("$queue" icebox 2>&1)" "the icebox lists it"
+"$queue" close --issue 4 --reason deferred --note "again" >/dev/null 2>&1
+check "closing twice is not fatal" "$?" "0"
+check "the icebox still has one line" "$("$queue" icebox 2>&1 | wc -l | tr -d ' ')" "1"
+"$queue" move --issue 3 --to deferred >/dev/null 2>&1
+check "deferred is not a move target" "$?" "1"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
