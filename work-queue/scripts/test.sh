@@ -336,5 +336,12 @@ before=$(md5sum < "$FAKEGH_STATE")
 "$queue" triage --issue 4 >/dev/null 2>&1
 check "triage mutates nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 
+echo "T22 a directory with no repo exits 2"
+newrepo; seed
+out=$(FAKEGH_NO_REPO=1 "$queue" close --issue 2 --reason done 2>&1)
+check "no repo exits 2" "$?" "2"
+contains "no GitHub repo resolved" "$out" "the message names the cause"
+check "nothing was closed" "$(field 2 state)" "OPEN"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
