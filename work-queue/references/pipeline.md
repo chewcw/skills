@@ -98,11 +98,13 @@ The back-half skills (`test-driven-development`, `verification-before-completion
 
 Side exits that never touch the queue: `master-plan` handoff, `idea-refine` shaping, `spec-driven-development` standalone spec, `documentation-and-adrs` notes..
 
-Finding the scripts: resolve from repo root each session. Do not hardcode a relative path like `../../work-queue/scripts/queue.sh`. It breaks when skills are copied or the checkout moves. Use:
+Finding the scripts: `queue.sh` lives in this skill's own directory, next to SKILL.md (in a user-level install that is typically `~/.agents/skills/work-queue/scripts/queue.sh`). The script acts on the repo your working directory belongs to, or set `GH_REPO=owner/name`. Do not look for it under the target repo's root and do not hardcode a relative path like `../../work-queue/scripts/queue.sh` — it breaks when skills are copied or the checkout moves. Use:
 
 ```bash
-ROOT=$(git rev-parse --show-toplevel)
-"$ROOT/work-queue/scripts/queue.sh" claim --stage agent:build --issue <n>
+# the skill's directory is the one containing the SKILL.md you read this session;
+# for a user-level install that is:
+Q=~/.agents/skills/work-queue/scripts/queue.sh
+"$Q" claim --stage agent:build --issue <n>
 ```
 
 Same rule for `publish_spec.sh` in `grill-to-spec`.

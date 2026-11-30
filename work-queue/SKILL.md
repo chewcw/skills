@@ -13,6 +13,7 @@ One script owns every label write. No skill, no agent, and no human should run `
 
 ## Hard rules
 
+- **Missing labels are not a missing queue.** A repo with no queue labels is a fresh repo, not a repo without the workflow. Run `init` once (it is idempotent and creates the six labels), then continue with `list`/`claim`/`move`. Only stop at exit 2 (no tracker). Say one line: `queue labels were missing; ran init to create them`.
 - **Never apply a label by hand.** Use `queue.sh move`. It creates the label if the repo lacks it, applies it, removes the other queue labels, and reads back.
 - **Exit 3 means the label did not land.** Report it. Do not retry blindly and do not report success.
 - **Exit 1 is a gate refusal.** Say which criterion failed and what is missing. Never work around it by editing the label.
@@ -22,6 +23,8 @@ One script owns every label write. No skill, no agent, and no human should run `
 - **`reconcile` never invents an artefact.** It demotes to `human:triage` and says what is missing.
 
 ## Commands
+
+Run the script from this skill's own directory (`scripts/queue.sh` next to this file — in a user-level install that is typically `~/.agents/skills/work-queue/scripts/queue.sh`). It acts on whatever repo your working directory belongs to, or set `GH_REPO=owner/name`. Never look for it at the target repo's root.
 
 | Command | Does |
 |---|---|
