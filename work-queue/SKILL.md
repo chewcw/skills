@@ -30,7 +30,7 @@ Run the script from this skill's own directory (`scripts/queue.sh` next to this 
 |---|---|
 | `init` | create or repair the six labels |
 | `list --stage LABEL` | open issues at that rung, frontier only (blocked ones hidden) |
-| `claim --stage LABEL [--issue N]` | take one item; print its artefact path and the next skill |
+| `claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]` | take one item; print its artefact path and the next skill |
 | `move --issue N --to LABEL [--spec F \| --plan F] [--reason T]` | transition, with the rung's gate |
 | `park --issue N --to human:triage\|human:info --reason T` | send to the human lane |
 | `close --issue N --reason done\|wontfix\|dup` | comment, close, strip the queue label |
@@ -64,6 +64,8 @@ scripts/queue.sh claim --stage agent:build
 ```
 
 `claim` prints the artefact and the skill that owns the next edge. Read that artefact. Do not reconstruct context from the issue thread: the thread is history, the artefact is the contract.
+
+When your harness exposes a marker or you know your session, pass `--harness NAME` and `--session NAME` to `claim`. The claim comment then names them next to your login.
 
 ## Drift
 

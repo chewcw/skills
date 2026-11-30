@@ -3,7 +3,8 @@
 #
 #   queue.sh init                                  create or repair the vocabulary
 #   queue.sh list --stage LABEL [--json]           open issues at that rung, frontier only
-#   queue.sh claim --stage LABEL [--issue N]       take one item, print its artefact
+#   queue.sh claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]
+#                                                  take one item, print its artefact
 #   queue.sh move --issue N --to LABEL [gates]      transition with the rung's gate
 #   queue.sh park --issue N --to human:triage|human:info --reason TEXT
 #   queue.sh close --issue N --reason done|wontfix|dup
@@ -313,7 +314,7 @@ cmd_claim() {
       *) die "unknown option: $1" ;;
     esac
   done
-  [ -n "$stage" ] || die 'usage: queue.sh claim --stage <label> [--issue N]'
+  [ -n "$stage" ] || die 'usage: queue.sh claim --stage <label> [--issue N] [--harness NAME] [--session NAME]'
   is_queue "$stage" || die "'$stage' is not a queue label"
   need_gh
   ensure_labels
