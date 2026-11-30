@@ -2,9 +2,10 @@
 """A tiny stand-in for `gh` that keeps state in a JSON file.
 
 Enough of the CLI surface for queue.sh: label create/list/delete, issue
-view/list/edit/comment/close. `--jq EXPR` is handed to the real jq, the same
-way gh does. FAKEGH_DROP_LABELS makes `--add-label` silently do nothing, which
-is how we test the read-back.
+view/list/edit/comment/close, and repo view. `--jq EXPR` is handed to the real jq, the
+same way gh does. FAKEGH_DROP_LABELS makes `--add-label` silently do nothing, which
+is how we test the read-back. FAKEGH_NO_REPO makes `repo view` fail, which is how we
+test the no-tracker exit.
 """
 import json
 import os
@@ -91,6 +92,11 @@ def main():
 
     if a[:2] == ["auth", "status"]:
         sys.exit(0)
+
+    if a[:2] == ["repo", "view"]:
+        if os.environ.get("FAKEGH_NO_REPO"):
+            fail("no git remotes found")
+        out({"nameWithOwner": "o/r"}, jq_of(a))
 
     if a[:2] == ["api", "user"]:
         out({"login": os.environ.get("FAKEGH_LOGIN", "chew-test")}, jq_of(a))

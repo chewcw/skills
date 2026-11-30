@@ -48,6 +48,7 @@ readonly PLANS_DIR="${QUEUE_PLANS_DIR:-.ai/plans}"
 readonly PLAN_INDEX="${QUEUE_PLAN_INDEX:-00-index.md}"
 readonly SEAL_FILE="${QUEUE_SEAL_FILE:-SEAL.sha256}"
 readonly MAX_ISSUES="${QUEUE_MAX_ISSUES:-800}"
+QUEUE_REPO="${GH_REPO:-}"
 readonly TRIAGE_MARK='<!-- triage:'
 readonly SPEC_MARK='<!-- spec:'
 
@@ -87,8 +88,12 @@ has_label() { # $1 space-separated list, $2 label
 # ---------------------------------------------------------------- gh helpers
 
 need_gh() {
-  command -v gh >/dev/null 2>&1 || envfail "gh is not installed; write the artefacts only"
-  gh auth status >/dev/null 2>&1 || envfail "gh is not authenticated; write the artefacts only"
+  command -v gh >/dev/null 2>&1 || envfail "gh is not installed. Write the artefacts only."
+  gh auth status >/dev/null 2>&1 || envfail "gh is not authenticated. Write the artefacts only."
+  if [ -z "$QUEUE_REPO" ]; then
+    QUEUE_REPO=$(gh repo view --json nameWithOwner --jq '.nameWithOwner' 2>/dev/null) || QUEUE_REPO=''
+    [ -n "$QUEUE_REPO" ] || envfail "no GitHub repo resolved. Write the artefacts only."
+  fi
 }
 
 ghm() { # every mutating gh call goes through here
