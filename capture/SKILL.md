@@ -8,10 +8,6 @@ description: File a finding you are not going to fix now. Use when a build task,
 File the finding and keep working. Nothing here decides a route, writes a scope, or
 changes the repository.
 
-## Evals
-
-- `evals/evals.json` — behavioural cases; `evals/eval_set.json` — trigger set for `run_eval.py`.
-
 ## When to use
 
 - A build task turns up a defect outside its own boundary.
@@ -23,10 +19,15 @@ changes the repository.
 
 - **The finding is inside the current task.** Fix it. Capture is not a way to move work
   out of a plan.
-- **The bug blocks the current task.** Run `systematic-debugging`.
-- **A human handed you a report.** Run `triage`. That skill verifies the claim and decides
-  the route.
-- **The idea is product-level with no boundary.** Run `intent-to-scopes`.
+- **The bug blocks the current task.** Debug it now. `systematic-debugging` is the skill
+  for that when it is installed, and the action is the same without it: stop, find the
+  root cause, then continue.
+- **A human handed you a report.** That is a report, not your finding. `triage` routes it
+  when it is installed. When it is not, verify the claim, then ask a person where it
+  enters, because a route is a decision and this skill makes none.
+- **The idea is product-level with no boundary.** `intent-to-scopes` cuts it into slices
+  when it is installed. When it is not, the finding needs a boundary before anything else
+  can happen, so say that and stop.
 
 ## Rules
 
@@ -43,16 +44,17 @@ changes the repository.
    back.
 6. **No paths as promises.** Name the task, the step, and the command. A path rots and a
    later reader will chase a line that moved.
-7. **Reach the script by path.** Resolve it once per session, as
-   `../work-queue/scripts/queue.sh` or `~/.agents/skills/work-queue/scripts/queue.sh`, and
-   reuse that value. A bare `queue.sh` is not on `PATH`.
+7. **Reach the script by path.** Resolve it once per session and reuse that value,
+   `Q=../work-queue/scripts/queue.sh` or `Q=~/.agents/skills/work-queue/scripts/queue.sh`
+   in a user-level install. A bare `queue.sh` is not on `PATH`, so the blocks below write
+   `$Q`.
 
 ## Steps
 
 ### 1. Check the boundary
 
 Read the plan task or the current diff. If the finding is inside it, fix it there and stop.
-If it blocks the task, run `systematic-debugging` and stop.
+If it blocks the task, debug it first and stop.
 
 ### 2. Search open issues
 

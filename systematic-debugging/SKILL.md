@@ -41,9 +41,10 @@ Use for ANY technical issue:
 - You're in a hurry (rushing guarantees rework)
 - Manager wants it fixed NOW (systematic is faster than thrashing)
 
-**One bug per run.** If the investigation turns up a second, unrelated defect, file it
-with `/skill:capture` and keep debugging this one. Two fixes in one run cannot be
-attributed to either cause.
+**One bug per run.** If the investigation turns up a second, unrelated defect, record it
+in the tracker and park it at `human:triage` (`/skill:capture` does this when it is
+installed), then keep debugging this one. Two fixes in one run cannot be attributed to
+either cause.
 
 ## The Four Phases
 

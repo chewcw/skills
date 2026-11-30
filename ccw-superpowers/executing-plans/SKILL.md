@@ -31,9 +31,17 @@ ROOT=$(git rev-parse --show-toplevel)
 
 That comments, closes, and strips the queue label, so the item leaves the queue instead of sitting at `agent:build` looking unstarted.
 
-**A finding outside the plan** goes to `/skill:capture`, never into the branch. Capture
-files the issue and parks it at `human:triage`, so the finding is recorded without
-widening the task you claimed.
+**A finding outside the plan** never goes into the branch. Record it and park it, so it
+is not lost and the task you claimed does not widen. `/skill:capture` does this when it is
+installed. When it is not, do it directly:
+
+```bash
+gh issue create --title "bug: <what>" --body-file /tmp/finding.md
+"$ROOT/work-queue/scripts/queue.sh" park --issue <N> --to human:triage --reason "found outside the plan"
+```
+
+The body says what you saw, where you saw it, and why it is not being fixed now. Do not
+write `## Outcome` or `## Boundary`: those headings are what make an issue look scoped.
 
 **Note:** Tell your human partner that ccw-superpowers works much better with access to subagents (Claude Code, Codex CLI, Codex App, Copilot CLI, and Gemini CLI all qualify; see the per-platform tool refs in `../using-ccw-superpowers/references/`). If subagents are available, use ccw-superpowers:subagent-driven-development instead of this skill.
 

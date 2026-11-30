@@ -100,8 +100,11 @@ counter-argument should not be "fixed" into wrong code. No reflexive
 dismissal: a finding you cannot refute in one specific sentence is probably
 real. Sycophancy and stubbornness are both failures of this step.
 
-A finding outside the diff's scope is neither fixed nor dismissed. File it with
-`/skill:capture` and say so in the review reply, so the branch stays about the branch.
+A finding outside the diff's scope is neither fixed nor dismissed. Record it and park it
+at `human:triage`, so the branch stays about the branch. Use `/skill:capture` when it is
+installed. When it is not, `gh issue create` plus
+`queue.sh park --issue N --to human:triage --reason "outside this diff"`. Say in the
+review reply which of the two you did.
 
 ## The Loop
 
