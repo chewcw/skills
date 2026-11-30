@@ -44,7 +44,7 @@ This file owns the rules. Entry routing lives in each skill description plus Rou
 Rules:
 
 - **Exactly one queue label** on every open work item.
-- **The epic is exempt.** An issue carrying `kind:intent` is a container, not a queue item: it has no queue label, and it never appears in `list --stage`.
+- **The epic is exempt.** An issue carrying `kind:intent` is a container, not a queue item: it has no queue label, and it never appears in `list --stage`. Its thread is the intent's archive: one frozen comment per revision.
 - **At most one `kind:` label**, independent of the queue axis.
 - **No queue label on a closed issue.**
 - No `spec` label: reaching `agent:plan` already proves a spec exists.
