@@ -7,7 +7,7 @@
 #                                                  take one item, print its artefact
 #   queue.sh move --issue N --to LABEL [gates]      transition with the rung's gate
 #   queue.sh park --issue N --to human:triage|human:info --reason TEXT
-#   queue.sh close --issue N --reason done|wontfix|dup [--note TEXT] [--of N]
+#   queue.sh close --issue N --reason done|wontfix|dup [--note TEXT] [--of N] [--concept SLUG]
 #   queue.sh verify [--json]                       drift, one line per finding
 #   queue.sh reconcile                             repair drift from the artefacts
 #   queue.sh triage --issue N                      context for the router; decides nothing
@@ -212,6 +212,26 @@ plan_index() { # issue <TAB> plan directory, for every sealed-or-not plan index
 
 spec_path_for() { spec_index | awk -F'\t' -v n="$1" '$1==n && !seen {print $2; seen=1}'; }
 plan_dir_for()  { plan_index | awk -F'\t' -v n="$1" '$1==n && !seen {print $2; seen=1}'; }
+
+slug_of() { # $1 issue title -> filename slug
+  printf '%s' "$1" |
+    sed -E 's/^(bug|idea|scope|spec|intent):[[:space:]]*//' |
+    tr '[:upper:]' '[:lower:]' |
+    sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//'
+}
+
+record_rejection() { # $1 issue, $2 slug, $3 note
+  local n="$1" slug="$2" note="$3" f
+  f=".ai/out-of-scope/$slug.md"
+  if [ "$DRY" = 1 ]; then say "would: write $f"; return 0; fi
+  mkdir -p .ai/out-of-scope
+  if [ ! -f "$f" ]; then
+    printf '# %s\n\n## Decision\nRejected on %s, from #%s. %s\n\n## Issues\n' \
+      "$slug" "$(date +%F)" "$n" "$note" > "$f"
+  fi
+  printf -- '- #%s: %s, %s\n' "$n" "$(date +%F)" "$note" >> "$f"
+  say "recorded in $f"
+}
 
 # ---------------------------------------------------------------- gates
 
@@ -434,13 +454,14 @@ cmd_park() {
 }
 
 cmd_close() {
-  local n='' reason='' note='' of='' state folded
+  local n='' reason='' note='' of='' concept='' state folded slug body
   while [ $# -gt 0 ]; do
     case "$1" in
       --issue)  n="${2:-}";      shift 2 || shift ;;
       --reason) reason="${2:-}"; shift 2 || shift ;;
       --note)   note="${2:-}";   shift 2 || shift ;;
       --of)     of="${2:-}";     shift 2 || shift ;;
+      --concept) concept="${2:-}"; shift 2 || shift ;;
       *) die "unknown option: $1" ;;
     esac
   done
@@ -458,7 +479,15 @@ cmd_close() {
   elif [ -n "$note" ]; then
     folded="$reason: $note"
   fi
-  ghm issue comment "$n" --body "Closing: $folded" >/dev/null || drift "could not comment on #$n"
+  body="Closing: $folded"
+  if [ "$reason" = wontfix ]; then
+    slug="$concept"
+    [ -n "$slug" ] || slug=$(slug_of "$(gh issue view "$n" --json title --jq '.title')")
+    record_rejection "$n" "$slug" "${note:-no reason given}"
+    body="$body
+- recorded in .ai/out-of-scope/$slug.md"
+  fi
+  ghm issue comment "$n" --body "$body" >/dev/null || drift "could not comment on #$n"
   ghm issue close "$n" --reason "$state" >/dev/null || drift "could not close #$n"
   clear_assignees "$n"
   local q cur
