@@ -1,6 +1,6 @@
 [
   { "query": "file this bug somewhere, I'm not fixing it on this branch", "should_trigger": true },
-  { "query": "note this for later, it is out of scope for what I'm doing", "should_trigger": true },
+  { "query": "the formatter drops the timezone, note that for later, it is out of scope here", "should_trigger": true },
   { "query": "log a defect I noticed while implementing task 4", "should_trigger": true },
   { "query": "capture this so it is not lost, we are not touching it now", "should_trigger": true },
   { "query": "two things came up in review that are not mine to fix, write them down", "should_trigger": true },
