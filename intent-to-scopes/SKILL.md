@@ -47,7 +47,7 @@ One artifact per rung. A rung that repeats the rung above it is a bug.
 ## Rules that override everything
 
 1. **Intent is settled before any slice is cut.** A slice inherits its boundary from the intent. Cut first and every slice argues for a different product.
-2. **Intent is one copy, in the repo file.** The epic issue is an index that links to it. Tickets link to it by path. Nobody restates it, ever. Two copies drift, and the drift is silent.
+2. **One editable copy, one frozen archive.** The file is the copy people edit. The epic issue holds no intent text in its body, only an index. Every revision is posted to the epic thread as its own comment, full text, and that comment is never edited again. Each copy has one writer and one lifetime, so neither can drift from the other.
 3. **Every slice carries a boundary.** Outcome plus an explicit "does not do". A slice with no "does not do" hands the next rung a scope fight.
 4. **3–7 slices. Coarse.** Not 27. What you cannot phrase sharply yet goes in the intent file's **Fog** section and graduates later. A big ticket list goes stale faster than it gets done.
 5. **Fog is not a ticket, and out-of-scope is not fog.** Ticket when you can state the question sharply today. Fog when you can see the area but not the shape. Out of scope when the intent rules it out.
@@ -76,6 +76,8 @@ Enough to decide, no more. A question that needs two screens is either two quest
 **Step 0. Load what is already settled.** Read the repo, existing docs, `AGENTS.md` / `CLAUDE.md`, prior `.ai/intent/` files, and open issues. If an intent file already covers this idea, say so and ask whether to revise it or start a second one. Two intents for one product is usually a mistake.
 
 If that intent file has `triage: open` in its frontmatter, stop. A revision landed and its downstream artifacts have not been triaged yet. Run Phase D first; do not slice against a revision whose effects are still unresolved.
+
+Then check the archive. Compare the newest revision comment on the epic with the file's `revision:` frontmatter. Equal: say nothing. File higher: revisions were bumped and never posted. Post the file as one comment for its current revision, and say in one line which numbers have no copy at all. Never edit or backfill an older comment: a renumbered archive is worse than a gap.
 
 **Step 1. Hypothesize with a number, before asking anything.**
 
@@ -273,8 +275,8 @@ Cut it or keep it? (yes / change)
 Write no implementation code, and no spec, in this phase.
 
 1. **Write the intent file** to `.ai/intent/<slug>.md` using the template below. Keep the whole file under about 150 lines: every later slice session loads it in one read.
-2. **Write the epic body** as an index only. See the issue contract.
-3. **Create the epic issue**, then the child `agent:spec` tickets, then the blocking edges in a second pass (issues need numbers before they can reference each other).
+2. **Write the epic body** as an index only, and the revision comment as the whole file. See the issue contract.
+3. **Create the epic issue**, post revision 1 as a comment on it, then create the child `agent:spec` tickets, then the blocking edges in a second pass (issues need numbers before they can reference each other).
 4. **Report** in this shape, one item per line:
 
 ```markdown
@@ -380,17 +382,38 @@ it and stop.
 
 Omit **Depends on** when nothing blocks the slice.
 
+### Revision comment template
+
+One comment per revision, posted on the epic, never edited after that. The number stays in the first line because that line is how a reader resolves `@ revision 3`.
+
+````markdown
+## Intent revision <N> — <YYYY-MM-DD>
+
+Why: <the changelog's "What changed" line, copied verbatim>
+
+<the whole intent file, verbatim, frontmatter included>
+````
+
+Post it from a file, not a heredoc, so the body is exactly the file:
+
+```bash
+gh issue comment <epic> --body-file /tmp/revision-<N>.md
+```
+
+A snapshot, never a diff. A diff-only comment cannot be read on its own, which is the whole point of the archive. To find one: `grep -n '^## Intent revision'` over the thread.
+
 ### The issue contract
 
-Two artifacts, two jobs. The file is the source of truth. The tracker is the work queue.
+Four artifacts, four jobs. The file is the source of truth. The tracker is the work queue and the archive.
 
 | Artifact | Holds | Never holds |
 |---|---|---|
-| `.ai/intent/<slug>.md` | the whole intent | ticket status |
-| Epic issue (`intent` label) | pointers + slice index | a copy of the intent |
+| `.ai/intent/<slug>.md` | the whole intent, as the working copy | ticket status |
+| Epic issue (`intent` label) | pointer, slice index, revision comments | a copy of the intent in its body |
+| Epic revision comment | one revision, frozen at posting | any later edit |
 | Slice issues (`agent:spec`) | outcome, boundary, edges | a spec, or a restatement of intent |
 
-Do not paste the intent into the epic. A second copy drifts from the file silently, and the file wins the argument.
+Do not paste the intent into the epic body. That body is rewritten on every publish, so a pasted copy is replaced without a trace. The revision comments are the archive, and nothing rewrites one.
 
 **Every artifact records the revision it was built against.** One file with many readers needs a pointer, or drift is invisible until it costs a re-spec.
 
@@ -400,13 +423,14 @@ spec file      frontmatter         intent: <slug>@3
 plan index     frontmatter         intent: <slug>@3
 ```
 
-Nothing else carries a revision. No copies and no versions folder: git history is the archive.
+Nothing else carries a revision. No copies and no versions folder. Whether git holds the history depends on `.ai/` being committed; where it is not, the epic's revision comments are the only archive, and a revision nobody posted exists nowhere else.
 
 | Field | Epic | Slice |
 |---|---|---|
 | Title | `intent: <name>` | `scope: <name>` |
 | Labels | `kind:intent`, no queue label | `agent:spec` |
-| Body | index: file link, slice list, fog count | slice template |
+| Body | index: file link, slice list, fog count, revision index | slice template |
+| Thread | one comment per revision, newest last | claim and verdict comments only |
 
 Commands. Native sub-issue and blocking links render better in the tracker UI, but the CLI support is uneven. Use them if this repo already does; otherwise the body text is the contract, so the edges stay readable everywhere.
 
@@ -416,6 +440,9 @@ Commands. Native sub-issue and blocking links render better in the tracker UI, b
 # epic: a container, not a queue item, so no queue label
 gh issue create --title 'intent: <name>' --body-file /tmp/epic.md
 ../work-queue/scripts/queue.sh move --issue <epic> --to kind:intent
+
+# archive revision 1 in the epic thread; one comment per revision, never edited
+gh issue comment <epic> --body-file /tmp/revision-1.md
 
 # one per slice, then edit in the "Depends on" lines once numbers exist
 gh issue create --title 'scope: <name>' --body-file /tmp/slice-<name>.md
@@ -478,9 +505,11 @@ List .ai/retros/*.md. Note any guardrail that touches this intent area: a test g
 
 Most edits are clarifications. Re-triaging six tickets over a reworded sentence is how this workflow stops being used.
 
-### 2. Changelog entry, then bump
+### 2. Changelog entry, bump, then archive
 
 Write the entry and bump `revision` in the same edit. The entry is the index triage reads, so it names what it touches: "affects tag search, ingest" beats "various".
+
+Then post the bumped file to the epic thread as one comment, using the revision comment template. Do it before triage: a bump with no comment leaves the archive missing exactly the revision that made everything below it stale.
 
 ```markdown
 ### <YYYY-MM-DD> — revision <N>
@@ -571,7 +600,8 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - More than 7 slices, or a slice named after a layer ("the API work") or a phase ("MVP").
 - A slice with no "does not do" line.
 - A slice that needs a fog item resolved before it can start, still sitting on the frontier.
-- The intent pasted into the epic issue, or restated inside a slice ticket.
+- The intent pasted into the epic body, or restated inside a slice ticket.
+- A revision bumped with no comment on the epic, or an older comment edited to match a newer file.
 - A spec written during this skill, or implementation code, or a plan.
 - Pre-slicing the fog into ticket-sized pieces.
 - Phase B questions sent as bare one-liners with a one-word guess, so the user has to rebuild the context to answer.
@@ -607,7 +637,8 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - [ ] Fog and out-of-scope items were separated, and neither became a ticket
 - [ ] The user gave an explicit yes to the slice set before publishing
 - [ ] `.ai/intent/<slug>.md` exists, is under ~150 lines, and every section is filled
-- [ ] Epic issue is an index only, and links the file
+- [ ] Epic issue is an index only, links the file, and carries one comment per revision
+- [ ] The newest revision comment matches the file's `revision:` frontmatter
 - [ ] Every slice ticket carries outcome, boundary, and a link to the intent file
 - [ ] Blocking edges are written with real issue numbers
 - [ ] Every ticket is at `agent:spec`, and the epic carries `kind:intent` with no queue label
@@ -618,7 +649,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 ### Phase D only
 
 - [ ] The change was classified as clarification, direction change, or replacement, and the user agreed
-- [ ] A direction change bumped `revision` and wrote a changelog entry naming the affected slices
+- [ ] A direction change bumped `revision`, wrote a changelog entry naming the affected slices, and posted the new revision as one comment on the epic
 - [ ] `triage: open` was set before any artifact was touched
 - [ ] The stale set came from revision pointers, or from the changelog's affected list, not from guesswork
 - [ ] Tickets were verdicted before specs, and specs before plans
