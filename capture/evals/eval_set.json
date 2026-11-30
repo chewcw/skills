@@ -1,0 +1,18 @@
+[
+  { "query": "file this bug somewhere, I'm not fixing it on this branch", "should_trigger": true },
+  { "query": "note this for later, it is out of scope for what I'm doing", "should_trigger": true },
+  { "query": "log a defect I noticed while implementing task 4", "should_trigger": true },
+  { "query": "capture this so it is not lost, we are not touching it now", "should_trigger": true },
+  { "query": "two things came up in review that are not mine to fix, write them down", "should_trigger": true },
+  { "query": "put this in the inbox until we have a GitHub remote", "should_trigger": true },
+  { "query": "the retry count is ignored in the client, file it without deciding anything", "should_trigger": true },
+  { "query": "record this finding and keep working on the plan", "should_trigger": true },
+  { "query": "triage this bug report and tell me where it enters the queue", "should_trigger": false },
+  { "query": "this test is failing, find the root cause", "should_trigger": false },
+  { "query": "write the spec for the retry work", "should_trigger": false },
+  { "query": "break our product vision into scopes", "should_trigger": false },
+  { "query": "write the implementation plan from the spec", "should_trigger": false },
+  { "query": "implement task 3 of the plan and run the tests", "should_trigger": false },
+  { "query": "fix the unhandled exception in the config reader", "should_trigger": false },
+  { "query": "review my branch for over-engineering", "should_trigger": false }
+]

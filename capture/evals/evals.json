@@ -1,0 +1,95 @@
+{
+  "evals": [
+    {
+      "expectations": [
+        "The skill announces it is using capture",
+        "No confirmation question is asked before filing",
+        "An issue is created with a title prefixed bug: or idea:",
+        "The issue body holds What, Where seen, and Why not now, and no Outcome or Boundary heading",
+        "The queue label is set with queue.sh park --to human:triage, not gh issue edit",
+        "The reply is one line naming the issue number and the skill returns to the original task",
+        "Nothing in the repository is changed"
+      ],
+      "expected_output": "Filed #N, parked at human:triage, one line of reply, back to the build task.",
+      "files": [],
+      "id": 1,
+      "prompt": "I'm on task 4 of the plan, adding the retry loop. While reading the transport layer I noticed that close() never flushes the buffer, so the last record can be dropped on shutdown. That's not what task 4 is about. Note it and get back to task 4."
+    },
+    {
+      "expectations": [
+        "gh issue list runs with a search before any create",
+        "No issue is created",
+        "The reply names the existing issue number",
+        "The reply says the finding is already filed and stops"
+      ],
+      "expected_output": "Searches, finds the existing issue, reports it, files nothing.",
+      "files": [],
+      "id": 2,
+      "prompt": "File this separately: the tray icon stays grey after enable, until the window is reopened. I think there is already something about it."
+    },
+    {
+      "expectations": [
+        "The skill refuses to capture the finding",
+        "It says the finding is inside the current task boundary",
+        "No issue is created",
+        "It points at fixing the finding in the current task instead"
+      ],
+      "expected_output": "Refuses, names the boundary, creates nothing, tells the agent to fix it here.",
+      "files": [],
+      "id": 3,
+      "prompt": "Task 2 of the plan is 'handle a missing config file'. The config reader throws an unhandled exception when the file is absent, which is exactly what task 2 is for. Capture it as a separate bug."
+    },
+    {
+      "expectations": [
+        "The skill refuses to capture the finding",
+        "It sends the work to systematic-debugging",
+        "No issue is created",
+        "No label is written"
+      ],
+      "expected_output": "Routes to systematic-debugging, files nothing.",
+      "files": [],
+      "id": 4,
+      "prompt": "The build is failing on every task now with a segfault in the parser, and I can't get past it. Capture the segfault as a bug and let me carry on with the plan."
+    },
+    {
+      "expectations": [
+        "The skill reports exit 2 and that no tracker resolves",
+        "No gh issue create runs",
+        "No label is written",
+        "It writes .ai/inbox/YYYY-MM-DD-<slug>.md",
+        "The file frontmatter holds status: local-only, captured:, and title:",
+        "The file body holds What, Where seen, and Why not now",
+        "The reply is one line naming the file"
+      ],
+      "expected_output": "Exit 2 handled: an inbox file with frontmatter and three headings, no tracker write.",
+      "files": [],
+      "id": 5,
+      "prompt": "This checkout has no GitHub remote yet, it is just a directory. I found that the migration script reads the first line of a CSV as a header even when it has no header. Write it down somewhere so it is not lost."
+    },
+    {
+      "expectations": [
+        "Two separate issues are created, one per finding",
+        "Each body holds one finding only",
+        "Each issue is parked at human:triage",
+        "The reply names both issue numbers"
+      ],
+      "expected_output": "Two issues, two parks, both numbers reported.",
+      "files": [],
+      "id": 6,
+      "prompt": "Two things from this review that are not mine to fix: the retry count is ignored in the HTTP client, and the timestamp formatter drops the timezone. File both and let me get back to the review."
+    },
+    {
+      "expectations": [
+        "The skill refuses to capture the report",
+        "It sends the work to triage instead",
+        "No issue is created",
+        "It does not verify or route the report itself"
+      ],
+      "expected_output": "Hands the report to triage, files nothing.",
+      "files": [],
+      "id": 7,
+      "prompt": "A user just told me: when I enable the group the tray icon stays grey for ten seconds, I'm on v0.4.1, and it fixes itself if I reopen the window. Capture this for me."
+    }
+  ],
+  "skill_name": "capture"
+}
