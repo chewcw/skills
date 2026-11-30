@@ -23,6 +23,8 @@ Other artefacts live outside the queue and never move a label:
 | Artefact | Path | Owner |
 |---|---|---|
 | retro lesson | `.ai/retros/<date>-<slug>.md` | `retrospective` writes, `intent-to-scopes` Phase D reads |
+| un-tracked capture, waiting for a tracker | `.ai/inbox/<date>-<slug>.md` | `capture` writes, `work-queue promote` drains |
+| rejected idea, one file per concept | `.ai/out-of-scope/<concept>.md` | `queue.sh close --reason wontfix` writes |
 | shaped idea, no commitment | `.ai/ideas/<name>.md` | `idea-refine` |
 | handoff pack for another team | `docs/plan/<date>-<initiative>/` + `pack.json` + `SEAL.sha256` | `master-plan`, sealed and read-only |
 | standalone spec outside the queue | `SPEC-<module>.md` or project docs folder | `spec-driven-development` |
@@ -47,6 +49,10 @@ Rules:
 - **The epic is exempt.** An issue carrying `kind:intent` is a container, not a queue item: it has no queue label, and it never appears in `list --stage`.
 - **At most one `kind:` label**, independent of the queue axis.
 - **No queue label on a closed issue.**
+- `deferred` is not a queue label. It marks a closed issue as "later" rather than
+  "never", because GitHub records both as `not planned`. `queue.sh icebox` lists them.
+  Reaching it never requires `init`, because the close path creates the label on first
+  use.
 - No `spec` label: reaching `agent:plan` already proves a spec exists.
 
 ## Edges
@@ -81,9 +87,11 @@ Missing or wrong frontmatter is not a style issue: `verify` reports V3/V4 and `r
 | Inbound request too big for one spec | human | stays `human:triage`, `route=intent`; runs `/skill:intent-to-scopes` |
 | Inbound report too thin to verify | human | `park --to human:info --reason …`; reporter replies → `move --to human:triage` |
 | An idea you had | human | `/skill:intent-to-scopes` → epic `kind:intent` + tickets `agent:spec` |
+| A finding outside the current task | agent | `/skill:capture` → issue parked at `human:triage`, nothing is decided |
 | Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK) or `/skill:grill-to-spec` (interview), then `move --to agent:plan --spec F` |
 | Plan rung | agent | `/skill:writing-plans` → `move --to agent:build --plan F` |
 | Build rung | agent | `/skill:executing-plans` → `close --reason done` |
+| Later, or reconsidered | human | `close --reason deferred` → `icebox` lists it → `reopen --reason …` brings it back to `human:triage` |
 | Any drift | anyone | `verify`, then `reconcile` |
 
 ## Which skills start themselves
@@ -92,9 +100,12 @@ A skill is `disable-model-invocation: true` when a **human decision** starts it.
 
 | Disabled (human types the command) | Invocable (an agent may reach for it) |
 |---|---|
-| `intent-to-scopes`, `grill-to-spec`, `triage`, `commit`, `finishing-a-development-branch`, `judgment-day`, `master-plan` | `work-queue`, `spec-from-issue`, `writing-plans`, `executing-plans`, `systematic-debugging`, `subagent-driven-development`, `test-driven-development`, `verification-before-completion`, `code-review`, `ship`, `retrospective`, `idea-refine`, `spec-driven-development`, `documentation-and-adrs` |
+| `intent-to-scopes`, `grill-to-spec`, `triage`, `commit`, `finishing-a-development-branch`, `judgment-day`, `master-plan` | `work-queue`, `capture`, `spec-from-issue`, `writing-plans`, `executing-plans`, `systematic-debugging`, `subagent-driven-development`, `test-driven-development`, `verification-before-completion`, `code-review`, `ship`, `retrospective`, `idea-refine`, `spec-driven-development`, `documentation-and-adrs` |
 
-The back-half skills (`test-driven-development`, `verification-before-completion`, `code-review`) are steps inside build flows: `executing-plans` and `subagent-driven-development` exit through verification and review. `ship` writes PR text and changelog only. It never runs tag, publish, or deploy without an explicit human request in the session. `retrospective` runs once after a merge or after a hard bug fix, called from `executing-plans`, `subagent-driven-development`, or `finishing-a-development-branch`. `master-plan` is a side exit: it takes a requirement and returns a sealed pack in `docs/plan/`. It never writes to `.ai/plans` and never moves a queue label.
+The back-half skills (`test-driven-development`, `verification-before-completion`, `code-review`) are steps
+inside build flows: `executing-plans` and `subagent-driven-development` exit through
+verification and review. `capture` is model-invocable because it makes no decision. It
+files the finding and parks it at `human:triage`, where a human still has to route it. `ship` writes PR text and changelog only. It never runs tag, publish, or deploy without an explicit human request in the session. `retrospective` runs once after a merge or after a hard bug fix, called from `executing-plans`, `subagent-driven-development`, or `finishing-a-development-branch`. `master-plan` is a side exit: it takes a requirement and returns a sealed pack in `docs/plan/`. It never writes to `.ai/plans` and never moves a queue label.
 
 Side exits that never touch the queue: `master-plan` handoff, `idea-refine` shaping, `spec-driven-development` standalone spec, `documentation-and-adrs` notes..
 

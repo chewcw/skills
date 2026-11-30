@@ -13,7 +13,7 @@ One script owns every label write. No skill, no agent, and no human should run `
 
 ## Hard rules
 
-- **Missing labels are not a missing queue.** A repo with no queue labels is a fresh repo, not a repo without the workflow. Run `init` once (it is idempotent and creates the six labels), then continue with `list`/`claim`/`move`. Only stop at exit 2 (no tracker). Say one line: `queue labels were missing; ran init to create them`.
+- **Missing labels are not a missing queue.** A repo with no queue labels is a fresh repo, not a repo without the workflow. Run `init` once (it is idempotent and creates the seven labels), then continue with `list`/`claim`/`move`. Only stop at exit 2 (no tracker). Say one line: `queue labels were missing; ran init to create them`.
 - **Never apply a label by hand.** Use `queue.sh move`. It creates the label if the repo lacks it, applies it, removes the other queue labels, and reads back.
 - **Exit 3 means the label did not land.** Report it. Do not retry blindly and do not report success.
 - **Exit 1 is a gate refusal.** Say which criterion failed and what is missing. Never work around it by editing the label.
@@ -28,12 +28,15 @@ Run the script from this skill's own directory (`scripts/queue.sh` next to this 
 
 | Command | Does |
 |---|---|
-| `init` | create or repair the six labels |
+| `init` | create or repair the seven labels |
 | `list --stage LABEL` | open issues at that rung, frontier only (blocked ones hidden) |
 | `claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]` | take one item; print its artefact path and the next skill |
 | `move --issue N --to LABEL [--spec F \| --plan F] [--reason T]` | transition, with the rung's gate |
 | `park --issue N --to human:triage\|human:info --reason T` | send to the human lane |
-| `close --issue N --reason done\|wontfix\|dup` | comment, close, strip the queue label |
+| `close --issue N --reason done\|wontfix\|dup\|deferred [--note T] [--of N] [--concept S]` | comment, close with the matching GitHub reason, strip the queue label; `wontfix` writes `.ai/out-of-scope/<concept>.md`, `deferred` leaves the `deferred` label |
+| `icebox` | closed issues carrying `deferred`, one line each |
+| `reopen --issue N --reason T` | reopen, drop `deferred`, park at `human:triage`, comment |
+| `promote --file F` | create an issue from a `.ai/inbox/` capture, park it, record `issue: N` in the file |
 | `verify` | drift, one line per finding, exit 3 |
 | `reconcile` | repair drift from the artefacts |
 | `triage --issue N` | print the context a routing decision needs; decides nothing |

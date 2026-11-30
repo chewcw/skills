@@ -84,6 +84,15 @@ $Q triage --issue <N>
 
 That prints the labels, whether the body carries Outcome and Boundary, any spec or plan naming the issue, and the last triage marker. A marker already present means the route is decided: report it and stop.
 
+Before asking for a report, check the capture buffer. A file under `.ai/inbox/` with no
+`issue:` in its frontmatter is a report an agent already wrote:
+
+```bash
+ls .ai/inbox/*.md 2>/dev/null
+```
+
+Read one and use it as the report. Do not ask the human to retype it.
+
 Entry A has no body yet, so pull these from what the human said. Ask only for what is missing, one question at a time:
 
 - What breaks or what is wanted, in one line.
@@ -219,6 +228,7 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
 - [ ] Marker comment posted first, with route plus one visible line and the AI note, never marker-only
 - [ ] Queue label set via `queue.sh move` / `park` / `close`, never by hand
 - [ ] Exit codes reported plainly (1 gate, 2 no tracker, 3 label missed)
-- [ ] Rejection wrote `.ai/out-of-scope/<concept>.md` only for enhancements, linked from close
+- [ ] Rejection went through `queue.sh close`, which wrote the out-of-scope file, and the
+  close comment links it
 - [ ] No log or trace inlined in the body; large evidence is linked
 - [ ] Report named issue URL, route, and next skill
