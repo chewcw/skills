@@ -395,5 +395,20 @@ check "the icebox still has one line" "$("$queue" icebox 2>&1 | wc -l | tr -d ' 
 "$queue" move --issue 3 --to deferred >/dev/null 2>&1
 check "deferred is not a move target" "$?" "1"
 
+echo "T20 reopen returns the issue to human:triage in one step"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" close --issue 4 --reason deferred --note "later" >/dev/null 2>&1
+"$queue" reopen --issue 4 --reason "the transports landed" >/dev/null 2>&1
+check "reopen exits 0" "$?" "0"
+check "the issue is open again" "$(field 4 state)" "OPEN"
+check "the deferred label is gone" "$(labels_of_issue 4)" "human:triage"
+contains "the transports landed" "$(last_comment 4)" "the reason is recorded"
+check "human:triage is claimable work" \
+  "$("$queue" list --stage human:triage >/dev/null 2>&1; echo $?)" "0"
+"$queue" close --issue 4 --reason done >/dev/null 2>&1
+"$queue" reopen --issue 4 >/dev/null 2>&1
+check "a reopen with no reason is refused" "$?" "1"
+check "the refused reopen left it closed" "$(field 4 state)" "CLOSED"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
