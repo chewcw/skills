@@ -212,6 +212,7 @@ def main():
             if not i:
                 fail("GraphQL: Could not resolve to an Issue with the number of %s." % a[2])
             i["state"] = "CLOSED"
+            i["state_reason"] = opt(a, "--reason", "completed")
             save(d)
             sys.exit(0)
 

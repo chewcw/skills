@@ -7,7 +7,7 @@
 #                                                  take one item, print its artefact
 #   queue.sh move --issue N --to LABEL [gates]      transition with the rung's gate
 #   queue.sh park --issue N --to human:triage|human:info --reason TEXT
-#   queue.sh close --issue N --reason done|wontfix|dup
+#   queue.sh close --issue N --reason done|wontfix|dup [--note TEXT] [--of N]
 #   queue.sh verify [--json]                       drift, one line per finding
 #   queue.sh reconcile                             repair drift from the artefacts
 #   queue.sh triage --issue N                      context for the router; decides nothing
@@ -434,19 +434,32 @@ cmd_park() {
 }
 
 cmd_close() {
-  local n='' reason=''
+  local n='' reason='' note='' of='' state folded
   while [ $# -gt 0 ]; do
     case "$1" in
       --issue)  n="${2:-}";      shift 2 || shift ;;
       --reason) reason="${2:-}"; shift 2 || shift ;;
+      --note)   note="${2:-}";   shift 2 || shift ;;
+      --of)     of="${2:-}";     shift 2 || shift ;;
       *) die "unknown option: $1" ;;
     esac
   done
   [ -n "$n" ] || die '--issue N is required'
-  case "$reason" in done|wontfix|dup) ;; *) die '--reason must be done, wontfix or dup' ;; esac
+  case "$reason" in
+    done)     state=completed ;;
+    wontfix)  state='not planned' ;;
+    dup)      state=duplicate ;;
+    *) die '--reason must be done, wontfix or dup' ;;
+  esac
   need_gh
-  ghm issue comment "$n" --body "Closing: $reason" >/dev/null || drift "could not comment on #$n"
-  ghm issue close "$n" >/dev/null || drift "could not close #$n"
+  folded="$reason"
+  if [ "$reason" = dup ] && [ -n "$of" ]; then
+    folded="dup of #$of"
+  elif [ -n "$note" ]; then
+    folded="$reason: $note"
+  fi
+  ghm issue comment "$n" --body "Closing: $folded" >/dev/null || drift "could not comment on #$n"
+  ghm issue close "$n" --reason "$state" >/dev/null || drift "could not close #$n"
   clear_assignees "$n"
   local q cur
   cur=$(labels_of "$n") || die "cannot read #$n"

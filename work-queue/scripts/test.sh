@@ -343,5 +343,24 @@ check "no repo exits 2" "$?" "2"
 contains "no GitHub repo resolved" "$out" "the message names the cause"
 check "nothing was closed" "$(field 2 state)" "OPEN"
 
+echo "T17 close records the GitHub state reason"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+check "the seed ticket took a queue label" "$(labels_of_issue 2)" "agent:spec"
+"$queue" close --issue 2 --reason done >/dev/null 2>&1
+check "done exits 0" "$?" "0"
+check "done records completed" "$(field 2 state_reason)" "completed"
+check "done strips the queue label" "$(labels_of_issue 2)" ""
+"$queue" close --issue 4 --reason wontfix --note "by design" >/dev/null 2>&1
+check "wontfix exits 0" "$?" "0"
+check "wontfix records not planned" "$(field 4 state_reason)" "not planned"
+contains "by design" "$(last_comment 4)" "the note reaches the comment"
+"$queue" close --issue 5 --reason dup --of 2 >/dev/null 2>&1
+check "dup exits 0" "$?" "0"
+check "dup records duplicate" "$(field 5 state_reason)" "duplicate"
+contains "#2" "$(last_comment 5)" "the duplicate target is named"
+"$queue" close --issue 3 --reason later >/dev/null 2>&1
+check "an unknown reason is refused" "$?" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
