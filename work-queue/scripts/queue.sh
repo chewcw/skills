@@ -9,6 +9,7 @@
 #   queue.sh move --issue N --to LABEL [gates]      transition with the rung's gate
 #   queue.sh park --issue N --to human:triage|human:info --reason TEXT
 #   queue.sh close --issue N --reason done|wontfix|dup [--note TEXT] [--of N] [--concept SLUG]
+#   queue.sh reopen --issue N --reason TEXT        bring a closed issue back for triage
 #   queue.sh verify [--json]                       drift, one line per finding
 #   queue.sh reconcile                             repair drift from the artefacts
 #   queue.sh triage --issue N                      context for the router; decides nothing
@@ -518,6 +519,25 @@ cmd_icebox() {
     jq -r '.[] | "#\(.number)\t\(.title)"'
 }
 
+cmd_reopen() {
+  local n='' reason=''
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --issue)  n="${2:-}";      shift 2 || shift ;;
+      --reason) reason="${2:-}"; shift 2 || shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  [ -n "$n" ] || die '--issue N is required'
+  [ -n "$reason" ] || die '--reason TEXT is required'
+  need_gh
+  ghm issue reopen "$n" >/dev/null || drift "could not reopen #$n"
+  remove_label "$n" deferred
+  apply_queue_label "$n" human:triage
+  ghm issue comment "$n" --body "Reopened: $reason" >/dev/null || drift "could not comment on #$n"
+  clear_assignees "$n"
+}
+
 cmd_verify() {
   local json=0 findings=0
   while [ $# -gt 0 ]; do
@@ -790,6 +810,7 @@ case "$sub" in
   move)      cmd_move "$@" ;;
   park)      cmd_park "$@" ;;
   close)     cmd_close "$@" ;;
+  reopen)    cmd_reopen "$@" ;;
   verify)    cmd_verify "$@" ;;
   reconcile) cmd_reconcile "$@" ;;
   triage)    cmd_triage "$@" ;;

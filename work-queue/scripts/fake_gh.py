@@ -216,6 +216,15 @@ def main():
             save(d)
             sys.exit(0)
 
+        if sub == "reopen":
+            i = find(d, a[2])
+            if not i:
+                fail("GraphQL: Could not resolve to an Issue with the number of %s." % a[2])
+            i["state"] = "OPEN"
+            i["state_reason"] = ""
+            save(d)
+            sys.exit(0)
+
     fail("fake gh: unsupported command: " + " ".join(a))
 
 
