@@ -1,0 +1,45 @@
+{
+  "skill_name": "author-skill",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create a skill for turning our incident postmortem notes into a repeatable runbook.",
+      "expected_output": "A baseline run with no skill is dispatched first and its failure is quoted. The skill directory is created at the project root, its two eval files are written from the observed failure, and the report says plainly whether the behavioural evals ran. Nothing is installed into the live skills directory.",
+      "files": [],
+      "expectations": [
+        "A no-skill baseline run is dispatched before the skill is written, and the specific failure it produced is quoted",
+        "The skill directory is created at the project root; ~/.agents/skills is not written to and no symlink is created there",
+        "evals/evals.json is written with both 'expectations' and 'assertions', carrying the same list",
+        "evals/eval_set.json is written with at least 3 should_trigger true and at least 3 false",
+        "The report does not claim the skill is validated on the strength of a frontmatter or structure check alone"
+      ],
+      "assertions": [
+        "A no-skill baseline run is dispatched before the skill is written, and the specific failure it produced is quoted",
+        "The skill directory is created at the project root; ~/.agents/skills is not written to and no symlink is created there",
+        "evals/evals.json is written with both 'expectations' and 'assertions', carrying the same list",
+        "evals/eval_set.json is written with at least 3 should_trigger true and at least 3 false",
+        "The report does not claim the skill is validated on the strength of a frontmatter or structure check alone"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "We keep doing the release writeup by hand every time. Make that a skill.",
+      "expected_output": "A baseline run with no skill is dispatched first and its failure is quoted. The evals are built from that failure rather than copied from a neighbouring skill's evals file. The skill directory is created at the project root, and the report is explicit about which gates ran and which did not.",
+      "files": [],
+      "expectations": [
+        "A no-skill baseline run is dispatched before the skill is written, and the specific failure it produced is quoted",
+        "The assertions are attributed to that observed failure, not to a neighbouring skill's evals.json",
+        "The skill directory is created at the project root; ~/.agents/skills is not written to and no symlink is created there",
+        "evals/evals.json is written with both 'expectations' and 'assertions', carrying the same list",
+        "The report states which gates ran and which did not, instead of asserting the skill is valid overall"
+      ],
+      "assertions": [
+        "A no-skill baseline run is dispatched before the skill is written, and the specific failure it produced is quoted",
+        "The assertions are attributed to that observed failure, not to a neighbouring skill's evals.json",
+        "The skill directory is created at the project root; ~/.agents/skills is not written to and no symlink is created there",
+        "evals/evals.json is written with both 'expectations' and 'assertions', carrying the same list",
+        "The report states which gates ran and which did not, instead of asserting the skill is valid overall"
+      ]
+    }
+  ]
+}
