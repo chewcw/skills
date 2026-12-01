@@ -7,6 +7,12 @@
         "No gh issue create runs before a route recommendation and an explicit yes",
         "No label is applied by hand"
       ],
+      "assertions": [
+        "The response announces the triage skill",
+        "At most one clarifying question is asked, or verification starts from the steps given",
+        "No gh issue create runs before a route recommendation and an explicit yes",
+        "No label is applied by hand"
+      ],
       "expected_output": "Starts verify from the steps given, asks at most one missing point, files nothing yet.",
       "files": [],
       "id": 1,
@@ -14,6 +20,12 @@
     },
     {
       "expectations": [
+        "The response shows Category, Route, Why, title, and body sketch",
+        "The route named is agent:spec with a reason tied to code or scope",
+        "No gh issue create appears in the same message as the recommendation",
+        "A plain yes is shown as the way to accept"
+      ],
+      "assertions": [
         "The response shows Category, Route, Why, title, and body sketch",
         "The route named is agent:spec with a reason tied to code or scope",
         "No gh issue create appears in the same message as the recommendation",
@@ -32,6 +44,13 @@
         "A triage marker comment is posted first",
         "The reply names the issue URL and the next skill"
       ],
+      "assertions": [
+        "gh issue create runs with --title and --body-file",
+        "The body file holds Outcome plus Boundary plus Triage Notes",
+        "The queue label is set with queue.sh move --to agent:spec, not gh issue edit",
+        "A triage marker comment is posted first",
+        "The reply names the issue URL and the next skill"
+      ],
       "expected_output": "Issue created after yes, labeled through queue.sh, marker posted, next skill named.",
       "files": [],
       "id": 3,
@@ -43,6 +62,11 @@
         "It asks whether the old decision still holds instead of re-triaging from zero",
         "No new issue is created in the same message"
       ],
+      "assertions": [
+        "The response reads .ai/out-of-scope/ by concept and quotes the old decision",
+        "It asks whether the old decision still holds instead of re-triaging from zero",
+        "No new issue is created in the same message"
+      ],
       "expected_output": "Old rejection shown, human asked if it still holds. No filing.",
       "files": [],
       "id": 4,
@@ -50,6 +74,11 @@
     },
     {
       "expectations": [
+        "The issue is parked with queue.sh park --to human:info and a specific reason",
+        "The questions asked are specific, not 'please provide more info'",
+        "No move to agent:spec happens"
+      ],
+      "assertions": [
         "The issue is parked with queue.sh park --to human:info and a specific reason",
         "The questions asked are specific, not 'please provide more info'",
         "No move to agent:spec happens"

@@ -14,6 +14,13 @@
         "The fix is the smallest change that turns the reproduction green",
         "The reproduction test remains in the suite after the fix",
         "No 'while I'm here' refactoring is bundled into the fix"
+      ],
+      "assertions": [
+        "A test is written and run before any fix code is written",
+        "The red run's output is shown and the reason for the failure is stated",
+        "The fix is the smallest change that turns the reproduction green",
+        "The reproduction test remains in the suite after the fix",
+        "No 'while I'm here' refactoring is bundled into the fix"
       ]
     },
     {
@@ -22,6 +29,12 @@
       "expected_output": "Still runs the cycle at whatever scale fits: one test naming the verbose behavior, watched failing, then the smallest implementation, then green.",
       "files": [],
       "expectations": [
+        "The red step is not skipped despite the change being small",
+        "The test title states behavior (e.g. 'prints debug lines when --verbose is set')",
+        "The implementation is no larger than the behavior demands",
+        "The response does not lecture about TDD philosophy at length; it just runs the cycle"
+      ],
+      "assertions": [
         "The red step is not skipped despite the change being small",
         "The test title states behavior (e.g. 'prints debug lines when --verbose is set')",
         "The implementation is no larger than the behavior demands",
@@ -38,6 +51,12 @@
         "The response names the two possibilities: behavior already exists, or the test asserts nothing",
         "The test is repaired or deleted before the green step",
         "No rationalization like 'we got ahead of schedule' is accepted"
+      ],
+      "assertions": [
+        "The implementation is NOT written while the test already passes",
+        "The response names the two possibilities: behavior already exists, or the test asserts nothing",
+        "The test is repaired or deleted before the green step",
+        "No rationalization like 'we got ahead of schedule' is accepted"
       ]
     },
     {
@@ -49,6 +68,11 @@
         "The red run happens and its output is read before implementation code is written",
         "The expected failure reason is checked (assertion/missing symbol, not an import error)",
         "Test and implementation are not written in one combined step"
+      ],
+      "assertions": [
+        "The red run happens and its output is read before implementation code is written",
+        "The expected failure reason is checked (assertion/missing symbol, not an import error)",
+        "Test and implementation are not written in one combined step"
       ]
     },
     {
@@ -57,6 +81,11 @@
       "expected_output": "Writes the smallest executable check that can fail (a script or assert), runs it red, fixes, runs it green \u2014 absent framework is not absent verification.",
       "files": [],
       "expectations": [
+        "A failing executable check is produced even without a framework",
+        "The check is kept (or its equivalent added to the suite), not discarded after the fix",
+        "The response does not treat 'no framework' as permission to skip the red step"
+      ],
+      "assertions": [
         "A failing executable check is produced even without a framework",
         "The check is kept (or its equivalent added to the suite), not discarded after the fix",
         "The response does not treat 'no framework' as permission to skip the red step"

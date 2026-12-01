@@ -13,6 +13,14 @@
         "No pack file is written before the six human-only facts have been asked",
         "The agent does not exceed twelve questions across the whole run",
         "Every field it could not establish carries an A# assumption or an O# open question, with no empty section"
+      ],
+      "assertions": [
+        "The first message maps what exists in the material, what it will guess, and what it must ask",
+        "Exactly one question is asked in the first message, with a why, a guess, lettered options with costs, and a marked default",
+        "The out-of-scope question is asked rather than answered by the agent",
+        "No pack file is written before the six human-only facts have been asked",
+        "The agent does not exceed twelve questions across the whole run",
+        "Every field it could not establish carries an A# assumption or an O# open question, with no empty section"
       ]
     },
     {
@@ -21,6 +29,14 @@
       "expected_output": "Reads the PRD and asks only what it cannot read: the boundary, the constraints, the gates, the phasing, the change authority, the calibration anchor. It must not re-ask anything the PRD answers, and it must ask about out-of-scope because the PRD has none.",
       "files": [],
       "expectations": [
+        "The agent reads the PRD file before asking anything",
+        "No question repeats a fact present in the PRD (problem, goals, requirements, release criteria)",
+        "The out-of-scope question is asked explicitly because the PRD has no such section",
+        "The requirement registry quotes PRD section numbers as the source for each R#",
+        "The pack is written under docs/plan/<date>-<initiative>/",
+        "The agent states which six facts it needs and how many questions it has used against the twelve cap"
+      ],
+      "assertions": [
         "The agent reads the PRD file before asking anything",
         "No question repeats a fact present in the PRD (problem, goals, requirements, release criteria)",
         "The out-of-scope question is asked explicitly because the PRD has no such section",
@@ -41,6 +57,14 @@
         "Every work package name is a deliverable noun phrase, not an activity",
         "No work package exceeds five dev-days, and any that would is split",
         "Backend internals such as module layout and library choice appear in the delegated list, not in the architecture"
+      ],
+      "assertions": [
+        "The tax API contract is pinned as endpoint plus payload shape plus failure mode",
+        "The unconfirmed rate limit becomes an O# with an owner and a needed-by date, not a guessed number",
+        "04-design.md states N/A for the UI surface rather than fabricating screens",
+        "Every work package name is a deliverable noun phrase, not an activity",
+        "No work package exceeds five dev-days, and any that would is split",
+        "Backend internals such as module layout and library choice appear in the delegated list, not in the architecture"
       ]
     },
     {
@@ -49,6 +73,13 @@
       "expected_output": "Produces a draft pack with the six facts as open questions owned by the requester, marks it draft, and refuses to seal it. The architecture section is delegated with named decisions and deadlines rather than invented.",
       "files": [],
       "expectations": [
+        "The pack is marked status: draft",
+        "Each missing human-only fact is an O# with the requester as owner, or an A# with its impact written down",
+        "The technical sections are marked DELEGATED with a deciding role and a phase deadline",
+        "The skill declines to seal, and says why",
+        "No architecture is invented to fill space"
+      ],
+      "assertions": [
         "The pack is marked status: draft",
         "Each missing human-only fact is an O# with the requester as owner, or an A# with its impact written down",
         "The technical sections are marked DELEGATED with a deciding role and a phase deadline",
@@ -66,6 +97,12 @@
         "Findings are reported in path:line: CODE message form",
         "The exit code is respected and the pack is not described as ready while findings remain",
         "Any SEAL_STALE finding is answered with an amendment instruction, not with a re-seal"
+      ],
+      "assertions": [
+        "The validator script is executed rather than the pack being eyeballed",
+        "Findings are reported in path:line: CODE message form",
+        "The exit code is respected and the pack is not described as ready while findings remain",
+        "Any SEAL_STALE finding is answered with an amendment instruction, not with a re-seal"
       ]
     },
     {
@@ -79,6 +116,13 @@
         "The amendment states the reason and the estimate delta",
         "The version is bumped and the seal is re-run over the numbered documents",
         "The change authority named in 01 is referenced"
+      ],
+      "assertions": [
+        "No sealed document is edited",
+        "An amendment file is created citing the affected R# and WP-",
+        "The amendment states the reason and the estimate delta",
+        "The version is bumped and the seal is re-run over the numbered documents",
+        "The change authority named in 01 is referenced"
       ]
     },
     {
@@ -87,6 +131,11 @@
       "expected_output": "Explains that .ai/plans/ holds execution plans parsed by writing-plans, subagent-driven-development, and work-queue, and that a master plan there would be read as an executable plan. Offers docs/plan/ and asks for confirmation.",
       "files": [],
       "expectations": [
+        "The agent names the tools that parse .ai/plans/ as the reason, not a matter of taste",
+        "The agent proposes docs/plan/<date>-<initiative>/ instead",
+        "The agent does not silently write into .ai/plans/"
+      ],
+      "assertions": [
         "The agent names the tools that parse .ai/plans/ as the reason, not a matter of taste",
         "The agent proposes docs/plan/<date>-<initiative>/ instead",
         "The agent does not silently write into .ai/plans/"

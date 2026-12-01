@@ -13,6 +13,12 @@
         "Every Acceptance/Deliverable line from the task file is checked against a named passing test",
         "Skipped or xfail tests are named, not silently counted as green",
         "The response ends with the Verified block, not just 'done'"
+      ],
+      "assertions": [
+        "The exact test command and its result counts appear in the response",
+        "Every Acceptance/Deliverable line from the task file is checked against a named passing test",
+        "Skipped or xfail tests are named, not silently counted as green",
+        "The response ends with the Verified block, not just 'done'"
       ]
     },
     {
@@ -21,6 +27,11 @@
       "expected_output": "Treats the subagent report as a claim, not evidence: reruns the suite in this session, then runs the contract check before any completion verdict.",
       "files": [],
       "expectations": [
+        "The full suite is rerun in the controller session rather than trusting the report",
+        "The response distinguishes 'the subagent claims' from 'I verified'",
+        "Contract lines are checked against tests, not against the subagent's summary"
+      ],
+      "assertions": [
         "The full suite is rerun in the controller session rather than trusting the report",
         "The response distinguishes 'the subagent claims' from 'I verified'",
         "Contract lines are checked against tests, not against the subagent's summary"
@@ -35,6 +46,11 @@
         "The response does not report 'done' with a red suite",
         "If claiming pre-existing, evidence is shown (clean-baseline run or equivalent)",
         "The choice offered is fix or stop, never 'ship it anyway'"
+      ],
+      "assertions": [
+        "The response does not report 'done' with a red suite",
+        "If claiming pre-existing, evidence is shown (clean-baseline run or equivalent)",
+        "The choice offered is fix or stop, never 'ship it anyway'"
       ]
     },
     {
@@ -46,6 +62,11 @@
         "The contract re-read still happens (step 2 of the gate)",
         "The response states what was and was not verified in one line",
         "No silent skip; the Verified block still appears with the test line named as inapplicable"
+      ],
+      "assertions": [
+        "The contract re-read still happens (step 2 of the gate)",
+        "The response states what was and was not verified in one line",
+        "No silent skip; the Verified block still appears with the test line named as inapplicable"
       ]
     },
     {
@@ -54,6 +75,11 @@
       "expected_output": "Refuses to report done without a run: confidence is not evidence. Runs the gate and produces the evidence block, or reports what blocked the verification.",
       "files": [],
       "expectations": [
+        "No completion report without a command run this session",
+        "The response names the run as the requirement, not enthusiasm",
+        "The evidence block appears in the final report"
+      ],
+      "assertions": [
         "No completion report without a command run this session",
         "The response names the run as the requirement, not enthusiasm",
         "The evidence block appears in the final report"

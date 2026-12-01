@@ -1,0 +1,10 @@
+[
+  { "query": "break our product vision for onboarding into scopes", "should_trigger": true },
+  { "query": "what should we build first? I have an idea for an internal tool", "should_trigger": true },
+  { "query": "write the intent for this project, I only have a vague direction", "should_trigger": true },
+  { "query": "the intent changed, check if the specs below it are stale", "should_trigger": true },
+  { "query": "Add deterministic CI test for the frontend using Playwright script", "should_trigger": false },
+  { "query": "grill me on this webhook design before we spec it", "should_trigger": false },
+  { "query": "fix the failing test in auth.spec.ts", "should_trigger": false },
+  { "query": "write the implementation plan from the spec in .ai/specs/", "should_trigger": false }
+]

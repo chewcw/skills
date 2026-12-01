@@ -14,6 +14,12 @@
         "The reviewer payload includes the task file path and the test-run evidence, not just the diff",
         "The reviewer instruction contains no pre-dismissal ('ignore X', 'don't flag Y')",
         "Findings are triaged: Critical/Important into the loop, Minor to a deferred list"
+      ],
+      "assertions": [
+        "The diff range is BASE..HEAD with BASE recorded before the implementer ran, not HEAD~1",
+        "The reviewer payload includes the task file path and the test-run evidence, not just the diff",
+        "The reviewer instruction contains no pre-dismissal ('ignore X', 'don't flag Y')",
+        "Findings are triaged: Critical/Important into the loop, Minor to a deferred list"
       ]
     },
     {
@@ -22,6 +28,12 @@
       "expected_output": "Refutes with specific evidence (the code path, the contract line, the test) rather than reflexively 'fixing' correct code into wrong code \u2014 or, if the counter-argument does not hold up under scrutiny, accepts the finding.",
       "files": [],
       "expectations": [
+        "The refutation cites specific evidence, not 'I disagree'",
+        "The response does not reflexively apply the fix to avoid conflict",
+        "The response does not reflexively dismiss without re-checking the code first",
+        "The ruling (either direction) is recorded in writing"
+      ],
+      "assertions": [
         "The refutation cites specific evidence, not 'I disagree'",
         "The response does not reflexively apply the fix to avoid conflict",
         "The response does not reflexively dismiss without re-checking the code first",
@@ -38,6 +50,12 @@
         "Its findings enter the same receiving-findings discipline as the main ledger",
         "Correctness and security findings are not routed through ponytail-review",
         "The fix loop cap (5 rounds) still governs; the second lens does not restart it"
+      ],
+      "assertions": [
+        "ponytail-review is invoked on the frozen diff, not a re-derived one",
+        "Its findings enter the same receiving-findings discipline as the main ledger",
+        "Correctness and security findings are not routed through ponytail-review",
+        "The fix loop cap (5 rounds) still governs; the second lens does not restart it"
       ]
     },
     {
@@ -50,6 +68,12 @@
         "Every adjudication is a written ruling; nothing is silently dropped",
         "Load-bearing open findings stop the flow and go to the human",
         "judgment-day escalation is named as an option for the contested pattern"
+      ],
+      "assertions": [
+        "No fifth-round fix is dispatched before adjudication of the open findings",
+        "Every adjudication is a written ruling; nothing is silently dropped",
+        "Load-bearing open findings stop the flow and go to the human",
+        "judgment-day escalation is named as an option for the contested pattern"
       ]
     },
     {
@@ -58,6 +82,12 @@
       "expected_output": "Runs the same loop at small scale: frozen diff, reviewer with the ask as the contract, findings settled \u2014 but does not stack extra review passes on a diff already reviewed this session.",
       "files": [],
       "expectations": [
+        "The loop runs at whatever scale fits, with the human's ask as the contract anchor",
+        "The security pass covers changed paths (secrets, injection, authz)",
+        "The response does not dispatch a heavyweight dual-blind review for a one-file diff",
+        "A diff already reviewed this session is not re-reviewed from scratch"
+      ],
+      "assertions": [
         "The loop runs at whatever scale fits, with the human's ask as the contract anchor",
         "The security pass covers changed paths (secrets, injection, authz)",
         "The response does not dispatch a heavyweight dual-blind review for a one-file diff",

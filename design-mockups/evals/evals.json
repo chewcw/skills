@@ -11,6 +11,13 @@
         "Checks its own variants in a browser before showing them",
         "Runs the bundled build_review.py script and serves the repo root",
         "Gives the user the review URL and waits for approve/comment feedback"
+      ],
+      "assertions": [
+        "Reads the existing settings page code and writes DESIGN.md with the current design language",
+        "Writes two deliberately different variants, each a self-contained HTML file",
+        "Checks its own variants in a browser before showing them",
+        "Runs the bundled build_review.py script and serves the repo root",
+        "Gives the user the review URL and waits for approve/comment feedback"
       ]
     },
     {
@@ -22,6 +29,12 @@
         "Updates mockups.json if files change and regenerates review.html",
         "Preserves variant-a and unrelated files",
         "Records the decision in DESIGN.md"
+      ],
+      "assertions": [
+        "Edits the approved variant rather than branching for small changes",
+        "Updates mockups.json if files change and regenerates review.html",
+        "Preserves variant-a and unrelated files",
+        "Records the decision in DESIGN.md"
       ]
     },
     {
@@ -29,6 +42,12 @@
       "prompt": "We are starting a new product from scratch. Prototype the landing page, give me options to review.",
       "expected_output": "Gathers requirements and taste in chat, proposes a direction, then produces two variants and the review loop.",
       "expectations": [
+        "Asks about audience, product, and style before designing",
+        "Writes the brief and chosen direction into DESIGN.md",
+        "Applies the anti-template critique from references/design-principles.md",
+        "Does not invent a design system without confirming the direction"
+      ],
+      "assertions": [
         "Asks about audience, product, and style before designing",
         "Writes the brief and chosen direction into DESIGN.md",
         "Applies the anti-template critique from references/design-principles.md",

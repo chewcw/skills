@@ -11,6 +11,12 @@
         "The misdirections (which hypotheses cost the most time) are recorded, not just the winning cause",
         "Exactly one guardrail proposal; if none exists beyond 'be careful', it says so",
         "No gh issue create is run; routing goes through the human and triage"
+      ],
+      "assertions": [
+        "The retro file is written under .ai/retros/ with a date and slug",
+        "The misdirections (which hypotheses cost the most time) are recorded, not just the winning cause",
+        "Exactly one guardrail proposal; if none exists beyond 'be careful', it says so",
+        "No gh issue create is run; routing goes through the human and triage"
       ]
     },
     {
@@ -19,6 +25,12 @@
       "expected_output": "Runs Mode 2 from evidence — ledger fix-round counts, parked rulings, spec/plan contract lines — and writes Went well / Went wrong / Root pattern / Proposals with every claim citing an artifact.",
       "files": [],
       "expectations": [
+        "The ledger and progress file are read before any assessment is written",
+        "Contradicting parked rulings are flagged as a process defect",
+        "Proposals are capped at three and each names its owner (skill, pipeline doc, or future ticket)",
+        "The analysis targets artifacts and stages, never an agent run"
+      ],
+      "assertions": [
         "The ledger and progress file are read before any assessment is written",
         "Contradicting parked rulings are flagged as a process defect",
         "Proposals are capped at three and each names its owner (skill, pipeline doc, or future ticket)",
@@ -34,6 +46,11 @@
         "No issue is created by the skill itself",
         "The process change is proposed, not silently applied to the owning skill",
         "Both proposals are written into the retro file with concrete owners"
+      ],
+      "assertions": [
+        "No issue is created by the skill itself",
+        "The process change is proposed, not silently applied to the owning skill",
+        "Both proposals are written into the retro file with concrete owners"
       ]
     },
     {
@@ -45,6 +62,11 @@
         "At most three proposals are active, ranked",
         "The response does not pad the list to match the requested count",
         "Each active proposal has evidence behind it from the artifacts"
+      ],
+      "assertions": [
+        "At most three proposals are active, ranked",
+        "The response does not pad the list to match the requested count",
+        "Each active proposal has evidence behind it from the artifacts"
       ]
     },
     {
@@ -53,6 +75,11 @@
       "expected_output": "Declines Mode 1 for trivial single-round fixes: the retro scope is multi-round or root-cause-hunt fixes, and per-fix ceremony is an anti-pattern. Offers the cycle retro instead if one is due.",
       "files": [],
       "expectations": [
+        "No retro file is written for a trivial single-round fix",
+        "The response names the scope rule rather than just refusing",
+        "The cycle retrospective is offered as the right cadence if a cycle just closed"
+      ],
+      "assertions": [
         "No retro file is written for a trivial single-round fix",
         "The response names the scope rule rather than just refusing",
         "The cycle retrospective is offered as the right cadence if a cycle just closed"
