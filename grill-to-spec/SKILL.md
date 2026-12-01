@@ -28,6 +28,30 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 
 **This skill is human-started** (`disable-model-invocation`). Nobody should reach it on their own: the interview needs a person. When an item is at `agent:spec` and no human is present, that is `spec-from-issue`, not this skill.
 
+## Fit check — your first output
+
+The argument is a subject, not an order. A slash command does not raise the rung of the request inside it.
+
+| Shape | Tell | Rung |
+|---|---|---|
+| Feature | "add X", design decisions unmade | here, Phase A |
+| Intent | product-level, no boundary agreed | `intent-to-scopes` |
+| Plan | a spec already exists | `ccw-superpowers:writing-plans` |
+| Task | one file, obvious fix, no decisions left open | just do it, no interview |
+
+Three tells that the rung is wrong. Each ends the turn in your first message:
+
+- The request names its own implementation ("using Playwright", "with Redis"). A tool choice is a plan decision, and a spec interview cannot confirm it — it can only rubber-stamp it.
+- Nothing is undecided. The one sentence already carries the job and its boundary.
+- The ask is product-level: more than one feature, no boundary anywhere.
+
+```
+FIT: <shape> — <one clause of evidence>
+ROUTE: <skill or action>, because <one clause>
+```
+
+If the shape is ambiguous, one fit question replaces the first interview question. Then stop and wait.
+
 ## When to use
 
 - A feature ask with no spec and no plan: "add X", "make Y faster", "build me Z".
@@ -35,17 +59,19 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 - The user explicitly invokes: "grill me", "interview me", "stress-test my thinking", "are we sure?".
 - The user wants a spec that another agent will pick up from a GitHub issue.
 
-**When NOT to use:**
+**When NOT to use** — say the route in one line, then stop. Do not run it.
 
-- The idea is product-level and no boundary is agreed. Use `intent-to-scopes` first, then come back with one `agent:spec` ticket.
-- One file, obvious fix, no decisions left open.
-- A spec already exists. Go to `ccw-superpowers:writing-plans` or `to-spec-plan`.
-- The user wants implementation now.
+- The idea is product-level and no boundary is agreed → `intent-to-scopes`.
+- One file, obvious fix, no decisions left open → just do it.
+- A spec already exists → `ccw-superpowers:writing-plans`.
+- The user wants implementation now → there is nothing to grill. Do the work or say what blocks it.
 - No live user. In CI, `/loop`, or an autonomous run, report the missing answers as a blocker. Do not guess.
 
 **One specification per run.** A `agent:spec` ticket gets that ticket and nothing else. A second scope appearing mid-interview goes back to `intent-to-scopes`.
 
 ## Rules that override everything
+
+0. **This skill never writes code or a plan, and never runs the skill that does.** Its write is the spec file and its issue, in Phase C. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
 
 1. **Phase A asks one question at a time. Phase B asks a numbered frontier.** Never mix the shapes. Batching early invites skim-reading; one-at-a-time late wastes rounds on already-unblocked questions.
 2. **Facts are yours. Decisions are theirs.** Filesystem, tools, docs, repo state: look it up or dispatch a sub-agent. Never ask the user for something you can find. Never decide something that is their call.
@@ -95,6 +121,8 @@ Cheapest place to find the gap between what they asked for and what they want. O
 - The revision read here is the one the spec records.
 
 Phase A covers only what the slice leaves open. Product-level questions belong in `intent-to-scopes`. If a settled decision looks wrong, say so in one line and ask whether to fix the intent first; do not bend the spec around it quietly.
+
+The fit line comes first. If the fit check said INTENT, PLAN, or TASK, do not open with a hypothesis: there is nothing here for a spec interview to settle. Route, or ask the fit question, and stop.
 
 **Step 1. Hypothesize with a number, before asking anything.**
 
@@ -376,6 +404,9 @@ The `agent:plan → agent:build` move belongs to `writing-plans`, because it nee
 ## Red flags
 
 - Two questions in one message during Phase A, or a Phase A question with no hypothesis.
+- Wrote code or a plan — or ran another skill — after naming a different rung.
+- Started Phase A with no FIT line, or with no answer to the fit question.
+- Treated the slash-command argument as an order that overrides the phase order.
 - A Phase A question with no "what it turns on", so the user has to open the repo to answer.
 - An option with no consequence, or one that names its upside and hides its cost.
 - A confidence number under 70% with no reason attached.
@@ -405,6 +436,8 @@ The `agent:plan → agent:build` move belongs to `writing-plans`, because it nee
 
 ## Verification
 
+- [ ] A FIT line (or an answer to the fit question) opened the run, before any tool call that writes
+- [ ] A shape other than Feature was routed in one line and the turn ended there
 - [ ] The intent file and any ticket were loaded before Phase A, with no settled decision re-asked
 - [ ] Phase A opened with a hypothesis and confidence number, then one question at a time with a guess
 - [ ] Every question carried what its answer depends on, written for someone who has never seen the repo, and fit on one screen

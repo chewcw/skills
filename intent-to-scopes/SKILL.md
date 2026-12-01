@@ -22,6 +22,30 @@ Labels, gates and the pickup loop: `../work-queue/references/pipeline.md`. This 
 
 One artifact per rung. A rung that repeats the rung above it is a bug.
 
+## Fit check — your first output
+
+The argument is a subject, not an order. A slash command does not raise the rung of the request inside it.
+
+| Shape | Tell | Rung |
+|---|---|---|
+| Intent | something to be, no boundary, no tool named | here, Phase A |
+| Scope | one visible outcome, boundary still open | here only if it is one of 3–7 slices of a bigger intent; else `grill-to-spec` |
+| Feature | "add X", design decisions unmade | `grill-to-spec` |
+| Task | one file, one fix, or a tool already chosen | not an interview |
+
+Three tells that the rung is wrong. Each ends the turn in your first message:
+
+- The request names its own tool ("using Playwright", "with Redis"). A tool choice is a plan decision. It cannot appear in an intent.
+- No product, no user, no refusal. Nothing exists to settle at intent level.
+- One sentence already carries the whole job and its boundary.
+
+```
+FIT: <shape> — <one clause of evidence>
+ROUTE: <skill or action>, because <one clause>
+```
+
+If the shape is ambiguous, one fit question replaces the first interview question: "Is this the whole job, or one slice of a bigger effort?" Then stop and wait.
+
 | Phase | Shape | What it produces |
 |---|---|---|
 | A. Intent | One question at a time | A confirmed product statement |
@@ -37,14 +61,16 @@ One artifact per rung. A rung that repeats the rung above it is a bug.
 - A previous `grill-to-spec` run came out too big and needs splitting. Start at Phase B in that case.
 - The intent changed and the specs below it may now be stale. That is Phase D.
 
-**When NOT to use:**
+**When NOT to use** — say the route in one line, then stop. Do not run it.
 
-- The idea is already one feature with a visible scope. Go straight to `grill-to-spec`.
-- The scope is agreed and one slice is picked. Go straight to `grill-to-spec`.
-- The user wants a plan or code. Wrong rung: `to-spec-plan`, then implement.
+- Already one feature with a visible scope → `grill-to-spec`.
+- Scope agreed and one slice picked → `grill-to-spec`.
+- A plan or code is wanted → `ccw-superpowers:writing-plans` if a spec exists, else `grill-to-spec`. Building now is not an option this skill offers.
 - No live user. Phases A and B need answers, one at a time. Stop and report the missing answers. Do not invent intent.
 
 ## Rules that override everything
+
+0. **This skill never writes code, a spec, or a plan, and never runs the skill that does.** Its only writes are `.ai/intent/<slug>.md` and the tracker writes in Phase C. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
 
 1. **Intent is settled before any slice is cut.** A slice inherits its boundary from the intent. Cut first and every slice argues for a different product.
 2. **One editable copy, one frozen archive.** The file is the copy people edit. The epic issue holds no intent text in its body, only an index. Every revision is posted to the epic thread as its own comment, full text, and that comment is never edited again. Each copy has one writer and one lifetime, so neither can drift from the other.
@@ -80,6 +106,8 @@ If that intent file has `triage: open` in its frontmatter, stop. A revision land
 Then check the archive. Compare the newest revision comment on the epic with the file's `revision:` frontmatter. Equal: say nothing. File higher: revisions were bumped and never posted. Post the file as one comment for its current revision, and say in one line which numbers have no copy at all. Never edit or backfill an older comment: a renumbered archive is worse than a gap.
 
 **Step 1. Hypothesize with a number, before asking anything.**
+
+The fit line comes first. If the fit check said SCOPE, FEATURE, or TASK, or the user has not answered the fit question, do not open with a hypothesis: there is nothing here to settle at intent level. Route, or ask the fit question, and stop.
 
 ```
 HYPOTHESIS: <your best read of the product, two sentences>
@@ -596,6 +624,9 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 ## Red flags
 
 - Cutting slices before an explicit intent yes.
+- Wrote code, a spec, or a plan — or ran another skill — after naming a different rung.
+- Started Phase A with no FIT line, or with no answer to the fit question.
+- Treated the slash-command argument as an order that overrides the phase order.
 - An intent with no **Never** section, or a refusal written as a preference.
 - More than 7 slices, or a slice named after a layer ("the API work") or a phase ("MVP").
 - A slice with no "does not do" line.
@@ -621,6 +652,8 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 
 ## Verification
 
+- [ ] A FIT line (or an answer to the fit question) opened the run, before any tool call that writes
+- [ ] A shape other than Intent was routed in one line and the turn ended there
 - [ ] Phase A opened with a hypothesis line and a confidence number
 - [ ] Phase A asked one question at a time, each with a guess
 - [ ] Every question carried what its answer depends on, written for someone who has never seen the repo, and fit on one screen
