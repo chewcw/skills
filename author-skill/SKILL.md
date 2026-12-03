@@ -108,7 +108,7 @@ grade your own draft, and the grader never wrote it.
 
 ```bash
 python3 <this-skill-dir>/scripts/run_trigger_evals.py --dry-run <skill-name>          # roster sanity, no model
-python3 <this-skill-dir>/scripts/run_trigger_evals.py --model <model> <skill-name>    # real scoring
+python3 <this-skill-dir>/scripts/run_trigger_evals.py --model "$PI_MODEL" <skill-name>    # real scoring, same model as the parent
 ```
 
 Edit **only** the frontmatter `description`. Never the body, never the evals.

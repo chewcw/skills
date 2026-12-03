@@ -15,13 +15,19 @@ cat > /tmp/author-<slug>/<run>/brief.md <<'BRIEF'
 <the brief below, written out in full>
 BRIEF
 
+# Same model as the parent, every run. Do not pick a different model.
+echo "$PI_PROVIDER / $PI_MODEL"
 hc run --bg --name <run> --cwd /tmp/author-<slug>/<run> \
-  pi --no-session --provider <provider> --model <model> \
+  pi --no-session --provider "$PI_PROVIDER" --model "$PI_MODEL" \
   "$(cat /tmp/author-<slug>/<run>/brief.md)"
 
 hc wait <run>                                   # never sleep or poll
 hc read --lines 400 <run> > /tmp/author-<slug>/<run>/transcript.txt
 ```
+
+RED, GREEN, and grader all use `$PI_PROVIDER` / `$PI_MODEL` from the parent
+run. Do not change the model between RED and GREEN for the same prompt —
+a model change voids the gate, same as a task change.
 
 Never `pi -p`. The child stays watchable and steerable, and `hc read` is how you
 get its words out.
