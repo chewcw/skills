@@ -83,6 +83,14 @@ def edit(pack, name, old, new):
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
 
+def unattach(pack, token):
+    """Drop every index pointer to an id the case is about to remove."""
+    path = pack / "00-index.md"
+    text = path.read_text(encoding="utf-8")
+    text = text.replace(f" (`{token}`)", "").replace(f"| {token} |", "| none |")
+    path.write_text(text, encoding="utf-8")
+
+
 def line_of(path, needle):
     for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if line.startswith(needle):
@@ -408,6 +416,18 @@ def _(pack):
     return pack
 
 
+@case("the index points at a decision that does not exist", {"INDEX_DANGLING": 1})
+def _(pack):
+    edit(pack, "00-index.md", "(`D1`)", "(`D9`)")
+    return pack
+
+
+@case("the index points at an assumption that does not exist", {"INDEX_DANGLING": 1})
+def _(pack):
+    edit(pack, "00-index.md", "| A1 |", "| A7 |")
+    return pack
+
+
 @case("wbs dictionary without a spec column", {"WP_NO_SPEC": 1})
 def _(pack):
     edit(pack, "05-phases-wbs.md", "| Acceptance | Spec |", "| Acceptance | Ref |")
@@ -462,6 +482,7 @@ def _(pack):
     edit(pack, "06-delegated-and-open.md",
          "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |",
          "| — | — | — | — | — | — |")
+    unattach(pack, "D1")
     return pack
 
 
@@ -471,6 +492,7 @@ def _(pack):
     edit(pack, "06-delegated-and-open.md",
          "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |",
          "| — | — | — | — | — | — |")
+    unattach(pack, "D1")
     return pack
 
 
@@ -480,6 +502,7 @@ def _(pack):
     edit(pack, "06-delegated-and-open.md",
          "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |",
          "| — | — | — | — | — | — |")
+    unattach(pack, "D1")
     return pack
 
 
@@ -492,7 +515,7 @@ def _(pack):
 
 
 @case("renaming a contract column fails the gate",
-      {"UNCOVERED_REQ": 6}, 1)
+      {"UNCOVERED_REQ": 6, "INDEX_DANGLING": 4}, 1)
 def _(pack):
     edit(pack, "05-phases-wbs.md", "| Traces |", "| Covers |")
     return pack
@@ -831,7 +854,8 @@ def _(tmp):
 
 
 @check("a work package deleted while its requirement is live is caught",
-       asserts={"WP_DROPPED": 1, "UNCOVERED_REQ": 1, "DIAGRAM_DRIFT": 1})
+       asserts={"WP_DROPPED": 1, "UNCOVERED_REQ": 1, "DIAGRAM_DRIFT": 1,
+                "INDEX_DANGLING": 1})
 def _(tmp):
     def mutate(pack):
         path = pack / "05-phases-wbs.md"
@@ -847,7 +871,7 @@ def _(tmp):
     code, out = run(two_versions(tmp, mutate))
     got = counts(out)
     ok = code == 1 and got == Counter({"WP_DROPPED": 1, "UNCOVERED_REQ": 1,
-                                       "DIAGRAM_DRIFT": 1})
+                                       "DIAGRAM_DRIFT": 1, "INDEX_DANGLING": 1})
     return ok, f"exit={code}\n{out.strip()}"
 
 

@@ -20,12 +20,12 @@ questions_asked: 6
 
 ## Read this if you are
 
-| Role | Read |
-|---|---|
-| Delivery lead | 01, 05, 06 |
-| Architect | 01, 02, 03, 06 |
-| Implementer | 02, 03, 04, 05 |
-| QA | 02, 04, 05 |
+| Role | Read | You decide | You build or accept | You must not decide |
+|---|---|---|---|---|
+| Delivery lead | 01, 05, 06 | the estimate band, staffing, phase exit | phase sign-off | module layout (`D1`), provider choice |
+| Architect | 01, 02, 03, 06 | internal structure and file layout (`D1`) | the component boundary | scope, provider, budget |
+| Implementer | 02, 03, 04, 05 | implementation inside the `Spec` | each work package | anything in 01 §Out of scope |
+| QA | 02, 04, 05 | test approach | acceptance evidence | scope, phase boundaries |
 
 ## Decisions
 

@@ -640,6 +640,23 @@ def check(pack_dir):
                     f"{wid} from sealed {old.name} is gone and nothing traces "
                     f"{','.join(lost)} now; restore the package or W the requirement"))
 
+    # The index points at ids. A pointer to an id that resolves nowhere sends the reader
+    # to a decision, question, or package that does not exist in this version.
+    aidx, abody = section(texts["01-scope-statement.md"], r"^\s*#+\s*assumptions")
+    assumptions = set()
+    for _lineno, ahdr, arows in named_tables(abody, "assumption"):
+        pos = pick(ahdr, "id")
+        assumptions = {cell(r, pos) for r in arows if cell(r, pos)}
+    known = (set(live) | set(wps) | set(phases) | assumptions
+             | {o for _l, o, _c in opens} | {d for _l, d, _c in delegated})
+    index_lines = texts["00-index.md"]
+    for token in sorted(set(re.findall(r"\b(?:R|A|O|D|P)\d+\b|WP-\d+(?:\.\d+)*",
+                                       "\n".join(index_lines)))):
+        if token not in known:
+            findings.append(Finding(
+                "00-index.md", token_line(index_lines, token), "INDEX_DANGLING",
+                f"names {token}, which resolves in no document of this version"))
+
     # An amendment cites the ids it alters, and those ids must still resolve here.
     if current is not None and current == max(v for v, _p in siblings):
         root = pack_dir.parent

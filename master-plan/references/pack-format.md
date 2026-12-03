@@ -4,6 +4,8 @@ Seven documents, one generated file (`pack.json`), one seal per approved version
 
 Naming: `NN-<topic>.md`, numbered from `00`. One idea per document. A reader should be able to read only `00-index.md` plus the one document their role needs.
 
+A document may be `[N/A — reason]` when the initiative genuinely has no such content: `00`, `01`, `03`, and `04` can, and the validator only reports a document that is *absent*. `02`, `05`, and `06` never can — they are the handoff, and a pack without them hands over nothing.
+
 A section whose content is a graph carries a picture in the same document, as a fenced `mermaid` block. The picture is not a separate file: it is text inside the authoritative document, so the seal covers it, the amendment diff shows it, and no regeneration step can leave it behind. The table is the record; the picture is how a reader gets the shape without rebuilding it. Where both exist, the validator compares them.
 
 ## Layout
@@ -63,12 +65,14 @@ questions_asked: <n>
 
 ## Read this if you are
 
-| Role | Read |
-|---|---|
-| Delivery lead / PM | 01, 05, 06 |
-| Architect | 01, 02, 03, 06 |
-| Implementer | 02, 03, 04, 05 |
-| QA | 02, 04, 05 |
+A reading map is not a work map. The last two columns say what a reader is on the hook for and what they must leave alone; without them a delegating human reads all seven documents to find out, or reads none and asks. Every `R#`, `A#`, `D#`, `O#`, `P#`, and `WP-` named here must resolve in some document — the validator reports `INDEX_DANGLING` on the index as a whole.
+
+| Role | Read | You decide | You build or accept | You must not decide |
+|---|---|---|---|---|
+| Delivery lead / PM | 01, 05, 06 | the band, staffing, phase exit | phase sign-off | module layout (`D1`), provider choice |
+| Architect | 01, 02, 03, 06 | internal structure and file layout (`D1`) | the component boundary | scope, provider, budget |
+| Implementer | 02, 03, 04, 05 | implementation inside the `Spec` | each work package | anything in `01 § Out of scope` |
+| QA | 02, 04, 05 | test approach | acceptance evidence | scope, phase boundaries |
 
 ## Decisions
 

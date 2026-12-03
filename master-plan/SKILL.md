@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 This skill is the handoff exit. It never writes to .ai/plans and never moves a queue label.
 
-**Announce at start:** "I'm using the master-plan skill. Intake, six questions, draft the pack, correction pass, gate, seal."
+**Announce at start:** "I'm using the master-plan skill. Intake, six questions, draft the pack, correction pass, read-back, gate, seal."
 
 One requirement in, one sealed handoff pack out. The receiving team specs, plans, and builds from the pack using their own tooling. This skill stops where their tooling starts.
 
@@ -16,6 +16,7 @@ One requirement in, one sealed handoff pack out. The receiving team specs, plans
 requirement (paragraph | PRD | ticket | repo)
   → six human-only facts
   → seven documents + pack.json in v1.0/
+  → read-back by a reader who did not write it
   → validate_pack.py
   → v1.0.sha256 at the initiative root
   → another team's spec → their plan → their build
@@ -50,6 +51,7 @@ later change:
 | `references/depth-line.md` | what to pin, what to delegate, and the test between them |
 | `references/wbs-rules.md` | decomposition rules, work package sizing, dictionary fields |
 | `references/gate.md` | finding codes, seal, version folders, freeze, amendment rules |
+| `evals/files/clean-pack/v1.0/` | a filled pack — read `00`, `03`, and `05` before drafting your first one |
 
 ## The pack
 
@@ -57,7 +59,7 @@ Written to `docs/plan/<YYYY-MM-DD>-<initiative>/v1.0/` in the target project. Da
 
 | File | Holds |
 |---|---|
-| `00-index.md` | title, status, version, **decisions the reader owns**, **a paste-able agent brief**, doc map, phase summary, trace summary |
+| `00-index.md` | title, status, version, a **role work map** (what each reader decides and must not decide), **decisions the reader owns**, a **paste-able agent brief**, phase summary, trace summary |
 | `01-scope-statement.md` | problem, in scope, out of scope, deferred, constraints, assumptions `A#`, authority |
 | `02-requirements.md` | `R#` registry with priority, acceptance criterion, source; NFR targets |
 | `03-architecture.md` | components and a **context picture**, external contracts, data ownership, auth, NFR numbers, pinned decisions with sources |
@@ -79,11 +81,22 @@ At the initiative root, beside the version folders: `CURRENT` (which version is 
 
 **Phase 2 — Draft.** All seven documents. Every guess carries `[ASSUMPTION A#]`, every gap carries `OPEN O#` with an owner and a date, every handed-away decision carries `[DELEGATED D#]`. Every `WP-` names its `Spec` section, and each graph-shaped section carries its `mermaid` block, drawn from the table rather than from memory. A blank section is a defect.
 
-**Phase 3 — Correction pass.** Name the three to five draft claims with the highest downstream cost and ask about those only. Everything unflagged stands unless the human volunteers a change. Then read the pack back as its receiver: one person who was not in the draft reads only `00` and the document their role needs, and states the boundary, the first work package, what is excluded, and what proves done. A gap they hit is a defect no diagram fixes.
+**Phase 3 — Correction pass.** Name the three to five draft claims with the highest downstream cost and ask about those only. Everything unflagged stands unless the human volunteers a change.
 
 **Phase 4 — Technical pass.** Separate round, separate person allowed. If no technical owner is available, the section becomes `[DELEGATED D#]`. Never invent an architecture to fill the space.
 
-**Phase 5 — Gate.** Run the validator. List findings. Ask the one readiness question.
+**Phase 4.5 — Read-back.** A reader who did not write the draft reads exactly two files: `00-index.md` and the one document their role needs. They open nothing else, and answer four questions:
+
+1. What is excluded?
+2. Which work package comes first, and what proves it done?
+3. What do you decide, and what must you leave alone?
+4. Which fact did you need that is not in those two files?
+
+A "don't know" on 1–3, or any answer to 4, sends you back to Phase 2. The result lives in the run, never in the pack: a read-back note is not a document and is never sealed.
+
+A fresh agent session is the cheaper reader and the closer one — it is the reader the pack will actually have. Give it the two paths and nothing else. Handing it the whole folder, or this conversation, makes the test prove nothing.
+
+**Phase 5 — Gate.** Run the validator. List findings. The read-back must also be clean: every gap it found is closed or turned into an `O#` with an owner and a date. Ask the readiness question only after both.
 
 ```bash
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.0            # findings, exit 1
@@ -104,7 +117,7 @@ Rebuild it when `CURRENT` changes. A briefing that is a version behind is a nuis
 | Script | Purpose |
 |---|---|
 | `scripts/validate_pack.py` | the gate: findings as `path:line: CODE`, `--emit` writes `pack.json`, `--seal --seal-root` writes `<initiative>/<version>.sha256` |
-| `scripts/test_validate.py` | 79 checks over the parser, the freeze, version folders, id stability, and spec parity; run it after changing the validator or any table header |
+| `scripts/test_validate.py` | 81 checks over the parser, the freeze, version folders, id stability, and spec parity; run it after changing the validator or any table header |
 
 **Phase 6 — Handoff.** Set `version` and `status: handed-off` **before** sealing. Seal to the initiative root, write `CURRENT`, commit, then tell the receiving team:
 
@@ -138,3 +151,5 @@ cd docs/plan/<dir> && sha256sum -c v1.0.sha256 --quiet && echo verified
 - Editing a sealed version folder instead of opening the next version. The seal lives at the initiative root for exactly this reason: a copied folder cannot inherit it.
 - Handing over a pack whose `00` does not say what the receiver decides. They read all seven documents to find out, or they read none and ask you.
 - A picture that draws the system the author wishes existed: three tidy boxes, no `[ASSUMPTION A#]`, no open question, and the reader never returns to the section that holds the caveats. If the diagram cannot carry the caveat, the prose beside it must.
+- Filling every section because the template has one. `[N/A — reason]` is a valid body for `00`, `01`, `03`, and `04`; padding them with invented content costs more than an honest blank.
+- Skipping the read-back because the author is also the reader. Then the pack was never read the way its receiver will read it, and the first real reader is the one who quotes from it.

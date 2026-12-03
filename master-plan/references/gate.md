@@ -8,7 +8,7 @@ The gate is mechanical. Meaning is the human's job; presence and consistency are
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1                    # findings, exit 1 on any
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --emit             # findings + pack.json
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
-python3 scripts/test_validate.py                                          # 79 checks
+python3 scripts/test_validate.py                                          # 81 checks
 ```
 
 Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to re-seal.
@@ -52,6 +52,7 @@ Tables are found by header name, so a renamed column fails the gate and a new co
 | `VERSION_NO_DIFF` | this version is byte-identical to its sealed predecessor | you copied instead of changing something; delete the folder or make the change |
 | `AMENDMENT_DANGLING` | an `07-amendment-*.md` cites an id that resolves in no document of this version | fix the citation, or restore the id |
 | `NO_DECISIONS` | `00 § Decisions` has no rows on a pack marked `ready` | name what the receiver decides or accepts, with a default and a pointer |
+| `INDEX_DANGLING` | `00-index.md` names an `R#`, `A#`, `O#`, `D#`, `P#`, or `WP-` that resolves in no document of this version | point at an id that exists, or create it |
 | `WP_NO_SPEC` | the dictionary has no `Spec` column, or a package names no design section | point the package at the `04` or `03` section that specifies it |
 | `DIAGRAM_MISSING` | a graph-shaped section has no picture — three or more components in `03 § Context`, three or more dependent packages in `05 § Sequence` | add a mermaid block |
 | `DIAGRAM_DRIFT` | the picture and the table disagree: a component or package is missing from the block, or the block draws a `WP-` that no row holds | redraw from the table; the table is the record |
@@ -75,14 +76,14 @@ frozen `v1.0` stays green after an amendment is written for `v1.1`.
 
 ## Readiness
 
-The gate clears when the validator exits `0` and `00-index.md` says `status: ready`. Then one question to the human, and only one:
+The gate clears when the validator exits `0`, `00-index.md` says `status: ready`, and the read-back in `SKILL.md` Phase 4.5 found nothing it could not answer. Then one question to the human, and only one:
 
 ```
 Q — Seal v1.1 and hand it over?
 
 Why I am asking: after the seal this folder is read-only; a later change costs a new version folder
-and an amendment document. The validator exits 0, <n> open questions remain, none blocking a
-phase-1 work package, and the estimate delta since v1.0 is <+n> dev-days.
+and an amendment document. The validator exits 0, the read-back left <n> gaps, all closed, <n> open
+questions remain, none blocking a phase-1 work package, and the estimate delta since v1.0 is <+n> dev-days.
 
 - A) seal and hand over — Cost: changes become a new version plus an amendment.
 - B) keep it draft — Cost: the receiving team works from a moving document, and their estimate is against
@@ -90,6 +91,8 @@ phase-1 work package, and the estimate delta since v1.0 is <+n> dev-days.
 
 Default: A.
 ```
+
+A gap the read-back found is closed by an edit, or it becomes an `O#` with an owner and a date. It is never closed by asking the human to read more carefully: the reader hit a defect in the pack, and the pack is what changes.
 
 If any `O#` blocks a phase-1 work package, the readiness question is not asked. The blocking item is named, with its owner, first.
 
