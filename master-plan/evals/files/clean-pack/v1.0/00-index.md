@@ -27,6 +27,27 @@ questions_asked: 6
 | Implementer | 02, 03, 04, 05 |
 | QA | 02, 04, 05 |
 
+## Decisions
+
+What a reader owns before they hand anything on. Anything not listed here is decided.
+
+| # | Decision or acceptance | Who owns it | Default if unanswered | Where |
+|---|---|---|---|---|
+| 1 | the estimate band is the receiver's, not ours | delivery lead | ours stands, recorded in 06 | 05 |
+| 2 | module and file layout | receiving architect | their house rule | D1 |
+| 3 | provider supports idempotent keys | requester | local dedupe table, re-estimate WP-1.2.1 | A1 |
+
+## Hand this to an agent
+
+Paste as the first message of an implementer session:
+
+```
+Read docs/plan/2026-11-25-invoice-rework/v1.0/00-index.md, then 02, then WP-1.1.1 in 05.
+Build only WP-1.1.1. Its spec is 04 §F1 and 03 §External contracts.
+Done means: the acceptance cell in 05 passes and you show me the command output.
+Do not touch 01 §Out of scope. Stop and ask if a fact you need is in neither 03 nor 04.
+```
+
 ## Phases
 
 | Phase | Outcome | Work packages |

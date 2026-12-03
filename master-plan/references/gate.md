@@ -8,7 +8,7 @@ The gate is mechanical. Meaning is the human's job; presence and consistency are
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1                    # findings, exit 1 on any
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --emit             # findings + pack.json
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
-python3 scripts/test_validate.py                                          # 74 checks
+python3 scripts/test_validate.py                                          # 79 checks
 ```
 
 Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to re-seal.
@@ -51,6 +51,10 @@ Tables are found by header name, so a renamed column fails the gate and a new co
 | `FROZEN` | an edit was attempted on a sealed pack | copy to the next version folder and seal that |
 | `VERSION_NO_DIFF` | this version is byte-identical to its sealed predecessor | you copied instead of changing something; delete the folder or make the change |
 | `AMENDMENT_DANGLING` | an `07-amendment-*.md` cites an id that resolves in no document of this version | fix the citation, or restore the id |
+| `NO_DECISIONS` | `00 § Decisions` has no rows on a pack marked `ready` | name what the receiver decides or accepts, with a default and a pointer |
+| `WP_NO_SPEC` | the dictionary has no `Spec` column, or a package names no design section | point the package at the `04` or `03` section that specifies it |
+| `DIAGRAM_MISSING` | a graph-shaped section has no picture — three or more components in `03 § Context`, three or more dependent packages in `05 § Sequence` | add a mermaid block |
+| `DIAGRAM_DRIFT` | the picture and the table disagree: a component or package is missing from the block, or the block draws a `WP-` that no row holds | redraw from the table; the table is the record |
 
 `WP_MISSING_FIELD` on `Acceptance` is the one most often waived and the one that costs most: a work package nobody can accept is a work package that never finishes.
 

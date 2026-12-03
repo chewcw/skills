@@ -390,6 +390,58 @@ def _(pack):
     return pack
 
 
+# ---------------------------------------------------------------- diagram and index shape
+
+def drop_block(pack, name, marker):
+    """Remove the fenced block whose opening fence contains `marker`."""
+    path = pack / name
+    text = path.read_text(encoding="utf-8")
+    start = text.index(marker)
+    end = text.index("```", start + 3) + 3
+    path.write_text(text[:start] + text[end:].lstrip("\n"), encoding="utf-8")
+    return pack
+
+
+@case("an index with no decisions table", {"NO_DECISIONS": 1})
+def _(pack):
+    edit(pack, "00-index.md", "## Decisions", "## Notes")
+    return pack
+
+
+@case("wbs dictionary without a spec column", {"WP_NO_SPEC": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| Acceptance | Spec |", "| Acceptance | Ref |")
+    return pack
+
+
+@case("work package with no spec link", {"WP_NO_SPEC": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| 04 §F1 |", "|  |")
+    return pack
+
+
+@case("architecture with components but no picture", {"DIAGRAM_MISSING": 1})
+def _(pack):
+    return drop_block(pack, "03-architecture.md", "```mermaid")
+
+
+@case("an architecture picture that omits a component", {"DIAGRAM_DRIFT": 1})
+def _(pack):
+    edit(pack, "03-architecture.md", "store[(billing store)]", "store[(ledger)]")
+    return pack
+
+
+@case("a sequence section with no picture", {"DIAGRAM_MISSING": 1})
+def _(pack):
+    return drop_block(pack, "05-phases-wbs.md", "```mermaid")
+
+
+@case("a dependency picture that omits a work package", {"DIAGRAM_DRIFT": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", '  C --> D["WP-1.2.2"]\n', "")
+    return pack
+
+
 # ---------------------------------------------------------------- delegated and open
 
 @case("open question without an owner", {"OPEN_NO_OWNER": 1})
@@ -449,8 +501,8 @@ def _(pack):
 @case("adding a column does not fail the gate", {}, 0)
 def _(pack):
     edit(pack, "05-phases-wbs.md",
-         "| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance |",
-         "| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance | Risk |")
+         "| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance | Spec |",
+         "| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance | Spec | Risk |")
     return pack
 
 
@@ -779,7 +831,7 @@ def _(tmp):
 
 
 @check("a work package deleted while its requirement is live is caught",
-       asserts={"WP_DROPPED": 1, "UNCOVERED_REQ": 1})
+       asserts={"WP_DROPPED": 1, "UNCOVERED_REQ": 1, "DIAGRAM_DRIFT": 1})
 def _(tmp):
     def mutate(pack):
         path = pack / "05-phases-wbs.md"
@@ -794,7 +846,21 @@ def _(tmp):
 
     code, out = run(two_versions(tmp, mutate))
     got = counts(out)
-    ok = code == 1 and got == Counter({"WP_DROPPED": 1, "UNCOVERED_REQ": 1})
+    ok = code == 1 and got == Counter({"WP_DROPPED": 1, "UNCOVERED_REQ": 1,
+                                       "DIAGRAM_DRIFT": 1})
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("a deleted work package still drawn in the sequence picture is drift",
+       asserts={"DIAGRAM_DRIFT": 1})
+def _(tmp):
+    path = fresh(tmp) / "05-phases-wbs.md"
+    rows = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join(r for r in rows if not r.startswith("| WP-1.1.2 |")) + "\n",
+                    encoding="utf-8")
+    code, out = run(path.parent)
+    ok = (code == 1 and counts(out) == Counter({"DIAGRAM_DRIFT": 1})
+          and "WP-1.1.2" in out)
     return ok, f"exit={code}\n{out.strip()}"
 
 
@@ -805,6 +871,7 @@ def _(tmp):
         rows = path.read_text(encoding="utf-8").splitlines()
         path.write_text("\n".join(r for r in rows if not r.startswith("| WP-1.1.2 |")) + "\n",
                         encoding="utf-8")
+        edit(pack, "05-phases-wbs.md", '  A["WP-1.1.1"] --> B["WP-1.1.2"]', '  A["WP-1.1.1"]')
         edit(pack, "05-phases-wbs.md", "| WP-1.1.1, WP-1.2.1, WP-1.2.2 |",
              "| WP-1.1.1, WP-1.2.1, WP-1.2.2 |")
 
@@ -887,8 +954,10 @@ def _(tmp):
     q.write_text(
         q.read_text(encoding="utf-8").replace(
             "| WP-2.1.1 | Partner receipt notification |",
-            "| WP-3.1.1 | Audit export query | R99 | backend dev | 3 | — | P1 | 90 days returned; 91 rejected |\n"
-            "| WP-2.1.1 | Partner receipt notification |"),
+            "| WP-3.1.1 | Audit export query | R99 | backend dev | 3 | — | P1 | 90 days returned; 91 rejected | 04 §F1 |\n"
+            "| WP-2.1.1 | Partner receipt notification |").replace(
+            '  A --> C["WP-1.2.1"]',
+            '  A --> C["WP-1.2.1"]\n  A --> F["WP-3.1.1"]'),
         encoding="utf-8")
     code, out = run(v11, "--seal", "--seal-root")
     results.append(("changed version validates and seals clean",

@@ -6,6 +6,14 @@ Scope: contracts and boundaries. Internal structure is delegated, see 06.
 
 Partner client calls the invoices API, which reads the billing store and calls the payment provider.
 
+```mermaid
+flowchart LR
+  partner[Partner client] -->|GET lines| api[invoices-api]
+  api -->|read| store[(billing store)]
+  api -->|charge| pay[payment client]
+  pay -->|POST /v1/charge| acme[Acme Pay]
+```
+
 ## Components
 
 | Component | Responsibility | Owns data | New or existing |

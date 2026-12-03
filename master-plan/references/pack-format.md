@@ -4,6 +4,8 @@ Seven documents, one generated file (`pack.json`), one seal per approved version
 
 Naming: `NN-<topic>.md`, numbered from `00`. One idea per document. A reader should be able to read only `00-index.md` plus the one document their role needs.
 
+A section whose content is a graph carries a picture in the same document, as a fenced `mermaid` block. The picture is not a separate file: it is text inside the authoritative document, so the seal covers it, the amendment diff shows it, and no regeneration step can leave it behind. The table is the record; the picture is how a reader gets the shape without rebuilding it. Where both exist, the validator compares them.
+
 ## Layout
 
 ```
@@ -15,9 +17,12 @@ docs/plan/<YYYY-MM-DD>-<initiative>/
   v1.1.sha256
   07-amendment-01.md           changelog: was → now, reason, estimate delta
   07-amendment-01.diff         diff -ruN -x pack.json v1.0 v1.1
+  handoff-briefing.html        optional one-page briefing, unsealed, rebuilt freely
 ```
 
-The version folder is the pack. The validator is given the version folder, never the initiative root. `CURRENT`, `07-*` and the `.sha256` files sit outside it and are never sealed.
+The version folder is the pack. The validator is given the version folder, never the initiative root. `CURRENT`, `07-*`, `handoff-briefing.html` and the `.sha256` files sit outside it and are never sealed.
+
+The briefing is a picture of the pack, never a source of it. It carries no fact the numbered documents do not, so a stale briefing is a nuisance and not a correctness fault. Rebuild it when `CURRENT` changes, or delete it. Do not cite it, do not seal it, and do not let a reader treat it as the record.
 
 `CURRENT` is the only file a newcomer needs to read first:
 
@@ -64,6 +69,25 @@ questions_asked: <n>
 | Architect | 01, 02, 03, 06 |
 | Implementer | 02, 03, 04, 05 |
 | QA | 02, 04, 05 |
+
+## Decisions
+
+What a reader owns before they hand anything on. Anything not listed here is decided, and a default means the pack moves without them. Mixed sources are fine: `A#`, `D#`, `O#`, a pinned row, or a plain acceptance.
+
+| # | Decision or acceptance | Who owns it | Default if unanswered | Where |
+|---|---|---|---|---|
+| 1 | <the band is theirs, or the boundary | <role> | <what the pack does without them> | <A1, D1, O1, or a doc number> |
+
+## Hand this to an agent
+
+<A paste-able block, ten lines at most: what to read, what to build, what proves it, what not to touch, and when to stop and ask. This is the block a delegating human actually needs; without it they write their own and lose the boundary.>
+
+```
+Read <path>/00-index.md, then 02, then <WP-id> in 05.
+Build only <WP-id>. Its spec is <04 §…> and <03 §…>.
+Done means: <the acceptance cell> passes and you show the command output.
+Do not touch <01 §Out of scope / the forbidden list>. Stop and ask if a fact you need is in neither 03 nor 04.
+```
 
 ## Phases
 
@@ -164,7 +188,12 @@ Non-functional requirements carry `R#` ids too. They are requirements, not decor
 Scope: contracts and boundaries. Internal structure is delegated — see 06.
 
 ## Context
-<Who calls whom. A text diagram or mermaid block.>
+<Who calls whom, in one line each. Then a `mermaid` block: every component, every external system, and the direction of each call. Three or more components and no block is a gate finding.>
+
+```mermaid
+flowchart LR
+  a[<caller>] -->|read| b[<component>]
+```
 
 ## Components
 
@@ -219,6 +248,8 @@ Scope: contracts and boundaries. Internal structure is delegated — see 06.
 
 <Solution design at the level the receiving team cannot guess: flows, states, permissions, limits. Screens are optional; a backend change states `[N/A — no UI surface]` instead of leaving the section out.>
 
+Two shapes here are graphs that a table reads badly: a flow with branches, and a state set with cycles. Draw those as a `mermaid` block above the table and keep the table for the detail. A linear flow or a one-way state list stays a table — the validator does not demand a picture here, because it cannot tell a chain from a mesh, and a chain reads fine as rows.
+
 ## Flows
 
 ### F1 — <name>
@@ -228,6 +259,15 @@ Scope: contracts and boundaries. Internal structure is delegated — see 06.
 | 1 | user | submits form | validates, returns 422 with field errors | show inline error |
 
 ## States
+
+<mermaid when any state has two ways out or a cycle; the table below carries the detail.>
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending
+  pending --> paid
+  pending --> failed
+```
 
 | State | Entered when | Exits to | Visible to |
 |---|---|---|---|
@@ -284,17 +324,25 @@ Deliverable nouns. Three to five levels. Children sum to the parent.
 
 ## WBS dictionary
 
-| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance |
-|---|---|---|---|---|---|---|---|
-| WP-1.1.1 | Invoice schema and migration | R1,R2 | backend dev | 3 | — | P1 | existing rows migrate with zero loss; rollback tested |
-| WP-1.2.1 | Payment provider client | R3 | backend dev | 4 | WP-1.1.1 | P1 | sandbox charge succeeds; timeout retried twice then queued |
-| WP-1.2.2 | Webhook receiver | [ENABLER] for WP-2.1 | backend dev | 2 | WP-1.2.1 | P1 | signature verified; replay rejected |
+`Spec` is the column that turns the dictionary into a delegation sheet: it says where the design for this package lives, so a receiver reads two sections instead of seven documents.
+
+| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance | Spec |
+|---|---|---|---|---|---|---|---|---|
+| WP-1.1.1 | Invoice schema and migration | R1,R2 | backend dev | 3 | — | P1 | existing rows migrate with zero loss; rollback tested | 03 §Data, 04 §Rules and limits |
+| WP-1.2.1 | Payment provider client | R3 | backend dev | 4 | WP-1.1.1 | P1 | sandbox charge succeeds; timeout retried twice then queued | 03 §External contracts |
+| WP-1.2.2 | Webhook receiver | [ENABLER] for WP-2.1 | backend dev | 2 | WP-1.2.1 | P1 | signature verified; replay rejected | 04 §States |
 
 Estimate is dev-days as a number or a range. Above 5, split it. `[ENABLER]` names what it enables.
 
 ## Sequence
 
-<Dependencies only. No calendar dates.>
+<Order only, never calendar dates. A `mermaid` block of the dependency graph once three or more packages depend on something, then the bullets that explain the non-obvious edges. A package drawn here but absent from the dictionary, or present there and absent here, is a gate finding.>
+
+```mermaid
+flowchart LR
+  A["WP-1.1.1"] --> C["WP-1.2.1"]
+  C --> D["WP-1.2.2"]
+```
 
 - P1 must exit before P2 starts.
 - WP-3.1 depends on vendor sandbox access (`O2`).

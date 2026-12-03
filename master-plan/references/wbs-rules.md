@@ -66,7 +66,7 @@ Never decompose by activity ("design, build, test"), by team, or by file. Those 
 
 ## Dictionary fields
 
-All eight are mandatory. The validator fails a work package with an empty one.
+All nine are mandatory. The validator fails a work package with an empty one.
 
 | Field | Content | Failure it prevents |
 |---|---|---|
@@ -78,6 +78,7 @@ All eight are mandatory. The validator fails a work package with an empty one.
 | `Depends on` | `WP-` ids, or `—` | sequencing surprises in the quote |
 | `Phase` | `P#` | work with no delivery point |
 | `Acceptance` | a check a person can run | "done" meaning nothing |
+| `Spec` | the `04` or `03` section that specifies it, e.g. `04 §F1` | a receiver who cannot find the design invents one |
 
 ## Self-check before the gate
 
@@ -88,3 +89,5 @@ All eight are mandatory. The validator fails a work package with an empty one.
 5. Can each phase be demonstrated alone?
 6. Does any work package have two owners or none?
 7. Is every estimate a number or a range, with the calibration answer behind it?
+8. Does every `Spec` cell name a section that actually exists and actually specifies the work?
+9. Would a reader who has only `00` and the package's `Spec` section know what to build?

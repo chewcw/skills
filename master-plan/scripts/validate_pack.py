@@ -124,6 +124,23 @@ def tables(lines, offset=0):
             yield start + offset + 1, cells[0], cells[2:]
 
 
+def fenced(lines, offset=0):
+    """Yield (lineno, lang, body_lines) for each ``` block. lineno is the fence line."""
+    i = 0
+    while i < len(lines):
+        if not lines[i].strip().startswith("```"):
+            i += 1
+            continue
+        lang = lines[i].strip()[3:].strip().lower()
+        start, body = i, []
+        i += 1
+        while i < len(lines) and not lines[i].strip().startswith("```"):
+            body.append(lines[i])
+            i += 1
+        yield start + offset + 1, lang, body
+        i += 1
+
+
 def named_tables(lines, *headers):
     """Tables whose header contains every given name (substring, case-free)."""
     wanted = [h.lower() for h in headers]
@@ -189,6 +206,7 @@ def parse_work_packages(lines):
             "depends_raw": pick(idx, "depends"),
             "phase": pick(idx, "phase"),
             "acceptance": pick(idx, "acceptance"),
+            "spec": pick(idx, "spec"),
         }
         for row in rows:
             wid = cell(row, cols["id"])
@@ -413,6 +431,65 @@ def check(pack_dir):
             "02-requirements.md", 0, "UNCOVERED_REQ",
             f"{rid} is traced by no work package; trace it, or mark it W and say why"))
 
+    # A picture is checked, not requested. The sections whose content is a graph need
+    # one, and a picture that omits a named part is the drift a reader cannot see.
+    idx, body = section(texts["03-architecture.md"], r"^\s*#+\s*components")
+    components = []
+    for _lineno, cidx, rows in named_tables(body, "component"):
+        pos = pick(cidx, "component")
+        components = [cell(r, pos) for r in rows if cell(r, pos)]
+    cidx, cbody = section(texts["03-architecture.md"], r"^\s*#+\s*context")
+    coff = (cidx + 1) if cidx is not None else 0
+    cblocks = [(ln, b) for ln, _lang, b in fenced(cbody, coff)]
+    if len(components) >= 3 and not cblocks:
+        findings.append(Finding(
+            "03-architecture.md", coff + 1, "DIAGRAM_MISSING",
+            f"{len(components)} components and no picture in `Context`; add a mermaid block"))
+    if cblocks:
+        picture = "\n".join("\n".join(b) for _ln, b in cblocks).lower()
+        for name in components:
+            if name.lower() not in picture:
+                findings.append(Finding(
+                    "03-architecture.md", cblocks[0][0], "DIAGRAM_DRIFT",
+                    f"`{name}` is in the components table but not in the Context picture"))
+
+    sidx, sbody = section(texts["05-phases-wbs.md"], r"^\s*#+\s*sequence")
+    soff = (sidx + 1) if sidx is not None else 0
+    sblocks = [(ln, b) for ln, _lang, b in fenced(sbody, soff)]
+    dependent = [wid for wid, w in wps.items() if split_ids(w["depends_raw"])]
+    if len(dependent) >= 3 and not sblocks:
+        findings.append(Finding(
+            "05-phases-wbs.md", soff + 1, "DIAGRAM_MISSING",
+            f"{len(dependent)} work packages have dependencies and `Sequence` has no picture; "
+            "add a mermaid block"))
+    if sblocks:
+        spicture = "\n".join("\n".join(b) for _ln, b in sblocks)
+        for wid in wps:
+            if wid not in spicture:
+                findings.append(Finding(
+                    "05-phases-wbs.md", sblocks[0][0], "DIAGRAM_DRIFT",
+                    f"{wid} is in the dictionary but not in the Sequence picture"))
+        for wid in sorted(set(re.findall(r"WP-\d+(?:\.\d+)*", spicture))):
+            if wps and wid not in wps:
+                findings.append(Finding(
+                    "05-phases-wbs.md", sblocks[0][0], "DIAGRAM_DRIFT",
+                    f"the Sequence picture shows {wid}, which is in no dictionary row"))
+
+    spec_col = None
+    for _lineno, didx2, _rows in named_tables(texts["05-phases-wbs.md"], "wp", "traces"):
+        spec_col = pick(didx2, "spec")
+    if wps and spec_col is None:
+        findings.append(Finding(
+            "05-phases-wbs.md", 0, "WP_NO_SPEC",
+            "the dictionary has no `Spec` column; name the design section each package lives in"))
+    else:
+        for wid, w in wps.items():
+            if not w["spec"]:
+                findings.append(Finding(
+                    "05-phases-wbs.md", w["line"], "WP_NO_SPEC",
+                    f"{wid} names no `Spec` section; a receiver who cannot find the design "
+                    "invents it"))
+
     for wid, w in wps.items():
         for dep in split_ids(w["depends_raw"]):
             if not WP_RE.match(dep):
@@ -481,6 +558,14 @@ def check(pack_dir):
             findings.append(Finding(
                 "06-delegated-and-open.md", lineno, "OPEN_NO_OWNER",
                 f"{oid} needs an owner and a `Needed by` date"))
+
+    didx, dbody = section(texts["00-index.md"], r"^\s*#+\s*decisions")
+    drows = [r for _l, _h, trows in tables(dbody) for r in trows]
+    if not drows and status in {"ready", "handed-off"}:
+        findings.append(Finding(
+            "00-index.md", (didx or 0) + 1, "NO_DECISIONS",
+            f"status is {status} and `Decisions` names nothing; a reader cannot tell what "
+            "they own without reading all seven documents"))
 
     delegated = parse_id_rows(texts["06-delegated-and-open.md"], DELEG_RE, "decision")
     if not delegated and status in {"ready", "handed-off"}:
