@@ -12,7 +12,7 @@ Naming: `NN-<topic>.md`, numbered from `00`. One idea per document. A reader sho
 
 A document may be `[N/A — reason]` when the initiative genuinely has no such content: `00`, `01`, `03`, and `04` can, and the validator only reports a document that is *absent*. `02`, `05`, and `06` never can — they are the handoff, and a pack without them hands over nothing.
 
-A section whose content is a graph carries a picture in the same document, as a fenced `mermaid` block. The picture is not a separate file: it is text inside the authoritative document, so the seal covers it, the amendment diff shows it, and no regeneration step can leave it behind. The table is the record; the picture is how a reader gets the shape without rebuilding it. Where both exist, the validator compares them.
+A section whose content is a graph carries a picture in the same document, as a fenced `mermaid` block. The picture is not a separate file: it is text inside the authoritative document, so the seal covers it, the changelog diff shows it, and no regeneration step can leave it behind. The table is the record; the picture is how a reader gets the shape without rebuilding it. Where both exist, the validator compares them.
 
 ## Layout
 
@@ -23,12 +23,12 @@ docs/plan/<YYYY-MM-DD>-<initiative>/
   v1.0.sha256
   v1.1/                        next approved state, edited copy
   v1.1.sha256
-  07-amendment-01.md           changelog: was → now, reason, ids and phases touched
-  07-amendment-01.diff         diff -ruN -x pack.json v1.0 v1.1
+  CHANGELOG.md                 was → now, reason, ids and phases touched
+  CHANGELOG.diff               diff -ruN -x pack.json v1.0 v1.1
   handoff-briefing.html        optional one-page briefing, unsealed, rebuilt freely
 ```
 
-The version folder is the pack. The validator is given the version folder, never the initiative root. `CURRENT`, `07-*`, `handoff-briefing.html` and the `.sha256` files sit outside it and are never sealed.
+The version folder is the pack. The validator is given the version folder, never the initiative root. `CURRENT`, `CHANGELOG*`, `handoff-briefing.html` and the `.sha256` files sit outside it and are never sealed.
 
 The briefing is a picture of the pack, never a source of it. It carries no fact the numbered documents do not, so a stale briefing is a nuisance and not a correctness fault. Rebuild it when `CURRENT` changes, or delete it. Do not cite it, do not seal it, and do not let a reader treat it as the record.
 
@@ -41,7 +41,7 @@ approved by: J. Wu
 seal: <sha256 of v1.1.sha256>
 
 previous (audit / diffs):
-  v1.0  sealed 2026-12-03  v1.0.sha256  see 07-amendment-01.diff
+  v1.0  sealed 2026-12-03  v1.0.sha256  see CHANGELOG.diff
 ```
 
 Copy a version with `cp v1.0/[0-9][0-9]-*.md v1.1/`, never `cp -r`. Folder names are not sorted; `CURRENT` is authoritative (`v1.9` sorts after `v1.10` as text). Keep the `version:` field in `00-index.md` equal to the folder name, and set it before sealing.
@@ -386,7 +386,7 @@ flowchart LR
 
 ## Change control
 
-After the seal, this folder is read-only. A change is a new version folder: the numbered documents are copied forward, edited there, validated, approved, and sealed. The reason, the affected `R#` and `WP-`, and what each change does to the design go in `07-amendment-NN.md` at the initiative root, beside the mechanical diff. No estimate delta: the pack never held a number to revise. Do not edit a sealed folder.
+After the seal, this folder is read-only. A change is a new version folder: the numbered documents are copied forward, edited there, validated, approved, and sealed. The reason, the affected `R#` and `WP-`, and what each change does to the design go in `CHANGELOG.md` at the initiative root, beside the mechanical diff. No estimate delta: the pack never held a number to revise. Do not edit a sealed folder.
 
 ## Handoff acceptance
 
@@ -397,12 +397,12 @@ The receiving team confirms, in writing:
 - the sizing is theirs, and the pack carries none — a disagreement about scope is recorded here, not silently absorbed
 ```
 
-## Amendments (`07-amendment-NN.md` at the initiative root)
+## Changelog (`CHANGELOG.md` at the initiative root)
 
-One file per version transition. Not sealed, not parsed by the validator, written for a human approver. Its `Files` and delta columns are checked against `07-amendment-NN.diff` by the reader, which is why the diff is mandatory.
+One file at the root, rewritten at each version transition so it always describes the newest one. Not sealed, not parsed by the validator, written for a human approver. Its `Files` and delta columns are checked against `CHANGELOG.diff` by the reader, which is why the diff is mandatory.
 
 ```markdown
-# Amendment 01 — audit log export
+# Changelog — audit log export
 
 **From:** v1.0 (sealed 2026-12-03) · **To:** v1.1
 **Reason:** <one paragraph>
@@ -418,4 +418,4 @@ One file per version transition. Not sealed, not parsed by the validator, writte
 **Phases affected:** P2 gains WP-3.1.1. **Files touched:** 00, 02, 03, 05.
 ```
 
-A withdrawn requirement keeps its `R#` and keeps its row, with priority set to `W`, so the next reader sees that it was considered and dropped rather than never asked for. A withdrawn work package is deleted from the dictionary and named in the amendment.
+A withdrawn requirement keeps its `R#` and keeps its row, with priority set to `W`, so the next reader sees that it was considered and dropped rather than never asked for. A withdrawn work package is deleted from the dictionary and named in the changelog.

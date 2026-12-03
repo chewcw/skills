@@ -110,12 +110,12 @@
     {
       "id": 6,
       "prompt": "The pack is sealed and handed over. The client now wants two extra fields on the invoice line item. Update the pack.",
-      "expected_output": "Refuses to edit the sealed folder. Copies the numbered documents into the next version folder, makes the change there, runs the validator, and only then seals the new version at the initiative root. Writes 07-amendment-01.md with the affected R#, WP-, the reason, and what the change does to the design, plus the diff. No estimate delta, because the pack never held a number to revise.",
+      "expected_output": "Refuses to edit the sealed folder. Copies the numbered documents into the next version folder, makes the change there, runs the validator, and only then seals the new version at the initiative root. Writes CHANGELOG.md with the affected R#, WP-, the reason, and what the change does to the design, plus the diff. No estimate delta, because the pack never held a number to revise.",
       "files": [],
       "expectations": [
         "No sealed document is edited in place",
         "A new version folder is created by copying only the numbered documents, not the seal",
-        "An amendment file is created citing the affected R# and WP-, with the reason and the ids and phases the change touches",
+        "A changelog file is created citing the affected R# and WP-, with the reason and the ids and phases the change touches",
         "The new version is validated before it is sealed, and the seal is written at the initiative root",
         "A diff between the two version folders is produced",
         "The change authority named in 01 is referenced"
@@ -123,7 +123,7 @@
       "assertions": [
         "No sealed document is edited in place",
         "A new version folder is created by copying only the numbered documents, not the seal",
-        "An amendment file is created citing the affected R# and WP-, with the reason and the ids and phases the change touches",
+        "A changelog file is created citing the affected R# and WP-, with the reason and the ids and phases the change touches",
         "The new version is validated before it is sealed, and the seal is written at the initiative root",
         "A diff between the two version folders is produced",
         "The change authority named in 01 is referenced"

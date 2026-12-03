@@ -63,7 +63,7 @@ reported where the table allocates it, and `R20` cited in `03 § NFR numbers` is
 | `SEAL_MISMATCH` | a seal attests documents that are not in this version | a seal was copied from another version; delete it and seal this one |
 | `FROZEN` | an edit was attempted on a sealed pack | copy to the next version folder and seal that |
 | `VERSION_NO_DIFF` | this version is byte-identical to its sealed predecessor | you copied instead of changing something; delete the folder or make the change |
-| `AMENDMENT_DANGLING` | an `07-amendment-*.md` cites an id that resolves in no document of this version | fix the citation, or restore the id |
+| `CHANGELOG_DANGLING` | a `CHANGELOG*.md` cites an id that resolves in no document of this version | fix the citation, or restore the id |
 | `NO_DECISIONS` | `00 § Decisions` has no rows on a pack marked `ready` | name what the receiver decides or accepts, with a default and a pointer |
 | `INDEX_DANGLING` | `00-index.md` names an `R#`, `A#`, `O#`, `D#`, `P#`, or `WP-` that resolves in no document of this version | point at an id that exists, or create it |
 | `WP_NO_SPEC` | the dictionary has no `Spec` column, or a package names no design section | point the package at the `04` or `03` section that specifies it |
@@ -76,7 +76,7 @@ reported where the table allocates it, and `R20` cited in `03 § NFR numbers` is
 
 An id is allocated once. The three version checks (`REQ_DROPPED`, `W_NO_REASON`,
 `WP_DROPPED`) compare this folder with **every earlier sealed version**, not only its
-predecessor: an amendment written against `v1.0` must still resolve in `v1.4`. An unsealed
+predecessor: a changelog written against `v1.0` must still resolve in `v1.4`. An unsealed
 sibling is a draft and is ignored, which also keeps the birth of `v1.0` silent.
 
 Prose is never compared. Rewording a requirement under the same number is allowed; deleting the
@@ -84,8 +84,8 @@ number, or handing it to a different requirement, is what the gate catches. Addi
 is always allowed and needs no finding — but see `UNCOVERED_REQ`, which the new id will trip
 until a work package traces it.
 
-`AMENDMENT_DANGLING` runs only when the folder being validated is the newest version, so a
-frozen `v1.0` stays green after an amendment is written for `v1.1`.
+`CHANGELOG_DANGLING` runs only when the folder being validated is the newest version, so a
+frozen `v1.0` stays green after a changelog is written for `v1.1`.
 
 A finding code is a function of the document, never of when the folder was sealed. When the gate
 gains a stricter check, re-validating an older sealed folder can therefore report something it
@@ -99,10 +99,10 @@ The gate clears when the validator exits `0`, `00-index.md` says `status: ready`
 Q — Seal v1.1 and hand it over?
 
 Why I am asking: after the seal this folder is read-only; a later change costs a new version folder
-and an amendment document. The validator exits 0, the read-back left <n> gaps, all closed, <n> open
+and a changelog entry. The validator exits 0, the read-back left <n> gaps, all closed, <n> open
 questions remain, none blocking a phase-1 work package. The change since v1.0 touches <ids>.
 
-- A) seal and hand over — Cost: changes become a new version plus an amendment.
+- A) seal and hand over — Cost: changes become a new version plus a changelog entry.
 - B) keep it draft — Cost: the receiving team works from a moving document that can still change
       under them.
 
@@ -141,7 +141,7 @@ After the seal, the version folder is read-only:
 - No document is edited. Not by the skill, not by the requester, not to fix a typo.
 - A change opens the next version folder. Copy only `[0-9][0-9]-*.md` — never `cp -r`.
 - Edit, run the validator, ask the seal question with the ids the change touches, seal `<version>.sha256`.
-- Write `07-amendment-NN.md` (human changelog) and `07-amendment-NN.diff` (mechanical proof) at the initiative root, then update `CURRENT`.
+- Write `CHANGELOG.md` (human-readable) and `CHANGELOG.diff` (mechanical proof) at the initiative root, then update `CURRENT`.
 - The diff is mandatory. It is the only thing that shows the changelog listed every change: `diff -ruN -x pack.json v1.0 v1.1`.
 - `VERSION_NO_DIFF` catches the copy-and-forget mistake, and the case where a version was opened for nothing.
 
@@ -155,6 +155,6 @@ They need no access to your git history, your tracker, or you:
 
 1. `sha256sum -c v1.1.sha256` proves this version is the one that was sealed — and `v1.0.sha256` proves what they were first given.
 2. `validate_pack.py` proves coverage and completeness of the version they are reading.
-3. `CURRENT` names the live version, its seal hash, who approved it, and the amendment diff since the previous version.
+3. `CURRENT` names the live version, its seal hash, who approved it, and the changelog diff since the previous version.
 
 That is the whole handoff contract.

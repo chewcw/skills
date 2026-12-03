@@ -16,7 +16,7 @@ WHAT IT GUARDS
     - a clean pack stays silent; a plain run writes no file
     - the seal, the freeze, and the version-folder rules
     - ids survive a version: nothing is dropped, a withdrawal states a reason,
-      and an amendment keeps resolving
+      and the changelog keeps resolving
     - no case passes by crashing: a traceback is never a pass
 """
 
@@ -1029,37 +1029,37 @@ def _(tmp):
     return code == 0, f"exit={code}\n{out.strip()}"
 
 
-@check("an amendment citing an id that does not resolve is caught",
-       asserts={"AMENDMENT_DANGLING": 1})
+@check("a changelog citing an id that does not resolve is caught",
+       asserts={"CHANGELOG_DANGLING": 1})
 def _(tmp):
     pack = two_versions(tmp, lambda p: edit(p, "04-design.md", "## Screens",
                                             "## Screens\n\nA new screen."))
-    (pack.parent / "07-amendment-01.md").write_text(
-        "# Amendment 01\n\nR4 gains a hint.\nR99 also changes.\n", encoding="utf-8")
+    (pack.parent / "CHANGELOG.md").write_text(
+        "# Changelog\n\nR4 gains a hint.\nR99 also changes.\n", encoding="utf-8")
     code, out = run(pack)
     got = findings(out)
-    ok = (code == 1 and counts(out) == Counter({"AMENDMENT_DANGLING": 1})
-          and got[0][0] == "07-amendment-01.md" and got[0][1] == 4)
+    ok = (code == 1 and counts(out) == Counter({"CHANGELOG_DANGLING": 1})
+          and got[0][0] == "CHANGELOG.md" and got[0][1] == 4)
     return ok, f"exit={code} findings={got}\n{out.strip()}"
 
 
-@check("an amendment citing live ids passes", asserts={})
+@check("a changelog citing live ids passes", asserts={})
 def _(tmp):
     pack = two_versions(tmp, lambda p: edit(p, "04-design.md", "## Screens",
                                             "## Screens\n\nA new screen."))
-    (pack.parent / "07-amendment-01.md").write_text(
-        "# Amendment 01\n\nR4 and WP-1.1.1 are unchanged. R20 still holds.\n",
+    (pack.parent / "CHANGELOG.md").write_text(
+        "# Changelog\n\nR4 and WP-1.1.1 are unchanged. R20 still holds.\n",
         encoding="utf-8")
     code, out = run(pack)
     return code == 0, f"exit={code}\n{out.strip()}"
 
 
-@check("a frozen older version is not told its successor's amendment dangles", asserts={})
+@check("a frozen older version is not told its successor's changelog dangles", asserts={})
 def _(tmp):
     pack = two_versions(tmp, lambda p: edit(p, "04-design.md", "## Screens",
                                             "## Screens\n\nA new screen."))
-    (pack.parent / "07-amendment-01.md").write_text(
-        "# Amendment 01\n\nR99 is introduced in v1.1.\n", encoding="utf-8")
+    (pack.parent / "CHANGELOG.md").write_text(
+        "# Changelog\n\nR99 is introduced in v1.1.\n", encoding="utf-8")
     code, out = run(pack.parent / "v1.0")
     return code == 0, f"exit={code}\n{out.strip()}"
 
@@ -1095,7 +1095,7 @@ def _(tmp):
     edit(v11, "02-requirements.md",
          "| R4 | A partner receives a webhook on successful charge | S |",
          "| R4 | A partner receives a webhook on successful charge | S | signature verified | PRD 5.3 |\n"
-         "| R99 | An audit log export covers the last 90 days | M | a 91-day request returns 400 | amendment 01 |")
+         "| R99 | An audit log export covers the last 90 days | M | a 91-day request returns 400 | changelog |")
     code, out = run(v11)
     results.append(("new requirement is gated, not ignored",
                     code == 1 and "UNCOVERED_REQ R99" in out, out))

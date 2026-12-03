@@ -23,10 +23,10 @@ Every statement a receiving team might act on gets an ID. IDs are the reason a p
 - A number belongs to one row. Two rows with `R4` is `DUPLICATE_ID`: the second row is ignored,
   so the number would point at different text in `02` than in every document that cites it.
 - `WP-` numbering follows the WBS position: `WP-2.3.1` is the first child of `WP-2.3`. Splitting a work package creates `WP-2.3.1` and `WP-2.3.2`; it does not renumber its siblings.
-- Amendments allocate new IDs from the next free number and cite the old one. A reserved block
+- A changelog entry allocates new IDs from the next free number and cites the old one. A reserved block
   (`R20`–`R29` for non-functional targets, say) is allowed, provided no number is ever reused
   and the block is declared in `02`. Ascending allocation is not enforced by the gate.
-- Versions are `v<major>.<minor>` folder names. A withdrawn requirement is `W`, never deleted and never renumbered; the id must still resolve when an older amendment cites it.
+- Versions are `v<major>.<minor>` folder names. A withdrawn requirement is `W`, never deleted and never renumbered; the id must still resolve when an older changelog cites it.
 
 ## Namespaces
 
@@ -68,7 +68,7 @@ The last four only apply inside a version folder, because they need history.
 4. **No vanished id** — every `R#` in an earlier sealed version still exists (`REQ_DROPPED`). Prose may be rewritten; the number may not be deleted or handed to a different requirement.
 5. **A reason for every withdrawal** — an `R#` that becomes `W` must change its `Source` cell (`W_NO_REASON`). Marking it `W` and leaving the old source says "not building this" with no explanation.
 6. **No silent lost work** — a `WP-` that disappears while its `R#` is still live and now traced by nothing is `WP_DROPPED`. Folding work into another package is fine; letting it fall on the floor is not.
-7. **Amendments still resolve** — an id cited in `07-amendment-NN.md` must exist in the newest version (`AMENDMENT_DANGLING`). This is what makes an old amendment readable years later.
+7. **The changelog still resolves** — an id cited in `CHANGELOG.md` must exist in the newest version (`CHANGELOG_DANGLING`). This is what makes an old changelog readable years later.
 
 ## Writing a requirement
 

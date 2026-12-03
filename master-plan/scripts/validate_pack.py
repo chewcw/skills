@@ -36,7 +36,7 @@ CONTRACT
 
 ID STABILITY
     Inside a version folder, an R# or WP- in any earlier sealed version must still
-    exist here, and a requirement that becomes W must say why. Amendment documents at
+    exist here, and a requirement that becomes W must say why. The changelog at
     the initiative root must cite ids that still resolve. Prose may be rewritten;
     numbers may not be dropped or handed to a different requirement.
 """
@@ -742,21 +742,21 @@ def check(pack_dir):
                 "00-index.md", token_line(index_lines, token), "INDEX_DANGLING",
                 f"names {token}, which resolves in no document of this version"))
 
-    # An amendment cites the ids it alters, and those ids must still resolve here.
+    # The changelog cites the ids it alters, and those ids must still resolve here.
     if current is not None and current == max(v for v, _p in siblings):
         root = pack_dir.parent
-        for amend in sorted(root.glob("07-amendment-*.md")):
-            lines = read(amend)
+        for change in sorted(root.glob("CHANGELOG*.md")):
+            lines = read(change)
             text = "\n".join(lines)
             for token in sorted(set(re.findall(r"\bR\d+\b", text))):
                 if token not in live:
                     findings.append(Finding(
-                        amend.name, token_line(lines, token), "AMENDMENT_DANGLING",
+                        change.name, token_line(lines, token), "CHANGELOG_DANGLING",
                         f"cites {token}, which resolves in no document of {pack_dir.name}"))
             for token in sorted(set(re.findall(r"\bWP-\d+(?:\.\d+)*\b", text))):
                 if token not in wps:
                     findings.append(Finding(
-                        amend.name, token_line(lines, token), "AMENDMENT_DANGLING",
+                        change.name, token_line(lines, token), "CHANGELOG_DANGLING",
                         f"cites {token}, which resolves in no document of {pack_dir.name}"))
 
     for seal_name, code, name in verify_seal(pack_dir):

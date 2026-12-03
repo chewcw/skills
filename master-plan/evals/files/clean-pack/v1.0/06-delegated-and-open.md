@@ -14,7 +14,7 @@
 
 ## Change control
 
-After the seal this pack is read-only. A change is a new 07-amendment-NN.md citing the R# and WP- it alters.
+After the seal this pack is read-only. A change is a new CHANGELOG.md citing the R# and WP- it alters.
 
 ## Handoff acceptance
 
