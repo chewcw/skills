@@ -27,6 +27,12 @@ EXIT CODES
 CONTRACT
     Tables are found by header name, so renaming a column fails the gate while
     adding a column does not. Standard library only; no dependencies.
+
+ID STABILITY
+    Inside a version folder, an R# or WP- in any earlier sealed version must still
+    exist here, and a requirement that becomes W must say why. Amendment documents at
+    the initiative root must cite ids that still resolve. Prose may be rewritten;
+    numbers may not be dropped or handed to a different requirement.
 """
 
 import hashlib
@@ -205,6 +211,25 @@ def parse_phases(lines):
             out[pid] = {"line": _lineno, "id": pid,
                         **{k: cell(row, v) for k, v in cols.items() if k != "id"}}
     return out
+
+
+def parse_version(directory):
+    """(requirements by id, non-functional by id, work packages by id) for a version folder."""
+    try:
+        reqs, nfr = parse_requirements(read(directory / "02-requirements.md"))
+        wps = parse_work_packages(read(directory / "05-phases-wbs.md"))
+    except FileNotFoundError:
+        return {}, {}, {}
+    return reqs, {r["id"]: r for r in nfr}, wps
+
+
+def token_line(lines, token):
+    """1-based line of the first occurrence of a whole token, or 0."""
+    pat = re.compile(rf"(?<![\w.-]){re.escape(token)}(?![\w.-])")
+    for i, line in enumerate(lines, 1):
+        if pat.search(line):
+            return i
+    return 0
 
 
 def parse_id_rows(lines, pattern, *headers):
@@ -472,8 +497,9 @@ def check(pack_dir):
                         f"`{token}` with no O# reference; make it an open question"))
 
     here = pack_dir.resolve()
-    earlier = [(v, p) for v, p in sibling_versions(pack_dir) if p != here]
-    current = next((v for v, p in sibling_versions(pack_dir) if p == here), None)
+    siblings = sibling_versions(pack_dir)
+    earlier = [(v, p) for v, p in siblings if p != here]
+    current = next((v for v, p in siblings if p == here), None)
     if current is not None:
         below = [(v, p) for v, p in earlier if v < current]
         if below:
@@ -483,6 +509,68 @@ def check(pack_dir):
                     pack_dir.name, 0, "VERSION_NO_DIFF",
                     f"identical to {prev.name}, which is already sealed; a version with no "
                     "diff is a mistake or an empty gesture"))
+
+    # Id stability. An id is allocated once: nothing that an earlier sealed version
+    # handed the receiving team may vanish, and a requirement that becomes W must
+    # write why. Prose may change, so text is never compared.
+    live = dict(reqs)
+    live.update({r["id"]: r for r in nfr})
+    history = [(v, p) for v, p in earlier if v < (current or v) and seal_files(p)]
+    if history:
+        ever_req, ever_wp, last_req = {}, {}, {}
+        for _v, old in sorted(history):
+            old_reqs, old_nfr, old_wps = parse_version(old)
+            for rid, row in {**old_reqs, **old_nfr}.items():
+                ever_req.setdefault(rid, (old, row))
+                last_req[rid] = row
+            for wid, row in old_wps.items():
+                ever_wp.setdefault(wid, (old, row))
+
+        for rid in sorted(ever_req):
+            if rid not in live:
+                old = ever_req[rid][0]
+                findings.append(Finding(
+                    "02-requirements.md", 0, "REQ_DROPPED",
+                    f"{rid} was in sealed {old.name} and is gone here; a dropped requirement "
+                    "keeps its row and takes priority W with the reason in Source"))
+
+        for rid in sorted(live):
+            row, before = live[rid], last_req.get(rid)
+            if (row.get("priority") == "W" and before and before.get("priority") != "W"
+                    and before["source"].strip() == row["source"].strip()):
+                findings.append(Finding(
+                    "02-requirements.md", 0, "W_NO_REASON",
+                    f"{rid} became W with an unchanged Source; write why it is not being built"))
+
+        for wid in sorted(ever_wp):
+            if wid in wps:
+                continue
+            old, row = ever_wp[wid]
+            traced = [t for t in expand_traces(row["traces_raw"]) if REQ_RE.match(t)]
+            lost = [t for t in traced
+                    if t in live and live[t].get("priority") != "W" and t not in covered]
+            if lost:
+                findings.append(Finding(
+                    "05-phases-wbs.md", 0, "WP_DROPPED",
+                    f"{wid} from sealed {old.name} is gone and nothing traces "
+                    f"{','.join(lost)} now; restore the package or W the requirement"))
+
+    # An amendment cites the ids it alters, and those ids must still resolve here.
+    if current is not None and current == max(v for v, _p in siblings):
+        root = pack_dir.parent
+        for amend in sorted(root.glob("07-amendment-*.md")):
+            lines = read(amend)
+            text = "\n".join(lines)
+            for token in sorted(set(re.findall(r"\bR\d+\b", text))):
+                if token not in live:
+                    findings.append(Finding(
+                        amend.name, token_line(lines, token), "AMENDMENT_DANGLING",
+                        f"cites {token}, which resolves in no document of {pack_dir.name}"))
+            for token in sorted(set(re.findall(r"\bWP-\d+(?:\.\d+)*\b", text))):
+                if token not in wps:
+                    findings.append(Finding(
+                        amend.name, token_line(lines, token), "AMENDMENT_DANGLING",
+                        f"cites {token}, which resolves in no document of {pack_dir.name}"))
 
     for seal_name, code, name in verify_seal(pack_dir):
         if code == "SEAL_MISMATCH":

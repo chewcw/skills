@@ -8,7 +8,7 @@ The gate is mechanical. Meaning is the human's job; presence and consistency are
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1                    # findings, exit 1 on any
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --emit             # findings + pack.json
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
-python3 scripts/test_validate.py                                          # 64 checks
+python3 scripts/test_validate.py                                          # 74 checks
 ```
 
 Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to re-seal.
@@ -31,11 +31,14 @@ Tables are found by header name, so a renamed column fails the gate and a new co
 | `BAD_ID` | an id does not match its pattern | `R1`, `WP-1.2`, `A3`, `O2`, `D1`, `P1` |
 | `UNCOVERED_REQ` | an `R#` is in no work package's `Traces` | add a work package, or mark the requirement `W` and say why in `Source` |
 | `REQ_MISSING_FIELD` | an `R#` lacks a priority, an acceptance criterion, or a source | fill the three cells |
+| `REQ_DROPPED` | an `R#` in an earlier sealed version is absent here | restore the row, mark it `W`, write the reason in `Source` |
+| `W_NO_REASON` | an `R#` became `W` and its `Source` cell did not change | say why it is not being built |
 | `ORPHAN_WP` | a `WP-` traces to nothing and is not `[ENABLER]` | delete it, or find the requirement it serves |
 | `WP_TOO_BIG` | estimate above 5 dev-days | split it |
 | `WP_MISSING_FIELD` | an empty cell in the dictionary | fill it, or make it an `O#` and accept the finding is not cleared until answered |
 | `WP_NO_PHASE` | `Phase` is not a `P#` in the phase table | add the phase or fix the cell |
 | `WP_BAD_DEP` | `Depends on` names an unknown `WP-` | fix the id |
+| `WP_DROPPED` | a `WP-` in an earlier sealed version is gone and its `R#` is now traced by nothing | restore the package, or mark the requirement `W` |
 | `PHASE_CYCLE` | phase or work package dependencies form a cycle | break it, or merge the items |
 | `PHASE_NO_EXIT` | a phase has no exit criteria | write a checkable line |
 | `OPEN_NO_OWNER` | an `O#` has no owner or no `Needed by` | name both |
@@ -47,8 +50,24 @@ Tables are found by header name, so a renamed column fails the gate and a new co
 | `SEAL_MISMATCH` | a seal attests documents that are not in this version | a seal was copied from another version; delete it and seal this one |
 | `FROZEN` | an edit was attempted on a sealed pack | copy to the next version folder and seal that |
 | `VERSION_NO_DIFF` | this version is byte-identical to its sealed predecessor | you copied instead of changing something; delete the folder or make the change |
+| `AMENDMENT_DANGLING` | an `07-amendment-*.md` cites an id that resolves in no document of this version | fix the citation, or restore the id |
 
 `WP_MISSING_FIELD` on `Acceptance` is the one most often waived and the one that costs most: a work package nobody can accept is a work package that never finishes.
+
+## Ids across versions
+
+An id is allocated once. The three version checks (`REQ_DROPPED`, `W_NO_REASON`,
+`WP_DROPPED`) compare this folder with **every earlier sealed version**, not only its
+predecessor: an amendment written against `v1.0` must still resolve in `v1.4`. An unsealed
+sibling is a draft and is ignored, which also keeps the birth of `v1.0` silent.
+
+Prose is never compared. Rewording a requirement under the same number is allowed; deleting the
+number, or handing it to a different requirement, is what the gate catches. Adding a requirement
+is always allowed and needs no finding — but see `UNCOVERED_REQ`, which the new id will trip
+until a work package traces it.
+
+`AMENDMENT_DANGLING` runs only when the folder being validated is the newest version, so a
+frozen `v1.0` stays green after an amendment is written for `v1.1`.
 
 ## Readiness
 

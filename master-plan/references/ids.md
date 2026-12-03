@@ -17,7 +17,9 @@ Every statement a receiving team might act on gets an ID. IDs are the reason a p
 
 - `R1`, `R2`, … sequential, allocated once, never reused and never renumbered. A requirement dropped in a later version keeps its number, keeps its row, and gets priority `W` with the reason in `Source`.
 - `WP-` numbering follows the WBS position: `WP-2.3.1` is the first child of `WP-2.3`. Splitting a work package creates `WP-2.3.1` and `WP-2.3.2`; it does not renumber its siblings.
-- Amendments allocate new IDs from the next free number and cite the old one.
+- Amendments allocate new IDs from the next free number and cite the old one. A reserved block
+  (`R20`–`R29` for non-functional targets, say) is allowed, provided no number is ever reused
+  and the block is declared in `02`. Ascending allocation is not enforced by the gate.
 - Versions are `v<major>.<minor>` folder names. A withdrawn requirement is `W`, never deleted and never renumbered; the id must still resolve when an older amendment cites it.
 
 ## Trace syntax
@@ -30,11 +32,16 @@ Every statement a receiving team might act on gets an ID. IDs are the reason a p
 
 ## What traceability buys
 
-Three checks the validator runs, which are the whole reason for the ID discipline:
+Seven checks the validator runs, which are the whole reason for the ID discipline.
+The last four only apply inside a version folder, because they need history.
 
 1. **Coverage** — every `R#` appears in at least one work package's traces, unless its priority is `W`. A `W` requirement is one this delivery will not build, so it is exempt; anything else uncovered is scope the dev team will not quote.
 2. **No orphans** — every `WP-` traces to an `R#`, or declares `[ENABLER]`. An orphan is work nobody asked for.
 3. **No invented fact** — every pinned decision cites a source. What cannot be cited is an `A#`, which is visible in the estimate basis.
+4. **No vanished id** — every `R#` in an earlier sealed version still exists (`REQ_DROPPED`). Prose may be rewritten; the number may not be deleted or handed to a different requirement.
+5. **A reason for every withdrawal** — an `R#` that becomes `W` must change its `Source` cell (`W_NO_REASON`). Marking it `W` and leaving the old source says "not building this" with no explanation.
+6. **No silent lost work** — a `WP-` that disappears while its `R#` is still live and now traced by nothing is `WP_DROPPED`. Folding work into another package is fine; letting it fall on the floor is not.
+7. **Amendments still resolve** — an id cited in `07-amendment-NN.md` must exist in the newest version (`AMENDMENT_DANGLING`). This is what makes an old amendment readable years later.
 
 ## Writing a requirement
 

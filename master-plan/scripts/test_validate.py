@@ -15,6 +15,8 @@ WHAT IT GUARDS
     - findings name the right document, the right code, and the right count
     - a clean pack stays silent; a plain run writes no file
     - the seal, the freeze, and the version-folder rules
+    - ids survive a version: nothing is dropped, a withdrawal states a reason,
+      and an amendment keeps resolving
     - no case passes by crashing: a traceback is never a pass
 """
 
@@ -675,6 +677,176 @@ def _(tmp):
     return ok, f"exit={code}\n{out.strip()}"
 
 
+# ---------------------------------------------------------------- ids across versions
+
+def two_versions(tmp, mutate=None):
+    """Sealed v1.0 at <tmp>/ini, plus an unsealed v1.1 that `mutate` edits."""
+    root = Path(tmp) / "ini"
+    root.mkdir()
+    v10 = root / "v1.0"
+    shutil.copytree(FIXTURE, v10)
+    code, out = run(v10, "--seal", "--seal-root")
+    assert code == 0, out
+    v11 = root / "v1.1"
+    shutil.copytree(v10, v11)
+    if mutate:
+        mutate(v11)
+    return v11
+
+
+def drop_requirement(pack, rid):
+    """Delete an R# row and retrace its work package so only the id rule can object."""
+    path = pack / "02-requirements.md"
+    rows = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join(r for r in rows if not r.startswith(f"| {rid} |")) + "\n",
+                    encoding="utf-8")
+
+
+@check("a requirement deleted in the next version is caught",
+       asserts={"REQ_DROPPED": 1})
+def _(tmp):
+    def mutate(pack):
+        drop_requirement(pack, "R3")
+        edit(pack, "05-phases-wbs.md", "| WP-1.2.1 | Payment provider client | R3 |",
+             "| WP-1.2.1 | Payment provider client | R1 |")
+
+    pack = two_versions(tmp, mutate)
+    code, out = run(pack)
+    ok = code == 1 and counts(out) == Counter({"REQ_DROPPED": 1}) and "R3" in out
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("a deletion is caught across an unsealed version, from the last sealed one",
+       asserts={"REQ_DROPPED": 1})
+def _(tmp):
+    root = Path(tmp) / "ini"
+    v11 = two_versions(tmp, lambda p: drop_requirement(p, "R3"))
+    v12 = root / "v1.2"
+    shutil.copytree(v11, v12)
+    edit(v12, "04-design.md", "## Screens", "## Screens\n\nA new screen.")
+    code, out = run(v12)
+    ok = (code == 1 and counts(out) == Counter({"REQ_DROPPED": 1})
+          and "v1.0" in out)
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("a requirement withdrawn with a reason passes", asserts={})
+def _(tmp):
+    def mutate(pack):
+        edit(pack, "02-requirements.md",
+             "| R4 | A partner receives a webhook on successful charge | S | signature verified, replay rejected | PRD 5.3 |",
+             "| R4 | A partner receives a webhook on successful charge | W | signature verified, replay rejected | PRD 5.3; withdrawn 2026-12-02, partner contract dropped webhooks |")
+        edit(pack, "05-phases-wbs.md", "| WP-1.2.2 | Webhook receiver | R4 |",
+             "| WP-1.2.2 | Webhook receiver | R3 |")
+
+    code, out = run(two_versions(tmp, mutate))
+    return code == 0, f"exit={code}\n{out.strip()}"
+
+
+@check("a requirement withdrawn with an unchanged Source is caught",
+       asserts={"W_NO_REASON": 1})
+def _(tmp):
+    def mutate(pack):
+        edit(pack, "02-requirements.md",
+             "| R4 | A partner receives a webhook on successful charge | S |",
+             "| R4 | A partner receives a webhook on successful charge | W |")
+        edit(pack, "05-phases-wbs.md", "| WP-1.2.2 | Webhook receiver | R4 |",
+             "| WP-1.2.2 | Webhook receiver | R3 |")
+
+    code, out = run(two_versions(tmp, mutate))
+    ok = code == 1 and counts(out) == Counter({"W_NO_REASON": 1})
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("a requirement that stays withdrawn is not asked for a second reason", asserts={})
+def _(tmp):
+    def mutate(pack):
+        edit(pack, "02-requirements.md",
+             "| R4 | A partner receives a webhook on successful charge | S | signature verified, replay rejected | PRD 5.3 |",
+             "| R4 | A partner receives a webhook on successful charge | W | signature verified, replay rejected | PRD 5.3; withdrawn 2026-12-02 |")
+        edit(pack, "05-phases-wbs.md", "| WP-1.2.2 | Webhook receiver | R4 |",
+             "| WP-1.2.2 | Webhook receiver | R3 |")
+
+    root = Path(tmp) / "ini"
+    v11 = two_versions(tmp, mutate)
+    code, out = run(v11, "--seal", "--seal-root")
+    assert code == 0, out
+    v12 = root / "v1.2"
+    shutil.copytree(v11, v12)
+    edit(v12, "04-design.md", "## Screens", "## Screens\n\nA new screen.")
+    code, out = run(v12)
+    return code == 0, f"exit={code}\n{out.strip()}"
+
+
+@check("a work package deleted while its requirement is live is caught",
+       asserts={"WP_DROPPED": 1, "UNCOVERED_REQ": 1})
+def _(tmp):
+    def mutate(pack):
+        path = pack / "05-phases-wbs.md"
+        rows = path.read_text(encoding="utf-8").splitlines()
+        path.write_text("\n".join(r for r in rows if not r.startswith("| WP-1.2.2 |")) + "\n",
+                        encoding="utf-8")
+        edit(pack, "05-phases-wbs.md", "| WP-1.1.1, WP-1.2.1, WP-1.2.2 |",
+             "| WP-1.1.1, WP-1.2.1 |")
+        edit(pack, "05-phases-wbs.md",
+             "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | 2 | WP-1.2.2 |",
+             "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.1 | backend dev | 2 | WP-1.2.1 |")
+
+    code, out = run(two_versions(tmp, mutate))
+    got = counts(out)
+    ok = code == 1 and got == Counter({"WP_DROPPED": 1, "UNCOVERED_REQ": 1})
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("a work package folded into another is not flagged", asserts={})
+def _(tmp):
+    def mutate(pack):
+        path = pack / "05-phases-wbs.md"
+        rows = path.read_text(encoding="utf-8").splitlines()
+        path.write_text("\n".join(r for r in rows if not r.startswith("| WP-1.1.2 |")) + "\n",
+                        encoding="utf-8")
+        edit(pack, "05-phases-wbs.md", "| WP-1.1.1, WP-1.2.1, WP-1.2.2 |",
+             "| WP-1.1.1, WP-1.2.1, WP-1.2.2 |")
+
+    code, out = run(two_versions(tmp, mutate))
+    return code == 0, f"exit={code}\n{out.strip()}"
+
+
+@check("an amendment citing an id that does not resolve is caught",
+       asserts={"AMENDMENT_DANGLING": 1})
+def _(tmp):
+    pack = two_versions(tmp, lambda p: edit(p, "04-design.md", "## Screens",
+                                            "## Screens\n\nA new screen."))
+    (pack.parent / "07-amendment-01.md").write_text(
+        "# Amendment 01\n\nR4 gains a hint.\nR99 also changes.\n", encoding="utf-8")
+    code, out = run(pack)
+    got = findings(out)
+    ok = (code == 1 and counts(out) == Counter({"AMENDMENT_DANGLING": 1})
+          and got[0][0] == "07-amendment-01.md" and got[0][1] == 4)
+    return ok, f"exit={code} findings={got}\n{out.strip()}"
+
+
+@check("an amendment citing live ids passes", asserts={})
+def _(tmp):
+    pack = two_versions(tmp, lambda p: edit(p, "04-design.md", "## Screens",
+                                            "## Screens\n\nA new screen."))
+    (pack.parent / "07-amendment-01.md").write_text(
+        "# Amendment 01\n\nR4 and WP-1.1.1 are unchanged. R20 still holds.\n",
+        encoding="utf-8")
+    code, out = run(pack)
+    return code == 0, f"exit={code}\n{out.strip()}"
+
+
+@check("a frozen older version is not told its successor's amendment dangles", asserts={})
+def _(tmp):
+    pack = two_versions(tmp, lambda p: edit(p, "04-design.md", "## Screens",
+                                            "## Screens\n\nA new screen."))
+    (pack.parent / "07-amendment-01.md").write_text(
+        "# Amendment 01\n\nR99 is introduced in v1.1.\n", encoding="utf-8")
+    code, out = run(pack.parent / "v1.0")
+    return code == 0, f"exit={code}\n{out.strip()}"
+
+
 # ---------------------------------------------------------------- version folders
 
 @check("version folders: seal at the root, diff required, freeze holds",
@@ -743,17 +915,13 @@ def _(tmp):
                     code == 1 and "SEAL_MISMATCH" in out, out))
 
     v13 = root / "v1.3"
-    shutil.copytree(v10, v13)
-    edit(v13, "04-design.md", "## Screens", "## Screens\n\nA new screen.")
+    shutil.copytree(v12, v13)
+    edit(v13, "00-index.md", "version: 1.1", "version: 1.3")
+    edit(v13, "04-design.md", "## Screens", "## Screens\n\nA third screen.")
     code, out = run(v13, "--seal", "--seal-root")
     results.append(("a fresh version carries no inherited seal",
                     code == 0 and (root / "v1.3.sha256").exists()
                     and not (v13 / "SEAL.sha256").exists(), out))
-
-    edit(v13, "00-index.md", "version: 1.0", "version: 1.3")
-    code, out = run(v13)
-    results.append(("index version matching the folder name is accepted",
-                    "MISMATCH" not in out, out))
     return [(label, ok, detail) for label, ok, detail in results]
 
 
