@@ -22,9 +22,9 @@ questions_asked: 6
 
 | Role | Read | You decide | You build or accept | You must not decide |
 |---|---|---|---|---|
-| Delivery lead | 01, 05, 06 | the estimate band, staffing, phase exit | phase sign-off | module layout (`D1`), provider choice |
-| Architect | 01, 02, 03, 06 | internal structure and file layout (`D1`) | the component boundary | scope, provider, budget |
-| Implementer | 02, 03, 04, 05 | implementation inside the `Spec` | each work package | anything in 01 §Out of scope |
+| Requester | 01, 02, 06 | the boundary, and any change after the seal | the outcome | module layout (`D1`), provider choice |
+| Architect | 01, 02, 03, 06 | internal structure and file layout (`D1`) | the component boundary | scope, provider choice |
+| Implementer | 02, 03, 04, 05 | implementation inside the `Spec`, and how long each package takes | each work package | anything in 01 §Out of scope |
 | QA | 02, 04, 05 | test approach | acceptance evidence | scope, phase boundaries |
 
 ## Decisions
@@ -33,9 +33,9 @@ What a reader owns before they hand anything on. Anything not listed here is dec
 
 | # | Decision or acceptance | Who owns it | Default if unanswered | Where |
 |---|---|---|---|---|
-| 1 | the estimate band is the receiver's, not ours | delivery lead | ours stands, recorded in 06 | 05 |
+| 1 | how long the work takes is the receiver's judgement, not ours | receiving implementer | the pack carries no number and they size it | 05 |
 | 2 | module and file layout | receiving architect | their house rule | D1 |
-| 3 | provider supports idempotent keys | requester | local dedupe table, re-estimate WP-1.2.1 | A1 |
+| 3 | provider supports idempotent keys | requester | local dedupe table, retry policy is rewritten | A1 |
 
 ## Hand this to an agent
 
@@ -58,9 +58,9 @@ Do not touch 01 §Out of scope. Stop and ask if a fact you need is in neither 03
 ## Trace summary
 
 - Requirements: 4 · covered: 4 · uncovered: 0
-- Work packages: 4 · enablers: 1 · estimates: 12 dev-days total (band 10-14)
+- Work packages: 4 · enablers: 1
 - Assumptions: 2 · Open questions: 1 · Delegated decisions: 1
 
 ## Start here
 
-Read 01, then 05, then tell us the estimate band is yours and not ours.
+Read 01, then 05, then own the sizing: this pack carries no estimate.

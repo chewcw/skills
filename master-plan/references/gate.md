@@ -2,13 +2,18 @@
 
 The gate is mechanical. Meaning is the human's job; presence and consistency are the script's.
 
+The pack is a technical handoff. It states what must exist, how it is checked, and where the
+design lives. It never states how long the work takes, what it costs, or who is available:
+those are the receiving team's to decide, and a number in the pack reads as if it were agreed.
+`ESTIMATE_IN_PACK` is the code that enforces that line.
+
 ## Running the gate
 
 ```bash
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1                    # findings, exit 1 on any
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --emit             # findings + pack.json
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
-python3 scripts/test_validate.py                                          # 91 checks
+python3 scripts/test_validate.py                                          # 94 checks
 ```
 
 Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to re-seal.
@@ -21,7 +26,9 @@ every code the validator emits must appear in the table below.
 
 Findings print as `path:line: CODE message`, so a reader can jump straight to the cell.
 
-Tables are found by header name, so a renamed column fails the gate and a new column does not.
+Tables are found by header name, so a renamed column fails the gate. A new column passes,
+unless it is a sizing column: `ESTIMATE_IN_PACK` rejects `Estimate`, `Effort`, `Dev-days`, and
+their neighbours, because that column is the one this pack must never have.
 
 An id is **allocated** in exactly one table: `01 § Assumptions`, the two tables in `02`, the
 phase table, the WBS dictionary, and the two in `06`. Everywhere else an id appears it is a
@@ -40,7 +47,7 @@ reported where the table allocates it, and `R20` cited in `03 § NFR numbers` is
 | `REQ_DROPPED` | an `R#` in an earlier sealed version is absent here | restore the row, mark it `W`, write the reason in `Source` |
 | `W_NO_REASON` | an `R#` became `W` and its `Source` cell did not change | say why it is not being built |
 | `ORPHAN_WP` | a `WP-` traces to nothing and is not `[ENABLER]` | delete it, or find the requirement it serves |
-| `WP_TOO_BIG` | estimate above 5 dev-days | split it |
+| `ESTIMATE_IN_PACK` | the pack carries an effort: a dev-day, man-day, or story-point figure, a sizing or effort column, or a section promising one | delete it; the receiving team sizes the work, and the pack gives them scope, acceptance checks, and spec sections instead |
 | `WP_MISSING_FIELD` | an empty cell in the dictionary | fill it, or make it an `O#` and accept the finding is not cleared until answered |
 | `WP_NO_PHASE` | `Phase` is not a `P#` in the phase table | add the phase or fix the cell |
 | `WP_BAD_DEP` | `Depends on` names an unknown `WP-` | fix the id |
@@ -93,11 +100,11 @@ Q — Seal v1.1 and hand it over?
 
 Why I am asking: after the seal this folder is read-only; a later change costs a new version folder
 and an amendment document. The validator exits 0, the read-back left <n> gaps, all closed, <n> open
-questions remain, none blocking a phase-1 work package, and the estimate delta since v1.0 is <+n> dev-days.
+questions remain, none blocking a phase-1 work package. The change since v1.0 touches <ids>.
 
 - A) seal and hand over — Cost: changes become a new version plus an amendment.
-- B) keep it draft — Cost: the receiving team works from a moving document, and their estimate is against
-      something that can still change under them.
+- B) keep it draft — Cost: the receiving team works from a moving document that can still change
+      under them.
 
 Default: A.
 ```
@@ -133,7 +140,7 @@ After the seal, the version folder is read-only:
 
 - No document is edited. Not by the skill, not by the requester, not to fix a typo.
 - A change opens the next version folder. Copy only `[0-9][0-9]-*.md` — never `cp -r`.
-- Edit, run the validator, ask the seal question with the estimate delta, seal `<version>.sha256`.
+- Edit, run the validator, ask the seal question with the ids the change touches, seal `<version>.sha256`.
 - Write `07-amendment-NN.md` (human changelog) and `07-amendment-NN.diff` (mechanical proof) at the initiative root, then update `CURRENT`.
 - The diff is mandatory. It is the only thing that shows the changelog listed every change: `diff -ruN -x pack.json v1.0 v1.1`.
 - `VERSION_NO_DIFF` catches the copy-and-forget mistake, and the case where a version was opened for nothing.

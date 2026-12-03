@@ -30,13 +30,15 @@ A partner can pull their own line items and reconcile a month without contacting
 
 ## Constraints
 
+Technical and contractual limits on the solution. A delivery date, a budget, or a team
+headcount is not one: the receiving team plans its own delivery.
+
 | Kind | Value | Hard or soft |
 |---|---|---|
-| Deadline | none | soft |
-| Budget | not set | soft |
-| Team | 2 backend devs, 1 part-time QA | hard |
 | Compliance | PCI scope avoided by using hosted fields | hard |
-| Vendor / licence | payment provider contract already signed | hard |
+| Platform | existing billing store stays; no new datastore | hard |
+| Vendor / licence | Acme Pay contract already signed | hard |
+| Data residency | partner invoice data stays in the EU region | hard |
 
 ## Assumptions
 

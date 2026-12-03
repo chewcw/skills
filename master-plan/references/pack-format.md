@@ -1,6 +1,12 @@
 # Pack format
 
-Seven documents, one generated file (`pack.json`), one seal per approved version. Column **names** are the contract: the validator finds every table by its headers, so renaming one fails the gate while adding a column does not. Keep the names below exactly.
+Seven documents, one generated file (`pack.json`), one seal per approved version. Column **names** are the contract: the validator finds every table by its headers, so renaming one fails the gate. Adding a column passes, unless it is a sizing column — see below. Keep the names below exactly.
+
+**No sizing anywhere in the pack.** No estimate column, no dev-day total, no duration, no
+schedule, no budget, no headcount. The receiving team sizes the work; the pack gives them
+the scope, the acceptance checks, and the design sections they size it from. The validator
+reports `ESTIMATE_IN_PACK` on a sizing column, a sizing heading, or an effort written in
+days, weeks, or points, so this is checked rather than trusted.
 
 Naming: `NN-<topic>.md`, numbered from `00`. One idea per document. A reader should be able to read only `00-index.md` plus the one document their role needs.
 
@@ -17,7 +23,7 @@ docs/plan/<YYYY-MM-DD>-<initiative>/
   v1.0.sha256
   v1.1/                        next approved state, edited copy
   v1.1.sha256
-  07-amendment-01.md           changelog: was → now, reason, estimate delta
+  07-amendment-01.md           changelog: was → now, reason, ids and phases touched
   07-amendment-01.diff         diff -ruN -x pack.json v1.0 v1.1
   handoff-briefing.html        optional one-page briefing, unsealed, rebuilt freely
 ```
@@ -69,10 +75,13 @@ A reading map is not a work map. The last two columns say what a reader is on th
 
 | Role | Read | You decide | You build or accept | You must not decide |
 |---|---|---|---|---|
-| Delivery lead / PM | 01, 05, 06 | the band, staffing, phase exit | phase sign-off | module layout (`D1`), provider choice |
-| Architect | 01, 02, 03, 06 | internal structure and file layout (`D1`) | the component boundary | scope, provider, budget |
-| Implementer | 02, 03, 04, 05 | implementation inside the `Spec` | each work package | anything in `01 § Out of scope` |
+| Requester | 01, 02, 06 | the boundary, and any change after the seal | the outcome | module layout (`D1`), provider choice |
+| Architect | 01, 02, 03, 06 | internal structure and file layout (`D1`) | the component boundary | scope, provider choice |
+| Implementer | 02, 03, 04, 05 | implementation inside the `Spec`, and how long each package takes | each work package | anything in `01 § Out of scope` |
 | QA | 02, 04, 05 | test approach | acceptance evidence | scope, phase boundaries |
+
+The implementer row is where sizing lives. It is theirs because they do the work; the pack
+never states it, and the reader who needs it is told to produce it rather than to look for it.
 
 ## Decisions
 
@@ -80,7 +89,7 @@ What a reader owns before they hand anything on. Anything not listed here is dec
 
 | # | Decision or acceptance | Who owns it | Default if unanswered | Where |
 |---|---|---|---|---|
-| 1 | <the band is theirs, or the boundary | <role> | <what the pack does without them> | <A1, D1, O1, or a doc number> |
+| 1 | <the boundary, or a technical choice the pack leaves open | <role> | <what the pack does without them> | <A1, D1, O1, or a doc number> |
 
 ## Hand this to an agent
 
@@ -102,7 +111,7 @@ Do not touch <01 §Out of scope / the forbidden list>. Stop and ask if a fact yo
 ## Trace summary
 
 - Requirements: `n` · covered: `n` · uncovered: `0`
-- Work packages: `n` · enablers: `n` · estimates: `n` dev-days total (band `a–b`)
+- Work packages: `n` · enablers: `n` · phases: `n`
 - Assumptions: `n` · Open questions: `n` · Delegated decisions: `n`
 
 ## Start here
@@ -137,19 +146,21 @@ Do not touch <01 §Out of scope / the forbidden list>. Stop and ask if a fact yo
 | <thing> | <the trigger, not a date> |
 
 ## Constraints
+
+<Limits on the solution, not on the project: a platform, a standard, a signed contract, a data-residency rule. A delivery date, a budget, or a headcount is not a constraint — do not record one.>
+
 | Kind | Value | Hard or soft |
 |---|---|---|
-| Deadline | <YYYY-MM-DD or none> | hard |
-| Budget | <amount or "not set"> | soft |
-| Team | <who is available, skills, capacity> | hard |
 | Compliance | <standard, or none> | hard |
-| Vendor / licence | <named dependency> | hard |
+| Platform | <existing system or data model that stays> | hard |
+| Vendor / licence | <named contract or dependency> | hard |
+| Data residency | <where the data may live> | hard |
 
 ## Assumptions
 
 | ID | Assumption | If wrong | Lands in |
 |---|---|---|---|
-| A1 | <statement> | <what breaks: scope, estimate, contract> | WP-2.1, §Constraints |
+| A1 | <statement> | <what breaks: scope, contract, design, a phase> | WP-2.1, §Constraints |
 
 ## Authority
 
@@ -330,13 +341,13 @@ Deliverable nouns. Three to five levels. Children sum to the parent.
 
 `Spec` is the column that turns the dictionary into a delegation sheet: it says where the design for this package lives, so a receiver reads two sections instead of seven documents.
 
-| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance | Spec |
-|---|---|---|---|---|---|---|---|---|
-| WP-1.1.1 | Invoice schema and migration | R1,R2 | backend dev | 3 | — | P1 | existing rows migrate with zero loss; rollback tested | 03 §Data, 04 §Rules and limits |
-| WP-1.2.1 | Payment provider client | R3 | backend dev | 4 | WP-1.1.1 | P1 | sandbox charge succeeds; timeout retried twice then queued | 03 §External contracts |
-| WP-1.2.2 | Webhook receiver | [ENABLER] for WP-2.1 | backend dev | 2 | WP-1.2.1 | P1 | signature verified; replay rejected | 04 §States |
+| WP | Title | Traces | Owner | Depends on | Phase | Acceptance | Spec |
+|---|---|---|---|---|---|---|---|
+| WP-1.1.1 | Invoice schema and migration | R1,R2 | backend dev | — | P1 | existing rows migrate with zero loss; rollback tested | 03 §Data, 04 §Rules and limits |
+| WP-1.2.1 | Payment provider client | R3 | backend dev | WP-1.1.1 | P1 | sandbox charge succeeds; timeout retried twice then queued | 03 §External contracts |
+| WP-1.2.2 | Webhook receiver | [ENABLER] for WP-2.1 | backend dev | WP-1.2.1 | P1 | signature verified; replay rejected | 04 §States |
 
-Estimate is dev-days as a number or a range. Above 5, split it. `[ENABLER]` names what it enables.
+No estimate column and no total anywhere. Split a package when it holds two deliverables, two acceptance checks, or two owners — never because it "feels big". `[ENABLER]` names what it enables.
 
 ## Sequence
 
@@ -350,12 +361,6 @@ flowchart LR
 
 - P1 must exit before P2 starts.
 - WP-3.1 depends on vendor sandbox access (`O2`).
-
-## Estimate summary
-
-| Phase | Work packages | Dev-days |
-|---|---|---|
-| P1 | 3 | 9 (8–11) |
 ```
 
 ## `06-delegated-and-open.md`
@@ -365,7 +370,7 @@ flowchart LR
 
 ## Delegated
 
-<Decisions this pack deliberately does not make. Named owner, deadline phase.>
+<Decisions this pack deliberately does not make. Named owner, and the phase by which it must be decided.>
 
 | ID | Decision | Decides | Why delegated | By phase | Impact if wrong |
 |---|---|---|---|---|---|
@@ -375,13 +380,13 @@ flowchart LR
 
 | ID | Question | Owner | Needed by | Blocks |
 |---|---|---|---|---|
-| O1 | is vendor rate limit 10 or 50 rps? | requester | 2026-12-01 | WP-1.2.1 sizing |
+| O1 | is vendor rate limit 10 or 50 rps? | requester | 2026-12-01 | WP-1.2.1 throttle and retry policy |
 
 ## Change control
 
 ## Change control
 
-After the seal, this folder is read-only. A change is a new version folder: the numbered documents are copied forward, edited there, validated, approved, and sealed. The reason, the affected `R#` and `WP-`, and the estimate delta go in `07-amendment-NN.md` at the initiative root, beside the mechanical diff. Do not edit a sealed folder.
+After the seal, this folder is read-only. A change is a new version folder: the numbered documents are copied forward, edited there, validated, approved, and sealed. The reason, the affected `R#` and `WP-`, and what each change does to the design go in `07-amendment-NN.md` at the initiative root, beside the mechanical diff. No estimate delta: the pack never held a number to revise. Do not edit a sealed folder.
 
 ## Handoff acceptance
 
@@ -389,7 +394,7 @@ The receiving team confirms, in writing:
 
 - every `R#` is understood and traceable to at least one `WP-`
 - every `O#` blocking a phase they are starting has an answer or accepted risk
-- the estimate band is their band, not ours — disagreement is recorded here, not silently absorbed
+- the sizing is theirs, and the pack carries none — a disagreement about scope is recorded here, not silently absorbed
 ```
 
 ## Amendments (`07-amendment-NN.md` at the initiative root)
@@ -403,14 +408,14 @@ One file per version transition. Not sealed, not parsed by the validator, writte
 **Reason:** <one paragraph>
 **Approved by:** <name, authority from 01 § Authority>
 
-| ID | Change | Rationale | Estimate delta |
+| ID | Change | Rationale | Impact |
 |---|---|---|---|
-| R99 | added — audit log export, 90-day window | compliance request 2026-12-09 | +5 |
-| R4 | withdrawn — webhook deferred | partner budget cut | −3 |
-| WP-2.1.1 | withdrawn — served R4 | no R4, no receiver | −2 |
-| WP-3.1 | split into WP-3.1.1, WP-3.1.2 | too big to hand off | 0 |
+| R99 | added — audit log export, 90-day window | compliance request 2026-12-09 | new contract row in 03, new package WP-3.1 |
+| R4 | withdrawn — webhook deferred | partner dropped webhooks from the contract | WP-1.2.2 removed, P2 exits on receipts only |
+| WP-2.1.1 | withdrawn — served R4 | no R4, no receiver | P2 narrows to WP-2.1.2 |
+| WP-3.1 | split into WP-3.1.1, WP-3.1.2 | two deliverables in one package | 03 §Data gains an export row |
 
-**Total:** +5 dev-days; band 24–28 → 29–33. **Files touched:** 00, 02, 05.
+**Phases affected:** P2 gains WP-3.1.1. **Files touched:** 00, 02, 03, 05.
 ```
 
 A withdrawn requirement keeps its `R#` and keeps its row, with priority set to `W`, so the next reader sees that it was considered and dropped rather than never asked for. A withdrawn work package is deleted from the dictionary and named in the amendment.

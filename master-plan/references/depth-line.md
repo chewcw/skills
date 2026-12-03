@@ -1,6 +1,6 @@
 # The depth line: pin or delegate
 
-A handoff pack fails in two directions. Too thin and the estimate is fiction. Too thick and the pack is doing the receiving team's design, so it goes stale the day they start and their agent argues with the document instead of reading the code.
+A handoff pack fails in two directions. Too thin and the receiving team invents the missing half. Too thick and the pack is doing their design, so it goes stale the day they start and their agent argues with the document instead of reading the code.
 
 The line: **pin what is expensive to reverse, delegate what is cheap.**
 
@@ -8,7 +8,7 @@ The line: **pin what is expensive to reverse, delegate what is cheap.**
 
 Ask two questions about the item.
 
-1. **Reversal cost.** If this is changed in phase 3, does it cost more than about five dev-days, or force rework in another phase, another team, or another system?
+1. **Reversal blast radius.** If this is changed in phase 3, what has to be rebuilt: another phase's work, another team's code, a data migration, a signed contract, or a security and privacy review?
 2. **Boundary crossing.** Does it cross a team boundary, a contract, a vendor, or a data-ownership line?
 
 Pin it if either answer is yes. Delegate if both are no. When the two disagree, pin: a cheap change that crosses a contract is not cheap.
@@ -22,11 +22,11 @@ Pin it if either answer is yes. Delegate if both are no. When the two disagree, 
 | Authentication and authorization model | Every later feature inherits it; a change touches everything |
 | Integration boundaries and who calls whom | Reversing one means rewriting two sides |
 | NFR numbers: latency, throughput, availability, RPO/RTO, volume | The whole architecture argument is won or lost here |
-| Environment topology and deployment target | Procurement and infrastructure lead times |
-| Vendor and licence choices | Contracts and money |
+| Environment topology and deployment target | It decides what has to be procured and what the deployment is allowed to do |
+| Vendor and licence choices | A contract binds both sides, and swapping later is a renegotiation |
 | Anything the requester has already promised a customer | The promise is the constraint |
 
-A pinned item is a **row with a source**. Requirement id, document and section, person and date, or an assumption id. A pinned item with no source is not pinned, it is an `A#` — and it says so in the estimate basis where the receiving team can see it.
+A pinned item is a **row with a source**. Requirement id, document and section, person and date, or an assumption id. A pinned item with no source is not pinned, it is an `A#` — and it says so in `01 § Assumptions`, where the receiving team can see exactly what the plan guessed.
 
 ## Delegate
 
@@ -63,14 +63,14 @@ Each delegated row in `06` names who decides and by which phase. "TBD by them" i
 **A feature on a not-yet-chosen stack.**
 - Pin: nothing technical. Every technical pin is an assumption about a stack nobody picked.
 - Delegate: the stack itself, with a `D#` naming who chooses and by when.
-- The estimate band widens deliberately, and `05 § Estimate summary` says why. A narrow band over an unchosen stack is a guess wearing a number.
+- Nobody can size the work from this pack yet, and the pack says so: the choice is a `D#` in `06`, and the receiving team sizes their own stack. An estimate written here would be a guess wearing a number.
 
 ## Failure modes
 
 - **Pin everything.** The pack becomes a specification the receiving team must follow literally, so their agent implements your guesses instead of their design. Delivery gets slower and every surprise becomes your defect.
-- **Delegate everything.** Only the boundary is pinned, so two vendors quote 6 weeks and 20 weeks for the same words, and neither number is wrong.
+- **Delegate everything.** Only the boundary is pinned, so two receivers build incompatible things from the same words and neither reading is wrong.
 - **Pin without a source.** The worst case. Reads as settled, is a guess, and shifts the risk to you when it turns out false.
-- **Delegate a commercial decision.** "The vendor will be chosen by the implementer" sounds like delegation and is actually a scope hole, because the vendor changes the estimate.
+- **Delegate a commercial decision.** "The vendor will be chosen by the implementer" sounds like delegation and is actually a scope hole, because the vendor changes what must be built and who is bound by the contract.
 
 ## Where the result lands
 

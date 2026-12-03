@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Gate a master-plan pack: coverage, orphans, sizing, freeze.
+"""Gate a master-plan pack: coverage, orphans, delegation, freeze.
 
 PURPOSE
     Parse the seven documents of a master-plan pack, check the mechanical rules
     from references/gate.md, and optionally emit pack.json or write SEAL.sha256.
+
+    The pack is a technical handoff, not a project plan: it says what must exist
+    and how it is checked, never how long it takes, what it costs, or who works
+    on it. An estimate in the pack is a finding, because sizing belongs to the
+    people who will do the work.
 
 USAGE
     python3 validate_pack.py <pack-dir>                  findings only, exit 1 on any
@@ -25,8 +30,9 @@ EXIT CODES
     3  frozen (the pack is sealed and its contents changed)
 
 CONTRACT
-    Tables are found by header name, so renaming a column fails the gate while
-    adding a column does not. Standard library only; no dependencies.
+    Tables are found by header name, so renaming a column fails the gate. Adding a
+    column passes unless it is a sizing column: no estimate is allowed in the pack.
+    Standard library only; no dependencies.
 
 ID STABILITY
     Inside a version folder, an R# or WP- in any earlier sealed version must still
@@ -60,12 +66,29 @@ OPEN_RE = re.compile(r"^O[1-9]\d*$")
 DELEG_RE = re.compile(r"^D[1-9]\d*$")
 PHASE_RE = re.compile(r"^P[1-9]\d*$")
 ASSUME_RE = re.compile(r"^A[1-9]\d*$")
-EST_RE = re.compile(r"^\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?$")
 VERSION_RE = re.compile(r"^v(\d+)\.(\d+)$")
+# Sizing is the receiver's job, not the pack's. A column or a heading that asks for an
+# estimate, or prose that supplies one in days, weeks, or points, turns a technical
+# handoff into a project-management plan the author cannot defend. Names only: `cost`
+# and `budget` are left alone because a commercial reason is a legitimate out-of-scope
+# column, while `dev-days` never is.
+SIZING_HEADER = re.compile(
+    r"\b(?:estimate[sd]?|effort|sizing|dev[- ]?days?|man[- ]?days?|"
+    r"person[- ]?days?|story[- ]?points?|man[- ]?months?|person[- ]?months?|"
+    r"headcount|staffing|ftes?)\b", re.I)
+SIZING_TEXT = re.compile(
+    r"\b(?:dev|developer|engineer|engineering|man|person)[- ]?(?:days?|weeks?|hours?)\b"
+    r"|\b(?:story|function)[- ]?points?\b"
+    r"|\b(?:man|person)[- ]?months?\b"
+    r"|\bFTEs?\b", re.I)
+# A heading is a promise about what the section holds, so `## Estimate summary` is caught
+# even when the table under it names no unit.
+SIZING_HEADING = re.compile(
+    r"\b(?:estimat\w*|effort|sizing|day[- ]rate|dev[- ]days?|man[- ]days?|"
+    r"person[- ]days?|story[- ]points?)\b", re.I)
 # What a cell says when it holds nothing. Shared, because an id cell and an id list must
 # read `—` the same way or one of them reports a defect where the author wrote "none".
 NO_VALUE = {"—", "-", "–", "none"}
-MAX_DAYS = 5.0
 SEAL_NAME = "SEAL.sha256"
 PRIORITIES = {"M", "S", "C", "W"}
 
@@ -265,7 +288,6 @@ def parse_work_packages(lines, findings=None):
             "title": cell(row, pick(idx, "title")),
             "traces_raw": cell(row, pick(idx, "traces")),
             "owner": cell(row, pick(idx, "owner")),
-            "estimate": cell(row, pick(idx, "estimate")),
             "depends_raw": cell(row, pick(idx, "depends")),
             "phase": cell(row, pick(idx, "phase")),
             "acceptance": cell(row, pick(idx, "acceptance")),
@@ -332,16 +354,6 @@ def expand_traces(raw):
         else:
             ids.append(tok)
     return ids
-
-
-def estimate_max(raw):
-    cleaned = raw.replace("dev-days", "").replace("dev days", "").replace("days", "")
-    cleaned = cleaned.replace(" ", "").strip()
-    if not cleaned:
-        return None
-    if not EST_RE.match(cleaned):
-        return "unparsed"
-    return max(float(p) for p in re.split(r"[-–]", cleaned))
 
 
 def sha256(path):
@@ -431,6 +443,32 @@ def check(pack_dir):
     wps = parse_work_packages(texts["05-phases-wbs.md"], findings)
     phases = parse_phases(texts["05-phases-wbs.md"], findings)
 
+    # No estimate anywhere: not in a column header, not in a heading, not in a cell.
+    # The number belongs to whoever does the work, and a number in the pack reads as
+    # if it were agreed. One finding per offending line, so a table is one report.
+    for name, lines in texts.items():
+        for i, line in enumerate(lines, 1):
+            text = line.strip()
+            if text.startswith("#"):
+                if SIZING_HEADING.search(text):
+                    findings.append(Finding(
+                        name, i, "ESTIMATE_IN_PACK",
+                        "this section promises a size or an effort; the pack carries "
+                        "none, the receiving team sizes the work"))
+                continue
+            if text.startswith("|") and any(
+                    SIZING_HEADER.search(c.strip())
+                    for c in text.strip("|").split("|")):
+                findings.append(Finding(
+                    name, i, "ESTIMATE_IN_PACK",
+                    "this table has a size or effort column; drop it — the pack states "
+                    "scope, not effort"))
+            elif SIZING_TEXT.search(text):
+                findings.append(Finding(
+                    name, i, "ESTIMATE_IN_PACK",
+                    "this states an effort in days or points; delete it — sizing is the "
+                    "receiving team's, not the pack's"))
+
     for rid, r in reqs.items():
         if not r["acceptance"] or not r["source"] or r["priority"] not in PRIORITIES:
             findings.append(Finding(
@@ -452,20 +490,11 @@ def check(pack_dir):
             findings.append(Finding(
                 "05-phases-wbs.md", w["line"], "ORPHAN_WP",
                 f"{wid} traces nothing and is not [ENABLER]"))
-        for field in ("title", "traces_raw", "owner", "estimate", "phase", "acceptance"):
+        for field in ("title", "traces_raw", "owner", "phase", "acceptance"):
             if not w[field]:
                 findings.append(Finding(
                     "05-phases-wbs.md", w["line"], "WP_MISSING_FIELD",
                     f"{wid} has an empty `{field}` cell"))
-        top = estimate_max(w["estimate"])
-        if top == "unparsed":
-            findings.append(Finding(
-                "05-phases-wbs.md", w["line"], "WP_TOO_BIG",
-                f"{wid} estimate `{w['estimate']}` is not dev-days"))
-        elif top is not None and top > MAX_DAYS:
-            findings.append(Finding(
-                "05-phases-wbs.md", w["line"], "WP_TOO_BIG",
-                f"{wid} is {top:g} dev-days, above the {MAX_DAYS:g} limit; split it"))
         if w["phase"] and not PHASE_RE.match(w["phase"]):
             findings.append(Finding(
                 "05-phases-wbs.md", w["line"], "WP_NO_PHASE",
@@ -769,7 +798,7 @@ def emit(pack_dir, parsed):
                            for r in parsed["nfr"]],
         "work_packages": [{"id": w["id"], "title": w["title"],
                            "traces": expand_traces(w["traces_raw"]),
-                           "owner": w["owner"], "estimate": w["estimate"],
+                           "owner": w["owner"],
                            "depends_on": split_ids(w["depends_raw"]),
                            "phase": w["phase"], "acceptance": w["acceptance"]}
                           for w in parsed["work_packages"].values()],

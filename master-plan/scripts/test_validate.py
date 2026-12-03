@@ -83,6 +83,13 @@ def edit(pack, name, old, new):
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
 
+def estimate_defect(pack):
+    """Put an effort figure in one acceptance cell: the defect every shared check needs."""
+    edit(pack, "05-phases-wbs.md", "| sandbox timeout retried twice then queued |",
+         "| sandbox timeout retried twice then queued, 4 dev-days |")
+    return pack
+
+
 def unattach(pack, token):
     """Drop every index pointer to an id the case is about to remove."""
     path = pack / "00-index.md"
@@ -252,8 +259,8 @@ def _(pack):
       {"BAD_ID": 1})
 def _(pack):
     edit(pack, "06-delegated-and-open.md",
-         "| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 sizing |",
-         "| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 sizing |\n"
+         "| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 throttle and retry policy |",
+         "| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 throttle and retry policy |\n"
          "| — | who signs off the receipt template? | Dana Reyes | 2026-12-01 | P2 |")
     return pack
 
@@ -261,8 +268,8 @@ def _(pack):
 @case("a delegated id filed in the open table is reported", {"BAD_ID": 1})
 def _(pack):
     edit(pack, "06-delegated-and-open.md",
-         "| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 sizing |",
-         "| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 sizing |\n"
+         "| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 throttle and retry policy |",
+         "| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 throttle and retry policy |\n"
          "| D9 | who chooses the receipt template? | receiving product owner | P2 | none |")
     return pack
 
@@ -270,9 +277,9 @@ def _(pack):
 @case("a duplicate work package id is reported", {"DUPLICATE_ID": 1})
 def _(pack):
     edit(pack, "05-phases-wbs.md",
-         "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | 2 | WP-1.2.2 | P2 | one receipt email per successful charge | 04 §Screens |",
-         "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | 2 | WP-1.2.2 | P2 | one receipt email per successful charge | 04 §Screens |\n"
-         "| WP-2.1.1 | Partner receipt notification, again | [ENABLER] for WP-1.2.2 | backend dev | 2 | WP-1.2.2 | P2 | one receipt email | 04 §Screens |")
+         "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | WP-1.2.2 | P2 | one receipt email per successful charge | 04 §Screens |",
+         "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | WP-1.2.2 | P2 | one receipt email per successful charge | 04 §Screens |\n"
+         "| WP-2.1.1 | Partner receipt notification, again | [ENABLER] for WP-1.2.2 | backend dev | WP-1.2.2 | P2 | one receipt email | 04 §Screens |")
     return pack
 
 
@@ -320,40 +327,68 @@ def _(pack):
 
 @case("dependency on an id that is not a WP-", {"BAD_ID": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R1,R2 | backend dev | 2 | WP-1.1.1 |",
-         "| R1,R2 | backend dev | 2 | step-one |")
+    edit(pack, "05-phases-wbs.md", "| R1,R2 | backend dev | WP-1.1.1 |",
+         "| R1,R2 | backend dev | step-one |")
     return pack
 
 
-@case("work package over five days", {"WP_TOO_BIG": 1})
+# ---------------------------------------------------------------- no estimates
+
+@case("a dev-day figure in a work package is a finding", {"ESTIMATE_IN_PACK": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    edit(pack, "05-phases-wbs.md", "| sandbox timeout retried twice then queued |",
+         "| sandbox timeout retried twice then queued, about 4 dev-days |")
     return pack
 
 
-@case("estimate that is not dev-days", {"WP_TOO_BIG": 1})
+@case("a man-day figure in the scope statement is a finding", {"ESTIMATE_IN_PACK": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R4 | backend dev | 2 |",
-         "| R4 | backend dev | two weeks |")
+    edit(pack, "01-scope-statement.md",
+         "| Multi-currency | Phase 3 commercial decision, not built now |",
+         "| Multi-currency | Phase 3; roughly 10 man-days |")
     return pack
 
 
-@case("estimate band is judged by its top", {"WP_TOO_BIG": 1})
+@case("a table with an effort column is a finding", {"ESTIMATE_IN_PACK": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R4 | backend dev | 2 |",
-         "| R4 | backend dev | 3-6 |")
+    edit(pack, "05-phases-wbs.md", "## Sequence",
+         "## Delivery notes\n\n| Phase | Work packages | Effort |\n|---|---|---|\n"
+         "| P1 | 4 | medium |\n\n## Sequence")
     return pack
 
 
-@case("estimate at exactly five days passes", {}, 0)
+@case("a section promising an estimate is a finding", {"ESTIMATE_IN_PACK": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R4 | backend dev | 2 |", "| R4 | backend dev | 5 |")
+    edit(pack, "05-phases-wbs.md", "## Sequence",
+         "## Estimate summary\n\nNone: the number is the receiver's.\n\n## Sequence")
+    return pack
+
+
+@case("dev-days in the index trace summary are a finding", {"ESTIMATE_IN_PACK": 1})
+def _(pack):
+    edit(pack, "00-index.md", "- Work packages: 4 · enablers: 1",
+         "- Work packages: 4 · enablers: 1 · 12 dev-days")
+    return pack
+
+
+@case("a duration in a technical limit is not an estimate", {}, 0)
+def _(pack):
+    edit(pack, "04-design.md", "| page size | 100 default, 500 max | R1 |",
+         "| page size | 100 default, 500 max | R1 |\n| token validity | 24 hours | R1 |")
+    return pack
+
+
+@case("elapsed days in the problem statement are not an estimate", {}, 0)
+def _(pack):
+    edit(pack, "01-scope-statement.md",
+         "so reconciliation takes three days and two emails per partner.",
+         "so reconciliation takes three days, two emails per partner, and four staff.")
     return pack
 
 
 @case("work package with an empty field", {"WP_MISSING_FIELD": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R4 | backend dev | 2 |", "| R4 |  | 2 |")
+    edit(pack, "05-phases-wbs.md", "| R4 | backend dev | WP-1.2.1 |", "| R4 |  | WP-1.2.1 |")
     return pack
 
 
@@ -380,21 +415,23 @@ def _(pack):
 
 @case("dependency cycle", {"PHASE_CYCLE": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21 | backend dev | 4 | — | P1 |",
-         "| R1,R2,R20,R21 | backend dev | 4 | WP-2.1.1 | P1 |")
+    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21 | backend dev | — | P1 |",
+         "| R1,R2,R20,R21 | backend dev | WP-2.1.1 | P1 |")
     return pack
 
 
 @case("self dependency", {"PHASE_CYCLE": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R1,R2 | backend dev | 2 | WP-1.1.1 |",
-         "| R1,R2 | backend dev | 2 | WP-1.1.2 |")
+    edit(pack, "05-phases-wbs.md", "| R1,R2 | backend dev | WP-1.1.1 |",
+         "| R1,R2 | backend dev | WP-1.1.2 |")
     return pack
 
 
 @case("dependency on a missing package", {"WP_BAD_DEP": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| 4 | WP-1.1.1 | P1 |", "| 4 | WP-9.9.9 | P1 |")
+    edit(pack, "05-phases-wbs.md",
+         "| R4 | backend dev | WP-1.2.1 | P1 |",
+         "| R4 | backend dev | WP-9.9.9 | P1 |")
     return pack
 
 
@@ -603,18 +640,18 @@ def _(pack):
     return pack
 
 
-@case("adding a column does not fail the gate", {}, 0)
+@case("adding a column that is not a sizing column does not fail the gate", {}, 0)
 def _(pack):
     edit(pack, "05-phases-wbs.md",
-         "| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance | Spec |",
-         "| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance | Spec | Risk |")
+         "| WP | Title | Traces | Owner | Depends on | Phase | Acceptance | Spec |",
+         "| WP | Title | Traces | Owner | Depends on | Phase | Acceptance | Spec | Risk |")
     return pack
 
 
 @check("a finding names the document that holds the defect")
 def _(tmp):
     pack = fresh(tmp)
-    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    estimate_defect(pack)
     code, out = run(pack)
     got = {p for p, _l, _c in findings(out)}
     return got == {"05-phases-wbs.md"}, f"paths={got or '{}'} exit={code}"
@@ -623,12 +660,12 @@ def _(tmp):
 @check("findings point at the offending line, not the table header or line 0")
 def _(tmp):
     pack = fresh(tmp)
-    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    estimate_defect(pack)
     edit(pack, "02-requirements.md",
          "| R2 | A line item shows amount, tax, and description | M |",
          "| R2 | A line item shows amount, tax, and description | H |")
     want = {
-        ("05-phases-wbs.md", "WP_TOO_BIG"): line_of(pack / "05-phases-wbs.md", "| WP-1.2.1 |"),
+        ("05-phases-wbs.md", "ESTIMATE_IN_PACK"): line_of(pack / "05-phases-wbs.md", "| WP-1.2.1 |"),
         ("02-requirements.md", "REQ_MISSING_FIELD"): line_of(pack / "02-requirements.md", "| R2 |"),
     }
     _code, out = run(pack)
@@ -641,7 +678,7 @@ def _(tmp):
 @check("two runs on the same pack print the same findings")
 def _(tmp):
     pack = fresh(tmp)
-    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    estimate_defect(pack)
     edit(pack, "05-phases-wbs.md", "| Traces |", "| Covers |")
     first, second = run(pack)[1], run(pack)[1]
     return first == second, f"run 1:\n{first}\nrun 2:\n{second}"
@@ -663,11 +700,11 @@ def _(tmp):
 @check("--quiet drops the summary line")
 def _(tmp):
     pack = fresh(tmp)
-    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    estimate_defect(pack)
     loud = run(pack)[1]
     quiet = run(pack, "--quiet")[1]
     return ("finding(s)" in loud and "finding(s)" not in quiet
-            and "WP_TOO_BIG" in quiet), f"loud={loud!r}\nquiet={quiet!r}"
+            and "ESTIMATE_IN_PACK" in quiet), f"loud={loud!r}\nquiet={quiet!r}"
 
 
 @check("a document that is not utf-8 is reported, not crashed on",
@@ -694,9 +731,9 @@ def _(tmp):
 
 # ---------------------------------------------------------------- seal and freeze
 
-@case("--seal refuses while findings stand", {"WP_TOO_BIG": 1}, 1)
+@case("--seal refuses while findings stand", {"ESTIMATE_IN_PACK": 1}, 1)
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    estimate_defect(pack)
     _code, out = run(pack, "--seal")
     assert "refusing to seal" in out, out
     assert not (pack / "SEAL.sha256").exists(), "seal written despite findings"
@@ -707,7 +744,7 @@ def _(pack):
        xfail="--force is unreachable: the `--emit not in flags` return fires first, so only --seal --force --emit seals")
 def _(tmp):
     pack = fresh(tmp)
-    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    estimate_defect(pack)
     code, out = run(pack, "--seal", "--force")
     return ((pack / "SEAL.sha256").exists() and code == 1), f"exit={code}\n{out.strip()}"
 
@@ -815,6 +852,7 @@ def _(tmp):
             ["R20", "R21"]),
         bad("docs", sorted(d["file"] for d in data["docs"]), sorted(DOCS)),
         bad("index version", data["version"], "1.0"),
+        bad("work packages carry no estimate", [w for w in data["work_packages"] if "estimate" in w], []),
     ]
     for doc in data["docs"]:
         digest = hashlib.sha256((pack / doc["file"]).read_bytes()).hexdigest()
@@ -827,9 +865,9 @@ def _(tmp):
 @check("--emit on a failing pack still writes pack.json and exits 1")
 def _(tmp):
     pack = fresh(tmp)
-    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    estimate_defect(pack)
     code, out = run(pack, "--emit")
-    ok = code == 1 and (pack / "pack.json").exists() and "WP_TOO_BIG" in out
+    ok = code == 1 and (pack / "pack.json").exists() and "ESTIMATE_IN_PACK" in out
     return ok, f"exit={code}\n{out.strip()}"
 
 
@@ -946,8 +984,8 @@ def _(tmp):
         edit(pack, "05-phases-wbs.md", "| WP-1.1.1, WP-1.2.1, WP-1.2.2 |",
              "| WP-1.1.1, WP-1.2.1 |")
         edit(pack, "05-phases-wbs.md",
-             "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | 2 | WP-1.2.2 |",
-             "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.1 | backend dev | 2 | WP-1.2.1 |")
+             "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | WP-1.2.2 |",
+             "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.1 | backend dev | WP-1.2.1 |")
 
     code, out = run(two_versions(tmp, mutate))
     got = counts(out)
@@ -1059,7 +1097,7 @@ def _(tmp):
     q.write_text(
         q.read_text(encoding="utf-8").replace(
             "| WP-2.1.1 | Partner receipt notification |",
-            "| WP-3.1.1 | Audit export query | R99 | backend dev | 3 | — | P1 | 90 days returned; 91 rejected | 04 §F1 |\n"
+            "| WP-3.1.1 | Audit export query | R99 | backend dev | — | P1 | 90 days returned; 91 rejected | 04 §F1 |\n"
             "| WP-2.1.1 | Partner receipt notification |").replace(
             '  A --> C["WP-1.2.1"]',
             '  A --> C["WP-1.2.1"]\n  A --> F["WP-3.1.1"]'),

@@ -7,7 +7,7 @@ Every statement a receiving team might act on gets an ID. IDs are the reason a p
 | ID | Lives in | Means | Mandatory fields |
 |---|---|---|---|
 | `R#` | `02-requirements.md` | a requirement, functional or non-functional | priority, acceptance criterion, source |
-| `WP-n.n.n` | `05-phases-wbs.md` | a work package, the leaf of the WBS | traces, owner, estimate, depends on, phase, acceptance |
+| `WP-n.n.n` | `05-phases-wbs.md` | a work package, the leaf of the WBS | traces, owner, depends on, phase, acceptance, spec |
 | `A#` | `01-scope-statement.md` | an assumption the plan rests on | statement, if wrong, lands in |
 | `O#` | `06-delegated-and-open.md` | an unanswered question | owner, needed by, blocks |
 | `D#` | `06-delegated-and-open.md` | a decision handed to the receiving team | decides, why, by phase, impact |
@@ -41,8 +41,8 @@ namespace.
   even when you would rather it were a pinned decision. Something nobody will answer before the
   phase it blocks is an `O#`, not an `A#`.
 - **A `D#` and an `A#` over the same choice is a pair, not a duplicate.** The `D#` says who
-  decides; the `A#` records the guess the estimate rests on until they do. Write the `A#` as the
-  guess, not as a second copy of the delegation.
+  decides; the `A#` records what the pack assumes until they do, and what breaks if it is
+  wrong. Write the `A#` as the guess, not as a second copy of the delegation.
 - **The gate decides allocation, not meaning.** It reports a repeated id in one namespace
   (`DUPLICATE_ID`) and an id filed under the wrong table, such as `D9` in `§ Open` (`BAD_ID`).
   Whether two rows in different namespaces describe the same thing is a judgement, so it is a
@@ -62,9 +62,9 @@ namespace.
 Seven checks the validator runs, which are the whole reason for the ID discipline.
 The last four only apply inside a version folder, because they need history.
 
-1. **Coverage** — every `R#` appears in at least one work package's traces, unless its priority is `W`. A `W` requirement is one this delivery will not build, so it is exempt; anything else uncovered is scope the dev team will not quote.
+1. **Coverage** — every `R#` appears in at least one work package's traces, unless its priority is `W`. A `W` requirement is one this delivery will not build, so it is exempt; anything else uncovered is scope the receiving team will not plan for.
 2. **No orphans** — every `WP-` traces to an `R#`, or declares `[ENABLER]`. An orphan is work nobody asked for.
-3. **No invented fact** — every pinned decision cites a source. What cannot be cited is an `A#`, which is visible in the estimate basis.
+3. **No invented fact** — every pinned decision cites a source. What cannot be cited is an `A#`, visible in `01 § Assumptions` with what breaks if it is wrong.
 4. **No vanished id** — every `R#` in an earlier sealed version still exists (`REQ_DROPPED`). Prose may be rewritten; the number may not be deleted or handed to a different requirement.
 5. **A reason for every withdrawal** — an `R#` that becomes `W` must change its `Source` cell (`W_NO_REASON`). Marking it `W` and leaving the old source says "not building this" with no explanation.
 6. **No silent lost work** — a `WP-` that disappears while its `R#` is still live and now traced by nothing is `WP_DROPPED`. Folding work into another package is fine; letting it fall on the floor is not.
@@ -80,7 +80,9 @@ A requirement is one sentence about observable behaviour, plus a check.
 
 ## Writing a work package
 
-One owner role, one deliverable, one acceptance check, five dev-days or less.
+One owner role, one deliverable, one acceptance check, one `Spec` section. No estimate: the
+number belongs to whoever does the work.
 
-- Good: `WP-2.1.2 — Payment provider client. Traces R3. 4 dev-days. Acceptance: sandbox charge succeeds; timeout retried twice then queued.`
-- Bad: `WP-2.1.2 — Payments work.` No trace, no owner, no check, no size.
+- Good: `WP-2.1.2 — Payment provider client. Traces R3. Spec 03 §External contracts. Acceptance: sandbox charge succeeds; timeout retried twice then queued.`
+- Bad: `WP-2.1.2 — Payments work.` No trace, no owner, no check, no spec.
+- Bad: `WP-2.1.2 — Payments work, 4 dev-days.` The number is not the pack's to give, and it does not make the package clearer.

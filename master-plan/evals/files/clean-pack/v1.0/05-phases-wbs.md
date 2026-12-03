@@ -23,13 +23,17 @@
 
 ## WBS dictionary
 
-| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance | Spec |
-|---|---|---|---|---|---|---|---|---|
-| WP-1.1.1 | Line-item API and cursor | R1,R2,R20,R21 | backend dev | 4 | — | P1 | a month of lines returns with a stable cursor on 10k rows | 04 §F1, 03 §External contracts |
-| WP-1.1.2 | Read-path test suite | R1,R2 | backend dev | 2 | WP-1.1.1 | P1 | fixture suite runs in CI under 60s | 04 §F1 |
-| WP-1.2.1 | Payment provider client | R3 | backend dev | 4 | WP-1.1.1 | P1 | sandbox timeout retried twice then queued | 03 §External contracts, 04 §Failure and empty states |
-| WP-1.2.2 | Webhook receiver | R4 | backend dev | 2 | WP-1.2.1 | P1 | signature verified, replay rejected | 04 §States |
-| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | 2 | WP-1.2.2 | P2 | one receipt email per successful charge | 04 §Screens |
+| WP | Title | Traces | Owner | Depends on | Phase | Acceptance | Spec |
+|---|---|---|---|---|---|---|---|
+| WP-1.1.1 | Line-item API and cursor | R1,R2,R20,R21 | backend dev | — | P1 | a month of lines returns with a stable cursor on 10k rows | 04 §F1, 03 §External contracts |
+| WP-1.1.2 | Read-path test suite | R1,R2 | backend dev | WP-1.1.1 | P1 | fixture suite runs in CI under 60s | 04 §F1 |
+| WP-1.2.1 | Payment provider client | R3 | backend dev | WP-1.1.1 | P1 | sandbox timeout retried twice then queued | 03 §External contracts, 04 §Failure and empty states |
+| WP-1.2.2 | Webhook receiver | R4 | backend dev | WP-1.2.1 | P1 | signature verified, replay rejected | 04 §States |
+| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | WP-1.2.2 | P2 | one receipt email per successful charge | 04 §Screens |
+
+There is no estimate column and never one. How long a package takes is the receiving
+team's judgement; the scope, the acceptance check, and the `Spec` column are what they
+have to go on.
 
 ## Sequence
 
@@ -44,9 +48,3 @@ flowchart LR
 - P1 exits before P2 starts.
 - WP-1.2.1 waits on vendor sandbox access (O1).
 
-## Estimate summary
-
-| Phase | Work packages | Dev-days |
-|---|---|---|
-| P1 | 4 | 12 (10-14) |
-| P2 | 1 | 2 |

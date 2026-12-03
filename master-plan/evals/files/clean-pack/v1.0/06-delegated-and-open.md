@@ -10,7 +10,7 @@
 
 | ID | Question | Owner | Needed by | Blocks |
 |---|---|---|---|---|
-| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 sizing |
+| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 throttle and retry policy |
 
 ## Change control
 
@@ -18,4 +18,5 @@ After the seal this pack is read-only. A change is a new 07-amendment-NN.md citi
 
 ## Handoff acceptance
 
-The receiving team confirms every R# is traceable, every blocking O# is answered or accepted, and the estimate band is theirs.
+The receiving team confirms every R# is traceable, every blocking O# is answered or accepted,
+and the sizing is theirs: this pack carries no estimate, so nothing here pre-empts their number.

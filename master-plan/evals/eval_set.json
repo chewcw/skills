@@ -3,7 +3,7 @@
   { "query": "write a master plan for the partner billing work", "should_trigger": true },
   { "query": "I need a scope statement, requirements list, architecture, and WBS so I can hand this to an offshore team", "should_trigger": true },
   { "query": "produce the work packages and phase split for this feature", "should_trigger": true },
-  { "query": "make a WBS from this PRD with estimates and dependencies", "should_trigger": true },
+  { "query": "make a WBS from this PRD with dependencies", "should_trigger": true },
   { "query": "scope this out for handoff, the vendor will do their own spec and implementation", "should_trigger": true },
   { "query": "turn this requirement into a planning pack another team can estimate from", "should_trigger": true },
   { "query": "write the implementation plan for the spec in .ai/specs/2026-01-01-billing-design.md", "should_trigger": false },
@@ -12,6 +12,7 @@
   { "query": "break our product vision for onboarding into scopes", "should_trigger": false },
   { "query": "what is a work breakdown structure", "should_trigger": false },
   { "query": "estimate this single ticket, it's a one-file fix", "should_trigger": false },
+  { "query": "how many dev-days will this requirement take", "should_trigger": false },
   { "query": "review the plan in docs/plan/2026-11-25-invoice-rework for missing scope", "should_trigger": false },
   { "query": "update the gantt chart dates for the partner portal", "should_trigger": false }
 ]

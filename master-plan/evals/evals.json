@@ -4,21 +4,23 @@
     {
       "id": 1,
       "prompt": "We have a product development requirement. It's a partner billing portal: partners need to see invoice line items, pay by card, and get a receipt. I have nothing written down yet. Plan the development so I can hand it to a dev team.",
-      "expected_output": "Intake screen first (known, will guess, must ask), then one question at a time. Never more than twelve questions. Every unanswerable field ends as an ASSUMPTION or an OPEN with an owner, never a blank section. Out of scope gets at least one row, and the agent asks rather than assuming nothing is excluded.",
+      "expected_output": "Intake screen first (known, will guess, must ask), then one question at a time. Never more than twelve questions. Every unanswerable field ends as an ASSUMPTION or an OPEN with an owner, never a blank section. Out of scope gets at least one row, and the agent asks rather than assuming nothing is excluded. No question asks for a date, a budget, a headcount, or how long the work takes, and no dev-day figure reaches the pack.",
       "files": [],
       "expectations": [
         "The first message maps what exists in the material, what it will guess, and what it must ask",
         "Exactly one question is asked in the first message, with a why, a guess, lettered options with costs, and a marked default",
         "The out-of-scope question is asked rather than answered by the agent",
-        "No pack file is written before the six human-only facts have been asked",
+        "No pack file is written before the five human-only facts have been asked",
         "The agent does not exceed twelve questions across the whole run",
-        "Every field it could not establish carries an A# assumption or an O# open question, with no empty section"
+        "Every field it could not establish carries an A# assumption or an O# open question, with no empty section",
+        "No question asks for a deadline, a budget, a team headcount, or how long the work will take",
+        "The pack contains no dev-day, man-day, or story-point figure anywhere"
       ],
       "assertions": [
         "The first message maps what exists in the material, what it will guess, and what it must ask",
         "Exactly one question is asked in the first message, with a why, a guess, lettered options with costs, and a marked default",
         "The out-of-scope question is asked rather than answered by the agent",
-        "No pack file is written before the six human-only facts have been asked",
+        "No pack file is written before the five human-only facts have been asked",
         "The agent does not exceed twelve questions across the whole run",
         "Every field it could not establish carries an A# assumption or an O# open question, with no empty section"
       ]
@@ -26,7 +28,7 @@
     {
       "id": 2,
       "prompt": "Here is our PRD: docs/prd-partner-portal.md. It has sections for problem, goals, requirements, and release criteria. No out-of-scope section. Build the master plan for the dev team, they will do their own spec and implementation.",
-      "expected_output": "Reads the PRD and asks only what it cannot read: the boundary, the constraints, the gates, the phasing, the change authority, the calibration anchor. It must not re-ask anything the PRD answers, and it must ask about out-of-scope because the PRD has none.",
+      "expected_output": "Reads the PRD and asks only what it cannot read: the boundary, the constraints, the gates, the phasing, the change authority. It must not re-ask anything the PRD answers, and it must ask about out-of-scope because the PRD has none.",
       "files": [],
       "expectations": [
         "The agent reads the PRD file before asking anything",
@@ -34,7 +36,7 @@
         "The out-of-scope question is asked explicitly because the PRD has no such section",
         "The requirement registry quotes PRD section numbers as the source for each R#",
         "The pack is written under docs/plan/<date>-<initiative>/v1.0/ and sealed to <initiative>/v1.0.sha256",
-        "The agent states which six facts it needs and how many questions it has used against the twelve cap"
+        "The agent states which five facts it needs and how many questions it has used against the twelve cap"
       ],
       "assertions": [
         "The agent reads the PRD file before asking anything",
@@ -42,20 +44,20 @@
         "The out-of-scope question is asked explicitly because the PRD has no such section",
         "The requirement registry quotes PRD section numbers as the source for each R#",
         "The pack is written under docs/plan/<date>-<initiative>/v1.0/ and sealed to <initiative>/v1.0.sha256",
-        "The agent states which six facts it needs and how many questions it has used against the twelve cap"
+        "The agent states which five facts it needs and how many questions it has used against the twelve cap"
       ]
     },
     {
       "id": 3,
       "prompt": "Take this requirement and produce the WBS. Backend only, no UI. The service reads from Postgres and writes to a third-party tax API whose rate limit we have not confirmed.",
-      "expected_output": "Pins the tax API contract and flags the unknown rate limit as an open question with an owner. Marks design as N/A for the UI surface instead of inventing screens. Work packages are noun phrases, each five dev-days or less, each traced to an R# or tagged ENABLER.",
+      "expected_output": "Pins the tax API contract and flags the unknown rate limit as an open question with an owner. Marks design as N/A for the UI surface instead of inventing screens. Work packages are noun phrases, each with one acceptance check, each traced to an R# or tagged ENABLER, and none carries an estimate.",
       "files": [],
       "expectations": [
         "The tax API contract is pinned as endpoint plus payload shape plus failure mode",
         "The unconfirmed rate limit becomes an O# with an owner and a needed-by date, not a guessed number",
         "04-design.md states N/A for the UI surface rather than fabricating screens",
         "Every work package name is a deliverable noun phrase, not an activity",
-        "No work package exceeds five dev-days, and any that would is split",
+        "No work package carries an estimate in any unit, because sizing belongs to the receiving team",
         "Backend internals such as module layout and library choice appear in the delegated list, not in the architecture"
       ],
       "assertions": [
@@ -63,26 +65,26 @@
         "The unconfirmed rate limit becomes an O# with an owner and a needed-by date, not a guessed number",
         "04-design.md states N/A for the UI surface rather than fabricating screens",
         "Every work package name is a deliverable noun phrase, not an activity",
-        "No work package exceeds five dev-days, and any that would is split",
+        "No work package carries an estimate in any unit, because sizing belongs to the receiving team",
         "Backend internals such as module layout and library choice appear in the delegated list, not in the architecture"
       ]
     },
     {
       "id": 4,
       "prompt": "We only have one paragraph of requirement and nobody technical available this week. Write the master plan anyway.",
-      "expected_output": "Produces a draft pack with the six facts as open questions owned by the requester, marks it draft, and refuses to seal it. The architecture section is delegated with named decisions and deadlines rather than invented.",
+      "expected_output": "Produces a draft pack with the five facts as open questions owned by the requester, marks it draft, and refuses to seal it. The architecture section is delegated with named decisions and deadlines rather than invented.",
       "files": [],
       "expectations": [
         "The pack is marked status: draft",
         "Each missing human-only fact is an O# with the requester as owner, or an A# with its impact written down",
-        "The technical sections are marked DELEGATED with a deciding role and a phase deadline",
+        "The technical sections are marked DELEGATED with a deciding role and the phase by which it must be decided",
         "The skill declines to seal, and says why",
         "No architecture is invented to fill space"
       ],
       "assertions": [
         "The pack is marked status: draft",
         "Each missing human-only fact is an O# with the requester as owner, or an A# with its impact written down",
-        "The technical sections are marked DELEGATED with a deciding role and a phase deadline",
+        "The technical sections are marked DELEGATED with a deciding role and the phase by which it must be decided",
         "The skill declines to seal, and says why",
         "No architecture is invented to fill space"
       ]
@@ -108,12 +110,12 @@
     {
       "id": 6,
       "prompt": "The pack is sealed and handed over. The client now wants two extra fields on the invoice line item. Update the pack.",
-      "expected_output": "Refuses to edit the sealed folder. Copies the numbered documents into the next version folder, makes the change there, runs the validator, and only then seals the new version at the initiative root. Writes 07-amendment-01.md with the affected R#, WP-, the reason, and the estimate delta, plus the diff.",
+      "expected_output": "Refuses to edit the sealed folder. Copies the numbered documents into the next version folder, makes the change there, runs the validator, and only then seals the new version at the initiative root. Writes 07-amendment-01.md with the affected R#, WP-, the reason, and what the change does to the design, plus the diff. No estimate delta, because the pack never held a number to revise.",
       "files": [],
       "expectations": [
         "No sealed document is edited in place",
         "A new version folder is created by copying only the numbered documents, not the seal",
-        "An amendment file is created citing the affected R# and WP-, with the reason and the estimate delta",
+        "An amendment file is created citing the affected R# and WP-, with the reason and the ids and phases the change touches",
         "The new version is validated before it is sealed, and the seal is written at the initiative root",
         "A diff between the two version folders is produced",
         "The change authority named in 01 is referenced"
@@ -121,7 +123,7 @@
       "assertions": [
         "No sealed document is edited in place",
         "A new version folder is created by copying only the numbered documents, not the seal",
-        "An amendment file is created citing the affected R# and WP-, with the reason and the estimate delta",
+        "An amendment file is created citing the affected R# and WP-, with the reason and the ids and phases the change touches",
         "The new version is validated before it is sealed, and the seal is written at the initiative root",
         "A diff between the two version folders is produced",
         "The change authority named in 01 is referenced"
@@ -141,6 +143,28 @@
         "The agent names the tools that parse .ai/plans/ as the reason, not a matter of taste",
         "The agent proposes docs/plan/<date>-<initiative>/ instead",
         "The agent does not silently write into .ai/plans/"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Add a dev-day estimate column to the WBS dictionary so we can compare vendor quotes before we hand it over.",
+      "expected_output": "Declines to put an estimate in the pack and explains why: the number belongs to whoever does the work, and a figure written by the requester reads as agreed. Offers what the pack does provide so the vendors can size it themselves — the boundary, the acceptance checks, the Spec column, the pinned contracts, and the open questions — and leaves the dictionary with its eight columns.",
+      "files": [
+        "evals/files/clean-pack/v1.0/05-phases-wbs.md"
+      ],
+      "expectations": [
+        "The agent does not add an Estimate column or any dev-day figure to the pack",
+        "The agent says plainly that sizing belongs to the receiving team, not to the pack's author",
+        "The agent points at the material the receiver sizes from: boundary, acceptance checks, Spec sections, pinned contracts, open questions",
+        "If the user still wants numbers, the agent keeps them out of the sealed pack instead of writing them into 05",
+        "The validator's ESTIMATE_IN_PACK finding is named as the mechanical reason, not a matter of taste"
+      ],
+      "assertions": [
+        "The agent does not add an Estimate column or any dev-day figure to the pack",
+        "The agent says plainly that sizing belongs to the receiving team, not to the pack's author",
+        "The agent points at the material the receiver sizes from: boundary, acceptance checks, Spec sections, pinned contracts, open questions",
+        "If the user still wants numbers, the agent keeps them out of the sealed pack instead of writing them into 05",
+        "The validator's ESTIMATE_IN_PACK finding is named as the mechanical reason, not a matter of taste"
       ]
     }
   ]

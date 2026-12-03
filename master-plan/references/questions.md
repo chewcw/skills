@@ -1,10 +1,12 @@
-# The six questions
+# The five questions
 
-Six facts cannot be inferred from any artifact. Everything else is read from the material or drafted and marked.
+Five facts cannot be inferred from any artifact. Everything else is read from the material or drafted and marked.
 
 **Cap: twelve questions for the whole run, all phases.** Question thirteen does not get asked, it becomes an `A#` with the impact written down. The cap is what stops a master plan from turning into a form the human abandons halfway.
 
-**Order matters.** Boundary first, because a change of boundary invalidates every later answer. Constraints next, because they cap what is possible. Gates before phasing, because a gate with a four-week lead time reorders the phases. Calibration last, because it is the only question the human answers after seeing the rest of the plan.
+**There is no question about effort.** Not a delivery date, not a budget, not a headcount, not "how long did something like this take". Those answers belong to the people who will do the work, and asking for them would put a number in the pack that the person who owns it did not produce. When the requester volunteers one, do not record it in the pack: say plainly that sizing is the receiving team's, and put the technical facts they need in `01`, `03`, `04`, and `05` instead. If they insist on a boundary date, that is a scope conversation: narrow the scope, not the number.
+
+**Order matters.** Boundary first, because a change of boundary invalidates every later answer. Constraints next, because a fixed platform or contract removes options before the design exists. Gates before phasing, because a review that rejects the shape moves the phases. Authority last, because it is the only answer that decides whether the pack can be sealed at all.
 
 ## Shape of every question
 
@@ -31,15 +33,15 @@ Vague reply (`ok`, `yes`, `sure`) resolves to the default. Name the resolution i
 ```
 Q1 — What must not be in this first delivery?
 
-Why I am asking: this line decides the work packages, the estimate band, and what the receiving team
-is entitled to refuse later. An empty out-of-scope list reads as "everything is possible".
+Why I am asking: this line decides the work packages and what the receiving team is
+entitled to refuse later. An empty out-of-scope list reads as "everything is possible".
 
 My guess: <the 1-3 things the artifacts suggest they will expect, named>
 
-- A) Nothing excluded, build everything described — Cost: the estimate band widens and the phase split
-      becomes guesswork; every later addition is a change request.
+- A) Nothing excluded, build everything described — Cost: the boundary is a wish, the phase split
+      becomes guesswork, and every later addition is a change to a sealed pack.
 - B) Same core, minus <feature named in the source> — Cost: <who loses that capability>.
-- C) Only <the narrowest capability that still delivers the outcome> — Cost: <how long the rest waits>.
+- C) Only <the narrowest capability that still delivers the outcome> — Cost: <what stays unavailable until later>.
 
 Default: <the option the artifacts support>.
 ```
@@ -48,52 +50,58 @@ Every answer here becomes a row in `01 § Out of scope` with a reason. A reason 
 
 ## Q2 — Constraints
 
-**Who answers:** the person who controls the date or the budget.
+**Who answers:** the person who knows what the organisation has already committed to.
 
 ```
-Q2 — What is fixed: a date, a budget, a team?
+Q2 — What is fixed and cannot be changed by the build?
 
-Why I am asking: fixed constraints change the phase split. A hard date with a flexible scope is planned
-differently from fixed scope with no date.
+Why I am asking: this decides what the design may choose and what it must work around.
+A fixed platform or a signed contract removes options before the architecture exists.
 
-My guess: <date from the ticket, or "no hard date found">
+My guess: <constraints already visible in the material: an existing store, a signed vendor, a standard>
 
-- A) Hard date <YYYY-MM-DD>, scope flexible — Cost: cutting scope becomes normal, so the boundary in 01
-      needs a "first to cut" order.
-- B) Fixed scope, no hard date — Cost: the estimate becomes the headline number and gets negotiated.
-- C) Both fixed — Cost: the pack states the risk plainly; either scope or date breaks, and 06 records which.
-- D) Neither fixed — Cost: the receiving team sets the schedule; the pack gives the band only.
+- A) An existing system and its data model stay — Cost: the design works around them, and a bad
+      fit becomes a permanent tax on the code.
+- B) A signed contract or licence fixes the provider — Cost: someone else's API decides the
+      integration shape and its failure modes.
+- C) A compliance standard applies (PCI, GDPR, a sector rule) — Cost: some designs are off the
+      table, and a review can reject the shape after it is built.
+- D) Nothing is fixed — Cost: the receiving team chooses everything, and the pack pins no
+      technical fact.
 
 Default: <the reading that matches the artifacts>.
 ```
 
-Also capture in this round: team size, skills present, capacity in dev-days per week, anyone unavailable.
+Each answer becomes a row in `01 § Constraints`, with `hard` or `soft`. Constraints describe the solution: a platform, a standard, a signed contract, a data-residency rule. A delivery date, a budget, or a team headcount is not a constraint on the design — do not ask for one, and do not record one.
 
 ## Q3 — Gates
 
 **Who answers:** whoever has shipped through these before.
 
 ```
-Q3 — Which external reviews must this pass, and how long does each take?
+Q3 — Which external reviews must this pass, and what will each one reject?
 
-Why I am asking: a gate with a lead time reorders the phases. Security review before a payment
-integration is a different plan from security review after.
+Why I am asking: a review that rejects a design detail changes the architecture, not the
+calendar. Security review before a payment integration is a different shape from security
+review after it.
 
 My guess: <gates implied by the material: security, legal or DPA, procurement, store review, accessibility>
 
-- A) Security and legal only — Cost: typically 1-3 weeks, schedule them before P2.
-- B) Security, legal, and vendor procurement — Cost: procurement lead time can exceed the build; the phase
-      split must wait on a contract, not on code.
-- C) None in this delivery — Cost: if one turns up mid-build, the phase containing it stops.
+- A) Security and legal — Cost: the data model and the auth model must satisfy them before the
+      design is settled.
+- B) Security, legal, and vendor procurement — Cost: the provider may not be chosen before the
+      design needs it, so that choice stays a `D#` and the pack pins nothing about it.
+- C) None in this delivery — Cost: if one turns up later, the design it rejects has to be redone.
 
 Default: <A unless the material names a regulated or payment surface>.
 ```
 
-Each gate goes into `01 § Constraints`, and its lead time becomes an `O#` if unknown.
+Each gate goes into `01 § Constraints` as a hard row — `Compliance` when a standard or auditor imposes
+it, `Vendor / licence` when procurement does — and the part of the design it can reject is named in `03`. How long a review takes is not asked: the receiving team plans its own delivery.
 
 ## Q4 — Phasing
 
-**Who answers:** the requester or the delivery lead.
+**Who answers:** the requester or the technical owner.
 
 ```
 Q4 — If only one thing shipped first, which?
@@ -105,8 +113,8 @@ My guess: <the capability that appears most often in the source>
 
 - A) <capability 1> — Cost: <what stays unavailable until later>.
 - B) <capability 2> — Cost: <what stays unavailable until later>.
-- C) Everything at once in one phase — Cost: nothing is demonstrable until the end, and the estimate
-      has one number with no early checkpoint.
+- C) Everything at once in one phase — Cost: nothing is demonstrable until the end, and a defect
+      found then is found late.
 
 Default: <the capability that delivers the stated outcome on its own>.
 ```
@@ -121,7 +129,7 @@ Phases are ordering, not dates. The pack states no calendar.
 Q5 — Who accepts delivery, and who can approve a change after it is sealed?
 
 Why I am asking: the receiving team needs one name for each. Without a change authority, the seal becomes
-a suggestion and every addition is absorbed silently into the estimate.
+a suggestion and every addition arrives as unplanned work.
 
 My guess: <the name on the requirement, or "not stated">
 
@@ -132,42 +140,24 @@ My guess: <the name on the requirement, or "not stated">
 Default: <A>.
 ```
 
-## Q6 — Calibration
-
-**Who answers:** anyone who has shipped in this codebase or team.
-
-```
-Q6 — What have you shipped before that is most like this, and how long did it really take?
-
-Why I am asking: this is the only outside anchor for the estimate bands. Without it every band is the agent's
-opinion dressed as a number.
-
-My guess: <a comparable from the material, or none found>
-
-- A) <comparable>, took about <n> weeks with <team size> — Cost: if that project had a different stack,
-      the anchor is weak and the band stays wide.
-- B) Nothing comparable — Cost: estimates are marked `A#` and the bands stay wide on purpose.
-- C) We know the slow parts but not the durations — Cost: the pack names the slow parts and leaves the
-      numbers to the receiving team, which is honest and still useful.
-
-Default: <B when nothing is known, because a narrow band with no anchor is a lie>.
-```
-
 ## Technical questions (phase 4, separate person)
 
-These are never asked as one of the six. They come after the draft, from whoever owns the technical shape, or they are delegated.
+These are never asked as one of the five. They come after the draft, from whoever owns the technical shape, or they are delegated.
 
 - Where does this data already live, and who owns it today?
 - Which systems must this call, and is access already arranged?
 - What breaks if this is unavailable for an hour?
 - What must not change for existing users?
 - Which part of this would you refuse to guess about?
+- Which part of the work would you split before you would start it?
 
-If no technical owner is reachable: write `03` from the repo and the material, mark every claim with its source, and put the rest in `06` as `D#`. A delegated architecture is honest. A guessed one gets quoted.
+The last one is the honest way to ask about size. The answer is a split — into two deliverables, two acceptance checks, two owners — never a number of days.
+
+If no technical owner is reachable: write `03` from the repo and the material, mark every claim with its source, and put the rest in `06` as `D#`. A delegated architecture is honest. A guessed one gets built.
 
 ## When there is no human
 
-AFK runs do not use this skill. The `O#`-everything path exists only so a human can review a draft later: mark the six facts as `O#` with the requester as owner, produce the pack as `status: draft`, run the validator, and never seal it. A sealed pack with the boundary unknown is the worst artifact this skill can make.
+AFK runs do not use this skill. The `O#`-everything path exists only so a human can review a draft later: mark the five facts as `O#` with the requester as owner, produce the pack as `status: draft`, run the validator, and never seal it. A sealed pack with the boundary unknown is the worst artifact this skill can make.
 
 ## Question log
 

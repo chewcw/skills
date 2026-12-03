@@ -1,6 +1,6 @@
 ---
 name: master-plan
-description: Turn one requirement into a handoff pack another team and their agent can build from without interviewing you. Produces a scope statement, a requirement registry with IDs, a pinned architecture, a design, a phase split with a deliverable-oriented WBS and dictionary, and a delegated/open list, under `docs/plan/<date>-<initiative>/v1.0/`, sealed at handoff. Later changes go in a new version folder with a root amendment and diff. Use when the user says "we have a requirement, plan the development", "write a master plan", "scope this out for the dev team", "make a WBS", "produce a scope statement", or asks for scopes, work packages, requirements list, architecture, or phase split ahead of handing work to developers.
+description: Turn one requirement into a handoff pack another team and their agent can build from without interviewing you. Produces a scope statement, a requirement registry with IDs, a pinned architecture, a design, a phase split with a deliverable-oriented WBS and dictionary, and a delegated/open list, under `docs/plan/<date>-<initiative>/v1.0/`, sealed at handoff. It is a technical plan, not a project plan — no estimates, no delivery dates, no budget, no staffing, because the receiving team sizes its own work. Later changes go in a new version folder with a root amendment and diff. Use when the user says "we have a requirement, plan the development", "write a master plan", "scope this out for the dev team", "make a WBS", "produce a scope statement", or asks for scopes, work packages, requirements list, architecture, or phase split ahead of handing work to developers.
 disable-model-invocation: true
 ---
 
@@ -8,13 +8,13 @@ disable-model-invocation: true
 
 This skill is the handoff exit. It never writes to .ai/plans and never moves a queue label.
 
-**Announce at start:** "I'm using the master-plan skill. Intake, six questions, draft the pack, correction pass, read-back, gate, seal."
+**Announce at start:** "I'm using the master-plan skill. Intake, five questions, draft the pack, correction pass, read-back, gate, seal."
 
 One requirement in, one sealed handoff pack out. The receiving team specs, plans, and builds from the pack using their own tooling. This skill stops where their tooling starts.
 
 ```
 requirement (paragraph | PRD | ticket | repo)
-  → six human-only facts
+  → five human-only facts
   → seven documents + pack.json in v1.0/
   → read-back by a reader who did not write it
   → validate_pack.py
@@ -29,7 +29,7 @@ later change:
 
 ## When to use
 
-- A requirement exists and development is being planned, quoted, or handed to another team.
+- A requirement exists and development is being planned or handed to another team.
 - Someone asks for a WBS, a scope statement, a requirements list, a phase split, or a "master plan".
 - Work is going to a contractor, a partner team, or a separate agent that cannot ask you questions later.
 
@@ -37,6 +37,7 @@ later change:
 
 - You are about to build the work yourself in this session. Use `ccw-superpowers:writing-plans`, which writes an execution plan with tasks.
 - No boundary is agreed yet and the idea is still a wish. Use `intent-to-scopes` first.
+- You are asked what the work will cost, how long it will take, or who should do it. Sizing belongs to the people who do the work; this skill produces the technical scope they size from, and a number written here would be yours, not theirs.
 - One file, obvious fix, no handoff.
 
 **Do not write into `.ai/plans/`.** That path belongs to execution plans and is parsed by `writing-plans`, `subagent-driven-development`, and `work-queue`. A master plan there is read as an executable plan by three tools.
@@ -47,9 +48,9 @@ later change:
 |---|---|
 | `references/pack-format.md` | the seven documents, frontmatter, every required heading |
 | `references/ids.md` | `R#`, `WP-`, `A#`, `O#`, `D#`, `P#` rules and trace syntax |
-| `references/questions.md` | the six questions, their exact shape, the twelve cap |
+| `references/questions.md` | the five questions, their exact shape, the twelve cap, and why there is no effort question |
 | `references/depth-line.md` | what to pin, what to delegate, and the test between them |
-| `references/wbs-rules.md` | decomposition rules, work package sizing, dictionary fields |
+| `references/wbs-rules.md` | decomposition rules, when to split, dictionary fields, why there is no estimate |
 | `references/gate.md` | finding codes, seal, version folders, freeze, amendment rules |
 | `evals/files/clean-pack/v1.0/` | a filled pack — read `00`, `03`, and `05` before drafting your first one |
 
@@ -64,7 +65,7 @@ Written to `docs/plan/<YYYY-MM-DD>-<initiative>/v1.0/` in the target project. Da
 | `02-requirements.md` | `R#` registry with priority, acceptance criterion, source; NFR targets |
 | `03-architecture.md` | components and a **context picture**, external contracts, data ownership, auth, NFR numbers, pinned decisions with sources |
 | `04-design.md` | flows, states, permissions, rules, failure states, screens or a stated `[N/A]`; a **picture** for a branched flow or a cyclic state set |
-| `05-phases-wbs.md` | `P#` phases, `WP-` tree, WBS dictionary with a **`Spec` column**, a **dependency picture**, estimate bands |
+| `05-phases-wbs.md` | `P#` phases, `WP-` tree, WBS dictionary with a **`Spec` column**, a **dependency picture** — no estimate column, ever |
 | `06-delegated-and-open.md` | `D#` decisions handed away, `O#` open questions, change control, handoff acceptance |
 | `pack.json` | generated by the validator, never hand-edited |
 | `<version>.sha256` | the seal, written last, at the initiative root — never inside the version folder |
@@ -77,11 +78,11 @@ At the initiative root, beside the version folders: `CURRENT` (which version is 
 
 **Phase 0 — Intake.** No questions. Read whatever arrived: pasted text, file paths, links, a PRD, a ticket, the repo. Print one screen: *known · will guess · must ask*. Nothing else.
 
-**Phase 1 — Six facts.** One question at a time, in the shape `references/questions.md` gives. Boundary first. Twelve questions maximum for the whole run; past twelve it becomes an `A#`.
+**Phase 1 — Five facts.** One question at a time, in the shape `references/questions.md` gives. Boundary first. Twelve questions maximum for the whole run; past twelve it becomes an `A#`. Never ask for a delivery date, a budget, a headcount, or how long the work takes: those are the receiving team's to decide, and `references/questions.md` says why in full.
 
-**Phase 2 — Draft.** All seven documents. Every guess carries `[ASSUMPTION A#]`, every gap carries `OPEN O#` with an owner and a date, every handed-away decision carries `[DELEGATED D#]`. Every `WP-` names its `Spec` section, and each graph-shaped section carries its `mermaid` block, drawn from the table rather than from memory. A blank section is a defect.
+**Phase 2 — Draft.** All seven documents. Every guess carries `[ASSUMPTION A#]`, every gap carries `OPEN O#` with an owner and a date, every handed-away decision carries `[DELEGATED D#]`. Every `WP-` names its `Spec` section, and each graph-shaped section carries its `mermaid` block, drawn from the table rather than from memory. Nothing states an effort: no dev-days, no range, no total, no "roughly three weeks". A blank section is a defect; a sized one is a different defect.
 
-**Phase 3 — Correction pass.** Name the three to five draft claims with the highest downstream cost and ask about those only. Everything unflagged stands unless the human volunteers a change.
+**Phase 3 — Correction pass.** Name the three to five draft claims with the highest downstream impact and ask about those only. Everything unflagged stands unless the human volunteers a change.
 
 **Phase 4 — Technical pass.** Separate round, separate person allowed. If no technical owner is available, the section becomes `[DELEGATED D#]`. Never invent an architecture to fill the space.
 
@@ -117,7 +118,7 @@ Rebuild it when `CURRENT` changes. A briefing that is a version behind is a nuis
 | Script | Purpose |
 |---|---|
 | `scripts/validate_pack.py` | the gate: findings as `path:line: CODE`, `--emit` writes `pack.json`, `--seal --seal-root` writes `<initiative>/<version>.sha256` |
-| `scripts/test_validate.py` | 91 checks over the parser, the freeze, version folders, id allocation and stability, and spec parity; run it after changing the validator or any table header |
+| `scripts/test_validate.py` | 94 checks over the parser, the freeze, version folders, id allocation and stability, the no-estimate rule, and spec parity; run it after changing the validator or any table header |
 
 **Phase 6 — Handoff.** Set `version` and `status: handed-off` **before** sealing. Seal to the initiative root, write `CURRENT`, commit, then tell the receiving team:
 
@@ -125,31 +126,33 @@ Rebuild it when `CURRENT` changes. A briefing that is a version behind is a nuis
 cd docs/plan/<dir> && sha256sum -c v1.0.sha256 --quiet && echo verified
 ```
 
-**Phase 7 — Later change.** A sealed version folder is never edited. Copy only `[0-9][0-9]-*.md` into the next version folder (never `cp -r`, which would drag the seal along), edit there, run the validator, ask the seal question with the estimate delta, seal the new `<version>.sha256`, and write `07-amendment-NN.md` plus `diff -ruN -x pack.json v1.0 v1.1` at the root. Then update `CURRENT`.
+**Phase 7 — Later change.** A sealed version folder is never edited. Copy only `[0-9][0-9]-*.md` into the next version folder (never `cp -r`, which would drag the seal along), edit there, run the validator, ask the seal question with the ids the change touches, seal the new `<version>.sha256`, and write `07-amendment-NN.md` plus `diff -ruN -x pack.json v1.0 v1.1` at the root. Then update `CURRENT`.
 
 ## Hard rules
 
 1. **Twelve questions, maximum.** The cap is what keeps this from becoming a form.
 2. **Never ask what an artifact already answers.** Asking something present in the supplied PRD is a defect in the run.
-3. **No blank sections.** Unknown is `OPEN O#` with an owner and a date. Assumed is `A#`. Handed away is `D#`. Empty is not allowed.
-4. **An unsourced pinned decision is an assumption.** If no document or person said it, it is `A#`, never a fact.
-5. **Pin only what is expensive to reverse.** The test and the worked examples are in `references/depth-line.md`.
-6. **A work package states an acceptance criterion and one owner role**, or it is not a work package.
-7. **A sealed version folder is read-only.** A change is a new version folder, sealed at the root, plus `07-amendment-NN.md` and its mechanical diff. Never edit a sealed folder, never re-seal one, never `cp -r` a sealed folder into the next version.
-8. **Every `WP-` names its `Spec` section.** A receiver who cannot find the design invents one. The column is checked, not suggested.
-9. **A picture never replaces a row.** The table is the record; the block is how a reader gets the shape. When the two disagree the table wins and the validator says so.
-10. **A briefing is not a pack document.** An optional `handoff-briefing.html` at the initiative root may be rebuilt at any time and is never sealed, cited, or handed over as the record.
+3. **No estimate, no delivery date, no budget, no headcount.** Not a column, not a total, not one sentence. The receiving team sizes its own work; the pack's job is to make their number possible, not to pre-empt it. `ESTIMATE_IN_PACK` enforces the mechanical half of this rule.
+4. **No blank sections.** Unknown is `OPEN O#` with an owner and a date. Assumed is `A#`. Handed away is `D#`. Empty is not allowed.
+5. **An unsourced pinned decision is an assumption.** If no document or person said it, it is `A#`, never a fact.
+6. **Pin only what is expensive to reverse.** The test and the worked examples are in `references/depth-line.md`.
+7. **A work package states an acceptance criterion and one owner role**, or it is not a work package.
+8. **A sealed version folder is read-only.** A change is a new version folder, sealed at the root, plus `07-amendment-NN.md` and its mechanical diff. Never edit a sealed folder, never re-seal one, never `cp -r` a sealed folder into the next version.
+9. **Every `WP-` names its `Spec` section.** A receiver who cannot find the design invents one. The column is checked, not suggested.
+10. **A picture never replaces a row.** The table is the record; the block is how a reader gets the shape. When the two disagree the table wins and the validator says so.
+11. **A briefing is not a pack document.** An optional `handoff-briefing.html` at the initiative root may be rebuilt at any time and is never sealed, cited, or handed over as the record.
 
 ## Common failures
 
 - Decomposing into activities ("write code", "run tests") instead of deliverables. See `references/wbs-rules.md`.
 - Producing twelve pages of prose the receiving team skims, with the boundary buried in paragraph four.
 - Guessing the technical shape because the tech lead was not available, then presenting it as settled.
-- Sizing every work package as "medium", so the estimate band is fiction and two vendors quote wildly different numbers.
+- Writing "4 dev-days" into a work package, or a "12 days total" line in `00`. The number is someone else's to give, it reads as agreed once it is in a sealed pack, and the person who wrote it cannot defend it. Same for a deadline, a weekly capacity, or a team roster.
+- Splitting a package because it "feels big" instead of because it holds two deliverables. That is an estimate with the number filed off.
 - Leaving the out-of-scope list empty, which reads as "nothing is excluded".
 - Sealing a pack with `O#` items that block phase one.
 - Writing one unknown twice, as an `O#` with an owner and a date and again as an `A#` the
-  estimate rests on. `references/ids.md § Namespaces` says which one owns it.
+  pack assumes. `references/ids.md § Namespaces` says which one owns it.
 - Editing a sealed version folder instead of opening the next version. The seal lives at the initiative root for exactly this reason: a copied folder cannot inherit it.
 - Handing over a pack whose `00` does not say what the receiver decides. They read all seven documents to find out, or they read none and ask you.
 - A picture that draws the system the author wishes existed: three tidy boxes, no `[ASSUMPTION A#]`, no open question, and the reader never returns to the section that holds the caveats. If the diagram cannot carry the caveat, the prose beside it must.
