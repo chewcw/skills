@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 VALIDATOR = HERE / "validate_pack.py"
-FIXTURE = HERE.parent / "evals" / "files" / "clean-pack"
+FIXTURE = HERE.parent / "evals" / "files" / "clean-pack" / "v1.0"
 
 DOCS = [
     "00-index.md", "01-scope-statement.md", "02-requirements.md",
@@ -161,6 +161,16 @@ def _(pack):
     return pack
 
 
+@case("requirement marked won't is exempt from coverage", set(), 0)
+def _(pack):
+    edit(pack, "02-requirements.md",
+         "| R4 | A partner receives a webhook on successful charge | S |",
+         "| R4 | A partner receives a webhook on successful charge | W |")
+    edit(pack, "05-phases-wbs.md", "| WP-1.2.2 | Webhook receiver | R4 |",
+         "| WP-1.2.2 | Webhook receiver | R3 |")
+    return pack
+
+
 def sealed_then_edited(tmp):
     pack = fresh(tmp)
     code, out = run(pack, "--seal")
@@ -182,6 +192,66 @@ def emit_writes_json(tmp):
     covered = {r for wp in data["work_packages"] for r in wp["traces"]}
     assert "R20" in covered, covered
     return pack
+
+
+def version_folder_checks(tmp):
+    """A version beside a sealed predecessor: no-diff flagged, real change seals, seal verifies."""
+    results = []
+    root = Path(tmp) / "initiative"
+    root.mkdir()
+    v10 = root / "v1.0"
+    shutil.copytree(FIXTURE, v10)
+    code, out = run(v10, "--seal", "--seal-root")
+    results.append(("version seals to a root seal",
+                    code == 0 and (root / "v1.0.sha256").exists() and not (v10 / "SEAL.sha256").exists(),
+                    out))
+
+    v11 = root / "v1.1"
+    shutil.copytree(v10, v11)
+    code, out = run(v11)
+    results.append(("copied version with no diff is flagged",
+                    code == 1 and "VERSION_NO_DIFF" in out, out))
+
+    edit(v11, "02-requirements.md",
+         "| R4 | A partner receives a webhook on successful charge | S |",
+         "| R4 | A partner receives a webhook on successful charge | S | signature verified | PRD 5.3 |\n"
+         "| R99 | An audit log export covers the last 90 days | M | a 91-day request returns 400 | amendment 01 |")
+    code, out = run(v11)
+    results.append(("new requirement is gated, not ignored",
+                    code == 1 and "UNCOVERED_REQ R99" in out, out))
+
+    q = v11 / "05-phases-wbs.md"
+    rows = q.read_text(encoding="utf-8")
+    q.write_text(
+        rows.replace(
+            "| WP-2.1.1 | Partner receipt notification |",
+            "| WP-3.1.1 | Audit export query | R99 | backend dev | 3 | — | P1 | 90 days returned; 91 rejected |\n"
+            "| WP-2.1.1 | Partner receipt notification |"),
+        encoding="utf-8")
+    code, out = run(v11, "--seal", "--seal-root")
+    results.append(("changed version validates and seals clean",
+                    code == 0 and (root / "v1.1.sha256").exists(), out))
+
+    verify = subprocess.run(["sha256sum", "-c", "v1.1.sha256", "--quiet"],
+                            cwd=root, capture_output=True, text=True)
+    results.append(("root seal verifies without git", verify.returncode == 0,
+                    verify.stdout + verify.stderr))
+
+    (v11 / "04-design.md").write_text(
+        (v11 / "04-design.md").read_text(encoding="utf-8") + "\nEdited after seal.\n",
+        encoding="utf-8")
+    code, out = run(v11)
+    results.append(("edit to a sealed version is stale, not a no-diff",
+                    code == 1 and "SEAL_STALE" in out and "VERSION_NO_DIFF" not in out, out))
+
+    v12 = root / "v1.2"
+    shutil.copytree(v11, v12)
+    shutil.copy(root / "v1.1.sha256", root / "v1.2.sha256")
+    edit(v12, "04-design.md", "## Screens", "## Screens\n\nA new screen.")
+    code, out = run(v12)
+    results.append(("a seal copied to the next version is a mismatch, not silent",
+                    code == 1 and "SEAL_MISMATCH" in out, out))
+    return results
 
 
 def main():
@@ -221,7 +291,17 @@ def main():
             failures += 1
             print(f"FAIL  --emit writes a complete pack.json: {exc}")
 
-    total = len(CASES) + 2
+        sub = Path(tmp) / "versions"
+        sub.mkdir()
+        version_results = version_folder_checks(sub)
+        for name, ok, out in version_results:
+            print(f"{'PASS' if ok else 'FAIL'}  {name}")
+            if not ok:
+                failures += 1
+                for line in out.strip().splitlines():
+                    print(f"      {line}")
+
+    total = len(CASES) + 2 + len(version_results)
     print(f"\n{total - failures}/{total} passed")
     return 1 if failures else 0
 

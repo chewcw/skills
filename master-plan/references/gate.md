@@ -5,13 +5,13 @@ The gate is mechanical. Meaning is the human's job; presence and consistency are
 ## Running the gate
 
 ```bash
-python3 scripts/validate_pack.py docs/plan/<dir>              # findings, exit 1 on any
-python3 scripts/validate_pack.py docs/plan/<dir> --emit        # findings + pack.json
-python3 scripts/validate_pack.py docs/plan/<dir> --seal        # refuse if findings, else seal
-python3 scripts/test_validate.py                              # 17 cases over the parser
+python3 scripts/validate_pack.py docs/plan/<dir>/v1.1                    # findings, exit 1 on any
+python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --emit             # findings + pack.json
+python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
+python3 scripts/test_validate.py                                          # 25 cases
 ```
 
-Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to write.
+Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to re-seal.
 
 Findings print as `path:line: CODE message`, so a reader can jump straight to the cell.
 
@@ -23,7 +23,7 @@ Tables are found by header name, so a renamed column fails the gate and a new co
 |---|---|---|
 | `MISSING_DOC` | one of the seven documents is absent | write it, or record why it does not apply (`[N/A — reason]` is a valid document body) |
 | `BAD_ID` | an id does not match its pattern | `R1`, `WP-1.2`, `A3`, `O2`, `D1`, `P1` |
-| `UNCOVERED_REQ` | an `R#` is in no work package's `Traces` | add a work package or mark the requirement `W` and say why |
+| `UNCOVERED_REQ` | an `R#` is in no work package's `Traces` | add a work package, or mark the requirement `W` and say why in `Source` |
 | `REQ_MISSING_FIELD` | an `R#` lacks a priority, an acceptance criterion, or a source | fill the three cells |
 | `ORPHAN_WP` | a `WP-` traces to nothing and is not `[ENABLER]` | delete it, or find the requirement it serves |
 | `WP_TOO_BIG` | estimate above 5 dev-days | split it |
@@ -37,8 +37,10 @@ Tables are found by header name, so a renamed column fails the gate and a new co
 | `EMPTY_OUT_OF_SCOPE` | `01 § Out of scope` has no rows | name what is excluded, or state "nothing excluded" and why |
 | `NO_DELEGATED` | zero `D#` rows on a pack marked `ready` | a pack that delegates nothing is doing the receiving team's job |
 | `TBD_WITHOUT_OPEN` | `TBD` or `TODO` appears in a document with no `O#` referencing it | convert it to an `O#` |
-| `SEAL_STALE` | `SEAL.sha256` does not verify | the pack was edited after sealing; write an amendment |
-| `FROZEN` | an edit was attempted on a sealed pack | write `07-amendment-NN.md` |
+| `SEAL_STALE` | a sealed document changed | someone edited a sealed folder; open the next version |
+| `SEAL_MISMATCH` | a seal attests documents that are not in this version | a seal was copied from another version; delete it and seal this one |
+| `FROZEN` | an edit was attempted on a sealed pack | copy to the next version folder and seal that |
+| `VERSION_NO_DIFF` | this version is byte-identical to its sealed predecessor | you copied instead of changing something; delete the folder or make the change |
 
 `WP_MISSING_FIELD` on `Acceptance` is the one most often waived and the one that costs most: a work package nobody can accept is a work package that never finishes.
 
@@ -47,12 +49,13 @@ Tables are found by header name, so a renamed column fails the gate and a new co
 The gate clears when the validator exits `0` and `00-index.md` says `status: ready`. Then one question to the human, and only one:
 
 ```
-Q — Seal this pack and hand it over?
+Q — Seal v1.1 and hand it over?
 
-Why I am asking: after the seal the pack is read-only; a later change costs an amendment document.
-The validator exits 0 and the remaining open questions are <n>, none blocking a phase-1 work package.
+Why I am asking: after the seal this folder is read-only; a later change costs a new version folder
+and an amendment document. The validator exits 0, <n> open questions remain, none blocking a
+phase-1 work package, and the estimate delta since v1.0 is <+n> dev-days.
 
-- A) seal and hand over — Cost: changes become amendments with a version bump.
+- A) seal and hand over — Cost: changes become a new version plus an amendment.
 - B) keep it draft — Cost: the receiving team works from a moving document, and their estimate is against
       something that can still change under them.
 
@@ -64,30 +67,45 @@ If any `O#` blocks a phase-1 work package, the readiness question is not asked. 
 ## Seal
 
 ```bash
-cd docs/plan/<dir> && sha256sum [0-9][0-9]-*.md > SEAL.sha256
+cd docs/plan/<dir>
+python3 .../validate_pack.py v1.0 --seal --seal-root
 ```
 
-The seal covers the numbered documents. `pack.json` is generated from them, so it is not sealed; regenerate it instead of trusting it. The seal format matches the one `writing-plans` and `work-queue` already use, so `sha256sum -c SEAL.sha256` verifies a handoff pack with the tooling already on the machine.
+The seal covers the numbered documents of one version folder, and it is written **at the initiative root**, not inside the folder. Paths inside it are relative to the root, so the whole check is one command from the initiative folder:
+
+```bash
+cd docs/plan/<dir> && sha256sum -c v1.1.sha256 --quiet && echo verified
+```
+
+`pack.json` is generated from the documents, so it is not sealed; regenerate it instead of trusting it.
+
+**Why the seal sits at the root.** A sealed folder that is copied to start the next version carries its own seal with it, and every hash still matches — so a folder that was never approved validates as validly sealed. With the seal one level up, a copy has no seal by construction.
+
+**Why there is no path argument.** The only two places a seal can live and still be verified are beside the folder or inside it, so `--seal-root` picks between them and nothing else is configurable. A seal at the root names its version (`v1.1/00-index.md`); a seal inside the folder uses bare names. Copying `v1.0.sha256` to `v1.1.sha256` therefore fails as `SEAL_MISMATCH` instead of silently attesting the wrong files.
 
 Set `version` and `status: handed-off` in `00-index.md` **before** sealing, or the seal covers a stale header.
 
-## Freeze
+## Versions and freeze
 
-After the seal:
+After the seal, the version folder is read-only:
 
 - No document is edited. Not by the skill, not by the requester, not to fix a typo.
-- A change is a new `07-amendment-NN.md` citing the affected `R#` and `WP-`, the reason, and the estimate delta.
-- Re-sealing with an amendment bumps `version` to `1.1` and re-runs the seal over the numbered documents including the amendment.
-- If the validator reports `SEAL_STALE`, the correct action is an amendment, never a re-seal of the edit.
+- A change opens the next version folder. Copy only `[0-9][0-9]-*.md` — never `cp -r`.
+- Edit, run the validator, ask the seal question with the estimate delta, seal `<version>.sha256`.
+- Write `07-amendment-NN.md` (human changelog) and `07-amendment-NN.diff` (mechanical proof) at the initiative root, then update `CURRENT`.
+- The diff is mandatory. It is the only thing that shows the changelog listed every change: `diff -ruN -x pack.json v1.0 v1.1`.
+- `VERSION_NO_DIFF` catches the copy-and-forget mistake, and the case where a version was opened for nothing.
 
-A silent edit is the failure this whole mechanism exists to prevent: the receiving team's copy and yours diverge, and every later dispute is about which one was delivered.
+Every version folder stays. Deleting a superseded version destroys the only record of what was delivered, and the whole point is that the receiving team can check that record without your git history.
+
+If the validator reports `SEAL_STALE` on a version, someone edited it. Open the next version; never re-seal the edit.
 
 ## What the receiving team can verify alone
 
 They need no access to your git history, your tracker, or you:
 
-1. `sha256sum -c SEAL.sha256` proves the documents are the ones that were sealed.
-2. `validate_pack.py` proves coverage and completeness.
-3. `00-index.md` names the change authority and the version.
+1. `sha256sum -c v1.1.sha256` proves this version is the one that was sealed — and `v1.0.sha256` proves what they were first given.
+2. `validate_pack.py` proves coverage and completeness of the version they are reading.
+3. `CURRENT` names the live version, its seal hash, who approved it, and the amendment diff since the previous version.
 
 That is the whole handoff contract.

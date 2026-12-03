@@ -1,8 +1,37 @@
 # Pack format
 
-Seven documents plus two generated files. Column **names** are the contract: the validator finds every table by its headers, so renaming one fails the gate while adding a column does not. Keep the names below exactly.
+Seven documents, one generated file (`pack.json`), one seal per approved version. Column **names** are the contract: the validator finds every table by its headers, so renaming one fails the gate while adding a column does not. Keep the names below exactly.
 
 Naming: `NN-<topic>.md`, numbered from `00`. One idea per document. A reader should be able to read only `00-index.md` plus the one document their role needs.
+
+## Layout
+
+```
+docs/plan/<YYYY-MM-DD>-<initiative>/
+  CURRENT                      the live version, its seal hash, who approved it
+  v1.0/                        00…06 + pack.json — sealed and read-only
+  v1.0.sha256
+  v1.1/                        next approved state, edited copy
+  v1.1.sha256
+  07-amendment-01.md           changelog: was → now, reason, estimate delta
+  07-amendment-01.diff         diff -ruN -x pack.json v1.0 v1.1
+```
+
+The version folder is the pack. The validator is given the version folder, never the initiative root. `CURRENT`, `07-*` and the `.sha256` files sit outside it and are never sealed.
+
+`CURRENT` is the only file a newcomer needs to read first:
+
+```
+current: v1.1
+sealed: 2026-12-11
+approved by: J. Wu
+seal: <sha256 of v1.1.sha256>
+
+previous (audit / diffs):
+  v1.0  sealed 2026-12-03  v1.0.sha256  see 07-amendment-01.diff
+```
+
+Copy a version with `cp v1.0/[0-9][0-9]-*.md v1.1/`, never `cp -r`. Folder names are not sorted; `CURRENT` is authoritative (`v1.9` sorts after `v1.10` as text). Keep the `version:` field in `00-index.md` equal to the folder name, and set it before sealing.
 
 ## `00-index.md`
 
@@ -298,7 +327,9 @@ Estimate is dev-days as a number or a range. Above 5, split it. `[ENABLER]` name
 
 ## Change control
 
-After the seal, this pack is read-only. A change is a new `07-amendment-NN.md` that cites the `R#` and `WP-` it alters and states why. Do not edit a sealed document.
+## Change control
+
+After the seal, this folder is read-only. A change is a new version folder: the numbered documents are copied forward, edited there, validated, approved, and sealed. The reason, the affected `R#` and `WP-`, and the estimate delta go in `07-amendment-NN.md` at the initiative root, beside the mechanical diff. Do not edit a sealed folder.
 
 ## Handoff acceptance
 
@@ -309,17 +340,25 @@ The receiving team confirms, in writing:
 - the estimate band is their band, not ours — disagreement is recorded here, not silently absorbed
 ```
 
-## Amendments (`07-amendment-NN.md`)
+## Amendments (`07-amendment-NN.md` at the initiative root)
+
+One file per version transition. Not sealed, not parsed by the validator, written for a human approver. Its `Files` and delta columns are checked against `07-amendment-NN.diff` by the reader, which is why the diff is mandatory.
 
 ```markdown
-# Amendment NN
+# Amendment 01 — audit log export
 
-**Against:** version 1.0, sealed YYYY-MM-DD
+**From:** v1.0 (sealed 2026-12-03) · **To:** v1.1
 **Reason:** <one paragraph>
-**Approved by:** <name, authority from 01 §Authority>
+**Approved by:** <name, authority from 01 § Authority>
 
 | ID | Change | Rationale | Estimate delta |
 |---|---|---|---|
-| R7 | <was> → <now> | <why> | +2 |
-| WP-2.3 | split into WP-2.3, WP-2.4 | too big to hand off | 0 |
+| R99 | added — audit log export, 90-day window | compliance request 2026-12-09 | +5 |
+| R4 | withdrawn — webhook deferred | partner budget cut | −3 |
+| WP-2.1.1 | withdrawn — served R4 | no R4, no receiver | −2 |
+| WP-3.1 | split into WP-3.1.1, WP-3.1.2 | too big to hand off | 0 |
+
+**Total:** +5 dev-days; band 24–28 → 29–33. **Files touched:** 00, 02, 05.
 ```
+
+A withdrawn requirement keeps its `R#` and keeps its row, with priority set to `W`, so the next reader sees that it was considered and dropped rather than never asked for. A withdrawn work package is deleted from the dictionary and named in the amendment.

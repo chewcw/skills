@@ -15,9 +15,10 @@ Every statement a receiving team might act on gets an ID. IDs are the reason a p
 
 ## Numbering rules
 
-- `R1`, `R2`, … sequential, allocated once, never reused and never renumbered. A requirement deleted in an amendment keeps its number and is marked withdrawn.
+- `R1`, `R2`, … sequential, allocated once, never reused and never renumbered. A requirement dropped in a later version keeps its number, keeps its row, and gets priority `W` with the reason in `Source`.
 - `WP-` numbering follows the WBS position: `WP-2.3.1` is the first child of `WP-2.3`. Splitting a work package creates `WP-2.3.1` and `WP-2.3.2`; it does not renumber its siblings.
 - Amendments allocate new IDs from the next free number and cite the old one.
+- Versions are `v<major>.<minor>` folder names. A withdrawn requirement is `W`, never deleted and never renumbered; the id must still resolve when an older amendment cites it.
 
 ## Trace syntax
 
@@ -31,7 +32,7 @@ Every statement a receiving team might act on gets an ID. IDs are the reason a p
 
 Three checks the validator runs, which are the whole reason for the ID discipline:
 
-1. **Coverage** — every `R#` appears in at least one work package's traces. An uncovered requirement is scope the dev team will not quote.
+1. **Coverage** — every `R#` appears in at least one work package's traces, unless its priority is `W`. A `W` requirement is one this delivery will not build, so it is exempt; anything else uncovered is scope the dev team will not quote.
 2. **No orphans** — every `WP-` traces to an `R#`, or declares `[ENABLER]`. An orphan is work nobody asked for.
 3. **No invented fact** — every pinned decision cites a source. What cannot be cited is an `A#`, which is visible in the estimate basis.
 

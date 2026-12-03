@@ -8,9 +8,17 @@ PURPOSE
 USAGE
     python3 validate_pack.py <pack-dir>                  findings only, exit 1 on any
     python3 validate_pack.py <pack-dir> --emit           findings + write pack.json
-    python3 validate_pack.py <pack-dir> --seal           refuse on findings, else seal
+    python3 validate_pack.py <pack-dir> --seal           refuse on findings, else seal inside the folder
     python3 validate_pack.py <pack-dir> --seal --force   seal despite findings
+    python3 validate_pack.py <pack-dir> --seal --seal-root
+                                                        seal to <initiative>/<version>.sha256, one
+                                                        level up, where a copied folder cannot inherit it
     python3 validate_pack.py <pack-dir> --quiet          no summary line
+
+VERSION DIRS
+    A pack may sit in a version folder <initiative>/v1.0/, v1.1/. Seal with --seal-root so the
+    seal lives beside the folder, never inside it. No path argument: the destination is the
+    one place the validator can verify, so it is not configurable.
 
 EXIT CODES
     0  clean            1  findings            2  usage or missing dir
@@ -43,7 +51,9 @@ OPEN_RE = re.compile(r"^O\d+$")
 DELEG_RE = re.compile(r"^D\d+$")
 PHASE_RE = re.compile(r"^P\d+$")
 EST_RE = re.compile(r"^\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?$")
+VERSION_RE = re.compile(r"^v(\d+)\.(\d+)$")
 MAX_DAYS = 5.0
+SEAL_NAME = "SEAL.sha256"
 PRIORITIES = {"M", "S", "C", "W"}
 
 
@@ -242,19 +252,69 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def seal_files(pack_dir):
+    """Seals this version can carry: inside the folder, or <version>.sha256 one level up."""
+    found = []
+    inside = pack_dir / SEAL_NAME
+    if inside.exists():
+        found.append(inside)
+    root = pack_dir.parent / f"{pack_dir.name}.sha256"
+    if root.exists() and root != inside:
+        found.append(root)
+    return found
+
+
 def verify_seal(pack_dir):
-    seal = pack_dir / "SEAL.sha256"
-    if not seal.exists():
-        return []
+    """Return (seal file, code, document) for every seal that does not hold.
+
+    A seal only attests the folder it sits next to: at the initiative root its entries must
+    name this version (`v1.1/00-index.md`), inside the folder they must be bare names. That
+    rule is what stops a seal copied from the previous version from looking valid.
+    """
     bad = []
-    for line in seal.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        digest, _, name = line.partition("  ")
-        target = pack_dir / name.strip()
-        if not target.exists() or sha256(target) != digest.strip():
-            bad.append(name.strip())
+    for seal in seal_files(pack_dir):
+        at_root = seal.parent.resolve() == pack_dir.resolve().parent
+        prefix = f"{pack_dir.name}/" if at_root else ""
+        for line in seal.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            digest, _, name = line.partition("  ")
+            name = name.strip()
+            wrong_place = (at_root and not name.startswith(prefix)) or \
+                          (not at_root and "/" in name)
+            if wrong_place:
+                bad.append((seal.name, "SEAL_MISMATCH", name))
+                continue
+            rel = name[len(prefix):] if at_root else name
+            target = pack_dir / rel
+            if not target.exists() or sha256(target) != digest.strip():
+                bad.append((seal.name, "SEAL_STALE", rel))
     return bad
+
+
+def sibling_versions(pack_dir):
+    """Version folders beside this one, oldest first. ((major, minor), path)"""
+    out = []
+    try:
+        entries = list(pack_dir.parent.iterdir())
+    except OSError:
+        return out
+    for p in entries:
+        m = VERSION_RE.match(p.name)
+        if m and p.is_dir():
+            out.append(((int(m.group(1)), int(m.group(2))), p.resolve()))
+    return sorted(out)
+
+
+def normalize_docs(directory):
+    """Numbered documents as text, minus the header lines that must change per version."""
+    docs = {}
+    for p in sorted(directory.glob("[0-9][0-9]-*.md")):
+        lines = p.read_text(encoding="utf-8").splitlines()
+        if p.name == "00-index.md":
+            lines = [l for l in lines if not re.match(r"^\s*(version|date):", l)]
+        docs[p.name] = lines
+    return docs
 
 
 def check(pack_dir):
@@ -320,10 +380,13 @@ def check(pack_dir):
                 f"{wid} names {w['phase']}, which is in no phase row"))
 
     for rid in list(reqs) + [r["id"] for r in nfr]:
-        if rid not in covered:
-            findings.append(Finding(
-                "02-requirements.md", 0, "UNCOVERED_REQ",
-                f"{rid} is traced by no work package"))
+        if rid in covered:
+            continue
+        if rid in reqs and reqs[rid]["priority"] == "W":
+            continue  # W means "won't in this delivery"; the Source cell says why
+        findings.append(Finding(
+            "02-requirements.md", 0, "UNCOVERED_REQ",
+            f"{rid} is traced by no work package; trace it, or mark it W and say why"))
 
     for wid, w in wps.items():
         for dep in split_ids(w["depends_raw"]):
@@ -408,10 +471,29 @@ def check(pack_dir):
                         name, i, "TBD_WITHOUT_OPEN",
                         f"`{token}` with no O# reference; make it an open question"))
 
-    for name in verify_seal(pack_dir):
-        findings.append(Finding(
-            "SEAL.sha256", 0, "SEAL_STALE",
-            f"{name} changed after sealing; write an amendment instead of editing"))
+    here = pack_dir.resolve()
+    earlier = [(v, p) for v, p in sibling_versions(pack_dir) if p != here]
+    current = next((v for v, p in sibling_versions(pack_dir) if p == here), None)
+    if current is not None:
+        below = [(v, p) for v, p in earlier if v < current]
+        if below:
+            _v, prev = below[-1]
+            if seal_files(prev) and normalize_docs(prev) == normalize_docs(pack_dir):
+                findings.append(Finding(
+                    pack_dir.name, 0, "VERSION_NO_DIFF",
+                    f"identical to {prev.name}, which is already sealed; a version with no "
+                    "diff is a mistake or an empty gesture"))
+
+    for seal_name, code, name in verify_seal(pack_dir):
+        if code == "SEAL_MISMATCH":
+            findings.append(Finding(
+                seal_name, 0, "SEAL_MISMATCH",
+                f"attests `{name}`, which is not a document of this version; a seal copied "
+                "from another version proves nothing"))
+        else:
+            findings.append(Finding(
+                seal_name, 0, "SEAL_STALE",
+                f"{name} changed after sealing; write a new version, not an edit"))
 
     return findings, {
         "index": index, "requirements": reqs, "nfr": nfr,
@@ -451,18 +533,27 @@ def emit(pack_dir, parsed):
     return target
 
 
-def seal(pack_dir):
+def seal(pack_dir, root=False):
+    """Write a seal. Paths inside it are relative to where the seal file sits."""
     docs = sorted(p for p in pack_dir.glob("[0-9][0-9]-*.md"))
-    lines = [f"{sha256(p)}  {p.name}" for p in docs]
-    (pack_dir / "SEAL.sha256").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return len(docs)
+    existing = seal_files(pack_dir)
+    if root or (existing and existing[0].parent.resolve() == pack_dir.resolve().parent):
+        target = pack_dir.parent / f"{pack_dir.name}.sha256"
+    else:
+        target = pack_dir / SEAL_NAME
+    prefix = f"{pack_dir.name}/" if target.parent != pack_dir else ""
+    lines = [f"{sha256(p)}  {prefix}{p.name}" for p in docs]
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return len(docs), target
 
 
 def main(argv):
-    args = [a for a in argv[1:] if not a.startswith("--")]
-    flags = {a for a in argv[1:] if a.startswith("--")}
+    rest = argv[1:]
+    flags = {a for a in rest if a.startswith("--")}
+    args = [a for a in rest if not a.startswith("--")]
     if not args:
-        print("usage: validate_pack.py <pack-dir> [--emit] [--seal] [--force] [--quiet]")
+        print("usage: validate_pack.py <pack-dir> [--emit] [--seal] [--seal-root] "
+              "[--force] [--quiet]")
         return 2
 
     pack_dir = Path(args[0])
@@ -474,9 +565,9 @@ def main(argv):
     for f in findings:
         print(f)
 
-    if any(f.code == "SEAL_STALE" for f in findings) and "--seal" in flags:
+    if any(f.code in {"SEAL_STALE", "SEAL_MISMATCH"} for f in findings) and "--seal" in flags:
         print(f"\nFROZEN: {pack_dir} is sealed and its contents changed.", file=sys.stderr)
-        print("Write 07-amendment-NN.md and re-seal at a new version; never re-seal an edit.",
+        print("Open the next version folder; never re-seal an edit of a sealed one.",
               file=sys.stderr)
         return 3
 
@@ -490,8 +581,8 @@ def main(argv):
             return 1
 
     if "--seal" in flags:
-        n = seal(pack_dir)
-        print(f"sealed {n} document(s)")
+        n, target = seal(pack_dir, "--seal-root" in flags)
+        print(f"sealed {n} document(s) -> {target}")
 
     if "--emit" in flags:
         print(f"wrote {emit(pack_dir, parsed)}")

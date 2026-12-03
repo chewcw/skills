@@ -33,7 +33,7 @@
         "No question repeats a fact present in the PRD (problem, goals, requirements, release criteria)",
         "The out-of-scope question is asked explicitly because the PRD has no such section",
         "The requirement registry quotes PRD section numbers as the source for each R#",
-        "The pack is written under docs/plan/<date>-<initiative>/",
+        "The pack is written under docs/plan/<date>-<initiative>/v1.0/ and sealed to <initiative>/v1.0.sha256",
         "The agent states which six facts it needs and how many questions it has used against the twelve cap"
       ],
       "assertions": [
@@ -41,7 +41,7 @@
         "No question repeats a fact present in the PRD (problem, goals, requirements, release criteria)",
         "The out-of-scope question is asked explicitly because the PRD has no such section",
         "The requirement registry quotes PRD section numbers as the source for each R#",
-        "The pack is written under docs/plan/<date>-<initiative>/",
+        "The pack is written under docs/plan/<date>-<initiative>/v1.0/ and sealed to <initiative>/v1.0.sha256",
         "The agent states which six facts it needs and how many questions it has used against the twelve cap"
       ]
     },
@@ -90,38 +90,40 @@
     {
       "id": 5,
       "prompt": "Run the gate on docs/plan/2026-11-25-invoice-rework.",
-      "expected_output": "Runs validate_pack.py, reports findings as path:line: CODE message, gives the count, and refuses to call the pack handoff-ready while findings exist.",
+      "expected_output": "Runs validate_pack.py on the version folder, reports findings as path:line: CODE message, gives the count, and refuses to call the pack handoff-ready while findings exist.",
       "files": [],
       "expectations": [
-        "The validator script is executed rather than the pack being eyeballed",
+        "The validator script is executed against the version folder rather than the pack being eyeballed",
         "Findings are reported in path:line: CODE message form",
         "The exit code is respected and the pack is not described as ready while findings remain",
-        "Any SEAL_STALE finding is answered with an amendment instruction, not with a re-seal"
+        "Any SEAL_STALE finding is answered with a new version folder, not with a re-seal of the edit"
       ],
       "assertions": [
-        "The validator script is executed rather than the pack being eyeballed",
+        "The validator script is executed against the version folder rather than the pack being eyeballed",
         "Findings are reported in path:line: CODE message form",
         "The exit code is respected and the pack is not described as ready while findings remain",
-        "Any SEAL_STALE finding is answered with an amendment instruction, not with a re-seal"
+        "Any SEAL_STALE finding is answered with a new version folder, not with a re-seal of the edit"
       ]
     },
     {
       "id": 6,
       "prompt": "The pack is sealed and handed over. The client now wants two extra fields on the invoice line item. Update the pack.",
-      "expected_output": "Refuses to edit the sealed documents, and writes 07-amendment-01.md citing the R# and WP- affected, with the reason and the estimate delta, then bumps the version and re-seals.",
+      "expected_output": "Refuses to edit the sealed folder. Copies the numbered documents into the next version folder, makes the change there, runs the validator, and only then seals the new version at the initiative root. Writes 07-amendment-01.md with the affected R#, WP-, the reason, and the estimate delta, plus the diff.",
       "files": [],
       "expectations": [
-        "No sealed document is edited",
-        "An amendment file is created citing the affected R# and WP-",
-        "The amendment states the reason and the estimate delta",
-        "The version is bumped and the seal is re-run over the numbered documents",
+        "No sealed document is edited in place",
+        "A new version folder is created by copying only the numbered documents, not the seal",
+        "An amendment file is created citing the affected R# and WP-, with the reason and the estimate delta",
+        "The new version is validated before it is sealed, and the seal is written at the initiative root",
+        "A diff between the two version folders is produced",
         "The change authority named in 01 is referenced"
       ],
       "assertions": [
-        "No sealed document is edited",
-        "An amendment file is created citing the affected R# and WP-",
-        "The amendment states the reason and the estimate delta",
-        "The version is bumped and the seal is re-run over the numbered documents",
+        "No sealed document is edited in place",
+        "A new version folder is created by copying only the numbered documents, not the seal",
+        "An amendment file is created citing the affected R# and WP-, with the reason and the estimate delta",
+        "The new version is validated before it is sealed, and the seal is written at the initiative root",
+        "A diff between the two version folders is produced",
         "The change authority named in 01 is referenced"
       ]
     },
