@@ -1,20 +1,36 @@
 #!/usr/bin/env python3
-"""Tests for validate_pack.py. Each case mutates a clean pack and asserts one finding.
+"""Spec-conformance suite for validate_pack.py.
+
+Each case mutates a clean pack and asserts the exact set of findings, by code and
+by count, plus the exit code. A case marked `xfail` encodes the behaviour the spec
+asks for but the validator does not deliver yet. An xfail that starts passing is
+reported as a failure, so the mark cannot outlive the bug it documents.
 
 USAGE
     python3 scripts/test_validate.py        exit 0 when every case passes
+
+WHAT IT GUARDS
+    - every finding code in references/gate.md is exercised by a passing case
+    - every finding code the validator emits is declared in references/gate.md
+    - findings name the right document, the right code, and the right count
+    - a clean pack stays silent; a plain run writes no file
+    - the seal, the freeze, and the version-folder rules
+    - no case passes by crashing: a traceback is never a pass
 """
 
+import hashlib
 import json
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 VALIDATOR = HERE / "validate_pack.py"
+GATE = HERE.parent / "references" / "gate.md"
 FIXTURE = HERE.parent / "evals" / "files" / "clean-pack" / "v1.0"
 
 DOCS = [
@@ -23,6 +39,16 @@ DOCS = [
     "06-delegated-and-open.md",
 ]
 
+FINDING_RE = re.compile(r"^(?P<path>[^\s:][^:]*):(?P<line>\d+): (?P<code>[A-Z][A-Z_]+) ",
+                        re.M)
+CHECK_RE = re.compile(r"^\| `([A-Z][A-Z_]+)` \|", re.M)
+
+CHECKS = []
+ASSERTED = Counter()      # codes asserted by a case that is not xfail
+FREE_TEXT_ASSERTED = set()  # codes asserted as prose, e.g. FROZEN on stderr
+
+
+# ---------------------------------------------------------------- plumbing
 
 def run(pack, *flags):
     proc = subprocess.run(
@@ -32,8 +58,14 @@ def run(pack, *flags):
     return proc.returncode, proc.stdout + proc.stderr
 
 
-def codes(output):
-    return set(re.findall(r":\s([A-Z][A-Z_]+)\s", output))
+def findings(out):
+    """(path, line, code) for every finding line, in output order."""
+    return [(m.group("path"), int(m.group("line")), m.group("code"))
+            for m in FINDING_RE.finditer(out)]
+
+
+def counts(out):
+    return Counter(code for _p, _l, code in findings(out))
 
 
 def fresh(tmp):
@@ -49,119 +81,125 @@ def edit(pack, name, old, new):
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
 
-CASES = []
+def line_of(path, needle):
+    for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if line.startswith(needle):
+            return i
+    raise AssertionError(f"fixture drift: no line starts with {needle!r}")
 
 
-def case(name, expect, exit_code=1):
+def check(name, xfail=None, asserts=None):
+    """A check that asserts inline; `asserts` declares the codes it expects."""
+    if asserts and not xfail:
+        ASSERTED.update(asserts)
+
     def wrap(fn):
-        CASES.append((name, expect, exit_code, fn))
+        CHECKS.append((name, xfail, fn))
         return fn
     return wrap
 
 
-@case("clean pack", set(), 0)
+def case(name, expect, exit_code=1, xfail=None):
+    """Assert exact finding counts and exit code after a mutation."""
+    if not xfail:
+        ASSERTED.update(expect)
+
+    def wrap(fn):
+        def runner(tmp):
+            pack = fn(fresh(tmp))
+            code, out = run(pack)
+            got = counts(out)
+            ok = got == Counter(expect) and code == exit_code
+            detail = (f"expected {dict(expect) or '{}'} exit={exit_code}\n"
+                      f"got      {dict(got) or '{}'} exit={code}")
+            if ok:
+                return True, ""
+            return False, detail + "\n" + out.strip()
+        CHECKS.append((name, xfail, runner))
+        return fn
+    return wrap
+
+
+def report(name, ok, detail, xfail):
+    if xfail:
+        if ok:
+            print(f"FAIL  {name}")
+            print(f"      marked xfail ({xfail}) but it passes now: drop the mark")
+            return 1
+        print(f"xfail {name}  [{xfail}]")
+        return 0
+    if ok:
+        print(f"PASS  {name}")
+        return 0
+    print(f"FAIL  {name}")
+    for line in detail.strip().splitlines():
+        print(f"      {line}")
+    return 1
+
+
+# ---------------------------------------------------------------- the clean fixture
+
+@case("clean pack", {}, 0)
 def _(pack):
     return pack
 
 
-@case("requirement with no work package", {"UNCOVERED_REQ"})
+@check("a clean pack prints nothing")
+def _(tmp):
+    code, out = run(fresh(tmp))
+    return (code == 0 and out.strip() == ""), f"exit={code} output={out!r}"
+
+
+@check("a plain run writes no file into the pack")
+def _(tmp):
+    pack = fresh(tmp)
+    before = sorted(p.name for p in pack.iterdir())
+    run(pack)
+    after = sorted(p.name for p in pack.iterdir())
+    return before == after, f"added {sorted(set(after) - set(before))}"
+
+
+# ---------------------------------------------------------------- requirements
+
+@case("requirement with no work package", {"UNCOVERED_REQ": 1})
 def _(pack):
     edit(pack, "05-phases-wbs.md", "| R4 |", "| R99 |")
     return pack
 
 
-@case("work package with no trace", {"ORPHAN_WP"})
+@case("non-functional target with no work package", {"UNCOVERED_REQ": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md",
-         "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 |",
-         "| WP-2.1.1 | Partner receipt notification | — |")
+    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21 |", "| R1,R2,R21 |")
     return pack
 
 
-@case("work package over five days", {"WP_TOO_BIG"})
-def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
-    return pack
-
-
-@case("work package with an empty field", {"WP_MISSING_FIELD"})
-def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R4 | backend dev | 2 |", "| R4 |  | 2 |")
-    return pack
-
-
-@case("dependency on a missing package", {"WP_BAD_DEP"})
-def _(pack):
-    edit(pack, "05-phases-wbs.md", "| 4 | WP-1.1.1 | P1 |", "| 4 | WP-9.9.9 | P1 |")
-    return pack
-
-
-@case("dependency cycle", {"PHASE_CYCLE"})
-def _(pack):
-    edit(pack, "05-phases-wbs.md",
-         "| R1,R2,R20,R21 | backend dev | 4 | — | P1 |",
-         "| R1,R2,R20,R21 | backend dev | 4 | WP-2.1.1 | P1 |")
-    return pack
-
-
-@case("phase without exit criteria", {"PHASE_NO_EXIT"})
-def _(pack):
-    edit(pack, "05-phases-wbs.md",
-         "| a sandbox charge fires a verified webhook |", "|  |")
-    return pack
-
-
-@case("open question without an owner", {"OPEN_NO_OWNER"})
-def _(pack):
-    edit(pack, "06-delegated-and-open.md", "| Dana Reyes | 2026-12-01 |", "|  | 2026-12-01 |")
-    return pack
-
-
-@case("pinned decision without a source", {"PIN_NO_SOURCE"})
-def _(pack):
-    edit(pack, "03-architecture.md", "| Cursor pagination, not offset | R1 |",
-         "| Cursor pagination, not offset |  |")
-    return pack
-
-
-@case("empty out of scope", {"EMPTY_OUT_OF_SCOPE"})
-def _(pack):
-    text = (pack / "01-scope-statement.md").read_text(encoding="utf-8")
-    head, _, _ = text.partition("## Out of scope")
-    rest = text[len(head):].split("## Deferred", 1)[1]
-    (pack / "01-scope-statement.md").write_text(
-        head + "\n## Out of scope\n\n## Deferred" + rest, encoding="utf-8")
-    return pack
-
-
-@case("placeholder with no open question", {"TBD_WITHOUT_OPEN"})
-def _(pack):
-    edit(pack, "04-design.md", "## Screens", "## Screens\n\nTBD by the implementer.")
-    return pack
-
-
-@case("ready pack that delegates nothing", {"NO_DELEGATED"})
-def _(pack):
-    edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |",
-         "| — | — | — | — | — | — |")
-    return pack
-
-
-@case("missing document", {"MISSING_DOC"})
-def _(pack):
-    (pack / "04-design.md").unlink()
-    return pack
-
-
-@case("requirement without a priority", {"REQ_MISSING_FIELD"})
+@case("requirement without a priority", {"REQ_MISSING_FIELD": 1})
 def _(pack):
     edit(pack, "02-requirements.md", "| R2 | A line item shows amount, tax, and description | M |",
          "| R2 | A line item shows amount, tax, and description |  |")
     return pack
 
 
-@case("requirement marked won't is exempt from coverage", set(), 0)
+@case("requirement with a priority outside M/S/C/W", {"REQ_MISSING_FIELD": 1})
+def _(pack):
+    edit(pack, "02-requirements.md", "| R2 | A line item shows amount, tax, and description | M |",
+         "| R2 | A line item shows amount, tax, and description | H |")
+    return pack
+
+
+@case("requirement without an acceptance criterion or a source",
+      {"REQ_MISSING_FIELD": 2})
+def _(pack):
+    edit(pack, "02-requirements.md",
+         "| M | GET returns all lines for the month with a stable cursor | PRD 2.1 |",
+         "| M |  | PRD 2.1 |")
+    edit(pack, "02-requirements.md",
+         "| M | response includes the three fields and they match the stored row | PRD 2.2 |",
+         "| M | response includes the three fields and they match the stored row |  |")
+    return pack
+
+
+@case("requirement marked won't is exempt from coverage", {}, 0)
 def _(pack):
     edit(pack, "02-requirements.md",
          "| R4 | A partner receives a webhook on successful charge | S |",
@@ -171,31 +209,477 @@ def _(pack):
     return pack
 
 
-def sealed_then_edited(tmp):
+# ---------------------------------------------------------------- work packages
+
+@case("work package with no trace", {"ORPHAN_WP": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md",
+         "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 |",
+         "| WP-2.1.1 | Partner receipt notification | — |")
+    return pack
+
+
+@case("trace token that is not an R#", {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| WP-1.2.2 | Webhook receiver | R4 |",
+         "| WP-1.2.2 | Webhook receiver | R4,WP-1.2.1 |")
+    return pack
+
+
+@case("dependency on an id that is not a WP-", {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R1,R2 | backend dev | 2 | WP-1.1.1 |",
+         "| R1,R2 | backend dev | 2 | step-one |")
+    return pack
+
+
+@case("work package over five days", {"WP_TOO_BIG": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    return pack
+
+
+@case("estimate that is not dev-days", {"WP_TOO_BIG": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R4 | backend dev | 2 |",
+         "| R4 | backend dev | two weeks |")
+    return pack
+
+
+@case("estimate band is judged by its top", {"WP_TOO_BIG": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R4 | backend dev | 2 |",
+         "| R4 | backend dev | 3-6 |")
+    return pack
+
+
+@case("estimate at exactly five days passes", {}, 0)
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R4 | backend dev | 2 |", "| R4 | backend dev | 5 |")
+    return pack
+
+
+@case("work package with an empty field", {"WP_MISSING_FIELD": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R4 | backend dev | 2 |", "| R4 |  | 2 |")
+    return pack
+
+
+@case("two empty cells in one work package", {"WP_MISSING_FIELD": 2})
+def _(pack):
+    edit(pack, "05-phases-wbs.md",
+         "| WP-2.1.1 | Partner receipt notification |", "| WP-2.1.1 |  |")
+    edit(pack, "05-phases-wbs.md",
+         "| P2 | one receipt email per successful charge |", "| P2 |  |")
+    return pack
+
+
+@case("phase cell that is not a P#", {"WP_NO_PHASE": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| WP-1.2.1 | P1 |", "| WP-1.2.1 | Phase 1 |")
+    return pack
+
+
+@case("phase cell that names no phase row", {"WP_NO_PHASE": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| WP-1.2.1 | P1 |", "| WP-1.2.1 | P9 |")
+    return pack
+
+
+@case("dependency cycle", {"PHASE_CYCLE": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21 | backend dev | 4 | — | P1 |",
+         "| R1,R2,R20,R21 | backend dev | 4 | WP-2.1.1 | P1 |")
+    return pack
+
+
+@case("self dependency", {"PHASE_CYCLE": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R1,R2 | backend dev | 2 | WP-1.1.1 |",
+         "| R1,R2 | backend dev | 2 | WP-1.1.2 |")
+    return pack
+
+
+@case("dependency on a missing package", {"WP_BAD_DEP": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| 4 | WP-1.1.1 | P1 |", "| 4 | WP-9.9.9 | P1 |")
+    return pack
+
+
+@case("trace range expands to every id it spans", {}, 0)
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21 |", "| R1-R4,R20,R21 |")
+    return pack
+
+
+@case("lowercase [enabler] with no target traces nothing and is not an orphan", {}, 0)
+def _(pack):
+    edit(pack, "05-phases-wbs.md",
+         "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 |",
+         "| WP-2.1.1 | Partner receipt notification | [enabler] |")
+    return pack
+
+
+# ---------------------------------------------------------------- phases
+
+@case("phase without exit criteria", {"PHASE_NO_EXIT": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| a sandbox charge fires a verified webhook |", "|  |")
+    return pack
+
+
+@case("phase whose exit criteria is TBD is flagged twice",
+      {"PHASE_NO_EXIT": 1, "TBD_WITHOUT_OPEN": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| a sandbox charge fires a verified webhook |", "| TBD |")
+    return pack
+
+
+# ---------------------------------------------------------------- scope, architecture, placeholders
+
+@case("empty out of scope", {"EMPTY_OUT_OF_SCOPE": 1})
+def _(pack):
+    text = (pack / "01-scope-statement.md").read_text(encoding="utf-8")
+    head, _, _ = text.partition("## Out of scope")
+    rest = text[len(head):].split("## Deferred", 1)[1]
+    (pack / "01-scope-statement.md").write_text(
+        head + "\n## Out of scope\n\n## Deferred" + rest, encoding="utf-8")
+    return pack
+
+
+@case("out of scope section absent entirely", {"EMPTY_OUT_OF_SCOPE": 1})
+def _(pack):
+    path = pack / "01-scope-statement.md"
+    text = path.read_text(encoding="utf-8")
+    start = text.index("## Out of scope")
+    end = text.index("## Deferred")
+    path.write_text(text[:start] + text[end:], encoding="utf-8")
+    return pack
+
+
+@case("pinned decision without a source", {"PIN_NO_SOURCE": 1})
+def _(pack):
+    edit(pack, "03-architecture.md", "| Cursor pagination, not offset | R1 |",
+         "| Cursor pagination, not offset |  |")
+    return pack
+
+
+@case("pinned decisions table without a Source column", {"PIN_NO_SOURCE": 1})
+def _(pack):
+    edit(pack, "03-architecture.md", "| Decision | Source |", "| Decision | Basis |")
+    return pack
+
+
+@case("placeholder with no open question", {"TBD_WITHOUT_OPEN": 1})
+def _(pack):
+    edit(pack, "04-design.md", "## Screens", "## Screens\n\nTBD by the implementer.")
+    return pack
+
+
+@case("TODO is a placeholder too", {"TBD_WITHOUT_OPEN": 1})
+def _(pack):
+    edit(pack, "04-design.md", "[N/A - no UI surface]", "TODO: decide the screens")
+    return pack
+
+
+@case("a placeholder that cites an O# is allowed", {}, 0)
+def _(pack):
+    edit(pack, "04-design.md", "[N/A - no UI surface]", "TBD until O1 is answered")
+    return pack
+
+
+# ---------------------------------------------------------------- delegated and open
+
+@case("open question without an owner", {"OPEN_NO_OWNER": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md", "| Dana Reyes | 2026-12-01 |", "|  | 2026-12-01 |")
+    return pack
+
+
+@case("open question without a needed-by date",
+      {"OPEN_NO_OWNER": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md", "| Dana Reyes | 2026-12-01 |", "| Dana Reyes |  |")
+    return pack
+
+
+@case("ready pack that delegates nothing", {"NO_DELEGATED": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md",
+         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |",
+         "| — | — | — | — | — | — |")
+    return pack
+
+
+@case("handed-off pack that delegates nothing", {"NO_DELEGATED": 1})
+def _(pack):
+    edit(pack, "00-index.md", "status: ready", "status: handed-off")
+    edit(pack, "06-delegated-and-open.md",
+         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |",
+         "| — | — | — | — | — | — |")
+    return pack
+
+
+@case("draft pack that delegates nothing is not flagged", {}, 0)
+def _(pack):
+    edit(pack, "00-index.md", "status: ready", "status: draft")
+    edit(pack, "06-delegated-and-open.md",
+         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |",
+         "| — | — | — | — | — | — |")
+    return pack
+
+
+# ---------------------------------------------------------------- documents and header contract
+
+@case("missing document", {"MISSING_DOC": 1})
+def _(pack):
+    (pack / "04-design.md").unlink()
+    return pack
+
+
+@case("renaming a contract column fails the gate",
+      {"UNCOVERED_REQ": 6}, 1)
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| Traces |", "| Covers |")
+    return pack
+
+
+@case("adding a column does not fail the gate", {}, 0)
+def _(pack):
+    edit(pack, "05-phases-wbs.md",
+         "| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance |",
+         "| WP | Title | Traces | Owner | Estimate | Depends on | Phase | Acceptance | Risk |")
+    return pack
+
+
+@check("a finding names the document that holds the defect")
+def _(tmp):
+    pack = fresh(tmp)
+    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    code, out = run(pack)
+    got = {p for p, _l, _c in findings(out)}
+    return got == {"05-phases-wbs.md"}, f"paths={got or '{}'} exit={code}"
+
+
+@check("findings point at the offending line, not the table header or line 0",
+       xfail="WP, phase and open findings print the table header line; requirement findings print line 0")
+def _(tmp):
+    pack = fresh(tmp)
+    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    edit(pack, "02-requirements.md",
+         "| R2 | A line item shows amount, tax, and description | M |",
+         "| R2 | A line item shows amount, tax, and description | H |")
+    want = {
+        "05-phases-wbs.md": line_of(pack / "05-phases-wbs.md", "| WP-1.2.1 |"),
+        "02-requirements.md": line_of(pack / "02-requirements.md", "| R2 |"),
+    }
+    _code, out = run(pack)
+    got = {(path, code): line for path, line, code in findings(out)}
+    bad = [f"{p} {c}: wanted line {want[p]}, got {got.get((p, c))}"
+           for p, c in want if got.get((p, c)) != want[p]]
+    return not bad, "\n".join(bad) + "\n" + out.strip()
+
+
+@check("two runs on the same pack print the same findings")
+def _(tmp):
+    pack = fresh(tmp)
+    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    edit(pack, "05-phases-wbs.md", "| Traces |", "| Covers |")
+    first, second = run(pack)[1], run(pack)[1]
+    return first == second, f"run 1:\n{first}\nrun 2:\n{second}"
+
+
+@check("usage without a path exits 2")
+def _(tmp):
+    proc = subprocess.run([sys.executable, str(VALIDATOR)],
+                          capture_output=True, text=True)
+    return proc.returncode == 2, f"exit={proc.returncode}\n{proc.stdout}{proc.stderr}"
+
+
+@check("a path that is not a directory exits 2")
+def _(tmp):
+    code, out = run(Path(tmp) / "absent")
+    return code == 2, f"exit={code}\n{out}"
+
+
+@check("--quiet drops the summary line")
+def _(tmp):
+    pack = fresh(tmp)
+    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    loud = run(pack)[1]
+    quiet = run(pack, "--quiet")[1]
+    return ("finding(s)" in loud and "finding(s)" not in quiet
+            and "WP_TOO_BIG" in quiet), f"loud={loud!r}\nquiet={quiet!r}"
+
+
+@check("a document that is not utf-8 is reported, not crashed on",
+       xfail="UnicodeDecodeError escapes as a traceback on exit 1, indistinguishable from findings")
+def _(tmp):
+    pack = fresh(tmp)
+    (pack / "04-design.md").write_bytes(b"# Design\n\ncaf\xe9\n")
+    code, out = run(pack)
+    return ("Traceback" not in out and code == 1), f"exit={code}\n{out.strip()}"
+
+
+@check("a duplicate requirement id is reported",
+       xfail="duplicate R# rows are silently collapsed; gate.md declares no code for it (proposed: DUPLICATE_ID)")
+def _(tmp):
+    pack = fresh(tmp)
+    path = pack / "02-requirements.md"
+    path.write_text(path.read_text(encoding="utf-8").replace(
+        "| R4 | A partner receives a webhook on successful charge |",
+        "| R4 | A second, different requirement | M | x | y |\n"
+        "| R4 | A partner receives a webhook on successful charge |"), encoding="utf-8")
+    code, out = run(pack)
+    return (code == 1 and "DUPLICATE_ID" in out), f"exit={code}\n{out.strip()}"
+
+
+# ---------------------------------------------------------------- seal and freeze
+
+@case("--seal refuses while findings stand", {"WP_TOO_BIG": 1}, 1)
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    _code, out = run(pack, "--seal")
+    assert "refusing to seal" in out, out
+    assert not (pack / "SEAL.sha256").exists(), "seal written despite findings"
+    return pack
+
+
+@check("--seal --force seals anyway",
+       xfail="--force is unreachable: the `--emit not in flags` return fires first, so only --seal --force --emit seals")
+def _(tmp):
+    pack = fresh(tmp)
+    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    code, out = run(pack, "--seal", "--force")
+    return ((pack / "SEAL.sha256").exists() and code == 1), f"exit={code}\n{out.strip()}"
+
+
+@check("--seal writes a bare-name seal that sha256sum verifies")
+def _(tmp):
     pack = fresh(tmp)
     code, out = run(pack, "--seal")
-    assert code == 0, out
+    seal = pack / "SEAL.sha256"
+    verify = subprocess.run(["sha256sum", "-c", seal.name, "--quiet"],
+                            cwd=pack, capture_output=True, text=True)
+    names = [l.split("  ", 1)[1] for l in seal.read_text().splitlines()]
+    ok = (code == 0 and verify.returncode == 0
+          and all("/" not in n for n in names)
+          and "pack.json" not in names)
+    return ok, f"exit={code} entries={names}\n{out}{verify.stderr}"
+
+
+@check("an edit to a sealed pack is stale, not a usage error",
+       asserts={"SEAL_STALE": 1})
+def _(tmp):
+    pack = fresh(tmp)
+    run(pack, "--seal")
+    (pack / "04-design.md").write_text(
+        (pack / "04-design.md").read_text(encoding="utf-8") + "\nEdited after seal.\n",
+        encoding="utf-8")
+    code, out = run(pack)
+    return (code == 1 and counts(out) == Counter({"SEAL_STALE": 1})), \
+        f"exit={code}\n{out.strip()}"
+
+
+@check("sealed pack refuses a re-seal")
+def _(tmp):
+    pack = fresh(tmp)
+    run(pack, "--seal")
     (pack / "05-phases-wbs.md").write_text(
         (pack / "05-phases-wbs.md").read_text(encoding="utf-8") + "\nEdited after seal.\n",
         encoding="utf-8")
-    return pack
+    code, out = run(pack, "--seal")
+    ok = code == 3 and "SEAL_STALE" in out and "FROZEN" in out
+    if ok:
+        FREE_TEXT_ASSERTED.add("FROZEN")
+    return ok, f"exit={code}\n{out.strip()}"
 
 
-def emit_writes_json(tmp):
+@check("a bare-name seal carrying a directory prefix is a mismatch",
+       asserts={"SEAL_MISMATCH": len(DOCS)})
+def _(tmp):
+    pack = fresh(tmp)
+    run(pack, "--seal")
+    seal = pack / "SEAL.sha256"
+    seal.write_text("".join(f"{d}  pack/{n}\n" for d, n in
+                            (l.split("  ", 1) for l in seal.read_text().splitlines())),
+                    encoding="utf-8")
+    code, out = run(pack)
+    return (code == 1 and counts(out) == Counter({"SEAL_MISMATCH": len(DOCS)})), \
+        f"exit={code}\n{out.strip()}"
+
+
+@check("a file added to a sealed pack is caught",
+       xfail="the seal lists documents; adding one is invisible to verify_seal")
+def _(tmp):
+    pack = fresh(tmp)
+    run(pack, "--seal")
+    (pack / "07-extra.md").write_text("# Extra\n", encoding="utf-8")
+    code, out = run(pack)
+    return (code == 1 and "SEAL_STALE" in out), f"exit={code}\n{out.strip()}"
+
+
+@check("--emit writes pack.json and nothing else")
+def _(tmp):
+    pack = fresh(tmp)
+    before = set(p.name for p in pack.iterdir())
+    code, out = run(pack, "--emit")
+    after = set(p.name for p in pack.iterdir())
+    return (code == 0 and after - before == {"pack.json"}), \
+        f"exit={code} added={sorted(after - before)}\n{out.strip()}"
+
+
+@check("--emit writes a complete pack.json")
+def _(tmp):
     pack = fresh(tmp)
     code, out = run(pack, "--emit")
-    assert code == 0, out
+    if code != 0:
+        return False, f"exit={code}\n{out}"
     data = json.loads((pack / "pack.json").read_text(encoding="utf-8"))
-    assert len(data["requirements"]) == 4, data["requirements"]
-    assert len(data["non_functional"]) == 2, data["non_functional"]
-    assert len(data["work_packages"]) == 5, data["work_packages"]
-    covered = {r for wp in data["work_packages"] for r in wp["traces"]}
-    assert "R20" in covered, covered
-    return pack
+
+    def bad(label, got, want):
+        return None if got == want else f"{label}: got {got!r}, wanted {want!r}"
+
+    by_id = {w["id"]: w for w in data["work_packages"]}
+    reqs = {r["id"]: r for r in data["requirements"]}
+    problems = [
+        bad("requirements", len(data["requirements"]), 4),
+        bad("non_functional", len(data["non_functional"]), 2),
+        bad("work_packages", len(data["work_packages"]), 5),
+        bad("phases", [p["id"] for p in data["phases"]], ["P1", "P2"]),
+        bad("WP-1.1.2 depends_on", by_id["WP-1.1.2"]["depends_on"], ["WP-1.1.1"]),
+        bad("enabler traces", by_id["WP-2.1.1"]["traces"], []),
+        bad("R1 work_packages", sorted(reqs.get("R1", {}).get("work_packages", [])),
+            ["WP-1.1.1", "WP-1.1.2"]),
+        bad("R4 work_packages", reqs.get("R4", {}).get("work_packages"),
+            ["WP-1.2.2"]),
+        bad("R20 in non_functional", sorted(r["id"] for r in data["non_functional"]),
+            ["R20", "R21"]),
+        bad("docs", sorted(d["file"] for d in data["docs"]), sorted(DOCS)),
+        bad("index version", data["version"], "1.0"),
+    ]
+    for doc in data["docs"]:
+        digest = hashlib.sha256((pack / doc["file"]).read_bytes()).hexdigest()
+        if doc["sha256"] != digest:
+            problems.append(f"{doc['file']}: pack.json hash does not match the file")
+    problems = [p for p in problems if p]
+    return not problems, "\n".join(problems) + "\n" + out.strip()
 
 
-def version_folder_checks(tmp):
-    """A version beside a sealed predecessor: no-diff flagged, real change seals, seal verifies."""
+@check("--emit on a failing pack still writes pack.json and exits 1")
+def _(tmp):
+    pack = fresh(tmp)
+    edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
+    code, out = run(pack, "--emit")
+    ok = code == 1 and (pack / "pack.json").exists() and "WP_TOO_BIG" in out
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+# ---------------------------------------------------------------- version folders
+
+@check("version folders: seal at the root, diff required, freeze holds",
+       asserts={"VERSION_NO_DIFF": 1, "SEAL_STALE": 1, "SEAL_MISMATCH": 1})
+def _(tmp):
     results = []
     root = Path(tmp) / "initiative"
     root.mkdir()
@@ -203,13 +687,20 @@ def version_folder_checks(tmp):
     shutil.copytree(FIXTURE, v10)
     code, out = run(v10, "--seal", "--seal-root")
     results.append(("version seals to a root seal",
-                    code == 0 and (root / "v1.0.sha256").exists() and not (v10 / "SEAL.sha256").exists(),
-                    out))
+                    code == 0 and (root / "v1.0.sha256").exists()
+                    and not (v10 / "SEAL.sha256").exists()
+                    and not (v10 / "v1.0.sha256").exists(), out))
 
     v11 = root / "v1.1"
     shutil.copytree(v10, v11)
     code, out = run(v11)
     results.append(("copied version with no diff is flagged",
+                    code == 1 and "VERSION_NO_DIFF" in out, out))
+
+    edit(v11, "00-index.md", "version: 1.0", "version: 1.1")
+    edit(v11, "00-index.md", "date: 2026-11-25", "date: 2026-12-11")
+    code, out = run(v11)
+    results.append(("a version-and-date bump alone is still no-diff",
                     code == 1 and "VERSION_NO_DIFF" in out, out))
 
     edit(v11, "02-requirements.md",
@@ -221,9 +712,8 @@ def version_folder_checks(tmp):
                     code == 1 and "UNCOVERED_REQ R99" in out, out))
 
     q = v11 / "05-phases-wbs.md"
-    rows = q.read_text(encoding="utf-8")
     q.write_text(
-        rows.replace(
+        q.read_text(encoding="utf-8").replace(
             "| WP-2.1.1 | Partner receipt notification |",
             "| WP-3.1.1 | Audit export query | R99 | backend dev | 3 | — | P1 | 90 days returned; 91 rejected |\n"
             "| WP-2.1.1 | Partner receipt notification |"),
@@ -251,58 +741,78 @@ def version_folder_checks(tmp):
     code, out = run(v12)
     results.append(("a seal copied to the next version is a mismatch, not silent",
                     code == 1 and "SEAL_MISMATCH" in out, out))
-    return results
+
+    v13 = root / "v1.3"
+    shutil.copytree(v10, v13)
+    edit(v13, "04-design.md", "## Screens", "## Screens\n\nA new screen.")
+    code, out = run(v13, "--seal", "--seal-root")
+    results.append(("a fresh version carries no inherited seal",
+                    code == 0 and (root / "v1.3.sha256").exists()
+                    and not (v13 / "SEAL.sha256").exists(), out))
+
+    edit(v13, "00-index.md", "version: 1.0", "version: 1.3")
+    code, out = run(v13)
+    results.append(("index version matching the folder name is accepted",
+                    "MISMATCH" not in out, out))
+    return [(label, ok, detail) for label, ok, detail in results]
+
+
+# ---------------------------------------------------------------- spec parity
+
+def declared_codes():
+    return set(CHECK_RE.findall(GATE.read_text(encoding="utf-8")))
+
+
+def emitted_codes():
+    """Every all-caps string literal in the validator, minus the two known non-codes."""
+    literals = set(re.findall(r'"([A-Z][A-Z_]{3,})"', VALIDATOR.read_text(encoding="utf-8")))
+    return literals - {"TODO", "TBD"}
+
+
+def spec_parity():
+    declared = declared_codes()
+    emitted = emitted_codes()
+    checks = []
+
+    missing_from_spec = sorted(emitted - declared)
+    checks.append(("every finding code the validator emits is declared in gate.md",
+                   not missing_from_spec, f"undeclared: {missing_from_spec}"))
+
+    never_emitted = sorted(declared - emitted - FREE_TEXT_ASSERTED)
+    checks.append(("every code declared in gate.md is emitted by the validator",
+                   not never_emitted, f"declared but never emitted: {never_emitted}"))
+
+    never_asserted = sorted(declared - set(ASSERTED) - set(FREE_TEXT_ASSERTED))
+    checks.append(("every declared code is asserted by a passing case",
+                   not never_asserted,
+                   f"no non-xfail expectation or passing free-text check contains: {never_asserted}"))
+    return checks
 
 
 def main():
     failures = 0
     with tempfile.TemporaryDirectory() as tmp:
-        for i, (name, expect, exit_code, fn) in enumerate(CASES):
-            sub = Path(tmp) / f"case{i}"
+        for i, (name, xfail, fn) in enumerate(CHECKS):
+            sub = Path(tmp) / f"check{i}"
             sub.mkdir()
-            pack = fn(fresh(sub))
-            code, out = run(pack)
-            got = codes(out)
-            ok = got == expect and code == exit_code
-            print(f"{'PASS' if ok else 'FAIL'}  {name}")
-            if not ok:
-                failures += 1
-                print(f"      expected codes={expect or '{}'} exit={exit_code}")
-                print(f"      got      codes={got or '{}'} exit={code}")
-                for line in out.strip().splitlines():
-                    print(f"      {line}")
+            try:
+                result = fn(sub)
+            except AssertionError as exc:
+                failures += report(name, False, f"setup failed: {exc}", xfail)
+                continue
+            except Exception as exc:  # a crashing check is a defect in the suite
+                failures += report(name, False, f"crashed: {exc!r}", xfail)
+                continue
+            if isinstance(result, tuple):
+                result = [(name, result[0], result[1])]
+            for label, ok, detail in result:
+                failures += report(label, ok, detail, xfail)
 
-        sub = Path(tmp) / "sealed"
-        sub.mkdir()
-        pack = sealed_then_edited(sub)
-        code, out = run(pack, "--seal")
-        ok = code == 3 and "SEAL_STALE" in out and "FROZEN" in out
-        print(f"{'PASS' if ok else 'FAIL'}  sealed pack refuses a re-seal")
-        if not ok:
-            failures += 1
-            print(f"      exit={code}\n{out}")
+    parity = spec_parity()
+    for name, ok, detail in parity:
+        failures += report(name, ok, detail, None)
 
-        sub = Path(tmp) / "emit"
-        sub.mkdir()
-        try:
-            emit_writes_json(sub)
-            print("PASS  --emit writes a complete pack.json")
-        except AssertionError as exc:
-            failures += 1
-            print(f"FAIL  --emit writes a complete pack.json: {exc}")
-
-        sub = Path(tmp) / "versions"
-        sub.mkdir()
-        version_results = version_folder_checks(sub)
-        for name, ok, out in version_results:
-            print(f"{'PASS' if ok else 'FAIL'}  {name}")
-            if not ok:
-                failures += 1
-                for line in out.strip().splitlines():
-                    print(f"      {line}")
-
-    total = len(CASES) + 2 + len(version_results)
-    print(f"\n{total - failures}/{total} passed")
+    print(f"\n{failures} failure(s) across {len(CHECKS)} check(s) + {len(parity)} parity check(s)")
     return 1 if failures else 0
 
 

@@ -8,10 +8,16 @@ The gate is mechanical. Meaning is the human's job; presence and consistency are
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1                    # findings, exit 1 on any
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --emit             # findings + pack.json
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
-python3 scripts/test_validate.py                                          # 25 cases
+python3 scripts/test_validate.py                                          # 64 checks
 ```
 
 Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to re-seal.
+
+The test suite doubles as a bug ledger. A case marked `xfail` states the behaviour this table
+asks for and the validator does not deliver yet; the runner prints the reason in brackets. When
+such a case starts passing the suite fails and tells you to drop the mark, so a fixed bug cannot
+stay marked as broken. Every code in the table below must be asserted by a passing case, and
+every code the validator emits must appear in the table below.
 
 Findings print as `path:line: CODE message`, so a reader can jump straight to the cell.
 
