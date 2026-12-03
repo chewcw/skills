@@ -51,13 +51,20 @@ DOCS = [
     "06-delegated-and-open.md",
 ]
 
-WP_RE = re.compile(r"^WP-\d+(?:\.\d+)*$")
-REQ_RE = re.compile(r"^R\d+$")
-OPEN_RE = re.compile(r"^O\d+$")
-DELEG_RE = re.compile(r"^D\d+$")
-PHASE_RE = re.compile(r"^P\d+$")
+# Canonical id patterns. A leading zero is not a variant spelling: `R01` and `R1` would be
+# two ids for one requirement, so the second version reads as a dropped requirement plus a
+# new one. Padding is therefore rejected rather than quietly folded.
+WP_RE = re.compile(r"^WP-[1-9]\d*(?:\.[1-9]\d*)*$")
+REQ_RE = re.compile(r"^R[1-9]\d*$")
+OPEN_RE = re.compile(r"^O[1-9]\d*$")
+DELEG_RE = re.compile(r"^D[1-9]\d*$")
+PHASE_RE = re.compile(r"^P[1-9]\d*$")
+ASSUME_RE = re.compile(r"^A[1-9]\d*$")
 EST_RE = re.compile(r"^\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?$")
 VERSION_RE = re.compile(r"^v(\d+)\.(\d+)$")
+# What a cell says when it holds nothing. Shared, because an id cell and an id list must
+# read `—` the same way or one of them reports a defect where the author wrote "none".
+NO_VALUE = {"—", "-", "–", "none"}
 MAX_DAYS = 5.0
 SEAL_NAME = "SEAL.sha256"
 PRIORITIES = {"M", "S", "C", "W"}
@@ -141,10 +148,10 @@ def fenced(lines, offset=0):
         i += 1
 
 
-def named_tables(lines, *headers):
+def named_tables(lines, *headers, offset=0):
     """Tables whose header contains every given name (substring, case-free)."""
     wanted = [h.lower() for h in headers]
-    for lineno, header, rows in tables(lines):
+    for lineno, header, rows in tables(lines, offset):
         low = [h.lower() for h in header]
         if all(any(w in h for h in low) for w in wanted):
             index = {}
@@ -168,66 +175,117 @@ def cell(row, pos):
     return row[pos].strip()
 
 
-def parse_requirements(lines):
+class IdRegistry:
+    """The tables of one document that allocate one id family.
+
+    Everywhere else an id appears it is a citation, so this is the only place a malformed
+    id or a repeated one can be found. Both are reported rather than skipped or overwritten:
+    a row that leaves the registry unnoticed takes every check on it with it, and a row that
+    overwrites its twin hands the receiver a number that points at different text in each
+    document.
+    """
+
+    def __init__(self, findings, doc, pattern, prefix, example, offset=0):
+        self.findings = findings
+        self.doc = doc
+        self.pattern = pattern
+        self.prefix = prefix
+        self.example = example
+        self.offset = offset
+        self.allocated = {}
+
+    def table(self, lines, id_names, *headers):
+        """(line, id, row, column index) for every row in the matching tables."""
+        rows = []
+        for lineno, index, table_rows in named_tables(lines, *headers, offset=self.offset):
+            id_pos = pick(index, *id_names)
+            for j, row in enumerate(table_rows):
+                key = cell(row, id_pos)
+                where = lineno + 2 + j  # lineno is the header; the first row is two below
+                if not key or key.lower() in NO_VALUE:
+                    filled = [cell(row, pos) for pos in index.values()]
+                    if any(f and f.lower() not in NO_VALUE for f in filled):
+                        self.findings.append(Finding(
+                            self.doc, where, "BAD_ID",
+                            f"a row here carries content but no {self.prefix} id; the form is "
+                            f"{self.example}"))
+                    continue
+                if not self.pattern.match(key):
+                    self.findings.append(Finding(
+                        self.doc, where, "BAD_ID",
+                        f"`{key}` is not a valid {self.prefix} id; the form is {self.example}, "
+                        "with no dash and no leading zero"))
+                    continue
+                if key in self.allocated:
+                    self.findings.append(Finding(
+                        self.doc, where, "DUPLICATE_ID",
+                        f"{key} is already allocated at line {self.allocated[key]}; an id is "
+                        "allocated once, so the first row stands and this one is ignored"))
+                    continue
+                self.allocated[key] = where
+                rows.append((where, key, row, index))
+        return rows
+
+
+def parse_requirements(lines, findings=None):
+    """Requirement rows. `02` has two tables and both allocate from the `R` family, so one
+    registry spans them: a target that reuses a functional id is the same defect as a row
+    twice in one table."""
+    findings = [] if findings is None else findings
+    registry = IdRegistry(findings, "02-requirements.md", REQ_RE, "R", "R1")
     reqs, nfr = {}, []
-    for _lineno, idx, rows in named_tables(lines, "requirement", "priority"):
-        cols = {
-            "id": pick(idx, "id"),
-            "text": pick(idx, "requirement"),
-            "priority": pick(idx, "priority"),
-            "acceptance": pick(idx, "acceptance"),
-            "source": pick(idx, "source"),
+    for where, rid, row, idx in registry.table(lines, ("id",), "requirement", "priority"):
+        reqs[rid] = {
+            "_line": where,
+            "id": rid,
+            "text": cell(row, pick(idx, "requirement")),
+            "priority": cell(row, pick(idx, "priority")).upper(),
+            "acceptance": cell(row, pick(idx, "acceptance")),
+            "source": cell(row, pick(idx, "source")),
         }
-        for row in rows:
-            rid = cell(row, cols["id"])
-            if not REQ_RE.match(rid):
-                continue
-            reqs[rid] = {k: cell(row, v) for k, v in cols.items()}
-            reqs[rid]["priority"] = reqs[rid]["priority"].upper()
-    for _lineno, idx, rows in named_tables(lines, "kind", "target"):
-        cols = {"id": pick(idx, "id"), "kind": pick(idx, "kind"),
-                "target": pick(idx, "target"), "source": pick(idx, "source")}
-        for row in rows:
-            rid = cell(row, cols["id"])
-            if REQ_RE.match(rid):
-                nfr.append({"id": rid, **{k: cell(row, v) for k, v in cols.items() if k != "id"}})
+    for where, rid, row, idx in registry.table(lines, ("id",), "kind", "target"):
+        nfr.append({
+            "_line": where,
+            "id": rid,
+            "kind": cell(row, pick(idx, "kind")),
+            "target": cell(row, pick(idx, "target")),
+            "source": cell(row, pick(idx, "source")),
+        })
     return reqs, nfr
 
 
-def parse_work_packages(lines):
+def parse_work_packages(lines, findings=None):
+    findings = [] if findings is None else findings
+    registry = IdRegistry(findings, "05-phases-wbs.md", WP_RE, "WP-", "WP-1.2.1")
     out = {}
-    for _lineno, idx, rows in named_tables(lines, "wp", "traces"):
-        cols = {
-            "id": pick(idx, "wp"),
-            "title": pick(idx, "title"),
-            "traces_raw": pick(idx, "traces"),
-            "owner": pick(idx, "owner"),
-            "estimate": pick(idx, "estimate"),
-            "depends_raw": pick(idx, "depends"),
-            "phase": pick(idx, "phase"),
-            "acceptance": pick(idx, "acceptance"),
-            "spec": pick(idx, "spec"),
+    for where, wid, row, idx in registry.table(lines, ("wp",), "wp", "traces"):
+        out[wid] = {
+            "line": where,
+            "id": wid,
+            "title": cell(row, pick(idx, "title")),
+            "traces_raw": cell(row, pick(idx, "traces")),
+            "owner": cell(row, pick(idx, "owner")),
+            "estimate": cell(row, pick(idx, "estimate")),
+            "depends_raw": cell(row, pick(idx, "depends")),
+            "phase": cell(row, pick(idx, "phase")),
+            "acceptance": cell(row, pick(idx, "acceptance")),
+            "spec": cell(row, pick(idx, "spec")),
         }
-        for row in rows:
-            wid = cell(row, cols["id"])
-            if not WP_RE.match(wid):
-                continue
-            out[wid] = {"line": _lineno, "id": wid,
-                        **{k: cell(row, v) for k, v in cols.items() if k != "id"}}
     return out
 
 
-def parse_phases(lines):
+def parse_phases(lines, findings=None):
+    findings = [] if findings is None else findings
+    registry = IdRegistry(findings, "05-phases-wbs.md", PHASE_RE, "P", "P1")
     out = {}
-    for _lineno, idx, rows in named_tables(lines, "phase", "outcome"):
-        cols = {"id": pick(idx, "phase"), "outcome": pick(idx, "outcome"),
-                "exit": pick(idx, "exit"), "includes": pick(idx, "includes")}
-        for row in rows:
-            pid = cell(row, cols["id"])
-            if not PHASE_RE.match(pid):
-                continue
-            out[pid] = {"line": _lineno, "id": pid,
-                        **{k: cell(row, v) for k, v in cols.items() if k != "id"}}
+    for where, pid, row, idx in registry.table(lines, ("phase",), "phase", "outcome"):
+        out[pid] = {
+            "line": where,
+            "id": pid,
+            "outcome": cell(row, pick(idx, "outcome")),
+            "exit": cell(row, pick(idx, "exit")),
+            "includes": cell(row, pick(idx, "includes")),
+        }
     return out
 
 
@@ -250,20 +308,15 @@ def token_line(lines, token):
     return 0
 
 
-def parse_id_rows(lines, pattern, *headers):
-    """Rows whose first cell matches pattern, with columns found by header name."""
-    out = []
-    for lineno, idx, rows in named_tables(lines, *headers):
-        for row in rows:
-            key = cell(row, 0)
-            if not pattern.match(key):
-                continue
-            out.append((lineno, key, {name: cell(row, pos) for name, pos in idx.items()}))
-    return out
+def parse_id_rows(lines, findings, doc, pattern, prefix, example, *headers):
+    """Rows of an id table, with columns found by header name."""
+    registry = IdRegistry(findings, doc, pattern, prefix, example)
+    return [(where, key, {name: cell(row, pos) for name, pos in index.items()})
+            for where, key, row, index in registry.table(lines, ("id",), *headers)]
 
 
 def split_ids(raw):
-    if not raw or raw.strip() in {"—", "-", "–", "none"}:
+    if not raw or raw.strip().lower() in NO_VALUE:
         return []
     return [t for t in re.split(r"[,\s]+", raw.strip()) if t]
 
@@ -273,7 +326,7 @@ def expand_traces(raw):
     stripped = re.sub(r"\[ENABLER\](?:\s+for\s+WP-[\d.]+)?", "", raw, flags=re.I)
     ids = []
     for tok in split_ids(stripped):
-        m = re.match(r"^(R\d+)-(R\d+)$", tok)
+        m = re.match(r"^(R[1-9]\d*)-(R[1-9]\d*)$", tok)
         if m:
             ids.extend(f"R{n}" for n in range(int(m.group(1)[1:]), int(m.group(2)[1:]) + 1))
         else:
@@ -374,14 +427,14 @@ def check(pack_dir):
     index = frontmatter(texts["00-index.md"])
     status = (index.get("status") or "").lower()
 
-    reqs, nfr = parse_requirements(texts["02-requirements.md"])
-    wps = parse_work_packages(texts["05-phases-wbs.md"])
-    phases = parse_phases(texts["05-phases-wbs.md"])
+    reqs, nfr = parse_requirements(texts["02-requirements.md"], findings)
+    wps = parse_work_packages(texts["05-phases-wbs.md"], findings)
+    phases = parse_phases(texts["05-phases-wbs.md"], findings)
 
     for rid, r in reqs.items():
         if not r["acceptance"] or not r["source"] or r["priority"] not in PRIORITIES:
             findings.append(Finding(
-                "02-requirements.md", 0, "REQ_MISSING_FIELD",
+                "02-requirements.md", r["_line"], "REQ_MISSING_FIELD",
                 f"{rid} needs a priority from M/S/C/W, an acceptance criterion, and a source"))
 
     covered = set()
@@ -427,8 +480,9 @@ def check(pack_dir):
             continue
         if rid in reqs and reqs[rid]["priority"] == "W":
             continue  # W means "won't in this delivery"; the Source cell says why
+        line = (reqs.get(rid) or next(r for r in nfr if r["id"] == rid))["_line"]
         findings.append(Finding(
-            "02-requirements.md", 0, "UNCOVERED_REQ",
+            "02-requirements.md", line, "UNCOVERED_REQ",
             f"{rid} is traced by no work package; trace it, or mark it W and say why"))
 
     # A picture is checked, not requested. The sections whose content is a graph need
@@ -552,7 +606,8 @@ def check(pack_dir):
                     "03-architecture.md", lineno, "PIN_NO_SOURCE",
                     f"`{cell(r, 0)}` is pinned with no source; cite one or make it an A#"))
 
-    opens = parse_id_rows(texts["06-delegated-and-open.md"], OPEN_RE, "owner")
+    opens = parse_id_rows(texts["06-delegated-and-open.md"], findings,
+                          "06-delegated-and-open.md", OPEN_RE, "O", "O1", "owner")
     for lineno, oid, cols in opens:
         if not cols.get("owner") or not cols.get("needed by"):
             findings.append(Finding(
@@ -567,7 +622,8 @@ def check(pack_dir):
             f"status is {status} and `Decisions` names nothing; a reader cannot tell what "
             "they own without reading all seven documents"))
 
-    delegated = parse_id_rows(texts["06-delegated-and-open.md"], DELEG_RE, "decision")
+    delegated = parse_id_rows(texts["06-delegated-and-open.md"], findings,
+                              "06-delegated-and-open.md", DELEG_RE, "D", "D1", "decision")
     if not delegated and status in {"ready", "handed-off"}:
         findings.append(Finding(
             "06-delegated-and-open.md", 0, "NO_DELEGATED",
@@ -643,10 +699,10 @@ def check(pack_dir):
     # The index points at ids. A pointer to an id that resolves nowhere sends the reader
     # to a decision, question, or package that does not exist in this version.
     aidx, abody = section(texts["01-scope-statement.md"], r"^\s*#+\s*assumptions")
-    assumptions = set()
-    for _lineno, ahdr, arows in named_tables(abody, "assumption"):
-        pos = pick(ahdr, "id")
-        assumptions = {cell(r, pos) for r in arows if cell(r, pos)}
+    aoffset = (aidx + 1) if aidx is not None else 0
+    assumptions = {key for _where, key, _row, _idx in IdRegistry(
+        findings, "01-scope-statement.md", ASSUME_RE, "A", "A1", aoffset).table(
+            abody, ("id",), "assumption")}
     known = (set(live) | set(wps) | set(phases) | assumptions
              | {o for _l, o, _c in opens} | {d for _l, d, _c in delegated})
     index_lines = texts["00-index.md"]
@@ -706,9 +762,11 @@ def emit(pack_dir, parsed):
         "date": parsed["index"].get("date", ""),
         "docs": [{"file": n, "sha256": sha256(pack_dir / n)}
                  for n in DOCS if (pack_dir / n).exists()],
-        "requirements": [dict(r, work_packages=wp_by_req.get(rid, []))
+        "requirements": [dict({k: v for k, v in r.items() if not k.startswith("_")},
+                              work_packages=wp_by_req.get(rid, []))
                          for rid, r in parsed["requirements"].items()],
-        "non_functional": parsed["nfr"],
+        "non_functional": [{k: v for k, v in r.items() if not k.startswith("_")}
+                           for r in parsed["nfr"]],
         "work_packages": [{"id": w["id"], "title": w["title"],
                            "traces": expand_traces(w["traces_raw"]),
                            "owner": w["owner"], "estimate": w["estimate"],

@@ -219,6 +219,88 @@ def _(pack):
     return pack
 
 
+# ---------------------------------------------------------------- id allocation
+
+@case("a requirement id with a dash is not an id", {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "02-requirements.md", "| R4 | A partner receives", "| R-4 | A partner receives")
+    return pack
+
+
+@case("a zero-padded requirement id is not an id", {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "02-requirements.md", "| R4 | A partner receives", "| R04 | A partner receives")
+    return pack
+
+
+@case("an assumption id with a dash is not an id", {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "01-scope-statement.md", "| A2 | Partner volume stays", "| A-2 | Partner volume stays")
+    return pack
+
+
+@case("a row that carries content but no id is reported", {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "01-scope-statement.md",
+         "| A2 | Partner volume stays under 50 rps | caching layer becomes required scope | WP-1.1.1 |",
+         "| A2 | Partner volume stays under 50 rps | caching layer becomes required scope | WP-1.1.1 |\n"
+         "|  | Vendor sandbox is open in December | the integration waits a phase | WP-1.2.1 |")
+    return pack
+
+
+@case("a dash in the id cell is only 'none' when the rest of the row is empty",
+      {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md",
+         "| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 sizing |",
+         "| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 sizing |\n"
+         "| — | who signs off the receipt template? | Dana Reyes | 2026-12-01 | P2 |")
+    return pack
+
+
+@case("a delegated id filed in the open table is reported", {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md",
+         "| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 sizing |",
+         "| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 sizing |\n"
+         "| D9 | who chooses the receipt template? | receiving product owner | P2 | none |")
+    return pack
+
+
+@case("a duplicate work package id is reported", {"DUPLICATE_ID": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md",
+         "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | 2 | WP-1.2.2 | P2 | one receipt email per successful charge | 04 §Screens |",
+         "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | 2 | WP-1.2.2 | P2 | one receipt email per successful charge | 04 §Screens |\n"
+         "| WP-2.1.1 | Partner receipt notification, again | [ENABLER] for WP-1.2.2 | backend dev | 2 | WP-1.2.2 | P2 | one receipt email | 04 §Screens |")
+    return pack
+
+
+@case("a duplicate phase id is reported", {"DUPLICATE_ID": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md",
+         "| P2 | Receipts arrive automatically | a sandbox charge fires a verified webhook | WP-2.1.1 |",
+         "| P2 | Receipts arrive automatically | a sandbox charge fires a verified webhook | WP-2.1.1 |\n"
+         "| P2 | Receipts arrive, again | a charge fires | WP-2.1.1 |")
+    return pack
+
+
+@case("a duplicate assumption id is reported", {"DUPLICATE_ID": 1})
+def _(pack):
+    edit(pack, "01-scope-statement.md",
+         "| A1 | Provider supports idempotent charge keys | retry logic needs a local dedupe table | WP-1.2.1 |",
+         "| A1 | Provider supports idempotent charge keys | retry logic needs a local dedupe table | WP-1.2.1 |\n"
+         "| A1 | Provider sandbox is open in December | the integration waits a phase | WP-1.2.1 |")
+    return pack
+
+
+@case("an id cited outside its registry is not a duplicate", {}, 0)
+def _(pack):
+    edit(pack, "04-design.md", "| page size | 100 default, 500 max | R1 |",
+         "| page size | 100 default, 500 max | R1 |\n| cache ttl | 60 s | R20 |")
+    return pack
+
+
 # ---------------------------------------------------------------- work packages
 
 @case("work package with no trace", {"ORPHAN_WP": 1})
@@ -538,8 +620,7 @@ def _(tmp):
     return got == {"05-phases-wbs.md"}, f"paths={got or '{}'} exit={code}"
 
 
-@check("findings point at the offending line, not the table header or line 0",
-       xfail="WP, phase and open findings print the table header line; requirement findings print line 0")
+@check("findings point at the offending line, not the table header or line 0")
 def _(tmp):
     pack = fresh(tmp)
     edit(pack, "05-phases-wbs.md", "| R3 | backend dev | 4 |", "| R3 | backend dev | 9 |")
@@ -547,13 +628,13 @@ def _(tmp):
          "| R2 | A line item shows amount, tax, and description | M |",
          "| R2 | A line item shows amount, tax, and description | H |")
     want = {
-        "05-phases-wbs.md": line_of(pack / "05-phases-wbs.md", "| WP-1.2.1 |"),
-        "02-requirements.md": line_of(pack / "02-requirements.md", "| R2 |"),
+        ("05-phases-wbs.md", "WP_TOO_BIG"): line_of(pack / "05-phases-wbs.md", "| WP-1.2.1 |"),
+        ("02-requirements.md", "REQ_MISSING_FIELD"): line_of(pack / "02-requirements.md", "| R2 |"),
     }
     _code, out = run(pack)
     got = {(path, code): line for path, line, code in findings(out)}
-    bad = [f"{p} {c}: wanted line {want[p]}, got {got.get((p, c))}"
-           for p, c in want if got.get((p, c)) != want[p]]
+    bad = [f"{path} {code}: wanted line {line}, got {got.get((path, code))}"
+           for (path, code), line in want.items() if got.get((path, code)) != line]
     return not bad, "\n".join(bad) + "\n" + out.strip()
 
 
@@ -598,8 +679,7 @@ def _(tmp):
     return ("Traceback" not in out and code == 1), f"exit={code}\n{out.strip()}"
 
 
-@check("a duplicate requirement id is reported",
-       xfail="duplicate R# rows are silently collapsed; gate.md declares no code for it (proposed: DUPLICATE_ID)")
+@check("a duplicate requirement id is reported", asserts={"DUPLICATE_ID": 1})
 def _(tmp):
     pack = fresh(tmp)
     path = pack / "02-requirements.md"
@@ -608,7 +688,8 @@ def _(tmp):
         "| R4 | A second, different requirement | M | x | y |\n"
         "| R4 | A partner receives a webhook on successful charge |"), encoding="utf-8")
     code, out = run(pack)
-    return (code == 1 and "DUPLICATE_ID" in out), f"exit={code}\n{out.strip()}"
+    ok = code == 1 and counts(out) == Counter({"DUPLICATE_ID": 1})
+    return ok, f"exit={code} findings={dict(counts(out))}\n{out.strip()}"
 
 
 # ---------------------------------------------------------------- seal and freeze

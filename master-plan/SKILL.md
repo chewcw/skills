@@ -117,7 +117,7 @@ Rebuild it when `CURRENT` changes. A briefing that is a version behind is a nuis
 | Script | Purpose |
 |---|---|
 | `scripts/validate_pack.py` | the gate: findings as `path:line: CODE`, `--emit` writes `pack.json`, `--seal --seal-root` writes `<initiative>/<version>.sha256` |
-| `scripts/test_validate.py` | 81 checks over the parser, the freeze, version folders, id stability, and spec parity; run it after changing the validator or any table header |
+| `scripts/test_validate.py` | 91 checks over the parser, the freeze, version folders, id allocation and stability, and spec parity; run it after changing the validator or any table header |
 
 **Phase 6 — Handoff.** Set `version` and `status: handed-off` **before** sealing. Seal to the initiative root, write `CURRENT`, commit, then tell the receiving team:
 
@@ -148,6 +148,8 @@ cd docs/plan/<dir> && sha256sum -c v1.0.sha256 --quiet && echo verified
 - Sizing every work package as "medium", so the estimate band is fiction and two vendors quote wildly different numbers.
 - Leaving the out-of-scope list empty, which reads as "nothing is excluded".
 - Sealing a pack with `O#` items that block phase one.
+- Writing one unknown twice, as an `O#` with an owner and a date and again as an `A#` the
+  estimate rests on. `references/ids.md § Namespaces` says which one owns it.
 - Editing a sealed version folder instead of opening the next version. The seal lives at the initiative root for exactly this reason: a copied folder cannot inherit it.
 - Handing over a pack whose `00` does not say what the receiver decides. They read all seven documents to find out, or they read none and ask you.
 - A picture that draws the system the author wishes existed: three tidy boxes, no `[ASSUMPTION A#]`, no open question, and the reader never returns to the section that holds the caveats. If the diagram cannot carry the caveat, the prose beside it must.

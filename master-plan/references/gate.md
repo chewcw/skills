@@ -8,7 +8,7 @@ The gate is mechanical. Meaning is the human's job; presence and consistency are
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1                    # findings, exit 1 on any
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --emit             # findings + pack.json
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
-python3 scripts/test_validate.py                                          # 81 checks
+python3 scripts/test_validate.py                                          # 91 checks
 ```
 
 Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to re-seal.
@@ -23,12 +23,18 @@ Findings print as `path:line: CODE message`, so a reader can jump straight to th
 
 Tables are found by header name, so a renamed column fails the gate and a new column does not.
 
+An id is **allocated** in exactly one table: `01 § Assumptions`, the two tables in `02`, the
+phase table, the WBS dictionary, and the two in `06`. Everywhere else an id appears it is a
+**citation**, and a citation is never counted against its row. So a bad id and a repeated id are
+reported where the table allocates it, and `R20` cited in `03 § NFR numbers` is silent.
+
 ## Findings
 
 | Code | Meaning | Fix |
 |---|---|---|
 | `MISSING_DOC` | one of the seven documents is absent | write it, or record why it does not apply (`[N/A — reason]` is a valid document body) |
-| `BAD_ID` | an id does not match its pattern | `R1`, `WP-1.2`, `A3`, `O2`, `D1`, `P1` |
+| `BAD_ID` | an id in an allocating table does not match its pattern, or a row carries content with no id | `R1`, `WP-1.2`, `A3`, `O2`, `D1`, `P1` — no dash, no leading zero |
+| `DUPLICATE_ID` | two rows allocate one id | an id is allocated once: keep the first row, give the second the next free number |
 | `UNCOVERED_REQ` | an `R#` is in no work package's `Traces` | add a work package, or mark the requirement `W` and say why in `Source` |
 | `REQ_MISSING_FIELD` | an `R#` lacks a priority, an acceptance criterion, or a source | fill the three cells |
 | `REQ_DROPPED` | an `R#` in an earlier sealed version is absent here | restore the row, mark it `W`, write the reason in `Source` |
@@ -73,6 +79,10 @@ until a work package traces it.
 
 `AMENDMENT_DANGLING` runs only when the folder being validated is the newest version, so a
 frozen `v1.0` stays green after an amendment is written for `v1.1`.
+
+A finding code is a function of the document, never of when the folder was sealed. When the gate
+gains a stricter check, re-validating an older sealed folder can therefore report something it
+did not report at seal time. The seal still holds: it attests bytes, and no byte changed.
 
 ## Readiness
 

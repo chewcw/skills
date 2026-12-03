@@ -15,12 +15,39 @@ Every statement a receiving team might act on gets an ID. IDs are the reason a p
 
 ## Numbering rules
 
+- The shape is a pattern, not a style: `R1`, `A3`, `WP-1.2.1`. Never `R-1`, never `R01`. `R01`
+  and `R1` would be two ids for one requirement, so the next version reads as one requirement
+  dropped and another added. The gate reports both forms as `BAD_ID`.
 - `R1`, `R2`, … sequential, allocated once, never reused and never renumbered. A requirement dropped in a later version keeps its number, keeps its row, and gets priority `W` with the reason in `Source`.
+- `A#`, `O#`, `D#` and `P#` are allocated the same way, each from `1` in its own namespace.
+- A number belongs to one row. Two rows with `R4` is `DUPLICATE_ID`: the second row is ignored,
+  so the number would point at different text in `02` than in every document that cites it.
 - `WP-` numbering follows the WBS position: `WP-2.3.1` is the first child of `WP-2.3`. Splitting a work package creates `WP-2.3.1` and `WP-2.3.2`; it does not renumber its siblings.
 - Amendments allocate new IDs from the next free number and cite the old one. A reserved block
   (`R20`–`R29` for non-functional targets, say) is allowed, provided no number is ever reused
   and the block is declared in `02`. Ascending allocation is not enforced by the gate.
 - Versions are `v<major>.<minor>` folder names. A withdrawn requirement is `W`, never deleted and never renumbered; the id must still resolve when an older amendment cites it.
+
+## Namespaces
+
+Six prefixes, six independent namespaces. `A1` and `D1` are different items, each numbered from
+`1`, and neither shares a number with `R`. Duplication is only ever a problem **inside** one
+namespace.
+
+- **An item is owned by exactly one category.** The other categories point at its id instead of
+  restating it: a pinned decision cites `R20`, an assumption names the `WP-` it lands in, an open
+  question names the `WP-` or `P#` it blocks.
+- **The pin/delegate/assume/unknown test picks the owner.** Something you cannot cite is an `A#`
+  even when you would rather it were a pinned decision. Something nobody will answer before the
+  phase it blocks is an `O#`, not an `A#`.
+- **A `D#` and an `A#` over the same choice is a pair, not a duplicate.** The `D#` says who
+  decides; the `A#` records the guess the estimate rests on until they do. Write the `A#` as the
+  guess, not as a second copy of the delegation.
+- **The gate decides allocation, not meaning.** It reports a repeated id in one namespace
+  (`DUPLICATE_ID`) and an id filed under the wrong table, such as `D9` in `§ Open` (`BAD_ID`).
+  Whether two rows in different namespaces describe the same thing is a judgement, so it is a
+  human check: read `01 § Assumptions` against `06 § Open` and `06 § Delegated` once, at the
+  correction pass.
 
 ## Trace syntax
 
