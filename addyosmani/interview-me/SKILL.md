@@ -78,6 +78,21 @@ Wait for the user to react before asking the next question.
 
 The risk here is a polite user agreeing with your guess to be agreeable. Mitigate by being visibly willing to be wrong, and occasionally guess in a direction you expect the user to push back on.
 
+**A reply is not an answer.** The question stays open until the user states a position on *that* question. Sort every reply before you move on:
+
+| What came back | What it is | What you do |
+|---|---|---|
+| States a position, even a rough one | An answer | Fold it in, update the confidence number, ask the next question |
+| A question back ("what do you mean by fast?", "why that guess?") | **Not an answer.** They need something before they can answer | Answer their question in full, then **re-ask the same question** with your guess revised from what they asked. A question-back never counts as agreement with the guess it was asked about. |
+| Restates or repeats your question | **Not an answer.** Your question was unclear or the framing is wrong | Rewrite the question, not the guess. Name what you think made it unclear. |
+| Moves to a different part of the ask | An answer to a different question | Follow the new thread if it's live, then come back and re-ask the original question explicitly |
+| "ok", "sure", "sounds good", "go on", "whatever you think" | **Not an answer** | Name the guess you would otherwise assume, and ask for a yes or a correction on it |
+| Corrects the premise ("the real issue isn't X") | A better answer than the one you asked for | Take it, drop the question, reframe |
+
+**No question closes because the user replied.** It closes when the user answers it. If the user's message ends in a question mark, you owe them an answer to *that* question plus the same question asked again. Treating a reply as agreement is how the interview quietly drifts onto assumptions the user never made.
+
+**Track one line per question.** Keep an internal ledger — `Q3 | answered: "…"` or `Q3 | open` — and never move a line from open to answered on your own. Only the user's words do that.
+
 ### Step 3: Listen for "want vs. should want"
 
 The most dangerous answers are the ones where the user says what a thoughtful answer *sounds like* rather than what they actually want. Watch for:
@@ -114,14 +129,14 @@ Including "Out of scope" is non-negotiable. Half of misalignment is silent disag
 
 ### Step 5: Confirm — explicit yes, not "whatever you think"
 
-The gate is an explicit "yes." The following are **not** yes:
+The gate is an explicit "yes," and it applies to every question, not just the final restate. The following are **not** yes:
 
 - "Whatever you think is best." → The user is delegating, which means they don't have 95% confidence either. Re-ask with two concrete options framed as a choice.
 - "Sounds good." → Ambiguous. Ask: "Anything you'd refine?" Silence isn't confirmation.
 - "Sure, let's go." → Often a polite exit, not an endorsement. Same follow-up.
 - Silence followed by "okay let's start." → The user has given up on the interview, not converged. Stop and ask whether you've missed something.
 
-If they correct you, fold the correction in and restate. Loop until you get an explicit yes.
+If they ask you something instead of answering, answer it and re-ask. If they correct you, fold the correction in and restate. Loop until you get an explicit yes.
 
 ### The 95% Confidence Stop
 
@@ -172,12 +187,25 @@ Updated read: not a team dashboard at all. It's a personal experiment tracker. C
 Q:     Is the gap that you don't know which experiments exist, or that you can't see their results in one place?
 GUESS: the second one. You have a list of experiments somewhere, but their results live in five different tools, and reconciling them by hand is what you're tired of.
 
+User: Which "results in one place" — you mean like a spreadsheet?
+
+Agent:
+That's the ambiguity in my wording, not an answer: "in one place" could mean one list of experiments, or one view of their results. Answering that:
+
+- List: a single register of what's running, results still scattered.
+- View: results pulled from the five tools into one screen.
+
+Q:     Same question, said plainly. Is the gap that you don't know which experiments exist, or that you know they exist but can't see their results without opening five tools?
+GUESS: the view, since you said results and not names. Cost of being wrong: if it's the list, the whole artifact is a register, not a report.
+
 User: First one actually. I literally don't have a list. They're spread across different docs.
 
 Agent: <continues>
 ```
 
 Two questions in, the agent has discovered the actual ask isn't "a dashboard." It's "a list." Different artifact, different scope, different work. The dashboard would have been wrong.
+
+Note what did not happen on the third turn: the user's question mark did not count as agreement with the guess it interrupted. The guess was answered, the question was re-asked in plainer words, and only the user's "first one" closed it.
 
 ## Interaction with Other Skills
 
@@ -195,12 +223,17 @@ Two questions in, the agent has discovered the actual ask isn't "a dashboard." I
 | "I should give them several options to pick from" | Options work when the user knows what they want and is choosing between trade-offs. They don't know what they want yet. Listing options widens the search; asking narrows it. |
 | "If I attach my guess, I'm leading them" | Leading is the point. Reacting is faster than generating from scratch. The risk is sycophancy, not leading; mitigate by being visibly willing to be wrong. |
 | "We've talked enough, I get it" | Test it: can you predict their reaction to the next three questions? If not, you don't get it yet. |
+| "They replied, so we're moving on" | Replying is not answering. Count answers, not turns. A reply with no position on the question leaves it open. |
+| "They asked a follow-up, so the guess must have been close enough" | A follow-up question is a request for information, not a verdict on your guess. Answer it, then re-ask the question it interrupted. |
 | "The user said yes, we're done" | If the yes followed a vague restate or an open-ended "sounds good," the yes is hollow. Restate concretely and re-confirm. |
 
 ## Red Flags
 
 - Three or more questions in a single message: that's batching, not interviewing
 - A question without your hypothesis attached: that's surveying, not committing
+- Moving to the next question when the user's last message ended in a question mark, or carried no position on the question you asked
+- Quietly counting "ok", "go on", or a restated question as agreement with your guess
+- A question you closed in your head without the user's words closing it
 - Accepting "whatever you think is best" as a terminal answer
 - Producing a spec, plan, or task list before the user has explicitly confirmed your restate
 - Questions framed as "what would be best practice?" instead of "what do you actually want?"
@@ -217,6 +250,8 @@ After applying interview-me:
 - [ ] An explicit hypothesis with a confidence number was stated in the first turn
 - [ ] Every confidence number below ~70% was accompanied by a one-line reason (what's still unresolved or missing)
 - [ ] Questions were asked one at a time, each with the agent's guess attached
+- [ ] Every reply was sorted into answer / question-back / acknowledgement / correction, and no question was closed without the user stating a position on it
+- [ ] Each question the user answered back with a question of their own was answered, then asked again
 - [ ] At least one "what would you actually want if you didn't have to justify it?" probe ran when the user gave a sophistication-signaling or convention-signaling answer
 - [ ] A concrete restate (Outcome / User / Why now / Success / Constraint / Out of scope) was written back to the user
 - [ ] The user confirmed the restate with an explicit yes (not "whatever you think," not "sounds good," not silence)

@@ -85,6 +85,21 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 
    State the number plainly each time: `CONFIDENCE: ~85% — the retry policy is still unclear, but the trigger is fixed.` A number you would not defend is worse than no number.
 
+6. **A reply is not an answer.** The question stays open until the user states a position on *that* question. Sort every reply before advancing:
+
+   | What came back | What it is | What you do |
+   |---|---|---|
+   | States a position, even a rough one | An answer | Restate your reading with a number, then advance |
+   | A question back ("why that guess?", "what do you mean by fast?") | **Not an answer** | Answer their question in full, then **re-ask the same question** with the guess revised from what they asked. A question-back never counts as agreement with the guess it was asked about. |
+   | Restates or repeats your question | **Not an answer.** The question or its framing was unclear | Rewrite the question, not the guess. Name what you think made it unclear. |
+   | Moves to a different decision | An answer to a different question | Follow it if it sits on the current frontier, then come back and re-ask the original one explicitly |
+   | "ok", "sure", "go on", "whatever you think" | **Not an answer** | Name the guess you would otherwise take, and ask for a yes or a correction on it |
+   | Corrects the premise ("the real issue isn't X") | A better answer than the one you asked for | Take it, drop the question, recompute the frontier |
+
+   No question closes because the user replied. It closes when the user answers it. If their message ends in a question mark, you owe them an answer to *that* question plus the same question asked again. Silence, "ok", and a question-back are all still-open states.
+
+   Keep one line per open question — `Q3 | answered: "…"` or `Q3 | open` — and never move a line to answered on your own. Only the user's words do that. A round is answered when every line in it is answered, not when every line got a reply.
+
 ## Asking So the User Can Decide
 
 Every question here exists for one reason: the user has to make a call that is theirs, not yours. They may never have opened this repo, and they will not open it to answer you. So the question carries what the answer depends on, written for someone who has never seen the code.
@@ -161,6 +176,8 @@ Then wait. Do not stack a second question. Reacting beats generating, and a stat
 
 **After each answer, apply the 0.8 rule.** Restate your reading of the answer in one line, with a confidence number. Above 0.8, ask the next question. Below 0.8, ask what is still unclear before anything else — one question, still with a guess attached. Do not carry a guessed reading into the next question.
 
+**If the reply was a question back, Rule 6 applies:** answer it, then re-ask the same question with the guess revised. Do not treat their question as agreement with the guess it interrupted, and do not spend the turn on the next question instead.
+
 **Step 3. Watch for want vs. should-want.** Probe when the answer is best-practice talk, convention ("the standard way"), or a buzzword used as a goal ("scalable", "modern", "robust"):
 
 > "If you didn't have to justify this to anyone, what would you actually want?"
@@ -185,7 +202,6 @@ Yes / no / refine?
 "Out of scope" is not optional. Half of misalignment is silent disagreement about non-goals.
 
 **Gate A.** Two conditions: a plain yes, and a stated confidence above 0.8 in your restate. A yes on a restate you are only 60% sure of is the user agreeing with your confusion. Treat these as not-yes, and re-ask with two concrete options as a choice:
-
 - "Whatever you think is best" → they are delegating, so they are not at 95% either.
 - "Sounds good" → ask "anything you would change?"
 - "Sure, let's go" → often a polite exit.
@@ -314,6 +330,7 @@ Then wait. Their answers push the frontier outward. Recompute it and ask the nex
 - Replay the settled decisions in one short list, so the user sees what you took from their words.
 - State a confidence number for each answer you are acting on. Where one sits below 0.8, ask that single follow-up now, before computing the next frontier.
 - A round is answered only when every answer is explicit and above 0.8. A partly answered round is still open, even if most questions came back clear.
+- A question back on any item is not an answer to it. Answer it, then repeat that item, revised. Do not close the item because the user replied to it.
 
 **Useful frontier branches:**
 
@@ -427,6 +444,8 @@ The `agent:plan → agent:build` move belongs to `writing-plans`, because it nee
 - A spec comment with no marker, or a re-run that stacks a second identical spec.
 - `agent:plan` without the readiness gate. `queue.sh move` refuses a spec that fails its file rules, but it cannot judge the content: that is yours.
 - Advancing with a confidence under 0.8, or with no number stated at all.
+- Advancing because the user replied rather than because they answered, including after a question-back, a restatement of your question, or a bare "ok".
+- A question that ended in a question mark from the user being counted as agreement with the guess it interrupted.
 - Calling a round answered when one answer was unclear, or carrying a guessed reading into the next question.
 - Re-opening what the intent file or the ticket already settled, or pulling a second scope into a one-ticket spec.
 - Speccing while the intent says `triage: open`, or against a revision older than the file's.
@@ -444,6 +463,8 @@ The `agent:plan → agent:build` move belongs to `writing-plans`, because it nee
 - [ ] A want-vs-should-want probe ran against a convention-signaling answer
 - [ ] The restate covered Outcome, User, Why now, Success, Constraint, Out of scope
 - [ ] Every advance followed an explicit answer plus a stated confidence above 0.8
+- [ ] Every reply was sorted by Rule 6, and no question or round-closed item was closed without the user stating a position on it
+- [ ] Each question the user answered back with a question of their own was answered, then asked again
 - [ ] An explicit yes arrived before Phase B
 - [ ] Each Phase B body walked today's flow in numbered steps with `file:line`, then the failure, the decision, lettered options with costs, why now, and the visible result per option
 - [ ] Each question parsed alone, in simple English, with an example where it helped
