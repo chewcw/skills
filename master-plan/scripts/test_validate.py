@@ -392,6 +392,13 @@ def _(pack):
     return pack
 
 
+@case("a work package with an empty depends-on cell", {"WP_MISSING_FIELD": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R1,R2 | backend dev | WP-1.1.1 | P1 |",
+         "| R1,R2 | backend dev |  | P1 |")
+    return pack
+
+
 @case("two empty cells in one work package", {"WP_MISSING_FIELD": 2})
 def _(pack):
     edit(pack, "05-phases-wbs.md",

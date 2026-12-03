@@ -118,7 +118,7 @@ Rebuild it when `CURRENT` changes. A briefing that is a version behind is a nuis
 | Script | Purpose |
 |---|---|
 | `scripts/validate_pack.py` | the gate: findings as `path:line: CODE`, `--emit` writes `pack.json`, `--seal --seal-root` writes `<initiative>/<version>.sha256` |
-| `scripts/test_validate.py` | 94 checks over the parser, the freeze, version folders, id allocation and stability, the no-estimate rule, and spec parity; run it after changing the validator or any table header |
+| `scripts/test_validate.py` | 95 checks over the parser, the freeze, version folders, id allocation and stability, the no-estimate rule, and spec parity; run it after changing the validator or any table header |
 
 **Phase 6 — Handoff.** Set `version` and `status: handed-off` **before** sealing. Seal to the initiative root, write `CURRENT`, commit, then tell the receiving team:
 

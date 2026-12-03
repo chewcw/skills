@@ -13,7 +13,7 @@ those are the receiving team's to decide, and a number in the pack reads as if i
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1                    # findings, exit 1 on any
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --emit             # findings + pack.json
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
-python3 scripts/test_validate.py                                          # 94 checks
+python3 scripts/test_validate.py                                          # 95 checks
 ```
 
 Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to re-seal.

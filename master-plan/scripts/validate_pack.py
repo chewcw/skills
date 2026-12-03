@@ -490,7 +490,7 @@ def check(pack_dir):
             findings.append(Finding(
                 "05-phases-wbs.md", w["line"], "ORPHAN_WP",
                 f"{wid} traces nothing and is not [ENABLER]"))
-        for field in ("title", "traces_raw", "owner", "phase", "acceptance"):
+        for field in ("title", "traces_raw", "owner", "depends_raw", "phase", "acceptance"):
             if not w[field]:
                 findings.append(Finding(
                     "05-phases-wbs.md", w["line"], "WP_MISSING_FIELD",
