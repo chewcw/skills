@@ -64,6 +64,7 @@ WP_RE = re.compile(r"^WP-[1-9]\d*(?:\.[1-9]\d*)*$")
 REQ_RE = re.compile(r"^R[1-9]\d*$")
 OPEN_RE = re.compile(r"^O[1-9]\d*$")
 DELEG_RE = re.compile(r"^D[1-9]\d*$")
+PROOF_RE = re.compile(r"^PROOF-[1-9]\d*$")
 PHASE_RE = re.compile(r"^P[1-9]\d*$")
 ASSUME_RE = re.compile(r"^A[1-9]\d*$")
 VERSION_RE = re.compile(r"^v(\d+)\.(\d+)$")
@@ -101,6 +102,33 @@ class Finding:
 
     def __str__(self):
         return f"{self.path}:{self.line}: {self.code} {self.msg}"
+
+
+# The nine ISO 25010 characteristics, and what an author might call them. A category is covered
+# when the NFR table names it, or when the pack writes `[no target — reason]` for it. Silence is
+# the defect: it is indistinguishable from never having considered the category.
+QUALITY = [
+    ("functional suitability", ("functional", "suitability", "completeness", "correctness")),
+    ("performance efficiency", ("performance", "efficiency", "latency", "throughput")),
+    ("compatibility", ("compatibility", "interop", "co-existence", "integration")),
+    ("interaction capability", ("interaction", "usability", "accessibility", "a11y", "ux")),
+    ("reliability", ("reliability", "availability", "uptime", "recoverability", "durability")),
+    ("security", ("security", "auth", "authorization", "confidentiality", "integrity")),
+    ("maintainability", ("maintainability", "modularity", "testability", "analysability")),
+    ("flexibility", ("flexibility", "portability", "scalability", "adaptability", "installability")),
+    ("safety", ("safety", "harm", "fail-safe", "health")),
+]
+
+
+def uncovered_quality(body_text):
+    """Quality categories the NFR section neither targets nor excludes with a reason."""
+    flat = body_text.lower()
+    missing = []
+    for name, aliases in QUALITY:
+        if any(alias in flat for alias in aliases + (name,)):
+            continue
+        missing.append(name)
+    return missing
 
 
 def read(path):
@@ -217,8 +245,13 @@ class IdRegistry:
         self.offset = offset
         self.allocated = {}
 
-    def table(self, lines, id_names, *headers):
-        """(line, id, row, column index) for every row in the matching tables."""
+    def table(self, lines, id_names, *headers, loose=False):
+        """(line, id, row, column index) for every row in the matching tables.
+
+        With `loose`, an id cell that does not match the pattern is reported against the row
+        instead of withdrawing it. A risk row or a glossary term whose label is not an id is a
+        defect on that row, not a reason to hide the row from the checks that read it.
+        """
         rows = []
         for lineno, index, table_rows in named_tables(lines, *headers, offset=self.offset):
             id_pos = pick(index, *id_names)
@@ -238,6 +271,8 @@ class IdRegistry:
                         self.doc, where, "BAD_ID",
                         f"`{key}` is not a valid {self.prefix} id; the form is {self.example}, "
                         "with no dash and no leading zero"))
+                    if loose:
+                        rows.append((where, key, row, index))
                     continue
                 if key in self.allocated:
                     self.findings.append(Finding(
@@ -265,6 +300,7 @@ def parse_requirements(lines, findings=None):
             "priority": cell(row, pick(idx, "priority")).upper(),
             "acceptance": cell(row, pick(idx, "acceptance")),
             "source": cell(row, pick(idx, "source")),
+            "verify": cell(row, pick(idx, "verif", "test")),
         }
     for where, rid, row, idx in registry.table(lines, ("id",), "kind", "target"):
         nfr.append({
@@ -292,6 +328,8 @@ def parse_work_packages(lines, findings=None):
             "phase": cell(row, pick(idx, "phase")),
             "acceptance": cell(row, pick(idx, "acceptance")),
             "spec": cell(row, pick(idx, "spec")),
+            "consumes": cell(row, pick(idx, "consumes")),
+            "produces": cell(row, pick(idx, "produces")),
         }
     return out
 
@@ -330,9 +368,20 @@ def token_line(lines, token):
     return 0
 
 
-def parse_id_rows(lines, findings, doc, pattern, prefix, example, *headers):
-    """Rows of an id table, with columns found by header name."""
-    registry = IdRegistry(findings, doc, pattern, prefix, example)
+def parse_id_rows(lines, findings, doc, pattern, prefix, example, *headers, scope=None):
+    """Rows of an id table, with columns found by header name.
+
+    `scope` narrows the search to the body of the section whose heading it names. `06` holds
+    three id tables under three headings, so a table is read inside its own section rather
+    than swept out of the whole document.
+    """
+    if scope is not None:
+        _idx, body = section(lines, scope)
+        offset = (_idx + 1) if _idx is not None else 0
+        lines = body
+    else:
+        offset = 0
+    registry = IdRegistry(findings, doc, pattern, prefix, example, offset)
     return [(where, key, {name: cell(row, pos) for name, pos in index.items()})
             for where, key, row, index in registry.table(lines, ("id",), *headers)]
 
@@ -425,6 +474,130 @@ def normalize_docs(directory):
     return docs
 
 
+def plain(markdown):
+    """A mermaid label with its markup stripped, lowercased, whitespace collapsed."""
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", markdown.lower())).strip()
+
+
+NODE_LABEL = re.compile(r'\[+\s*"?([^"\]\[]+?)"?\s*\]+')
+PARTICIPANT = re.compile(r"^\s*participant\s+\w+\s+as\s+(.+?)\s*$", re.I | re.M)
+LEGEND = re.compile(r"legend", re.I)
+
+
+def picture_labels(body, lang):
+    """(line offset, label) for every name a reader sees as a box or a lane.
+
+    A sequence message is an action ("enqueue charge"), not a name, so it is not one of these:
+    the participants are what the reader has to be able to resolve in the prose.
+    """
+    out = []
+    seq = "sequence" in lang or "participant" in "\n".join(body).lower()
+    for i, ln in enumerate(body):
+        if LEGEND.search(ln):
+            continue
+        if seq:
+            m = PARTICIPANT.match(ln)
+            if m:
+                out.append((i, m.group(1)))
+            continue
+        for m in NODE_LABEL.finditer(ln):
+            out.append((i, m.group(1)))
+    return out
+
+
+def state_names(body):
+    """Names a state diagram draws. States are bare tokens, so they are read positionally."""
+    out = []
+    for i, ln in enumerate(body):
+        if LEGEND.search(ln):
+            continue
+        for m in re.finditer(r"(?:^\s*|-->\s*|\[\*\]\s*-->\s*)([A-Za-z_][\w-]*)", ln):
+            name = m.group(1)
+            if name.lower() not in {"statediagram", "statediagram-v2", "end", "note", "direction"}:
+                out.append((i, name))
+    return out
+
+
+def prose_haystack(lines, start, end):
+    """Document text outside [start, end), fence lines removed, markup flattened."""
+    kept = [ln for i, ln in enumerate(lines)
+            if not start <= i < end and not ln.lstrip().startswith("```")]
+    return plain("\n".join(kept))
+
+
+def check_pictures(doc, lines):
+    """A picture is checked in both directions: the rows are inside it, its labels are in the prose.
+
+    Rows-to-picture catches a block drawn from memory. Picture-to-prose is what keeps the text
+    authoritative: a box, a participant, or a state the prose never names is a fact the reader
+    of the text does not have, and the text is what the receiving agent reads.
+    """
+    findings = []
+    for lineno, lang, body in fenced(lines):
+        if "mermaid" not in lang:
+            continue
+        start = lineno - 1
+        end = start + 2 + len(body)
+        is_state = "statediagram" in lang
+        labels = state_names(body) if is_state else picture_labels(body, lang)
+        haystack = prose_haystack(lines, start, end)
+        for off, label in labels:
+            name = plain(label)
+            if not name:
+                continue
+            forms = {name}
+            if len(name) > 2 and name.endswith("s"):
+                forms.add(name[:-1])
+            if is_state:
+                forms |= {name.replace(" ", "_"), name.replace(" ", "-")}
+            if not any(f and f in haystack for f in forms):
+                findings.append(Finding(
+                    doc, lineno + 1 + off, "DIAGRAM_DRIFT",
+                    f"the picture names `{label.strip()}`, which the prose of this document never "
+                    "mentions; name it in the text rather than only in the block"))
+    return findings
+
+
+def parse_risks(lines):
+    """`06 § Risks` rows: trigger, what it breaks, mitigation, owner, phase.
+
+    Labels are free text here (`Vendor sandbox slips`), because a risk is a sentence rather than
+    an id, and forcing an `X#` onto one would put two registries in reach of the same defect.
+    Phases are not free text: a mitigation landing in `P9` names a phase that does not exist.
+    """
+    findings = []
+    registry = IdRegistry(findings, "06-delegated-and-open.md", re.compile(r"."), "", "")
+    out = []
+    for where, label, row, idx in registry.table(lines, ("risk", "id"), "risk", "trigger",
+                                                 loose=True):
+        out.append({
+            "line": where,
+            "label": label,
+            "trigger": cell(row, pick(idx, "trigger")),
+            "breaks": cell(row, pick(idx, "break", "impact")),
+            "mitigation": cell(row, pick(idx, "mitigat")),
+            "owner": cell(row, pick(idx, "owner")),
+            "phase": cell(row, pick(idx, "phase")),
+        })
+    return out, findings
+
+
+def parse_proofs(lines):
+    """`06 § Proof of handoff` rows: the exercises the receiver runs before they accept."""
+    findings = []
+    registry = IdRegistry(findings, "06-delegated-and-open.md", PROOF_RE, "PROOF-", "PROOF-1")
+    out = []
+    for where, pid, row, idx in registry.table(lines, ("id",), "exercise", "passes when"):
+        out.append({
+            "line": where,
+            "id": pid,
+            "exercise": cell(row, pick(idx, "exercise")),
+            "passes": cell(row, pick(idx, "passes when", "passes", "evidence")),
+            "owner": cell(row, pick(idx, "owner")),
+        })
+    return out, findings
+
+
 def check(pack_dir):
     findings = []
     texts = {}
@@ -474,6 +647,21 @@ def check(pack_dir):
             findings.append(Finding(
                 "02-requirements.md", r["_line"], "REQ_MISSING_FIELD",
                 f"{rid} needs a priority from M/S/C/W, an acceptance criterion, and a source"))
+        if not r["verify"]:
+            findings.append(Finding(
+                "02-requirements.md", r["_line"], "NO_VERIFICATION",
+                f"{rid} names no `Verification`; say test, inspection, analysis, or demo, because a "
+                "requirement nobody can check is a wish"))
+
+    # Silence about a quality category reads the same as never considering it. A target or a
+    # stated reason is the difference, and a stated reason is one line to write.
+    nidx, nbody = section(texts["02-requirements.md"], r"^\s*#+\s*non-functional")
+    if nidx is not None:
+        for category in uncovered_quality("\n".join(nbody)):
+            findings.append(Finding(
+                "02-requirements.md", nidx + 1, "NFR_GAP",
+                f"`{category}` has no target and no stated reason in `Non-functional targets`; "
+                "add a row, or write `[no target - reason]`"))
 
     covered = set()
     for wid, w in wps.items():
@@ -490,7 +678,8 @@ def check(pack_dir):
             findings.append(Finding(
                 "05-phases-wbs.md", w["line"], "ORPHAN_WP",
                 f"{wid} traces nothing and is not [ENABLER]"))
-        for field in ("title", "traces_raw", "owner", "depends_raw", "phase", "acceptance"):
+        for field in ("title", "traces_raw", "owner", "depends_raw", "phase", "acceptance",
+                      "consumes", "produces"):
             if not w[field]:
                 findings.append(Finding(
                     "05-phases-wbs.md", w["line"], "WP_MISSING_FIELD",
@@ -503,6 +692,44 @@ def check(pack_dir):
             findings.append(Finding(
                 "05-phases-wbs.md", w["line"], "WP_NO_PHASE",
                 f"{wid} names {w['phase']}, which is in no phase row"))
+
+    # A consume resolves somewhere: a produce of another row, a system in External contracts,
+    # an entity in Data, or a dependency in 06. Matching is by significant word, so a phrase
+    # and the row that supplies it need not read alike word for word; they need only name the
+    # same things. An input nobody supplies is discovered mid-phase.
+    stop = {"a", "an", "the", "and", "or", "as", "is", "are", "was", "were", "be", "been",
+            "its", "their", "they", "them", "of", "in", "on", "at", "to", "for", "from",
+            "with", "by", "that", "this", "it"}
+
+    def tokens(text):
+        return {t for t in re.findall(r"[a-z][a-z0-9-]*", text.lower())
+                if t not in stop and not t.isdigit()}
+
+    source_text = " ".join(w["produces"] for w in wps.values())
+    for source_doc, source_heading in (
+            ("03-architecture.md", r"^\s*#+\s*external contracts"),
+            ("03-architecture.md", r"^\s*#+\s*data\b"),
+            ("03-architecture.md", r"^\s*#+\s*runtime"),
+            ("06-delegated-and-open.md", r"^\s*#+\s*external dependencies")):
+        src_idx, src_body = section(texts[source_doc], source_heading)
+        if src_idx is not None:
+            source_text += "\n" + "\n".join(src_body)
+    source_tokens = tokens(source_text)
+    for wid, w in wps.items():
+        for phrase in w["consumes"].split(","):
+            phrase = phrase.strip()
+            if not phrase or phrase in NO_VALUE:
+                continue
+            phrase_tokens = tokens(phrase)
+            if not phrase_tokens:
+                continue
+            if not all(t in source_tokens or (len(t) > 3 and t[:-1] in source_tokens)
+                       for t in phrase_tokens):
+                findings.append(Finding(
+                    "05-phases-wbs.md", w["line"], "DANGLING_ARTIFACT",
+                    f"{wid} consumes `{phrase}`, which no row produces and no contract, entity, "
+                    "or external dependency names; point it at its real source, or produce it "
+                    "upstream"))
 
     for rid in list(reqs) + [r["id"] for r in nfr]:
         if rid in covered:
@@ -524,23 +751,70 @@ def check(pack_dir):
     cidx, cbody = section(texts["03-architecture.md"], r"^\s*#+\s*context")
     coff = (cidx + 1) if cidx is not None else 0
     cblocks = [(ln, b) for ln, _lang, b in fenced(cbody, coff)]
-    if len(components) >= 3 and not cblocks:
+    if len(components) >= 2 and not cblocks:
         findings.append(Finding(
             "03-architecture.md", coff + 1, "DIAGRAM_MISSING",
-            f"{len(components)} components and no picture in `Context`; add a mermaid block"))
+            f"{len(components)} components and no picture in `Context`; two components already "
+            "have an arrow between them, so add a mermaid block"))
     if cblocks:
-        picture = "\n".join("\n".join(b) for _ln, b in cblocks).lower()
+        picture = "\n".join("\n".join(b) for _ln, b in cblocks)
+        flat = plain(picture)
         for name in components:
-            if name.lower() not in picture:
+            if plain(name) not in flat:
                 findings.append(Finding(
                     "03-architecture.md", cblocks[0][0], "DIAGRAM_DRIFT",
                     f"`{name}` is in the components table but not in the Context picture"))
+
+    # Every picture is checked against the prose beside it, not only the sections that already
+    # have a rows-to-picture check.
+    for name, lines in texts.items():
+        findings.extend(check_pictures(name, lines))
+
+    ridx, rbody = section(texts["03-architecture.md"], r"^\s*#+\s*runtime")
+    roff = (ridx + 1) if ridx is not None else 0
+    rblocks = [(ln, b) for ln, l, b in fenced(rbody, roff) if "mermaid" in l]
+    runtime_text = plain("\n".join(rbody))
+    named_in_runtime = [c for c in components if plain(c) in runtime_text]
+    if ridx is not None and len(named_in_runtime) >= 2 and not rblocks:
+        findings.append(Finding(
+            "03-architecture.md", roff + 1, "DIAGRAM_MISSING",
+            "`Runtime` names two or more components and has no picture; add a mermaid block, "
+            "or state that the only call stays inside one component"))
+
+    didx3, dbody3 = section(texts["03-architecture.md"], r"^\s*#+\s*deployment")
+    doff = (didx3 + 1) if didx3 is not None else 0
+    dblocks = [(ln, b) for ln, l, b in fenced(dbody3, doff) if "mermaid" in l]
+    topologies = len(re.findall(r"^\s*-\s*\*\*", "\n".join(dbody3), re.M))
+    if didx3 is not None and topologies >= 2 and not dblocks:
+        findings.append(Finding(
+            "03-architecture.md", doff + 1, "DIAGRAM_MISSING",
+            f"`Deployment` names {topologies} environments and draws no topology; add a mermaid "
+            "block, or state that one environment exists and the topology carries nothing"))
+
+    # Auth is a graph whenever more than one party is named, and the parties a reader has to
+    # resolve are the components and the external systems the document already lists.
+    xidx, xbody = section(texts["03-architecture.md"], r"^\s*#+\s*external contracts")
+    systems = []
+    for _lineno, xhidx, xrows in named_tables(xbody, "system"):
+        xpos = pick(xhidx, "system")
+        systems = [cell(r, xpos) for r in xrows if cell(r, xpos)]
+    auth_idx, auth_body = section(texts["03-architecture.md"], r"^\s*#+\s*auth")
+    if auth_idx is not None:
+        auth_off = auth_idx + 1
+        auth_blocks = [(ln, b) for ln, l, b in fenced(auth_body, auth_off) if "mermaid" in l]
+        auth_text = plain("\n".join(auth_body))
+        parties = [p for p in components + systems if plain(p) in auth_text]
+        if len(parties) >= 2 and not auth_blocks:
+            findings.append(Finding(
+                "03-architecture.md", auth_off, "DIAGRAM_MISSING",
+                f"`Auth` names {len(parties)} parties and has no picture; add a mermaid block, "
+                "or state that one party checks its own token"))
 
     sidx, sbody = section(texts["05-phases-wbs.md"], r"^\s*#+\s*sequence")
     soff = (sidx + 1) if sidx is not None else 0
     sblocks = [(ln, b) for ln, _lang, b in fenced(sbody, soff)]
     dependent = [wid for wid, w in wps.items() if split_ids(w["depends_raw"])]
-    if len(dependent) >= 3 and not sblocks:
+    if len(dependent) >= 2 and not sblocks:
         findings.append(Finding(
             "05-phases-wbs.md", soff + 1, "DIAGRAM_MISSING",
             f"{len(dependent)} work packages have dependencies and `Sequence` has no picture; "
@@ -636,7 +910,8 @@ def check(pack_dir):
                     f"`{cell(r, 0)}` is pinned with no source; cite one or make it an A#"))
 
     opens = parse_id_rows(texts["06-delegated-and-open.md"], findings,
-                          "06-delegated-and-open.md", OPEN_RE, "O", "O1", "owner")
+                          "06-delegated-and-open.md", OPEN_RE, "O", "O1", "owner",
+                          scope=r"^\s*#+\s*open")
     for lineno, oid, cols in opens:
         if not cols.get("owner") or not cols.get("needed by"):
             findings.append(Finding(
@@ -652,7 +927,8 @@ def check(pack_dir):
             "they own without reading all seven documents"))
 
     delegated = parse_id_rows(texts["06-delegated-and-open.md"], findings,
-                              "06-delegated-and-open.md", DELEG_RE, "D", "D1", "decision")
+                              "06-delegated-and-open.md", DELEG_RE, "D", "D1", "decision",
+                              scope=r"^\s*#+\s*delegated")
     if not delegated and status in {"ready", "handed-off"}:
         findings.append(Finding(
             "06-delegated-and-open.md", 0, "NO_DELEGATED",
@@ -727,6 +1003,161 @@ def check(pack_dir):
 
     # The index points at ids. A pointer to an id that resolves nowhere sends the reader
     # to a decision, question, or package that does not exist in this version.
+    aidx2, abody2 = section(texts["03-architecture.md"], r"^\s*#+\s*alternatives considered")
+    alternatives = len(re.findall(r"^\s*-\s", "\n".join(abody2), re.M))
+    if pinned >= 2 and alternatives < 2:
+        findings.append(Finding(
+            "03-architecture.md", (aidx2 or 0) + 1, "ALT_MISSING",
+            f"{pinned} decisions are pinned and `Alternatives considered` holds {alternatives}; "
+            "name what lost and what it would have cost, or state that every technical choice "
+            "here is a constraint from 01"))
+
+    # A design that moves an existing entity without saying how is the defect a receiving team
+    # cannot recover from: they meet it in production, on the data.
+    eidx, ebody = section(texts["03-architecture.md"], r"^\s*#+\s*data")
+    eoff = (eidx + 1) if eidx is not None else 0
+    existing, new_entities = [], []
+    for _lineno, cidx2, rows in named_tables(ebody, "entity", offset=eoff):
+        ent, state = pick(cidx2, "entity"), pick(cidx2, "new or existing")
+        if state is None:
+            continue
+        existing.extend(cell(r, ent) for r in rows
+                        if cell(r, ent) and cell(r, state).strip().lower().startswith("existing"))
+        new_entities.extend(cell(r, ent) for r in rows
+                            if cell(r, ent) and cell(r, state).strip().lower().startswith("new"))
+    midx, mbody = section(texts["04-design.md"], r"^\s*#+\s*migration")
+    if len(existing) >= 2 and texts["04-design.md"] and midx is None:
+        findings.append(Finding(
+            "04-design.md", 0, "MIGRATION_UNDECLARED",
+            f"03 § Data holds {len(existing)} existing entities and `Migration` is absent; say what "
+            "moves, or `[N/A — nothing stored changes shape or owner]`"))
+    if new_entities and texts["04-design.md"]:
+        shidx, shbody = section(texts["04-design.md"], r"^\s*#+\s*data shapes")
+        if shidx is None:
+            findings.append(Finding(
+                "04-design.md", 0, "SHAPE_MISSING",
+                f"{', '.join(new_entities)} marked new in 03 § Data and `Data shapes` is absent; "
+                "shape the entity: field, type, null, unique or indexed, and the note that saves "
+                "a wrong guess"))
+        else:
+            flat_shapes = plain("\n".join(shbody))
+            for ent in new_entities:
+                if plain(ent) not in flat_shapes:
+                    findings.append(Finding(
+                        "04-design.md", shidx + 1, "SHAPE_MISSING",
+                        f"`{ent}` is marked new in 03 § Data and `Data shapes` never names it; "
+                        "the receiver cannot implement a schema from a name alone"))
+    if midx is not None:
+        mtext = plain("\n".join(mbody))
+        if "[n/a" not in mtext and not re.search(r"cutover|cut over|go/no-go", mtext, re.I):
+            findings.append(Finding(
+                "04-design.md", midx + 1, "MIGRATION_NO_CUTOVER",
+                "`Migration` states what moves but not the cutover: what must be true before the "
+                "switch, and who calls go"))
+
+    # A flow and a state set are graphs by definition, so the pair is demanded at two rows.
+    fidx, fbody = section(texts["04-design.md"], r"^\s*#+\s*flows")
+    if fidx is not None:
+        fblocks = [(ln, b) for ln, l, b in fenced(fbody, fidx + 1) if "mermaid" in l]
+        fsteps = sum(len(rows) for _l, _h, rows in tables(fbody))
+        if fsteps >= 2 and not fblocks:
+            findings.append(Finding(
+                "04-design.md", fidx + 1, "DIAGRAM_MISSING",
+                f"{fsteps} flow steps and no picture in `Flows`; add a mermaid block above the "
+                "table, or keep the flow to a single step and say so"))
+    stidx, stbody = section(texts["04-design.md"], r"^\s*#+\s*states")
+    if stidx is not None:
+        stblocks = [(ln, b) for ln, l, b in fenced(stbody, stidx + 1) if "mermaid" in l]
+        nstates = sum(len(rows) for _l, _h, rows in tables(stbody))
+        if nstates >= 2 and not stblocks:
+            findings.append(Finding(
+                "04-design.md", stidx + 1, "DIAGRAM_MISSING",
+                f"{nstates} states and no picture in `States`; add a mermaid block above the "
+                "table, or keep the state set to one state and say so"))
+
+    sidx3, sbody3 = section(texts["04-design.md"], r"^\s*#+\s*release and rollback")
+    if sidx3 is not None and not re.search(
+            r"reversed by|rolling back|roll back|rollback is|revert",
+            "\n".join(sbody3), re.I):
+        findings.append(Finding(
+            "04-design.md", sidx3 + 1, "ROLLBACK_UNDECLARED",
+            "`Release and rollback` names no reversal; say how the change is taken back out, "
+            "even when the answer is that it cannot be"))
+    elif sidx3 is not None and not re.search(r"\btrigger\b", "\n".join(sbody3), re.I):
+        findings.append(Finding(
+            "04-design.md", sidx3 + 1, "RELEASE_NO_TRIGGER",
+            "`Release and rollback` says how the change is reversed but not what calls the "
+            "reversal; name the signal and who calls it"))
+
+    # A baseline and a limitation list are the two things a receiver reconstructs from memory
+    # when the pack omits them, and both are cheap to write while the author still knows.
+    sidx0, sbody0 = section(texts["01-scope-statement.md"], r"^\s*#+\s*current state")
+    if sidx0 is None:
+        findings.append(Finding(
+            "01-scope-statement.md", 0, "BASELINE_MISSING",
+            "`Current state` is absent; a receiver cannot tell which behaviour that exists today "
+            "must survive, so they rebuild the wrong half"))
+
+    lidx, _lbody = section(texts["03-architecture.md"], r"^\s*#+\s*known limitations")
+    if texts["03-architecture.md"] and lidx is None:
+        findings.append(Finding(
+            "03-architecture.md", 0, "LIMITATION_MISSING",
+            "`Known limitations` is absent; a defect the receiver inherits silently becomes their "
+            "defect, or write `[N/A — nothing in this area is degraded]`"))
+
+    # A delivery nobody measures fails in a caller's log. Silence about metrics reads the same
+    # as never considering them, and a `[N/A - reason]` line is one bullet to write.
+    ccidx, ccbody = section(texts["03-architecture.md"], r"^\s*#+\s*cross-cutting")
+    if ccidx is not None and not any(
+            re.search(r"metric|alert|observab|telemetr|measur", ln, re.I)
+            for ln in ccbody if ln.strip().startswith("-")):
+        findings.append(Finding(
+            "03-architecture.md", ccidx + 1, "NO_METRICS",
+            "`Cross-cutting concepts` carries no metrics and alerts bullet; say what is measured "
+            "and what pages a human, or write `[N/A - reason]` for why this delivery is unmeasured"))
+
+    didx4, dbody4 = section(texts["06-delegated-and-open.md"], r"^\s*#+\s*external dependencies")
+    doff4 = (didx4 + 1) if didx4 is not None else 0
+    deps = []
+    for _lineno, didx5, rows in named_tables(dbody4, "dependency", offset=doff4):
+        deps = [r for r in rows if cell(r, pick(didx5, "dependency"))]
+        owner, phase = pick(didx5, "owner"), pick(didx5, "needed by phase", "needed by", "phase")
+        for r in deps:
+            if not cell(r, owner) or not cell(r, phase):
+                findings.append(Finding(
+                    "06-delegated-and-open.md", _lineno, "DEP_MISSING_FIELD",
+                    f"`{cell(r, pick(didx5, 'dependency'))}` needs an owner and the phase it must "
+                    "land by; a dependency nobody chases is a phase that cannot exit"))
+
+    ridx, rbody = section(texts["06-delegated-and-open.md"], r"^\s*#+\s*risks")
+    risks, risk_findings = parse_risks(rbody)
+    findings.extend(risk_findings)
+    for r in risks:
+        if not r["trigger"] or not r["mitigation"] or not r["phase"]:
+            findings.append(Finding(
+                "06-delegated-and-open.md", r["line"], "RISK_MISSING_FIELD",
+                f"`{r['label']}` needs a trigger, a mitigation, and the phase the mitigation lands "
+                "in; a risk with no mitigation is a worry"))
+        phase = r["phase"].strip()
+        if phase and phase.lower() not in NO_VALUE and phase not in phases:
+            findings.append(Finding(
+                "06-delegated-and-open.md", r["line"], "RISK_NO_PHASE",
+                f"`{r['label']}` mitigation lands in `{phase}`, which is in no phase row"))
+
+    pidx, pbody = section(texts["06-delegated-and-open.md"], r"^\s*#+\s*proof of handoff")
+    proofs, proof_findings = parse_proofs(pbody)
+    findings.extend(proof_findings)
+    for p in proofs:
+        if not p["exercise"] or not p["passes"]:
+            findings.append(Finding(
+                "06-delegated-and-open.md", p["line"], "PROOF_NO_EVIDENCE",
+                f"{p['id']} names no pass condition; say what the receiver shows when it passes"))
+    if not proofs and status in {"ready", "handed-off"}:
+        findings.append(Finding(
+            "06-delegated-and-open.md", (pidx or 0) + 1, "NO_PROOF",
+            f"status is {status} and `Proof of handoff` holds no exercise; a receiver who never "
+            "built, deployed, or rolled back does not know what they received"))
+
     aidx, abody = section(texts["01-scope-statement.md"], r"^\s*#+\s*assumptions")
     aoffset = (aidx + 1) if aidx is not None else 0
     assumptions = {key for _where, key, _row, _idx in IdRegistry(
@@ -774,6 +1205,7 @@ def check(pack_dir):
         "index": index, "requirements": reqs, "nfr": nfr,
         "work_packages": wps, "phases": phases,
         "delegated": delegated, "open": opens, "pinned": pinned,
+        "risks": risks, "proofs": proofs,
     }
 
 
@@ -800,10 +1232,18 @@ def emit(pack_dir, parsed):
                            "traces": expand_traces(w["traces_raw"]),
                            "owner": w["owner"],
                            "depends_on": split_ids(w["depends_raw"]),
-                           "phase": w["phase"], "acceptance": w["acceptance"]}
+                           "phase": w["phase"], "acceptance": w["acceptance"],
+                           "spec": w["spec"], "consumes": w["consumes"],
+                           "produces": w["produces"]}
                           for w in parsed["work_packages"].values()],
         "phases": [{"id": p["id"], "outcome": p["outcome"], "exit": p["exit"],
                     "includes": p["includes"]} for p in parsed["phases"].values()],
+        "risks": [{"risk": r["label"], "trigger": r["trigger"], "breaks": r["breaks"],
+                   "mitigation": r["mitigation"], "owner": r["owner"], "phase": r["phase"]}
+                  for r in parsed.get("risks", [])],
+        "proof_of_handoff": [{"id": p["id"], "exercise": p["exercise"],
+                              "passes_when": p["passes"], "owner": p["owner"]}
+                             for p in parsed.get("proofs", [])],
     }
     target = pack_dir / "pack.json"
     target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

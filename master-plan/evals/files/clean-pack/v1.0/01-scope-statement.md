@@ -6,7 +6,15 @@ Partners receive a monthly PDF with no line-item detail, so reconciliation takes
 
 ## Outcome
 
-A partner can pull their own line items and reconcile a month without contacting support.
+A partner can pull their own line items and reconcile a month without contacting support. The
+measure is the partner question count in the support inbox, read monthly by the support owner;
+it falls as partners move over.
+
+## Current state
+
+- **Who uses it now.** Forty-two partners reconcile from a monthly PDF, and two staff answer the email questions that follow.
+- **What exists now.** The billing store already holds every invoice and line item; the PDF generator and the manual reconciliation sit on top of raw queries.
+- **What must keep working.** The PDF must keep going out on the first working day of the month until partners have moved over, and the existing read replica must not be repointed.
 
 ## In scope
 

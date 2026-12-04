@@ -13,7 +13,7 @@ those are the receiving team's to decide, and a number in the pack reads as if i
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1                    # findings, exit 1 on any
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --emit             # findings + pack.json
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
-python3 scripts/test_validate.py                                          # 95 checks
+python3 scripts/test_validate.py                                          # 127 checks
 ```
 
 Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to re-seal.
@@ -44,6 +44,11 @@ reported where the table allocates it, and `R20` cited in `03 § NFR numbers` is
 | `DUPLICATE_ID` | two rows allocate one id | an id is allocated once: keep the first row, give the second the next free number |
 | `UNCOVERED_REQ` | an `R#` is in no work package's `Traces` | add a work package, or mark the requirement `W` and say why in `Source` |
 | `REQ_MISSING_FIELD` | an `R#` lacks a priority, an acceptance criterion, or a source | fill the three cells |
+| `NO_VERIFICATION` | an `R#` names no `Verification` | say test, inspection, analysis, or demo; a requirement nobody can check is a wish |
+| `BASELINE_MISSING` | `01 § Current state` is absent | three bullets: who uses it now, what exists now, what must keep working |
+| `LIMITATION_MISSING` | `03 § Known limitations` is absent | list the existing defects and debt in the changed area, or write `[N/A — reason]` |
+| `DEP_MISSING_FIELD` | an `06 § External dependencies` row has no owner or no `Needed by phase` | name both; a dependency nobody chases is a phase that cannot exit |
+| `NFR_GAP` | a quality category has neither a target nor a stated reason in `02 § Non-functional targets` | add a row, or write `[no target — reason]`; silence reads as never considered |
 | `REQ_DROPPED` | an `R#` in an earlier sealed version is absent here | restore the row, mark it `W`, write the reason in `Source` |
 | `W_NO_REASON` | an `R#` became `W` and its `Source` cell did not change | say why it is not being built |
 | `ORPHAN_WP` | a `WP-` traces to nothing and is not `[ENABLER]` | delete it, or find the requirement it serves |
@@ -58,6 +63,10 @@ reported where the table allocates it, and `R20` cited in `03 § NFR numbers` is
 | `PIN_NO_SOURCE` | a pinned decision row has no source | cite `R#`, document section, person and date, or make it `A#` |
 | `EMPTY_OUT_OF_SCOPE` | `01 § Out of scope` has no rows | name what is excluded, or state "nothing excluded" and why |
 | `NO_DELEGATED` | zero `D#` rows on a pack marked `ready` | a pack that delegates nothing is doing the receiving team's job |
+| `RISK_MISSING_FIELD` | a `06 § Risks` row has no trigger, no mitigation, or no phase | fill the three; a risk with no mitigation is a worry, and belongs in `O#` |
+| `RISK_NO_PHASE` | a risk's mitigation lands in a phase the phase table does not hold | fix it, or write `—` when the mitigation is not phase-bound |
+| `NO_PROOF` | `06 § Proof of handoff` holds no exercise on a pack marked `ready` or `handed-off` | name the exercises the receiver runs before they accept |
+| `PROOF_NO_EVIDENCE` | a proof row names no pass condition | say what the receiver shows when it passes |
 | `TBD_WITHOUT_OPEN` | `TBD` or `TODO` appears in a document with no `O#` referencing it | convert it to an `O#` |
 | `SEAL_STALE` | a sealed document changed | someone edited a sealed folder; open the next version |
 | `SEAL_MISMATCH` | a seal attests documents that are not in this version | a seal was copied from another version; delete it and seal this one |
@@ -67,10 +76,67 @@ reported where the table allocates it, and `R20` cited in `03 § NFR numbers` is
 | `NO_DECISIONS` | `00 § Decisions` has no rows on a pack marked `ready` | name what the receiver decides or accepts, with a default and a pointer |
 | `INDEX_DANGLING` | `00-index.md` names an `R#`, `A#`, `O#`, `D#`, `P#`, or `WP-` that resolves in no document of this version | point at an id that exists, or create it |
 | `WP_NO_SPEC` | the dictionary has no `Spec` column, or a package names no design section | point the package at the `04` or `03` section that specifies it |
-| `DIAGRAM_MISSING` | a graph-shaped section has no picture — three or more components in `03 § Context`, three or more dependent packages in `05 § Sequence` | add a mermaid block |
-| `DIAGRAM_DRIFT` | the picture and the table disagree: a component or package is missing from the block, or the block draws a `WP-` that no row holds | redraw from the table; the table is the record |
+| `SHAPE_MISSING` | `03 § Data` marks an entity `new`, and `04 § Data shapes` is absent or never names it | shape the entity: field, type, null, unique or indexed, and the note that saves a wrong guess |
+| `MIGRATION_NO_CUTOVER` | `04 § Migration` is filled and names no cutover: no go signal, no caller | add the cutover bullet: what must be true first, who calls go, and what happens between the last batch and the switch |
+| `RELEASE_NO_TRIGGER` | `04 § Release and rollback` names a reversal but no trigger | say the signal that calls the reversal and who calls it; a mechanism with no trigger fires only in a document |
+| `DANGLING_ARTIFACT` | a `Consumes` cell names an artifact no row `Produces`, no contract in `03 § External contracts`, no entity in `03 § Data`, and no dependency in `06 § External dependencies` supplies | point the consume at its real source, or produce it in the row that should supply it |
+| `NO_METRICS` | `03 § Cross-cutting concepts` has no metrics and alerts bullet, and no `[N/A — reason]` covering it | say what is measured and what pages a human, or state why this delivery is unmeasured |
+| `ALT_MISSING` | two or more decisions are pinned and `03 § Alternatives considered` holds fewer than two options | name what lost and what it would have cost, or say that every technical choice here is a constraint from `01` |
+| `MIGRATION_UNDECLARED` | `03 § Data` marks two or more entities existing and `04 § Migration` is absent | say what moves, or write `[N/A — nothing stored changes shape or owner]` |
+| `ROLLBACK_UNDECLARED` | `04 § Release and rollback` names no reversal | say how the change is taken out, even when the answer is that it cannot be |
+| `DIAGRAM_MISSING` | a section whose parts have arrows has no picture: two or more components in `03 § Context`, a scenario that crosses a boundary in `03 § Runtime`, two or more environments in `03 § Deployment`, two or more named parties in `03 § Auth`, two or more steps in `04 § Flows`, two or more states in `04 § States`, two or more dependent packages in `05 § Sequence` | add a mermaid block, or state in one line that the shape carries nothing a picture adds |
+| `DIAGRAM_DRIFT` | the picture and the prose disagree, in either direction: a component or package missing from the block, a `WP-` in the block that no row holds, or a box, participant, or state the document's prose never names | redraw from the record, and name every drawn thing in the text |
 
 `WP_MISSING_FIELD` on `Acceptance` is the one most often waived and the one that costs most: a work package nobody can accept is a work package that never finishes.
+
+## Pictures are checked in both directions
+
+A section whose parts have arrows between them carries the pair by default: text for the agent
+and the skimming reader, the mermaid block for the reader who reads shape. The bar is low on
+purpose. Two components, two steps, two states, or two dependent packages is already an arrow,
+and an arrow is what a table reads badly. The stated exception is a single part with no arrow:
+one component, one step, one state, one environment, one party. The validator counts what it can
+count, rows and named names, and accepts an exception line it cannot verify; the author who
+writes the line owns the judgement.
+
+The table-inside-the-picture direction catches a block drawn from memory. The other direction is
+what keeps the text authoritative: every box label, sequence participant, and state name in a
+`mermaid` block must also appear in the prose of the same document, outside the block.
+
+Without that second check, a picture drifts quietly. A human reads the diagram and the agent
+reads the paragraph, so the two readers finish with different facts, and the seal covers both. A
+legend line is exempt, because a legend is a caption rather than a claim. A sequence message is
+not a label: the participants are what a reader has to be able to resolve.
+
+## Capacity is not an estimate
+
+`ESTIMATE_IN_PACK` catches an effort in days, weeks, or points, a sizing column, and a section
+whose heading promises one. It does not catch a capacity number, and must not: `2.1M rows`,
+`50 rps`, `400 ms p95`, a 90-day window, and a retention period are design inputs. They are what
+the receiving team sizes from. A pack that deletes them to look safe has removed the receiver's
+only basis for a number.
+
+## Two things the receiver reconstructs when they are missing
+
+`01 § Current state` and `03 § Known limitations` are the only two sections that describe what
+exists rather than what will exist. Both are three bullets to write while the author still knows,
+and both cost the receiver a reconstruction they cannot do from the code alone: which current
+behaviour must survive, and what was already broken before they arrived.
+
+Neither is mechanical beyond presence. `BASELINE_MISSING` and `LIMITATION_MISSING` check that the
+section exists, not that it is true, and `[N/A — reason]` is accepted for the second because a
+greenfield change has no debt in the area yet.
+
+## Table columns are contracts, and one column changed
+
+`03 § Data` gained `New or existing`. It is the column the migration check reads: an entity that
+already holds rows and changes shape needs `04 § Migration`, a new one does not. An older pack
+without the column reports nothing here, which is why the fixture carries it and the format says
+to.
+
+`02` gained `Verification` for the same reason. `Acceptance criterion` says what is true when the
+requirement holds; `Verification` says how a person finds out. Without the second, a requirement
+and a wish read alike.
 
 ## Ids across versions
 

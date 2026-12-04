@@ -37,6 +37,32 @@ What a reader owns before they hand anything on. Anything not listed here is dec
 | 2 | module and file layout | receiving architect | their house rule | D1 |
 | 3 | provider supports idempotent keys | requester | local dedupe table, retry policy is rewritten | A1 |
 
+## Load-bearing assumptions
+
+- `A1` — the provider supports idempotent charge keys. If wrong: the retry logic needs a local dedupe table, and WP-1.2.1 changes shape rather than growing.
+
+## Vocabulary
+
+| Term | Here it means |
+|---|---|
+| invoice | the monthly statement, not the line item: one invoice holds many lines |
+| line item | one charge on an invoice, and the unit the API returns |
+| partner | an external billing customer, never an internal team |
+| charge | the request to Acme Pay for one invoice total |
+
+## Where things live
+
+The seven documents describe the system; this is where to find it.
+
+- Repository: `git@internal:billing/invoices-api.git`, and the queue worker ships in the same image
+- Tracker: the `invoice-rework` board in the work tracker
+- Dashboards and logs: the partner-gateway dashboard, and the dead-letter queue for parked charges
+- Staging: `https://staging.invoices.example`, access on request from Sam Okafor
+
+## Changed since the last seal
+
+[none - first seal]
+
 ## Hand this to an agent
 
 Paste as the first message of an implementer session:
@@ -64,3 +90,8 @@ Do not touch 01 §Out of scope. Stop and ask if a fact you need is in neither 03
 ## Start here
 
 Read 01, then 05, then own the sizing: this pack carries no estimate.
+
+## What you owe back
+
+Your own sizing, your spec, the exercises in 06 § Proof of handoff, and a written answer on
+anything in 06 § Handoff acceptance you disagree with before you start.

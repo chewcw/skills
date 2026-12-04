@@ -186,7 +186,7 @@ def _(pack):
 
 @case("non-functional target with no work package", {"UNCOVERED_REQ": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21 |", "| R1,R2,R21 |")
+    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21,R22 |", "| R1,R2,R21,R22 |")
     return pack
 
 
@@ -213,6 +213,29 @@ def _(pack):
     edit(pack, "02-requirements.md",
          "| M | response includes the three fields and they match the stored row | PRD 2.2 |",
          "| M | response includes the three fields and they match the stored row |  |")
+    return pack
+
+
+@case("requirement with no verification method", {"NO_VERIFICATION": 1})
+def _(pack):
+    edit(pack, "02-requirements.md",
+         "| M | response includes the three fields and they match the stored row | PRD 2.2 | test |",
+         "| M | response includes the three fields and they match the stored row | PRD 2.2 |  |")
+    return pack
+
+
+@case("a quality category with no target and no stated reason", {"NFR_GAP": 1})
+def _(pack):
+    edit(pack, "02-requirements.md",
+         "- `[no target - safety]` — no physical process and no health-related data.",
+         "- nothing recorded for that one.")
+    return pack
+
+
+@case("a category excluded with a reason is covered", {}, 0)
+def _(pack):
+    edit(pack, "02-requirements.md",
+         "`[no target - safety]`", "`[no target - safety]` and accessibility")
     return pack
 
 
@@ -276,10 +299,10 @@ def _(pack):
 
 @case("a duplicate work package id is reported", {"DUPLICATE_ID": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md",
-         "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | WP-1.2.2 | P2 | one receipt email per successful charge | 04 §Screens |",
-         "| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | WP-1.2.2 | P2 | one receipt email per successful charge | 04 §Screens |\n"
-         "| WP-2.1.1 | Partner receipt notification, again | [ENABLER] for WP-1.2.2 | backend dev | WP-1.2.2 | P2 | one receipt email | 04 §Screens |")
+    row = ("| WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | "
+           "WP-1.2.2 | P2 | one receipt email per successful charge | 04 §Screens | "
+           "the verified receipt event, the partner id on the invoice | one receipt email per charge |")
+    edit(pack, "05-phases-wbs.md", row, row + "\n" + row.replace("Partner receipt notification", "Partner receipt notification, again"))
     return pack
 
 
@@ -327,8 +350,8 @@ def _(pack):
 
 @case("dependency on an id that is not a WP-", {"BAD_ID": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R1,R2 | backend dev | WP-1.1.1 |",
-         "| R1,R2 | backend dev | step-one |")
+    edit(pack, "05-phases-wbs.md", "| R1,R2,R5 | backend dev | WP-1.1.1 |",
+         "| R1,R2,R5 | backend dev | step-one |")
     return pack
 
 
@@ -371,6 +394,13 @@ def _(pack):
     return pack
 
 
+@case("capacity in a limit is not an estimate", {}, 0)
+def _(pack):
+    edit(pack, "04-design.md", "| page size | 100 default, 500 max | R1 |",
+         "| page size | 100 default, 500 max | R1 |\n| backfill volume | 2.1M rows | R21 |")
+    return pack
+
+
 @case("a duration in a technical limit is not an estimate", {}, 0)
 def _(pack):
     edit(pack, "04-design.md", "| page size | 100 default, 500 max | R1 |",
@@ -394,8 +424,8 @@ def _(pack):
 
 @case("a work package with an empty depends-on cell", {"WP_MISSING_FIELD": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R1,R2 | backend dev | WP-1.1.1 | P1 |",
-         "| R1,R2 | backend dev |  | P1 |")
+    edit(pack, "05-phases-wbs.md", "| R1,R2,R5 | backend dev | WP-1.1.1 | P1 |",
+         "| R1,R2,R5 | backend dev |  | P1 |")
     return pack
 
 
@@ -422,15 +452,15 @@ def _(pack):
 
 @case("dependency cycle", {"PHASE_CYCLE": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21 | backend dev | — | P1 |",
-         "| R1,R2,R20,R21 | backend dev | WP-2.1.1 | P1 |")
+    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21,R22 | backend dev | — | P1 |",
+         "| R1,R2,R20,R21,R22 | backend dev | WP-2.1.1 | P1 |")
     return pack
 
 
 @case("self dependency", {"PHASE_CYCLE": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R1,R2 | backend dev | WP-1.1.1 |",
-         "| R1,R2 | backend dev | WP-1.1.2 |")
+    edit(pack, "05-phases-wbs.md", "| R1,R2,R5 | backend dev | WP-1.1.1 |",
+         "| R1,R2,R5 | backend dev | WP-1.1.2 |")
     return pack
 
 
@@ -444,7 +474,7 @@ def _(pack):
 
 @case("trace range expands to every id it spans", {}, 0)
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21 |", "| R1-R4,R20,R21 |")
+    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21,R22 |", "| R1-R4,R20-R22 |")
     return pack
 
 
@@ -490,6 +520,48 @@ def _(pack):
     start = text.index("## Out of scope")
     end = text.index("## Deferred")
     path.write_text(text[:start] + text[end:], encoding="utf-8")
+    return pack
+
+
+@case("a scope statement with no current-state baseline", {"BASELINE_MISSING": 1})
+def _(pack):
+    path = pack / "01-scope-statement.md"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text[:text.index("## Current state")] + text[text.index("## In scope"):],
+                    encoding="utf-8")
+    return pack
+
+
+@case("an architecture with no known-limitations list", {"LIMITATION_MISSING": 1})
+def _(pack):
+    path = pack / "03-architecture.md"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text[:text.index("## Known limitations")] + text[text.index("## Delegated"):],
+                    encoding="utf-8")
+    return pack
+
+
+@case("an external dependency with no owner", {"DEP_MISSING_FIELD": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md",
+         "| Acme Pay sandbox account and key | access | Sam Okafor | P1 |",
+         "| Acme Pay sandbox account and key | access |  | P1 |")
+    return pack
+
+
+@case("an external dependency that names no phase", {"DEP_MISSING_FIELD": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md",
+         "| Twelve months of archived invoices for the backfill rehearsal | data | Sam Okafor | P1 |",
+         "| Twelve months of archived invoices for the backfill rehearsal | data | Sam Okafor |  |")
+    return pack
+
+
+@case("a work package that consumes nothing but says so", {}, 0)
+def _(pack):
+    edit(pack, "05-phases-wbs.md",
+         "| the billing store rows as they are | the line-item read endpoint and its cursor format |",
+         "| — | the line-item read endpoint and its cursor format |")
     return pack
 
 
@@ -562,7 +634,7 @@ def _(pack):
 
 @case("work package with no spec link", {"WP_NO_SPEC": 1})
 def _(pack):
-    edit(pack, "05-phases-wbs.md", "| 04 §F1 |", "|  |")
+    edit(pack, "05-phases-wbs.md", "| 04 §F1, 03 §Auth |", "|  |")
     return pack
 
 
@@ -571,8 +643,9 @@ def _(pack):
     return drop_block(pack, "03-architecture.md", "```mermaid")
 
 
-@case("an architecture picture that omits a component", {"DIAGRAM_DRIFT": 1})
+@case("an architecture picture that omits a component", {"DIAGRAM_DRIFT": 2})
 def _(pack):
+    # Both directions fire: the component the block lost, and the label the block invented.
     edit(pack, "03-architecture.md", "store[(billing store)]", "store[(ledger)]")
     return pack
 
@@ -588,7 +661,222 @@ def _(pack):
     return pack
 
 
+@case("a runtime picture the prose never mentions", {"DIAGRAM_DRIFT": 1})
+def _(pack):
+    edit(pack, "03-architecture.md", "  participant Q as queue",
+         "  participant Q as queue\n  participant L as ledger")
+    return pack
+
+
+@case("a runtime section naming three components with no picture", {"DIAGRAM_MISSING": 1})
+def _(pack):
+    # The prose names all three components; the block under Runtime loses its fence.
+    edit(pack, "03-architecture.md",
+         "The partner posts a charge to the invoices api, which writes the charge row and enqueues the job, answering 202.",
+         "The partner posts a charge to the invoices api, which writes the charge row to the billing store and hands the job to the payment client, answering 202.")
+    edit(pack, "03-architecture.md", "```mermaid\nsequenceDiagram\n  participant P as",
+         "```text\nsequenceDiagram\n  participant P as")
+    return pack
+
+
+@case("an auth lane the prose never mentions", {"DIAGRAM_DRIFT": 1})
+def _(pack):
+    edit(pack, "03-architecture.md", "  participant A as invoices-api",
+         "  participant A as invoices-api\n  participant L as ledger proxy")
+    return pack
+
+
+@case("a deployment with two environments and no topology", {"DIAGRAM_MISSING": 1})
+def _(pack):
+    edit(pack, "03-architecture.md", "```mermaid\nflowchart LR\n  gateway",
+         "```text\nflowchart LR\n  gateway")
+    return pack
+
+
+@case("a context with two components and no picture", {"DIAGRAM_MISSING": 1})
+def _(pack):
+    # Two components already have an arrow between them, so the lowered bar fires.
+    edit(pack, "03-architecture.md",
+         "| billing store | invoice and line-item rows | Invoice, LineItem | existing |\n", "")
+    return drop_block(pack, "03-architecture.md", "```mermaid")
+
+
+@case("an auth section naming two parties with no picture", {"DIAGRAM_MISSING": 1})
+def _(pack):
+    edit(pack, "03-architecture.md", "```mermaid\nsequenceDiagram\n  participant C as partner client",
+         "```text\nsequenceDiagram\n  participant C as partner client")
+    return pack
+
+
+@case("a flow with two steps and no picture", {"DIAGRAM_MISSING": 1})
+def _(pack):
+    edit(pack, "04-design.md", "```mermaid\nflowchart LR\n  partner[partner]",
+         "```text\nflowchart LR\n  partner[partner]")
+    return pack
+
+
+@case("a state set with two states and no picture", {"DIAGRAM_MISSING": 1})
+def _(pack):
+    edit(pack, "04-design.md", "```mermaid\nstateDiagram-v2",
+         "```text\nstateDiagram-v2")
+    return pack
+
+
+@case("an entity marked new with no shapes section", {"SHAPE_MISSING": 1})
+def _(pack):
+    edit(pack, "03-architecture.md",
+         "| LineItem | billing store | id, invoice_id, amount, tax, description | 7 years | no | existing |",
+         "| LineItem | billing store | id, invoice_id, amount, tax, description | 7 years | no | new |")
+    path = pack / "04-design.md"
+    text = path.read_text(encoding="utf-8")
+    start = text.index("## Data shapes")
+    end = text.index("## Failure and empty states")
+    path.write_text(text[:start] + text[end:], encoding="utf-8")
+    return pack
+
+
+@case("an entity marked new that the shapes section never names", {"SHAPE_MISSING": 1})
+def _(pack):
+    edit(pack, "03-architecture.md",
+         "| LineItem | billing store | id, invoice_id, amount, tax, description | 7 years | no | existing |",
+         "| LineItem | billing store | id, invoice_id, amount, tax, description | 7 years | no | new |")
+    path = pack / "04-design.md"
+    text = path.read_text(encoding="utf-8")
+    text = text.replace(
+        "LineItem is the entity the read path implements against, and the three columns the backfill\n"
+        "copies into it are what the shape settles.\n\n"
+        "| Entity | Field | Type | Null | Unique / index | Notes |\n"
+        "|---|---|---|---|---|---|\n"
+        "| LineItem | amount | decimal(12,2) | no | index on (invoice_id) | reconciles to the cent with the archive row |\n"
+        "| LineItem | tax | decimal(12,2) | no | — | carried from the archive row |\n"
+        "| LineItem | description | varchar(500) | no | — | truncated, never wrapped |",
+        "The shapes this delivery settles.\n\n"
+        "| Entity | Field | Type | Null | Unique / index | Notes |\n"
+        "|---|---|---|---|---|---|")
+    path.write_text(text, encoding="utf-8")
+    return pack
+
+
+@case("a migration with no cutover", {"MIGRATION_NO_CUTOVER": 1})
+def _(pack):
+    edit(pack, "04-design.md",
+         "- **Cutover.** The read path points at LineItem only when the counts and the sample both pass, "
+         "Sam Okafor calls go, and the flag turns on for the api first. The archive table keeps taking "
+         "writes until then, so nothing is pending between the last batch and the switch.\n", "")
+    return pack
+
+
+@case("a release with no rollback trigger", {"RELEASE_NO_TRIGGER": 1})
+def _(pack):
+    edit(pack, "04-design.md",
+         "- **Rollback trigger.** A partner-facing p95 above 800 ms for ten minutes, or a failed smoke "
+         "check on the read endpoint, reverses the release; the on-call engineer calls it.\n", "")
+    return pack
+
+
+@case("a consume that nothing supplies", {"DANGLING_ARTIFACT": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| the line-item endpoint |",
+         "| a grapefruit calendar |")
+    return pack
+
+
+@case("cross-cutting concepts with no metrics bullet", {"NO_METRICS": 1})
+def _(pack):
+    edit(pack, "03-architecture.md",
+         "- **Metrics and alerts.** Charge latency and queue depth on the partner dashboard, an alert "
+         "when the dead-letter queue holds a job for more than an hour, and a page when p95 passes "
+         "800 ms. A delivery nobody measures fails in a caller's log.\n", "")
+    return pack
+
+
+@case("a pinned decision with no alternative recorded", {"ALT_MISSING": 1})
+def _(pack):
+    path = pack / "03-architecture.md"
+    text = path.read_text(encoding="utf-8")
+    start = text.index("## Alternatives considered")
+    end = text.index("## Pinned decisions")
+    path.write_text(text[:start] + "## Alternatives considered\n\n" + text[end:],
+                    encoding="utf-8")
+    return pack
+
+
+@case("a pack with one pinned decision needs no alternatives section", {}, 0)
+def _(pack):
+    path = pack / "03-architecture.md"
+    text = path.read_text(encoding="utf-8")
+    start = text.index("## Alternatives considered")
+    end = text.index("## Pinned decisions")
+    text = text[:start] + text[end:]
+    for row in ("| Hosted fields, no card data stored | PRD 5.1 |",
+                "| Provider is Acme Pay | contract signed 2026-10-14 |"):
+        text = text.replace(row + "\n", "")
+    path.write_text(text, encoding="utf-8")
+    return pack
+
+
+@case("existing entities with no migration section", {"MIGRATION_UNDECLARED": 1})
+def _(pack):
+    path = pack / "04-design.md"
+    text = path.read_text(encoding="utf-8")
+    start = text.index("## Migration")
+    end = text.index("## Release and rollback")
+    path.write_text(text[:start] + text[end:], encoding="utf-8")
+    return pack
+
+
+@case("a release section that never says how the change comes back out",
+      {"ROLLBACK_UNDECLARED": 1})
+def _(pack):
+    edit(pack, "04-design.md",
+         "Release path: the new read path behind a flag, api first, then the queue worker. Reversed by turning the flag off. No step in this delivery is irreversible, because the archive table is never dropped.",
+         "Release path: the new read path ships with the api, api first, then the queue worker.")
+    return pack
+
+
 # ---------------------------------------------------------------- delegated and open
+
+@case("a risk with no mitigation", {"RISK_MISSING_FIELD": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md",
+         "| measure once against the sandbox, then set the retry budget from the measurement |",
+         "|  |")
+    return pack
+
+
+@case("a risk whose mitigation lands in a phase that does not exist", {"RISK_NO_PHASE": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md",
+         "| Dana Reyes | P1 |", "| Dana Reyes | P9 |")
+    return pack
+
+
+@case("a ready pack with no proof of handoff exercises", {"NO_PROOF": 1})
+def _(pack):
+    path = pack / "06-delegated-and-open.md"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text[:text.index("## Proof of handoff")] + "## Proof of handoff\n",
+                    encoding="utf-8")
+    return pack
+
+
+@case("a draft pack needs no proof of handoff", {}, 0)
+def _(pack):
+    path = pack / "06-delegated-and-open.md"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text[:text.index("## Proof of handoff")] + "## Proof of handoff\n",
+                    encoding="utf-8")
+    edit(pack, "00-index.md", "status: ready", "status: draft")
+    return pack
+
+
+@case("a proof row with no pass condition", {"PROOF_NO_EVIDENCE": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md",
+         "| the documented command produces the staging image with no uncommitted file |",
+         "|  |")
+    return pack
+
 
 @case("open question without an owner", {"OPEN_NO_OWNER": 1})
 def _(pack):
@@ -606,7 +894,8 @@ def _(pack):
 @case("ready pack that delegates nothing", {"NO_DELEGATED": 1})
 def _(pack):
     edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |",
+         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |\n"
+         "| D2 | test strategy, fixtures, and coverage floor | receiving QA lead | their quality bar and their CI | P1 | contained in one phase |",
          "| — | — | — | — | — | — |")
     unattach(pack, "D1")
     return pack
@@ -616,7 +905,8 @@ def _(pack):
 def _(pack):
     edit(pack, "00-index.md", "status: ready", "status: handed-off")
     edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |",
+         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |\n"
+         "| D2 | test strategy, fixtures, and coverage floor | receiving QA lead | their quality bar and their CI | P1 | contained in one phase |",
          "| — | — | — | — | — | — |")
     unattach(pack, "D1")
     return pack
@@ -626,7 +916,8 @@ def _(pack):
 def _(pack):
     edit(pack, "00-index.md", "status: ready", "status: draft")
     edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |",
+         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |\n"
+         "| D2 | test strategy, fixtures, and coverage floor | receiving QA lead | their quality bar and their CI | P1 | contained in one phase |",
          "| — | — | — | — | — | — |")
     unattach(pack, "D1")
     return pack
@@ -641,7 +932,7 @@ def _(pack):
 
 
 @case("renaming a contract column fails the gate",
-      {"UNCOVERED_REQ": 6, "INDEX_DANGLING": 4}, 1)
+      {"UNCOVERED_REQ": 8, "INDEX_DANGLING": 4}, 1)
 def _(pack):
     edit(pack, "05-phases-wbs.md", "| Traces |", "| Covers |")
     return pack
@@ -650,8 +941,8 @@ def _(pack):
 @case("adding a column that is not a sizing column does not fail the gate", {}, 0)
 def _(pack):
     edit(pack, "05-phases-wbs.md",
-         "| WP | Title | Traces | Owner | Depends on | Phase | Acceptance | Spec |",
-         "| WP | Title | Traces | Owner | Depends on | Phase | Acceptance | Spec | Risk |")
+         "| WP | Title | Traces | Owner | Depends on | Phase | Acceptance | Spec | Consumes | Produces |",
+         "| WP | Title | Traces | Owner | Depends on | Phase | Acceptance | Spec | Consumes | Produces | Risk |")
     return pack
 
 
@@ -729,7 +1020,7 @@ def _(tmp):
     path = pack / "02-requirements.md"
     path.write_text(path.read_text(encoding="utf-8").replace(
         "| R4 | A partner receives a webhook on successful charge |",
-        "| R4 | A second, different requirement | M | x | y |\n"
+        "| R4 | A second, different requirement | M | x | y | test |\n"
         "| R4 | A partner receives a webhook on successful charge |"), encoding="utf-8")
     code, out = run(pack)
     ok = code == 1 and counts(out) == Counter({"DUPLICATE_ID": 1})
@@ -845,8 +1136,8 @@ def _(tmp):
     by_id = {w["id"]: w for w in data["work_packages"]}
     reqs = {r["id"]: r for r in data["requirements"]}
     problems = [
-        bad("requirements", len(data["requirements"]), 4),
-        bad("non_functional", len(data["non_functional"]), 2),
+        bad("requirements", len(data["requirements"]), 5),
+        bad("non_functional", len(data["non_functional"]), 3),
         bad("work_packages", len(data["work_packages"]), 5),
         bad("phases", [p["id"] for p in data["phases"]], ["P1", "P2"]),
         bad("WP-1.1.2 depends_on", by_id["WP-1.1.2"]["depends_on"], ["WP-1.1.1"]),
@@ -856,7 +1147,7 @@ def _(tmp):
         bad("R4 work_packages", reqs.get("R4", {}).get("work_packages"),
             ["WP-1.2.2"]),
         bad("R20 in non_functional", sorted(r["id"] for r in data["non_functional"]),
-            ["R20", "R21"]),
+            ["R20", "R21", "R22"]),
         bad("docs", sorted(d["file"] for d in data["docs"]), sorted(DOCS)),
         bad("index version", data["version"], "1.0"),
         bad("work packages carry no estimate", [w for w in data["work_packages"] if "estimate" in w], []),
@@ -981,7 +1272,7 @@ def _(tmp):
 
 @check("a work package deleted while its requirement is live is caught",
        asserts={"WP_DROPPED": 1, "UNCOVERED_REQ": 1, "DIAGRAM_DRIFT": 1,
-                "INDEX_DANGLING": 1})
+                "INDEX_DANGLING": 1, "DANGLING_ARTIFACT": 1})
 def _(tmp):
     def mutate(pack):
         path = pack / "05-phases-wbs.md"
@@ -997,7 +1288,8 @@ def _(tmp):
     code, out = run(two_versions(tmp, mutate))
     got = counts(out)
     ok = code == 1 and got == Counter({"WP_DROPPED": 1, "UNCOVERED_REQ": 1,
-                                       "DIAGRAM_DRIFT": 1, "INDEX_DANGLING": 1})
+                                       "DIAGRAM_DRIFT": 1, "INDEX_DANGLING": 1,
+                                       "DANGLING_ARTIFACT": 1})
     return ok, f"exit={code}\n{out.strip()}"
 
 
@@ -1006,8 +1298,11 @@ def _(tmp):
 def _(tmp):
     path = fresh(tmp) / "05-phases-wbs.md"
     rows = path.read_text(encoding="utf-8").splitlines()
-    path.write_text("\n".join(r for r in rows if not r.startswith("| WP-1.1.2 |")) + "\n",
-                    encoding="utf-8")
+    rows = [r for r in rows if not r.startswith("| WP-1.1.2 |")]
+    # R5 was traced by the deleted package; hand it to a survivor so the only defect is the
+    # picture that still draws the deleted box.
+    rows = [r.replace("| R1,R2,R20,R21,R22 |", "| R1,R2,R5,R20,R21,R22 |") for r in rows]
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
     code, out = run(path.parent)
     ok = (code == 1 and counts(out) == Counter({"DIAGRAM_DRIFT": 1})
           and "WP-1.1.2" in out)
@@ -1022,6 +1317,8 @@ def _(tmp):
         path.write_text("\n".join(r for r in rows if not r.startswith("| WP-1.1.2 |")) + "\n",
                         encoding="utf-8")
         edit(pack, "05-phases-wbs.md", '  A["WP-1.1.1"] --> B["WP-1.1.2"]', '  A["WP-1.1.1"]')
+        edit(pack, "05-phases-wbs.md", "| WP-1.1.1 | Line-item API and cursor | R1,R2,R20,R21,R22 |",
+             "| WP-1.1.1 | Line-item API and cursor | R1,R2,R5,R20,R21,R22 |")
         edit(pack, "05-phases-wbs.md", "| WP-1.1.1, WP-1.2.1, WP-1.2.2 |",
              "| WP-1.1.1, WP-1.2.1, WP-1.2.2 |")
 
@@ -1093,9 +1390,9 @@ def _(tmp):
                     code == 1 and "VERSION_NO_DIFF" in out, out))
 
     edit(v11, "02-requirements.md",
-         "| R4 | A partner receives a webhook on successful charge | S |",
-         "| R4 | A partner receives a webhook on successful charge | S | signature verified | PRD 5.3 |\n"
-         "| R99 | An audit log export covers the last 90 days | M | a 91-day request returns 400 | changelog |")
+         "| R4 | A partner receives a webhook on successful charge | S | signature verified, replay rejected | PRD 5.3 | test |",
+         "| R4 | A partner receives a webhook on successful charge | S | signature verified, replay rejected | PRD 5.3 | test |\n"
+         "| R99 | An audit log export covers the last 90 days | M | a 91-day request returns 400 | changelog | test |")
     code, out = run(v11)
     results.append(("new requirement is gated, not ignored",
                     code == 1 and "UNCOVERED_REQ R99" in out, out))
@@ -1104,7 +1401,7 @@ def _(tmp):
     q.write_text(
         q.read_text(encoding="utf-8").replace(
             "| WP-2.1.1 | Partner receipt notification |",
-            "| WP-3.1.1 | Audit export query | R99 | backend dev | — | P1 | 90 days returned; 91 rejected | 04 §F1 |\n"
+            "| WP-3.1.1 | Audit export query | R99 | backend dev | — | P1 | 90 days returned; 91 rejected | 04 §F1 | the LineItem row | the export query |\n"
             "| WP-2.1.1 | Partner receipt notification |").replace(
             '  A --> C["WP-1.2.1"]',
             '  A --> C["WP-1.2.1"]\n  A --> F["WP-3.1.1"]'),

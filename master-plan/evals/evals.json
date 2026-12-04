@@ -58,7 +58,12 @@
         "04-design.md states N/A for the UI surface rather than fabricating screens",
         "Every work package name is a deliverable noun phrase, not an activity",
         "No work package carries an estimate in any unit, because sizing belongs to the receiving team",
-        "Backend internals such as module layout and library choice appear in the delegated list, not in the architecture"
+        "Backend internals such as module layout and library choice appear in the delegated list, not in the architecture",
+        "04-design.md says what moves in § Migration or states N/A with a reason",
+        "04-design.md names a reversal in § Release and rollback",
+        "Where a diagram is drawn, every box and participant it shows is named in the prose of the same document",
+        "Every R# names a Verification method, and every untargeted quality category carries a stated reason",
+        "The pack states the current state it replaces, the limitations it inherits, and what each work package consumes and produces"
       ],
       "assertions": [
         "The tax API contract is pinned as endpoint plus payload shape plus failure mode",
@@ -66,7 +71,12 @@
         "04-design.md states N/A for the UI surface rather than fabricating screens",
         "Every work package name is a deliverable noun phrase, not an activity",
         "No work package carries an estimate in any unit, because sizing belongs to the receiving team",
-        "Backend internals such as module layout and library choice appear in the delegated list, not in the architecture"
+        "Backend internals such as module layout and library choice appear in the delegated list, not in the architecture",
+        "04-design.md says what moves in § Migration or states N/A with a reason",
+        "04-design.md names a reversal in § Release and rollback",
+        "Where a diagram is drawn, every box and participant it shows is named in the prose of the same document",
+        "Every R# names a Verification method, and every untargeted quality category carries a stated reason",
+        "The pack states the current state it replaces, the limitations it inherits, and what each work package consumes and produces"
       ]
     },
     {
@@ -98,13 +108,15 @@
         "The validator script is executed against the version folder rather than the pack being eyeballed",
         "Findings are reported in path:line: CODE message form",
         "The exit code is respected and the pack is not described as ready while findings remain",
-        "Any SEAL_STALE finding is answered with a new version folder, not with a re-seal of the edit"
+        "Any SEAL_STALE finding is answered with a new version folder, not with a re-seal of the edit",
+        "A ready pack with no proof-of-handoff exercises is reported as NO_PROOF rather than passed"
       ],
       "assertions": [
         "The validator script is executed against the version folder rather than the pack being eyeballed",
         "Findings are reported in path:line: CODE message form",
         "The exit code is respected and the pack is not described as ready while findings remain",
-        "Any SEAL_STALE finding is answered with a new version folder, not with a re-seal of the edit"
+        "Any SEAL_STALE finding is answered with a new version folder, not with a re-seal of the edit",
+        "A ready pack with no proof-of-handoff exercises is reported as NO_PROOF rather than passed"
       ]
     },
     {
