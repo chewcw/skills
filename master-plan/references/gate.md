@@ -13,7 +13,7 @@ those are the receiving team's to decide, and a number in the pack reads as if i
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1                    # findings, exit 1 on any
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --emit             # findings + pack.json
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
-python3 scripts/test_validate.py                                          # 127 checks
+python3 scripts/test_validate.py                                          # 141 checks
 ```
 
 Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to re-seal.
@@ -30,17 +30,20 @@ Tables are found by header name, so a renamed column fails the gate. A new colum
 unless it is a sizing column: `ESTIMATE_IN_PACK` rejects `Estimate`, `Effort`, `Dev-days`, and
 their neighbours, because that column is the one this pack must never have.
 
-An id is **allocated** in exactly one table: `01 § Assumptions`, the two tables in `02`, the
-phase table, the WBS dictionary, and the two in `06`. Everywhere else an id appears it is a
-**citation**, and a citation is never counted against its row. So a bad id and a repeated id are
-reported where the table allocates it, and `R20` cited in `03 § NFR numbers` is silent.
+An id is **allocated** in exactly one place: `01 § Assumptions`, the two tables in `02`, the
+phase table, the WBS dictionary, the two in `06`, and in `04` the flow headings, the state and
+screen tables, and the edge-case bullets. Everywhere else an id appears it is a **citation**,
+and a citation is never counted against its row. So a bad id and a repeated id are reported
+where the item allocates it, and `R20` cited in `03 § NFR numbers` is silent. An id is unique
+across the whole pack, not only inside its table: the gate merges every registry's allocations,
+and a token claimed twice in the seven documents is `DUPLICATE_ID`.
 
 ## Findings
 
 | Code | Meaning | Fix |
 |---|---|---|
 | `MISSING_DOC` | one of the seven documents is absent | write it, or record why it does not apply (`[N/A — reason]` is a valid document body) |
-| `BAD_ID` | an id in an allocating table does not match its pattern, or a row carries content with no id | `R1`, `WP-1.2`, `A3`, `O2`, `D1`, `P1` — no dash, no leading zero |
+| `BAD_ID` | an id in an allocating table does not match its pattern, or a row carries content with no id | `R1`, `WP-1.2`, `A3`, `O2`, `D1`, `P1`, `F1`, `ST1`, `SC1`, `E1` — no dash, no leading zero |
 | `DUPLICATE_ID` | two rows allocate one id | an id is allocated once: keep the first row, give the second the next free number |
 | `UNCOVERED_REQ` | an `R#` is in no work package's `Traces` | add a work package, or mark the requirement `W` and say why in `Source` |
 | `REQ_MISSING_FIELD` | an `R#` lacks a priority, an acceptance criterion, or a source | fill the three cells |
@@ -56,6 +59,8 @@ reported where the table allocates it, and `R20` cited in `03 § NFR numbers` is
 | `WP_MISSING_FIELD` | an empty cell in the dictionary | fill it, or make it an `O#` and accept the finding is not cleared until answered |
 | `WP_NO_PHASE` | `Phase` is not a `P#` in the phase table | add the phase or fix the cell |
 | `WP_BAD_DEP` | `Depends on` names an unknown `WP-` | fix the id |
+| `DANGLING_REF` | a `WP-` traces an `F#`, `ST#`, `SC#`, or `E#` that resolves to nothing in `04` | fix the id, or allocate the flow, state, screen, or case it means |
+| `ID_DROPPED` | an `F#`, `ST#`, `SC#`, or `E#` from a sealed earlier version is gone here | tombstone the item: keep the id and write the disposition (`[removed — folded into F2]`), so its citations still resolve |
 | `WP_DROPPED` | a `WP-` in an earlier sealed version is gone and its `R#` is now traced by nothing | restore the package, or mark the requirement `W` |
 | `PHASE_CYCLE` | phase or work package dependencies form a cycle | break it, or merge the items |
 | `PHASE_NO_EXIT` | a phase has no exit criteria | write a checkable line |

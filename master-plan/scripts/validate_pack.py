@@ -67,6 +67,10 @@ DELEG_RE = re.compile(r"^D[1-9]\d*$")
 PROOF_RE = re.compile(r"^PROOF-[1-9]\d*$")
 PHASE_RE = re.compile(r"^P[1-9]\d*$")
 ASSUME_RE = re.compile(r"^A[1-9]\d*$")
+FLOW_RE = re.compile(r"^F[1-9]\d*$")
+STATE_RE = re.compile(r"^ST[1-9]\d*$")
+SCREEN_RE = re.compile(r"^SC[1-9]\d*$")
+EDGE_RE = re.compile(r"^E[1-9]\d*$")
 VERSION_RE = re.compile(r"^v(\d+)\.(\d+)$")
 # Sizing is the receiver's job, not the pack's. A column or a heading that asks for an
 # estimate, or prose that supplies one in days, weeks, or points, turns a technical
@@ -91,6 +95,30 @@ SIZING_HEADING = re.compile(
 # read `—` the same way or one of them reports a defect where the author wrote "none".
 NO_VALUE = {"—", "-", "–", "none"}
 SEAL_NAME = "SEAL.sha256"
+# One id, one meaning across the whole pack. Every prefix belongs to exactly one registry, so
+# a token of one shape found in another registry's table is a defect on that row, not a second
+# spelling: an id is unique across all seven documents, and the gate says so on the row.
+ID_NAMESPACES = [
+    (WP_RE, "work package"),
+    (REQ_RE, "requirement"),
+    (OPEN_RE, "open question"),
+    (DELEG_RE, "delegated decision"),
+    (PROOF_RE, "proof exercise"),
+    (PHASE_RE, "phase"),
+    (ASSUME_RE, "assumption"),
+    (FLOW_RE, "flow"),
+    (STATE_RE, "state"),
+    (SCREEN_RE, "screen"),
+    (EDGE_RE, "edge case"),
+]
+
+
+def id_namespace(token):
+    """The label of the namespace whose pattern `token` matches, or None."""
+    for pattern, label in ID_NAMESPACES:
+        if pattern.match(token):
+            return label
+    return None
 PRIORITIES = {"M", "S", "C", "W"}
 
 
@@ -267,10 +295,14 @@ class IdRegistry:
                             f"{self.example}"))
                     continue
                 if not self.pattern.match(key):
-                    self.findings.append(Finding(
-                        self.doc, where, "BAD_ID",
-                        f"`{key}` is not a valid {self.prefix} id; the form is {self.example}, "
-                        "with no dash and no leading zero"))
+                    owner = id_namespace(key)
+                    if owner:
+                        msg = (f"`{key}` is a {owner} id, filed in a {self.prefix} table; an id "
+                               "is unique across the pack, so it belongs in its own registry")
+                    else:
+                        msg = (f"`{key}` is not a valid {self.prefix} id; the form is "
+                               f"{self.example}, with no dash and no leading zero")
+                    self.findings.append(Finding(self.doc, where, "BAD_ID", msg))
                     if loose:
                         rows.append((where, key, row, index))
                     continue
@@ -350,13 +382,28 @@ def parse_phases(lines, findings=None):
 
 
 def parse_version(directory):
-    """(requirements by id, non-functional by id, work packages by id) for a version folder."""
+    """(requirements, non-functional, work packages, design ids) for a version folder. The
+    design ids are the four 04 namespaces as one dict of sets; an older version's own defects
+    are parsed into a discard list, because only the current run reports."""
+    discard = []
     try:
         reqs, nfr = parse_requirements(read(directory / "02-requirements.md"))
         wps = parse_work_packages(read(directory / "05-phases-wbs.md"))
+        design = read(directory / "04-design.md")
     except FileNotFoundError:
-        return {}, {}, {}
-    return reqs, {r["id"]: r for r in nfr}, wps
+        return {}, {}, {}, {}
+    flows, _a = parse_flow_ids(design, discard)
+    edges, _b = parse_edge_ids(design, discard)
+    stidx, stbody = section(design, r"^\s*#+\s*states\s*$")
+    states = IdRegistry(discard, "04-design.md", STATE_RE, "ST", "ST1",
+                        (stidx + 1) if stidx is not None else 0)
+    scidx, scbody = section(design, r"^\s*#+\s*screens\s*$")
+    screens = IdRegistry(discard, "04-design.md", SCREEN_RE, "SC", "SC1",
+                         (scidx + 1) if scidx is not None else 0)
+    design_ids = (set(flows) | set(edges)
+                  | {key for _w, key, _r, _i in states.table(stbody, ("id",), "state")}
+                  | {key for _w, key, _r, _i in screens.table(scbody, ("id",), "screen")})
+    return reqs, {r["id"]: r for r in nfr}, wps, design_ids
 
 
 def token_line(lines, token):
@@ -598,6 +645,75 @@ def parse_proofs(lines):
     return out, findings
 
 
+def parse_flow_ids(lines, findings):
+    """`### F1 - name` headings under `Flows`. The heading is the allocation, because a flow is
+    cited by id (`04 § F1`), and a heading without one has no address to cite. The dash after
+    the id is a separator, so the em dash and the hyphen are one form."""
+    fidx, fbody = section(lines, r"^\s*#+\s*flows\s*$")
+    flows = {}
+    if fidx is None:
+        return flows, {}
+    registry = IdRegistry(findings, "04-design.md", FLOW_RE, "F", "F1", fidx + 1)
+    for i, ln in enumerate(fbody):
+        s = ln.strip()
+        if not s.startswith("###") or len(s) - len(s.lstrip("#")) != 3:
+            continue
+        text = s.lstrip("#").strip()
+        where = fidx + i + 2
+        m = re.match(r"^(F[1-9]\d*)\s*(?:—|–|-)\s*(\S.*)$", text)
+        if not m:
+            first = text.split()[0] if text.split() else ""
+            owner = id_namespace(first)
+            hint = f"; `{first}` is a {owner} id" if owner else ""
+            findings.append(Finding(
+                "04-design.md", where, "BAD_ID",
+                f"`{text}` is not a flow heading of the form `F1 - name`{hint}"))
+            continue
+        fid = m.group(1)
+        if fid in registry.allocated:
+            findings.append(Finding(
+                "04-design.md", where, "DUPLICATE_ID",
+                f"{fid} is already allocated at line {registry.allocated[fid]}; an id is "
+                "allocated once, so the first flow stands and this one is ignored"))
+            continue
+        registry.allocated[fid] = where
+        flows[fid] = {"line": where, "id": fid, "name": m.group(2).strip()}
+    return flows, dict(registry.allocated)
+
+
+def parse_edge_ids(lines, findings):
+    """Inline ids on the edge-case bullets: `- **E1 - duplicate submit.** behaviour`. The
+    bullet is the allocation. A case that cannot be cited is a case a PROOF exercise cannot
+    point at, so an unnumbered bullet is a defect on the bullet."""
+    eidx, ebody = section(lines, r"^\s*#+\s*edge cases\s*$")
+    edges = {}
+    if eidx is None:
+        return edges, {}
+    registry = IdRegistry(findings, "04-design.md", EDGE_RE, "E", "E1", eidx + 1)
+    for i, ln in enumerate(ebody):
+        s = ln.strip()
+        if not s.startswith("- "):
+            continue
+        where = eidx + i + 2
+        m = re.match(r"^- \*?\*?(E[1-9]\d*)\s*(?:—|–|-|\.)\s*(\S.*)$", s)
+        if not m:
+            findings.append(Finding(
+                "04-design.md", where, "BAD_ID",
+                "this edge-case bullet carries no E# id; the form is "
+                "`- **E1 - duplicate submit.** expected behaviour`"))
+            continue
+        eid = m.group(1)
+        if eid in registry.allocated:
+            findings.append(Finding(
+                "04-design.md", where, "DUPLICATE_ID",
+                f"{eid} is already allocated at line {registry.allocated[eid]}; an id is "
+                "allocated once, so the first case stands and this one is ignored"))
+            continue
+        registry.allocated[eid] = where
+        edges[eid] = {"line": where, "id": eid, "case": m.group(2).rstrip("*").strip()}
+    return edges, dict(registry.allocated)
+
+
 def check(pack_dir):
     findings = []
     texts = {}
@@ -615,6 +731,24 @@ def check(pack_dir):
     reqs, nfr = parse_requirements(texts["02-requirements.md"], findings)
     wps = parse_work_packages(texts["05-phases-wbs.md"], findings)
     phases = parse_phases(texts["05-phases-wbs.md"], findings)
+
+    # The 04 lists that carry citable ids. Flows allocate in their headings and edge cases in
+    # their bullets; states and screens allocate in tables. All four are parsed before the
+    # work-package loop, because a trace may cite any of them.
+    flows, flow_alloc = parse_flow_ids(texts["04-design.md"], findings)
+    edges, edge_alloc = parse_edge_ids(texts["04-design.md"], findings)
+    stidx, stbody = section(texts["04-design.md"], r"^\s*#+\s*states\s*$")
+    states = IdRegistry(findings, "04-design.md", STATE_RE, "ST", "ST1",
+                        (stidx + 1) if stidx is not None else 0)
+    state_rows = states.table(stbody, ("id",), "state", "entered when")
+    scidx, scbody = section(texts["04-design.md"], r"^\s*#+\s*screens\s*$")
+    screens = IdRegistry(findings, "04-design.md", SCREEN_RE, "SC", "SC1",
+                         (scidx + 1) if scidx is not None else 0)
+    screen_rows = screens.table(scbody, ("id",), "screen", "purpose")
+    flow_ids = set(flow_alloc)
+    edge_ids = set(edge_alloc)
+    state_ids = {key for _w, key, _r, _i in state_rows}
+    screen_ids = {key for _w, key, _r, _i in screen_rows}
 
     # No estimate anywhere: not in a column header, not in a heading, not in a cell.
     # The number belongs to whoever does the work, and a number in the pack reads as
@@ -670,10 +804,21 @@ def check(pack_dir):
         for t in traces:
             if REQ_RE.match(t):
                 covered.add(t)
-            elif not t.upper().startswith("[ENABLER]"):
-                findings.append(Finding(
-                    "05-phases-wbs.md", w["line"], "BAD_ID",
-                    f"{wid} traces `{t}`, which is not an R# or [ENABLER]"))
+            elif t.upper().startswith("[ENABLER]"):
+                continue
+            else:
+                design = next((ids for pat, ids in ((FLOW_RE, flow_ids), (STATE_RE, state_ids),
+                                                    (SCREEN_RE, screen_ids), (EDGE_RE, edge_ids))
+                               if pat.match(t)), None)
+                if design is None:
+                    findings.append(Finding(
+                        "05-phases-wbs.md", w["line"], "BAD_ID",
+                        f"{wid} traces `{t}`, which is not an R# or [ENABLER]"))
+                elif t not in design:
+                    findings.append(Finding(
+                        "05-phases-wbs.md", w["line"], "DANGLING_REF",
+                        f"{wid} traces `{t}`, which resolves to no flow, state, screen, or "
+                        "edge case in 04"))
         if not traces and not enabler:
             findings.append(Finding(
                 "05-phases-wbs.md", w["line"], "ORPHAN_WP",
@@ -964,13 +1109,25 @@ def check(pack_dir):
     history = [(v, p) for v, p in earlier if v < (current or v) and seal_files(p)]
     if history:
         ever_req, ever_wp, last_req = {}, {}, {}
+        ever_design = {}
         for _v, old in sorted(history):
-            old_reqs, old_nfr, old_wps = parse_version(old)
+            old_reqs, old_nfr, old_wps, old_design = parse_version(old)
             for rid, row in {**old_reqs, **old_nfr}.items():
                 ever_req.setdefault(rid, (old, row))
                 last_req[rid] = row
             for wid, row in old_wps.items():
                 ever_wp.setdefault(wid, (old, row))
+            for did in old_design:
+                ever_design.setdefault(did, old.name)
+
+        for did in sorted(ever_design):
+            if did in (flow_ids | edge_ids | state_ids | screen_ids):
+                continue
+            findings.append(Finding(
+                "04-design.md", 0, "ID_DROPPED",
+                f"{did} was in sealed {ever_design[did]} and is gone here; a removed flow, "
+                "state, screen, or case keeps its row with the disposition written on it, so "
+                "its citations still resolve"))
 
         for rid in sorted(ever_req):
             if rid not in live:
@@ -1160,13 +1317,57 @@ def check(pack_dir):
 
     aidx, abody = section(texts["01-scope-statement.md"], r"^\s*#+\s*assumptions")
     aoffset = (aidx + 1) if aidx is not None else 0
-    assumptions = {key for _where, key, _row, _idx in IdRegistry(
-        findings, "01-scope-statement.md", ASSUME_RE, "A", "A1", aoffset).table(
-            abody, ("id",), "assumption")}
+    arows = IdRegistry(findings, "01-scope-statement.md", ASSUME_RE, "A", "A1",
+                       aoffset).table(abody, ("id",), "assumption")
+    assumptions = {key for _where, key, _row, _idx in arows}
+
+    # One id, one meaning across the whole pack. Each registry guards its own table, but two
+    # registries claiming one token would hand the receiver a number that points at different
+    # text in two documents. The map is the pack-wide guarantee the convention relies on.
+    allocations = {}
+
+    def claim(token, doc, line):
+        if not token:
+            return
+        first = allocations.get(token)
+        if first:
+            findings.append(Finding(
+                doc, line, "DUPLICATE_ID",
+                f"{token} is already allocated in {first[0]} at line {first[1]}; an id is "
+                "unique across the pack, so the second claim is ignored"))
+            return
+        allocations[token] = (doc, line)
+
+    for rid, r in reqs.items():
+        claim(rid, "02-requirements.md", r["_line"])
+    for r in nfr:
+        claim(r["id"], "02-requirements.md", r["_line"])
+    for wid, w in wps.items():
+        claim(wid, "05-phases-wbs.md", w["line"])
+    for pid, p in phases.items():
+        claim(pid, "05-phases-wbs.md", p["line"])
+    for where, key, _row, _idx in arows:
+        claim(key, "01-scope-statement.md", where)
+    for _where, key, _cols in opens:
+        claim(key, "06-delegated-and-open.md", _where)
+    for _where, key, _cols in delegated:
+        claim(key, "06-delegated-and-open.md", _where)
+    for p in proofs:
+        claim(p["id"], "06-delegated-and-open.md", p["line"])
+    for fid, f in flows.items():
+        claim(fid, "04-design.md", f["line"])
+    for eid, e in edges.items():
+        claim(eid, "04-design.md", e["line"])
+    for where, key, _row, _idx in state_rows:
+        claim(key, "04-design.md", where)
+    for where, key, _row, _idx in screen_rows:
+        claim(key, "04-design.md", where)
+
     known = (set(live) | set(wps) | set(phases) | assumptions
-             | {o for _l, o, _c in opens} | {d for _l, d, _c in delegated})
+             | {o for _l, o, _c in opens} | {d for _l, d, _c in delegated}
+             | flow_ids | edge_ids | state_ids | screen_ids)
     index_lines = texts["00-index.md"]
-    for token in sorted(set(re.findall(r"\b(?:R|A|O|D|P)\d+\b|WP-\d+(?:\.\d+)*",
+    for token in sorted(set(re.findall(r"\b(?:R|A|O|D|P|F|ST|SC|E)\d+\b|WP-\d+(?:\.\d+)*",
                                        "\n".join(index_lines)))):
         if token not in known:
             findings.append(Finding(
@@ -1186,6 +1387,11 @@ def check(pack_dir):
                         f"cites {token}, which resolves in no document of {pack_dir.name}"))
             for token in sorted(set(re.findall(r"\bWP-\d+(?:\.\d+)*\b", text))):
                 if token not in wps:
+                    findings.append(Finding(
+                        change.name, token_line(lines, token), "CHANGELOG_DANGLING",
+                        f"cites {token}, which resolves in no document of {pack_dir.name}"))
+            for token in sorted(set(re.findall(r"\b(?:F|ST|SC|E)\d+\b", text))):
+                if token not in (flow_ids | edge_ids | state_ids | screen_ids):
                     findings.append(Finding(
                         change.name, token_line(lines, token), "CHANGELOG_DANGLING",
                         f"cites {token}, which resolves in no document of {pack_dir.name}"))

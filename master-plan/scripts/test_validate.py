@@ -596,6 +596,115 @@ def _(pack):
     return pack
 
 
+# ---------------------------------------------------------------- design-list ids
+
+@case("a state row with no ST id", {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "04-design.md", "| ST1 | issued |", "| issued |")
+    return pack
+
+
+@case("a duplicated ST id", {"DUPLICATE_ID": 1})
+def _(pack):
+    edit(pack, "04-design.md",
+         "| ST2 | received | provider webhook verified | none | internal |",
+         "| ST2 | received | provider webhook verified | none | internal |\n"
+         "| ST1 | issued twice | never | none | internal |")
+    return pack
+
+
+@case("a states row keyed like a requirement", {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "04-design.md", "| ST2 | received |", "| R1 | received |")
+    return pack
+
+
+@case("a screens table with no SC id column", {"BAD_ID": 2})
+def _(pack):
+    edit(pack, "04-design.md", "[N/A - no UI surface]",
+         "| Screen | Purpose |\n|---|---|\n| Invoice list | find and open an invoice |\n"
+         "| Receipt page | show the charge result |")
+    return pack
+
+
+@case("a flow heading with no F# id", {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "04-design.md", "### F1 - list line items", "### list line items")
+    edit(pack, "00-index.md", "Its spec is 04 §F1 and 03 §External contracts.",
+         "Its spec is 03 §External contracts.")
+    return pack
+
+
+@case("a flow heading keyed like a state", {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "04-design.md", "### F1 - list line items", "### ST1 - list line items")
+    edit(pack, "00-index.md", "Its spec is 04 §F1 and 03 §External contracts.",
+         "Its spec is 03 §External contracts.")
+    return pack
+
+
+@case("a duplicated flow id", {"DUPLICATE_ID": 1})
+def _(pack):
+    edit(pack, "04-design.md", "## States",
+         "### F1 - a second flow\n\nsingle step, stated.\n\n## States")
+    return pack
+
+
+@case("an edge-case bullet with no E# id", {"BAD_ID": 1})
+def _(pack):
+    edit(pack, "04-design.md", "- **E1 — Duplicate submit.**", "- **Duplicate submit.**")
+    return pack
+
+
+@case("a duplicated edge-case id", {"DUPLICATE_ID": 1})
+def _(pack):
+    edit(pack, "04-design.md", "- **E2 — Zero line items.**",
+         "- **E2 — Zero line items.**\n- **E1 — A second zero case.** nothing to show")
+    return pack
+
+
+@case("a work package tracing a flow that exists", {}, 0)
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21,R22 |", "| R1,R2,R20,R21,R22,F1 |")
+    return pack
+
+
+@case("a work package tracing a flow that does not exist", {"DANGLING_REF": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| R1,R2,R20,R21,R22 |", "| R1,R2,R20,R21,R22,F9 |")
+    return pack
+
+
+@case("an index citing a flow that does not exist", {"INDEX_DANGLING": 1})
+def _(pack):
+    edit(pack, "00-index.md", "04 §F1", "04 §F9")
+    return pack
+
+
+@check("a flow renumbered across sealed versions is caught",
+       asserts={"ID_DROPPED": 1})
+def _(tmp):
+    def mutate(pack):
+        edit(pack, "04-design.md", "### F1 - list line items", "### F2 - list line items")
+        edit(pack, "00-index.md", "04 §F1", "04 §F2")
+
+    pack = two_versions(tmp, mutate)
+    code, out = run(pack)
+    ok = code == 1 and counts(out) == Counter({"ID_DROPPED": 1})
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("a tombstoned flow keeps its id resolving", asserts={})
+def _(tmp):
+    def mutate(pack):
+        edit(pack, "04-design.md", "### F1 - list line items",
+             "### F1 - list line items\n\n[removed — folded into F2, which carries the read path]")
+
+    pack = two_versions(tmp, mutate)
+    code, out = run(pack)
+    return code == 0, f"exit={code}\n{out.strip()}"
+
+
 # ---------------------------------------------------------------- diagram and index shape
 
 def drop_block(pack, name, marker):
@@ -927,6 +1036,8 @@ def _(pack):
 
 @case("missing document", {"MISSING_DOC": 1})
 def _(pack):
+    edit(pack, "00-index.md", "Its spec is 04 §F1 and 03 §External contracts.",
+         "Its spec is 03 §External contracts.")
     (pack / "04-design.md").unlink()
     return pack
 

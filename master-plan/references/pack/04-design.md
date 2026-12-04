@@ -6,7 +6,10 @@
 
 <Solution design at the level the receiving team cannot guess: flows, states, permissions, limits,
 how stored data moves, and how the release comes back out. Screens are optional; a backend change
-states `[N/A — no UI surface]` instead of leaving the section out.>
+states `[N/A — no UI surface]` instead of leaving the section out. Every list the rest of the
+pack can cite carries ids: flows in their headings (`F1 - name`), state rows (`ST#`), screen
+rows (`SC#`), and edge-case bullets (`E#`). An id is allocated once across the whole pack, so
+`ST1` in the screens table is a defect, not a spelling.>
 
 A flow and a state set are graphs by definition: steps in order, states with ways out. So both carry the pair by default, a `mermaid` block above the table and the table for the detail, at two or more steps or states. A one-step flow is the stated exception, not a silent one: one line saying the flow has a single step. The validator cannot judge shape, so it counts rows; the author who writes the exception line owns the judgement.
 
@@ -36,9 +39,9 @@ stateDiagram-v2
   pending --> failed
 ```
 
-| State | Entered when | Exits to | Visible to |
-|---|---|---|---|
-| pending | created | paid, failed | requester |
+| ID | State | Entered when | Exits to | Visible to |
+|---|---|---|---|---|
+| ST1 | pending | created | paid, failed | requester |
 
 ## Permissions
 
@@ -117,12 +120,21 @@ mechanism>. <One line on whether any part of the change is irreversible.>
 <Cases the flows and the state table hide: zero, duplicate, concurrent, boundary, wrong order,
 wrong zone, wrong permission. One bullet each. Cheap now, a defect later. Every row in
 § Rules and limits that has a boundary gets a line here, and a concurrent case names what two
-requests racing on the same row produce.>
+requests racing on the same row produce. Each bullet carries its `E#` id inline, so a PROOF
+exercise can point at the case without quoting it.>
 
-- **<case>.** <expected behaviour>
+- **E1 — <case>.** <expected behaviour>
 
 ## Screens
 
-<Links to Figma or images, or `[N/A — no UI surface]`. Never invent a screen.>
+<One row per screen this delivery adds or changes, for each UI surface the delivery touches.
+The row is the definition: where no Figma file or image exists, the receiver builds the
+screen's first version from it. Every row traces to a step in § Flows or a requirement in
+`02`; a screen no flow reaches and no requirement asks for is invented. `[N/A — no UI
+surface]` when nothing visible changes. Never invent a screen.>
+
+| ID | Screen | Purpose | Reached from | Primary action | States | Status | Design link |
+|---|---|---|---|---|---|---|---|
+| SC1 | Invoice list | find and open an invoice, or start a new one | nav after sign-in | open a month | empty, error, no-permission | new | Figma `inv-v2` p3, or none — build from this row |
 ```
 

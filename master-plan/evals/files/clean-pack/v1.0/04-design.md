@@ -28,10 +28,10 @@ stateDiagram-v2
   received --> [*]
 ```
 
-| State | Entered when | Exits to | Visible to |
-|---|---|---|---|
-| issued | invoice finalised | paid, failed | partner |
-| received | provider webhook verified | none | internal |
+| ID | State | Entered when | Exits to | Visible to |
+|---|---|---|---|---|
+| ST1 | issued | invoice finalised | paid, failed | partner |
+| ST2 | received | provider webhook verified | none | internal |
 
 ## Permissions
 
@@ -96,12 +96,12 @@ Release path: the new read path behind a flag, api first, then the queue worker.
 
 ## Edge cases
 
-- **Duplicate submit.** The second charge with the same idempotency key returns the first receipt and calls Acme Pay once.
-- **Zero line items.** A month with no invoice returns an empty list, not a 404.
-- **Charge at the rate limit.** A partner over 50 rps gets the partner client's 429 with retry-after, and nothing is queued for them.
-- **Clock skew between api and worker.** Every timestamp comes from the store clock, so the two processes cannot disagree about which charge came first.
-- **Refund larger than the settled amount.** Acme Pay rejects it, the client surfaces a dependency error, and the retry loop does not run.
-- **Two writes racing on one charge row.** The receipt write and the retry write land on the same row; the store's row lock orders them, and both write the same receipt, so the row ends identical either way.
+- **E1 — Duplicate submit.** The second charge with the same idempotency key returns the first receipt and calls Acme Pay once.
+- **E2 — Zero line items.** A month with no invoice returns an empty list, not a 404.
+- **E3 — Charge at the rate limit.** A partner over 50 rps gets the partner client's 429 with retry-after, and nothing is queued for them.
+- **E4 — Clock skew between api and worker.** Every timestamp comes from the store clock, so the two processes cannot disagree about which charge came first.
+- **E5 — Refund larger than the settled amount.** Acme Pay rejects it, the client surfaces a dependency error, and the retry loop does not run.
+- **E6 — Two writes racing on one charge row.** The receipt write and the retry write land on the same row; the store's row lock orders them, and both write the same receipt, so the row ends identical either way.
 
 ## Screens
 

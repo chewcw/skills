@@ -13,6 +13,12 @@ Capacity is a design input and stays: `2.1M rows`, `50 rps`, `400 ms p95`, a 90-
 retention period. Those are what the receiving team sizes from, so deleting them to stay clear
 of `ESTIMATE_IN_PACK` costs the receiver the one number they need.
 
+**Every list the pack cites from elsewhere carries ids.** `R#`, `WP-`, `P#`, `A#`, `O#`, `D#`,
+and `PROOF-` as before, and in `04` the flow headings (`F#`), state rows (`ST#`), screen rows
+(`SC#`), and edge-case bullets (`E#`). Allocation rules and the shapes live in
+`references/ids.md`; a token claimed twice anywhere in the seven documents is a finding, so a
+citation always resolves to exactly one item.
+
 **The text is the record; a picture is a view of it.** A graph-shaped section carries a `mermaid`
 block for the human who reads shape rather than rows. Every node, participant, and state drawn
 in that block is named in the prose beside it, so a reader who cannot see the picture loses
