@@ -46,7 +46,8 @@ later change:
 
 | File | For |
 |---|---|
-| `references/pack-format.md` | the seven documents, frontmatter, every required heading |
+| `references/pack-format.md` | the shared pack rules: no sizing, capacity vs design input, picture pairing, layout, sealing |
+| `references/pack/` | one file per page: the template and column contracts for `00` through `06` and the changelog |
 | `references/ids.md` | `R#`, `WP-`, `A#`, `O#`, `D#`, `P#` rules and trace syntax |
 | `references/questions.md` | the five questions, their exact shape, the twelve cap, and why there is no effort question |
 | `references/depth-line.md` | what to pin, what to delegate, and the test between them |
