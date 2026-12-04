@@ -73,6 +73,8 @@ Written to `docs/plan/<YYYY-MM-DD>-<initiative>/v1.0/` in the target project. Da
 
 Pictures are `mermaid` blocks inside the documents, never separate files. Text in the authoritative document means the seal covers the picture, the changelog diff shows it, and there is nothing to keep in sync. `references/pack-format.md` says which sections need one; the validator compares each picture against the table beside it and against the prose, reporting `DIAGRAM_MISSING` or `DIAGRAM_DRIFT`.
 
+The same logic covers exact wire text. For an interface-heavy delivery the route-by-route contract lives in `04 § Interfaces`, the closed error catalogue in `04 § Errors`, and payload schemas and seed fixtures as fenced `json` blocks in `04 § Data shapes` — inside the pack, so the seal covers them and the changelog diff shows them. Never open a second normative folder beside the pack: a side folder is unsealed, unversioned and a second truth. Binary test media are receiver-owned; the pack states the caps and `06` verifies them.
+
 **Every section is text first, picture second.** The prose is what the receiving agent reads and what the seal attests; the block is how a human gets the shape without rebuilding it. Every box, participant, and state drawn must be named in the prose beside it, so a reader who cannot see the diagram loses nothing.
 
 At the initiative root, beside the version folders: `CURRENT` (which version is live and its seal hash), `CHANGELOG.md` and `CHANGELOG.diff` when there is a later change, and optionally `handoff-briefing.html`. None of them are pack documents and the validator ignores them.
@@ -89,7 +91,7 @@ At the initiative root, beside the version folders: `CURRENT` (which version is 
 
 **Phase 4 — Technical pass.** Separate round, separate person allowed. If no technical owner is available, the section becomes `[DELEGATED D#]`. Never invent an architecture to fill the space.
 
-**Phase 4.5 — Read-back.** A reader who did not write the draft reads exactly two files: `00-index.md` and the one document their role needs. They open nothing else, and answer four questions:
+**Phase 4.5 — Read-back.** A reader who did not write the draft reads exactly two files: `00-index.md` and the one document their role needs (for an interface-heavy delivery that document is `04`, which carries the wire contract in its `§ Interfaces`). They open nothing else, and answer four questions:
 
 1. What is excluded?
 2. Which work package comes first, and what proves it done?
@@ -152,6 +154,7 @@ cd docs/plan/<dir> && sha256sum -c v1.0.sha256 --quiet && echo verified
 17. **A defect the receiver inherits is stated.** `03 § Known limitations` names the existing defects and debt in the area being changed. `§ Risks` looks forward; this looks back.
 18. **A package states what it consumes and what it produces.** Order is not a contract. Two packages that must agree on a payload write the agreement down.
 19. **A dependency that someone else has to hand over is not an `O#`.** `06 § External dependencies` names it, an owner, and the phase it must land by.
+20. **The pack is the single normative source.** Exact wire text, error catalogues, payload schemas and seed fixtures live inside the seven documents, not in a side folder; a side folder is unsealed and a second truth. An unsealed version folder may be edited in place — seal before handoff, and after sealing a change is a new version folder.
 
 ## Common failures
 

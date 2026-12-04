@@ -79,6 +79,13 @@ shapes to state]` when every entity keeps its shape and the delivery touches non
 |---|---|---|---|---|---|
 | InvoiceLine | amount | decimal(12,2) | no | index on (invoice_id, month) | reconciles to the cent with the archive row |
 
+A payload schema or a seed fixture is text, not a picture: when the delivery pins a JSON
+Schema or a fixture the receiver loads, carry it as a fenced `json` block in this section
+beside the table, with one sentence saying what loads it and what validates against it. The
+block lives inside the pack on purpose, so the seal covers it and the changelog diff shows
+it. Binary test media are receiver-owned: the pack states the caps, `06 § Proof of handoff`
+verifies them, and the repository carries no media files.
+
 ## Failure and empty states
 
 - Empty: <what a first-time user sees>

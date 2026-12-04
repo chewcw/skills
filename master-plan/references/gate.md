@@ -220,6 +220,36 @@ Every version folder stays. Deleting a superseded version destroys the only reco
 
 If the validator reports `SEAL_STALE` on a version, someone edited it. Open the next version; never re-seal the edit.
 
+## Repo-level consistency families (optional)
+
+An interface-heavy delivery folds its wire contract, error catalogue, payload schema and seed
+fixtures into `04` as fenced blocks. When it does, extend the repo's copy of `validate_pack.py`
+with a consistency pass over the same pack folder — do not write a second validator script.
+The families worth copying, each as one named check that exits 1 on failure:
+
+- **Route parity.** The route set enumerated in `04 § Interfaces` equals the set `04 § Route
+  coverage` covers, and every coverage row names screens and sequences that exist.
+- **Error-code closure.** Every code the pack prose uses as an error code (`409
+  `duplicate_report_code``) appears in `04 § Errors`; payload keys are field names, not codes.
+- **Schema and fixture validation.** The `json` block under `### Template payload schema`
+  parses, and the seed fixture under `### Seed template fixture` validates against it with
+  `jsonschema`, which is required rather than skipped. Fixture evidence paths match the
+  pack's own naming rule.
+- **Trace columns.** Every requirement row names work packages in its own `Work packages`
+  column, and every non-enabler `WP-` is traced by a requirement.
+- **Count reconciliation.** The counts claimed in `00` (`Requirements`, `covered`, `Work
+  packages`, `enablers`, `Routes`, error codes) match a recount from the defining tables.
+- **Reference resolution and ID mentions.** Every path-like code span and link target in the
+  pack resolves, and every `R#`/`WP-`/`D#`/`O#`/`A#`/`S#`/`P#`/`SC#` mention resolves in its
+  registry (ranges such as `R1–R5` are skipped whole).
+- **Retired terms and git hygiene.** A term a decision retired stays banned; no tracked file
+  is one the ignore rules exclude, and no receipt (`.working/`, `*.delivery.json`) or harness
+  state (`.pi/`, `.ai/`) is tracked.
+
+Keep the passes beside the pack checks in one script and one run, so the gate stays one
+command and a half-done update still fails it. A separate `validate_repo.py` is how a second
+truth starts.
+
 ## What the receiving team can verify alone
 
 They need no access to your git history, your tracker, or you:

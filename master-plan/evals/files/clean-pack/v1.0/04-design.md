@@ -66,6 +66,21 @@ copies into it are what the shape settles.
 | LineItem | tax | decimal(12,2) | no | — | carried from the archive row |
 | LineItem | description | varchar(500) | no | — | truncated, never wrapped |
 
+A payload schema or a seed fixture the receiver loads is text, not a picture: it lives here as a fenced `json` block, so the seal covers it and the changelog diff shows it.
+
+```json
+{
+  "type": "object",
+  "required": ["line_id", "amount"],
+  "properties": {
+    "line_id": { "type": "string", "pattern": "^lin_[a-z0-9_-]{1,80}$" },
+    "amount": { "type": "number" }
+  }
+}
+```
+
+Binary test media are receiver-owned: the pack states the caps, `06 § Proof of handoff` verifies them, and the repository carries no media files.
+
 ## Failure and empty states
 
 - Empty: a month with no invoice returns an empty list, not a 404.
