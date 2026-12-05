@@ -1551,9 +1551,37 @@ AMEND_HTML = r"""<!-- __tune_amend -->
     pill.focus();
   }
 
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return Promise.reject(new Error('clipboard unavailable'));
+  }
+  async function copyPrompt() {
+    const text = note.value.trim();
+    if (!text) return;
+    copy.disabled = true;
+    setStatus('Building the prompt...');
+    try {
+      const response = await fetch('/__tune/amend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note: text, screen: screenText() })
+      });
+      const payload = await response.json().catch(function () { return {}; });
+      if (!response.ok) throw new Error(payload.error || 'the server answered ' + response.status);
+      await copyText(payload.prompt);
+      setStatus('Copied. Paste it into the agent.');
+    } catch (err) {
+      setStatus(err.message || 'The server did not answer. Restart tune.py serve.');
+    }
+    copy.disabled = !note.value.trim();
+  }
+
   pill.addEventListener('click', openPanel);
   close.addEventListener('click', closePanel);
   note.addEventListener('input', syncCopy);
+  copy.addEventListener('click', copyPrompt);
   root.addEventListener('keydown', function (e) {
     e.stopPropagation();
     if (e.key === 'Escape') { e.preventDefault(); closePanel(); }

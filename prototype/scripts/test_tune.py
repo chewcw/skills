@@ -427,7 +427,6 @@ console.log(JSON.stringify({ lightVal: lightVal, alphaVal: alphaVal, swatchVal: 
             marked_server.wait(timeout=10)
             shutil.rmtree(marked, ignore_errors=True)
 
-        # prototype/scripts/test_tune.py
         status, prototype = http_get(port, "/")
         guard = re.search(r"<script>(setInterval.*?)</script>", prototype, re.S)
         case.check("the prototype carries a poller", bool(guard))
@@ -480,6 +479,84 @@ setTimeout(() => { console.log(JSON.stringify({ fetched })); process.exit(0); },
             open(amend_path, "w", encoding="utf-8").write(amend_js)
             check = subprocess.run([node, "--check", amend_path], capture_output=True, text=True)
             case.check("the Amend script parses", check.returncode == 0, check.stderr[:300])
+
+        if node and amend_js:
+            harness = os.path.join(work, "_amend_harness.js")
+            open(harness, "w", encoding="utf-8").write(r"""
+function el() {
+  return {
+    textContent: '', value: '', hidden: false, disabled: false,
+    dataset: {}, style: {}, listeners: {},
+    addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); },
+    setAttribute() {}, focus() {}, select() {}, remove() {},
+  };
+}
+const parts = { pill: el(), panel: el(), note: el(), copy: el(), close: el(),
+                status: el(), screen: el(), fallback: el() };
+const bySel = {
+  '.tune-amend-pill': parts.pill, '.tune-amend-panel': parts.panel,
+  '#tune-amend-note': parts.note, '[data-tune-amend-copy]': parts.copy,
+  '[data-tune-amend-close]': parts.close, '.tune-amend-status': parts.status,
+  '[data-tune-amend-screen]': parts.screen, '.tune-amend-fallback': parts.fallback,
+};
+const root = el();
+root.querySelector = (sel) => bySel[sel] || null;
+parts.copy.disabled = true;
+parts.fallback.hidden = true;
+let copied = null;
+let fetchReply = { ok: true, json: () => Promise.resolve({ prompt: 'PROMPT' }) };
+global.document = {
+  querySelector: (sel) => sel === '[data-tune-amend]' ? root : null,
+  body: { appendChild() {} },
+};
+global.location = { pathname: '/index.html', hash: '#/detail/7' };
+Object.defineProperty(global, 'navigator', {
+  value: { clipboard: { writeText: (text) => { copied = text; return Promise.resolve(); } } },
+  configurable: true, writable: true,
+});
+global.window = { addEventListener() {} };
+global.fetch = () => Promise.resolve(fetchReply);
+eval(require('fs').readFileSync(process.argv[2], 'utf8'));
+async function fire(target, type, event) {
+  for (const fn of (target.listeners[type] || [])) await fn(event || {});
+}
+(async function () {
+  parts.note.value = '  Move it.  ';
+  await fire(parts.note, 'input');
+  const enabled = parts.copy.disabled === false;
+  await fire(parts.copy, 'click');
+  const first = { copied, status: parts.status.textContent };
+  parts.note.value = '   ';
+  await fire(parts.note, 'input');
+  const blankDisabled = parts.copy.disabled === true;
+  copied = null;
+  await fire(parts.copy, 'click');
+  const blankCopied = copied;
+  parts.note.value = 'Move it.';
+  await fire(parts.note, 'input');
+  fetchReply = { ok: false, status: 400, json: () => Promise.resolve({ error: 'write what should change first' }) };
+  await fire(parts.copy, 'click');
+  const refused = { copied, status: parts.status.textContent };
+  console.log(JSON.stringify({ enabled, copied: first.copied, status: first.status,
+    blankDisabled, blankCopied, refusedCopied: refused.copied, refusedStatus: refused.status }));
+})();
+""")
+            out = subprocess.run([node, harness, amend_path], capture_output=True, text=True, timeout=30)
+            line = out.stdout.strip().splitlines()[-1] if out.stdout.strip() else ""
+            try:
+                state = json.loads(line)
+            except ValueError:
+                state = {}
+            case.check("the note enables Copy prompt", state.get("enabled") is True, line)
+            case.check("a click copies the prompt",
+                       state.get("copied") == "PROMPT" and "Copied" in state.get("status", ""), line)
+            case.check("a blank note keeps Copy prompt disabled",
+                       state.get("blankDisabled") is True and state.get("blankCopied") is None, line)
+            case.check("a refused request copies nothing",
+                       state.get("refusedCopied") is None
+                       and "write what should change first" in state.get("refusedStatus", ""), line)
+        else:
+            print("  skip  the Amend copy behaviour (node missing or no Amend script)")
 
         case.check("the page writes through the set route", '"/__tune/set"' in page)
         case.check("the preview can take the whole window", 'id="focus"' in page and "body.focus #controls" in page)
