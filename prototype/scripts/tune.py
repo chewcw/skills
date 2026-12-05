@@ -684,6 +684,39 @@ def clean_screen(value):
     return screen[:200] if screen else "unknown"
 
 
+def amend_prompt(path, token_file, note, screen):
+    """The text the Amend box copies: the note, the screen, the files, and the diff."""
+    if not isinstance(note, str) or not note.strip():
+        raise TuneError("write what should change first")
+    note = note.strip()
+    folder = os.path.dirname(os.path.abspath(path)) or "."
+    page = os.path.basename(path)
+    tokens = os.path.basename(token_file)
+    files = page if tokens == page else "%s, %s" % (page, tokens)
+    files_note = ("the token block is in %s" % page if tokens == page
+                  else "BRIEF.md sits beside them")
+    rows = diff_rows(token_file)
+    if rows:
+        token_block = (
+            "Token values I already changed in the tuner, now written to %s.\n"
+            "They are a record, not a request. Do not revert them:\n" % tokens
+            + "".join("  --%-22s %s -> %s\n" % (name, was, now)
+                      for name, was, now in rows)
+        )
+    else:
+        token_block = "Token values I already changed in the tuner: none.\n"
+    return (
+        "Amend the prototype in %s.\n\n"
+        "Files: %s (%s).\n\n"
+        "Screen I was looking at: %s\n\n"
+        "What I want changed:\n%s\n\n"
+        "%s\n"
+        "If the note needs something a token cannot express, rebuild that part and update BRIEF.md.\n"
+        "Keep the two-file shape. Run `python3 tune.py gaps`. Open the result in a browser and report what you saw. Do not commit.\n"
+        % (folder, files, files_note, clean_screen(screen), note, token_block)
+    )
+
+
 def cmd_diff(path, args):
     if not os.path.exists(baseline_to_read(path)):
         print("no changes yet - nothing to diff")

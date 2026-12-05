@@ -626,6 +626,77 @@ def suite_diff_rows(case):
         shutil.rmtree(work, ignore_errors=True)
 
 
+def suite_amend_prompt(case):
+    work = tempfile.mkdtemp(prefix="tune-amend-prompt-")
+    try:
+        page = os.path.join(work, "index.html")
+        open(page, "w", encoding="utf-8").write(FIXTURE)
+        run(work, "set", "accent", "#7a1fa0")
+        prompt = tune.amend_prompt(
+            page, page, "Move the total.\nKeep this line.", "/index.html#/detail/7")
+        case.check("the prompt names the folder", work in prompt, prompt[:160])
+        case.check("the prompt names the page",
+                   "Files: index.html (the token block is in index.html)." in prompt)
+        case.check("the note keeps its line break",
+                   "Move the total.\nKeep this line." in prompt)
+        case.check("the prompt names the screen",
+                   "Screen I was looking at: /index.html#/detail/7" in prompt)
+        case.check("the prompt carries the changed token",
+                   "--c-accent" in prompt and "#7a1fa0" in prompt)
+        case.check("the prompt says the values are already written",
+                   "now written to index.html" in prompt)
+        case.check("the prompt says not to revert",
+                   "Do not revert them:" in prompt)
+        case.check("the prompt names the next checks",
+                   "BRIEF.md" in prompt and "tune.py gaps" in prompt)
+
+        diff_names = [line.split()[0] for line in run(work, "diff").stdout.splitlines()
+                      if line.strip().startswith("--")]
+        case.check("the prompt carries every diff row",
+                   bool(diff_names) and all(name in prompt for name in diff_names),
+                   str(diff_names))
+
+        try:
+            tune.amend_prompt(page, page, "   ", "/")
+            blank = ""
+        except tune.TuneError as exc:
+            blank = str(exc)
+        case.check("a blank note is refused with one sentence",
+                   blank == "write what should change first", blank)
+
+        plain_dir = os.path.join(work, "plain")
+        os.mkdir(plain_dir)
+        plain = os.path.join(plain_dir, "plain.html")
+        open(plain, "w", encoding="utf-8").write(FIXTURE)
+        quiet = tune.amend_prompt(plain, plain, "Move the total.", "/plain.html")
+        case.check("no baseline says none",
+                   "Token values I already changed in the tuner: none." in quiet)
+
+        messy = tune.amend_prompt(plain, plain, "Move it.", "  /a\n/b  ")
+        case.check("a screen is one line",
+                   "Screen I was looking at: /a /b" in messy)
+        unknown = tune.amend_prompt(plain, plain, "Move it.", 12)
+        case.check("a bad screen becomes unknown",
+                   "Screen I was looking at: unknown" in unknown)
+        long_screen = tune.amend_prompt(plain, plain, "Move it.", "/" + "x" * 300)
+        case.check("a long screen is capped", "x" * 201 not in long_screen)
+        trimmed = tune.amend_prompt(plain, plain, "  Move it.  ", "/")
+        case.check("the note is trimmed",
+                   "What I want changed:\nMove it.\n" in trimmed)
+
+        css = os.path.join(work, "app.css")
+        open(css, "w", encoding="utf-8").write(
+            FIXTURE.split("<style>")[1].split("</style>")[0])
+        run(work, "--file", "app.css", "set", "accent", "#123456")
+        two = tune.amend_prompt(page, css, "Move it.", "/")
+        case.check("a css token file is named",
+                   "Files: index.html, app.css (BRIEF.md sits beside them)." in two)
+        case.check("a css diff is carried",
+                   "--c-accent" in two and "#123456" in two)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def main():
     case = Case()
     work = tempfile.mkdtemp(prefix="tune-selftest-")
@@ -758,6 +829,9 @@ def main():
 
     print("diff rows suite")
     suite_diff_rows(case)
+
+    print("amend prompt suite")
+    suite_amend_prompt(case)
 
     print("tuner UI suite")
     suite_tuner(case)
