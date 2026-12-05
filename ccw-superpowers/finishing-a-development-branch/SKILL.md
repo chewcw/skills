@@ -189,8 +189,7 @@ Step 2, from before that directory change.
 
 **If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Done.
 
-**If `WORKTREE_PATH` is under `.worktrees/` or `worktrees/`:** ccw-superpowers
-created this worktree — we own cleanup. Match the path prefix, not the
+**If `WORKTREE_PATH` is under `.worktrees/` or `worktrees/`:** this is the fallback location when `using-git-worktrees` is not found (that skill is the single source of truth for placement) — we own cleanup. Match the path prefix, not the
 immediate parent: a typed branch name nests one level, so the path looks like
 `.worktrees/feat/answer-reference-links`.
 

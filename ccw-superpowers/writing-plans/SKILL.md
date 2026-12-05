@@ -16,7 +16,7 @@ Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 
 **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
 
-**Context:** If you work in an isolated worktree, create it with the `ccw-superpowers:using-git-worktrees` skill at execution time.
+**Context:** If you work in an isolated worktree, create it with the `ccw-superpowers:using-git-worktrees` skill at execution time. That skill is the single source of truth for worktree placement. If that skill is not found, fallback to `.worktrees/<branch-name>` at the project root.
 
 **Save plans to a directory:** `.ai/plans/YYYY-MM-DD-<feature-name>/`
 (Do NOT add `.ai/` to `.gitignore` — the user decides whether to commit it.)

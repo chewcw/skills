@@ -54,6 +54,8 @@ The user has asked for an isolated workspace (Step 0 consent). Do you already ha
 
 Native tools handle directory placement, branch creation, and cleanup automatically. Using `git worktree add` when you have a native tool creates phantom state your harness can't see or manage.
 
+After a native tool creates the worktree, still run Share parent gitignored state below — native tools do not link `.ai/` for you. Use the real paths (parent root + new worktree root) in place of `$PARENT_ROOT` / `$path`.
+
 Only proceed to Step 1b if you have no native worktree tool available.
 
 ### 1b. Git Worktree Fallback
@@ -107,15 +109,35 @@ git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/d
 
 ```bash
 # Determine path based on chosen location
+PARENT_ROOT=$(git rev-parse --show-toplevel)
 path="$LOCATION/$BRANCH_NAME"
 
 git worktree add "$path" -b "$BRANCH_NAME"
-cd "$path"
 ```
 
 A typed branch name nests one level: `.worktrees/feat/answer-reference-links`.
 `git worktree add` creates the parent directory, and `git worktree remove`
 takes the nested path. Both work; do not flatten the name to avoid the nesting.
+
+#### Share parent gitignored state (symlink `.ai/`)
+
+A fresh worktree has no gitignored files. The plan lives in the parent's `.ai/`
+(`.ai/plans/`, `.ai/specs/`), so link it or the executor cannot read the plan.
+
+```bash
+# Right after the worktree exists (1a or 1b). Same shell as above.
+if [ -d "$PARENT_ROOT/.ai" ] && [ ! -e "$path/.ai" ]; then
+  ln -s "$PARENT_ROOT/.ai" "$path/.ai"
+fi
+cd "$path"
+```
+
+Rules:
+- Only `.ai/` by default. It holds shared agent state (plans, specs, research, scratch), not build output.
+- Skip if parent has no `.ai/`, or worktree already has `.ai/` (never overwrite).
+- Do NOT link `node_modules/`, `.venv/`, `__pycache__/`, or build dirs — Step 2 reinstalls those fresh per worktree.
+- Symlink is safe for cleanup: `git worktree remove` removes the link, parent data stays intact.
+- Other parent-root gitignored dirs that hold shared state (e.g. `.pi/`) may be linked the same way on request, but `.ai/` is the only default.
 
 **Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead. Then run setup and baseline tests in place.
 
@@ -174,6 +196,7 @@ Ready to implement <feature-name>
 | Both exist | Use `.worktrees/` |
 | Neither exists | Check instruction file, then default `.worktrees/` |
 | Directory not ignored | Add to .gitignore + commit |
+| `.ai/` missing in new worktree | Symlink parent `.ai/` (Share parent state) — never copy, never overwrite existing `.ai/` |
 | Permission error on create | Sandbox fallback, work in place |
 | Tests fail during baseline | Report failures + ask |
 | No package.json/Cargo.toml | Skip dependency install |

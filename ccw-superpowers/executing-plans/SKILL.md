@@ -98,7 +98,7 @@ Before I write any code: how should this plan's work be isolated?
 
 Current state: <root> on branch `<branch>` (<N> uncommitted files).
 
-1. Worktree at `.worktrees/<branch-name>` — your current branch and working
+1. Worktree (location per `using-git-worktrees`, fallback `.worktrees/<branch-name>` if skill not found) — your current branch and working
    directory stay untouched; the code lands in a second checkout
 2. New branch in place — `git checkout -b <branch-name>`; one directory, no
    second checkout, uncommitted files carry over
@@ -145,8 +145,8 @@ characters with one `-`, trim leading and trailing `-`, cap at 50 characters.
 `refactor` and `docs` are not valid branch types under Conventional Branch.
 Put that work under `chore`.
 
-The worktree path is the worktree root plus the branch name. So
-`feat/answer-reference-links` lives at `.worktrees/feat/answer-reference-links`.
+Worktree placement: single source of truth is `using-git-worktrees`. If that skill is not found, fallback to `.worktrees/` at the project root. So
+`feat/answer-reference-links` lives at `.worktrees/feat/answer-reference-links` in fallback mode.
 
 Validate the name before you present it:
 
@@ -164,7 +164,7 @@ feature name.
 
 #### Step 1.3: Act on the Answer
 
-**Option 1 — worktree.** Use ccw-superpowers:using-git-worktrees. It owns the
+**Option 1 — worktree.** Use ccw-superpowers:using-git-worktrees — it is the single source of truth for placement. If that skill is not found, fallback to `.worktrees/<branch-name>` at the project root. When the skill exists it owns the
 mechanics and must run in this order:
 
 1. Prefer a **native worktree tool** if the platform provides one — a tool
@@ -200,7 +200,7 @@ State the decision in one line as part of your running narration, so it is in
 the transcript and later steps can rely on it:
 
 ```
-Isolated: worktree at `.worktrees/<branch-name>`   # or
+Isolated: worktree at `<path per using-git-worktrees, or .worktrees/<branch-name> if skill not found>`   # or
 Isolated: new branch `<branch-name>` in place      # or
 Isolated: none, working in place on `<branch>`
 ```
@@ -284,7 +284,7 @@ cleanup path.
 | Branch name needed | `<type>/<feature-name>` per Step 1.2.1 |
 | Name already exists | Append `-2`, `-3`; never reuse a branch |
 | Native worktree tool exists | Use it; never `git worktree add` around it |
-| No native tool | `git worktree add` per using-git-worktrees |
+| No native tool | `git worktree add` per using-git-worktrees, or `.worktrees/<branch-name>` if skill not found |
 | On `main`/`master`/`develop` | Omit option 3; ask for explicit consent |
 | Baseline tests fail | Report failures + ask before writing code |
 
