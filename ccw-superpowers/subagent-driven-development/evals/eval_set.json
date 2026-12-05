@@ -1,0 +1,12 @@
+[
+  { "query": "execute the plan in .ai/plans/2026-12-05-quota with a fresh subagent per task", "should_trigger": true },
+  { "query": "run the quota plan so each task gets a clean context", "should_trigger": true },
+  { "query": "take the plan and run it task by task, one subagent each, review after every task", "should_trigger": true },
+  { "query": "execute the plan here in this session, dispatching an implementer and a reviewer for each task", "should_trigger": true },
+  { "query": "execute the plan in a separate session with checkpoints between tasks", "should_trigger": false },
+  { "query": "turn the quota spec into an implementation plan with one task file per task", "should_trigger": false },
+  { "query": "the branch is done, merge it into main and tidy up", "should_trigger": false },
+  { "query": "review my branch before I merge it", "should_trigger": false },
+  { "query": "set up an isolated workspace for the parser refactor", "should_trigger": false },
+  { "query": "help me work out what the quota feature should do before we plan it", "should_trigger": false }
+]

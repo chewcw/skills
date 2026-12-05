@@ -1,0 +1,12 @@
+[
+  { "query": "header tokenizer is finished, get it merged into main and tidy up", "should_trigger": true },
+  { "query": "the timeout refactor didn't pan out. get rid of it", "should_trigger": true },
+  { "query": "strict headers is done, merge it into main for me", "should_trigger": true },
+  { "query": "the timeout refactor is done — merge it into main and clean up after yourself", "should_trigger": true },
+  { "query": "set up an isolated workspace for the parser refactor so my main checkout stays clean", "should_trigger": false },
+  { "query": "write the pr description and release notes from this branch", "should_trigger": false },
+  { "query": "commit the staged changes with a good message", "should_trigger": false },
+  { "query": "review my current changes before I open the pull request", "should_trigger": false },
+  { "query": "run task 3 from the plan with a fresh subagent and review its diff", "should_trigger": false },
+  { "query": "close the queue item for this issue now the fix has landed", "should_trigger": false }
+]

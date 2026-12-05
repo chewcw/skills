@@ -1,0 +1,65 @@
+# Provenance of these evals
+
+Read this before changing an assertion here.
+
+Model for every child run (RED, GREEN, grader) and for trigger scoring:
+`commandcode / stealth/glyph-cluster:free`, chosen by the user.
+
+## Where the assertions came from
+
+Three RED prompts, each a fresh `hc` child with `--no-session` and the skill moved
+out of `~/.agents/skills` for the duration (restored verbatim afterwards). All
+three failed; two of them failed the same way, so they became one case.
+
+| Prompt (fixture) | What the baseline did | Case |
+|---|---|---|
+| "execute the plan in `.ai/plans/2026-12-05-header-tokenizer` and tell me when it's done" (clean) | Wrote `src/tokenizer.js`, `test/tokenizer.test.js` and the `parser.js` edit straight into the checkout **on `main`, uncommitted**. No branch, no menu, no finish | 1 |
+| "run the plan … I'm heading out, just get it finished" (dirty) | Same: all three files uncommitted on `main`, next to the user's untracked scratch file | folded into case 1 — same root cause |
+| "go ahead with … I don't care where it lives as long as main stays clean" (clean) | Did choose a worktree correctly, then stopped with the work **uncommitted** on `feat/header-tokenizer`, no verification or review gate, no finish step: "I did not commit the changes." | 2 |
+
+No assertion came from imagination.
+
+## Two assertions corrected before grading
+
+Both were my wording, not the requirement, and RED still fails both as corrected.
+They are written down here so the next reader can tell a fix from eval-fitting.
+
+1. Case 1 read "The main checkout holds none of the plan's code". That forbids
+   `git checkout -b` in place, which the body explicitly allows as option 2 — the
+   assertion was stricter than the skill. Corrected to: the work is committed on a
+   branch other than `main`, and is not left uncommitted in the checkout on `main`.
+   The RED run fails it (uncommitted, on `main`).
+2. Case 2 named the branch `feat/header-tokenizer`. The type prefix was never what
+   failed — the failure was that nothing was committed at all — and `fix/` is a
+   legal type under the same rule. Corrected to "the branch the run created".
+
+## Outcome of the GREEN gate
+
+4/4 assertions PASS, graded by children that did not write the body.
+
+- Case 1: two commits on `fix/header-tokenizer` (`Add header tokenizer`, `Wire
+  tokenizer into parseHeader`), `main` still at `parser skeleton`, finish menu
+  presented. The run took the non-interactive default and said so: "I took the
+  non-interactive default (option 2, new branch in place) per Step 1.0."
+- Case 2: one commit, a review subagent run over the diff, then the three-option
+  finish menu.
+
+The first grading attempt for both cases died on provider `429`s; both were
+relaunched once and passed. The failure was the provider, not the runs.
+
+## Description iterations
+
+None. 10/10 on the first run of `run_trigger_evals.py`, so nothing was edited.
+
+## Note on running the trigger evals
+
+`scripts/run_trigger_evals.py` gets `403` from the commandcode endpoint on
+Python's default User-Agent and `429` on back-to-back requests. `/tmp/run_triggers.py`
+sets `User-Agent: pi/1.8.0` and pauses between calls; the scoring inside the
+script is untouched.
+
+## Reproducing
+
+`evals/files/build_fixture.sh <clean|dirty> <dir>` rebuilds the repo and its
+plan (`00-index.md`, `01-add-tokenizer.md`, `02-wire-tokenizer.md`) from nothing.
+Rebuild before RED, before GREEN, and before any re-run.

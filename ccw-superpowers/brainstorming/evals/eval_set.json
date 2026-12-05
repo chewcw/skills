@@ -1,0 +1,12 @@
+[
+  { "query": "I want a way to bulk-rename saved filters in the app. build it.", "should_trigger": true },
+  { "query": "thinking about adding per-workspace usage quotas, not sure how it should work yet", "should_trigger": true },
+  { "query": "we need a pdf export for invoices, what's the best way to do it", "should_trigger": true },
+  { "query": "help me work out how the invite flow should behave before we write anything", "should_trigger": true },
+  { "query": "write the implementation plan for the header tokenizer, one task file per task", "should_trigger": false },
+  { "query": "cut this product intent into scope tickets for the next release", "should_trigger": false },
+  { "query": "grill me on the quota spec and file it as an issue", "should_trigger": false },
+  { "query": "build a clickable prototype of the invoice approval flow as one html file", "should_trigger": false },
+  { "query": "show me two design mockups of the pricing page and let me approve one", "should_trigger": false },
+  { "query": "execute the plan in .ai/plans/2026-12-05-header-tokenizer", "should_trigger": false }
+]

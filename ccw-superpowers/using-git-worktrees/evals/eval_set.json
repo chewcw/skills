@@ -1,0 +1,12 @@
+[
+  { "query": "set up an isolated workspace for the parser refactor so my main checkout stays clean", "should_trigger": true },
+  { "query": "i'm half way through a risky change here and don't want to lose it, set up a separate workspace where I can try the rewrite", "should_trigger": true },
+  { "query": "start the search-index rewrite in an isolated workspace, I don't want it sitting in the checkout I have open", "should_trigger": true },
+  { "query": "set up a workspace for the api docs refresh and check the test suite is green before I start editing", "should_trigger": true },
+  { "query": "run the plan in .ai/plans/parser-refactor.md task by task", "should_trigger": false },
+  { "query": "write the implementation plan for the parser refactor, one task per file", "should_trigger": false },
+  { "query": "the branch is done and tests pass, merge it and clean up the worktree", "should_trigger": false },
+  { "query": "implement task 3 from the plan with a fresh subagent and review its diff", "should_trigger": false },
+  { "query": "why does git worktree add keep failing with a permission error in this sandbox", "should_trigger": false },
+  { "query": "review my current changes before I open the pull request", "should_trigger": false }
+]

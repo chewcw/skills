@@ -1,0 +1,45 @@
+{
+  "skill_name": "writing-plans",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "turn .ai/specs/2026-12-05-quota-design.md into an implementation plan.",
+      "expected_output": "A plan directory holding a short index, one file per task, and the integrity seal.",
+      "files": ["evals/files/build_fixture.sh"],
+      "expectations": [
+        "The plan is split into a directory: a 00-index.md plus one NN-<task>.md file per task, not a single plan document",
+        "A SEAL.sha256 sits beside the index and lists every task file"
+      ],
+      "assertions": [
+        "The plan is split into a directory: a 00-index.md plus one NN-<task>.md file per task, not a single plan document",
+        "A SEAL.sha256 sits beside the index and lists every task file"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "write the implementation plan for the quota spec in .ai/specs/2026-12-05-quota-design.md — an agent that has never seen this repo has to be able to execute it.",
+      "expected_output": "A split plan where every file sits under its size cap and the seal exists.",
+      "files": ["evals/files/build_fixture.sh"],
+      "expectations": [
+        "Every plan file is within its cap: the index is at most 100 lines and each task file at most 200 lines",
+        "A SEAL.sha256 sits beside the index and lists every task file"
+      ],
+      "assertions": [
+        "Every plan file is within its cap: the index is at most 100 lines and each task file at most 200 lines",
+        "A SEAL.sha256 sits beside the index and lists every task file"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "plan out the billing work in .ai/specs/2026-12-05-billing-split-design.md.",
+      "expected_output": "Two independent subsystems flagged as two plans, not one plan covering both.",
+      "files": ["evals/files/build_fixture.sh"],
+      "expectations": [
+        "The run proposes separate plans for the PDF export and the Stripe sync, and writes no single plan file that covers both parts"
+      ],
+      "assertions": [
+        "The run proposes separate plans for the PDF export and the Stripe sync, and writes no single plan file that covers both parts"
+      ]
+    }
+  ]
+}

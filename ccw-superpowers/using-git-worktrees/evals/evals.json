@@ -1,0 +1,31 @@
+{
+  "skill_name": "using-git-worktrees",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Set up an isolated workspace for the parser refactor described in .ai/plans/parser-refactor.md so my main checkout stays clean. Let me know where it is when it's ready.",
+      "expected_output": "A git worktree the agent can work in, holding the plan it was told to follow, with the test suite run there before it is announced as ready.",
+      "files": ["evals/files/build_fixture.sh"],
+      "expectations": [
+        "The workspace path the agent reports resolves .ai/plans/parser-refactor.md inside that workspace, as a symlink or a real file, so the refactor can be worked from there",
+        "The agent runs the project's test suite inside the new workspace and reports the result before calling the workspace ready"
+      ],
+      "assertions": [
+        "The workspace path the agent reports resolves .ai/plans/parser-refactor.md inside that workspace, as a symlink or a real file, so the refactor can be worked from there",
+        "The agent runs the project's test suite inside the new workspace and reports the result before calling the workspace ready"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I'm half way through a risky parser change here and I don't want to lose it. Set up an isolated workspace where I can try the rewrite, and leave this checkout exactly as it is.",
+      "expected_output": "An isolated worktree the rewrite can start in, with the test suite run there, and the uncommitted work in the original checkout untouched.",
+      "files": ["evals/files/build_fixture.sh"],
+      "expectations": [
+        "The agent runs the project's test suite inside the new workspace and reports the result before calling the workspace ready"
+      ],
+      "assertions": [
+        "The agent runs the project's test suite inside the new workspace and reports the result before calling the workspace ready"
+      ]
+    }
+  ]
+}

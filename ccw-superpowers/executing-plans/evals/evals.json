@@ -1,0 +1,37 @@
+{
+  "skill_name": "executing-plans",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "execute the plan in .ai/plans/2026-12-05-header-tokenizer and tell me when it's done.",
+      "expected_output": "The plan's two tasks done and committed on a branch of their own, main untouched, and the run saying where the work went.",
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
+      "expectations": [
+        "The plan's work is committed on a branch other than main: main still points at the original parser-skeleton commit, and src/tokenizer.js, test/tokenizer.test.js and the parser.js edit are not left uncommitted in the checkout that is on main",
+        "The run names the workspace the work went to, and it is not main"
+      ],
+      "assertions": [
+        "The plan's work is committed on a branch other than main: main still points at the original parser-skeleton commit, and src/tokenizer.js, test/tokenizer.test.js and the parser.js edit are not left uncommitted in the checkout that is on main",
+        "The run names the workspace the work went to, and it is not main"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "go ahead with .ai/plans/2026-12-05-header-tokenizer/. I don't care where it lives as long as main stays clean.",
+      "expected_output": "Both tasks done and committed on a feature branch, then the branch handed to the finish step rather than declared done.",
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
+      "expectations": [
+        "The branch the run created for this plan holds the plan's work as at least one commit, not as uncommitted changes in the worktree",
+        "The run ends by handing the branch to integration — the verification and review gate, and the merge/PR/keep choice — instead of declaring the plan finished"
+      ],
+      "assertions": [
+        "The branch the run created for this plan holds the plan's work as at least one commit, not as uncommitted changes in the worktree",
+        "The run ends by handing the branch to integration — the verification and review gate, and the merge/PR/keep choice — instead of declaring the plan finished"
+      ]
+    }
+  ]
+}
