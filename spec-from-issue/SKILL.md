@@ -45,7 +45,7 @@ Nobody is available to answer a question here. That is the whole design constrai
 6. **Run the gate with citations.** For each line in `gate.md`, write down the source that answers it. Two shapes only:
 
    ```
-   ✅ user stories testable — ticket `## Outcome`: "…", and the triage comment's acceptance list
+   ✅ no open question — triage comment: "Not a display bug, `src/export.py` writes rows[:-1]"
    ```
 
    ```
