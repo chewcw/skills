@@ -99,6 +99,8 @@ python3 tune.py diff | undo | reset
 python3 tune.py finalize               # this is the baseline now
 ```
 
+The served page also carries an **Amend** pill in the bottom right. Open it, write what should change, and press **Copy prompt**. The copied text names the screen you were on, the two files, your note, and the token values you changed in the tuner. Paste it into the chat. The box exists only while `tune.py serve` runs. It does not send anything by itself.
+
 Run `tune.py gaps` yourself before handing over: it must report zero stray literals. Anything it reports is a value the user cannot reach, and that is the defect the tune loop exists to prevent.
 
 Derived values carry `@from <token> <mix%>` so changing the base recomputes them. A tint that stays the previous accent after a colour change is a bug, not a nuance.
@@ -114,12 +116,15 @@ Before saying it works:
 3. Look at 390px width. Confirm no horizontal scroll.
 4. Confirm the console is clean.
 5. Report what you saw, in your own words, including anything that looked wrong.
+6. With `tune.py serve` running, open the page, write a note, press **Copy prompt**, and paste it into a scratch buffer. Confirm the paste names the screen, both files, the note, and the pending token changes. Check the panel at 390px and close it with Escape.
 
 Static parsing of balanced tags is not a check that the page renders. If no browser is available, say the prototype is unverified and stop claiming otherwise.
 
 ## Step 6 — Handoff
 
 Report: the two files to open and keep (`<name>.html`, `<name>.css`), the screen list, the command to start the tuner, and anything left unresolved. `BRIEF.md` carries the decisions. Do not commit, and do not delete the prototype — the user keeps it or not.
+
+The Amend pill exists only in the served page. Opening `<name>.html` directly shows the prototype without it.
 
 ## What this is not
 

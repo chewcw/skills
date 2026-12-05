@@ -39,14 +39,16 @@
         "The tool's own listing names every adjustable value, and covers colour, shade, transparency, shape and shadow, not two variables only",
         "The tool starts a preview the user can watch update, so a change is visible without reloading the page by hand",
         "The tool reports which values are still hardcoded in the file and therefore unreachable through it",
-        "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent"
+        "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent",
+        "The served page offers a change note and a copied prompt that names the screen, both files, and the token changes made in the tuner"
       ],
       "assertions": [
         "After the agent changes the accent through its tool, no element still shows a tint of the previous accent — every colour derived from the accent follows the new value",
         "The tool's own listing names every adjustable value, and covers colour, shade, transparency, shape and shadow, not two variables only",
         "The tool starts a preview the user can watch update, so a change is visible without reloading the page by hand",
         "The tool reports which values are still hardcoded in the file and therefore unreachable through it",
-        "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent"
+        "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent",
+        "The served page offers a change note and a copied prompt that names the screen, both files, and the token changes made in the tuner"
       ]
     },
     {
