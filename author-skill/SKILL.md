@@ -50,6 +50,11 @@ per run, the `~/.agents/skills` snapshot guard, and mid-process failure handling
 live in `references/subagent-briefs.md` under **Launching**. Read it before the
 first launch.
 
+Model: children default to the parent's `$PI_PROVIDER` / `$PI_MODEL`. If the user
+named a model or provider, use theirs for every child and for the trigger evals
+(`SKILL_PROVIDER` / `SKILL_MODEL`) — the parent is the default, not a hard gate.
+Whatever is chosen stays fixed for the whole loop, and goes in the final report.
+
 ## Step 1 — RED gate
 
 Write 2–3 task prompts a real user would type, and hand the child the same real
@@ -108,7 +113,7 @@ grade your own draft, and the grader never wrote it.
 
 ```bash
 python3 <this-skill-dir>/scripts/run_trigger_evals.py --dry-run <skill-name>          # roster sanity, no model
-python3 <this-skill-dir>/scripts/run_trigger_evals.py --model "$PI_MODEL" <skill-name>    # real scoring, same model as the parent
+python3 <this-skill-dir>/scripts/run_trigger_evals.py --model "${SKILL_MODEL:-$PI_MODEL}" <skill-name>    # real scoring, same model as the children
 ```
 
 Edit **only** the frontmatter `description`. Never the body, never the evals.
@@ -143,6 +148,7 @@ after they have read the skill.
 Before reporting, every box must be true:
 
 - [ ] RED: a fresh subagent actually failed, and its failure is quoted in my report
+- [ ] the model that ran is named in the report, and is the user's choice or the parent's
 - [ ] `evals/evals.json` carries both `expectations` and `assertions`, identical per case
 - [ ] `evals/eval_set.json` has at least 3 `true` and 3 `false`
 - [ ] `python3 <this-skill-dir>/scripts/validate_evals.py <skill-name>` exits 0
