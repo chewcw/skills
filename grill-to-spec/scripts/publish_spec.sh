@@ -9,9 +9,10 @@
 #
 # publish: strips YAML frontmatter from FILE, then comments the spec on an
 # existing issue behind a `<!-- spec: TOPIC -->` marker (issue body untouched)
-# or creates a new issue. Never moves a label: the caller then runs
-# `queue.sh move --issue N --to agent:plan --spec FILE`, which is what applies
-# the rung label, checks the gate and reads the label back.
+# or creates a new issue. Refuses a spec whose frontmatter records
+# `gate: failed`: a failed draft must not wear a marker. Never moves a label: the
+# caller then runs `queue.sh move --issue N --to agent:plan --spec FILE`, which
+# is what applies the rung label, checks the gate and reads the label back.
 # recover: prints the newest marked spec comment, else the issue body.
 #
 # Run from the target repo, or set GH_REPO=owner/name.
@@ -38,6 +39,12 @@ strip_frontmatter() {
   awk 'NR==1 && /^---$/ {f=1; next} f && /^---$/ {f=0; next} !f' "$1" | sed '/./,$!d'
 }
 
+# The frontmatter's gate verdict: "passed", or "failed — <line>: <what is missing>".
+gate_verdict() {
+  awk 'NR==1 && $0=="---" {fm=1; next} fm && $0=="---" {exit} fm' "$1" \
+    | sed -n 's/^gate:[[:space:]]*//p' | head -1
+}
+
 newest_marked() { # $1 = issue number -> comment body, or empty
   gh issue view "$1" --json comments \
     --jq '[.comments[].body | select(startswith("<!-- spec:"))] | last // ""'
@@ -52,7 +59,7 @@ cmd_search() {
 }
 
 cmd_publish() {
-  local spec='' topic='' issue='' new=0 dry=0
+  local spec='' topic='' issue='' new=0 dry=0 gate_line=''
   local labels=()
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -68,6 +75,11 @@ cmd_publish() {
 
   [ -n "$spec" ] || die '--spec FILE is required'
   [ -f "$spec" ] || die "no such spec file: $spec"
+  gate_line=$(gate_verdict "$spec")
+  case "$gate_line" in
+    failed*)
+      die "this spec records 'gate: $gate_line'. A failed draft is not published: answer that line and re-run the gate, or keep the file local and park the issue." ;;
+  esac
   [ -n "$topic" ] || die '--topic TOPIC is required'
   [ -n "$issue" ] || [ "$new" = 1 ] || \
     die 'pick a target: --issue N to reuse an issue, or --new to create one'

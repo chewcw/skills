@@ -59,8 +59,8 @@ Rules:
 
 | From | To | Owner | The gate |
 |---|---|---|---|
-| ticket | `agent:spec` | `intent-to-scopes`, triage router | body has `## Outcome` + `## Boundary`, or a triage marker; no spec file names the issue yet |
-| `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, and a `<!-- spec: … -->` marker comment is on the issue |
+| ticket | `agent:spec` | `intent-to-scopes`, triage router | body has `## Outcome` + `## Boundary`, or a triage marker; no **ready** spec file names the issue yet (a draft may return here) |
+| `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
 | `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, and its `issue:` matches |
 | `agent:build` | closed | `executing-plans` | `close --reason done` |
 | any | `human:triage` | any | a non-empty `--reason` |
@@ -74,10 +74,14 @@ The label is a cache of the artefacts. `verify` reads these fields, so both skil
 
 | File | Fields |
 |---|---|
-| `.ai/specs/*.md` | `topic`, `status: ready`, `issue: <n>` |
+| `.ai/specs/*.md` | `topic`, `status: ready`, `gate: passed`, `issue: <n>` |
 | `.ai/plans/*/00-index.md` | `issue: <n>` |
 
 Missing or wrong frontmatter is not a style issue: `verify` reports V3/V4 and `reconcile` demotes the issue to `human:triage`, naming what it could not find.
+
+One pair is drift on its own: `status: ready` under `gate: failed`. A spec file exists there, so the label cache agrees with an artefact, and the artefact says the run was refused. `verify` reports it as V11, `move --to agent:plan` refuses it, and `reconcile` will not promote it. That is the state a failed draft reaches when someone flips the status to get past a gate; the fix is to answer the recorded `gate:` line, not to edit the field.
+
+A spec that is not `ready` is a draft wherever it sits. `agent:spec` is the rung that finishes it: `gate_scope` lets the issue back there when the spec naming it is not ready, and refuses only when it is.
 
 ## One page
 

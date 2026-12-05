@@ -24,15 +24,19 @@ Every line must hold before the issue moves to `agent:plan`.
 | How a line is answered | the interview answered it | **cite the line** of the ticket, intent file, or triage comment that answers it |
 | When a line cannot be answered | ask the human | `park --to human:triage --reason "gate unanswered: <line>"` and stop |
 | Never | move on with a line that failed | infer an answer from plausibility |
+| Where the verdict lives | the file's `status:` and `gate:` frontmatter | the same fields, plus the parked issue's `--reason` |
+| What a later run reads first | the file's `gate:` line | the file's `gate:` line and the triage comment that returned it |
 
 The AFK rule is the whole safety of the left-hand column disappearing: a citation or a park, never a guess. A ticket cannot be argued with, and a guessed answer is a spec that fails later, after it has cost a plan.
 
 ## Outcomes
 
-- **All pass** → carry `status: ready` in the frontmatter, publish, `move --to agent:plan`.
-- **Any miss** → `status: needs-triage` in the frontmatter, `park --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
+- **All pass** → `gate: passed` and `status: ready` in the frontmatter, written together, then publish and `move --to agent:plan`.
+- **Any miss** → `gate: failed — <line>: <what is missing>` and `status: needs-triage` in the frontmatter, then `park --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
 
 A spec still being questioned in the last round is a legitimate output. A green label on one is not.
+
+The verdict goes in the file, not only in the label. The label says where the issue is; the file says why it is there. Without the second, a later run sees a spec that exists and cannot tell a failed draft from a finished one, so it either redoes work that is settled or trusts work that was refused.
 
 ## The common real miss
 

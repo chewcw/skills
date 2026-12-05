@@ -30,13 +30,15 @@ Nobody is available to answer a question here. That is the whole design constrai
 2. **Recover the material.** Whichever is present:
    - **Scope ticket** — `## Outcome`, `## Boundary`, `## Depends on`, plus the intent file it links.
    - **Triaged report** — the `<!-- triage: … -->` comment and the original body. The triage comment is the settled part; the report is context.
-   - **An existing draft spec** in the thread or in `.ai/specs/`. Use it; do not rewrite what is already settled.
+   - **An existing spec file** naming this issue, in `.ai/specs/` or in the thread. Read its `status:` and `gate:` before the body:
+     - `status: ready` with `gate: passed`, or with no `gate:` at all (a spec written before the field existed) — the rung is done. Report the path and stop.
+     - anything else — a draft or a failed run. It is input, not a settled spec. Go to *Re-entering a draft* before anything else.
 
    Nothing usable in any of these is a V9 finding, not a prompt to invent: park it.
 
 3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands and existing patterns. The template omits paths on purpose, but *Seams* and *Testing Decisions* need real names.
 
-4. **Write the spec** per `spec-format.md`. Set frontmatter `topic`, `status: ready`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists.
+4. **Write the spec** per `spec-format.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. `ready` is not written here: the gate writes it.
 
 5. **Self-review.** Placeholders, contradictions, scope too wide for one plan, anything a stranger could read two ways.
 
@@ -52,7 +54,9 @@ Nobody is available to answer a question here. That is the whole design constrai
 
    A line with no citation is a failed line. Do not reason your way to a pass: the point of the citation is that a second reader can check it.
 
-7. **Publish and move.**
+   Write the verdict into the file in the same pass: every line passes → `gate: passed` and `status: ready`; any line misses → `gate: failed — <line>: <what is missing>` and `status: needs-triage`.
+
+7. **Publish and move**, only with `gate: passed` and `status: ready` on disk.
 
    ```bash
    ../grill-to-spec/scripts/publish_spec.sh publish --spec .ai/specs/<date>-<topic>-design.md --topic <topic> --issue <n>
@@ -61,6 +65,18 @@ Nobody is available to answer a question here. That is the whole design constrai
 
    `move` re-checks the file rules and releases the claim. Report the spec path, the issue URL, and the next skill: `ccw-superpowers:writing-plans`.
 
+## Re-entering a draft
+
+The most likely input on a second run is a draft the first run left behind. A parked issue comes back here, and so does a run that was interrupted. The file's `gate:` line is the reason it stopped, and it is the first thing this run must answer.
+
+1. **The body is the previous run's best work, not a settled spec.** Read it, reuse it, and treat none of it as evidence that a gate line passes. Only the material is evidence.
+2. **Answer the recorded line first.** The triage comment that returned the issue has to answer *that* line, not a neighbouring one. If it does not, park again with the same reason: the line did not move, and a second run does not get to lower it.
+3. **Re-run every line, not only that one.** A triage round that unblocks one line can break another: a new requirement can push the scope past one plan.
+4. **Fix the body against the new material.** Change what the triage comment contradicts. Leave what it confirms. Do not rewrite settled sections to look busy.
+5. **Write one verdict.** `gate: passed` and `status: ready` together, or `gate: failed — …` and `status: needs-triage` together. A `failed` gate under a `ready` status is refused by `queue.sh move` and by `reconcile`, and it is the exact pair that makes a failed draft look finished.
+
+A restart is not a fresh spec. Re-entering a draft that the material still cannot support is a park with the same line, not a second attempt with a softer reading.
+
 ## When a line fails
 
 ```bash
@@ -68,12 +84,14 @@ Nobody is available to answer a question here. That is the whole design constrai
   --reason "gate unanswered: <line> — <what is missing>"
 ```
 
-Set `status: needs-triage` in the frontmatter before moving, so the file and the label agree. Then report the failed line in one sentence and stop.
+Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in the frontmatter before moving, and do not publish. The label, the file and the park reason then agree on why the run stopped. Then report the failed line in one sentence and stop.
 
 ## What this skill must not do
 
 - **Ask the user a question.** If the answer is not in the material, that is a park.
 - **Infer a gate line from plausibility.** "It is probably small enough" is not a citation.
 - **Redesign.** The scope ticket settled the boundary and the intent settled the shape. A better idea is a note in `## Further Notes` and, if it matters, a new ticket.
-- **Publish a spec that already exists.** If a spec file names this issue, the rung is already done: report it and move on.
+- **Treat a spec file's presence as proof the rung is done.** A `ready` spec that names this issue is done: report it and move on. A `draft` or `needs-triage` one is a failed or unfinished run: re-enter it per *Re-entering a draft*, and never move it to `agent:plan` on the strength of its body alone.
+- **Publish a failed draft.** The `<!-- spec: -->` marker is what makes an issue look specced and what `move --to agent:plan` looks for. A failed draft stays a local file that records its failing line.
+- **Flip `status: ready` to get past a refusal.** If `move` refuses the file, the file is wrong. Fix the line, or park with it.
 - **Work the queue with no tracker.** `claim` and `move` exit 2 when there is no `gh` or no GitHub. Write the spec, set `status: local-only`, report the path, say the rung stays put, and stop. See `../work-queue/references/pipeline.md` → No tracker.

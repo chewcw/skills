@@ -240,6 +240,11 @@ promote_file() { # $1 inbox file, $2 issue number
 spec_path_for() { spec_index | awk -F'\t' -v n="$1" '$1==n && !seen {print $2; seen=1}'; }
 plan_dir_for()  { plan_index | awk -F'\t' -v n="$1" '$1==n && !seen {print $2; seen=1}'; }
 
+gate_failed() { # $1 spec file -> 0 when the file records a gate miss
+  case "$(frontmatter_field "$1" gate)" in failed*) return 0 ;; esac
+  return 1
+}
+
 slug_of() { # $1 issue title -> filename slug
   printf '%s' "$1" |
     sed -E 's/^(bug|idea|scope|spec|intent):[[:space:]]*//' |
@@ -263,7 +268,7 @@ record_rejection() { # $1 issue, $2 slug, $3 note
 # ---------------------------------------------------------------- gates
 
 gate_scope() { # -> agent:spec
-  local n="$1" body tri existing
+  local n="$1" body tri existing status
   body=$(gh issue view "$n" --json body --jq '.body') || die "cannot read #$n"
   if ! grep -qiE '^#+ *(Outcome|Boundary)' <<< "$body"; then
     tri=$(gh issue view "$n" --json comments \
@@ -271,7 +276,12 @@ gate_scope() { # -> agent:spec
     [ "${tri:-0}" -gt 0 ] || die "#$n has neither Outcome/Boundary headings nor a triage marker; nothing to write a spec from"
   fi
   existing=$(spec_path_for "$n")
-  [ -z "$existing" ] || die "#$n already has a spec at $existing; move it to agent:plan instead"
+  if [ -n "$existing" ]; then
+    status=$(frontmatter_field "$existing" status)
+    [ "$status" = ready ] \
+      && die "#$n already has a ready spec at $existing; move it to agent:plan instead"
+    say "#$n returns to agent:spec to finish the draft at $existing (status: ${status:-missing})"
+  fi
   return 0
 }
 
@@ -284,6 +294,8 @@ gate_spec() { # $1 spec file, $2 issue -> agent:plan
   status=$(frontmatter_field "$f" status)
   [ -n "$topic" ] || die "spec frontmatter has no 'topic': $f"
   [ "$status" = ready ] || die "spec status is '${status:-missing}', not 'ready': $f"
+  gate_failed "$f" \
+    && die "spec records 'gate: $(frontmatter_field "$f" gate)'; answer that line and re-run the gate, or keep status: needs-triage and park it: $f"
   owned=$(frontmatter_field "$f" issue)
   if [ -n "$owned" ] && [ "$owned" != "$n" ]; then
     [ "$owned" = 0 ] \
@@ -415,7 +427,16 @@ cmd_claim() {
   esac
 
   case "$stage" in
-    agent:spec)  art="issue #$target (no spec file yet)"; next="grill-to-spec (ask the human to run /skill:grill-to-spec) or spec-from-issue" ;;
+    agent:spec)  art=$(spec_path_for "$target")
+                 if [ -z "$art" ]; then
+                   art="issue #$target (no spec file yet)"
+                 else
+                   local s g
+                   s=$(frontmatter_field "$art" status)
+                   g=$(frontmatter_field "$art" gate)
+                   art="spec $art (status: ${s:-missing}${g:+, gate: $g})"
+                 fi
+                 next="grill-to-spec (ask the human to run /skill:grill-to-spec) or spec-from-issue";;
     agent:plan)  art=$(spec_path_for "$target");  next="writing-plans" ;;
     agent:build) art=$(plan_dir_for "$target");   next="executing-plans" ;;
     *)           art="issue #$target";            next="triage" ;;
@@ -675,6 +696,14 @@ cmd_verify() {
     grep -Fxq "$sissue" <<< "$at_plan"$'\n'"$at_build" \
       || addf V5 "$sissue" "spec $spath is ready but the issue is at neither agent:plan nor agent:build"
   done <<< "$specs"
+  while IFS=$'\t' read -r sissue spath sstatus; do
+    [ -n "$sissue" ] || continue
+    [ "$sstatus" = ready ] || continue
+    grep -Fxq "$sissue" <<< "$open_set" || continue
+    if gate_failed "$spath"; then
+      addf V11 "$sissue" "spec says status: ready but records 'gate: $(frontmatter_field "$spath" gate)': $spath"
+    fi
+  done <<< "$specs"
 
   local f
   for f in "$INBOX_DIR"/*.md; do
@@ -767,6 +796,10 @@ cmd_reconcile() {
     [ "$sstatus" = ready ] || continue
     grep -Fxq "$sissue" <<< "$open_set" || continue
     grep -Fxq "$sissue" <<< "$at_plan"$'\n'"$at_build" && continue
+    if gate_failed "$spath"; then
+      say "#$sissue: spec records a failed gate, leaving it where it is ($spath)"
+      continue
+    fi
     say "#$sissue: spec is ready, moving it to agent:plan"
     apply_queue_label "$sissue" agent:plan
   done <<< "$(spec_index)"

@@ -58,6 +58,8 @@ A spec comment starts with a marker on its own first line. The marker is the onl
 
 Recovery keys on the marker, never on "last comment", so later chatter cannot corrupt it. Re-running compares against the newest marked comment and posts nothing when identical. `queue.sh move` also requires the marker before it will move the issue: a spec that was never published is not a published spec.
 
+Only a spec with `gate: passed` in its frontmatter gets a marker. `publish_spec.sh` refuses a file that records `gate: failed`, and it treats an absent `gate:` as passed, so specs written before the field existed still publish.
+
 ## Issue fields
 
 | Field | Value |
@@ -72,6 +74,8 @@ Recovery keys on the marker, never on "last comment", so later chatter cannot co
 The script prints the issue URL. Put the number and the shape into the spec's frontmatter — `issue:` and `spec_in:` — as described in `references/spec-format.md`. `queue.sh verify` reads `issue:` to prove the label matches an artefact; a wrong number makes the issue look unspecced.
 
 ## Failure cases
+
+- **A failed gate.** The script exits 1 when the frontmatter records `gate: failed — …`. That is not a bug to work around: the marker is what makes an issue look specced, so a refused draft does not get one. Answer the recorded line, re-run the gate, then publish.
 
 - **Over 65536 bytes.** GitHub rejects the body or comment. The script stops with an error. Do not truncate: keep the file, open the issue with a link to it, and say the body did not fit.
 - **No `gh`, not authenticated, not a GitHub repo, no write access.** The script exits 2. Write the file, set `status: local-only`, skip the issue, and continue. Do not run the `queue.sh move` that follows: with no published marker and a status other than `ready` it refuses, and the rung correctly stays where it is. The full contract is `../../work-queue/references/pipeline.md` → No tracker.

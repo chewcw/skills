@@ -456,5 +456,48 @@ check "promoting twice is refused" "$?" "1"
 "$queue" promote --file "$tmp/nothing-here.md" >/dev/null 2>&1
 check "a missing file is refused" "$?" "1"
 
+echo "T23 a failed draft can come back to agent:spec, but only a passed gate moves on"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+check "seed move" "$?" "0"
+printf -- '---\ntopic: two-transports\nstatus: needs-triage\ngate: failed — scope fits one plan: nothing says how large this is\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/draft.md
+"$queue" park --issue 2 --to human:triage --reason "gate failed: scope fits one plan" >/dev/null 2>&1
+check "park exit" "$?" "0"
+marker_on 2 '<!-- triage: route=agent:spec | reject=- -->
+Routed to agent:spec: the scope was split.'
+out=$("$queue" move --issue 2 --to agent:spec 2>&1); check "the draft route returns exit 0" "$?" "0"
+contains "finish the draft" "$out" "the move names the draft it found"
+has "agent:spec" "$(labels_of_issue 2)" "the label follows the return"
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/draft.md >/dev/null 2>&1
+check "a draft cannot reach agent:plan" "$?" "1"
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: failed — scope fits one plan: nothing says how large this is\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/draft.md
+out=$("$queue" move --issue 2 --to agent:plan --spec .ai/specs/draft.md 2>&1); check "a ready status under a failed gate is refused" "$?" "1"
+contains "gate:" "$out" "the refusal quotes the recorded line"
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/draft.md
+marker_on 2 '<!-- spec: two-transports -->'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/draft.md >/dev/null 2>&1
+check "a passed gate still moves" "$?" "0"
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+check "a ready spec still blocks the return to agent:spec" "$?" "1"
+
+rm .ai/specs/draft.md
+printf -- '---\ntopic: two-transports\nstatus: draft\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/partial.md
+"$queue" park --issue 2 --to human:triage --reason "the run stopped mid-draft" >/dev/null 2>&1
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+out=$(claim_clean "$queue" claim --stage agent:spec --issue 2 2>&1)
+check "claim exit" "$?" "0"
+contains "spec .ai/specs/partial.md" "$out" "claim points at the draft, not the ticket"
+contains "status: draft" "$out" "claim shows what the draft's frontmatter says"
+
+echo "T24 verify names a ready status sitting under a failed gate, and reconcile will not promote it"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: failed — user stories testable: no acceptance list\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/flipped.md
+out=$("$queue" verify 2>&1); check "verify exits 3" "$?" "3"
+contains "V11 #2" "$out" "the contradictory pair is drift"
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+contains "records a failed gate" "$out" "reconcile says why it skipped the spec"
+check "the label did not move" "$(labels_of_issue 2)" "agent:spec"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

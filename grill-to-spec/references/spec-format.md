@@ -11,7 +11,8 @@ One copy, read by both spec paths: `grill-to-spec` (interview) and `spec-from-is
 ```yaml
 ---
 topic: <topic>
-status: ready            # or needs-triage, or local-only
+status: draft            # draft, ready, needs-triage, or local-only
+gate: passed             # or: failed — <the line that missed>: <what is missing>
 repo: <owner/name>
 issue: 0                 # issue number after publishing; 0 = not published
 spec_in: comment         # or body, when the spec is the issue body
@@ -20,6 +21,14 @@ intent: <slug>@<rev>     # omit when the work has no intent file
 ```
 
 `verify` in the work queue reads `issue:` and `status:`. A wrong value there makes the issue look unspecced, so write both even when the spec was not published.
+
+`status` and `gate` are the file's own verdict, and they are what tells a failed draft from a finished spec:
+
+- **`status: draft`** while the spec is being written. A run that stops before the gate leaves a draft, which is visibly unfinished even with no label to read.
+- **`status: ready`** and **`gate: passed`** together, written in the same edit, only after every line in `gate.md` passes.
+- **`status: needs-triage`** and **`gate: failed — <line>: <what is missing>`** after a line misses. The failing line stays in the file, so the next run answers that line instead of guessing which one stopped the last one.
+
+Never leave `gate: failed` under `status: ready`. `queue.sh move --to agent:plan` refuses that pair, and so does `reconcile`.
 
 ## Body
 
@@ -75,6 +84,8 @@ issue once the plan exists.
 - **Self-review before the gate.** Placeholders. Sections that contradict each other. Scope too wide for one plan. Any requirement a stranger could read two ways.
 
 ## Publishing
+
+Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is what makes the issue look specced; a draft that wears one is a failed draft that a later reader will mistake for a ready spec.
 
 `../scripts/publish_spec.sh`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched. Contract: `issue-publishing.md`.
 

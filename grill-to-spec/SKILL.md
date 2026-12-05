@@ -360,9 +360,9 @@ Write no implementation code in this phase.
 2. **Check the seams with the user** in one short round. Existing seam before new seam. Highest seam that works. Fewest seams wins; the ideal number is one. If this changes anything from Phase B, say so.
 3. **Write the spec** with the template in `references/spec-format.md`.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
-5. **Write the file** to `.ai/specs/YYYY-MM-DD-<topic>-design.md`, with the frontmatter that file describes. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
-6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug.
-7. **Publish** with `scripts/publish_spec.sh`, then move the rung:
+5. **Write the file** to `.ai/specs/YYYY-MM-DD-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
+6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`.
+7. **Publish** with `scripts/publish_spec.sh` once the frontmatter says `gate: passed`, then move the rung:
 
    ```bash
    scripts/publish_spec.sh publish --spec .ai/specs/<date>-<topic>-design.md --topic <topic> --issue <n>
@@ -386,8 +386,10 @@ If `$asd-ste100` is available, read it first and apply Strict mode to requiremen
 
 The lines are in `references/gate.md`. Here you have a human to answer them; `spec-from-issue` has only a citation.
 
-- **All pass** → `status: ready`, publish, `queue.sh move --to agent:plan`.
-- **Any miss** → `status: needs-triage`, `queue.sh move --issue <n> --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
+- **All pass** → `status: ready` and `gate: passed`, written together, then publish and `queue.sh move --to agent:plan`.
+- **Any miss** → `status: needs-triage` and `gate: failed — <line>: <what is missing>`, then `queue.sh move --issue <n> --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
+
+Never publish a spec whose gate missed, and never leave `gate: failed` under `status: ready`: the marker and the status are what a later run reads to decide whether the rung is done.
 
 A spec still being questioned in the last round is a legitimate output. A green label on one is not.
 
@@ -443,6 +445,7 @@ The `agent:plan → agent:build` move belongs to `writing-plans`, because it nee
 - Publishing before Gate B, creating a new issue when an open one covers the topic, or overwriting an issue body.
 - A spec comment with no marker, or a re-run that stacks a second identical spec.
 - `agent:plan` without the readiness gate. `queue.sh move` refuses a spec that fails its file rules, but it cannot judge the content: that is yours.
+- A `ready` status under a `gate: failed` line, or a published marker on a spec that never passed: that pair is a failed draft wearing the label of a finished one.
 - Advancing with a confidence under 0.8, or with no number stated at all.
 - Advancing because the user replied rather than because they answered, including after a question-back, a restatement of your question, or a bare "ok".
 - A question that ended in a question mark from the user being counted as agreement with the guess it interrupted.

@@ -18,13 +18,15 @@ Every issue opened without an `agent:` or `human:` label gets `human:triage` fro
 
 | Route | When | Move |
 |---|---|---|
-| `agent:spec` | normal: a real request that needs a spec | `move --issue N --to agent:spec` |
-| `agent:plan` | a spec already names this issue, e.g. an external PR against specced work | `move --issue N --to agent:plan` |
+| `agent:spec` | normal: a real request that needs a spec, or a draft spec that stopped before its gate | `move --issue N --to agent:spec` |
+| `agent:plan` | a **ready** spec already names this issue, e.g. an external PR against specced work | `move --issue N --to agent:plan` |
 | `intent` | too big for one spec | leave it at `human:triage`; a human runs `/skill:intent-to-scopes` with the issue as input |
 | `human:info` | the report cannot be verified yet | `park --issue N --to human:info --reason "…"` |
 | close | rejected, duplicate, or already implemented | `close --issue N --reason wontfix\|dup` |
 
 `intent` is not a label. The issue stays `human:triage` because slicing an intent is a human interview, and `human:triage` already means "a human decides". Sending it to `agent:spec` would produce a spec that fails its own "one plan or less" gate.
+
+**A parked draft is not a finished spec.** When `queue.sh triage --issue N` reports a spec whose `status:` is not `ready`, the spec rung stopped and a human has to finish answering what it recorded in `gate:`. Route it back to `agent:spec`: that move is allowed for a non-ready spec and refused for a ready one, so the route the script accepts is the true state of the work.
 
 ## Record the decision
 
