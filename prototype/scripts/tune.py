@@ -1531,6 +1531,7 @@ AMEND_HTML = r"""<!-- __tune_amend -->
   const close = root.querySelector('[data-tune-amend-close]');
   const status = root.querySelector('.tune-amend-status');
   const screenLine = root.querySelector('[data-tune-amend-screen]');
+  const fallback = root.querySelector('.tune-amend-fallback');
 
   function screenText() { return location.pathname + location.hash; }
   function setStatus(text) { status.textContent = text; }
@@ -1557,6 +1558,19 @@ AMEND_HTML = r"""<!-- __tune_amend -->
     }
     return Promise.reject(new Error('clipboard unavailable'));
   }
+  function legacyCopy(text) {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    if (!ok) throw new Error('copy failed');
+  }
   async function copyPrompt() {
     const text = note.value.trim();
     if (!text) return;
@@ -1570,7 +1584,21 @@ AMEND_HTML = r"""<!-- __tune_amend -->
       });
       const payload = await response.json().catch(function () { return {}; });
       if (!response.ok) throw new Error(payload.error || 'the server answered ' + response.status);
-      await copyText(payload.prompt);
+      try {
+        await copyText(payload.prompt);
+      } catch (err) {
+        try {
+          legacyCopy(payload.prompt);
+        } catch (err2) {
+          fallback.value = payload.prompt;
+          fallback.hidden = false;
+          fallback.focus();
+          fallback.select();
+          setStatus('Copy failed. Select the prompt below and copy it by hand.');
+          copy.disabled = !note.value.trim();
+          return;
+        }
+      }
       setStatus('Copied. Paste it into the agent.');
     } catch (err) {
       setStatus(err.message || 'The server did not answer. Restart tune.py serve.');

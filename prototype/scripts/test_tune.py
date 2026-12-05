@@ -504,10 +504,14 @@ root.querySelector = (sel) => bySel[sel] || null;
 parts.copy.disabled = true;
 parts.fallback.hidden = true;
 let copied = null;
+let lastArea = null;
+let execOk = true;
 let fetchReply = { ok: true, json: () => Promise.resolve({ prompt: 'PROMPT' }) };
 global.document = {
   querySelector: (sel) => sel === '[data-tune-amend]' ? root : null,
+  createElement: () => { lastArea = el(); return lastArea; },
   body: { appendChild() {} },
+  execCommand: () => { if (execOk) copied = lastArea ? lastArea.value : null; return execOk; },
 };
 global.location = { pathname: '/index.html', hash: '#/detail/7' };
 Object.defineProperty(global, 'navigator', {
@@ -537,8 +541,21 @@ async function fire(target, type, event) {
   fetchReply = { ok: false, status: 400, json: () => Promise.resolve({ error: 'write what should change first' }) };
   await fire(parts.copy, 'click');
   const refused = { copied, status: parts.status.textContent };
+  fetchReply = { ok: true, json: () => Promise.resolve({ prompt: 'PROMPT' }) };
+  navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
+  copied = null;
+  await fire(parts.copy, 'click');
+  const legacyCopied = copied;
+  const legacyStatus = parts.status.textContent;
+  execOk = false;
+  copied = null;
+  await fire(parts.copy, 'click');
+  const failed = { copied, fallback: parts.fallback.value, hidden: parts.fallback.hidden,
+                   status: parts.status.textContent };
   console.log(JSON.stringify({ enabled, copied: first.copied, status: first.status,
-    blankDisabled, blankCopied, refusedCopied: refused.copied, refusedStatus: refused.status }));
+    blankDisabled, blankCopied, refusedCopied: refused.copied, refusedStatus: refused.status,
+    legacyCopied, legacyStatus, failedCopied: failed.copied, fallback: failed.fallback,
+    fallbackHidden: failed.hidden, failedStatus: failed.status }));
 })();
 """)
             out = subprocess.run([node, harness, amend_path], capture_output=True, text=True, timeout=30)
@@ -555,6 +572,14 @@ async function fire(target, type, event) {
             case.check("a refused request copies nothing",
                        state.get("refusedCopied") is None
                        and "write what should change first" in state.get("refusedStatus", ""), line)
+            case.check("a clipboard refusal uses the legacy copy",
+                       state.get("legacyCopied") == "PROMPT"
+                       and "Copied" in state.get("legacyStatus", ""), line)
+            case.check("a failed copy shows the prompt by hand",
+                       state.get("failedCopied") is None
+                       and state.get("fallback") == "PROMPT"
+                       and state.get("fallbackHidden") is False
+                       and "Copy failed" in state.get("failedStatus", ""), line)
         else:
             print("  skip  the Amend copy behaviour (node missing or no Amend script)")
 
