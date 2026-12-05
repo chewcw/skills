@@ -414,6 +414,19 @@ console.log(JSON.stringify({ lightVal: lightVal, alphaVal: alphaVal, swatchVal: 
                    again.stdout + again.stderr)
         shutil.rmtree(css_dir, ignore_errors=True)
 
+        marked = tempfile.mkdtemp(prefix="tune-amend-marked-")
+        open(os.path.join(marked, "index.html"), "w", encoding="utf-8").write(
+            FIXTURE.replace("</body>", "<!-- __tune_amend --></body>"))
+        marked_port, marked_server = start_server(marked)
+        try:
+            status, body = http_get(marked_port, "/")
+            case.check("a page that already has the Amend block gets no second one",
+                       body.count("__tune_amend") == 1, str(body.count("__tune_amend")))
+        finally:
+            marked_server.terminate()
+            marked_server.wait(timeout=10)
+            shutil.rmtree(marked, ignore_errors=True)
+
         # prototype/scripts/test_tune.py
         status, prototype = http_get(port, "/")
         guard = re.search(r"<script>(setInterval.*?)</script>", prototype, re.S)
@@ -442,6 +455,31 @@ setTimeout(() => { console.log(JSON.stringify({ fetched })); process.exit(0); },
                        '"fetched":1' in plain.stdout.replace(" ", ""), plain.stdout.strip()[:120])
         else:
             print("  skip  the poller behaviour (node not installed)")
+
+        case.check("the prototype carries the Amend pill",
+                   "data-tune-amend" in prototype and ">Amend<" in prototype)
+        case.check("the Amend panel has a note field",
+                   'id="tune-amend-note"' in prototype)
+        case.check("the Amend panel has a copy button",
+                   "data-tune-amend-copy" in prototype)
+        case.check("the Amend marker appears once",
+                   prototype.count("__tune_amend") == 1,
+                   str(prototype.count("__tune_amend")))
+        scripts = re.findall(r"<script>(.*?)</script>", prototype, re.S)
+        case.check("the Amend script and the poller are separate",
+                   len(scripts) >= 2, str(len(scripts)))
+        amend_js = next((s for s in scripts if "tune-amend" in s), "")
+        case.check("the Amend script is on the page", bool(amend_js))
+        case.check("the Amend script has no poller", "setInterval" not in amend_js)
+        case.check("the Amend script stores no note",
+                   "localStorage" not in amend_js and "sessionStorage" not in amend_js)
+        if not node or not amend_js:
+            print("  skip  the Amend script parses (node missing or no Amend script)")
+        else:
+            amend_path = os.path.join(work, "_amend.js")
+            open(amend_path, "w", encoding="utf-8").write(amend_js)
+            check = subprocess.run([node, "--check", amend_path], capture_output=True, text=True)
+            case.check("the Amend script parses", check.returncode == 0, check.stderr[:300])
 
         case.check("the page writes through the set route", '"/__tune/set"' in page)
         case.check("the preview can take the whole window", 'id="focus"' in page and "body.focus #controls" in page)

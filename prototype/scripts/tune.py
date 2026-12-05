@@ -1482,6 +1482,89 @@ if (typeof document !== "undefined" && document.getElementById && document.getEl
 </body></html>"""
 
 
+AMEND_HTML = r"""<!-- __tune_amend -->
+<style>
+.tune-amend{position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#fff}
+.tune-amend *{box-sizing:border-box}
+.tune-amend button{font:inherit;color:inherit;border:0;margin:0;cursor:pointer}
+.tune-amend-pill{height:36px;padding:0 14px;border-radius:999px;background:rgba(10,10,10,.86);box-shadow:0 0 0 1px rgba(255,255,255,.1) inset,0 8px 24px rgba(0,0,0,.28);backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
+.tune-amend-pill:hover{background:rgba(10,10,10,.94)}
+.tune-amend-pill:focus-visible,.tune-amend-panel button:focus-visible,.tune-amend-panel textarea:focus-visible{outline:2px solid rgba(255,255,255,.55);outline-offset:2px}
+.tune-amend-panel{width:min(360px,calc(100vw - 32px));padding:12px;border-radius:14px;background:rgba(10,10,10,.92);box-shadow:0 0 0 1px rgba(255,255,255,.1) inset,0 18px 48px rgba(0,0,0,.38);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4)}
+.tune-amend-panel[hidden]{display:none}
+.tune-amend-panel label{display:block;margin:0 0 6px;font-weight:600}
+.tune-amend-panel textarea{display:block;width:100%;min-height:92px;resize:vertical;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:12px;line-height:1.45}
+.tune-amend-panel textarea::placeholder{color:rgba(255,255,255,.42)}
+.tune-amend-screen{margin:8px 0 10px;color:rgba(255,255,255,.55);font-size:11px;font-variant-numeric:tabular-nums;word-break:break-all}
+.tune-amend-actions{display:flex;gap:8px;align-items:center}
+.tune-amend-copy{height:32px;padding:0 12px;border-radius:8px;background:#fff;color:#111;font-weight:600}
+.tune-amend-copy:disabled{opacity:.45;cursor:not-allowed}
+.tune-amend-close{height:32px;padding:0 8px;background:transparent;color:rgba(255,255,255,.6)}
+.tune-amend-status{margin:8px 0 0;min-height:1.2em;color:rgba(255,255,255,.65);font-size:11px}
+.tune-amend-fallback{display:block;width:100%;margin-top:8px;min-height:120px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+.tune-amend-fallback[hidden]{display:none}
+@media print{.tune-amend{display:none!important}}
+</style>
+<div class="tune-amend" data-tune-amend>
+  <div class="tune-amend-panel" id="tune-amend-panel" hidden>
+    <label for="tune-amend-note">What should change?</label>
+    <textarea id="tune-amend-note" placeholder="Name the screen and the element. For example: move the total above the line-item table."></textarea>
+    <p class="tune-amend-screen">Screen: <span data-tune-amend-screen></span></p>
+    <div class="tune-amend-actions">
+      <button class="tune-amend-copy" type="button" data-tune-amend-copy disabled>Copy prompt</button>
+      <button class="tune-amend-close" type="button" data-tune-amend-close>Close</button>
+    </div>
+    <p class="tune-amend-status" role="status" aria-live="polite"></p>
+    <textarea class="tune-amend-fallback" hidden readonly aria-label="Copied prompt"></textarea>
+  </div>
+  <button class="tune-amend-pill" type="button" aria-expanded="false" aria-controls="tune-amend-panel">Amend</button>
+</div>
+<script>
+(function () {
+  const root = document.querySelector('[data-tune-amend]');
+  if (!root || root.dataset.ready) return;
+  root.dataset.ready = '1';
+  const pill = root.querySelector('.tune-amend-pill');
+  const panel = root.querySelector('.tune-amend-panel');
+  const note = root.querySelector('#tune-amend-note');
+  const copy = root.querySelector('[data-tune-amend-copy]');
+  const close = root.querySelector('[data-tune-amend-close]');
+  const status = root.querySelector('.tune-amend-status');
+  const screenLine = root.querySelector('[data-tune-amend-screen]');
+
+  function screenText() { return location.pathname + location.hash; }
+  function setStatus(text) { status.textContent = text; }
+  function syncCopy() { copy.disabled = !note.value.trim(); }
+  function showScreen() { screenLine.textContent = screenText(); }
+
+  function openPanel() {
+    panel.hidden = false;
+    pill.setAttribute('aria-expanded', 'true');
+    showScreen();
+    syncCopy();
+    setStatus('');
+    note.focus();
+  }
+  function closePanel() {
+    panel.hidden = true;
+    pill.setAttribute('aria-expanded', 'false');
+    pill.focus();
+  }
+
+  pill.addEventListener('click', openPanel);
+  close.addEventListener('click', closePanel);
+  note.addEventListener('input', syncCopy);
+  root.addEventListener('keydown', function (e) {
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); closePanel(); }
+  });
+  root.addEventListener('keyup', function (e) { e.stopPropagation(); });
+  window.addEventListener('hashchange', function () { if (!panel.hidden) showScreen(); });
+})();
+</script>
+"""
+
+
 def cmd_serve(path, args, tokens_option=None):
     port = int(args[0]) if args else 8000
     token_error = None
@@ -1553,6 +1636,9 @@ def cmd_serve(path, args, tokens_option=None):
                 return
             if self.path in ("/", "/" + page):
                 body = read(path)
+                if "__tune_amend" not in body:
+                    body = (body.replace("</body>", AMEND_HTML + "\n</body>")
+                            if "</body>" in body else body + AMEND_HTML)
                 if "__tune_rev" not in body:
                     inject = ("<script>setInterval(function(){if(window.top&&window.top!==window)return;"
                               "fetch('/__tune_rev',{cache:'no-store'})"
