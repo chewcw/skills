@@ -231,6 +231,39 @@ def suite_tuner(case):
         case.check("a numeric name answers with 400", status == 400, body[:200])
         case.check("a numeric name leaves the file byte-identical", digest(html) == before)
 
+        http_post(port, "/__tune/set", {"name": "accent", "value": "#17518f"})
+        status, body = http_post(port, "/__tune/amend",
+                                 {"note": "Move the total.\nKeep this line.",
+                                  "screen": "/index.html#/detail/7"})
+        case.check("amend answers with 200", status == 200, body[:200])
+        payload = json.loads(body)
+        text = payload.get("prompt", "")
+        case.check("amend returns a prompt",
+                   text.startswith("Amend the prototype in"))
+        case.check("amend keeps the note",
+                   "Move the total.\nKeep this line." in text)
+        case.check("amend names the screen",
+                   "/index.html#/detail/7" in text)
+        case.check("amend names the file", "index.html" in text)
+        case.check("amend carries the token row",
+                   "--c-accent" in text and "#17518f" in text)
+
+        status, body = http_post(port, "/__tune/amend", {"note": "  ", "screen": "/"})
+        case.check("amend refuses a blank note",
+                   status == 400 and "write what should change first" in body, body[:200])
+        status, body = http_post(port, "/__tune/amend", {"note": "", "screen": "/"})
+        case.check("amend refuses an empty note",
+                   status == 400 and "write what should change first" in body, body[:200])
+        status, body = http_post(port, "/__tune/amend", {"note": 7, "screen": "/"})
+        case.check("amend refuses a non-string note", status == 400, body[:200])
+        status, body = http_post(port, "/__tune/amend",
+                                 {"note": "Move it.", "screen": "  /a\n/b  "})
+        case.check("amend keeps the screen on one line",
+                   "/a /b" in json.loads(body).get("prompt", ""))
+        status, body = http_post(port, "/__tune/amend", {"note": "Move it."})
+        case.check("a missing screen becomes unknown",
+                   "unknown" in json.loads(body).get("prompt", ""))
+
         status, page = http_get(port, "/__tune")
         case.check("the tuner page answers with 200", status == 200, str(status))
         case.check("the page has a control column", 'id="controls"' in page)

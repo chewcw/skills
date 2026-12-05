@@ -1588,6 +1588,12 @@ def cmd_serve(path, args, tokens_option=None):
             if not isinstance(body, dict):
                 body = {}
             try:
+                if self.path.startswith("/__tune/amend"):
+                    if token_file is None:
+                        raise TuneError(token_error)
+                    prompt = amend_prompt(path, token_file, body.get("note"),
+                                          body.get("screen"))
+                    return self.send_json(200, {"prompt": prompt})
                 if self.path.startswith("/__tune/set"):
                     if token_file is None:
                         raise TuneError(token_error)
