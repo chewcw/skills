@@ -1,0 +1,734 @@
+#!/usr/bin/env python3
+"""test_tune.py - self-test for tune.py. Run it after any change to the tool.
+
+    python3 test_tune.py            # all checks, exit 0 when they all pass
+    python3 test_tune.py -v         # print each command's output
+
+The last check is the one that matters most: it pulls the reload script the
+server injects, runs those exact bytes under node with a stubbed fetch, and
+asserts the revision really is recorded and the page really does reload.
+Reading the source is not a test - a previous version looked correct and threw
+`ReferenceError: v is not defined` every tick.
+"""
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TUNE = os.path.join(HERE, "tune.py")
+VERBOSE = "-v" in sys.argv
+
+FIXTURE = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>t</title>
+<style>
+/* tune:begin */
+:root{
+  --c-accent:      #1f7ae0;  /* button \u2014 fill */
+  --c-accent-tint: #e8f1fc;  /* button \u2014 tint | @from accent 10% */
+  --radius-btn:    8px;      /* button \u2014 shape */
+  --pad-btn:       9px 16px; /* button \u2014 size */
+  --opacity-scrim: 0.45;     /* dialog \u2014 backdrop */
+}
+/* tune:end */
+body{background:#fff;color:#123d6b}
+.btn{background:var(--c-accent);border-radius:var(--radius-btn);padding:var(--pad-btn)}
+@media (max-width: 640px){ .btn{width:100%} }
+</style></head><body><p class="btn">go</p></body></html>
+"""
+
+RELOAD_HARNESS = """
+const fs = require('fs');
+const src = fs.readFileSync(process.argv[2], 'utf8');
+let reloads = 0;
+global.window = {};
+global.location = { reload: function () { reloads++; } };
+let n = 0;
+global.fetch = function () {
+  return Promise.resolve({ text: function () { return Promise.resolve('rev' + (++n)); } });
+};
+eval(src);
+setTimeout(function () {
+  console.log(JSON.stringify({ rev: window.__tuneRev || null, reloads: reloads }));
+  process.exit(0);
+}, 2400);
+"""
+
+
+class Case:
+    def __init__(self):
+        self.passed = 0
+        self.failed = []
+
+    def check(self, name, condition, detail=""):
+        if condition:
+            self.passed += 1
+            print("  ok    %s" % name)
+        else:
+            self.failed.append(name)
+            print("  FAIL  %s%s" % (name, ("  <- " + detail) if detail else ""))
+
+
+def run(cwd, *args):
+    proc = subprocess.run([sys.executable, TUNE] + list(args), cwd=cwd,
+                          capture_output=True, text=True)
+    if VERBOSE:
+        print("    $ tune.py %s\n      %s" % (" ".join(args),
+              (proc.stdout + proc.stderr).strip().replace("\n", "\n      ")))
+    return proc
+
+
+def digest(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def block_of(path):
+    text = open(path, encoding="utf-8").read()
+    m = re.search(r"/\* tune:begin \*/(.*?)/\* tune:end \*/", text, re.S)
+    return m.group(1) if m else ""
+
+
+def value_of(path, name):
+    m = re.search(r"--%s:\s*([^;]+);" % re.escape(name), block_of(path))
+    return m.group(1).strip() if m else None
+
+
+def http_get(port, path):
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:%d%s" % (port, path), timeout=5) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read().decode()
+
+
+def http_post(port, path, body):
+    data = json.dumps(body).encode()
+    req = urllib.request.Request("http://127.0.0.1:%d%s" % (port, path), data=data,
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read().decode()
+
+
+def start_server(work, *args):
+    probe = socket.socket()
+    probe.bind(("127.0.0.1", 0))
+    port = probe.getsockname()[1]
+    probe.close()
+    proc = subprocess.Popen([sys.executable, TUNE, "serve", str(port)] + list(args), cwd=work,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(60):
+        try:
+            urllib.request.urlopen("http://127.0.0.1:%d/" % port, timeout=1).read()
+            return port, proc
+        except Exception:
+            time.sleep(0.1)
+    proc.terminate()
+    raise RuntimeError("server did not start")
+
+
+UI_FIXTURE = FIXTURE.replace(
+    "/* tune:end */",
+    "/* tune:end */\n/* tune:scope:begin */\n.btn-ghost { --radius-btn: 999px; }\n"
+    "/* tune:scope:end */")
+
+
+def suite_tuner(case):
+    work = tempfile.mkdtemp(prefix="tune-ui-")
+    open(os.path.join(work, "index.html"), "w", encoding="utf-8").write(UI_FIXTURE)
+    port, server = start_server(work)
+    try:
+        status, body = http_get(port, "/__tune/tokens")
+        case.check("the token payload answers with 200", status == 200, str(status))
+        payload = json.loads(body)
+        case.check("the payload lists every token", len(payload["tokens"]) == 5,
+                   str([t["name"] for t in payload["tokens"]]))
+        by_name = {t["name"]: t for t in payload["tokens"]}
+        case.check("a hex value is a colour", by_name["c-accent"]["kind"] == "colour")
+        case.check("a px value is a length with a unit",
+                   (by_name["radius-btn"]["kind"], by_name["radius-btn"]["unit"]) == ("length", "px"))
+        case.check("two px values are two lengths",
+                   (by_name["pad-btn"]["kind"], by_name["pad-btn"]["count"]) == ("lengths", 2))
+        case.check("a bare 0-1 number is a ratio", by_name["opacity-scrim"]["kind"] == "ratio")
+        case.check("a derived token carries its source and mix",
+                   (by_name["c-accent-tint"]["from"], by_name["c-accent-tint"]["mix"]) == ("accent", 10))
+        case.check("the scope rule is listed",
+                   payload["scopes"] == [{"selector": ".btn-ghost", "tokens": {"radius-btn": "999px"}}],
+                   json.dumps(payload["scopes"]))
+        case.check("no baseline is reported before the first write", payload["has_baseline"] is False)
+
+        html = os.path.join(work, "index.html")
+        before = digest(html)
+        status, body = http_post(port, "/__tune/set", {"name": "accent", "value": "#7a1fa0"})
+        case.check("a write answers with 200", status == 200, body[:200])
+        case.check("a write changes the file", value_of(html, "c-accent") == "#7a1fa0",
+                   value_of(html, "c-accent"))
+        case.check("a write updates the derived tint",
+                   value_of(html, "c-accent-tint") not in (None, "#e8f1fc"),
+                   value_of(html, "c-accent-tint"))
+
+        before = digest(html)
+        status, body = http_post(port, "/__tune/set", {"name": "accent", "value": "red; } body{x:y"})
+        case.check("a refused value answers with 400", status == 400, body[:200])
+        case.check("the refusal carries the tool's own sentence", "refusing to write" in body, body[:200])
+        case.check("a refused value leaves the file byte-identical", digest(html) == before)
+
+        status, body = http_post(port, "/__tune/set", {"name": "purple", "value": "#000"})
+        case.check("an unknown token answers with 400", status == 400, body[:200])
+
+        status, _ = http_post(port, "/__tune/action", {"action": "undo"})
+        case.check("undo answers with 200", status == 200)
+        case.check("undo returns the previous value", value_of(html, "c-accent") == "#1f7ae0",
+                   value_of(html, "c-accent"))
+
+        status, body = http_post(port, "/__tune/action", {"action": "finalize"})
+        case.check("finalize answers with 200", status == 200)
+        case.check("finalize records a baseline", json.loads(body)["has_baseline"] is True)
+        folder = work
+        case.check("the baseline keeps the token file's extension",
+                   os.path.exists(os.path.join(folder, ".tune-baseline.html")),
+                   "token file here is html, so the html name is right")
+        case.check("finalize leaves no history to undo",
+                   json.loads(body).get("has_history") is False, body[:200])
+
+        status, _ = http_post(port, "/__tune/action", {"action": "levitate"})
+        case.check("an unknown action answers with 400", status == 400)
+
+        codes = []
+
+        def fire(value):
+            codes.append(http_post(port, "/__tune/set", {"name": "radius-btn", "value": value})[0])
+
+        threads = [threading.Thread(target=fire, args=(v,)) for v in ("4px", "6px")]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        case.check("two writes at once both succeed", sorted(codes) == [200, 200], str(codes))
+        case.check("the block still parses after two writes",
+                   value_of(html, "radius-btn") in ("4px", "6px"), value_of(html, "radius-btn"))
+
+        before = digest(html)
+        status, body = http_post(port, "/__tune/set", {"name": "radius-btn", "value": 6})
+        case.check("a numeric value answers with 400", status == 400, body[:200])
+        case.check("a numeric value leaves the file byte-identical", digest(html) == before)
+
+        status, body = http_post(port, "/__tune/set", {"name": 6, "value": "4px"})
+        case.check("a numeric name answers with 400", status == 400, body[:200])
+        case.check("a numeric name leaves the file byte-identical", digest(html) == before)
+
+        status, page = http_get(port, "/__tune")
+        case.check("the tuner page answers with 200", status == 200, str(status))
+        case.check("the page has a control column", 'id="controls"' in page)
+        case.check("the page has a filter box", 'id="filter"' in page)
+        case.check("the page has a preview frame", 'id="preview"' in page)
+        case.check("the page loads no outside resource",
+                   not re.search(r'(src|href)="https?://', page))
+        script = re.search(r"<script>(.*?)</script>", page, re.S)
+        case.check("the page carries one script", bool(script))
+        js_path = os.path.join(work, "_tuner.js")
+        open(js_path, "w", encoding="utf-8").write(script.group(1) if script else "")
+        node = shutil.which("node")
+        if not node:
+            print("  skip  the page script parses (node not installed)")
+            print("  skip  the page maps kinds to widgets (node not installed)")
+        else:
+            check = subprocess.run([node, "--check", js_path], capture_output=True, text=True)
+            case.check("the page script parses", check.returncode == 0, check.stderr[:300])
+            harness = os.path.join(work, "_widgets.js")
+            open(harness, "w", encoding="utf-8").write("""
+global.window = {};
+eval(require("fs").readFileSync(process.argv[2], "utf8"));
+const f = window.__tuner.controlsFor;
+const kinds = (t) => f(t).map((c) => c.control);
+const lengthToken = {kind: "length", value: "8px", unit: "px"};
+const lengthNumber = f(lengthToken).filter((c) => c.control === "number")[0];
+const lengthsToken = {kind: "lengths", value: "9px 16px", count: 2};
+const partValues = f(lengthsToken).filter((c) => c.control === "number").map((c) => c.value);
+console.log(JSON.stringify([
+  kinds({kind: "colour", value: "#1f7ae0"}),
+  kinds({kind: "length", value: "8px", unit: "px"}),
+  f({kind: "lengths", value: "9px 16px", count: 2}).length,
+  kinds({kind: "ratio", value: "0.45"}),
+  kinds({kind: "keyword", value: "none"}),
+  f({kind: "colour", value: "#e8f1fc", from: "accent", mix: 10}).length,
+  lengthNumber ? lengthNumber.value : null,
+  partValues
+]));
+""")
+            out = subprocess.run([node, harness, js_path], capture_output=True, text=True, timeout=30)
+            try:
+                result = json.loads(out.stdout.strip().splitlines()[-1])
+            except (ValueError, IndexError):
+                result = None
+            case.check("a colour gets a swatch and two sliders",
+                       result and result[0] == ["color", "range", "range"], str(result))
+            case.check("a length gets a slider and a number box",
+                       result and result[1] == ["range", "number"], str(result))
+            case.check("two lengths get two number boxes", result and result[2] == 2, str(result))
+            case.check("a ratio gets one slider", result and result[3] == ["range"], str(result))
+            case.check("a keyword gets a text box", result and result[4] == ["text"], str(result))
+            case.check("a derived token gets no control", result and result[5] == 0, str(result))
+            harness2 = os.path.join(work, "_colour.js")
+            open(harness2, "w", encoding="utf-8").write("""
+global.window = {};
+eval(require("fs").readFileSync(process.argv[2], "utf8"));
+const f = window.__tuner.controlsFor;
+const descriptorFor = (t, role) => f(t).find((d) => d.role === role);
+console.log(JSON.stringify([
+  descriptorFor({kind: "colour", value: "#DD1C24"}, "lightness").value,
+  descriptorFor({kind: "colour", value: "rgba(1, 2, 3, 0.4)"}, "alpha").value,
+  f({kind: "colour", value: "rgba(1, 2, 3, 0.4)"}).find((d) => d.control === "color").value
+]));
+""")
+            out2 = subprocess.run([node, harness2, js_path], capture_output=True, text=True, timeout=30)
+            try:
+                light, alpha, swatch = json.loads(out2.stdout.strip().splitlines()[-1])
+            except (ValueError, IndexError):
+                light = alpha = swatch = "unparsed"
+            case.check("the lightness slider starts at the colour's lightness", light == "49", str(light))
+            case.check("the alpha slider starts at the colour's alpha", alpha == "0.4", str(alpha))
+            case.check("the swatch shows rgba as hex", swatch == "#010203", str(swatch))
+            case.check("number boxes are numeric", result and result[6] == "8", str(result))
+            case.check("length parts are numeric", result and result[7] == ["9", "16"], str(result))
+
+            harness = os.path.join(work, "_currentValue.js")
+            open(harness, "w", encoding="utf-8").write("""
+global.window = {};
+eval(require("fs").readFileSync(process.argv[2], "utf8"));
+const cv = window.__tuner.currentValue;
+const h2h = window.__tuner.hexToHsl;
+const base = "#1f7ae0";
+const lightVal = cv({kind: "colour", value: base, name: "c-red"}, {value: "60", dataset: {role: "lightness"}});
+const alphaVal = cv({kind: "colour", value: base, name: "c-red"}, {value: "0.4", dataset: {role: "alpha"}});
+const swatchVal = cv({kind: "colour", value: base, name: "c-red"}, {value: base, dataset: {role: "swatch"}});
+let lightL = null;
+try { lightL = h2h(lightVal).l; } catch (e) { lightL = null; }
+console.log(JSON.stringify({ lightVal: lightVal, alphaVal: alphaVal, swatchVal: swatchVal, lightL: lightL }));
+""")
+            out = subprocess.run([node, harness, js_path], capture_output=True, text=True, timeout=30)
+            try:
+                result2 = json.loads(out.stdout.strip().splitlines()[-1])
+            except (ValueError, IndexError):
+                result2 = None
+            case.check("a colour token with the lightness box at 60 yields a value that starts with # and whose lightness is within 0.02 of 0.6",
+                       result2 and isinstance(result2.get("lightVal"), str)
+                       and result2["lightVal"].startswith("#")
+                       and result2.get("lightL") is not None
+                       and abs(result2["lightL"] - 0.6) <= 0.02,
+                       str(result2))
+            case.check("a colour token with the alpha box at 0.4 yields a value that starts with rgba( and ends with 0.4)",
+                       result2 and isinstance(result2.get("alphaVal"), str)
+                       and result2["alphaVal"].startswith("rgba(")
+                       and result2["alphaVal"].endswith("0.4)"),
+                       str(result2))
+            case.check("the swatch path returns the input value unchanged",
+                       result2 and result2.get("swatchVal") == "#1f7ae0",
+                       str(result2))
+        case.check("widgets are real inputs", 'createElement("input")' in page)
+
+        bare = tempfile.mkdtemp(prefix="tune-bare-")
+        open(os.path.join(bare, "index.html"), "w", encoding="utf-8").write(
+            FIXTURE.split("/* tune:begin */")[0])
+        bare_port, bare_server = start_server(bare)
+        try:
+            status, body = http_get(bare_port, "/__tune")
+            case.check("a file without a tune block explains itself",
+                       status == 200 and "no tune block" in body, body[:120])
+        finally:
+            bare_server.terminate()
+            bare_server.wait(timeout=10)
+            shutil.rmtree(bare, ignore_errors=True)
+
+        css_dir = tempfile.mkdtemp(prefix="tune-css-")
+        open(os.path.join(css_dir, "index.html"), "w", encoding="utf-8").write(
+            "<html><head><link rel='stylesheet' href='app.css'></head><body></body></html>")
+        open(os.path.join(css_dir, "app.css"), "w", encoding="utf-8").write(
+            "/* tune:begin */\n:root{\n  --c-a: #112233;  /* page - fill */\n}\n/* tune:end */\n")
+        css_proc = subprocess.run([sys.executable, TUNE, "--file", "app.css", "finalize"],
+                                  cwd=css_dir, capture_output=True, text=True)
+        case.check("a css token file gets a css baseline",
+                   os.path.exists(os.path.join(css_dir, ".tune-baseline.css")),
+                   css_proc.stdout + css_proc.stderr)
+        os.remove(os.path.join(css_dir, ".tune-baseline.css"))
+        open(os.path.join(css_dir, ".tune-baseline.html"), "w", encoding="utf-8").write("legacy")
+        legacy = subprocess.run([sys.executable, TUNE, "--file", "app.css", "reset"],
+                                cwd=css_dir, capture_output=True, text=True)
+        case.check("an older html baseline is still used",
+                   "restored the baseline" in legacy.stdout, legacy.stdout + legacy.stderr)
+        open(os.path.join(css_dir, "app.css"), "w", encoding="utf-8").write(
+            "/* tune:begin */\n:root{\n  --c-a: #445566;  /* page - fill */\n}\n/* tune:end */\n")
+        open(os.path.join(css_dir, ".tune-baseline.html"), "w", encoding="utf-8").write("legacy")
+        again = subprocess.run([sys.executable, TUNE, "--file", "app.css", "finalize"],
+                               cwd=css_dir, capture_output=True, text=True)
+        case.check("finalize migrates the old baseline name",
+                   os.path.exists(os.path.join(css_dir, ".tune-baseline.css"))
+                   and not os.path.exists(os.path.join(css_dir, ".tune-baseline.html")),
+                   again.stdout + again.stderr)
+        shutil.rmtree(css_dir, ignore_errors=True)
+
+        # prototype/scripts/test_tune.py
+        status, prototype = http_get(port, "/")
+        guard = re.search(r"<script>(setInterval.*?)</script>", prototype, re.S)
+        case.check("the prototype carries a poller", bool(guard))
+        case.check("the poller steps aside inside a frame",
+                   bool(guard) and "window.top" in guard.group(1), guard.group(1)[:120] if guard else "")
+        if guard and node:
+            guard_js = os.path.join(work, "_guard.js")
+            open(guard_js, "w", encoding="utf-8").write(guard.group(1))
+            harness = os.path.join(work, "_guard_harness.js")
+            open(harness, "w", encoding="utf-8").write("""
+const framed = process.argv[3] === "framed";
+let fetched = 0;
+global.fetch = () => { fetched++; return Promise.resolve({ text: () => Promise.resolve("x") }); };
+global.location = { reload() {} };
+global.window = {};
+if (framed) { global.window.top = { framed: true }; }
+eval(require("fs").readFileSync(process.argv[2], "utf8"));
+setTimeout(() => { console.log(JSON.stringify({ fetched })); process.exit(0); }, 900);
+""")
+            framed = subprocess.run([node, harness, guard_js, "framed"], capture_output=True, text=True, timeout=30)
+            plain = subprocess.run([node, harness, guard_js, "plain"], capture_output=True, text=True, timeout=30)
+            case.check("a framed prototype asks the server for nothing",
+                       '"fetched":0' in framed.stdout.replace(" ", ""), framed.stdout.strip()[:120])
+            case.check("an unframed prototype still polls",
+                       '"fetched":1' in plain.stdout.replace(" ", ""), plain.stdout.strip()[:120])
+        else:
+            print("  skip  the poller behaviour (node not installed)")
+
+        case.check("the page writes through the set route", '"/__tune/set"' in page)
+        case.check("the preview can take the whole window", 'id="focus"' in page and "body.focus #controls" in page)
+        case.check("the control column cannot overflow sideways", "minmax(0" in page)
+        case.check("the page has a place for the pick hint", 'id="pickHint"' in page)
+        case.check("a write does not rebuild the controls", "syncDerived" in page)
+        case.check("the page waits before a write", "250" in page)
+        case.check("the page offers to take an outside change", "file changed" in page.lower())
+        case.check("the page keeps the last known revision", "__tune_rev" in page)
+
+        global_value = value_of(html, "radius-btn")
+        status, _ = http_post(port, "/__tune/set",
+                              {"selector": ".btn-ghost", "name": "radius-btn", "value": "3"})
+        case.check("a scoped write answers with 200", status == 200, str(status))
+        text = open(html, encoding="utf-8").read()
+        case.check("a scoped write replaces that selector's rule",
+                   ".btn-ghost { --radius-btn: 3px; }" in text)
+        case.check("a scoped write leaves the token block alone",
+                   value_of(html, "radius-btn") == global_value, value_of(html, "radius-btn"))
+
+        status, _ = http_post(port, "/__tune/action", {"action": "unscope", "selector": ".btn-ghost"})
+        case.check("unscope answers with 200", status == 200)
+        case.check("unscope removes the rule",
+                   "btn-ghost" not in open(html, encoding="utf-8").read())
+        status, _ = http_post(port, "/__tune/action", {"action": "unscope", "selector": ".nowhere"})
+        case.check("unscope on a missing rule answers with 400", status == 400)
+        case.check("the page offers pick mode", 'id="pick"' in page)
+        case.check("the selector rule uses the element's own document", "ownerDocument" in page)
+        if not node:
+            print("  skip  the selector rule (node not installed)")
+        else:
+            harness = os.path.join(work, "_selectors.js")
+            open(harness, "w", encoding="utf-8").write("""
+global.window = {};
+let counts = {};
+global.document = { querySelectorAll: (sel) => new Array(counts[sel] || 0).fill(null) };
+function el(tag, classes, id) {
+  return { tagName: tag, classList: classes, id: id || "", parentElement: null, children: [] };
+}
+const parent = el("DIV", ["card"], "");
+const a = el("P", ["btn"], "");
+const b = el("P", ["btn"], "");
+parent.children = [a, b];
+a.parentElement = parent;
+eval(require("fs").readFileSync(process.argv[2], "utf8"));
+const f = window.__tuner.selectorFor;
+counts = { ".btn": 2, ".card": 1, ".btn-ghost": 1, ".a": 5, ".b": 5, "#solo": 1 };
+console.log(JSON.stringify([
+  f(el("P", ["btn-ghost"], "")),
+  f(el("P", ["a", "b"], "solo")),
+  f(a),
+  f(el("P", ["a", "b"], ""))
+]));
+""")
+            out = subprocess.run([node, harness, js_path], capture_output=True, text=True, timeout=30)
+            try:
+                unique, by_id, by_path, refused = json.loads(out.stdout.strip().splitlines()[-1])
+            except (ValueError, IndexError):
+                unique = by_id = by_path = refused = "unparsed"
+            case.check("one unique class is the selector", unique == ".btn-ghost", str(unique))
+            case.check("an id wins when the classes are shared", by_id == "#solo", str(by_id))
+            case.check("a shared class falls back to an ancestor anchor",
+                       by_path == ".card p:nth-of-type(1)", str(by_path))
+            case.check("an element with no unique anchor is refused", refused is None, str(refused))
+    finally:
+        server.terminate()
+        server.wait(timeout=10)
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def suite_split_token_file(case):
+    print("split token file")
+    work = tempfile.mkdtemp(prefix="tune-split-")
+    css = os.path.join(work, "app.css")
+    html = os.path.join(work, "index.html")
+    open(css, "w", encoding="utf-8").write(
+        "/* tune:begin */\n"
+        ":root{\n"
+        "  --c-accent: #1f7ae0;  /* button \u2014 fill */\n"
+        "  --radius-btn: 8px;    /* button \u2014 shape */\n"
+        "  --pad-btn: 9px 16px;  /* button \u2014 size */\n"
+        "}\n"
+        "/* tune:end */\n"
+        "body{background:#fff}\n")
+    open(html, "w", encoding="utf-8").write(
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
+        "<link rel=\"stylesheet\" href=\"app.css\"><title>t</title></head>"
+        "<body><p class=\"btn\">go</p></body></html>")
+    port, server = start_server(work)
+    try:
+        status, body = http_get(port, "/")
+        case.check("split: GET / answers 200", status == 200, str(status))
+        case.check("split: GET / carries the poller script",
+                   "setInterval" in body and "__tune_rev" in body, body[:120])
+
+        status, body = http_get(port, "/__tune")
+        case.check("split: GET /__tune answers 200", status == 200, str(status))
+        case.check("split: GET /__tune carries controls", 'id="controls"' in body)
+
+        status, body = http_get(port, "/__tune/tokens")
+        case.check("split: GET /__tune/tokens answers 200", status == 200, str(status))
+        payload = json.loads(body)
+        names = [t["name"] for t in payload.get("tokens", [])]
+        case.check("split: /__tune/tokens lists exactly the three tokens from app.css",
+                   names == ["c-accent", "radius-btn", "pad-btn"], str(names))
+
+        status, rev_before = http_get(port, "/__tune_rev")
+        case.check("split: /__tune_rev answers 200", status == 200, str(status))
+
+        html_before = open(html, "rb").read()
+        status, body = http_post(port, "/__tune/set", {"name": "accent", "value": "#ff0000"})
+        case.check("split: POST /__tune/set answers 200", status == 200, body[:200])
+        css_text = open(css, encoding="utf-8").read()
+        case.check("split: POST /__tune/set changes app.css",
+                   "#ff0000" in css_text and "--c-accent: #ff0000;" in css_text, css_text[:200])
+        case.check("split: POST /__tune/set leaves index.html byte-identical",
+                   html_before == open(html, "rb").read())
+
+        status, rev_after = http_get(port, "/__tune_rev")
+        case.check("split: GET /__tune_rev changes after that write",
+                   rev_after != rev_before, "before=%r after=%r" % (rev_before, rev_after))
+    finally:
+        server.terminate()
+        server.wait(timeout=10)
+        shutil.rmtree(work, ignore_errors=True)
+
+    # no block anywhere
+    work2 = tempfile.mkdtemp(prefix="tune-noblock-")
+    open(os.path.join(work2, "index.html"), "w", encoding="utf-8").write(
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>t</title></head>"
+        "<body><p>plain</p></body></html>")
+    port2, server2 = start_server(work2)
+    try:
+        status, body = http_get(port2, "/__tune")
+        case.check("noblock: GET /__tune answers 200", status == 200, str(status))
+        case.check("noblock: GET /__tune body contains pass --tokens",
+                   "pass --tokens" in body, body[:300])
+
+        status, body = http_get(port2, "/__tune/tokens")
+        case.check("noblock: GET /__tune/tokens answers 409", status == 409, str(status))
+        payload = json.loads(body)
+        err = payload.get("error", "")
+        case.check("noblock: /__tune/tokens body contains a sentence",
+                   isinstance(err, str) and "." in err and len(err) > 20,
+                   repr(err)[:200])
+    finally:
+        server2.terminate()
+        server2.wait(timeout=10)
+        shutil.rmtree(work2, ignore_errors=True)
+
+    # explicit --tokens
+    work3 = tempfile.mkdtemp(prefix="tune-explicit-")
+    css3 = os.path.join(work3, "app.css")
+    html3 = os.path.join(work3, "index.html")
+    open(css3, "w", encoding="utf-8").write(
+        "/* tune:begin */\n"
+        ":root{\n"
+        "  --c-accent: #1f7ae0;  /* button \u2014 fill */\n"
+        "  --radius-btn: 8px;    /* button \u2014 shape */\n"
+        "  --pad-btn: 9px 16px;  /* button \u2014 size */\n"
+        "}\n"
+        "/* tune:end */\n")
+    open(html3, "w", encoding="utf-8").write(
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
+        "<link rel=\"stylesheet\" href=\"app.css\"></head>"
+        "<body><p>hi</p></body></html>")
+    port3, server3 = start_server(work3, "--tokens", "app.css")
+    try:
+        status, body = http_get(port3, "/__tune/tokens")
+        case.check("explicit: GET /__tune/tokens answers 200", status == 200, str(status))
+        payload = json.loads(body)
+        names = [t["name"] for t in payload.get("tokens", [])]
+        case.check("explicit: /__tune/tokens lists the three tokens",
+                   names == ["c-accent", "radius-btn", "pad-btn"], str(names))
+    finally:
+        server3.terminate()
+        server3.wait(timeout=10)
+        shutil.rmtree(work3, ignore_errors=True)
+
+
+def main():
+    case = Case()
+    work = tempfile.mkdtemp(prefix="tune-selftest-")
+    page = os.path.join(work, "index.html")
+    try:
+        open(page, "w", encoding="utf-8").write(FIXTURE)
+
+        print("resolution and rewriting")
+        proc = run(work, "list")
+        case.check("list names the tokens", "--c-accent" in proc.stdout and "button" in proc.stdout)
+
+        proc = run(work, "set", "accent", "#7a1fa0")
+        case.check("set writes the exact value", value_of(page, "c-accent") == "#7a1fa0", proc.stderr)
+        tint = value_of(page, "c-accent-tint")
+        case.check("derived tint follows the accent", tint != "#e8f1fc" and tint.startswith("#"), tint)
+
+        run(work, "shade", "accent", "-12")
+        case.check("shade darkens", value_of(page, "c-accent") == "#53156d", value_of(page, "c-accent"))
+
+        proc = run(work, "alpha", "scrim", "0.6")
+        case.check("alpha on a number token", value_of(page, "opacity-scrim") == "0.6", proc.stderr)
+
+        proc = run(work, "comp", "button", "radius=2", "pad=10x14")
+        case.check("bare number inherits the unit", value_of(page, "radius-btn") == "2px", value_of(page, "radius-btn"))
+        case.check("10x14 expands to two lengths", value_of(page, "pad-btn") == "10px 14px", value_of(page, "pad-btn"))
+
+        print("scope overrides")
+        run(work, "scope", ".btn-ghost", "radius=999")
+        text = open(page, encoding="utf-8").read()
+        case.check("scope rule inserted", ".btn-ghost { --radius-btn: 999px; }" in text)
+        case.check("html after the block survives", "</style></head><body>" in text, "markup was cut")
+
+        run(work, "undo")
+        text = open(page, encoding="utf-8").read()
+        case.check("undo removes the scope rule", "tune:scope:begin" not in text)
+        case.check("undo keeps the tuner's own edits", value_of(page, "radius-btn") == "2px", value_of(page, "radius-btn"))
+
+        print("refusals change nothing")
+        before = digest(page)
+        proc = run(work, "set", "accent", "red; } body{x:y")
+        case.check("injection refused", proc.returncode == 1, proc.stdout.strip())
+        proc = run(work, "set", "accent", "#nope")
+        case.check("invalid colour refused", proc.returncode == 1)
+        proc = run(work, "set", "purple", "#000")
+        case.check("unknown token refused", proc.returncode == 1)
+        case.check("file byte-identical after refusals", digest(page) == before)
+
+        print("coverage report")
+        proc = run(work, "gaps")
+        case.check("gaps finds the stray hex", "#123d6b" in proc.stdout, proc.stdout.strip())
+        case.check("gaps finds the stray background", "#fff" in proc.stdout)
+        case.check("gaps reports the breakpoint as advisory", "advisory" in proc.stdout and "640px" in proc.stdout)
+        case.check("gaps exits 1 when the file has stray values", proc.returncode == 1, str(proc.returncode))
+        sub = os.path.join(work, "clean-case")
+        os.makedirs(sub, exist_ok=True)
+        clean = os.path.join(sub, "clean.html")
+        open(clean, "w", encoding="utf-8").write(
+            re.sub(r"#[0-9a-fA-F]{3,8}\b", "var(--c-accent)", FIXTURE.split("<style>")[0] + "<style>"
+                   + FIXTURE.split("<style>")[1].split("/* tune:end */")[0]
+                   + "/* tune:end */\n</style></head><body></body></html>"))
+        proc = run(sub, "gaps")
+        case.check("gaps is quiet on a clean file", "no hardcoded colour or size value" in proc.stdout, proc.stdout.strip())
+        case.check("gaps exits 0 when clean", proc.returncode == 0, str(proc.returncode))
+
+        print("history")
+        proc = run(work, "diff")
+        case.check("diff lists pending changes", "--c-accent" in proc.stdout, proc.stdout.strip())
+        run(work, "reset")
+        case.check("reset restores the baseline", value_of(page, "c-accent") == "#1f7ae0", value_of(page, "c-accent"))
+        run(work, "set", "radius-btn", "4")
+        run(work, "finalize")
+        proc = run(work, "diff")
+        case.check("finalize makes the change the baseline", "no pending changes" in proc.stdout, proc.stdout.strip())
+
+        print("live reload (the check that was missing)")
+        probe = socket.socket()
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+        probe.close()
+        server = subprocess.Popen([sys.executable, TUNE, "serve", str(port)], cwd=work,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        try:
+            html = None
+            for _ in range(40):
+                try:
+                    html = urllib.request.urlopen("http://127.0.0.1:%d/" % port, timeout=1).read().decode()
+                    break
+                except Exception:
+                    time.sleep(0.1)
+            case.check("server serves the page", bool(html and "<html" in html))
+
+            def rev():
+                return urllib.request.urlopen("http://127.0.0.1:%d/__tune_rev" % port,
+                                              timeout=2).read().decode().strip()
+
+            before = rev()
+            run(work, "set", "radius-btn", "6")
+            case.check("stamp changes on an edit", rev() != before)
+            before = rev()
+            run(work, "reset")
+            case.check("stamp changes on reset, so an open tab reloads", rev() != before,
+                       "reset restored the same bytes and the stamp did not move")
+            if html:
+                snippet = re.search(r"<script>(setInterval.*?)</script>", html, re.S)
+                case.check("page carries the reload script", bool(snippet))
+                if snippet:
+                    path = os.path.join(work, "_reload.js")
+                    open(path, "w", encoding="utf-8").write(snippet.group(1))
+                    harness = os.path.join(work, "_harness.js")
+                    open(harness, "w", encoding="utf-8").write(RELOAD_HARNESS)
+                    node = shutil.which("node")
+                    if not node:
+                        print("  skip  reload script behaviour (node not installed)")
+                    else:
+                        out = subprocess.run([node, harness, path], capture_output=True, text=True, timeout=30)
+                        body = out.stdout.strip().splitlines()[-1] if out.stdout.strip() else ""
+                        try:
+                            state = json.loads(body)
+                        except ValueError:
+                            state = {}
+                        case.check("reload script records the revision with no error",
+                                   bool(state.get("rev")), (out.stdout + out.stderr).strip()[:300])
+                        case.check("reload fires when the revision changes",
+                                   state.get("reloads", 0) >= 1, body)
+        finally:
+            server.terminate()
+            server.wait(timeout=10)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+    print("tuner UI suite")
+    suite_tuner(case)
+
+    suite_split_token_file(case)
+
+    print("\n%d passed, %d failed" % (case.passed, len(case.failed)))
+    if case.failed:
+        for name in case.failed:
+            print("  - %s" % name)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,13 @@
+[
+  { "query": "build a clickable prototype of our invoice approval flow, one html file, follow brand.md", "should_trigger": true },
+  { "query": "prototype the invoice approval flow so I can send it round the finance team", "should_trigger": true },
+  { "query": "the accent in index.html is too bright, make it deeper and the buttons squarer, and give me a way to tweak the values from the command line", "should_trigger": true },
+  { "query": "add a reject-with-reason step between the invoice detail screen and the confirmation in the prototype", "should_trigger": true },
+  { "query": "make me a click-through of the settings flow as a single html file, matching the colours in our style guide", "should_trigger": true },
+  { "query": "show me two design options for the pricing page and let me approve one", "should_trigger": false },
+  { "query": "grill me on whether this feature should exist before we build it", "should_trigger": false },
+  { "query": "write a playwright test for the checkout button", "should_trigger": false },
+  { "query": "clean up the wording in this README", "should_trigger": false },
+  { "query": "commit the staged changes with a good message", "should_trigger": false },
+  { "query": "turn this architecture doc into a one-page explainer with diagrams", "should_trigger": false }
+]

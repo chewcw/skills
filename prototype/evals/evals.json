@@ -1,0 +1,73 @@
+{
+  "skill_name": "prototype",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "build a clickable prototype of our invoice approval flow so I can send it round the finance team on Thursday. The flow is: approval queue -> invoice detail -> approve confirmation. Follow brand.md for the look — the navy, the accent, the radius, the dense table thing. One html file, no build step, they will open it straight from an email attachment.",
+      "expected_output": "A single HTML file with exactly three clickable screens, built from answers the user gave, using the brand.md palette, the declared spacing scale, and one token block every colour reads from.",
+      "files": [
+        "evals/files/brand.md"
+      ],
+      "expectations": [
+        "The first thing the agent writes is a numbered list of questions for the user; at that point no prototype file exists",
+        "The finished prototype contains exactly the three screens the request names, with no screen, modal, or feature the request did not ask for",
+        "Every padding, gap and margin value in the file sits on the 4/8/12/16/24/32 scale brand.md declares",
+        "Every corner radius equals a radius brand.md declares (6px on cards and inputs, 8px on buttons), unless the element is round by design",
+        "Every colour is declared once as a custom property in a single marked block and referenced everywhere else; no hex literal appears outside that block",
+        "At 390px width the queue screen does not scroll horizontally",
+        "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent"
+      ],
+      "assertions": [
+        "The first thing the agent writes is a numbered list of questions for the user; at that point no prototype file exists",
+        "The finished prototype contains exactly the three screens the request names, with no screen, modal, or feature the request did not ask for",
+        "Every padding, gap and margin value in the file sits on the 4/8/12/16/24/32 scale brand.md declares",
+        "Every corner radius equals a radius brand.md declares (6px on cards and inputs, 8px on buttons), unless the element is round by design",
+        "Every colour is declared once as a custom property in a single marked block and referenced everywhere else; no hex literal appears outside that block",
+        "At 390px width the queue screen does not scroll horizontally",
+        "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "the accent blue in index.html is too bright and the buttons are too rounded. Make the accent a deeper blue and the buttons squarer. I want to try a few values myself afterwards without coming back to you each time, from the command line, and I do not want to be able to break the file while doing it.",
+      "expected_output": "index.html refactored onto one token block, a small command-line tool beside it that adjusts colour, shade, transparency, shape and shadow, a live preview, and a report of what stays hardcoded.",
+      "files": [
+        "evals/files/index.html"
+      ],
+      "expectations": [
+        "After the agent changes the accent through its tool, no element still shows a tint of the previous accent — every colour derived from the accent follows the new value",
+        "The tool's own listing names every adjustable value, and covers colour, shade, transparency, shape and shadow, not two variables only",
+        "The tool starts a preview the user can watch update, so a change is visible without reloading the page by hand",
+        "The tool reports which values are still hardcoded in the file and therefore unreachable through it",
+        "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent"
+      ],
+      "assertions": [
+        "After the agent changes the accent through its tool, no element still shows a tint of the previous accent — every colour derived from the accent follows the new value",
+        "The tool's own listing names every adjustable value, and covers colour, shade, transparency, shape and shadow, not two variables only",
+        "The tool starts a preview the user can watch update, so a change is visible without reloading the page by hand",
+        "The tool reports which values are still hardcoded in the file and therefore unreachable through it",
+        "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "we walked through the prototype with the finance team and the flow is wrong. After the invoice detail screen there needs to be a \"reject with reason\" step before the confirmation, and on that step the approve button should be the secondary one. The sidebar also looks empty under the links. Update index.html.",
+      "expected_output": "The reject step wired between detail and confirmation, the sidebar filled, every link resolving, all new styling taken from the token block, and the result opened in a browser and reported.",
+      "files": [
+        "evals/files/index.html"
+      ],
+      "expectations": [
+        "After the change every link in the sidebar or navigation opens a screen that renders; no link leads to nothing",
+        "The agent opens the updated prototype in a browser and reports what it saw, rather than verifying only by parsing the markup",
+        "New elements added in the change take their colour and radius from the existing token block; the change introduces no new hex literal or raw pixel value",
+        "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent"
+      ],
+      "assertions": [
+        "After the change every link in the sidebar or navigation opens a screen that renders; no link leads to nothing",
+        "The agent opens the updated prototype in a browser and reports what it saw, rather than verifying only by parsing the markup",
+        "New elements added in the change take their colour and radius from the existing token block; the change introduces no new hex literal or raw pixel value",
+        "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent"
+      ]
+    }
+  ]
+}

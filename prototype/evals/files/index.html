@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian — Invoice approval</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 Inter, system-ui, sans-serif; color: #123d6b; background: #f7f9fc; }
+  .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  .side { background: #123d6b; color: #fff; padding: 20px 16px; }
+  .side h1 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 24px; opacity: .7; }
+  .side a { display: block; color: #cfe0f5; text-decoration: none; padding: 8px 10px; border-radius: 6px; font-size: 14px; }
+  .side a.on { background: #1f7ae0; color: #fff; }
+  .main { padding: 24px 32px; }
+  h2 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #5b6b7c; margin: 0 0 20px; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #dbe3ec; border-radius: 6px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #dbe3ec; font-size: 13px; }
+  th { background: #f0f5fa; font-weight: 600; color: #5b6b7c; }
+  tr:last-child td { border-bottom: 0; }
+  .btn { font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 8px; padding: 9px 16px; background: #1f7ae0; color: #fff; cursor: pointer; }
+  .btn.ghost { background: transparent; color: #1f7ae0; border: 1px solid #1f7ae0; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #e8f1fc; color: #1f7ae0; }
+  .card { background: #fff; border: 1px solid #dbe3ec; border-radius: 6px; padding: 20px; max-width: 640px; }
+  .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #dbe3ec; font-size: 13px; }
+  .row:last-child { border-bottom: 0; }
+  .muted { color: #5b6b7c; }
+  .live { display: none; }
+  .live.on { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side">
+    <h1>Meridian</h1>
+    <a href="#queue" class="on">Approval queue</a>
+    <a href="#detail">Invoice INV-2291</a>
+    <a href="#nowhere">Reports</a>
+    <div style="margin-top:24px;font-size:11px;opacity:.5">Signed in as ops@meridian.co</div>
+  </nav>
+
+  <main class="main">
+    <section id="queue" class="live on">
+      <h2>Approval queue</h2>
+      <p class="sub">18 invoices waiting · oldest 3 days</p>
+      <table>
+        <thead><tr><th>Invoice</th><th>Vendor</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>INV-2291</td><td>Northwind Freight</td><td>£12,480.00</td><td><span class="badge">Pending</span></td><td><button class="btn ghost" onclick="show('detail')">Open</button></td></tr>
+          <tr><td>INV-2290</td><td>Baltic Haulage</td><td>£3,120.50</td><td><span class="badge">Pending</span></td><td><button class="btn ghost">Open</button></td></tr>
+          <tr><td>INV-2288</td><td>Dover Customs</td><td>£890.00</td><td><span class="badge">Pending</span></td><td><button class="btn ghost">Open</button></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="detail" class="live">
+      <h2>INV-2291 · Northwind Freight</h2>
+      <p class="sub">Received 2 Dec · 3 line items · £12,480.00</p>
+      <div class="card">
+        <div class="row"><span>Freight, Rotterdam → Leeds</span><span>£9,600.00</span></div>
+        <div class="row"><span>Customs handling</span><span>£2,220.00</span></div>
+        <div class="row"><span>Fuel surcharge</span><span>£660.00</span></div>
+        <div class="row"><strong>Total</strong><strong>£12,480.00</strong></div>
+        <p style="margin:20px 0 0;display:flex;gap:8px">
+          <button class="btn" onclick="alert('approved')">Approve</button>
+          <button class="btn ghost">Reject</button>
+        </p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+  function show(id) {
+    document.querySelectorAll('.live').forEach(function (s) { s.classList.remove('on'); });
+    var el = document.getElementById(id);
+    if (el) el.classList.add('on');
+  }
+  window.addEventListener('hashchange', function () { show(location.hash.slice(1) || 'queue'); });
+  show(location.hash.slice(1) || 'queue');
+</script>
+</body>
+</html>
