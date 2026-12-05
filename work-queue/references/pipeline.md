@@ -128,7 +128,7 @@ Consequence: **a disabled skill cannot be called by another skill.** A handoff t
 
 ## Claiming
 
-`claim` assigns the issue, posts `claim: <login> <iso8601> <host>`, then re-reads. If a newer foreign claim appeared, it releases the assignee and exits 1. There is no atomic compare-and-set in the GitHub API, so the window is real but tiny, and the loser backs off before touching any code.
+`claim` assigns the issue, posts a comment whose first line is `claim: <login>` and whose list is `work`, `harness`, `session`, `started`, `host`, then re-reads. It parses only that first line. If a newer foreign claim appeared, it releases the assignee and exits 1. There is no atomic compare-and-set in the GitHub API, so the window is real but tiny, and the loser backs off before touching any code.
 
 `list` hides any issue whose `## Depends on` names still-open work. That is the frontier, not a suggestion.
 

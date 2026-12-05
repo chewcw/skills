@@ -68,7 +68,7 @@ scripts/queue.sh claim --stage agent:build
 
 `claim` prints the artefact and the skill that owns the next edge. Read that artefact. Do not reconstruct context from the issue thread: the thread is history, the artefact is the contract.
 
-When your harness exposes a marker or you know your session, pass `--harness NAME` and `--session NAME` to `claim`. The claim comment then names them next to your login.
+When your harness exposes a marker or you know your session, pass `--harness NAME` and `--session NAME` to `claim`. The claim comment then names them next to your login. The comment's first bullet is `- work: <rung>` (`spec`, `plan`, `build`, `triage`, `info`), taken from `--stage`, so a reader of the thread sees which kind of work the claim covers without opening the labels.
 
 ## Drift
 

@@ -387,8 +387,11 @@ cmd_claim() {
   if [ -z "${session:-}" ] && [ -n "${PI_SESSION_ID:-}" ]; then
     session="$PI_SESSION_ID"
   fi
+  # The first line is the only content the race check parses. `work` is the rung
+  # with its prefix removed, so it cannot drift from the label on the issue.
   body="claim: $me
 
+- work: ${stage#*:}
 - harness: $harness"
   if [ -n "${session:-}" ]; then
     body="$body

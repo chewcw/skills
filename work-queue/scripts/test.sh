@@ -154,6 +154,7 @@ case "$c" in
   "claim: chew-test"$'\n'*) ok "first line is the anchor" ;;
   *) bad "first line is the anchor" "$c" ;;
 esac
+case "$c" in *"- work: spec"$'\n'*) ok "the rung's work is named" ;; *) bad "the rung's work is named" "$c" ;; esac
 case "$c" in *"- harness: unknown"*) ok "no marker reads as unknown" ;; *) bad "no marker reads as unknown" "$c" ;; esac
 case "$c" in *"- session:"*) bad "no session source omits the line" "$c" ;; *) ok "no session source omits the line" ;; esac
 case "$c" in *"- started: 2"*) ok "started keeps the UTC stamp" ;; *) bad "started keeps the UTC stamp" "$c" ;; esac
@@ -197,6 +198,29 @@ hasnt "chew" "$(field 2 assignees)" "the prefix collision releases the assignee"
 "$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
 FAKEGH_INJECT_CLAIM=chew-test "$queue" claim --stage agent:spec --issue 3 >/dev/null 2>&1
 check "our own login in the old single-line format is still ours" "$?" "0"
+
+echo "T9e every rung names its own work"
+newrepo; seed; "$queue" init >/dev/null
+work_of() { # $1 stage, $2 issue, $3 expected work word
+  python3 - "$FAKEGH_STATE" "$2" "$1" <<'PY'
+import json, sys
+p, n, lab = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == n: i["labels"] = [lab]
+json.dump(d, open(p, "w"), indent=1)
+PY
+  claim_clean "$queue" claim --stage "$1" --issue "$2" >/dev/null 2>&1
+  case "$(last_comment "$2")" in
+    *"- work: $3"$'\n'*) ok "$1 claims work $3" ;;
+    *) bad "$1 claims work $3" "$(last_comment "$2")" ;;
+  esac
+}
+work_of agent:spec 2 spec
+work_of agent:plan 3 plan
+work_of agent:build 5 build
+work_of human:triage 4 triage
+work_of human:info 6 info
 
 echo "T10 verify"
 newrepo; seed; "$queue" init >/dev/null
