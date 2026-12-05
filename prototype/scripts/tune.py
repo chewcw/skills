@@ -1486,8 +1486,8 @@ AMEND_HTML = r"""<!-- __tune_amend -->
 <style>
 .tune-amend{position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#fff}
 .tune-amend *{box-sizing:border-box}
-.tune-amend button{font:inherit;color:inherit;border:0;margin:0;cursor:pointer}
-.tune-amend-pill{height:36px;padding:0 14px;border-radius:999px;background:rgba(10,10,10,.86);box-shadow:0 0 0 1px rgba(255,255,255,.1) inset,0 8px 24px rgba(0,0,0,.28);backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
+.tune-amend button{font:inherit;border:0;margin:0;cursor:pointer}
+.tune-amend .tune-amend-pill{height:36px;padding:0 14px;border-radius:999px;color:#fff;background:rgba(10,10,10,.86);box-shadow:0 0 0 1px rgba(255,255,255,.1) inset,0 8px 24px rgba(0,0,0,.28);backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
 .tune-amend-pill:hover{background:rgba(10,10,10,.94)}
 .tune-amend-pill:focus-visible,.tune-amend-panel button:focus-visible,.tune-amend-panel textarea:focus-visible{outline:2px solid rgba(255,255,255,.55);outline-offset:2px}
 .tune-amend-panel{width:min(360px,calc(100vw - 32px));padding:12px;border-radius:14px;background:rgba(10,10,10,.92);box-shadow:0 0 0 1px rgba(255,255,255,.1) inset,0 18px 48px rgba(0,0,0,.38);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4)}
@@ -1497,9 +1497,9 @@ AMEND_HTML = r"""<!-- __tune_amend -->
 .tune-amend-panel textarea::placeholder{color:rgba(255,255,255,.42)}
 .tune-amend-screen{margin:8px 0 10px;color:rgba(255,255,255,.55);font-size:11px;font-variant-numeric:tabular-nums;word-break:break-all}
 .tune-amend-actions{display:flex;gap:8px;align-items:center}
-.tune-amend-copy{height:32px;padding:0 12px;border-radius:8px;background:#fff;color:#111;font-weight:600}
-.tune-amend-copy:disabled{opacity:.45;cursor:not-allowed}
-.tune-amend-close{height:32px;padding:0 8px;background:transparent;color:rgba(255,255,255,.6)}
+.tune-amend .tune-amend-copy{height:32px;padding:0 12px;border-radius:8px;background:#fff;color:#111;font-weight:600}
+.tune-amend .tune-amend-copy:disabled{opacity:.45;cursor:not-allowed}
+.tune-amend .tune-amend-close{height:32px;padding:0 8px;background:transparent;color:rgba(255,255,255,.65)}
 .tune-amend-status{margin:8px 0 0;min-height:1.2em;color:rgba(255,255,255,.65);font-size:11px}
 .tune-amend-fallback{display:block;width:100%;margin-top:8px;min-height:120px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
 .tune-amend-fallback[hidden]{display:none}
