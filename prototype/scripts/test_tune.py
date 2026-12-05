@@ -25,6 +25,8 @@ import time
 import urllib.error
 import urllib.request
 
+import tune
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 TUNE = os.path.join(HERE, "tune.py")
 VERBOSE = "-v" in sys.argv
@@ -587,6 +589,43 @@ def suite_split_token_file(case):
         shutil.rmtree(work3, ignore_errors=True)
 
 
+def suite_diff_rows(case):
+    work = tempfile.mkdtemp(prefix="tune-diff-rows-")
+    try:
+        page = os.path.join(work, "index.html")
+        open(page, "w", encoding="utf-8").write(FIXTURE)
+
+        case.check("no baseline means no rows", tune.diff_rows(page) == [])
+
+        run(work, "set", "accent", "#7a1fa0")
+        rows = tune.diff_rows(page)
+        by_name = {name: (was, now) for name, was, now in rows}
+        case.check("a changed token yields one row",
+                   by_name.get("c-accent") == ("#1f7ae0", "#7a1fa0"), str(rows))
+        case.check("a derived token yields a row too",
+                   "c-accent-tint" in by_name, str(rows))
+        case.check("an unchanged token yields no row",
+                   "radius-btn" not in by_name, str(rows))
+
+        out = run(work, "diff").stdout
+        case.check("diff lists the changed token",
+                   "--c-accent" in out and "#7a1fa0" in out, out)
+
+        run(work, "reset")
+        case.check("a reset leaves no row", tune.diff_rows(page) == [], str(tune.diff_rows(page)))
+        case.check("diff says nothing is pending after a reset",
+                   "no pending changes" in run(work, "diff").stdout)
+
+        case.check("a screen with a line break is one line",
+                   tune.clean_screen("  /a\n/b  ") == "/a /b")
+        case.check("a non-string screen is unknown", tune.clean_screen(12) == "unknown")
+        case.check("an empty screen is unknown", tune.clean_screen("   ") == "unknown")
+        case.check("a long screen is capped",
+                   len(tune.clean_screen("/" + "x" * 300)) == 200)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def main():
     case = Case()
     work = tempfile.mkdtemp(prefix="tune-selftest-")
@@ -716,6 +755,9 @@ def main():
             server.wait(timeout=10)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+    print("diff rows suite")
+    suite_diff_rows(case)
 
     print("tuner UI suite")
     suite_tuner(case)

@@ -664,17 +664,31 @@ def _rederive(tokens, updates):
     return updates
 
 
-def cmd_diff(path, args):
+def diff_rows(path):
+    """Rows that differ from the baseline: (name, baseline, current)."""
     text = read(path)
     block, _ = block_of(text)
     now = {t["name"]: t["value"] for t in parse_block(block)}
-    base_path = baseline_to_read(path)
-    if not os.path.exists(base_path):
+    if not os.path.exists(baseline_to_read(path)):
+        return []
+    base_block, _ = block_of(read(baseline_to_read(path)))
+    base = {t["name"]: t["value"] for t in parse_block(base_block)}
+    return [(n, base.get(n, "-"), now.get(n, "-")) for n in now if base.get(n) != now.get(n)]
+
+
+def clean_screen(value):
+    """One line, short enough for the prompt."""
+    if not isinstance(value, str):
+        return "unknown"
+    screen = " ".join(value.split())
+    return screen[:200] if screen else "unknown"
+
+
+def cmd_diff(path, args):
+    if not os.path.exists(baseline_to_read(path)):
         print("no changes yet - nothing to diff")
         return
-    base_block, _ = block_of(read(base_path))
-    base = {t["name"]: t["value"] for t in parse_block(base_block)}
-    rows = [(n, base.get(n, "-"), now.get(n, "-")) for n in now if base.get(n) != now.get(n)]
+    rows = diff_rows(path)
     if not rows:
         print("no pending changes")
         return
