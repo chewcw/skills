@@ -1,7 +1,7 @@
 ---
 name: brainstorming
 description: "You MUST use this before any creative work — creating features, building components, adding functionality, or modifying behaviour — and when someone asks how something should work or what the best way to do it is. Explores user intent, requirements and design through questions before implementation."
-compatibility: Requires ai-path 0.2.x on PATH: uv tool install chewcw-ai-path==0.2.0
+compatibility: Requires ai-path 0.2.x on PATH. Install with uv tool install chewcw-ai-path==0.2.0
 ---
 
 # Brainstorming Ideas Into Designs

@@ -1,7 +1,7 @@
 ---
 name: capture
 description: File a finding you are not going to fix now. Use when a build task, a review, or a debugging run turns up something outside its own boundary and the finding must not be lost or silently widen the task. It creates the issue and parks it at human:triage with no decision attached. Not for a report a human handed you, which goes to triage, and not for a bug that blocks the current task, which goes to systematic-debugging.
-compatibility: Requires work-queue 0.3.x and ai-path 0.2.x on PATH: uv tool install chewcw-work-queue==0.3.0 && uv tool install chewcw-ai-path==0.2.0
+compatibility: Requires work-queue 0.3.x and ai-path 0.2.x on PATH. Install with uv tool install chewcw-work-queue==0.3.0 && uv tool install chewcw-ai-path==0.2.0
 ---
 
 # Capture

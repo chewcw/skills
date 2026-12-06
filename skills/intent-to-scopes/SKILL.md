@@ -2,7 +2,7 @@
 name: intent-to-scopes
 description: Interview the user about a vague, product-level idea, then write one intent file and cut the idea into a small set of bounded slices, published as scope tickets at `agent:spec`. Upstream of grill-to-spec, which turns one scope ticket into a spec. Also re-triages the artifacts already built from an intent that has since changed. Use when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"), when the user has a vision but no agreed boundary, or when the intent changed and the specs below it may be stale.
 disable-model-invocation: true
-compatibility: Requires work-queue 0.3.x on PATH: uv tool install chewcw-work-queue==0.3.0
+compatibility: Requires work-queue 0.3.x on PATH. Install with uv tool install chewcw-work-queue==0.3.0
 ---
 
 # Intent to Scopes

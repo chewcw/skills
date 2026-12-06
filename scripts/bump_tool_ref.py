@@ -46,7 +46,7 @@ def compat_line(tools):
     """The whole `compatibility:` value for the tools one skill references."""
     need = " and ".join(f"{cmd} {ver.rsplit('.', 1)[0]}.x" for _, cmd, ver in tools)
     how = " && ".join(f"uv tool install {dist}=={ver}" for dist, _, ver in tools)
-    return f"Requires {need} on PATH: {how}"
+    return f"Requires {need} on PATH. Install with {how}"
 
 
 def rewrite(text, tools):

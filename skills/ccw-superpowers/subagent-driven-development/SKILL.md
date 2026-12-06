@@ -1,7 +1,7 @@
 ---
 name: subagent-driven-development
 description: Use when executing implementation plans with independent tasks in the current session
-compatibility: Requires work-queue 0.3.x and ai-path 0.2.x on PATH: uv tool install chewcw-work-queue==0.3.0 && uv tool install chewcw-ai-path==0.2.0
+compatibility: Requires work-queue 0.3.x and ai-path 0.2.x on PATH. Install with uv tool install chewcw-work-queue==0.3.0 && uv tool install chewcw-ai-path==0.2.0
 ---
 
 # Subagent-Driven Development

@@ -1,7 +1,7 @@
 ---
 name: finishing-a-development-branch
 description: Use when a feature branch holds finished work and you must decide what happens to it next — merge it into main, push it and open a PR, keep the branch, or get rid of it — and then tidy up the branch or worktree. Triggers include "the feature is done", "merge it into main", "get rid of it", "it didn't pan out", "clean up after yourself". Not for writing a commit message, a PR description or release notes, and not for reviewing a diff.
-compatibility: Requires work-queue 0.3.x on PATH: uv tool install chewcw-work-queue==0.3.0
+compatibility: Requires work-queue 0.3.x on PATH. Install with uv tool install chewcw-work-queue==0.3.0
 ---
 
 # Finishing a Development Branch

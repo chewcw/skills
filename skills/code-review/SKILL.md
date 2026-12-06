@@ -1,7 +1,7 @@
 ---
 name: code-review
 description: Everyday code review loop — freeze the diff, dispatch a context-free reviewer subagent, act on findings with evidence. Use after completing a task, feature, or unplanned change and before merge; subagent-driven-development runs this per-task and once at branch end; judgment-day is the heavyweight escalation when stakes or contested findings warrant two blind judges.
-compatibility: Requires work-queue 0.3.x on PATH: uv tool install chewcw-work-queue==0.3.0
+compatibility: Requires work-queue 0.3.x on PATH. Install with uv tool install chewcw-work-queue==0.3.0
 ---
 
 # Code Review

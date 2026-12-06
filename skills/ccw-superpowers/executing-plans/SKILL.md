@@ -1,7 +1,7 @@
 ---
 name: executing-plans
 description: Use when you have a written implementation plan to execute in a separate session with review checkpoints
-compatibility: Requires work-queue 0.3.x on PATH: uv tool install chewcw-work-queue==0.3.0
+compatibility: Requires work-queue 0.3.x on PATH. Install with uv tool install chewcw-work-queue==0.3.0
 ---
 
 # Executing Plans

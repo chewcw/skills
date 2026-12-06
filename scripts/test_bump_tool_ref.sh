@@ -49,10 +49,10 @@ check "inline reference rewritten" \
   "$(grep -v '^compatibility:' "$tmp/skills/b/SKILL.md" | grep -c 'chewcw-ai-path==0.2.0')" "2"
 check "compatibility inserted" \
   "$(grep '^compatibility: ' "$tmp/skills/a/SKILL.md")" \
-  "compatibility: Requires work-queue 0.3.x on PATH: uv tool install chewcw-work-queue==0.3.0"
+  "compatibility: Requires work-queue 0.3.x on PATH. Install with uv tool install chewcw-work-queue==0.3.0"
 check "compatibility replaced for both" \
   "$(grep '^compatibility: ' "$tmp/skills/b/SKILL.md")" \
-  "compatibility: Requires work-queue 0.3.x and ai-path 0.2.x on PATH: uv tool install chewcw-work-queue==0.3.0 && uv tool install chewcw-ai-path==0.2.0"
+  "compatibility: Requires work-queue 0.3.x and ai-path 0.2.x on PATH. Install with uv tool install chewcw-work-queue==0.3.0 && uv tool install chewcw-ai-path==0.2.0"
 check "frontmatter still closed" "$(grep -c '^---$' "$tmp/skills/a/SKILL.md")" "2"
 
 run --audit; check "audit clean after rewrite" "$code" "0"
