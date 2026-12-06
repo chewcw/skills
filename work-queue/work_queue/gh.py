@@ -75,3 +75,37 @@ def json_of(args):
         return json.loads(r.stdout or "[]")
     except ValueError:
         return []
+
+
+def list_limit():
+    try:
+        return int(os.environ.get("QUEUE_MAX_ISSUES") or 800)
+    except ValueError:
+        return 800
+
+
+def list_json(state="open", labels=None, fields="number"):
+    """Every `gh issue list` goes through here, so the page size is one knob."""
+    args = ["issue", "list", "--limit", str(list_limit()), "--state", state, "--json", fields]
+    if labels:
+        args += ["--label", labels]
+    items = json_of(args)
+    if len(items) >= list_limit():
+        warn(
+            f"hit the page limit ({list_limit()}); results are incomplete. "
+            "Raise QUEUE_MAX_ISSUES."
+        )
+    return items
+
+
+def detect_harness():
+    """Coding-agent markers, first match wins."""
+    if os.environ.get("PI_CODING_AGENT") or os.environ.get("AI_AGENT") == "pi":
+        return "pi"
+    if os.environ.get("CLAUDECODE"):
+        return "claude-code"
+    if os.environ.get("OPENCODE"):
+        return "opencode"
+    if os.environ.get("COPILOT_CLI"):
+        return "copilot-cli"
+    return "unknown"

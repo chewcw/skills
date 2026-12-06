@@ -1,6 +1,7 @@
 import sys
 
 from . import __version__, gh, labels
+from . import commands
 
 # One line each, taken from the usage block of the shell script this replaces.
 USAGE = {
@@ -42,6 +43,8 @@ def cmd_init(args, dry):
 # Each port task replaces one entry with its real handler.
 DISPATCH = {name: _not_yet for name in USAGE}
 DISPATCH["init"] = cmd_init
+DISPATCH["list"] = commands.cmd_list
+DISPATCH["claim"] = commands.cmd_claim
 
 
 def main(argv=None):
