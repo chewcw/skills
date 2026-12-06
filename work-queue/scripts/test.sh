@@ -566,5 +566,46 @@ check "a parked item keeps its kind" "$(labels_of_issue 2)" "kind:bug human:tria
 "$queue" move --issue 4 --to human:info --reason "waiting on the reporter" >/dev/null 2>&1
 check "the human lane needs no kind" "$?" "0"
 
+echo "T27 verify reports queued work with no kind, and exempts epics and parked items"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+check "the typed ticket moves" "$?" "0"
+check "a typed ticket is not drift" \
+  "$("$queue" verify --json 2>&1 | grep -c '\"rule\":\"V12\"')" "0"
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 2: i["labels"] = ["agent:spec"]
+    if i["number"] == 1: i["labels"] = ["kind:intent"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+out=$("$queue" verify --json 2>&1)
+check "the queue is reported as drift" "$?" "3"
+contains '"rule":"V12","issue":"2"' "$out" "the missing kind is named"
+case "$out" in *'"rule":"V12","issue":"1"'*) bad "an epic needs no item kind" "$out" ;; *) ok "an epic needs no item kind" ;; esac
+"$queue" park --issue 2 --to human:triage --reason "not decided yet" >/dev/null 2>&1
+check "a parked item may wait untyped" \
+  "$("$queue" verify --json 2>&1 | grep -c '\"rule\":\"V12\"')" "0"
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 6: i["labels"] = ["agent:spec"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+case "$("$queue" verify --json 2>&1)" in
+  *'"rule":"V12","issue":"6"'*) bad "closed work is not drift" ;;
+  *) ok "closed work is not drift" ;;
+esac
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 3: i["labels"] = ["agent:spec", "kind:bug", "kind:task"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+contains '"rule":"V6","issue":"3"' "$("$queue" verify --json 2>&1)" "two kinds are still one too many"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

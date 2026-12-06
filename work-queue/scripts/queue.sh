@@ -697,12 +697,13 @@ cmd_verify() {
   specs=$(spec_index)
   plans=$(plan_index)
 
-  local num state labels q qcount kindcnt
+  local num state labels q qcount kindcnt queued
   while IFS=$'\t' read -r num state labels; do
-    qcount=0; kindcnt=0
+    qcount=0; kindcnt=0; queued=0
     for q in $labels; do
       is_queue "$q" && qcount=$((qcount + 1))
       case "$q" in kind:*) kindcnt=$((kindcnt + 1)) ;; esac
+      case "$q" in agent:*) queued=1 ;; esac
     done
     if [ "$state" = OPEN ]; then
       if has_label "$labels" kind:intent; then
@@ -714,6 +715,12 @@ cmd_verify() {
       [ "$qcount" -eq 0 ] || addf V2 "$num" "closed but still queued ($labels)"
     fi
     [ "$kindcnt" -le 1 ] || addf V6 "$num" "$kindcnt kind labels ($labels)"
+
+    # Queued work needs a kind. A parked item waits for a human to decide what it is,
+    # and an epic is a container rather than a queue item.
+    if [ "$state" = OPEN ] && [ "$queued" = 1 ] && ! has_label "$labels" kind:intent; then
+      [ -n "$(kind_in "$labels")" ] || addf V12 "$num" 'queued with no kind label'
+    fi
 
     for q in $labels; do
       is_vocab "$q" && continue

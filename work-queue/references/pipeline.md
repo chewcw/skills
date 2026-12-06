@@ -56,6 +56,9 @@ Rules:
   none until a human decides what the work is.
 - **The kind is set once, by `queue.sh kind`.** It is not a scratch note: `move` refuses a
   rung without one, so a missing kind stops the item instead of travelling with it.
+- **A missing kind is drift.** `verify` reports it as V12 for any open issue carrying an
+  `agent:` label. `reconcile` leaves it alone: deciding what the work is needs a human, and
+  a guessed kind is worse than a reported gap.
 - **No queue label on a closed issue.**
 - `deferred` is not a queue label. It marks a closed issue as "later" rather than
   "never", because GitHub records both as `not planned`. `queue.sh icebox` lists them.
