@@ -135,6 +135,82 @@ def _claim_artefact(stage, target):
     return art or "none found — see work-queue verify", nxt
 
 
+ARTEFACT_LINE = "- artefact: "
+
+
+def _with_artefact(body, path):
+    """The claim body with one artefact line: replaced in place, or inserted after the work line."""
+    lines = body.split("\n")
+    for i, line in enumerate(lines):
+        if line.startswith(ARTEFACT_LINE):
+            lines[i] = ARTEFACT_LINE + path
+            return "\n".join(lines)
+    for i, line in enumerate(lines):
+        if line.startswith("- work: "):
+            lines.insert(i + 1, ARTEFACT_LINE + path)
+            return "\n".join(lines)
+    return body + "\n" + ARTEFACT_LINE + path
+
+
+def _claim_comment(n, me):
+    """(id, body) of the newest claim comment by me on #n, or (0, "") when there is none."""
+    r = gh.run(
+        [
+            "api",
+            "--paginate",
+            f"repos/{gh.QUEUE_REPO}/issues/{n}/comments?per_page=100",
+            "-q",
+            ".[] | {id: .id, body: .body, user: .user} | @json",
+        ]
+    )
+    if r.returncode != 0:
+        gh.envfail(f"could not read the comments on #{n}")
+    mine = []
+    for line in r.stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            c = json.loads(line)
+        except ValueError:
+            gh.envfail(f"could not read the comments on #{n}")
+        if (c.get("user") or {}).get("login") != me:
+            continue
+        if str(c.get("body") or "").startswith("claim: "):
+            mine.append(c)
+    if not mine:
+        return 0, ""
+    return mine[-1].get("id", 0), mine[-1].get("body", "")
+
+
+def cmd_record(args, dry):
+    n = _opt(args, "--issue")
+    path = _opt(args, "--artefact")
+    _unknown(args, {"--issue", n, "--artefact", path})
+    if not n or not path:
+        gh.die("usage: work-queue record --issue N --artefact PATH")
+    gh.need_gh()
+    me = gh.out(["api", "user", "--jq", ".login"])
+    if not me:
+        gh.envfail("cannot determine the logged-in account")
+    cid, body = _claim_comment(n, me)
+    if not cid:
+        gh.die(f"no claim comment by {me} on #{n}; run claim first")
+    new_body = _with_artefact(body, path)
+    gh.ghm(
+        ["api", "-X", "PATCH", f"repos/{gh.QUEUE_REPO}/issues/comments/{cid}", "-f", "body=" + new_body],
+        dry,
+    )
+    if dry:
+        print(f"would record {path} on #{n}")
+        return 0
+    again = gh.out(["api", f"repos/{gh.QUEUE_REPO}/issues/comments/{cid}", "-q", ".body"])
+    if again.strip() != new_body.strip():
+        gh.drift(f"the artefact line did not land on #{n}")
+    print(f"recorded {path} on #{n}")
+    return 0
+
+
 def cmd_claim(args, dry):
     stage = _opt(args, "--stage")
     want = _opt(args, "--issue")

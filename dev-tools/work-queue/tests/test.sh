@@ -752,5 +752,21 @@ check "the read-back names the new body" \
 check "a patch keeps the author" \
   "$(gh api "repos/o/r/issues/comments/$id" -q .user.login 2>&1)" "chew-test"
 
+echo "T33 record writes the artefact line into the claim comment"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+printf -- '---\ntopic: two-transports\nstatus: draft\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > .ai/specs/two-transports-design.md
+out=$("$queue" record --issue 2 --artefact .ai/specs/two-transports-design.md 2>&1)
+check "record exit" "$?" "0"
+contains "recorded .ai/specs/two-transports-design.md on #2" "$out" "the command says what it did"
+c=$(last_comment 2)
+case "$c" in
+  *"- artefact: .ai/specs/two-transports-design.md"$'\n'*) ok "the bullet landed under the work line" ;;
+  *) bad "the bullet landed under the work line" "$c" ;;
+esac
+check "the first line is untouched" "$(printf "%s\n" "$c" | head -1)" "claim: chew-test"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

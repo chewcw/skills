@@ -8,6 +8,7 @@ USAGE = {
     "init": "init",
     "list": "list --stage LABEL [--json]",
     "claim": "claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]",
+    "record": "record --issue N --artefact PATH",
     "icebox": "icebox",
     "move": "move --issue N --to LABEL [gates]",
     "park": "park --issue N --to human:triage|human:info --reason TEXT",
@@ -53,6 +54,7 @@ DISPATCH["init"] = cmd_init
 DISPATCH["docs"] = cmd_docs
 DISPATCH["list"] = commands.cmd_list
 DISPATCH["claim"] = commands.cmd_claim
+DISPATCH["record"] = commands.cmd_record
 DISPATCH["move"] = commands.cmd_move
 DISPATCH["close"] = commands.cmd_close
 DISPATCH["reopen"] = commands.cmd_reopen
