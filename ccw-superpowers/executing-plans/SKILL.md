@@ -32,7 +32,6 @@ Exit 1 means another runner holds it. Stop. `claim` prints the plan directory; i
 When every task is done and the work is merged or handed off, close the loop:
 
 ```bash
-ROOT=$(git rev-parse --show-toplevel)
 work-queue close --issue <n> --reason done
 ```
 
