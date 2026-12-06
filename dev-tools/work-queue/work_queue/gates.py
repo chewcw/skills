@@ -36,7 +36,7 @@ def _has_heading(path, words):
         return False
 
 
-def _comment_count(n, prefix):
+def comment_count(n, prefix):
     value = gh.out(
         [
             "issue",
@@ -54,11 +54,14 @@ def _comment_count(n, prefix):
         return 0
 
 
+_comment_count = comment_count
+
+
 def gate_scope(n):
     """A scope ticket needs material to write a spec from, or a triage marker."""
     body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
     if not re.search(r"^#+ *(Outcome|Boundary)", body, re.I | re.M):
-        if _comment_count(n, TRIAGE_MARK) == 0:
+        if comment_count(n, TRIAGE_MARK) == 0:
             gh.die(
                 f"#{n} has neither Outcome/Boundary headings nor a triage marker; "
                 "nothing to write a spec from"
@@ -75,9 +78,7 @@ def gate_failed(path):
     return artefacts.frontmatter_field(path, "gate").startswith("failed")
 
 
-def gate_spec(path, n):
-    if not path:
-        gh.die("--spec FILE is required to move to agent:plan")
+def gate_spec_file(path, n):
     if not Path(path).is_file():
         gh.die(f"no such spec file: {path}")
     if not _has_heading(path, ["Problem Statement"]):
@@ -94,12 +95,26 @@ def gate_spec(path, n):
             f"and re-run the gate, or keep status: needs-triage and park it: {path}"
         )
     owned = artefacts.frontmatter_field(path, "issue")
-    if owned and owned != str(n):
+    if n and owned and owned != str(n):
         if owned == "0":
             gh.die(f"spec frontmatter still says 'issue: 0'; write 'issue: {n}', then re-run")
         gh.die(f"spec is owned by issue {owned}, not #{n}")
-    if _comment_count(n, SPEC_MARK) == 0:
-        gh.die(f"#{n} carries no '{SPEC_MARK}' marker comment; publish the spec first")
+
+
+def gate_spec(path, n):
+    if not path:
+        gh.die("--spec FILE is required to move to agent:plan")
+    gate_spec_file(path, n)
+    count = comment_count(n, SPEC_MARK)
+    if count > 0:
+        return
+    body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+    if body.lstrip().startswith(SPEC_MARK):
+        return
+    gh.die(
+        f"#{n} carries no '{SPEC_MARK}' marker in a comment or the body; "
+        "publish the spec first: work-queue publish-spec"
+    )
 
 
 def gate_plan(path, n):

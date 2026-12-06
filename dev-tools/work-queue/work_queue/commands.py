@@ -518,7 +518,7 @@ def _post_comment(issue: str, body_text: str, marker_prefix: str, dry: bool) -> 
             gh.die(f"first line must be the marker: {marker_prefix}")
         if not "\n".join(lines[first + 1 :]).strip():
             gh.die("a marker with no text under it renders as a blank comment")
-        if marker_prefix == gates.TRIAGE_MARK and gates._comment_count(issue, marker_prefix) > 0:
+        if marker_prefix == gates.TRIAGE_MARK and gates.comment_count(issue, marker_prefix) > 0:
             gh.die(f"#{issue} already carries a triage marker")
 
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:

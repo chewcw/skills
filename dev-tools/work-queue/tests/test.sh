@@ -1000,5 +1000,33 @@ before=$(md5sum < "$FAKEGH_STATE")
 "$queue" edit-body --issue 1 --body-file epic.md --dry-run >/dev/null 2>&1; check "dry run exits 0" "$?" "0"
 check "dry run writes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 
+echo "T41 the spec gate accepts a marker at the start of the body"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: in-body\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/body.md
+printf '<!-- spec: in-body -->\n\n## Problem Statement\nx\n' > marked-body.md
+"$queue" edit-body --issue 2 --body-file marked-body.md >/dev/null 2>&1; check "the body was published" "$?" "0"
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/body.md >/dev/null 2>&1
+check "a body marker satisfies the gate" "$?" "0"
+has "agent:plan" "$(labels_of_issue 2)" "the rung moved"
+
+echo "T41b a spec with no marker in either place is still refused"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: nowhere\nstatus: ready\ngate: passed\nissue: 3\n---\n\n## Problem Statement\nx\n' > .ai/specs/nowhere.md
+out=$("$queue" move --issue 3 --to agent:plan --spec .ai/specs/nowhere.md 2>&1)
+check "no marker exits 1" "$?" "1"
+contains "marker" "$out" "the refusal names the marker"
+contains "publish-spec" "$out" "the refusal names the fix"
+
+echo "T41c the file half still refuses what it refused before"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: draft\nstatus: draft\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/draft.md
+out=$("$queue" move --issue 2 --to agent:plan --spec .ai/specs/draft.md 2>&1)
+check "a draft still fails" "$?" "1"
+contains "not 'ready'" "$out" "the refusal names the status"
+printf -- '---\ntopic: owned\nstatus: ready\ngate: passed\nissue: 5\n---\n\n## Problem Statement\nx\n' > .ai/specs/owned.md
+out=$("$queue" move --issue 2 --to agent:plan --spec .ai/specs/owned.md 2>&1)
+check "a spec owned by another issue exits 1" "$?" "1"
+contains "owned by issue 5" "$out" "the refusal names the owner"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
