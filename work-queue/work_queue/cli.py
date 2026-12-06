@@ -1,7 +1,7 @@
 import sys
 
 from . import __version__, gh, labels
-from . import commands
+from . import commands, verify
 
 # One line each, taken from the usage block of the shell script this replaces.
 USAGE = {
@@ -50,6 +50,8 @@ DISPATCH["close"] = commands.cmd_close
 DISPATCH["reopen"] = commands.cmd_reopen
 DISPATCH["park"] = commands.cmd_park
 DISPATCH["kind"] = commands.cmd_kind
+DISPATCH["verify"] = verify.cmd_verify
+DISPATCH["reconcile"] = verify.cmd_reconcile
 
 
 def main(argv=None):

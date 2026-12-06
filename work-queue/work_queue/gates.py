@@ -23,12 +23,16 @@ def gate_kind(n):
         )
 
 
+def _has_heading_text(text, words):
+    """A heading such as `## Outcome`, matched on a case-insensitive line start."""
+    return bool(re.search(rf"^#+ *({'|'.join(words)})", text or "", re.I | re.M))
+
+
 def _has_heading(path, words):
     try:
-        text = Path(path).read_text()
+        return _has_heading_text(Path(path).read_text(), words)
     except OSError:
         return False
-    return bool(re.search(rf"^#+ *({'|'.join(words)})", text, re.I | re.M))
 
 
 def _comment_count(n, prefix):
