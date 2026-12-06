@@ -67,7 +67,16 @@ def opts(args, flag):
 
 
 def jq_of(args):
-    return opt(args, "--jq")
+    return opt(args, "--jq", opt(args, "-q"))
+
+
+def comment_json(c):
+    return {"id": c["id"], "body": c["body"], "user": {"login": c["author"]}}
+
+
+def add_comment(d, issue, body, author):
+    d["next_comment"] = d.get("next_comment", 0) + 1
+    issue["comments"].append({"id": d["next_comment"], "body": body, "author": author})
 
 
 def issue_json(i):
@@ -78,7 +87,7 @@ def issue_json(i):
         "body": i["body"],
         "labels": [{"name": x} for x in i["labels"]],
         "assignees": [{"login": x} for x in i["assignees"]],
-        "comments": [{"body": b} for b in i["comments"]],
+        "comments": [{"body": c["body"]} for c in i["comments"]],
     }
 
 
@@ -100,6 +109,40 @@ def main():
 
     if a[:2] == ["api", "user"]:
         out({"login": os.environ.get("FAKEGH_LOGIN", "chew-test")}, jq_of(a))
+
+    if a[:1] == ["api"]:
+        rest = [x for x in a[1:] if x != "--paginate"]
+        method = "GET"
+        if "-X" in rest:
+            i = rest.index("-X")
+            method = rest[i + 1]
+            rest = rest[:i] + rest[i + 2:]
+        fields = {}
+        if "-f" in rest:
+            i = rest.index("-f")
+            key, _, value = rest[i + 1].partition("=")
+            fields[key] = value
+            rest = rest[:i] + rest[i + 2:]
+        path = rest[0].split("?")[0]
+        parts = path.split("/")
+        if parts[:1] != ["repos"] or len(parts) < 5 or parts[3] != "issues":
+            fail("fake gh: unsupported api path: " + path)
+        if parts[4] == "comments":
+            # repos/o/r/issues/comments/<id>
+            cid = int(parts[5])
+            for i in d["issues"]:
+                for c in i["comments"]:
+                    if c["id"] == cid:
+                        if method == "PATCH":
+                            c["body"] = fields.get("body", c["body"])
+                            save(d)
+                        out(comment_json(c), jq_of(a))
+            fail("Not Found")
+        # repos/o/r/issues/<n>/comments
+        i = find(d, parts[4])
+        if not i:
+            fail("Not Found")
+        out([comment_json(c) for c in i["comments"]], jq_of(a))
 
     if a[:2] == ["label", "create"]:
         name = a[2]
@@ -200,10 +243,10 @@ def main():
             if body is None:
                 with open(opt(a, "--body-file")) as f:
                     body = f.read()
-            i["comments"].append(body)
+            add_comment(d, i, body, os.environ.get("FAKEGH_LOGIN", "chew-test"))
             inject = os.environ.get("FAKEGH_INJECT_CLAIM")
             if inject and body.startswith("claim:"):
-                i["comments"].append("claim: %s 2026-01-01T00:00:00Z otherhost" % inject)
+                add_comment(d, i, "claim: %s 2026-01-01T00:00:00Z otherhost" % inject, inject)
             save(d)
             sys.exit(0)
 

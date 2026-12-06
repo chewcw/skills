@@ -68,14 +68,15 @@ marker_on() { # $1 issue, $2 comment body
 import json, sys
 p, n, body = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 d = json.load(open(p))
+d["next_comment"] = d.get("next_comment", 0) + 1
 for i in d["issues"]:
     if i["number"] == n:
-        i["comments"].append(body)
+        i["comments"].append({"id": d["next_comment"], "body": body, "author": "chew-test"})
 json.dump(d, open(p, "w"), indent=1)
 PY
 }
 last_comment() { jq -r --argjson n "$1" \
-  '(.issues[] | select(.number==$n)) | .comments | last // ""' "$FAKEGH_STATE"; }
+  '(.issues[] | select(.number==$n)) | .comments | last | .body // ""' "$FAKEGH_STATE"; }
 claim_clean() { # claim with every ambient coding-agent marker removed
   env -u PI_CODING_AGENT -u AI_AGENT -u CLAUDECODE -u OPENCODE -u COPILOT_CLI -u PI_SESSION_ID "$@"
 }
@@ -731,6 +732,25 @@ case "$c" in
   *"- artefact: .ai/plans/2026-01-01-x/00-index.md"$'\n'*) ok "a build claim names the plan index" ;;
   *) bad "a build claim names the plan index" "$c" ;;
 esac
+
+echo "T32 the fake gh lists a comment with its id and author, and edits one by id"
+newrepo; seed
+"$queue" park --issue 4 --to human:triage --reason "no artefact" >/dev/null 2>&1
+json=$(gh api "repos/o/r/issues/4/comments?per_page=100" 2>&1)
+check "the endpoint answers" "$?" "0"
+check "one comment" "$(printf '%s' "$json" | jq 'length')" "1"
+check "it carries an id" "$(printf '%s' "$json" | jq -r '.[0].id | type')" "number"
+check "it carries the author" "$(printf '%s' "$json" | jq -r '.[0].user.login')" "chew-test"
+id=$(printf '%s' "$json" | jq -r '.[0].id')
+gh api -X PATCH "repos/o/r/issues/comments/$id" -f "body=rewritten" >/dev/null 2>&1
+check "the patch exits 0" "$?" "0"
+check "the body was replaced" \
+  "$(jq -r --argjson i "$id" '[.issues[].comments[] | select(.id==$i)][0].body' "$FAKEGH_STATE")" \
+  "rewritten"
+check "the read-back names the new body" \
+  "$(gh api "repos/o/r/issues/comments/$id" -q .body 2>&1)" "rewritten"
+check "a patch keeps the author" \
+  "$(gh api "repos/o/r/issues/comments/$id" -q .user.login 2>&1)" "chew-test"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
