@@ -5,24 +5,20 @@ The one place that writes a GitHub label for the agent queue. Python 3, standard
 
 ## Install
 
-From a checkout, without installing anything:
+From a checkout, without installing anything. Run this from `dev-tools/work-queue`:
 
     bin/work-queue --version
 
-As a command on `PATH`, editable, so a checkout edit takes effect immediately:
+As a command on `PATH`, editable, so a checkout edit takes effect immediately. Run this from the
+repository root:
 
-    uv tool install --editable ./work-queue
+    uv tool install --editable dev-tools/work-queue
 
-From a private or public remote, with no release needed:
+From PyPI:
 
-    uv tool install "git+ssh://git@github.com/<owner>/dev-tools.git#subdirectory=work-queue"
+    uv tool install chewcw-work-queue
 
-Pin a tag or a commit when you need a fixed version. The ref goes after the repository and
-before the fragment:
-
-    uv tool install "git+ssh://git@github.com/<owner>/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
-
-`pipx install .` works the same way if you prefer pipx.
+`pipx install chewcw-work-queue` works the same way if you prefer pipx.
 
 `uv tool install` writes its shim to `~/.local/bin`. If a non-interactive shell cannot find
 `work-queue`, that directory is the reason — it has to be on `PATH`.
@@ -31,12 +27,14 @@ before the fragment:
 
 `uvx` runs the tool in a throwaway environment, the way `npx` does:
 
-    uvx --from "git+ssh://git@github.com/<owner>/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue" work-queue docs
+    uvx --from chewcw-work-queue work-queue docs
 
 It is the right form for a one-off. It is the wrong form for the queue itself, which is called
 dozens of times per session and whose gates must not change between two calls: an unpinned `uvx`
 gives you whatever the machine cached, so the gate that refuses a move may not be the one the
-skill described.
+skill described. Pin it for that:
+
+    uv tool install chewcw-work-queue==<version>
 
 The tool drives `gh`, so `gh` must be installed and authenticated. Every command that writes exits
 2 with the reason when it is not.
@@ -109,11 +107,11 @@ and touches no network. Needs `bash`, `python3` and `jq`.
 
 1. Bump `__version__` in `work_queue/__init__.py`. That is the only place the version lives;
    `pyproject.toml` reads it from there.
-2. Commit, then tag that commit with the tool's name in front:
-   `git tag work-queue-v<version> && git push origin work-queue-v<version>`.
-3. No release artifact is needed:
-   `pipx install "git+https://…/dev-tools.git@work-queue-v<version>#subdirectory=work-queue"`
-   resolves the tag.
+2. Move the version assertions in `tests/test.sh`, then run `python3 scripts/bump_tool_ref.py` from
+   the repository root, so every skill names the new version.
+3. Commit, then tag: `git tag work-queue-v<version> && git push origin work-queue-v<version>`. The
+   `release work-queue` workflow publishes to PyPI over OIDC, with no stored token.
+4. Confirm: `uv tool install chewcw-work-queue==<version>` and `work-queue --version`.
 
 Tags are per tool, never per repo: a second tool at its own `0.1.0` gets `other-tool-v0.1.0`, and
 neither tag blocks the other. The prefix must match the tool's directory name, and the version in

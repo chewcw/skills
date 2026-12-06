@@ -8,17 +8,18 @@ artefacts somewhere else edits one file, and no skill changes.
 
 ## Install
 
-From a checkout, without installing anything:
+From a checkout, without installing anything. Run this from `dev-tools/ai-path`:
 
     bin/ai-path --version
 
-As a command on `PATH`, editable, so a checkout edit takes effect immediately:
+As a command on `PATH`, editable, so a checkout edit takes effect immediately. Run this from the
+repository root:
 
-    uv tool install --editable ./ai-path
+    uv tool install --editable dev-tools/ai-path
 
-From the remote, pinned to a tag:
+From PyPI:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@ai-path-v0.1.0#subdirectory=ai-path"
+    uv tool install chewcw-ai-path
 
 `uv tool install` writes its shim to `~/.local/bin`. If a non-interactive shell cannot find
 `ai-path`, that directory is the reason — it has to be on `PATH`.
@@ -83,8 +84,11 @@ network. Needs `bash`, `python3`, `git`.
 
 1. Bump `__version__` in `ai_path/__init__.py`. That is the only place the version lives;
    `pyproject.toml` reads it from there.
-2. Commit, then tag that commit with the tool's name in front:
-   `git tag ai-path-v<version> && git push origin ai-path-v<version>`.
+2. Move the version assertions in `tests/test.sh`, then run `python3 scripts/bump_tool_ref.py` from
+   the repository root, so every skill names the new version.
+3. Commit, then tag that commit: `git tag ai-path-v<version> && git push origin ai-path-v<version>`.
+   The `release ai-path` workflow publishes to PyPI over OIDC, with no stored token.
+4. Confirm: `uv tool install chewcw-ai-path==<version>` and `ai-path --version`.
 
 The prefix must match the tool's directory name, and the version in the tag must match
 `__version__` — a tag is also the integrity check, because a commit cannot change.
