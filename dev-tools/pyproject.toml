@@ -1,0 +1,3 @@
+# dev-tools/pyproject.toml
+[tool.uv.workspace]
+members = ["ai-path", "work-queue"]

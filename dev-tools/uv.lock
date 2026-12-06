@@ -1,0 +1,17 @@
+version = 1
+revision = 3
+requires-python = ">=3.9"
+
+[manifest]
+members = [
+    "ai-path",
+    "work-queue",
+]
+
+[[package]]
+name = "ai-path"
+source = { editable = "ai-path" }
+
+[[package]]
+name = "work-queue"
+source = { editable = "work-queue" }
