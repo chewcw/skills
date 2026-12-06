@@ -34,6 +34,19 @@ the gates above.
 
 Every project goes through this process. A todo list, a single-function utility, a config change — all of them. "Simple" projects are where unexamined assumptions cause the most wasted work. The design can be short (a few sentences for truly simple projects), but you MUST present it and get approval.
 
+**Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
+use what it prints:
+
+    ai-path specs
+
+Install it once if the command is missing, then confirm with `ai-path --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@ai-path-v0.1.0#subdirectory=ai-path"
+
+Where `ai-path` cannot be installed, use `.ai/specs/` and say once that you fell back to it. The
+kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
+`ai-path docs` prints the whole map.
+
 ## Checklist
 
 You MUST create a task for each of these items and complete them in order:
@@ -43,7 +56,7 @@ You MUST create a task for each of these items and complete them in order:
 3. **Ask clarifying questions** — one numbered question per message, each with a why, options that carry costs, and one marked default that carries your guess (see "Every Question Stands On Its Own")
 4. **Propose 2-3 approaches** — with trade-offs and your recommendation; ask for the pick as a numbered question whose default is your recommendation, using the heavier decision body
 5. **Present design** — in sections scaled to their complexity, get user approval after each section
-6. **Write design doc** — save to `.ai/specs/YYYY-MM-DD-<topic>-design.md`
+6. **Write design doc** — resolve the directory with `ai-path specs`, save `YYYY-MM-DD-<topic>-design.md` in it
 7. **Spec self-review** — quick inline check for placeholders, contradictions, ambiguity, scope (see below)
 8. **User reviews written spec** — ask user to review the spec file before proceeding
 9. **Transition to implementation** — invoke writing-plans skill to create implementation plan
@@ -91,8 +104,8 @@ Enough to decide, no more. One screen per question, and one question per screen.
 >
 > **Why I am asking:** this path goes into every command you run later, and moving it afterwards means editing them all.
 >
-> - **A) `.ai/specs/`** — next to the existing specs, so nothing else has to change. Cost: none.
-> - **B) `docs/specs/`** — groups specs with the rest of the docs. Cost: your search tools look in `.ai/` only, so you would repoint them.
+> - **A) the configured specs directory** (`ai-path specs`) — next to the existing specs, so nothing else has to change. Cost: none.
+> - **B) `docs/specs/`** — groups specs with the rest of the docs. Cost: you set `specs = docs/specs` in `.ai-paths`, and anything that reads the default misses them.
 > - **C) somewhere else** — name the path. Cost: nothing sits next to it yet.
 >
 > **If I am wrong:** you may want one spec folder per module, next to the code it describes.
@@ -158,7 +171,7 @@ That body is worth a page when the decision is lasting. Do not spend it on "what
 Read it against the options before doing anything else.
 
 - **Names or describes an option** (`B`, `2`, "the second one", "docs/specs") — take it. If the user invents an option you did not list, take that, and do not force it onto a letter.
-- **Non-committal** (`ok`, `sure`, `sounds good`, "yes" on an A/B/C question, a reply that answers a different question, no reference to the options) — do not ask again. Take the default, say which one you took in one line, and continue: "Taking A, `.ai/specs/`."
+- **Non-committal** (`ok`, `sure`, `sounds good`, "yes" on an A/B/C question, a reply that answers a different question, no reference to the options) — do not ask again. Take the default, say which one you took in one line, and continue: "Taking A, the configured specs directory."
 - **Contradictory** (picks one option and describes another, or picks two) — do not re-ask the whole question. Name the conflict and the option you are proceeding with in one line, then continue: "You picked B but described C. C is the safer of the two, so I am going with C."
 
 There is never a second ask for the same question. A wrong default costs the user one line when they see it named, and naming it is what lets them correct course. When you write the spec, record each question ID with the answer you resolved, so a wrong default shows up at review.
@@ -208,7 +221,7 @@ There is never a second ask for the same question. A wrong default costs the use
 
 **Documentation:**
 
-- Write the validated design (spec) to `.ai/specs/YYYY-MM-DD-<topic>-design.md`
+- Write the validated design (spec) to `$(ai-path specs)/YYYY-MM-DD-<topic>-design.md`
   - Do NOT add `.ai/` to `.gitignore` — the user decides whether to commit it.
   - (User preferences for spec location override this default)
 - Before writing or revising the spec, find and read `$asd-ste100` if available. If unavailable, continue without it.

@@ -1,6 +1,6 @@
 ---
 name: grill-to-spec
-description: Interview the user, then write a spec. Grills in two phases (one-question-at-a-time intent first, then a design frontier in rounds) and turns the confirmed understanding into a dated design file under `.ai/specs/` plus a GitHub issue, which moves to `agent:plan` only if it passes the readiness gate. Use when the user says "grill me", "interview me", "stress-test this", "spec this out", or gives a vague feature ask with no plan yet.
+description: Interview the user, then write a spec. Grills in two phases (one-question-at-a-time intent first, then a design frontier in rounds) and turns the confirmed understanding into a dated design file in the specs directory plus a GitHub issue, which moves to `agent:plan` only if it passes the readiness gate. Use when the user says "grill me", "interview me", "stress-test this", "spec this out", or gives a vague feature ask with no plan yet.
 disable-model-invocation: true
 ---
 
@@ -14,7 +14,7 @@ Three skills in one pipeline. This file is the pipeline. It overrides the parts 
 |---|---|---|
 | A. Intent | `interview-me` | A confirmed statement of intent |
 | B. Design | `grilling` | A settled design tree, no open branches |
-| C. Spec | `to-spec` | `.ai/specs/` file + GitHub issue |
+| C. Spec | `to-spec` | spec file from `ai-path specs` + GitHub issue |
 
 Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview is the point. `grilling`'s "confirm before acting" becomes the Phase C gate.
 
@@ -130,7 +130,7 @@ Cheapest place to find the gap between what they asked for and what they want. O
 
   Exit 1 means another runner holds it: stop. The claim matters most here, because an interview is long and an unclaimed ticket invites a second one.
 - From a `agent:spec` ticket: read its **Outcome** and **Boundary** sections, plus the intent file it links. Those are settled; do not re-ask.
-- An intent file at `.ai/intent/<slug>.md` is one read, whole.
+- An intent file at `$(ai-path intent)/<slug>.md` is one read, whole.
 - Check the ticket's **Depends on** list. A blocker still open means stop and say so.
 - Check the intent frontmatter against the ticket's pointer. `triage: open` means stop: a revision landed and its downstream artifacts are not triaged. A file `revision` higher than the ticket's record means the ticket may be stale — stop and report. Do not spec against a revision whose effects you cannot see.
 - The revision read here is the one the spec records.
@@ -360,20 +360,20 @@ Write no implementation code in this phase.
 2. **Check the seams with the user** in one short round. Existing seam before new seam. Highest seam that works. Fewest seams wins; the ideal number is one. If this changes anything from Phase B, say so.
 3. **Write the spec** with the template in `references/spec-format.md`.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
-5. **Write the file** to `.ai/specs/YYYY-MM-DD-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
+5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`.
 
    The spec file exists now, so name it in the claim before publishing:
 
    ```bash
-   work-queue record --issue <n> --artefact .ai/specs/<date>-<topic>-design.md
+   work-queue record --issue <n> --artefact "$(ai-path specs)/<date>-<topic>-design.md"
    ```
 
 7. **Publish** with `scripts/publish_spec.sh` once the frontmatter says `gate: passed`, then move the rung:
 
    ```bash
-   scripts/publish_spec.sh publish --spec .ai/specs/<date>-<topic>-design.md --topic <topic> --issue <n>
-   work-queue move --issue <n> --to agent:plan --spec .ai/specs/<date>-<topic>-design.md
+   scripts/publish_spec.sh publish --spec "$(ai-path specs)/<date>-<topic>-design.md" --topic <topic> --issue <n>
+   work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/<date>-<topic>-design.md"
    ```
 
    `move` applies the label, checks the file rules and releases the claim. Publishing never moves a label.
@@ -392,6 +392,19 @@ The queue is the `work-queue` command on `PATH`.
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
     uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
+
+**Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
+use what it prints:
+
+    ai-path specs
+
+Install it once if the command is missing, then confirm with `ai-path --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@ai-path-v0.1.0#subdirectory=ai-path"
+
+Where `ai-path` cannot be installed, use `.ai/specs/` and say once that you fell back to it. The
+kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
+`ai-path docs` prints the whole map.
 
 Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
 carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
@@ -415,8 +428,8 @@ Run `scripts/publish_spec.sh` from the repo. Resolve the target first: an issue 
 
 ```bash
 scripts/publish_spec.sh search "group enable logging"
-scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic x --issue 12
-scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic x --new --label agent:plan --dry-run
+scripts/publish_spec.sh publish --spec "$(ai-path specs)/2026-01-01-x-design.md" --topic x --issue 12
+scripts/publish_spec.sh publish --spec "$(ai-path specs)/2026-01-01-x-design.md" --topic x --new --label agent:plan --dry-run
 ```
 
 `--label` only applies when creating the issue, and it exists so the fail-closed Action does not park a freshly created spec in `human:triage` for a second. For an existing issue, the label moves with `work-queue move`.
@@ -425,7 +438,7 @@ scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic 
 
 ### Handoff
 
-Downstream is `ccw-superpowers:writing-plans`, which reads the spec file and writes `.ai/plans/YYYY-MM-DD-<feature-name>/`.
+Downstream is `ccw-superpowers:writing-plans`, which reads the spec file and writes `YYYY-MM-DD-<feature-name>/` under `ai-path plans`.
 
 ```bash
 work-queue list --stage agent:plan

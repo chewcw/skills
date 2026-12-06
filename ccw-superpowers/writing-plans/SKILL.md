@@ -18,7 +18,7 @@ Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 
 **Context:** If you work in an isolated worktree, create it with the `ccw-superpowers:using-git-worktrees` skill at execution time. That skill is the single source of truth for worktree placement. If that skill is not found, fallback to `.worktrees/<branch-name>` at the project root.
 
-**Save plans to a directory:** `.ai/plans/YYYY-MM-DD-<feature-name>/`
+**Save plans to a directory:** `$(ai-path plans)/YYYY-MM-DD-<feature-name>/`
 (Do NOT add `.ai/` to `.gitignore` — the user decides whether to commit it.)
 (User preferences for plan location override this default.)
 
@@ -103,6 +103,19 @@ Install it once if the command is missing, then confirm with `work-queue --versi
 
     uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
 
+**Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
+use what it prints:
+
+    ai-path plans
+
+Install it once if the command is missing, then confirm with `ai-path --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@ai-path-v0.1.0#subdirectory=ai-path"
+
+Where `ai-path` cannot be installed, use `.ai/plans/` and say once that you fell back to it. The
+kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
+`ai-path docs` prints the whole map.
+
 Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
 carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
@@ -120,9 +133,9 @@ work-queue claim --stage agent:plan --issue <n>
 **After sealing**, name the plan in the claim, then move the rung:
 
 ```bash
-work-queue record --issue <n> --artefact .ai/plans/<dir>/00-index.md
+work-queue record --issue <n> --artefact "$(ai-path plans)/<dir>/00-index.md"
 work-queue move --issue <n> --to agent:build \
-  --plan .ai/plans/<dir>/00-index.md
+  --plan "$(ai-path plans)/<dir>/00-index.md"
 ```
 
 The plan file exists by now, so the claim can name it. `record` writes the `- artefact:` line into the claim comment.
@@ -264,7 +277,7 @@ Blocks this failure: the user edits plan files on disk after you save them, your
 
 **Seal (after Self-Review passes, before presenting):**
 ```bash
-cd .ai/plans/<dir> && sha256sum [0-9][0-9]-*.md > SEAL.sha256
+cd "$(ai-path plans)/<dir>" && sha256sum [0-9][0-9]-*.md > SEAL.sha256
 ```
 (macOS: `shasum -a 256`.) Tell the user: "Review and edit the files directly; I will verify them from disk before executing." Any later edit to a plan file requires re-sealing with the same command.
 
@@ -272,7 +285,7 @@ cd .ai/plans/<dir> && sha256sum [0-9][0-9]-*.md > SEAL.sha256
 
 **Verify (before any execution):**
 ```bash
-cd .ai/plans/<dir> && sha256sum -c SEAL.sha256
+cd "$(ai-path plans)/<dir>" && sha256sum -c SEAL.sha256
 ```
 The shell reads the files, so verification does not load task files into context. If all lines say `OK`, proceed. If any say `FAILED`:
 1. Discard any in-memory copy of those files. Read only the failed files from disk.
@@ -290,7 +303,7 @@ Follow `output-clarity.md`. The index is the 30-second summary. Each task file r
 
 Run Verify from the seal section first, then move the issue to `agent:build` if it has one (see Queue). Then offer:
 
-**"Plan complete and saved to `.ai/plans/<dir>/`. Two execution options:**
+**"Plan complete and saved to `$(ai-path plans)/<dir>/`. Two execution options:**
 
 **1. Subagent-Driven (recommended)**: fresh subagent per task, review between tasks.
 

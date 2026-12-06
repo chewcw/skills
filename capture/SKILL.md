@@ -51,6 +51,19 @@ Install it once if the command is missing, then confirm with `work-queue --versi
 
     uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
 
+**Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
+use what it prints:
+
+    ai-path inbox
+
+Install it once if the command is missing, then confirm with `ai-path --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@ai-path-v0.1.0#subdirectory=ai-path"
+
+Where `ai-path` cannot be installed, use `.ai/inbox/` and say once that you fell back to it. The
+kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
+`ai-path docs` prints the whole map.
+
 Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
 carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
@@ -114,13 +127,13 @@ Say one line: `filed #N`. Then go back to what you were doing.
 ### 4b. No tracker
 
 Exit 2 from `work-queue`, or `gh` reporting no repository, means write the file instead.
-Use `.ai/inbox/`, or `$QUEUE_INBOX_DIR` when it is set.
+Use the directory `ai-path inbox` prints.
 
 ```bash
-mkdir -p .ai/inbox
+mkdir -p "$(ai-path inbox)"
 ```
 
-Write `.ai/inbox/YYYY-MM-DD-<slug>.md` with this frontmatter above the same three
+Write `$(ai-path inbox)/YYYY-MM-DD-<slug>.md` with this frontmatter above the same three
 headings:
 
 ```markdown
@@ -136,7 +149,7 @@ kind: bug
 without the `kind:` prefix. `work-queue promote` applies it when the issue is finally created,
 so a capture waiting for a tracker does not have to remember what it was.
 
-Say one line: `wrote .ai/inbox/<file>`. Make no tracker write. Nothing promotes the file
+Say one line: `wrote $(ai-path inbox)/<file>`. Make no tracker write. Nothing promotes the file
 until someone runs `work-queue promote --file <file>`, and `verify` reports the file as V10
 until they do.
 

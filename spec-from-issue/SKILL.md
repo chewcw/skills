@@ -15,7 +15,7 @@ Nobody is available to answer a question here. That is the whole design constrai
 |---|---|
 | `references/spec-format.md` | the file, the frontmatter, the template |
 | `references/gate.md` | the readiness lines and the citation rule |
-| `work-queue docs` | the labels and the rung's edge |
+
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
@@ -23,6 +23,19 @@ Install it once if the command is missing, then confirm with `work-queue --versi
 
 Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
 carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+
+**Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
+use what it prints:
+
+    ai-path specs
+
+Install it once if the command is missing, then confirm with `ai-path --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@ai-path-v0.1.0#subdirectory=ai-path"
+
+Where `ai-path` cannot be installed, use `.ai/specs/` and say once that you fell back to it. The
+kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
+`ai-path docs` prints the whole map.
 
 ## Steps
 
@@ -37,7 +50,7 @@ carries both forms. The labels, gates and drift rules are printed by `work-queue
 2. **Recover the material.** Whichever is present:
    - **Scope ticket** — `## Outcome`, `## Boundary`, `## Depends on`, plus the intent file it links.
    - **Triaged report** — the `<!-- triage: … -->` comment and the original body. The triage comment is the settled part; the report is context.
-   - **An existing spec file** naming this issue, in `.ai/specs/` or in the thread. Read its `status:` and `gate:` before the body:
+   - **An existing spec file** naming this issue, in `ai-path specs` or in the thread. Read its `status:` and `gate:` before the body:
      - `status: ready` with `gate: passed`, or with no `gate:` at all (a spec written before the field existed) — the rung is done. Report the path and stop.
      - anything else — a draft or a failed run. It is input, not a settled spec. Go to *Re-entering a draft* before anything else.
 
@@ -66,14 +79,14 @@ carries both forms. The labels, gates and drift rules are printed by `work-queue
    The spec file exists now, so name it in the claim before publishing:
 
    ```bash
-   work-queue record --issue <n> --artefact .ai/specs/<date>-<topic>-design.md
+   work-queue record --issue <n> --artefact "$(ai-path specs)/<date>-<topic>-design.md"
    ```
 
 7. **Publish and move**, only with `gate: passed` and `status: ready` on disk.
 
    ```bash
-   scripts/publish_spec.sh publish --spec .ai/specs/<date>-<topic>-design.md --topic <topic> --issue <n>
-   work-queue move --issue <n> --to agent:plan --spec .ai/specs/<date>-<topic>-design.md
+   scripts/publish_spec.sh publish --spec "$(ai-path specs)/<date>-<topic>-design.md" --topic <topic> --issue <n>
+   work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/<date>-<topic>-design.md"
    ```
 
    `move` re-checks the file rules and releases the claim. Report the spec path, the issue URL, and the next skill: `ccw-superpowers:writing-plans`.
