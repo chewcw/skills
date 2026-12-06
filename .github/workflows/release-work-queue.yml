@@ -20,7 +20,9 @@ jobs:
         run: |
           ver=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' dev-tools/work-queue/work_queue/__init__.py)
           echo "ver=$ver" >> "$GITHUB_OUTPUT"
-          if curl -fsS -o /dev/null "https://pypi.org/pypi/chewcw-work-queue/$ver/json"; then
+          # The simple index lists released filenames, so this is exact per version.
+          # /pypi/<name>/<version>/json is not reliable right after a publish.
+          if curl -fsS "https://pypi.org/simple/chewcw-work-queue/" | grep -q "chewcw_work_queue-$ver"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"

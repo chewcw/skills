@@ -20,7 +20,9 @@ jobs:
         run: |
           ver=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' dev-tools/ai-path/ai_path/__init__.py)
           echo "ver=$ver" >> "$GITHUB_OUTPUT"
-          if curl -fsS -o /dev/null "https://pypi.org/pypi/chewcw-ai-path/$ver/json"; then
+          # The simple index lists released filenames, so this is exact per version.
+          # /pypi/<name>/<version>/json is not reliable right after a publish.
+          if curl -fsS "https://pypi.org/simple/chewcw-ai-path/" | grep -q "chewcw_ai_path-$ver"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
