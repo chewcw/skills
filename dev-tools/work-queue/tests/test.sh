@@ -309,7 +309,8 @@ check "the page size reaches gh" "$(grep -c -- '--limit 7' "$tmp/gh.log")" "1"
 rm -f "$tmp/gh.log"; FAKEGH_LOG="$tmp/gh.log" "$queue" verify >/dev/null 2>&1 || true
 check "the default is 800" \
   "$([ "$(grep -c -- '--limit 800' "$tmp/gh.log")" -gt 0 ] && echo yes || echo no)" "yes"
-check "no bare limit is left in the source" "$(grep -c -h -- '--limit 800' "$here"/../work_queue/*.py | paste -sd+ - | bc)" "0"
+check "no bare limit is left in the source" \
+  "$(grep -c -h -- '--limit 800' "$here"/../work_queue/*.py | awk '{n += $1} END {print n + 0}')" "0"
 
 echo "T13c a truncated page is announced"
 newrepo; seed; "$queue" init >/dev/null

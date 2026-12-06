@@ -8,6 +8,19 @@ dynamic = ["version"]
 description = "One script that owns every GitHub label write for the agent work queue"
 requires-python = ">=3.9"
 readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "chew cw"}]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Environment :: Console",
+  "Topic :: Software Development :: Bug Tracking",
+]
+
+[project.urls]
+Homepage = "https://github.com/chewcw/dev-tools"
+Repository = "https://github.com/chewcw/dev-tools"
+Issues = "https://github.com/chewcw/dev-tools/issues"
 
 [project.scripts]
 work-queue = "work_queue.cli:main"
