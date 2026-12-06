@@ -1,0 +1,61 @@
+# .github/workflows/gate.yml
+name: gate
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  skills:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: standalone-install gate
+        run: python3 scripts/validate_skills.py
+      - name: every skill installs the released tool version
+        run: python3 scripts/bump_tool_ref.py --check
+      - name: the bump script still rewrites and still catches drift
+        run: bash scripts/test_bump_tool_ref.sh
+
+  tools:
+    strategy:
+      matrix:
+        include:
+          # 3.9 is the floor because macOS still ships it as the system python. It has no
+          # build for ubuntu 26.04, which is what `ubuntu-latest` now resolves to.
+          - python-version: "3.9"
+            os: ubuntu-24.04
+          - python-version: "3.11"
+            os: ubuntu-latest
+          - python-version: "3.14"
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: jq is used by the work-queue assertions
+        run: sudo apt-get update && sudo apt-get install -y jq
+      - name: ai-path
+        run: bash dev-tools/ai-path/tests/test.sh
+      - name: work-queue
+        run: bash dev-tools/work-queue/tests/test.sh
+
+  packaging:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: install it the way a stranger would
+        run: |
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install ./dev-tools/work-queue ./dev-tools/ai-path
+          /tmp/v/bin/work-queue --version
+          /tmp/v/bin/ai-path --version
+          /tmp/v/bin/work-queue docs | head -3

@@ -1,0 +1,848 @@
+#!/usr/bin/env bash
+# Self-contained test for the work-queue tool. Builds a scratch repo and a fake gh, runs
+# every command, and asserts on exit codes and on the resulting issue state.
+#
+#   scripts/test.sh          exits 0 when every check passes
+#
+# Needs bash, jq, python3. Nothing touches GitHub.
+set -uo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+queue="$here/../bin/work-queue"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+mkdir -p "$tmp/bin" "$tmp/work/.ai/specs" "$tmp/work/.ai/plans"
+cat > "$tmp/bin/gh" <<EOF
+#!/usr/bin/env bash
+exec python3 "$here/fake_gh.py" "\$@"
+EOF
+chmod +x "$tmp/bin/gh"
+
+export FAKEGH_STATE="$tmp/state.json"
+export FAKEGH_LOGIN=chew-test
+export PATH="$tmp/bin:$PATH"
+
+pass=0 fail=0
+ok()   { pass=$((pass + 1)); printf '  ok   %s\n' "$1"; }
+bad()  { fail=$((fail + 1)); printf '  FAIL %s — %s\n' "$1" "${2:-}"; }
+check() { [ "$2" = "$3" ] && ok "$1" || bad "$1" "expected [$3] got [$2]"; }
+has()  { case " $2 " in *" $1 "*) ok "$3" ;; *) bad "$3" "missing '$1' in [$2]" ;; esac; }
+hasnt() { case " $2 " in *" $1 "*) bad "$3" "unexpected '$1' in [$2]" ;; *) ok "$3" ;; esac; }
+contains() { case "$2" in *"$1"*) ok "$3" ;; *) bad "$3" "no '$1' in output: $2" ;; esac; }
+
+newrepo() {
+  rm -rf "$tmp/work"; mkdir -p "$tmp/work/.ai/specs" "$tmp/work/.ai/plans"
+  cd "$tmp/work" || exit 1
+}
+
+seed() {
+  python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+issues = [
+  dict(number=1, state="OPEN", title="epic: messaging",
+       body="## Intent\nindex only\n", labels=[], assignees=[], comments=[]),
+  dict(number=2, state="OPEN", title="scope: two transports",
+       body="## Outcome\ntwo transports work\n\n## Boundary\nno media yet\n\n## Depends on\nNone\n",
+       labels=["kind:feature"], assignees=[], comments=[]),
+  dict(number=3, state="OPEN", title="scope: blocked slice",
+       body="## Outcome\nx\n\n## Boundary\ny\n\n## Depends on\n- #2\n",
+       labels=["kind:feature"], assignees=[], comments=[]),
+  dict(number=4, state="OPEN", title="bug: missing label",
+       body="no headings here\n", labels=[], assignees=[], comments=[]),
+  dict(number=5, state="OPEN", title="already built",
+       body="## Outcome\nz\n\n## Boundary\nz\n",
+       labels=["kind:task"], assignees=[], comments=[]),
+  dict(number=6, state="CLOSED", title="closed but queued",
+       body="x\n", labels=[], assignees=[], comments=[]),
+]
+json.dump({"labels": [], "issues": issues, "next": 20}, open(sys.argv[1], "w"), indent=1)
+PY
+}
+
+field() { jq -r --argjson n "$1" --arg f "$2" \
+  '(.issues[] | select(.number==$n)) | .[$f] | if type=="array" then join(" ") else tostring end' "$FAKEGH_STATE"; }
+labels_of_issue() { field "$1" labels; }
+marker_on() { # $1 issue, $2 comment body
+  python3 - "$FAKEGH_STATE" "$1" "$2" <<'PY'
+import json, sys
+p, n, body = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+d = json.load(open(p))
+d["next_comment"] = d.get("next_comment", 0) + 1
+for i in d["issues"]:
+    if i["number"] == n:
+        i["comments"].append({"id": d["next_comment"], "body": body, "author": "chew-test"})
+json.dump(d, open(p, "w"), indent=1)
+PY
+}
+last_comment() { jq -r --argjson n "$1" \
+  '(.issues[] | select(.number==$n)) | .comments | last | .body // ""' "$FAKEGH_STATE"; }
+claim_clean() { # claim with every ambient coding-agent marker removed
+  env -u PI_CODING_AGENT -u AI_AGENT -u CLAUDECODE -u OPENCODE -u COPILOT_CLI -u PI_SESSION_ID "$@"
+}
+
+echo "T1 init"
+newrepo; seed
+"$queue" init >/dev/null; check "init exit" "$?" "0"
+check "ten labels" "$(jq '.labels | length' "$FAKEGH_STATE")" "10"
+check "colour of agent:build" "$(jq -r '.labels[] | select(.name=="agent:build").color' "$FAKEGH_STATE")" "0E8A16"
+check "every label has a description" "$(jq -r '[.labels[] | select(.description=="")] | length' "$FAKEGH_STATE")" "0"
+"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "10"
+
+echo "T2 move to agent:plan with no spec"
+"$queue" move --issue 2 --to agent:plan >/dev/null 2>&1; check "exit 1" "$?" "1"
+hasnt "agent:plan" "$(labels_of_issue 2)" "nothing changed"
+
+echo "T3 spec without a Problem Statement"
+printf -- '---\ntopic: x\nstatus: ready\nissue: 2\n---\n\n## Something\n' > .ai/specs/bad.md
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/bad.md >/dev/null 2>&1; check "exit 1" "$?" "1"
+
+echo "T4 move to agent:plan with a good spec and a marker"
+rm .ai/specs/bad.md
+printf -- '---\ntopic: two-transports\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/good.md
+marker_on 2 '<!-- spec: two-transports -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/good.md >/dev/null 2>&1; check "exit 0" "$?" "0"
+has "agent:plan" "$(labels_of_issue 2)" "label applied"
+
+echo "T4b an un-updated issue: field is refused with a usable message"
+printf -- '---\ntopic: t\nstatus: ready\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/zero.md
+out=$("$queue" move --issue 2 --to agent:plan --spec .ai/specs/zero.md 2>&1); check "exit 1" "$?" "1"
+contains "issue: 2" "$out" "message says what to write"
+rm .ai/specs/zero.md
+
+echo "T5 plan without a seal"
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+"$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
+check "exit 1" "$?" "1"
+
+echo "T6 move to agent:build with a sealed plan"
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+"$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
+check "exit 0" "$?" "0"
+has "agent:build" "$(labels_of_issue 2)" "label applied"
+hasnt "agent:plan" "$(labels_of_issue 2)" "previous queue label removed"
+
+echo "T7 a label that quietly does not land"
+FAKEGH_DROP_LABELS=agent:spec "$queue" move --issue 5 --to agent:spec >/dev/null 2>&1
+check "exit 3" "$?" "3"
+
+echo "T8 the human lane needs a reason"
+"$queue" move --issue 4 --to human:triage >/dev/null 2>&1; check "exit 1" "$?" "1"
+"$queue" park --issue 4 --to human:triage --reason "no artefact" >/dev/null 2>&1; check "exit 0" "$?" "0"
+has "human:triage" "$(labels_of_issue 4)" "parked"
+
+echo "T9 claim"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1 || bad "seed move" "gate refused a scope ticket"
+out=$("$queue" claim --stage agent:spec 2>&1); check "exit 0" "$?" "0"
+contains "claimed #2" "$out" "claimed the frontier item"
+has "chew-test" "$(field 2 assignees)" "assigned to the runner"
+out=$("$queue" claim --stage agent:spec 2>&1)
+contains "nothing claimable" "$out" "second claim finds nothing"
+FAKEGH_INJECT_CLAIM=other-agent "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+check "lost race exits 1" "$?" "1"
+hasnt "chew-test" "$(field 2 assignees)" "assignee released after losing"
+
+echo "T9b the claim comment carries harness and session"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec >/dev/null 2>&1
+c=$(last_comment 2)
+case "$c" in
+  "claim: chew-test"$'\n'*) ok "first line is the anchor" ;;
+  *) bad "first line is the anchor" "$c" ;;
+esac
+case "$c" in *"- work: spec"$'\n'*) ok "the rung's work is named" ;; *) bad "the rung's work is named" "$c" ;; esac
+case "$c" in *"- harness: unknown"*) ok "no marker reads as unknown" ;; *) bad "no marker reads as unknown" "$c" ;; esac
+case "$c" in *"- session:"*) bad "no session source omits the line" "$c" ;; *) ok "no session source omits the line" ;; esac
+case "$c" in *"- started: 2"*) ok "started keeps the UTC stamp" ;; *) bad "started keeps the UTC stamp" "$c" ;; esac
+case "$c" in *"
+- host: "*) ok "host keeps the short hostname" ;; *) bad "host keeps the short hostname" "$c" ;; esac
+probe_marker() { # $1 "VAR=value", $2 expected harness name, $3 issue number
+  marker_on "$3" '<!-- triage: probe -->'
+  "$queue" kind --issue "$3" --to kind:task >/dev/null 2>&1
+  "$queue" move --issue "$3" --to agent:spec >/dev/null 2>&1
+  claim_clean "$1" "$queue" claim --stage agent:spec --issue "$3" >/dev/null 2>&1
+  case "$(last_comment "$3")" in
+    *"- harness: $2"*) ok "marker $1 reads as $2" ;;
+    *) bad "marker $1 reads as $2" "$(last_comment "$3")" ;;
+  esac
+}
+probe_marker "PI_CODING_AGENT=1" pi 1
+probe_marker "AI_AGENT=pi" pi 3
+probe_marker "CLAUDECODE=1" claude-code 4
+probe_marker "OPENCODE=1" opencode 5
+probe_marker "COPILOT_CLI=1" copilot-cli 6
+
+echo "T9c flags win and the session falls back to PI_SESSION_ID"
+newrepo; seed; "$queue" init >/dev/null
+marker_on 1 '<!-- triage: probe -->'
+"$queue" kind --issue 1 --to kind:feature >/dev/null 2>&1
+"$queue" move --issue 1 --to agent:spec >/dev/null 2>&1
+claim_clean PI_CODING_AGENT=1 "$queue" claim --stage agent:spec --issue 1 \
+  --harness opencode --session mysess >/dev/null 2>&1
+c=$(last_comment 1)
+case "$c" in *"- harness: opencode"*) ok "the flag beats the env marker" ;; *) bad "the flag beats the env marker" "$c" ;; esac
+case "$c" in *"- session: mysess"*) ok "the flag sets the session" ;; *) bad "the flag sets the session" "$c" ;; esac
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+claim_clean PI_SESSION_ID=01a22b07-uuid "$queue" claim --stage agent:spec --issue 3 >/dev/null 2>&1
+c=$(last_comment 3)
+case "$c" in *"- session: 01a22b07-uuid"*) ok "PI_SESSION_ID fills the session" ;; *) bad "PI_SESSION_ID fills the session" "$c" ;; esac
+
+echo "T9d the race check compares the first line, not the whole comment"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+FAKEGH_LOGIN=chew FAKEGH_INJECT_CLAIM=chew-test "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+check "a login that only prefixes ours is not ours" "$?" "1"
+hasnt "chew" "$(field 2 assignees)" "the prefix collision releases the assignee"
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+FAKEGH_INJECT_CLAIM=chew-test "$queue" claim --stage agent:spec --issue 3 >/dev/null 2>&1
+check "our own login in the old single-line format is still ours" "$?" "0"
+
+echo "T9e every rung names its own work"
+newrepo; seed; "$queue" init >/dev/null
+work_of() { # $1 stage, $2 issue, $3 expected work word
+  python3 - "$FAKEGH_STATE" "$2" "$1" <<'PY'
+import json, sys
+p, n, lab = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == n: i["labels"] = [lab]
+json.dump(d, open(p, "w"), indent=1)
+PY
+  claim_clean "$queue" claim --stage "$1" --issue "$2" >/dev/null 2>&1
+  case "$(last_comment "$2")" in
+    *"- work: $3"$'\n'*) ok "$1 claims work $3" ;;
+    *) bad "$1 claims work $3" "$(last_comment "$2")" ;;
+  esac
+}
+work_of agent:spec 2 spec
+work_of agent:plan 3 plan
+work_of agent:build 5 build
+work_of human:triage 4 triage
+work_of human:info 6 info
+
+echo "T10 verify"
+newrepo; seed; "$queue" init >/dev/null
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 4: i["labels"] = ["agent:spec"]
+    if i["number"] == 5: i["labels"] = ["agent:build"]
+    if i["number"] == 6: i["labels"] = ["agent:plan"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+out=$("$queue" verify 2>&1); check "verify exit 3" "$?" "3"
+contains "V4 #5" "$out" "V4 flags a build with no plan"
+contains "V2 #6" "$out" "V2 flags a closed issue still queued"
+contains "V1 #1" "$out" "V1 flags an open issue with no queue label"
+contains "V9 #4" "$out" "V9 flags agent:spec with nothing to write a spec from"
+
+echo "T11 reconcile"
+"$queue" reconcile >/dev/null 2>&1; check "exit 0" "$?" "0"
+has "human:triage" "$(labels_of_issue 1)" "unlabelled issue routed to the human lane"
+has "human:triage" "$(labels_of_issue 5)" "build with no plan demoted"
+hasnt "agent:build" "$(labels_of_issue 5)" "agent:build removed"
+check "closed issue stripped" "$(labels_of_issue 6)" ""
+check "verify is clean again" "$("$queue" verify >/dev/null 2>&1; echo $?)" "0"
+
+echo "T11b a ready spec is fine at agent:build (V5 must not fire)"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: t\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/t.md
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+"$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
+check "move to agent:build" "$?" "0"
+out=$("$queue" verify 2>&1)
+case "$out" in *"V5 #2"*) bad "V5 stays quiet at agent:build" "$out" ;; *) ok "V5 stays quiet at agent:build" ;; esac
+case "$out" in *"V4 #2"*) bad "V4 accepts the sealed plan" "$out" ;; *) ok "V4 accepts the sealed plan" ;; esac
+
+echo "T11c a ready spec on a closed issue is delivered work, not drift"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: t\nstatus: ready\nissue: 6\n---\n\n## Problem Statement\nx\n' > .ai/specs/done.md
+out=$("$queue" verify 2>&1)
+case "$out" in *"V5 #6"*) bad "no V5 for closed work" "$out" ;; *) ok "no V5 for closed work" ;; esac
+
+echo "T12 migrate"
+newrepo; seed
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["labels"] = [
+  {"name": "ready-for-agent", "color": "C2E0C6", "description": ""},
+  {"name": "planned", "color": "0052CC", "description": ""},
+]
+for i in d["issues"]:
+    if i["number"] == 2: i["labels"] = ["ready-for-agent"]
+    if i["number"] == 3: i["labels"] = ["planned"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+printf 'ready-for-agent->agent:plan\nplanned->agent:build\n' > "$tmp/map.txt"
+"$queue" migrate --map "$tmp/map.txt" >/dev/null 2>&1; check "exit 0" "$?" "0"
+has "agent:plan" "$(labels_of_issue 2)" "renamed to agent:plan"
+has "agent:build" "$(labels_of_issue 3)" "renamed to agent:build"
+check "old labels deleted" \
+  "$(jq -r '[.labels[] | select(.name=="ready-for-agent" or .name=="planned")] | length' "$FAKEGH_STATE")" "0"
+
+echo "T13 list hides blocked work"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+out=$("$queue" list --stage agent:spec 2>&1)
+contains "2	scope" "$out" "unblocked ticket listed"
+case "$out" in *"3	"*) bad "blocked ticket hidden" "$out" ;; *) ok "blocked ticket hidden" ;; esac
+contains '"number":2' "$("$queue" list --stage agent:spec --json 2>&1)" "list --json emits one object per row"
+
+echo "T13b the page size is configurable, not hardcoded"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+"$queue" move --issue 5 --to agent:spec >/dev/null 2>&1
+check "two at the rung, #3 still blocked" "$("$queue" list --stage agent:spec | wc -l)" "2"
+rm -f "$tmp/gh.log"; FAKEGH_LOG="$tmp/gh.log" QUEUE_MAX_ISSUES=7 "$queue" list --stage agent:spec >/dev/null
+check "the page size reaches gh" "$(grep -c -- '--limit 7' "$tmp/gh.log")" "1"
+rm -f "$tmp/gh.log"; FAKEGH_LOG="$tmp/gh.log" "$queue" verify >/dev/null 2>&1 || true
+check "the default is 800" \
+  "$([ "$(grep -c -- '--limit 800' "$tmp/gh.log")" -gt 0 ] && echo yes || echo no)" "yes"
+check "no bare limit is left in the source" \
+  "$(grep -c -h -- '--limit 800' "$here"/../work_queue/*.py | awk '{n += $1} END {print n + 0}')" "0"
+
+echo "T13c a truncated page is announced"
+newrepo; seed; "$queue" init >/dev/null
+err=$(QUEUE_MAX_ISSUES=2 "$queue" verify 2>&1 >/dev/null)
+contains "hit the page limit (2)" "$err" "warns instead of lying"
+err=$("$queue" verify 2>&1 >/dev/null)
+case "$err" in *"hit the page limit"*) bad "quiet under the limit" "$err" ;; *) ok "quiet under the limit" ;; esac
+
+echo "T13d the layout is configurable"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p docs/specs docs/plans/x
+printf -- '---\ntopic: t\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/specs/t.md
+printf -- '---\nissue: 2\n---\n\n# plan\n' > docs/plans/x/INDEX.md
+(cd docs/plans/x && sha256sum INDEX.md > SEAL.txt)
+marker_on 2 '<!-- spec: t -->'
+export QUEUE_SPECS_DIR=docs/specs QUEUE_PLANS_DIR=docs/plans QUEUE_PLAN_INDEX=INDEX.md QUEUE_SEAL_FILE=SEAL.txt
+"$queue" move --issue 2 --to agent:plan --spec docs/specs/t.md >/dev/null 2>&1
+check "spec gate reads the configured dir" "$?" "0"
+"$queue" move --issue 2 --to agent:build --plan docs/plans/x/INDEX.md >/dev/null 2>&1
+check "plan gate reads the configured index and seal" "$?" "0"
+out=$("$queue" verify 2>&1)
+case "$out" in *"#2 "*) bad "no findings for #2 in the configured layout" "$out" ;; *) ok "no findings for #2 in the configured layout" ;; esac
+unset QUEUE_SPECS_DIR QUEUE_PLANS_DIR QUEUE_PLAN_INDEX QUEUE_SEAL_FILE
+
+echo "T14 dry run changes nothing"
+newrepo; seed; "$queue" init >/dev/null
+before=$(md5sum < "$FAKEGH_STATE")
+"$queue" move --issue 2 --to agent:spec --dry-run >/dev/null 2>&1; check "exit 0" "$?" "0"
+check "state untouched" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
+echo "T15 a move releases the claim"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" claim --stage agent:spec >/dev/null 2>&1
+has "chew-test" "$(field 2 assignees)" "claimed"
+marker_on 2 '<!-- spec: two-transports -->'
+printf -- '---\ntopic: t\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/t.md
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/t.md >/dev/null 2>&1
+check "move exit 0" "$?" "0"
+check "assignee released so the next rung is claimable" "$(field 2 assignees)" ""
+out=$("$queue" claim --stage agent:plan 2>&1)
+contains "claimed #2" "$out" "next rung can be claimed"
+
+echo "T16 triage prints context and decides nothing"
+newrepo; seed; "$queue" init >/dev/null
+marker_on 4 '<!-- triage: route=agent:spec | reject=- -->'
+out=$("$queue" triage --issue 4 2>&1); check "exit 0" "$?" "0"
+contains "outcome/boundary: no" "$out" "reports missing scope material"
+contains "last triage marker: <!-- triage:" "$out" "surfaces the marker"
+before=$(md5sum < "$FAKEGH_STATE")
+"$queue" triage --issue 4 >/dev/null 2>&1
+check "triage mutates nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
+echo "T22 a directory with no repo exits 2"
+newrepo; seed
+out=$(FAKEGH_NO_REPO=1 "$queue" close --issue 2 --reason done 2>&1)
+check "no repo exits 2" "$?" "2"
+contains "no GitHub repo resolved" "$out" "the message names the cause"
+check "nothing was closed" "$(field 2 state)" "OPEN"
+
+echo "T17 close records the GitHub state reason"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+check "the seed ticket took a queue label" "$(labels_of_issue 2)" "kind:feature agent:spec"
+"$queue" close --issue 2 --reason done >/dev/null 2>&1
+check "done exits 0" "$?" "0"
+check "done records completed" "$(field 2 state_reason)" "completed"
+check "done strips the queue label" "$(labels_of_issue 2)" "kind:feature"
+"$queue" close --issue 4 --reason wontfix --note "by design" >/dev/null 2>&1
+check "wontfix exits 0" "$?" "0"
+check "wontfix records not planned" "$(field 4 state_reason)" "not planned"
+contains "by design" "$(last_comment 4)" "the note reaches the comment"
+"$queue" close --issue 5 --reason dup --of 2 >/dev/null 2>&1
+check "dup exits 0" "$?" "0"
+check "dup records duplicate" "$(field 5 state_reason)" "duplicate"
+contains "#2" "$(last_comment 5)" "the duplicate target is named"
+"$queue" close --issue 3 --reason later >/dev/null 2>&1
+check "an unknown reason is refused" "$?" "1"
+
+echo "T18 a rejection leaves a file one concept wide"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" close --issue 4 --reason wontfix --note "by design" >/dev/null 2>&1
+check "wontfix exits 0" "$?" "0"
+check "one file, named from the title" "$(ls .ai/out-of-scope | tr '\n' ' ')" "missing-label.md "
+contains "#4" "$(cat .ai/out-of-scope/missing-label.md)" "the issue is recorded"
+contains "by design" "$(cat .ai/out-of-scope/missing-label.md)" "the reason is recorded"
+contains ".ai/out-of-scope/missing-label.md" "$(last_comment 4)" "the comment links the file"
+"$queue" close --issue 5 --reason wontfix --concept missing-label --note "same idea" >/dev/null 2>&1
+check "a second rejection exits 0" "$?" "0"
+check "still one file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "1"
+check "two issues recorded" "$(grep -c '^- #' .ai/out-of-scope/missing-label.md)" "2"
+"$queue" close --issue 3 --reason dup --of 2 >/dev/null 2>&1
+check "a duplicate writes no file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "1"
+"$queue" close --issue 6 --reason wontfix --concept dry-run-only --note "x" --dry-run >/dev/null 2>&1
+check "a dry run writes no file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "1"
+
+echo "T19 deferred leaves a label that the icebox lists"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" close --issue 4 --reason deferred --note "after the transports land" >/dev/null 2>&1
+check "deferred exits 0" "$?" "0"
+check "deferred records not planned" "$(field 4 state_reason)" "not planned"
+check "only the deferred label remains" "$(labels_of_issue 4)" "deferred"
+contains "after the transports land" "$(last_comment 4)" "the note reaches the comment"
+out=$("$queue" verify 2>&1)
+case "$out" in *"V8 #4"*) bad "deferred is inside the vocabulary" "$out" ;; *) ok "deferred is inside the vocabulary" ;; esac
+contains "#4	bug: missing label" "$("$queue" icebox 2>&1)" "the icebox lists it"
+"$queue" close --issue 4 --reason deferred --note "again" >/dev/null 2>&1
+check "closing twice is not fatal" "$?" "0"
+check "the icebox still has one line" "$("$queue" icebox 2>&1 | wc -l | tr -d ' ')" "1"
+"$queue" close --issue 4 --reason done >/dev/null 2>&1
+check "closing a deferred item as done clears the label" "$(labels_of_issue 4)" ""
+check "the icebox drops it" "$("$queue" icebox 2>&1 | wc -l | tr -d ' ')" "0"
+"$queue" move --issue 3 --to deferred >/dev/null 2>&1
+check "deferred is not a move target" "$?" "1"
+
+echo "T20 reopen returns the issue to human:triage in one step"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" close --issue 4 --reason deferred --note "later" >/dev/null 2>&1
+"$queue" reopen --issue 4 --reason "the transports landed" >/dev/null 2>&1
+check "reopen exits 0" "$?" "0"
+check "the issue is open again" "$(field 4 state)" "OPEN"
+check "the deferred label is gone" "$(labels_of_issue 4)" "human:triage"
+contains "the transports landed" "$(last_comment 4)" "the reason is recorded"
+check "human:triage is claimable work" \
+  "$("$queue" list --stage human:triage >/dev/null 2>&1; echo $?)" "0"
+"$queue" close --issue 4 --reason done >/dev/null 2>&1
+"$queue" reopen --issue 4 >/dev/null 2>&1
+check "a reopen with no reason is refused" "$?" "1"
+check "the refused reopen left it closed" "$(field 4 state)" "CLOSED"
+
+echo "T21 promote drains the inbox and verify reports leftovers"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/inbox
+cat > .ai/inbox/2026-11-30-missing-label.md <<'INBOX'
+---
+status: local-only
+captured: 2026-11-30
+title: bug: missing label
+---
+
+## What
+Issue 4 arrives with no headings.
+
+## Where seen
+- Task or step: plan task 3
+- Command: `work-queue move --issue 4 --to agent:spec`
+- Output: refused
+
+## Why not now
+Another branch owns issue 4.
+INBOX
+out=$("$queue" verify 2>&1); check "verify exits 3" "$?" "3"
+contains "V10" "$out" "an unpromoted capture is drift"
+"$queue" promote --file .ai/inbox/2026-11-30-missing-label.md --dry-run >/dev/null 2>&1
+check "a dry run exits 0" "$?" "0"
+check "a dry run creates no issue" "$(jq '.issues | length' "$FAKEGH_STATE")" "6"
+out=$("$queue" verify 2>&1)
+case "$out" in *"V10"*) ok "a dry run leaves the file unpromoted" ;; *) bad "a dry run leaves the file unpromoted" "$out" ;; esac
+"$queue" promote --file .ai/inbox/2026-11-30-missing-label.md >/dev/null 2>&1
+check "promote exits 0" "$?" "0"
+check "the issue is parked" "$(labels_of_issue 20)" "human:triage"
+check "the title came from the frontmatter" "$(field 20 title)" "bug: missing label"
+contains "## What" "$(field 20 body)" "the body keeps its sections"
+case "$(field 20 body)" in ---*) bad "the body drops the frontmatter" ;; *) ok "the body drops the frontmatter" ;; esac
+check "the file names its issue" "$(grep -c '^issue: 20$' .ai/inbox/2026-11-30-missing-label.md)" "1"
+check "the file is marked promoted" "$(grep -c '^status: promoted$' .ai/inbox/2026-11-30-missing-label.md)" "1"
+out=$("$queue" verify 2>&1)
+case "$out" in *"V10"*) bad "a promoted file is not drift" "$out" ;; *) ok "a promoted file is not drift" ;; esac
+"$queue" promote --file .ai/inbox/2026-11-30-missing-label.md >/dev/null 2>&1
+check "promoting twice is refused" "$?" "1"
+"$queue" promote --file "$tmp/nothing-here.md" >/dev/null 2>&1
+check "a missing file is refused" "$?" "1"
+
+echo "T23 a failed draft can come back to agent:spec, but only a passed gate moves on"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+check "seed move" "$?" "0"
+printf -- '---\ntopic: two-transports\nstatus: needs-triage\ngate: failed — scope fits one plan: nothing says how large this is\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/draft.md
+"$queue" park --issue 2 --to human:triage --reason "gate failed: scope fits one plan" >/dev/null 2>&1
+check "park exit" "$?" "0"
+marker_on 2 '<!-- triage: route=agent:spec | reject=- -->
+Routed to agent:spec: the scope was split.'
+out=$("$queue" move --issue 2 --to agent:spec 2>&1); check "the draft route returns exit 0" "$?" "0"
+contains "finish the draft" "$out" "the move names the draft it found"
+has "agent:spec" "$(labels_of_issue 2)" "the label follows the return"
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/draft.md >/dev/null 2>&1
+check "a draft cannot reach agent:plan" "$?" "1"
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: failed — scope fits one plan: nothing says how large this is\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/draft.md
+out=$("$queue" move --issue 2 --to agent:plan --spec .ai/specs/draft.md 2>&1); check "a ready status under a failed gate is refused" "$?" "1"
+contains "gate:" "$out" "the refusal quotes the recorded line"
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/draft.md
+marker_on 2 '<!-- spec: two-transports -->'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/draft.md >/dev/null 2>&1
+check "a passed gate still moves" "$?" "0"
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+check "a ready spec still blocks the return to agent:spec" "$?" "1"
+
+rm .ai/specs/draft.md
+printf -- '---\ntopic: two-transports\nstatus: draft\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/partial.md
+"$queue" park --issue 2 --to human:triage --reason "the run stopped mid-draft" >/dev/null 2>&1
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+out=$(claim_clean "$queue" claim --stage agent:spec --issue 2 2>&1)
+check "claim exit" "$?" "0"
+contains "spec .ai/specs/partial.md" "$out" "claim points at the draft, not the ticket"
+contains "status: draft" "$out" "claim shows what the draft's frontmatter says"
+
+echo "T24 verify names a ready status sitting under a failed gate, and reconcile will not promote it"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: failed — user stories testable: no acceptance list\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/flipped.md
+out=$("$queue" verify 2>&1); check "verify exits 3" "$?" "3"
+contains "V11 #2" "$out" "the contradictory pair is drift"
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+contains "records a failed gate" "$out" "reconcile says why it skipped the spec"
+check "the label did not move" "$(labels_of_issue 2)" "kind:feature agent:spec"
+
+echo "T25 the kind axis records what the work is, and replaces the previous answer"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" kind --issue 2 --to kind:bug >/dev/null 2>&1
+check "kind exits 0" "$?" "0"
+check "the bug kind is on the issue" "$(labels_of_issue 2)" "kind:bug"
+"$queue" kind --issue 2 --to kind:feature >/dev/null 2>&1
+check "a second kind replaces the first" "$(labels_of_issue 2)" "kind:feature"
+"$queue" kind --issue 2 --to kind:intent >/dev/null 2>&1
+check "the epic marker is not a queue kind" "$?" "1"
+check "the refusal changed nothing" "$(labels_of_issue 2)" "kind:feature"
+"$queue" kind --issue 2 --to agent:spec >/dev/null 2>&1
+check "a rung label is not a kind" "$?" "1"
+out=$("$queue" kind --issue 2 --to kind:task 2>&1)
+contains "#2 kind: task" "$out" "the setter says what it recorded"
+"$queue" kind --issue 2 >/dev/null 2>&1
+check "a target is required" "$?" "1"
+
+echo "T26 a rung needs a recorded kind, and the refusal names the fix"
+newrepo; seed; "$queue" init >/dev/null
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 2: i["labels"] = []
+json.dump(d, open(p, "w"), indent=1)
+PY
+out=$("$queue" move --issue 2 --to agent:spec 2>&1)
+check "an untyped ticket cannot enter a rung" "$?" "1"
+contains "work-queue kind --issue 2 --to kind:bug" "$out" "the refusal names the fix"
+check "no queue label landed" "$(labels_of_issue 2)" ""
+"$queue" kind --issue 2 --to kind:bug >/dev/null 2>&1
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+check "the typed ticket moves" "$?" "0"
+has "agent:spec" "$(labels_of_issue 2)" "the rung label landed"
+has "kind:bug" "$(labels_of_issue 2)" "the kind survives the move"
+"$queue" park --issue 2 --to human:triage --reason "back to the human lane" >/dev/null 2>&1
+check "a parked item keeps its kind" "$(labels_of_issue 2)" "kind:bug human:triage"
+"$queue" move --issue 4 --to human:info --reason "waiting on the reporter" >/dev/null 2>&1
+check "the human lane needs no kind" "$?" "0"
+
+echo "T27 verify reports queued work with no kind, and exempts epics and parked items"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+check "the typed ticket moves" "$?" "0"
+check "a typed ticket is not drift" \
+  "$("$queue" verify --json 2>&1 | grep -c '\"rule\":\"V12\"')" "0"
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 2: i["labels"] = ["agent:spec"]
+    if i["number"] == 1: i["labels"] = ["kind:intent"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+out=$("$queue" verify --json 2>&1)
+check "the queue is reported as drift" "$?" "3"
+contains '"rule":"V12","issue":"2"' "$out" "the missing kind is named"
+case "$out" in *'"rule":"V12","issue":"1"'*) bad "an epic needs no item kind" "$out" ;; *) ok "an epic needs no item kind" ;; esac
+"$queue" park --issue 2 --to human:triage --reason "not decided yet" >/dev/null 2>&1
+check "a parked item may wait untyped" \
+  "$("$queue" verify --json 2>&1 | grep -c '\"rule\":\"V12\"')" "0"
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 6: i["labels"] = ["agent:spec"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+case "$("$queue" verify --json 2>&1)" in
+  *'"rule":"V12","issue":"6"'*) bad "closed work is not drift" ;;
+  *) ok "closed work is not drift" ;;
+esac
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 3: i["labels"] = ["agent:spec", "kind:bug", "kind:task"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+contains '"rule":"V6","issue":"3"' "$("$queue" verify --json 2>&1)" "two kinds are still one too many"
+
+echo "T28 a promoted capture arrives with the kind it recorded"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/inbox
+cat > .ai/inbox/2026-12-01-flaky-claim.md <<'INBOX'
+---
+status: local-only
+captured: 2026-12-01
+title: claim loses the race on a cold cache
+kind: bug
+---
+
+## What
+The first claim against a cold cache is overwritten by the second runner.
+INBOX
+"$queue" promote --file .ai/inbox/2026-12-01-flaky-claim.md >/dev/null 2>&1
+check "promote exits 0" "$?" "0"
+has "kind:bug" "$(labels_of_issue 20)" "the kind reaches the new issue"
+has "human:triage" "$(labels_of_issue 20)" "the capture still waits for a human"
+contains "## What" "$(field 20 body)" "the body keeps its sections"
+check "the issue count is seven" "$(jq '.issues | length' "$FAKEGH_STATE")" "7"
+cat > .ai/inbox/2026-12-01-typo.md <<'INBOX'
+---
+status: local-only
+captured: 2026-12-01
+title: a typo in the kind
+kind: bug-ish
+---
+
+## What
+x
+INBOX
+out=$("$queue" promote --file .ai/inbox/2026-12-01-typo.md 2>&1)
+check "an unknown kind is refused" "$?" "1"
+contains "bug feature task" "$out" "the refusal lists the kinds that work"
+check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "7"
+check "the refused file is not marked promoted" "$(grep -c '^issue:' .ai/inbox/2026-12-01-typo.md)" "0"
+cat > .ai/inbox/2026-12-01-untyped.md <<'INBOX'
+---
+status: local-only
+captured: 2026-12-01
+title: an untyped capture still promotes
+---
+
+## What
+x
+INBOX
+"$queue" promote --file .ai/inbox/2026-12-01-untyped.md >/dev/null 2>&1
+check "an untyped capture promotes" "$?" "0"
+check "no kind is invented" "$(labels_of_issue 21)" "human:triage"
+
+echo "T29 docs prints the vocabulary reference"
+out=$("$queue" docs 2>&1); check "docs exits 0" "$?" "0"
+contains '`agent:spec`' "$out" "the label table is printed"
+contains 'kind:bug' "$out" "the kind labels are printed"
+contains '## Edges' "$out" "the gate table is printed"
+"$queue" docs --dry-run >/dev/null 2>&1
+check "docs is read-only, so --dry-run changes nothing" "$?" "0"
+
+echo "T30 the seal check uses whichever sha tool the machine has"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" kind --issue 2 --to kind:feature >/dev/null 2>&1
+printf -- '---\ntopic: t\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/t.md
+marker_on 2 '<!-- spec: t -->'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/t.md >/dev/null 2>&1
+mkdir -p .ai/plans/2026-02-02-y
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-02-02-y/00-index.md
+(cd .ai/plans/2026-02-02-y && sha256sum 00-index.md > SEAL.sha256)
+if command -v shasum >/dev/null 2>&1; then
+  QUEUE_SEAL_TOOL='shasum -a 256' "$queue" move --issue 2 --to agent:build \
+    --plan .ai/plans/2026-02-02-y/00-index.md >/dev/null 2>&1
+  check "the macOS spelling verifies a good seal" "$?" "0"
+else
+  ok "this machine has no shasum, so the macOS spelling is skipped"
+fi
+out=$(QUEUE_SEAL_TOOL='definitely-not-a-sha-tool' "$queue" move --issue 2 --to agent:build \
+  --plan .ai/plans/2026-02-02-y/00-index.md 2>&1)
+check "a seal tool that is not installed refuses" "$?" "1"
+contains "definitely-not-a-sha-tool" "$out" "the refusal names the tool it could not run"
+printf 'deadbeef\n' >> .ai/plans/2026-02-02-y/00-index.md
+QUEUE_SEAL_TOOL='sha256sum' "$queue" move --issue 2 --to agent:build \
+  --plan .ai/plans/2026-02-02-y/00-index.md >/dev/null 2>&1
+check "a broken seal is still refused" "$?" "1"
+
+echo "T31 a claim names the file it already has"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+c=$(last_comment 2)
+case "$c" in
+  *"- artefact:"*) bad "no artefact bullet when no file exists" "$c" ;;
+  *) ok "no artefact bullet when no file exists" ;;
+esac
+
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+printf -- '---\ntopic: two-transports\nstatus: draft\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > .ai/specs/partial.md
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+c=$(last_comment 2)
+case "$c" in
+  *"- artefact: .ai/specs/partial.md"$'\n'*) ok "a draft on disk is named in the claim" ;;
+  *) bad "a draft on disk is named in the claim" "$c" ;;
+esac
+case "$c" in
+  *"- work: spec"$'\n'"- artefact: .ai/specs/partial.md"*) ok "the bullet sits under the work line" ;;
+  *) bad "the bullet sits under the work line" "$c" ;;
+esac
+case "$c" in
+  *"- harness:"*) ok "the rest of the comment is unchanged" ;;
+  *) bad "the rest of the comment is unchanged" "$c" ;;
+esac
+
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 5\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+jq '(.issues[] | select(.number==5) | .labels) += ["agent:build"]' \
+  "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
+claim_clean "$queue" claim --stage agent:build --issue 5 >/dev/null 2>&1
+c=$(last_comment 5)
+case "$c" in
+  *"- artefact: .ai/plans/2026-01-01-x/00-index.md"$'\n'*) ok "a build claim names the plan index" ;;
+  *) bad "a build claim names the plan index" "$c" ;;
+esac
+
+echo "T32 the fake gh lists a comment with its id and author, and edits one by id"
+newrepo; seed
+"$queue" park --issue 4 --to human:triage --reason "no artefact" >/dev/null 2>&1
+json=$(gh api "repos/o/r/issues/4/comments?per_page=100" 2>&1)
+check "the endpoint answers" "$?" "0"
+check "one comment" "$(printf '%s' "$json" | jq 'length')" "1"
+check "it carries an id" "$(printf '%s' "$json" | jq -r '.[0].id | type')" "number"
+check "it carries the author" "$(printf '%s' "$json" | jq -r '.[0].user.login')" "chew-test"
+id=$(printf '%s' "$json" | jq -r '.[0].id')
+gh api -X PATCH "repos/o/r/issues/comments/$id" -f "body=rewritten" >/dev/null 2>&1
+check "the patch exits 0" "$?" "0"
+check "the body was replaced" \
+  "$(jq -r --argjson i "$id" '[.issues[].comments[] | select(.id==$i)][0].body' "$FAKEGH_STATE")" \
+  "rewritten"
+check "the read-back names the new body" \
+  "$(gh api "repos/o/r/issues/comments/$id" -q .body 2>&1)" "rewritten"
+check "a patch keeps the author" \
+  "$(gh api "repos/o/r/issues/comments/$id" -q .user.login 2>&1)" "chew-test"
+
+echo "T33 record writes the artefact line into the claim comment"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+printf -- '---\ntopic: two-transports\nstatus: draft\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > .ai/specs/two-transports-design.md
+out=$("$queue" record --issue 2 --artefact .ai/specs/two-transports-design.md 2>&1)
+check "record exit" "$?" "0"
+contains "recorded .ai/specs/two-transports-design.md on #2" "$out" "the command says what it did"
+c=$(last_comment 2)
+case "$c" in
+  *"- artefact: .ai/specs/two-transports-design.md"$'\n'*) ok "the bullet landed under the work line" ;;
+  *) bad "the bullet landed under the work line" "$c" ;;
+esac
+check "the first line is untouched" "$(printf "%s\n" "$c" | head -1)" "claim: chew-test"
+
+printf -- '---\ntopic: second\nstatus: draft\nissue: 2\n---\n\n## Problem Statement\ny\n' \
+  > .ai/specs/second-design.md
+"$queue" record --issue 2 --artefact .ai/specs/second-design.md >/dev/null 2>&1
+c=$(last_comment 2)
+check "a second run leaves one artefact line" "$(printf '%s\n' "$c" | grep -c '^- artefact: ')" "1"
+contains "- artefact: .ai/specs/second-design.md" "$c" "the line holds the latest path"
+
+printf -- '---\nissue: 3\n---\n\nx\n' > .ai/specs/other.md
+before=$(last_comment 2)
+out=$("$queue" record --issue 2 --artefact .ai/specs/other.md 2>&1)
+check "a file for another issue is refused" "$?" "1"
+contains "names issue 3, not #2" "$out" "the refusal names both issues"
+check "the refused call changed nothing" "$(last_comment 2)" "$before"
+
+out=$("$queue" record --issue 2 --artefact .ai/specs/missing.md 2>&1)
+check "a missing file is refused" "$?" "1"
+contains "no such file: .ai/specs/missing.md" "$out" "the refusal names the path"
+
+jq '(.issues[] | select(.number==2) | .labels) = ["kind:feature","agent:plan"]' \
+  "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
+out=$("$queue" record --issue 2 --artefact .ai/specs/second-design.md 2>&1)
+check "a claim for another rung is refused" "$?" "1"
+contains "the claim on #2 is for spec" "$out" "the refusal names the rung the claim was made at"
+
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\nissue: 3\n---\n\nx\n' > .ai/specs/noqueue.md
+out=$("$queue" record --issue 3 --artefact .ai/specs/noqueue.md 2>&1)
+check "an issue with no queue label is refused" "$?" "1"
+contains "carries no queue label" "$out" "the refusal says why"
+
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+printf -- '---\nissue: 2\n---\n\nx\n' > .ai/specs/noclaim.md
+out=$("$queue" record --issue 2 --artefact .ai/specs/noclaim.md 2>&1)
+check "an unclaimed issue is refused" "$?" "1"
+contains "no claim comment by chew-test on #2" "$out" "the refusal names the missing claim"
+
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+cp "$FAKEGH_STATE" "$tmp/before.json"
+out=$(claim_clean "$queue" record --issue 2 --artefact .ai/specs/noclaim.md --dry-run 2>&1)
+check "dry run exit" "$?" "0"
+contains "would record" "$out" "dry run says what it would do"
+cmp -s "$tmp/before.json" "$FAKEGH_STATE" && ok "dry run wrote nothing" || bad "dry run wrote nothing"
+
+contains "record --issue N --artefact PATH" "$("$queue" --help 2>&1)" "the help lists the command"
+
+echo "T34 the reference names the artefact field and the record command"
+out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
+contains "work-queue record --issue" "$out" "the reference names record"
+contains "- artefact:" "$out" "the reference lists the comment field"
+check "the version moved with the new command" "$("$queue" --version)" "0.3.1"
+
+aipath="$here/../../ai-path/bin/ai-path"
+
+echo "T35 the artefact directories come from .ai-paths"
+newrepo; seed; "$queue" init >/dev/null
+printf 'specs = docs/ai/specs\nout-of-scope = docs/ai/rejects\n' > .ai-paths
+"$queue" close --issue 4 --reason wontfix --note "by design" >/dev/null 2>&1
+check "wontfix exits 0" "$?" "0"
+check "the rejection lands in the configured dir" "$(ls docs/ai/rejects | tr '\n' ' ')" "missing-label.md "
+contains "docs/ai/rejects/missing-label.md" "$(last_comment 4)" "the comment names the configured path"
+[ -d .ai/out-of-scope ] && bad "the default dir stayed empty" || ok "the default dir stayed empty"
+
+echo "T36 ai-path and work-queue resolve the same directory"
+newrepo; seed; "$queue" init >/dev/null
+git init -q .
+printf 'specs = docs/ai/specs\n' > .ai-paths
+mkdir -p docs/ai/specs
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > docs/ai/specs/2026-12-06-two-transports-design.md
+from_ai_path=$("$aipath" env 2>/dev/null | sed -n 's/^QUEUE_SPECS_DIR=//p')
+from_queue=$(PYTHONPATH="$here/.." python3 -c 'from pathlib import Path; from work_queue import artefacts; print(Path(artefacts.specs_dir()).resolve())')
+check "both agree on the specs directory" "$from_ai_path" "$from_queue"
+found=$(PYTHONPATH="$here/.." python3 -c 'from work_queue import artefacts; print(artefacts.spec_path_for(2))')
+check "the configured dir is where a spec is found" "$found" "docs/ai/specs/2026-12-06-two-transports-design.md"
+
+printf '\n%d passed, %d failed\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]

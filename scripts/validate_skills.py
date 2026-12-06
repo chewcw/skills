@@ -47,7 +47,7 @@ SKIP_FILENAMES = {"NOTES.md"}
 # `../` refs that legitimately leave the skill folder, with the reason.
 # (file relative to repo, ref) -> reason
 DOTDOT_ALLOWLIST = {
-    ("study-codebase/SKILL.md", "../study.html"):
+    ("skills/study-codebase/SKILL.md", "../study.html"):
         "output-relative: .study/answers/<slug>.html -> .study/study.html, "
         "not a skill file",
 }
@@ -217,6 +217,41 @@ def check_skill(skill: Path) -> list[str]:
     return errors
 
 
+FRONTMATTER_KEY_RE = re.compile(r"^([A-Za-z0-9_-]+):\s*(\S.*)$")
+
+
+def frontmatter_check(skill: Path) -> list[str]:
+    """Reject an unquoted `: ` inside a frontmatter value.
+
+    YAML reads `key: a: b` as a nested mapping and refuses the file, which makes every
+    parser downstream fail on a skill that otherwise looks fine. Catching it here keeps the
+    gate honest without adding a YAML dependency.
+    """
+    path = skill / "SKILL.md"
+    rel = path.relative_to(REPO).as_posix()
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return []
+    if not lines or lines[0].strip() != "---":
+        return [f"{rel}: no frontmatter block"]
+    errors: list[str] = []
+    for i, line in enumerate(lines[1:], 2):
+        if line.strip() == "---":
+            break
+        m = FRONTMATTER_KEY_RE.match(line)
+        if not m:
+            continue
+        value = m.group(2).strip()
+        if value[0] in "\"'|>":
+            continue
+        if ": " in value or value.endswith(":"):
+            errors.append(
+                f"{rel}:{i}: unquoted `: ` in the `{m.group(1)}` value; YAML reads "
+                f"it as a nested mapping. Quote the value or drop the colon")
+    return errors
+
+
 def syntax_check(repo_files: list[Path]) -> list[str]:
     errors: list[str] = []
     node = shutil.which("node")
@@ -296,6 +331,7 @@ def main(argv: list[str]) -> int:
     for skill in skills:
         name = skill.relative_to(REPO).as_posix()
         errs = check_skill(skill)
+        errs += frontmatter_check(skill)
         errs += solo_install_check(skill)
         if errs:
             failures += 1

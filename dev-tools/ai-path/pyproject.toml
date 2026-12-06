@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chewcw-ai-path"
+dynamic = ["version"]
+description = "One command that owns where agent artefacts are written"
+requires-python = ">=3.9"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "chew cw"}]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Environment :: Console",
+]
+
+[project.urls]
+Homepage = "https://github.com/chewcw/skills/tree/main/dev-tools/ai-path"
+Repository = "https://github.com/chewcw/skills"
+
+[project.scripts]
+ai-path = "ai_path.cli:main"
+
+[tool.setuptools]
+packages = ["ai_path"]
+
+[tool.setuptools.dynamic]
+version = {attr = "ai_path.__version__"}

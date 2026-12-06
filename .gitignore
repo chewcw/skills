@@ -5,3 +5,6 @@ __pycache__/
 docs/
 .pi/
 .ai/
+dist/
+build/
+*.egg-info/

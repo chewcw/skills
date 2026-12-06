@@ -1,0 +1,24 @@
+# .github/workflows/release-work-queue.yml
+name: release work-queue
+on:
+  push:
+    tags: ["work-queue-v*"]
+
+permissions:
+  contents: read
+  id-token: write          # the only credential: PyPI trusted publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: build
+        working-directory: dev-tools
+        run: uv build --package chewcw-work-queue --out-dir dist
+      - name: publish
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dev-tools/dist

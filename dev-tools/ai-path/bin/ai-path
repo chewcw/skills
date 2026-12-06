@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+"""Runs ai-path straight from a checkout, so a caller needs no install."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from ai_path.cli import main
+
+sys.exit(main())

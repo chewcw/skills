@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chewcw-work-queue"
+dynamic = ["version"]
+description = "One script that owns every GitHub label write for the agent work queue"
+requires-python = ">=3.9"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "chew cw"}]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Environment :: Console",
+  "Topic :: Software Development :: Bug Tracking",
+]
+
+[project.urls]
+Homepage = "https://github.com/chewcw/skills/tree/main/dev-tools/work-queue"
+Repository = "https://github.com/chewcw/skills"
+Issues = "https://github.com/chewcw/skills/issues"
+
+[project.scripts]
+work-queue = "work_queue.cli:main"
+
+[tool.setuptools]
+packages = ["work_queue"]
+
+[tool.setuptools.dynamic]
+version = {attr = "work_queue.__version__"}
+
+[tool.setuptools.package-data]
+work_queue = ["docs/*.md"]
