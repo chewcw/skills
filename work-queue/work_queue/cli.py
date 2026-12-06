@@ -45,6 +45,7 @@ DISPATCH = {name: _not_yet for name in USAGE}
 DISPATCH["init"] = cmd_init
 DISPATCH["list"] = commands.cmd_list
 DISPATCH["claim"] = commands.cmd_claim
+DISPATCH["move"] = commands.cmd_move
 
 
 def main(argv=None):

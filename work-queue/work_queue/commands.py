@@ -10,7 +10,7 @@ import socket
 import subprocess
 from datetime import datetime, timezone
 
-from . import artefacts, gh, labels
+from . import artefacts, gates, gh, labels
 
 
 def _opt(args, name, default=None):
@@ -210,3 +210,42 @@ def _frontier_rows(stage):
             }
         )
     return rows
+
+
+def cmd_move(args, dry):
+    n = _opt(args, "--issue")
+    to = _opt(args, "--to")
+    spec = _opt(args, "--spec")
+    plan = _opt(args, "--plan")
+    reason = _opt(args, "--reason")
+    _unknown(args, {"--issue", n, "--to", to, "--spec", spec, "--plan", plan, "--reason", reason})
+    if not n or not to:
+        gh.die("usage: work-queue move --issue N --to <label>")
+    if not labels.is_vocab(to):
+        gh.die(f"'{to}' is not in the vocabulary (see: work-queue init --help)")
+    gh.need_gh()
+
+    # One precondition for every rung, separate from the evidence each rung demands.
+    if to.startswith("agent:"):
+        gates.gate_kind(n)
+
+    if to == "agent:spec":
+        gates.gate_scope(n)
+    elif to == "agent:plan":
+        gates.gate_spec(spec, n)
+    elif to == "agent:build":
+        gates.gate_plan(plan, n)
+    elif to.startswith("human:"):
+        if not reason:
+            gh.die(f"--reason is required to move to {to}")
+
+    if labels.is_queue(to):
+        labels.apply_queue_label(n, to, dry)
+        labels.clear_assignees(n, dry)
+        if reason:
+            gh.ghm(["issue", "comment", str(n), "--body", f"Moved to {to}: {reason}"], dry)
+    else:
+        labels.ensure_labels(dry)
+        labels.add_label(n, to, dry)
+        print(f"#{n} → {to}")
+    return 0
