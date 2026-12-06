@@ -3,7 +3,7 @@
 # short-lived artifacts: task briefs, implementer reports, review packages,
 # and the progress ledger. Print the plan directory's absolute path.
 #
-# One directory per plan (.ai/sdd/<plan-name>/) so a follow-up
+# One directory per plan (the `ai-path sdd` kind) so a follow-up
 # plan in the same working tree can never read or overwrite another plan's
 # artifacts. A stale ledger misread as current progress makes controllers
 # skip whole task sequences — plan-scoping removes that failure structurally.
@@ -48,8 +48,12 @@ slug=$(basename "$plan_dir")
 [ -n "$slug" ] && [ "$slug" != "." ] && [ "$slug" != ".." ] \
   || { echo "cannot derive a workspace name from: $plan" >&2; exit 2; }
 
-root=$(git rev-parse --show-toplevel)
-base="$root/.ai/sdd"
-dir="$base/$slug"
+if command -v ai-path >/dev/null 2>&1; then
+  dir=$(ai-path sdd --name "$slug")
+else
+  root=$(git rev-parse --show-toplevel)
+  dir="$root/.ai/sdd/$slug"
+  echo "ai-path is not installed; using $dir" >&2
+fi
 mkdir -p "$dir"
 cd "$dir" && pwd

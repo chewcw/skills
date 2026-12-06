@@ -89,11 +89,11 @@ work-queue triage --issue <N>
 
 That prints the labels, whether the body carries Outcome and Boundary, any spec or plan naming the issue, and the last triage marker. A marker already present means the route is decided: report it and stop.
 
-Before asking for a report, check the capture buffer. A file under `.ai/inbox/` with no
+Before asking for a report, check the capture buffer. A file under `$(ai-path inbox)/` with no
 `issue:` in its frontmatter is a report an agent already wrote:
 
 ```bash
-ls .ai/inbox/*.md 2>/dev/null
+ls "$(ai-path inbox)"/*.md 2>/dev/null
 ```
 
 Read one and use it as the report. Do not ask the human to retype it.
@@ -111,7 +111,7 @@ Keep it light. This is not a grill. Two or three questions max. Past that, route
 
 - **Bug:** follow the steps. Delegate the deep dive to `systematic-debugging` if needed. Report one of: confirmed with code path, failed to reproduce, not enough detail to try.
 - **Feature:** search the code by concept, not by the reporter's words. Is it already built?
-- **Prior no:** read `.ai/out-of-scope/*.md` by concept. A hit means show the old decision and ask if it still holds. Do not re-argue it.
+- **Prior no:** read `"$(ai-path out-of-scope)"/*.md` by concept. A hit means show the old decision and ask if it still holds. Do not re-argue it.
 
 A confirmed reproduction makes a much stronger brief than a guess.
 

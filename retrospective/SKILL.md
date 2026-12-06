@@ -1,6 +1,6 @@
 ---
 name: retrospective
-description: Extract lessons after work closes and write them where the pipeline reads them. Two modes — post-incident (after a bug is fixed via systematic-debugging) and cycle retrospective (after a plan or feature completes). Produces a dated retro file under .ai/retros/ with concrete guardrail proposals; proposed process/spec changes become tickets only after the human approves. Use when the user says "retro", "postmortem", "what did we learn", or when a fix just closed a BLOCKED or multi-round fix loop.
+description: Extract lessons after work closes and write them where the pipeline reads them. Two modes — post-incident (after a bug is fixed via systematic-debugging) and cycle retrospective (after a plan or feature completes). Produces a dated retro file in the retros directory with concrete guardrail proposals; proposed process/spec changes become tickets only after the human approves. Use when the user says "retro", "postmortem", "what did we learn", or when a fix just closed a BLOCKED or multi-round fix loop.
 ---
 
 # Retrospective
@@ -14,7 +14,7 @@ read it, and stops — routing happens through `triage`, by the human.
 Trigger: a bug was fixed (especially after `systematic-debugging` ran a
 multi-hypothesis investigation, or a fix needed 3+ rounds).
 
-Write `.ai/retros/<date>-<slug>.md` with four sections, each one to three
+Write `$(ai-path retros)/<date>-<slug>.md` with four sections, each one to three
 lines:
 
 - **What broke** — the observable failure and its user-visible cost.
@@ -43,7 +43,7 @@ Gather evidence before opinions — from artifacts, not memory:
 - The spec and plan: which contract lines produced no code, no test, or the
   most rework.
 
-Write `.ai/retros/<date>-<slug>.md` with four sections:
+Write `$(ai-path retros)/<date>-<slug>.md` with four sections:
 
 - **Went well** — stages that produced no rework. Keep them as they are.
 - **Went wrong** — each friction with its evidence: "Task 3 capped at 5 fix
@@ -63,7 +63,7 @@ After the lesson is filed, route it. This skill never changes process docs and n
   the owning skill or pipeline doc — never silently.
 - **Code work** (missing tests, a refactor the pattern exposed): propose a
   ticket body. The human runs `triage` to file and route it.
-- **Read path**: `intent-to-scopes` Phase D reads open `.ai/retros/` files before re-triage. If no skill reads a retro in two cycles, archive it. No silent pile.
+- **Read path**: `intent-to-scopes` Phase D reads open `ai-path retros` files before re-triage. If no skill reads a retro in two cycles, archive it. No silent pile.
 
 ## Anti-Patterns
 

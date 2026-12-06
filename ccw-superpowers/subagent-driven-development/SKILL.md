@@ -128,8 +128,8 @@ Gate: do not run `scripts/sdd-workspace`, ledger check, plan read, pre-flight sc
 
 Conversation memory does not survive compaction. Controllers that lost their place have re-dispatched entire completed task sequences. That is the most expensive failure observed. Track progress in a ledger file. Do not rely only on todos.
 
-- A plan is a directory (`.ai/plans/<plan-name>/`) holding `00-index.md` and one `NN-<task>.md` per task. Each plan owns a scratch dir for SDD artifacts (not a git checkout — see Step 0 for git isolation). At skill start, run this skill's `scripts/sdd-workspace PLAN_DIR`. It prints the plan's scratch-dir path. The path is `<repo-root>/.ai/sdd/<plan-name>/`, named after the plan directory. Pass the plan directory, its index, or any task file — all resolve to the same scratch dir. That directory holds every artifact for THIS plan. It holds the ledger. It holds briefs. It holds reports. It holds review packages. Never read another plan's directory. Never write to another plan's directory. Never add `.ai/` to `.gitignore` — the user decides whether to commit it.
-- Check for this plan's ledger at `<scratch-dir>/progress.md`. Read its first line. If the first line names your plan, the ledger belongs to you. Tasks with a `Task <N>: complete` line count as DONE. Do not re-dispatch them. Resume at the first task without that line. A task whose last line names a fix round is mid-loop. Resume the loop at the next round. A ledger whose first line names a different plan belongs to another plan. Leave it in place. Start your own ledger. A stray ledger at the old flat path `.ai/sdd/progress.md` also belongs to another plan. Leave it in place. Start your own ledger.
+- A plan is a directory (the directory `ai-path plans` names, then `<plan-name>/`) holding `00-index.md` and one `NN-<task>.md` per task. Each plan owns a scratch dir for SDD artifacts (not a git checkout — see Step 0 for git isolation). At skill start, run this skill's `scripts/sdd-workspace PLAN_DIR`. It prints the plan's scratch-dir path. The path is `ai-path sdd --name <plan-name>`, named after the plan directory. The command is `ai-path`, on `PATH`. Install it once when it is missing: `uv tool install "git+https://github.com/chewcw/dev-tools.git@ai-path-v0.1.0#subdirectory=ai-path"`. Where nothing can be installed, `scripts/sdd-workspace` falls back to `.ai/sdd/` and says so. Pass the plan directory, its index, or any task file — all resolve to the same scratch dir. That directory holds every artifact for THIS plan. It holds the ledger. It holds briefs. It holds reports. It holds review packages. Never read another plan's directory. Never write to another plan's directory. Never add `.ai/` to `.gitignore` — the user decides whether to commit it.
+- Check for this plan's ledger at `<scratch-dir>/progress.md`. Read its first line. If the first line names your plan, the ledger belongs to you. Tasks with a `Task <N>: complete` line count as DONE. Do not re-dispatch them. Resume at the first task without that line. A task whose last line names a fix round is mid-loop. Resume the loop at the next round. A ledger whose first line names a different plan belongs to another plan. Leave it in place. Start your own ledger. A stray ledger at the old flat path `$(ai-path sdd)/progress.md` also belongs to another plan. Leave it in place. Start your own ledger.
 - Create the ledger with its identity as the first two lines. Line 1 is `# SDD ledger — plan: <plan directory path>`. Line 2 is `Isolation: <worktree path | new branch <name> in place | in place on <branch>>` (copy of Step 0 `Isolated:` line).
 - The ledger is your recovery map. The commits it names exist in git. They exist even when your context no longer remembers them. After compaction, trust the ledger and `git log`. Do not trust your own recollection.
 - `git clean -fdx` destroys the scratch dir. The scratch dir is git-ignored scratch. If that happens, recover from `git log`.
@@ -267,7 +267,7 @@ If the final whole-branch check returns findings, dispatch ONE fix subagent with
 
 ## Finish
 
-When the final whole-branch check is clean and you merged its fixes, run the `verification-before-completion` skill on the tree once — full suite, plan Deliverables re-checked, evidence block in the transcript (if it is not installed, run the full suite and re-check every Deliverable manually with the same evidence block). Then delete this plan's scratch dir. Run `rm -rf <scratch-dir>` (`scripts/sdd-workspace PLAN_DIR` prints it). The git history is the record now. Sibling directories under `.ai/sdd/` belong to other plans. Leave them alone.
+When the final whole-branch check is clean and you merged its fixes, run the `verification-before-completion` skill on the tree once — full suite, plan Deliverables re-checked, evidence block in the transcript (if it is not installed, run the full suite and re-check every Deliverable manually with the same evidence block). Then delete this plan's scratch dir. Run `rm -rf <scratch-dir>` (`scripts/sdd-workspace PLAN_DIR` prints it). The git history is the record now. Sibling directories under `ai-path sdd` belong to other plans. Leave them alone.
 
 Use ccw-superpowers:finishing-a-development-branch (if it is not installed, verify tests, present the merge/PR options, and clean up the branch worktree manually).
 
@@ -284,7 +284,7 @@ Use ccw-superpowers:finishing-a-development-branch (if it is not installed, veri
 | "Reviews slow the loop" | The loop without checks is raw churn without direction. Checks are the loop brakes and steering. |
 | "Ledger bookkeeping is overhead" | The ledger survives compaction. Controllers without one have re-dispatched entire completed task sequences. |
 | "Isolation is delegated to executing-plans, so I can skip it" | Delegation means execute Steps 1.0-1.4 verbatim in order. No `Isolated:` line, no Task 1 dispatch. |
-| "sdd-workspace resolved, so workspace is settled" | `sdd-workspace` only resolves the `.ai/sdd/` scratch dir. Git isolation (worktree / branch / in-place) is Step 0 and comes first. |
+| "sdd-workspace resolved, so workspace is settled" | `sdd-workspace` only resolves the `ai-path sdd` scratch dir. Git isolation (worktree / branch / in-place) is Step 0 and comes first. |
 
 ## Example Workflow
 
@@ -292,8 +292,8 @@ Use ccw-superpowers:finishing-a-development-branch (if it is not installed, veri
 You: I use Subagent-Driven Development to execute this plan.
 
 [Setup Step 0: ask isolation question verbatim, act on answer, emit Isolated: line]
-[Read plan directory once: .ai/plans/2026-11-09-auth-refresh/00-index.md]
-[Resolve scratch dir: scripts/sdd-workspace .ai/plans/2026-11-09-auth-refresh — no ledger inside, fresh start, write Isolation: line 2]
+[Read plan directory once: the directory `ai-path plans` names, 2026-11-09-auth-refresh/00-index.md]
+[Resolve scratch dir: scripts/sdd-workspace <plans-dir>/2026-11-09-auth-refresh — no ledger inside, fresh start, write Isolation: line 2]
 [Create todos for all tasks]
 
 Task 1: Hook installation script
