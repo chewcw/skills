@@ -380,6 +380,9 @@ If `$asd-ste100` is available, read it first and apply Strict mode to requiremen
 
 ### Spec template
 
+The queue is the `work-queue` command on `PATH`; if it is missing, stop and say how to install
+it, and read `work-queue docs` for the rules it enforces.
+
 `references/spec-format.md`. One copy, shared with `spec-from-issue`. Read it rather than recalling it: the frontmatter fields are what `work-queue verify` reads.
 
 ### Readiness gate

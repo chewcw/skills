@@ -105,7 +105,8 @@ at `human:triage`, so the branch stays about the branch. Use `/skill:capture` wh
 installed. When it is not, `gh issue create` with a plain title, then
 `work-queue kind --issue N --to kind:bug`, then
 `work-queue park --issue N --to human:triage --reason "outside this diff"`. Say in the
-review reply which of the two you did.
+review reply which of the two you did. If the `work-queue` command is missing, stop and say how to
+install it: `work-queue docs` prints the rules it enforces.
 
 ## The Loop
 

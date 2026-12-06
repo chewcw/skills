@@ -150,7 +150,8 @@ the branch:
 
 `executing-plans` closes its own items; this section is the backstop for
 work done outside that flow. Never write labels by hand — `work-queue` is the
-only writer (see `work-queue`).
+only writer, and `work-queue docs` prints the rules it enforces. If the command is
+missing, stop and say how to install it.
 
 ### If your human partner asks to discard the work
 
