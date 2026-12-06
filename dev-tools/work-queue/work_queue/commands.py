@@ -514,5 +514,5 @@ def cmd_migrate(args, dry):
                 gh.warn(f"could not delete label '{old}'")
             else:
                 print(f"label '{old}' gone")
-    print("migrate done. Next: queue.sh verify")
+    print("migrate done. Next: work-queue verify")
     return 0

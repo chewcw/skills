@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A tiny stand-in for `gh` that keeps state in a JSON file.
 
-Enough of the CLI surface for queue.sh: label create/list/delete, issue
+Enough of the CLI surface for the work-queue tool: label create/list/delete, issue
 view/list/edit/comment/close, and repo view. `--jq EXPR` is handed to the real jq, the
 same way gh does. FAKEGH_DROP_LABELS makes `--add-label` silently do nothing, which
 is how we test the read-back. FAKEGH_NO_REPO makes `repo view` fail, which is how we

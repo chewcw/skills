@@ -19,7 +19,7 @@ def gate_kind(n):
     if not labels.kind_in(labels.labels_of(n)):
         gh.die(
             f"#{n} has no kind label. Record what the work is first: "
-            f"queue.sh kind --issue {n} --to kind:bug"
+            f"work-queue kind --issue {n} --to kind:bug"
         )
 
 

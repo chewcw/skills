@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Self-contained test for queue.sh. Builds a scratch repo and a fake gh, runs
+# Self-contained test for the work-queue tool. Builds a scratch repo and a fake gh, runs
 # every command, and asserts on exit codes and on the resulting issue state.
 #
 #   scripts/test.sh          exits 0 when every check passes
@@ -455,7 +455,7 @@ Issue 4 arrives with no headings.
 
 ## Where seen
 - Task or step: plan task 3
-- Command: `queue.sh move --issue 4 --to agent:spec`
+- Command: `work-queue move --issue 4 --to agent:spec`
 - Output: refused
 
 ## Why not now
@@ -554,7 +554,7 @@ json.dump(d, open(p, "w"), indent=1)
 PY
 out=$("$queue" move --issue 2 --to agent:spec 2>&1)
 check "an untyped ticket cannot enter a rung" "$?" "1"
-contains "queue.sh kind --issue 2 --to kind:bug" "$out" "the refusal names the fix"
+contains "work-queue kind --issue 2 --to kind:bug" "$out" "the refusal names the fix"
 check "no queue label landed" "$(labels_of_issue 2)" ""
 "$queue" kind --issue 2 --to kind:bug >/dev/null 2>&1
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1

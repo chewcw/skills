@@ -24,7 +24,7 @@ Other artefacts live outside the queue and never move a label:
 |---|---|---|
 | retro lesson | `.ai/retros/<date>-<slug>.md` | `retrospective` writes, `intent-to-scopes` Phase D reads |
 | un-tracked capture, waiting for a tracker | `.ai/inbox/<date>-<slug>.md` | `capture` writes, `work-queue promote` drains |
-| rejected idea, one file per concept | `.ai/out-of-scope/<concept>.md` | `queue.sh close --reason wontfix` writes |
+| rejected idea, one file per concept | `.ai/out-of-scope/<concept>.md` | `work-queue close --reason wontfix` writes |
 | shaped idea, no commitment | `.ai/ideas/<name>.md` | `idea-refine` |
 | handoff pack for another team | `docs/plan/<date>-<initiative>/` + `pack.json` + `SEAL.sha256` | `master-plan`, sealed and read-only |
 | standalone spec outside the queue | `SPEC-<module>.md` or project docs folder | `spec-driven-development` |
@@ -54,17 +54,17 @@ Rules:
 - **Exactly one kind on queued work.** An issue carrying an `agent:` label carries one of
   `kind:bug`, `kind:feature`, `kind:task`. A `human:triage` or `human:info` issue may carry
   none until a human decides what the work is.
-- **The kind is set once, by `queue.sh kind`.** It is not a scratch note: `move` refuses a
+- **The kind is set once, by `work-queue kind`.** It is not a scratch note: `move` refuses a
   rung without one, so a missing kind stops the item instead of travelling with it.
 - **A missing kind is drift.** `verify` reports it as V12 for any open issue carrying an
   `agent:` label. `reconcile` leaves it alone: deciding what the work is needs a human, and
   a guessed kind is worse than a reported gap.
 - **The inbox keeps the kind.** A capture written with no tracker reachable records `kind:`
-  in its frontmatter. `queue.sh promote` applies it at creation, so the answer survives the
+  in its frontmatter. `work-queue promote` applies it at creation, so the answer survives the
   wait. A capture without the key still promotes, untyped, at `human:triage`.
 - **No queue label on a closed issue.**
 - `deferred` is not a queue label. It marks a closed issue as "later" rather than
-  "never", because GitHub records both as `not planned`. `queue.sh icebox` lists them.
+  "never", because GitHub records both as `not planned`. `work-queue icebox` lists them.
   Reaching it never requires `init`, because the close path creates the label on first
   use.
 - No `spec` label: reaching `agent:plan` already proves a spec exists.
@@ -127,16 +127,23 @@ files the finding and parks it at `human:triage`, where a human still has to rou
 
 Side exits that never touch the queue: `master-plan` handoff, `idea-refine` shaping, `spec-driven-development` standalone spec, `documentation-and-adrs` notes..
 
-Finding the scripts: `queue.sh` lives in this skill's own directory, next to SKILL.md (in a user-level install that is typically `~/.agents/skills/work-queue/scripts/queue.sh`). The script acts on the repo your working directory belongs to, or set `GH_REPO=owner/name`. Do not look for it under the target repo's root and do not hardcode a relative path like `../../work-queue/scripts/queue.sh` — it breaks when skills are copied or the checkout moves. Use:
+Finding the tool: the queue is the command `work-queue`, resolved from `PATH`. Install it once
+(`uv tool install`, `pipx install`, or a symlink to `bin/work-queue` from a checkout), then call it
+by name. It acts on the repo your working directory belongs to, or set `GH_REPO=owner/name`.
+
+Do not hardcode a path to the tool in a skill, and do not vendor a copy: a path breaks when skills
+are copied or the tool moves, and a copy drifts from the single place that writes labels.
 
 ```bash
-# the skill's directory is the one containing the SKILL.md you read this session;
-# for a user-level install that is:
-Q=~/.agents/skills/work-queue/scripts/queue.sh
-"$Q" claim --stage agent:build --issue <n>
+work-queue claim --stage agent:build --issue <n>
+work-queue docs          # the labels, the rules, the gates
 ```
 
-Same rule for `publish_spec.sh` in `grill-to-spec`.
+If the command is missing, stop and say how to install it. Do not fall back to `gh issue edit`: a
+label applied by hand is the drift this tool exists to prevent.
+
+`grill-to-spec` ships `publish_spec.sh` beside its own SKILL.md; locate it the same way, relative to
+the skill you are running.
 
 Consequence: **a disabled skill cannot be called by another skill.** A handoff to one says "ask the human to run `/skill:X`", never "invoke X".
 
@@ -148,10 +155,10 @@ Consequence: **a disabled skill cannot be called by another skill.** A handoff t
 
 ## No tracker
 
-Exit 2 from `queue.sh` or `publish_spec.sh` means there is no tracker: `gh` is missing, not authenticated, the repo is not on GitHub, or the token cannot write. It is one outcome, not four, and every skill handles it the same way.
+Exit 2 from `work-queue` or `publish_spec.sh` means there is no tracker: `gh` is missing, not authenticated, the repo is not on GitHub, or the token cannot write. It is one outcome, not four, and every skill handles it the same way.
 
 1. **Write the artefact file.** Set `status: local-only` in its frontmatter.
-2. **Make no tracker write.** No `gh issue create`, no `gh issue edit`, no `queue.sh` command, no label by hand.
+2. **Make no tracker write.** No `gh issue create`, no `gh issue edit`, no `work-queue` command, no label by hand.
 3. **Say it in one line and stop.** The rung stays where it is; the file is the whole record.
 
 There is no file-based queue, and none should be built. `list`, `claim`, `move`, `verify`, `reconcile`, and `triage` all read or write the tracker, so none of them can stand in. The read-back after every label write is the reason this queue exists, and a file has no read-back.

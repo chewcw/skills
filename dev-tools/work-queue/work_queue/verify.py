@@ -132,7 +132,7 @@ def cmd_verify(args, dry):
             print("clean: no drift")
         return 0
     if not as_json:
-        print(f"\n{finding_count} finding(s). Run: queue.sh reconcile")
+        print(f"\n{finding_count} finding(s). Run: work-queue reconcile")
     return 3
 
 
