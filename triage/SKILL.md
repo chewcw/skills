@@ -118,7 +118,7 @@ Show this, then wait:
 Category: bug | enhancement
 Route: agent:spec | agent:plan | intent | human:info | close
 Why: <one line, with what you found in code or out-of-scope>
-Issue title: <scope: name> or <bug: name>
+Issue title: <name>
 Body sketch: Outcome + Boundary in two lines
 ```
 
@@ -167,8 +167,18 @@ A missing file or a blank file means stop. Do not run `gh issue create` with an 
 3. Create it with no queue label. A new issue that carries no `agent:` / `human:` label gets `human:triage` from the fail-closed Action, which is correct, so do not fight it by labelling at creation:
 
 ```bash
-gh issue create --title "scope: <name>" --body-file /tmp/triage-<slug>.md
+gh issue create --title "<name>" --body-file /tmp/triage-<slug>.md
 ```
+
+4. Record the kind. The `Category` line in the brief already decides it:
+
+```bash
+$Q kind --issue <N> --to kind:bug
+```
+
+`kind:bug` for a confirmed defect, `kind:feature` for a wanted change, `kind:task` for
+upkeep with no new behaviour. Do not skip this on a route to a rung: `move` refuses an
+`agent:` label on an issue with no kind, and that refusal is the point.
 
 **B. Issue exists: label it only.** No `gh issue create`, no new body. Both entries continue in the same place:
 
@@ -176,7 +186,11 @@ gh issue create --title "scope: <name>" --body-file /tmp/triage-<slug>.md
 $Q move --issue <N> --to <route>
 ```
 
-Use the moves in `references/routes.md`, one per route. Two things that file does not cover:
+Use the moves in `references/routes.md`, one per route. Three things that file does not cover:
+
+- **A rung needs a kind.** When the issue carries no `kind:` label, set one first with
+  `$Q kind --issue <N> --to <kind>`, using the `Category` line. A route to `agent:spec` or
+  `agent:plan` is refused without it.
 
 - **`intent` is not a label.** Park it: `park --issue <N> --to human:triage --reason "<why it needs slicing>"`, then ask a human to run `/skill:intent-to-scopes` with the issue as input. Do not spec it yourself.
 - **A marker alone renders as a blank bubble.** GitHub hides HTML comments, so a marker posted by itself shows as an empty comment. Post it with two visible lines under it, always:
@@ -201,6 +215,7 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
 ## Red flags
 
 - Filing before an explicit yes to the route.
+- A route to a rung on an issue with no `kind:` label.
 - A label applied with `gh issue edit --add-label`.
 - An issue with no `## Outcome` + `## Boundary` moved to `agent:spec`.
 - A `<!-- triage: ... -->` marker missing, or stacked twice, or posted alone with no visible text. GitHub hides HTML comments, so marker-only shows as blank.
