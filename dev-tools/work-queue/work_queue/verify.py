@@ -76,7 +76,7 @@ def findings():
         if state == "OPEN" and labels.has_label(label_text, "agent:spec"):
             body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
             if not gates._has_heading_text(body, ["Outcome", "Boundary"]):
-                if gates._comment_count(n, gates.TRIAGE_MARK) == 0:
+                if gates.comment_count(n, gates.TRIAGE_MARK) == 0:
                     out.append(("V9", n, "agent:spec but no Outcome/Boundary and no triage marker"))
 
     for issue, path, status in artefacts.spec_index():
@@ -189,7 +189,7 @@ def cmd_reconcile(args, dry):
         elif labels.has_label(label_text, "agent:spec"):
             body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
             if not gates._has_heading_text(body, ["Outcome", "Boundary"]):
-                if gates._comment_count(n, gates.TRIAGE_MARK) == 0:
+                if gates.comment_count(n, gates.TRIAGE_MARK) == 0:
                     gh.ghm(
                         [
                             "issue",

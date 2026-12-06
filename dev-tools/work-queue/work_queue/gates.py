@@ -54,9 +54,6 @@ def comment_count(n, prefix):
         return 0
 
 
-_comment_count = comment_count
-
-
 def gate_scope(n):
     """A scope ticket needs material to write a spec from, or a triage marker."""
     body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
