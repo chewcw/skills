@@ -97,5 +97,50 @@ contains "QUEUE_SPECS_DIR=$(pwd -P)/.ai/specs" "$out" "env prints specs"
 contains "QUEUE_PLAN_INDEX=00-index.md" "$out" "env prints the plan index name"
 contains "AI_INTENT_DIR=$(pwd -P)/.ai/intent" "$out" "env prints the intent directory"
 
+repo
+run specs --name 2026-12-06-ai-path
+check "name appends one segment" "$out" "$(pwd -P)/.ai/specs/2026-12-06-ai-path"
+[ -d "$(pwd -P)/.ai/specs/2026-12-06-ai-path" ] && ok "named directory created" || bad "named directory created"
+
+repo
+run specs --name ../escape
+check "an escaping name exits 1" "$code" "1"
+contains "one path segment" "$err" "an escaping name names the reason"
+[ -d "$tmp/escape" ] && bad "escaping name created nothing" "$tmp/escape exists" || ok "escaping name created nothing"
+
+repo
+run specs --name /absolute
+check "an absolute name exits 1" "$code" "1"
+
+repo
+mkdir -p "$tmp/other"
+run specs --root "$tmp/other"
+check "--root selects the checkout" "$out" "$tmp/other/.ai/specs"
+
+repo
+git -c user.email=t@example.com -c user.name=t commit --allow-empty -q -m init
+git worktree add "$tmp/wt" -q
+cd "$tmp/wt" || exit 1
+run specs
+check "a worktree shares the main .ai" "$out" "$tmp/r/.ai/specs"
+
+printf 'shared = false\n' > .ai-paths
+run specs
+check "shared = false stays local" "$out" "$(pwd -P)/.ai/specs"
+
+cd "$tmp/r" || exit 1
+git worktree remove "$tmp/wt" --force
+
+repo
+git -c user.email=t@example.com -c user.name=t commit --allow-empty -q -m init
+git worktree add "$tmp/wt2" -q
+cd "$tmp/wt2" || exit 1
+printf 'specs = docs/ai/specs\n' > .ai-paths
+run specs
+check "a docs path is never shared" "$out" "$(pwd -P)/docs/ai/specs"
+
+cd "$tmp/r" || exit 1
+git worktree remove "$tmp/wt2" --force
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

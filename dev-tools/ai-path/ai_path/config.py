@@ -15,6 +15,7 @@ ENV_KEYS = {
     "retros": "AI_RETROS_DIR",
     "sdd": "AI_SDD_DIR",
     "out-of-scope": "AI_OUT_OF_SCOPE_DIR",
+    "shared": "AI_PATHS_SHARED",
 }
 
 
@@ -47,3 +48,9 @@ def setting(root, key, default):
     if from_env:
         return from_env
     return read(file_for(root)).get(key, "") or default
+
+
+def shared(root):
+    """Whether a gitignored artefact directory belongs to the main checkout."""
+    value = setting(root, "shared", "true").strip().lower()
+    return value not in ("false", "no", "0")

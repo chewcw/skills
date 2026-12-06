@@ -2,6 +2,7 @@
 
 import os
 import sys
+from pathlib import PurePath
 
 from . import __version__, config, paths
 
@@ -22,6 +23,28 @@ def usage():
 def die(msg, code=1):
     print(f"error: {msg}", file=sys.stderr)
     return code
+
+
+def opt(args, name, default=None):
+    value = default
+    i = 0
+    while i < len(args):
+        if args[i] == name:
+            value = args[i + 1] if i + 1 < len(args) else None
+            i += 2
+            continue
+        i += 1
+    return value
+
+
+def safe_name(name):
+    """One path segment, or empty when the name would leave the directory."""
+    if not name or name in (".", ".."):
+        return ""
+    parts = PurePath(name).parts
+    if len(parts) != 1 or PurePath(name).is_absolute():
+        return ""
+    return name
 
 
 def cmd_env(args):
@@ -49,17 +72,29 @@ def cmd_docs():
 
 
 def cmd_kind(kind, args):
-    if args:
-        return die(f"unknown option: {args[0]}")
+    name = opt(args, "--name", "") or ""
+    given_root = opt(args, "--root", "") or ""
+    known = {"--name", name, "--root", given_root}
+    for a in args:
+        if a not in known:
+            return die(f"unknown option: {a}")
     if kind not in paths.KINDS:
         return die(f"unknown kind: {kind}. Run `ai-path docs` to see them.")
+    safe = ""
+    if name:
+        safe = safe_name(name)
+        if not safe:
+            return die(f"--name must be one path segment: {name}")
     root = ""
     if kind != "scratch":
-        found = paths.git_root()
-        if not found:
-            return die("not a git repository; run this inside a checkout", 2)
-        root = os.path.realpath(found)
-    directory = paths.directory(root, kind)
+        if given_root:
+            root = os.path.realpath(os.path.expanduser(given_root))
+        else:
+            found = paths.git_root()
+            if not found:
+                return die("not a git repository; run this inside a checkout", 2)
+            root = os.path.realpath(found)
+    directory = paths.directory(root, kind, safe, config.shared(root) if root else True)
     directory.mkdir(parents=True, exist_ok=True)
     print(directory.as_posix())
     return 0
