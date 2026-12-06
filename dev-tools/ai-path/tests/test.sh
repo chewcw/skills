@@ -197,5 +197,13 @@ check "a missing --name exits 1" "$code" "1"
 run_stdin '' ai-write specs --name empty.md
 check "an empty body exits 1" "$code" "1"
 
+repo
+readme=$(cat "$here/../README.md" 2>/dev/null)
+[ -f "$here/../pyproject.toml" ] && ok "pyproject exists" || bad "pyproject exists"
+check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.1.0"
+for word in docs env ai-write "--version"; do
+  contains "$word" "$readme" "the README names $word"
+done
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
