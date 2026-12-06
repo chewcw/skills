@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""Standalone-install gate for this skills repo.
+
+A skill is one folder containing SKILL.md. Copying that folder alone to
+~/.agents/skills/ must be enough. This script proves that, deterministically:
+
+  1. No skill file references files outside its own skill folder
+     (covers `../` escapes, `skills/name/...` prefixes, and
+     `other-skill/assets/...` hard-coded folder names).
+  2. Every skill-internal file a skill references actually exists,
+     resolved from the referencing file (SKILL.md, references/,
+     and script docs).
+  3. All scripts still parse (bash -n, node --check, py_compile).
+  4. Solo-install simulation: each skill is copied alone to a temp dir and
+     every reference is re-resolved there.
+
+Stdlib only: python3 scripts/validate_skills.py [--skill <name>]
+
+Exit 0 = pass. Exit 1 = fail, with the exact file:line for each hit.
+
+NOT covered by code (workflow policy, stays in AGENTS.md):
+  - "Do not commit unless asked." No test can check intent.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+
+# Dirs that are never skills and never scanned.
+SKIP_DIRS = {".git", ".ai", ".pi", ".freebuff", "__pycache__",
+             ".pytest_cache", "node_modules", ".venv"}
+
+# Fixture data for fake projects used by evals, not skill references.
+SKIP_SCAN_SUBPATHS = ("evals/files",)
+
+# Maintainer notes, not agent instructions; may cite other skills as examples.
+SKIP_FILENAMES = {"NOTES.md"}
+
+# `../` refs that legitimately leave the skill folder, with the reason.
+# (file relative to repo, ref) -> reason
+DOTDOT_ALLOWLIST = {
+    ("study-codebase/SKILL.md", "../study.html"):
+        "output-relative: .study/answers/<slug>.html -> .study/study.html, "
+        "not a skill file",
+}
+
+# Placeholders, tool invocations, output paths, external docs: never skill files.
+SKIP_REF_PREFIXES = ("http://", "https://", "vscode://", "#", "/", "~",
+                     "$", "<", ".ai/", "tmp/", "/tmp", "work-queue",
+                     "gh ", "npm ", "npx ", "uv ", "git ")
+SKIP_REF_CONTAINS = ("://",)
+# Placeholder path components, e.g. `evals/files/x`.
+SKIP_COMPONENTS = {"x", "..."}
+
+SKILL_INTERNAL_PREFIXES = ("references/", "scripts/", "assets/",
+                            "examples/", "evals/")
+SKILL_INTERNAL_SUFFIXES = (".md", ".sh", ".py", ".js", ".cjs", ".ts",
+                           ".html", ".css", ".json")
+
+HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+BACKTICK_RE = re.compile(r"`([^`\n]+)`")
+LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+
+
+def find_skills() -> list[Path]:
+    skills = []
+    for root, dirs, files in os.walk(REPO):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        if "SKILL.md" in files:
+            skills.append(Path(root))
+            dirs[:] = []  # a skill is never nested inside another skill
+    return sorted(skills)
+
+
+def in_skipped_subpath(path: Path, skill: Path) -> bool:
+    rel = path.relative_to(skill).as_posix()
+    return any(rel == s or rel.startswith(s + "/") for s in SKIP_SCAN_SUBPATHS)
+
+
+def scan_files(skill: Path) -> list[Path]:
+    """Skill files whose references count. Fixture data and notes excluded."""
+    out = []
+    for root, dirs, files in os.walk(skill):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        for f in sorted(files):
+            if f in SKIP_FILENAMES:
+                continue
+            p = Path(root) / f
+            if in_skipped_subpath(p, skill):
+                continue
+            if p.suffix in (".md", ".html") or p.suffix in (
+                    ".sh", ".py", ".js", ".cjs", ".ts") or p.name == "SKILL.md":
+                out.append(p)
+            elif p.suffix == "" and p.parent.name == "scripts":
+                out.append(p)  # extensionless skill scripts
+    return out
+
+
+def raw_refs(text: str) -> list[tuple[int, str]]:
+    """(line number, ref text) from backticks and markdown links."""
+    text = HTML_COMMENT_RE.sub("", text)  # vendored-source headers, markers
+    refs: list[tuple[int, str]] = []
+    for i, line in enumerate(text.splitlines(), 1):
+        for m in BACKTICK_RE.findall(line):
+            refs.append((i, m.strip()))
+        for m in LINK_RE.findall(line):
+            refs.append((i, m.strip()))
+    return refs
+
+
+def clean(ref: str) -> str:
+    """First token, no URL fragment/query. Commands with args check argv[0]."""
+    ref = ref.split("#")[0].split("?")[0].strip()
+    return ref.split()[0] if ref.split() else ""
+
+
+def find_basename(skill: Path, name: str) -> Path | None:
+    """Bare filename search inside the skill (user-project files won't match)."""
+    for root, dirs, files in os.walk(skill):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        if in_skipped_subpath(Path(root), skill):
+            dirs[:] = []
+            continue
+        if name in files:
+            return Path(root) / name
+    return None
+
+
+def classify(ref: str, skill: Path) -> tuple[str, Path | None]:
+    """-> (kind, resolved target or None).
+
+    kinds: skip | escape | coupled | missing | ok
+    """
+    if (not ref or ref.startswith(SKIP_REF_PREFIXES)
+            or any(s in ref for s in SKIP_REF_CONTAINS)
+            or "*" in ref
+            or any(c in SKIP_COMPONENTS or c.startswith("<")
+                   for c in ref.split("/"))):
+        return "skip", None
+    if ref.startswith("skills/"):
+        return "coupled", None
+    if ref.startswith("../"):
+        return "escape-candidate", None
+    if ref.startswith(SKILL_INTERNAL_PREFIXES):
+        if ref.endswith("/"):
+            return "skip", None  # structural prose, nothing to load
+        return "internal", skill / ref
+    if re.match(r"^[A-Za-z0-9_.-]+/(references|scripts|assets|examples|evals)/",
+                ref):
+        return "coupled", None
+    if "/" not in ref and not ref.endswith("/"):
+        # Bare filename: skill-internal only if the skill actually ships it.
+        # Otherwise it is a user-project or output file (package.json,
+        # study.html, SPEC.md, platform.html, ...).
+        found = find_basename(skill, ref)
+        if found is None:
+            return "skip", None
+        return "internal", found
+    return "skip", None
+
+
+def check_skill(skill: Path) -> list[str]:
+    errors: list[str] = []
+    for src in scan_files(skill):
+        try:
+            text = src.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        rel_src = src.relative_to(REPO).as_posix()
+        for line_no, raw in raw_refs(text):
+            ref = clean(raw)
+            kind, target = classify(ref, skill)
+            if kind == "skip":
+                continue
+            if kind == "coupled":
+                errors.append(
+                    f"{rel_src}:{line_no}: repo-coupled path `{raw.strip()}` "
+                    f"breaks standalone install; use a path inside the skill")
+                continue
+            if kind == "escape-candidate":
+                key = (rel_src, ref)
+                if key in DOTDOT_ALLOWLIST:
+                    continue
+                target = (src.parent / ref).resolve()
+                try:
+                    target.relative_to(skill.resolve())
+                except ValueError:
+                    errors.append(
+                        f"{rel_src}:{line_no}: `{raw.strip()}` escapes the "
+                        f"skill; vendor a copy into the skill instead")
+                    continue
+                if not target.exists():
+                    errors.append(
+                        f"{rel_src}:{line_no}: `{raw.strip()}` not found")
+                continue
+            # internal: must exist and stay inside the skill
+            assert target is not None
+            try:
+                target.resolve().relative_to(skill.resolve())
+            except ValueError:
+                errors.append(
+                    f"{rel_src}:{line_no}: `{raw.strip()}` resolves outside "
+                    f"the skill")
+                continue
+            if not target.exists():
+                errors.append(
+                    f"{rel_src}:{line_no}: `{raw.strip()}` not found "
+                    f"(looked for {target.relative_to(REPO)})")
+    return errors
+
+
+def syntax_check(repo_files: list[Path]) -> list[str]:
+    errors: list[str] = []
+    node = shutil.which("node")
+    for p in sorted(repo_files):
+        rel = p.relative_to(REPO).as_posix()
+        try:
+            if p.suffix == ".sh" or (p.suffix == "" and p.parent.name == "scripts"):
+                head = p.read_bytes()[:256]
+                if p.suffix == "" and b"bash" not in head and b"sh" not in head:
+                    continue
+                r = subprocess.run(["bash", "-n", str(p)],
+                                   capture_output=True, text=True)
+                if r.returncode != 0:
+                    errors.append(f"{rel}: bash -n failed: {r.stderr.strip()}")
+            elif p.suffix == ".py":
+                r = subprocess.run(
+                    [sys.executable, "-m", "py_compile", str(p)],
+                    capture_output=True, text=True)
+                if r.returncode != 0:
+                    errors.append(f"{rel}: py_compile failed: {r.stderr.strip()}")
+            elif p.suffix in (".js", ".cjs"):
+                if node is None:
+                    errors.append(f"{rel}: skipped node --check (no node on PATH)")
+                else:
+                    r = subprocess.run(["node", "--check", str(p)],
+                                       capture_output=True, text=True)
+                    if r.returncode != 0:
+                        errors.append(
+                            f"{rel}: node --check failed: {r.stderr.strip()}")
+        except OSError as e:
+            errors.append(f"{rel}: could not check: {e}")
+    return errors
+
+
+def solo_install_check(skill: Path) -> list[str]:
+    """Copy the skill alone to a temp dir; every internal ref must resolve."""
+    errors: list[str] = []
+    rel_skill = skill.relative_to(REPO).as_posix()
+    with tempfile.TemporaryDirectory(prefix="skill-solo-") as tmp:
+        dest = Path(tmp) / skill.name
+        shutil.copytree(skill, dest, ignore=shutil.ignore_patterns(
+            "__pycache__", ".pytest_cache", ".git"))
+        # Re-run the same reference check with repo root remapped to the copy:
+        # any ref that resolved inside the original skill must resolve inside
+        # the copy too. classify() targets are derived from `skill`, so mirror
+        # by checking existence of the same relative paths under dest.
+        for src in scan_files(skill):
+            try:
+                text = src.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            rel_src = src.relative_to(skill)
+            for line_no, raw in raw_refs(text):
+                ref = clean(raw)
+                kind, target = classify(ref, skill)
+                if kind != "internal" or target is None:
+                    continue
+                solo_target = dest / target.relative_to(skill)
+                if not solo_target.exists():
+                    errors.append(
+                        f"{rel_skill}: solo install missing `{ref.strip()}` "
+                        f"(referenced by {rel_src}:{line_no})")
+    return errors
+
+
+def main(argv: list[str]) -> int:
+    only = argv[argv.index("--skill") + 1] if "--skill" in argv else None
+    skills = find_skills()
+    if only:
+        skills = [s for s in skills
+                  if s.relative_to(REPO).as_posix() == only or s.name == only]
+        if not skills:
+            print(f"no skill named {only!r}")
+            return 2
+
+    failures = 0
+    for skill in skills:
+        name = skill.relative_to(REPO).as_posix()
+        errs = check_skill(skill)
+        errs += solo_install_check(skill)
+        if errs:
+            failures += 1
+            print(f"FAIL {name}")
+            for e in errs:
+                print(f"  {e}")
+        else:
+            print(f"ok   {name}")
+
+    print("--- syntax ---")
+    repo_files = [p for s in skills for p in scan_files(s)
+                  if p.suffix in (".sh", ".py", ".js", ".cjs")
+                  or (p.suffix == "" and p.parent.name == "scripts")]
+    syn_errs = syntax_check(repo_files)
+    if syn_errs:
+        failures += 1
+        for e in syn_errs:
+            print(f"  {e}")
+    else:
+        print(f"ok   {len(repo_files)} script files parse")
+
+    if failures:
+        print("\nFAILURES: see above")
+        return 1
+    print(f"\n{len(skills)} skills pass")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

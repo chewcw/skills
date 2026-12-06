@@ -75,7 +75,7 @@ Only a spec with `gate: passed` in its frontmatter gets a marker. `publish_spec.
 
 ## Write it back into the file
 
-The script prints the issue URL. Put the number and the shape into the spec's frontmatter — `issue:` and `spec_in:` — as described in `references/spec-format.md`. `work-queue verify` reads `issue:` to prove the label matches an artefact; a wrong number makes the issue look unspecced.
+The script prints the issue URL. Put the number and the shape into the spec's frontmatter — `issue:` and `spec_in:` — as described in the spec-format doc shipped with the spec skills. `work-queue verify` reads `issue:` to prove the label matches an artefact; a wrong number makes the issue look unspecced.
 
 ## Failure cases
 

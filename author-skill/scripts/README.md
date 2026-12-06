@@ -85,8 +85,7 @@ python3 <author-skill>/scripts/skillforge_evals.py <skill-dir> --dry-run
 python3 <author-skill>/scripts/skillforge_evals.py <skill-dir>
 ```
 
-Reads `evals/scenarios/*.md` (`task`, `baseline_failure`, `assertions`, `runs`)
-and `evals/triggers.json`. Writes `evals/evals.json` and `evals/eval_set.json`.
+Reads SkillForge-format evals (its `scenarios/*.md` with `task`, `baseline_failure`, `assertions`, `runs`, plus its `triggers.json`). Writes `evals/evals.json` and `evals/eval_set.json`.
 
 Three things it does that are not obvious:
 
@@ -110,7 +109,7 @@ the suite never touches the network.
 
 - `github.com/anthropics/skills` — `skill-creator`, the original eval loop
 - `github.com/tripleyak/SkillForge` — authoring pipeline with a baseline gate
-  (`references/testing-and-evals.md` is the part worth reading)
+  (the testing-and-evals doc in that repo is the part worth reading)
 - `github.com/darkrishabh/agent-skills-eval` — a neutral runner, but it reads
   `assertions` from `evals/evals.json`
 - `github.com/NVIDIA/SkillEvaluator` — static gates, security scan, and a

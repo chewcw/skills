@@ -97,4 +97,4 @@ the skill that should have won, and specifically must not resolve to this one.
 ## Related
 
 `scripts/skillforge_evals.py <skill-dir>` converts SkillForge-format evals
-(`evals/scenarios/*.md` + `evals/triggers.json`) into the two files above.
+(its `scenarios/*.md` + `triggers.json`) into the two files above.

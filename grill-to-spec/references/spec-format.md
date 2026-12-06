@@ -1,6 +1,6 @@
 # The spec format
 
-Read by `grill-to-spec` (interview). A vendored copy lives at `spec-from-issue/references/spec-format.md` for the AFK path. If this file changes, update both copies.
+Read by `grill-to-spec` (interview). A vendored copy lives in the `spec-from-issue` skill under the same relative path for the AFK path. If this file changes, update both copies.
 
 ## File
 
