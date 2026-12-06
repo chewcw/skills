@@ -24,7 +24,6 @@ outside the plan is captured and parked, never fixed in this branch.
 If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), claim it before touching code:
 
 ```bash
-ROOT=$(git rev-parse --show-toplevel)
 work-queue claim --stage agent:build --issue <n>
 ```
 

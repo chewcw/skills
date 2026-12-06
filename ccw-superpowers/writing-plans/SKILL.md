@@ -106,7 +106,6 @@ A plan usually belongs to an issue at `agent:plan`. That label is what makes it 
 **Before writing**, if you are working an issue:
 
 ```bash
-ROOT=$(git rev-parse --show-toplevel)
 work-queue claim --stage agent:plan --issue <n>
 ```
 
