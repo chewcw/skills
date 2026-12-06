@@ -82,10 +82,10 @@ claim_clean() { # claim with every ambient coding-agent marker removed
 echo "T1 init"
 newrepo; seed
 "$queue" init >/dev/null; check "init exit" "$?" "0"
-check "seven labels" "$(jq '.labels | length' "$FAKEGH_STATE")" "7"
+check "ten labels" "$(jq '.labels | length' "$FAKEGH_STATE")" "10"
 check "colour of agent:build" "$(jq -r '.labels[] | select(.name=="agent:build").color' "$FAKEGH_STATE")" "0E8A16"
 check "every label has a description" "$(jq -r '[.labels[] | select(.description=="")] | length' "$FAKEGH_STATE")" "0"
-"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "7"
+"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "10"
 
 echo "T2 move to agent:plan with no spec"
 "$queue" move --issue 2 --to agent:plan >/dev/null 2>&1; check "exit 1" "$?" "1"
@@ -522,6 +522,23 @@ contains "V11 #2" "$out" "the contradictory pair is drift"
 out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
 contains "records a failed gate" "$out" "reconcile says why it skipped the spec"
 check "the label did not move" "$(labels_of_issue 2)" "agent:spec"
+
+echo "T25 the kind axis records what the work is, and replaces the previous answer"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" kind --issue 2 --to kind:bug >/dev/null 2>&1
+check "kind exits 0" "$?" "0"
+check "the bug kind is on the issue" "$(labels_of_issue 2)" "kind:bug"
+"$queue" kind --issue 2 --to kind:feature >/dev/null 2>&1
+check "a second kind replaces the first" "$(labels_of_issue 2)" "kind:feature"
+"$queue" kind --issue 2 --to kind:intent >/dev/null 2>&1
+check "the epic marker is not a queue kind" "$?" "1"
+check "the refusal changed nothing" "$(labels_of_issue 2)" "kind:feature"
+"$queue" kind --issue 2 --to agent:spec >/dev/null 2>&1
+check "a rung label is not a kind" "$?" "1"
+out=$("$queue" kind --issue 2 --to kind:task 2>&1)
+contains "#2 kind: task" "$out" "the setter says what it recorded"
+"$queue" kind --issue 2 >/dev/null 2>&1
+check "a target is required" "$?" "1"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

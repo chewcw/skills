@@ -42,12 +42,20 @@ This file owns the rules. Entry routing lives in each skill description plus Rou
 | `human:triage` | A human decides where this enters | human |
 | `human:info` | Waiting on the reporter to answer | human |
 | `kind:intent` | Product intent; the epic indexes it | — (type axis) |
+| `kind:bug` | A defect: something is wrong | — (type axis) |
+| `kind:feature` | A wanted change: new behaviour or capability | — (type axis) |
+| `kind:task` | A chore: upkeep with no new behaviour | — (type axis) |
 
 Rules:
 
 - **Exactly one queue label** on every open work item.
 - **The epic is exempt.** An issue carrying `kind:intent` is a container, not a queue item: it has no queue label, and it never appears in `list --stage`. Its thread is the intent's archive: one frozen comment per revision.
 - **At most one `kind:` label**, independent of the queue axis.
+- **Exactly one kind on queued work.** An issue carrying an `agent:` label carries one of
+  `kind:bug`, `kind:feature`, `kind:task`. A `human:triage` or `human:info` issue may carry
+  none until a human decides what the work is.
+- **The kind is set once, by `queue.sh kind`.** It is not a scratch note: `move` refuses a
+  rung without one, so a missing kind stops the item instead of travelling with it.
 - **No queue label on a closed issue.**
 - `deferred` is not a queue label. It marks a closed issue as "later" rather than
   "never", because GitHub records both as `not planned`. `queue.sh icebox` lists them.
@@ -59,7 +67,7 @@ Rules:
 
 | From | To | Owner | The gate |
 |---|---|---|---|
-| ticket | `agent:spec` | `intent-to-scopes`, triage router | body has `## Outcome` + `## Boundary`, or a triage marker; no **ready** spec file names the issue yet (a draft may return here) |
+| ticket | `agent:spec` | `intent-to-scopes`, triage router | body has `## Outcome` + `## Boundary`, or a triage marker; one `kind:` label; no **ready** spec file names the issue yet (a draft may return here) |
 | `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
 | `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, and its `issue:` matches |
 | `agent:build` | closed | `executing-plans` | `close --reason done` |

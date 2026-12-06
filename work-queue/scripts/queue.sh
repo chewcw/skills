@@ -8,6 +8,8 @@
 #                                                  take one item, print its artefact
 #   queue.sh move --issue N --to LABEL [gates]      transition with the rung's gate
 #   queue.sh park --issue N --to human:triage|human:info --reason TEXT
+#   queue.sh kind --issue N --to kind:bug|kind:feature|kind:task
+#                                                  record what the work is
 #   queue.sh close --issue N --reason done|wontfix|dup [--note TEXT] [--of N] [--concept SLUG]
 #   queue.sh reopen --issue N --reason TEXT        bring a closed issue back for triage
 #   queue.sh verify [--json]                       drift, one line per finding
@@ -30,6 +32,9 @@ agent:build|0E8A16|Plan exists and is sealed; an agent implements it
 human:triage|D93F0B|A human decides where this enters the flow
 human:info|BFD4F2|Waiting on the reporter to answer
 kind:intent|5319E7|Product intent; the epic indexes it
+kind:bug|D73A4A|A defect: something is wrong
+kind:feature|A2EEEF|A wanted change: new behaviour or capability
+kind:task|C5DEF5|A chore: upkeep with no new behaviour
 '
 
 # Labels the script owns that are not queue labels. `deferred` marks a closed issue as
@@ -37,6 +42,10 @@ kind:intent|5319E7|Product intent; the epic indexes it
 readonly STATE_VOCAB='
 deferred|6E7781|Not now; closed with a reason
 '
+
+# The kinds a queue item can carry. kind:intent is not one of them: it marks an
+# epic, which is a container and never sits in the queue.
+readonly ITEM_KINDS='kind:bug kind:feature kind:task'
 
 # Labels this script does not own but must not flag as foreign. Add more with
 # QUEUE_EXTRA_LABELS="label one,label two".
@@ -93,6 +102,19 @@ is_queue() {
 has_label() { # $1 space-separated list, $2 label
   case " $1 " in *" $2 "*) return 0 ;; esac
   return 1
+}
+
+is_item_kind() { # $1 label -> 0 when it is one of the three queue kinds
+  case " $ITEM_KINDS " in *" ${1:-} "*) return 0 ;; esac
+  return 1
+}
+
+kind_in() { # $1 space-separated label list -> the item kind on it, or empty
+  local q
+  for q in $ITEM_KINDS; do
+    has_label "$1" "$q" && { printf '%s' "$q"; return 0; }
+  done
+  return 0
 }
 
 # ---------------------------------------------------------------- gh helpers
@@ -483,6 +505,29 @@ cmd_move() {
     say "#$n → $to"
   fi
   return 0
+}
+
+cmd_kind() {
+  local n='' to='' cur q
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --issue) n="${2:-}"; shift 2 || shift ;;
+      --to)    to="${2:-}";  shift 2 || shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  [ -n "$n" ] || die '--issue N is required'
+  is_item_kind "$to" || die "--to must be one of: $ITEM_KINDS"
+  need_gh
+  ensure_labels
+  cur=$(labels_of "$n") || die "cannot read #$n"
+  # The axis holds one value, so the previous answer is removed rather than stacked.
+  for q in $ITEM_KINDS; do
+    [ "$q" = "$to" ] && continue
+    has_label "$cur" "$q" && remove_label "$n" "$q"
+  done
+  add_label "$n" "$to"
+  say "#$n kind: ${to#kind:}"
 }
 
 cmd_park() {
@@ -903,6 +948,7 @@ case "$sub" in
   icebox)    cmd_icebox "$@" ;;
   move)      cmd_move "$@" ;;
   park)      cmd_park "$@" ;;
+  kind)      cmd_kind "$@" ;;
   promote)   cmd_promote "$@" ;;
   close)     cmd_close "$@" ;;
   reopen)    cmd_reopen "$@" ;;
