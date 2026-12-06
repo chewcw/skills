@@ -814,5 +814,11 @@ cmp -s "$tmp/before.json" "$FAKEGH_STATE" && ok "dry run wrote nothing" || bad "
 
 contains "record --issue N --artefact PATH" "$("$queue" --help 2>&1)" "the help lists the command"
 
+echo "T34 the reference names the artefact field and the record command"
+out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
+contains "work-queue record --issue" "$out" "the reference names record"
+contains "- artefact:" "$out" "the reference lists the comment field"
+check "the version moved with the new command" "$("$queue" --version)" "0.2.0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

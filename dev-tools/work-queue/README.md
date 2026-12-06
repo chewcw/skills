@@ -20,7 +20,7 @@ From a private or public remote, with no release needed:
 Pin a tag or a commit when you need a fixed version. The ref goes after the repository and
 before the fragment:
 
-    uv tool install "git+ssh://git@github.com/<owner>/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+    uv tool install "git+ssh://git@github.com/<owner>/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
 
 `pipx install .` works the same way if you prefer pipx.
 
@@ -31,7 +31,7 @@ before the fragment:
 
 `uvx` runs the tool in a throwaway environment, the way `npx` does:
 
-    uvx --from "git+ssh://git@github.com/<owner>/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue" work-queue docs
+    uvx --from "git+ssh://git@github.com/<owner>/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue" work-queue docs
 
 It is the right form for a one-off. It is the wrong form for the queue itself, which is called
 dozens of times per session and whose gates must not change between two calls: an unpinned `uvx`
@@ -47,6 +47,7 @@ The tool drives `gh`, so `gh` must be installed and authenticated. Every command
     work-queue init                 create or repair the label vocabulary
     work-queue list --stage LABEL   open issues at that rung, frontier only
     work-queue claim --stage LABEL  take one item, print its artefact
+    work-queue record --issue N --artefact PATH   name the file a claim produced
     work-queue kind --issue N --to kind:bug|kind:feature|kind:task
     work-queue move --issue N --to LABEL
     work-queue park --issue N --to human:triage|human:info --reason TEXT

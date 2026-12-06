@@ -150,7 +150,23 @@ Consequence: **a disabled skill cannot be called by another skill.** A handoff t
 
 ## Claiming
 
-`claim` assigns the issue, posts a comment whose first line is `claim: <login>` and whose list is `work`, `harness`, `session`, `started`, `host`, then re-reads. It parses only that first line. If a newer foreign claim appeared, it releases the assignee and exits 1. There is no atomic compare-and-set in the GitHub API, so the window is real but tiny, and the loser backs off before touching any code.
+`claim` assigns the issue, posts a comment whose first line is `claim: <login>` and whose list is
+`work`, `artefact`, `harness`, `session`, `started`, `host`, then re-reads. It parses only the first
+line. If a newer foreign claim appeared, it releases the assignee and exits 1. There is no atomic
+compare-and-set in the GitHub API, so the window is real but tiny, and the loser backs off before
+touching any code.
+
+The `- artefact:` bullet names the file a reader should open, and `claim` writes it when the file
+already exists: the plan index at `agent:build`, the spec at every other rung. When the rung's file
+does not exist yet, because the claim is about to write it, `claim` leaves the bullet out and the
+caller fills it in after the write:
+
+    work-queue record --issue N --artefact PATH
+
+`record` finds the newest claim comment by the same login and replaces the one `artefact` line, or
+inserts it under `work`, then reads the comment back. It refuses when the file does not name the
+issue, when the claim was made at another rung, or when no claim comment exists. The label and the
+file frontmatter stay the machine contract; the comment is the human record.
 
 `list` hides any issue whose `## Depends on` names still-open work. That is the frontier, not a suggestion.
 
