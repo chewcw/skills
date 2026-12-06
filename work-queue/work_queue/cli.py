@@ -52,6 +52,10 @@ DISPATCH["park"] = commands.cmd_park
 DISPATCH["kind"] = commands.cmd_kind
 DISPATCH["verify"] = verify.cmd_verify
 DISPATCH["reconcile"] = verify.cmd_reconcile
+DISPATCH["promote"] = commands.cmd_promote
+DISPATCH["icebox"] = commands.cmd_icebox
+DISPATCH["triage"] = commands.cmd_triage
+DISPATCH["migrate"] = commands.cmd_migrate
 
 
 def main(argv=None):

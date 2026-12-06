@@ -373,3 +373,147 @@ def cmd_kind(args, dry):
     labels.add_label(n, to, dry)
     print(f"#{n} kind: {to.split(':', 1)[1]}")
     return 0
+
+
+def promote_file(path, n):
+    """Record the promotion in the capture file itself, so it cannot be drained twice."""
+    p = Path(path)
+    lines = p.read_text().splitlines(keepends=True)
+    if not lines or lines[0].strip() != "---":
+        return
+    out = ["---\n", f"status: promoted\n", f"issue: {n}\n"]
+    for line in lines[1:]:
+        if line.strip() == "---":
+            out.append(line)
+            break
+        if line.startswith("status:") or line.startswith("issue:"):
+            continue
+        out.append(line)
+    rest_start = len(out)
+    out += lines[rest_start:]
+    p.write_text("".join(out))
+
+
+def cmd_promote(args, dry):
+    path = _opt(args, "--file")
+    if not path:
+        gh.die("usage: work-queue promote --file <inbox file>")
+    if not Path(path).is_file():
+        gh.die(f"no such file: {path}")
+    if not artefacts.frontmatter_field(path, "captured"):
+        gh.die(f"{path} has no 'captured:' frontmatter, so it is not a capture")
+    if artefacts.frontmatter_field(path, "issue"):
+        gh.die(f"{path} is already promoted, its frontmatter names an issue")
+    title = artefacts.frontmatter_field(path, "title")
+    if not title:
+        gh.die(f"{path} has no 'title:' frontmatter")
+    # Checked before the issue exists, so a bad value leaves no half-made issue behind.
+    kind = artefacts.frontmatter_field(path, "kind")
+    if kind and not labels.is_item_kind("kind:" + kind):
+        gh.die(f"{path} records 'kind: {kind}', which is not one of: " + " ".join(k.split(':', 1)[1] for k in labels.ITEM_KINDS))
+    gh.need_gh()
+    if dry:
+        print(f"would: gh issue create --title {title} --body-file {path}")
+        print(f"would: park the new issue at human:triage and write issue: into {path}")
+        if kind:
+            print(f"would: record kind: {kind} on the new issue")
+        return 0
+
+    import tempfile
+
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
+        handle.write(artefacts.body_without_frontmatter(path))
+        body_path = handle.name
+    url = gh.out(["issue", "create", "--title", title, "--body-file", body_path])
+    Path(body_path).unlink()
+    if not url:
+        gh.die(f"could not create an issue from {path}")
+    num = url.rstrip("/").split("/")[-1]
+    if not num.isdigit():
+        gh.die(f"could not read an issue number from: {url}")
+    labels.apply_queue_label(num, "human:triage", dry)
+    if kind:
+        labels.add_label(num, "kind:" + kind, dry)
+    promote_file(path, num)
+    print(f"#{num} promoted from {path}")
+    return 0
+
+
+def cmd_icebox(args, dry):
+    gh.need_gh()
+    for issue in gh.list_json(state="closed", labels="deferred", fields="number,title"):
+        print(f"#{issue['number']}\t{issue['title']}")
+    return 0
+
+
+def cmd_triage(args, dry):
+    n = _opt(args, "--issue")
+    if not n:
+        gh.die("usage: work-queue triage --issue N")
+    gh.need_gh()
+    body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+    current = labels.labels_of(n)
+    tri = gh.out(
+        [
+            "issue",
+            "view",
+            str(n),
+            "--json",
+            "comments",
+            "--jq",
+            '[.comments[].body | select(startswith("%s"))] | last // ""' % gates.TRIAGE_MARK,
+        ]
+    )
+    spec = artefacts.spec_path_for(n)
+    plan = artefacts.plan_dir_for(n)
+    headings = ",".join(m.strip("# ").strip() for m in re.findall(r"^#+ *[A-Za-z ]+", body, re.M))
+    print(f"#{n} labels: {current or 'none'}")
+    print(f"body headings: {headings}")
+    print("outcome/boundary: " + ("yes" if gates._has_heading_text(body, ["Outcome", "Boundary"]) else "no"))
+    print(f"spec: {spec or 'none'}")
+    print(f"plan: {plan or 'none'}")
+    print(f"last triage marker: {tri or 'none'}")
+    print("exits: agent:spec | agent:plan | human:info | close")
+    print("this command decides nothing; the skill does.")
+    return 0
+
+
+def cmd_migrate(args, dry):
+    path = _opt(args, "--map")
+    if not path:
+        gh.die("usage: work-queue migrate --map FILE   (lines: old->new, or old->- to drop)")
+    if not Path(path).is_file():
+        gh.die(f"no such map file: {path}")
+    gh.need_gh()
+    labels.ensure_labels(dry)
+    for raw in Path(path).read_text().splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if "->" not in line:
+            gh.die(f"map line needs old->new: {line}")
+        old, new = line.split("->", 1)
+        old, new = old.strip(), new.strip()
+        if not old:
+            continue
+        numbers = [i["number"] for i in gh.list_json(state="all", labels=old, fields="number")]
+        for n in numbers:
+            if new != "-":
+                r = gh.ghm(["issue", "edit", str(n), "--add-label", new], dry)
+                if r is not None and r.returncode != 0:
+                    gh.warn(f"could not add {new} to #{n}")
+            r = gh.ghm(["issue", "edit", str(n), "--remove-label", old], dry)
+            if r is not None and r.returncode != 0:
+                gh.warn(f"could not remove {old} from #{n}")
+            print(f"#{n}: {old} → {new}")
+        gh.ghm(["label", "delete", old, "--yes"], dry)
+        if dry:
+            print(f"label '{old}' would be deleted")
+        else:
+            remaining = gh.out(["label", "list", "--limit", "500", "--json", "name", "--jq", ".[].name"])
+            if old in remaining.split("\n"):
+                gh.warn(f"could not delete label '{old}'")
+            else:
+                print(f"label '{old}' gone")
+    print("migrate done. Next: queue.sh verify")
+    return 0
