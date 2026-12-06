@@ -3,8 +3,13 @@
 ## The one rule
 
 - Each skill must work when installed alone.
-- A skill is one folder (e.g. `triage/`). Copying that folder to `~/.agents/skills/` must be enough.
+- A skill is one folder (e.g. `skills/triage/`). Copying that folder to `~/.agents/skills/` must be enough.
 - Never reference files outside the skill folder.
+
+## Two directories
+
+- `skills/` holds every skill. `dev-tools/` holds the Python tools the skills call.
+- `scripts/` holds the gate and the tool-reference bump script.
 
 ## Paths
 
