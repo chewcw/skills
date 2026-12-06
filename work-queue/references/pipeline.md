@@ -59,6 +59,9 @@ Rules:
 - **A missing kind is drift.** `verify` reports it as V12 for any open issue carrying an
   `agent:` label. `reconcile` leaves it alone: deciding what the work is needs a human, and
   a guessed kind is worse than a reported gap.
+- **The inbox keeps the kind.** A capture written with no tracker reachable records `kind:`
+  in its frontmatter. `queue.sh promote` applies it at creation, so the answer survives the
+  wait. A capture without the key still promotes, untyped, at `human:triage`.
 - **No queue label on a closed issue.**
 - `deferred` is not a queue label. It marks a closed issue as "later" rather than
   "never", because GitHub records both as `not planned`. `queue.sh icebox` lists them.

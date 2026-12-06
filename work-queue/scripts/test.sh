@@ -607,5 +607,55 @@ json.dump(d, open(p, "w"), indent=1)
 PY
 contains '"rule":"V6","issue":"3"' "$("$queue" verify --json 2>&1)" "two kinds are still one too many"
 
+echo "T28 a promoted capture arrives with the kind it recorded"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/inbox
+cat > .ai/inbox/2026-12-01-flaky-claim.md <<'INBOX'
+---
+status: local-only
+captured: 2026-12-01
+title: claim loses the race on a cold cache
+kind: bug
+---
+
+## What
+The first claim against a cold cache is overwritten by the second runner.
+INBOX
+"$queue" promote --file .ai/inbox/2026-12-01-flaky-claim.md >/dev/null 2>&1
+check "promote exits 0" "$?" "0"
+has "kind:bug" "$(labels_of_issue 20)" "the kind reaches the new issue"
+has "human:triage" "$(labels_of_issue 20)" "the capture still waits for a human"
+contains "## What" "$(field 20 body)" "the body keeps its sections"
+check "the issue count is seven" "$(jq '.issues | length' "$FAKEGH_STATE")" "7"
+cat > .ai/inbox/2026-12-01-typo.md <<'INBOX'
+---
+status: local-only
+captured: 2026-12-01
+title: a typo in the kind
+kind: bug-ish
+---
+
+## What
+x
+INBOX
+out=$("$queue" promote --file .ai/inbox/2026-12-01-typo.md 2>&1)
+check "an unknown kind is refused" "$?" "1"
+contains "bug feature task" "$out" "the refusal lists the kinds that work"
+check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "7"
+check "the refused file is not marked promoted" "$(grep -c '^issue:' .ai/inbox/2026-12-01-typo.md)" "0"
+cat > .ai/inbox/2026-12-01-untyped.md <<'INBOX'
+---
+status: local-only
+captured: 2026-12-01
+title: an untyped capture still promotes
+---
+
+## What
+x
+INBOX
+"$queue" promote --file .ai/inbox/2026-12-01-untyped.md >/dev/null 2>&1
+check "an untyped capture promotes" "$?" "0"
+check "no kind is invented" "$(labels_of_issue 21)" "human:triage"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

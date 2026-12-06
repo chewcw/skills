@@ -618,7 +618,7 @@ cmd_icebox() {  need_gh
 }
 
 cmd_promote() {
-  local f='' title='' url='' num='' tmp=''
+  local f='' title='' url='' num='' tmp='' kind=''
   while [ $# -gt 0 ]; do
     case "$1" in
       --file) f="${2:-}"; shift 2 || shift ;;
@@ -631,10 +631,14 @@ cmd_promote() {
   [ -z "$(frontmatter_field "$f" issue)" ] || die "$f is already promoted, its frontmatter names an issue"
   title=$(frontmatter_field "$f" title)
   [ -n "$title" ] || die "$f has no 'title:' frontmatter"
+  # Checked before the issue exists, so a bad value leaves no half-made issue behind.
+  kind=$(frontmatter_field "$f" kind)
+  [ -z "$kind" ] || is_item_kind "kind:$kind" || die "$f records 'kind: $kind', which is not one of: ${ITEM_KINDS//kind:/}"
   need_gh
   if [ "$DRY" = 1 ]; then
     say "would: gh issue create --title $title --body-file $f"
     say "would: park the new issue at human:triage and write issue: into $f"
+    [ -z "$kind" ] || say "would: record kind: $kind on the new issue"
     return 0
   fi
   tmp=$(mktemp)
@@ -645,6 +649,7 @@ cmd_promote() {
   num="${url##*/}"
   case "$num" in ''|*[!0-9]*) die "could not read an issue number from: $url" ;; esac
   apply_queue_label "$num" human:triage
+  [ -z "$kind" ] || add_label "$num" "kind:$kind"
   promote_file "$f" "$num"
   say "#$num promoted from $f"
 }
