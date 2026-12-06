@@ -51,6 +51,9 @@ Install it once if the command is missing, then confirm with `work-queue --versi
 
     uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
 
+Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
+carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
 use what it prints:
 
@@ -63,9 +66,6 @@ Install it once if the command is missing, then confirm with `ai-path --version`
 Where `ai-path` cannot be installed, use `.ai/inbox/` and say once that you fell back to it. The
 kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
 `ai-path docs` prints the whole map.
-
-Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
-carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 ## Steps
 
