@@ -289,6 +289,13 @@ record_rejection() { # $1 issue, $2 slug, $3 note
 
 # ---------------------------------------------------------------- gates
 
+gate_kind() { # $1 issue -> every rung needs a recorded kind
+  local n="$1"
+  [ -n "$(kind_in "$(labels_of "$n")")" ] \
+    || die "#$n has no kind label. Record what the work is first: queue.sh kind --issue $n --to kind:bug"
+  return 0
+}
+
 gate_scope() { # -> agent:spec
   local n="$1" body tri existing status
   body=$(gh issue view "$n" --json body --jq '.body') || die "cannot read #$n"
@@ -486,6 +493,9 @@ cmd_move() {
   [ -n "$n" ] && [ -n "$to" ] || die 'usage: queue.sh move --issue N --to <label>'
   is_vocab "$to" || die "'$to' is not in the vocabulary (see: queue.sh init --help)"
   need_gh
+
+  # One precondition for every rung, separate from the evidence each rung demands.
+  case "$to" in agent:*) gate_kind "$n" ;; esac
 
   case "$to" in
     agent:spec)  gate_scope "$n" ;;

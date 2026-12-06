@@ -44,14 +44,15 @@ issues = [
        body="## Intent\nindex only\n", labels=[], assignees=[], comments=[]),
   dict(number=2, state="OPEN", title="scope: two transports",
        body="## Outcome\ntwo transports work\n\n## Boundary\nno media yet\n\n## Depends on\nNone\n",
-       labels=[], assignees=[], comments=[]),
+       labels=["kind:feature"], assignees=[], comments=[]),
   dict(number=3, state="OPEN", title="scope: blocked slice",
        body="## Outcome\nx\n\n## Boundary\ny\n\n## Depends on\n- #2\n",
-       labels=[], assignees=[], comments=[]),
+       labels=["kind:feature"], assignees=[], comments=[]),
   dict(number=4, state="OPEN", title="bug: missing label",
        body="no headings here\n", labels=[], assignees=[], comments=[]),
   dict(number=5, state="OPEN", title="already built",
-       body="## Outcome\nz\n\n## Boundary\nz\n", labels=[], assignees=[], comments=[]),
+       body="## Outcome\nz\n\n## Boundary\nz\n",
+       labels=["kind:task"], assignees=[], comments=[]),
   dict(number=6, state="CLOSED", title="closed but queued",
        body="x\n", labels=[], assignees=[], comments=[]),
 ]
@@ -162,6 +163,7 @@ case "$c" in *"
 - host: "*) ok "host keeps the short hostname" ;; *) bad "host keeps the short hostname" "$c" ;; esac
 probe_marker() { # $1 "VAR=value", $2 expected harness name, $3 issue number
   marker_on "$3" '<!-- triage: probe -->'
+  "$queue" kind --issue "$3" --to kind:task >/dev/null 2>&1
   "$queue" move --issue "$3" --to agent:spec >/dev/null 2>&1
   claim_clean "$1" "$queue" claim --stage agent:spec --issue "$3" >/dev/null 2>&1
   case "$(last_comment "$3")" in
@@ -178,6 +180,7 @@ probe_marker "COPILOT_CLI=1" copilot-cli 6
 echo "T9c flags win and the session falls back to PI_SESSION_ID"
 newrepo; seed; "$queue" init >/dev/null
 marker_on 1 '<!-- triage: probe -->'
+"$queue" kind --issue 1 --to kind:feature >/dev/null 2>&1
 "$queue" move --issue 1 --to agent:spec >/dev/null 2>&1
 claim_clean PI_CODING_AGENT=1 "$queue" claim --stage agent:spec --issue 1 \
   --harness opencode --session mysess >/dev/null 2>&1
@@ -370,11 +373,11 @@ check "nothing was closed" "$(field 2 state)" "OPEN"
 echo "T17 close records the GitHub state reason"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
-check "the seed ticket took a queue label" "$(labels_of_issue 2)" "agent:spec"
+check "the seed ticket took a queue label" "$(labels_of_issue 2)" "kind:feature agent:spec"
 "$queue" close --issue 2 --reason done >/dev/null 2>&1
 check "done exits 0" "$?" "0"
 check "done records completed" "$(field 2 state_reason)" "completed"
-check "done strips the queue label" "$(labels_of_issue 2)" ""
+check "done strips the queue label" "$(labels_of_issue 2)" "kind:feature"
 "$queue" close --issue 4 --reason wontfix --note "by design" >/dev/null 2>&1
 check "wontfix exits 0" "$?" "0"
 check "wontfix records not planned" "$(field 4 state_reason)" "not planned"
@@ -521,7 +524,7 @@ out=$("$queue" verify 2>&1); check "verify exits 3" "$?" "3"
 contains "V11 #2" "$out" "the contradictory pair is drift"
 out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
 contains "records a failed gate" "$out" "reconcile says why it skipped the spec"
-check "the label did not move" "$(labels_of_issue 2)" "agent:spec"
+check "the label did not move" "$(labels_of_issue 2)" "kind:feature agent:spec"
 
 echo "T25 the kind axis records what the work is, and replaces the previous answer"
 newrepo; seed; "$queue" init >/dev/null
@@ -539,6 +542,29 @@ out=$("$queue" kind --issue 2 --to kind:task 2>&1)
 contains "#2 kind: task" "$out" "the setter says what it recorded"
 "$queue" kind --issue 2 >/dev/null 2>&1
 check "a target is required" "$?" "1"
+
+echo "T26 a rung needs a recorded kind, and the refusal names the fix"
+newrepo; seed; "$queue" init >/dev/null
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 2: i["labels"] = []
+json.dump(d, open(p, "w"), indent=1)
+PY
+out=$("$queue" move --issue 2 --to agent:spec 2>&1)
+check "an untyped ticket cannot enter a rung" "$?" "1"
+contains "queue.sh kind --issue 2 --to kind:bug" "$out" "the refusal names the fix"
+check "no queue label landed" "$(labels_of_issue 2)" ""
+"$queue" kind --issue 2 --to kind:bug >/dev/null 2>&1
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+check "the typed ticket moves" "$?" "0"
+has "agent:spec" "$(labels_of_issue 2)" "the rung label landed"
+has "kind:bug" "$(labels_of_issue 2)" "the kind survives the move"
+"$queue" park --issue 2 --to human:triage --reason "back to the human lane" >/dev/null 2>&1
+check "a parked item keeps its kind" "$(labels_of_issue 2)" "kind:bug human:triage"
+"$queue" move --issue 4 --to human:info --reason "waiting on the reporter" >/dev/null 2>&1
+check "the human lane needs no kind" "$?" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
