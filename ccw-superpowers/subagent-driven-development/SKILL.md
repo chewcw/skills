@@ -261,15 +261,15 @@ Then mark the todo complete and move on. Never move to the next task while open 
 
 ## Final Check
 
-The final whole-branch check also gets a package. Run `scripts/review-package PLAN_DIR MERGE_BASE HEAD`. MERGE_BASE is the commit the branch started from. One example is `git merge-base main HEAD`. Include the printed path in the final check dispatch. The final reviewer then reads one file. It does not re-derive the branch diff with git commands. Dispatch on the most capable available model (see Model Selection). Use the `code-review` skill for the final whole-branch check: its reviewer-request payload is the diff package plus the plan index (Global Constraints as conventions) and the ledger's deferred-minor and parked lines as the deferred list. Point it at the ledger deferred-minor and parked lines. It triages which need a fix before merge.
+The final whole-branch check also gets a package. Run `scripts/review-package PLAN_DIR MERGE_BASE HEAD`. MERGE_BASE is the commit the branch started from. One example is `git merge-base main HEAD`. Include the printed path in the final check dispatch. The final reviewer then reads one file. It does not re-derive the branch diff with git commands. Dispatch on the most capable available model (see Model Selection). Use the `code-review` skill for the final whole-branch check (if it is not installed, review the diff package against the plan index yourself with the same payload): its reviewer-request payload is the diff package plus the plan index (Global Constraints as conventions) and the ledger's deferred-minor and parked lines as the deferred list. Point it at the ledger deferred-minor and parked lines. It triages which need a fix before merge.
 
 If the final whole-branch check returns findings, dispatch ONE fix subagent with the complete findings list. Do not dispatch one fixer for each finding. Each fixer rebuilds context and re-runs suites. In one real session, the final-check fix wave cost more than all its tasks combined. Then run exactly one scoped re-check of the fix wave. Run `scripts/review-package PLAN_DIR FIX_BASE HEAD` over the fix range. Use [re-review-prompt.md](re-review-prompt.md). Adjudicate any residual findings as in the task loop breaker. Park with rulings. Or stop on load-bearing ones. There is no second fix wave. Residual load-bearing findings go to your human partner when finishing-a-development-branch presents the options.
 
 ## Finish
 
-When the final whole-branch check is clean and you merged its fixes, run the `verification-before-completion` skill on the tree once — full suite, plan Deliverables re-checked, evidence block in the transcript. Then delete this plan's scratch dir. Run `rm -rf <scratch-dir>` (`scripts/sdd-workspace PLAN_DIR` prints it). The git history is the record now. Sibling directories under `.ai/sdd/` belong to other plans. Leave them alone.
+When the final whole-branch check is clean and you merged its fixes, run the `verification-before-completion` skill on the tree once — full suite, plan Deliverables re-checked, evidence block in the transcript (if it is not installed, run the full suite and re-check every Deliverable manually with the same evidence block). Then delete this plan's scratch dir. Run `rm -rf <scratch-dir>` (`scripts/sdd-workspace PLAN_DIR` prints it). The git history is the record now. Sibling directories under `.ai/sdd/` belong to other plans. Leave them alone.
 
-Use ccw-superpowers:finishing-a-development-branch.
+Use ccw-superpowers:finishing-a-development-branch (if it is not installed, verify tests, present the merge/PR options, and clean up the branch worktree manually).
 
 ## Common Rationalizations
 

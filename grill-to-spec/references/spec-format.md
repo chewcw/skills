@@ -1,6 +1,6 @@
 # The spec format
 
-One copy, read by both spec paths: `grill-to-spec` (interview) and `spec-from-issue` (AFK). If this file changes, both change with it.
+Read by `grill-to-spec` (interview). A vendored copy lives at `spec-from-issue/references/spec-format.md` for the AFK path. If this file changes, update both copies.
 
 ## File
 

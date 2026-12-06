@@ -1,0 +1,43 @@
+# The readiness gate
+
+The claim the label makes:
+
+> An agent with zero context can start a plan from this issue alone, without asking anyone anything.
+
+Every line must hold before the issue moves to `agent:plan`.
+
+- [ ] Gate A passed with an explicit yes. Not "sounds good", not "ok".
+- [ ] Nothing contradicts the linked intent: no refusal broken, no non-negotiable traded, no out-of-scope work pulled in. If the intent had to change, it changed first and the user saw it.
+- [ ] The spec records the intent revision it was written against, and that revision was current at the start of the run.
+- [ ] No open question survives in the spec.
+- [ ] Every user story is testable. No "and it should feel nice".
+- [ ] The Solution names the outcome, including how it is known to have worked.
+- [ ] Seams agreed and named.
+- [ ] No TBD, no "to be decided later", no placeholder in any section.
+- [ ] Scope fits one plan. More than about 12 tasks means split it, per `writing-plans`.
+- [ ] Self-review ran and its findings were fixed.
+
+## Two ways to run it
+
+| | `grill-to-spec` (human present) | `spec-from-issue` (AFK) |
+|---|---|---|
+| How a line is answered | the interview answered it | **cite the line** of the ticket, intent file, or triage comment that answers it |
+| When a line cannot be answered | ask the human | `park --to human:triage --reason "gate unanswered: <line>"` and stop |
+| Never | move on with a line that failed | infer an answer from plausibility |
+| Where the verdict lives | the file's `status:` and `gate:` frontmatter | the same fields, plus the parked issue's `--reason` |
+| What a later run reads first | the file's `gate:` line | the file's `gate:` line and the triage comment that returned it |
+
+The AFK rule is the whole safety of the left-hand column disappearing: a citation or a park, never a guess. A ticket cannot be argued with, and a guessed answer is a spec that fails later, after it has cost a plan.
+
+## Outcomes
+
+- **All pass** → `gate: passed` and `status: ready` in the frontmatter, written together, then publish and `move --to agent:plan`.
+- **Any miss** → `gate: failed — <line>: <what is missing>` and `status: needs-triage` in the frontmatter, then `park --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
+
+A spec still being questioned in the last round is a legitimate output. A green label on one is not.
+
+The verdict goes in the file, not only in the label. The label says where the issue is; the file says why it is there. Without the second, a later run sees a spec that exists and cannot tell a failed draft from a finished one, so it either redoes work that is settled or trusts work that was refused.
+
+## The common real miss
+
+A good interview can still produce something too big for one plan. That is a scope signal, not a defect: split it and spec one part. It is the miss an AFK run cannot see for itself, because nothing in the ticket says the work is too large. When a criterion is a judgement about size rather than a fact in the material, park it.

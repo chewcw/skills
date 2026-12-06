@@ -206,10 +206,12 @@ const helperInjection = '<script>\n' + helperScript + '\n</script>';
 // ========== Helper Functions ==========
 
 function readCcwSuperpowersVersion() {
-  const root = path.join(__dirname, '../../..');
+  // Only look inside this skill (skill root = parent of scripts/). Never walk
+  // up past the skill: a standalone install has no monorepo root above it.
+  const skillRoot = path.join(__dirname, '..');
   const manifests = [
-    path.join(root, 'package.json'),
-    path.join(root, '.codex-plugin/plugin.json')
+    path.join(skillRoot, 'package.json'),
+    path.join(skillRoot, '.codex-plugin/plugin.json')
   ];
 
   for (const manifest of manifests) {

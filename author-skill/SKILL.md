@@ -87,7 +87,7 @@ python3 <this-skill-dir>/scripts/validate_evals.py <skill-name>
 
 Exit 0 before writing the body. Exit 10 = warnings only; read them, they are usually real. Exit 1 = fix it.
 
-Scaffolding is optional: `python3 <skillforge>/scripts/init_skill.py <name> --path .` creates the directory shape, but its `TODO` placeholders are not evals. Replace every one.
+Scaffolding is optional (example path only, not bundled): `python3 <skillforge>/scripts/init_skill.py <name> --path .` creates the directory shape, but its `TODO` placeholders are not evals. Replace every one.
 
 ## Step 3 — Draft the body, once
 

@@ -13,8 +13,8 @@ Nobody is available to answer a question here. That is the whole design constrai
 
 | File | For |
 |---|---|
-| `../grill-to-spec/references/spec-format.md` | the file, the frontmatter, the template |
-| `../grill-to-spec/references/gate.md` | the readiness lines and the citation rule |
+| `references/spec-format.md` | the file, the frontmatter, the template |
+| `references/gate.md` | the readiness lines and the citation rule |
 | `work-queue docs` | the labels and the rung's edge |
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
@@ -45,11 +45,11 @@ carries both forms. The labels, gates and drift rules are printed by `work-queue
 
 3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands and existing patterns. The template omits paths on purpose, but *Seams* and *Testing Decisions* need real names.
 
-4. **Write the spec** per `spec-format.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. `ready` is not written here: the gate writes it.
+4. **Write the spec** per `references/spec-format.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. `ready` is not written here: the gate writes it.
 
 5. **Self-review.** Placeholders, contradictions, scope too wide for one plan, anything a stranger could read two ways.
 
-6. **Run the gate with citations.** For each line in `gate.md`, write down the source that answers it. Two shapes only:
+6. **Run the gate with citations.** For each line in `references/gate.md`, write down the source that answers it. Two shapes only:
 
    ```
    ✅ no open question — triage comment: "Not a display bug, `src/export.py` writes rows[:-1]"
@@ -66,7 +66,7 @@ carries both forms. The labels, gates and drift rules are printed by `work-queue
 7. **Publish and move**, only with `gate: passed` and `status: ready` on disk.
 
    ```bash
-   ../grill-to-spec/scripts/publish_spec.sh publish --spec .ai/specs/<date>-<topic>-design.md --topic <topic> --issue <n>
+   scripts/publish_spec.sh publish --spec .ai/specs/<date>-<topic>-design.md --topic <topic> --issue <n>
    work-queue move --issue <n> --to agent:plan --spec .ai/specs/<date>-<topic>-design.md
    ```
 

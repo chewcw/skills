@@ -303,6 +303,6 @@ Run Verify from the seal section first, then move the issue to `agent:build` if 
 - If a deviation changes an interface a later task consumes, the orchestrator stops, tells the user, and re-plans only the affected task files, then re-seals.
 - Inline execution follows the same rule: finish a task, write its progress entry, then treat the next task as fresh and re-read only the next task file.
 
-**If Subagent-Driven chosen:** REQUIRED SUB-SKILL: ccw-superpowers:subagent-driven-development. Fresh subagent per task and two-stage review.
+**If Subagent-Driven chosen:** REQUIRED SUB-SKILL: ccw-superpowers:subagent-driven-development. Fresh subagent per task and two-stage review. If that skill is not installed, execute inline per the task file steps instead.
 
-**If Inline Execution chosen:** REQUIRED SUB-SKILL: ccw-superpowers:executing-plans.
+**If Inline Execution chosen:** REQUIRED SUB-SKILL: ccw-superpowers:executing-plans. If that skill is not installed, execute tasked steps inline with checkpoints between tasks.

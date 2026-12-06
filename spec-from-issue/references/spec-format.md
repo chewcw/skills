@@ -1,0 +1,100 @@
+# The spec format
+
+<!-- Vendored from `grill-to-spec/references/spec-format.md`. Keep both copies in sync when the template changes. This vendored copy keeps `spec-from-issue` installable on its own. -->
+
+Same template as `grill-to-spec` (interview); this skill (AFK) reads this local copy. If the template changes, update both files.
+
+## File
+
+`.ai/specs/YYYY-MM-DD-<topic>-design.md`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
+
+## Frontmatter
+
+```yaml
+---
+topic: <topic>
+status: draft            # draft, ready, needs-triage, or local-only
+gate: passed             # or: failed — <the line that missed>: <what is missing>
+repo: <owner/name>
+issue: 0                 # issue number after publishing; 0 = not published
+spec_in: comment         # or body, when the spec is the issue body
+intent: <slug>@<rev>     # omit when the work has no intent file
+---
+```
+
+`verify` in the work queue reads `issue:` and `status:`. A wrong value there makes the issue look unspecced, so write both even when the spec was not published.
+
+`status` and `gate` are the file's own verdict, and they are what tells a failed draft from a finished spec:
+
+- **`status: draft`** while the spec is being written. A run that stops before the gate leaves a draft, which is visibly unfinished even with no label to read.
+- **`status: ready`** and **`gate: passed`** together, written in the same edit, only after every line in `gate.md` passes.
+- **`status: needs-triage`** and **`gate: failed — <line>: <what is missing>`** after a line misses. The failing line stays in the file, so the next run answers that line instead of guessing which one stopped the last one.
+
+Never leave `gate: failed` under `status: ready`. `work-queue move --to agent:plan` refuses that pair, and so does `reconcile`.
+
+## Body
+
+```markdown
+## Problem Statement
+
+The problem, from the user's perspective.
+
+## Solution
+
+The solution, from the user's perspective.
+
+## User Stories
+
+A long numbered list. `As an <actor>, I want a <feature>, so that <benefit>.`
+Cover every aspect, not the three obvious ones.
+
+## Implementation Decisions
+
+Modules built or modified. Interfaces changed. Architectural decisions.
+Schema changes. API contracts. Specific interactions.
+No file paths, no code snippets — they go stale.
+Exception: a prototype snippet that pins a decision better than prose can
+(state machine, reducer, schema, type shape). Inline it, trim to the decision.
+
+## Seams
+
+Where the feature is tested, at the highest existing seam that works.
+New seams get one line of justification. Fewer is better.
+
+## Testing Decisions
+
+What makes a good test here (external behaviour only, not implementation detail).
+Which modules get tests. The existing test that serves as prior art.
+Commands to run them.
+
+## Out of Scope
+
+What this deliberately does not do.
+
+## Further Notes
+
+Anything else the implementer needs. Open risks, order hints, links.
+When the spec was published: the issue number, and the command that moves the
+issue once the plan exists.
+```
+
+## Writing rules
+
+- **Ground it in the repo.** Read the code the spec touches. Resolve real paths, build and test commands, and existing patterns. The template omits file paths on purpose, but *Seams* and *Testing Decisions* still need real names.
+- **No placeholders.** No TBD, no "to be decided later", in any section.
+- **No conversation-only names.** Nothing that only parses for someone who sat in the interview: no "Option C", no reusing a repo word for your own sequencing.
+- **Self-review before the gate.** Placeholders. Sections that contradict each other. Scope too wide for one plan. Any requirement a stranger could read two ways.
+
+## Publishing
+
+Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is what makes the issue look specced; a draft that wears one is a failed draft that a later reader will mistake for a ready spec.
+
+`../scripts/publish_spec.sh`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched. Contract: `issue-publishing.md`.
+
+```bash
+scripts/publish_spec.sh search "group enable logging"
+scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic x --issue 12
+scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic x --new --dry-run
+```
+
+Publishing sets no labels. The rung moves with work-queue move --issue N --to agent:plan --spec <file>`, which also checks this spec against the gate's file rules.

@@ -21,7 +21,7 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 **Files**
 
 - `scripts/publish_spec.sh` — `search`, `publish`, `recover`. Content only; it never moves a label. Usage and contract: `references/issue-publishing.md`.
-- `references/spec-format.md` — the spec file, frontmatter and template. Shared with `spec-from-issue`, one copy.
+- `references/spec-format.md` — the spec file, frontmatter and template. A vendored copy lives at `spec-from-issue/references/spec-format.md`; keep both in sync.
 - `references/gate.md` — the readiness lines, and the difference between a human answer and an AFK citation.
 - `references/issue-publishing.md` — the issue contract, markers, commands, failure cases.
 - `evals/evals.json` — behavioural cases; `evals/eval_set.json` — trigger set for `run_eval.py`.
@@ -389,7 +389,7 @@ Install it once if the command is missing, then confirm with `work-queue --versi
 Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
 carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
-`references/spec-format.md`. One copy, shared with `spec-from-issue`. Read it rather than recalling it: the frontmatter fields are what `work-queue verify` reads.
+`references/spec-format.md` (vendored copy at `spec-from-issue/references/spec-format.md`; keep both in sync). Read it rather than recalling it: the frontmatter fields are what `work-queue verify` reads.
 
 ### Readiness gate
 

@@ -30,7 +30,7 @@ The routing table, the moves, the marker shape and the needs-info format live in
 |---|---|
 | `work-queue docs` | labels, edges, gates, no tracker |
 | `references/routes.md` | routing table, marker, needs-info shape |
-| `../grill-to-spec/references/issue-publishing.md` | create-vs-comment, 65536-byte limit |
+| `references/issue-publishing.md` | create-vs-comment, 65536-byte limit |
 
 ## Finding the script
 

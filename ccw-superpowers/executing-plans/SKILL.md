@@ -59,7 +59,7 @@ The title says what you saw; the label says what it is.
 The body says what you saw, where you saw it, and why it is not being fixed now. Do not
 write `## Outcome` or `## Boundary`: those headings are what make an issue look scoped.
 
-**Note:** Tell your human partner that ccw-superpowers works much better with access to subagents (Claude Code, Codex CLI, Codex App, Copilot CLI, and Gemini CLI all qualify; see the per-platform tool refs in `../using-ccw-superpowers/references/`). If subagents are available, use ccw-superpowers:subagent-driven-development instead of this skill.
+**Note:** Tell your human partner that ccw-superpowers works much better with access to subagents (Claude Code, Codex CLI, Codex App, Copilot CLI, and Gemini CLI all qualify; see your platform's subagent docs). If subagents are available, use ccw-superpowers:subagent-driven-development instead of this skill.
 
 ## The Process
 
@@ -244,13 +244,13 @@ For each task:
 
 Before the finish step, two gates run on the whole branch:
 
-1. **Verification:** Use the `verification-before-completion` skill. It runs
+1. **Verification:** Use the `verification-before-completion` skill (if it is not installed, run the full suite and re-check every Deliverable manually with the same evidence block). It runs
    the full suite on the current tree, re-checks every plan Deliverable and
    Acceptance statement against a passing test, and reports the evidence
    block. A red suite or an unmatched criterion stops here — fix or stop, no
    partial done.
 2. **Review:** Use the `code-review` skill once on the whole branch
-   (`MERGE_BASE..HEAD`), with the plan index as the conventions anchor. Its
+   (`MERGE_BASE..HEAD`), with the plan index as the conventions anchor (if it is not installed, self-review the diff against the plan index with the same payload). Its
    findings settle before Step 5; parked rulings ride with the branch.
 
 Unplanned or single-task work done in this session also exits through both
@@ -260,7 +260,7 @@ gates, at whatever scale fits.
 
 After all tasks complete and verified:
 - Announce: "I'm using the finishing-a-development-branch skill to complete this work."
-- **REQUIRED SUB-SKILL:** Use ccw-superpowers:finishing-a-development-branch
+- **REQUIRED SUB-SKILL:** Use ccw-superpowers:finishing-a-development-branch (if it is not installed, verify tests, present the merge/PR options, and clean up manually)
 - Follow that skill to verify tests, present options, execute choice
 
 After finish, run one retrospective per plan, not per task. The finish skill calls it. That file goes to .ai/retros/ and Phase D of intent-to-scopes reads it on the next re-triage.
