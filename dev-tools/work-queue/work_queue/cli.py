@@ -1,0 +1,84 @@
+import sys
+
+from . import __version__, gh, labels
+from . import commands, verify
+
+# One line each, taken from the usage block of the shell script this replaces.
+USAGE = {
+    "init": "init",
+    "list": "list --stage LABEL [--json]",
+    "claim": "claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]",
+    "icebox": "icebox",
+    "move": "move --issue N --to LABEL [gates]",
+    "park": "park --issue N --to human:triage|human:info --reason TEXT",
+    "kind": "kind --issue N --to kind:bug|kind:feature|kind:task",
+    "close": "close --issue N --reason done|wontfix|dup [--note TEXT] [--of N] [--concept SLUG]",
+    "reopen": "reopen --issue N --reason TEXT",
+    "verify": "verify [--json]",
+    "reconcile": "reconcile",
+    "triage": "triage --issue N",
+    "migrate": "migrate --map FILE",
+    "promote": "promote --file F",
+}
+
+
+def usage() -> str:
+    lines = ["usage: work-queue <command> [options]", "", "commands:"]
+    lines += [f"  {line}" for line in USAGE.values()]
+    return "\n".join(lines)
+
+
+def cmd_init(args, dry):
+    gh.need_gh()
+    labels.ensure_labels(dry)
+    print("vocabulary ready: " + " ".join(labels.vocab_names()) + " ")
+    return 0
+
+
+DISPATCH = {}
+DISPATCH["init"] = cmd_init
+DISPATCH["list"] = commands.cmd_list
+DISPATCH["claim"] = commands.cmd_claim
+DISPATCH["move"] = commands.cmd_move
+DISPATCH["close"] = commands.cmd_close
+DISPATCH["reopen"] = commands.cmd_reopen
+DISPATCH["park"] = commands.cmd_park
+DISPATCH["kind"] = commands.cmd_kind
+DISPATCH["verify"] = verify.cmd_verify
+DISPATCH["reconcile"] = verify.cmd_reconcile
+DISPATCH["promote"] = commands.cmd_promote
+DISPATCH["icebox"] = commands.cmd_icebox
+DISPATCH["triage"] = commands.cmd_triage
+DISPATCH["migrate"] = commands.cmd_migrate
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if not args:
+        print(usage(), file=sys.stderr)
+        return 1
+    if args[0] in ("-h", "--help"):
+        print(usage())
+        return 0
+    if args[0] == "--version":
+        print(__version__)
+        return 0
+
+    # --dry-run is accepted anywhere in the argument list and never reaches a subcommand.
+    dry = False
+    rest = []
+    for a in args:
+        if a == "--dry-run":
+            dry = True
+        else:
+            rest.append(a)
+    if not rest:
+        print(usage(), file=sys.stderr)
+        return 1
+    sub, rest = rest[0], rest[1:]
+
+    handler = DISPATCH.get(sub)
+    if handler is None:
+        print(f"error: unknown command: {sub}", file=sys.stderr)
+        return 1
+    return handler(rest, dry)

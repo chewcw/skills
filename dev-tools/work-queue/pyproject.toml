@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "work-queue"
+version = "2.0.0"
+description = "One script that owns every GitHub label write for the agent work queue"
+requires-python = ">=3.9"
+readme = "README.md"
+
+[project.scripts]
+work-queue = "work_queue.cli:main"
+
+[tool.setuptools]
+packages = ["work_queue"]

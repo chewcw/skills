@@ -1,0 +1,159 @@
+# The pipeline
+
+The only place the label vocabulary is described. Every other skill links here instead of restating it: duplicated label rules are how the old drift started.
+
+## The chain
+
+```
+intent  →  scope  →  spec  →  plan  →  build
+```
+
+Five artefacts, each in a file:
+
+| Rung | Artefact | Path |
+|---|---|---|
+| intent | product intent, one copy | `.ai/intent/<slug>.md` |
+| scope | a slice, on the issue | issue body: `## Outcome`, `## Boundary`, `## Depends on` |
+| spec | the change, in full | `.ai/specs/<date>-<topic>-design.md` |
+| plan | the run, split into tasks | `.ai/plans/<date>-<name>/00-index.md` + `SEAL.sha256` |
+| build | code and a PR | the repository |
+
+Other artefacts live outside the queue and never move a label:
+
+| Artefact | Path | Owner |
+|---|---|---|
+| retro lesson | `.ai/retros/<date>-<slug>.md` | `retrospective` writes, `intent-to-scopes` Phase D reads |
+| un-tracked capture, waiting for a tracker | `.ai/inbox/<date>-<slug>.md` | `capture` writes, `work-queue promote` drains |
+| rejected idea, one file per concept | `.ai/out-of-scope/<concept>.md` | `queue.sh close --reason wontfix` writes |
+| shaped idea, no commitment | `.ai/ideas/<name>.md` | `idea-refine` |
+| handoff pack for another team | `docs/plan/<date>-<initiative>/` + `pack.json` + `SEAL.sha256` | `master-plan`, sealed and read-only |
+| standalone spec outside the queue | `SPEC-<module>.md` or project docs folder | `spec-driven-development` |
+| ADR or decision note | `docs/decisions/` or project ADR folder | `documentation-and-adrs` |
+
+This file owns the rules. Entry routing lives in each skill description plus Route Instead blocks.
+
+## Labels
+
+| Label | Meaning | Who acts next |
+|---|---|---|
+| `agent:spec` | Scope settled; write the spec | agent |
+| `agent:plan` | Spec passed the readiness gate; write the plan | agent |
+| `agent:build` | Plan exists and is sealed; implement it | agent |
+| `human:triage` | A human decides where this enters | human |
+| `human:info` | Waiting on the reporter to answer | human |
+| `kind:intent` | Product intent; the epic indexes it | — (type axis) |
+| `kind:bug` | A defect: something is wrong | — (type axis) |
+| `kind:feature` | A wanted change: new behaviour or capability | — (type axis) |
+| `kind:task` | A chore: upkeep with no new behaviour | — (type axis) |
+
+Rules:
+
+- **Exactly one queue label** on every open work item.
+- **The epic is exempt.** An issue carrying `kind:intent` is a container, not a queue item: it has no queue label, and it never appears in `list --stage`. Its thread is the intent's archive: one frozen comment per revision.
+- **At most one `kind:` label**, independent of the queue axis.
+- **Exactly one kind on queued work.** An issue carrying an `agent:` label carries one of
+  `kind:bug`, `kind:feature`, `kind:task`. A `human:triage` or `human:info` issue may carry
+  none until a human decides what the work is.
+- **The kind is set once, by `queue.sh kind`.** It is not a scratch note: `move` refuses a
+  rung without one, so a missing kind stops the item instead of travelling with it.
+- **A missing kind is drift.** `verify` reports it as V12 for any open issue carrying an
+  `agent:` label. `reconcile` leaves it alone: deciding what the work is needs a human, and
+  a guessed kind is worse than a reported gap.
+- **The inbox keeps the kind.** A capture written with no tracker reachable records `kind:`
+  in its frontmatter. `queue.sh promote` applies it at creation, so the answer survives the
+  wait. A capture without the key still promotes, untyped, at `human:triage`.
+- **No queue label on a closed issue.**
+- `deferred` is not a queue label. It marks a closed issue as "later" rather than
+  "never", because GitHub records both as `not planned`. `queue.sh icebox` lists them.
+  Reaching it never requires `init`, because the close path creates the label on first
+  use.
+- No `spec` label: reaching `agent:plan` already proves a spec exists.
+
+## Edges
+
+| From | To | Owner | The gate |
+|---|---|---|---|
+| ticket | `agent:spec` | `intent-to-scopes`, triage router | body has `## Outcome` + `## Boundary`, or a triage marker; one `kind:` label; no **ready** spec file names the issue yet (a draft may return here) |
+| `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
+| `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, and its `issue:` matches |
+| `agent:build` | closed | `executing-plans` | `close --reason done` |
+| any | `human:triage` | any | a non-empty `--reason` |
+| `human:triage` | `agent:spec`, `agent:plan` | triage router | a `<!-- triage: … -->` marker comment on the issue |
+
+`agent:build` is unreachable without a sealed plan. That is the requirement "an implementation plan must exist for each spec", expressed as a check rather than a promise.
+
+## Frontmatter contract
+
+The label is a cache of the artefacts. `verify` reads these fields, so both skills that write them must keep them:
+
+| File | Fields |
+|---|---|
+| `.ai/specs/*.md` | `topic`, `status: ready`, `gate: passed`, `issue: <n>` |
+| `.ai/plans/*/00-index.md` | `issue: <n>` |
+
+Missing or wrong frontmatter is not a style issue: `verify` reports V3/V4 and `reconcile` demotes the issue to `human:triage`, naming what it could not find.
+
+One pair is drift on its own: `status: ready` under `gate: failed`. A spec file exists there, so the label cache agrees with an artefact, and the artefact says the run was refused. `verify` reports it as V11, `move --to agent:plan` refuses it, and `reconcile` will not promote it. That is the state a failed draft reaches when someone flips the status to get past a gate; the fix is to answer the recorded `gate:` line, not to edit the field.
+
+A spec that is not `ready` is a draft wherever it sits. `agent:spec` is the rung that finishes it: `gate_scope` lets the issue back there when the spec naming it is not ready, and refuses only when it is.
+
+## One page
+
+| Entry | Who acts | The move |
+|---|---|---|
+| Inbound issue you did not create | human | fail-closed Action → `human:triage`; `/skill:triage` → `move --to agent:spec` or `agent:plan` |
+| Inbound request too big for one spec | human | stays `human:triage`, `route=intent`; runs `/skill:intent-to-scopes` |
+| Inbound report too thin to verify | human | `park --to human:info --reason …`; reporter replies → `move --to human:triage` |
+| An idea you had | human | `/skill:intent-to-scopes` → epic `kind:intent` + tickets `agent:spec` |
+| A finding outside the current task | agent | `/skill:capture` → issue parked at `human:triage`, nothing is decided. Without that skill: `gh issue create`, then `kind --issue N --to kind:bug`, then `park --to human:triage`, same shape |
+| Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK) or `/skill:grill-to-spec` (interview), then `move --to agent:plan --spec F` |
+| Plan rung | agent | `/skill:writing-plans` → `move --to agent:build --plan F` |
+| Build rung | agent | `/skill:executing-plans` → `close --reason done` |
+| Later, or reconsidered | human | `close --reason deferred` → `icebox` lists it → `reopen --reason …` brings it back to `human:triage` |
+| Any drift | anyone | `verify`, then `reconcile` |
+
+## Which skills start themselves
+
+A skill is `disable-model-invocation: true` when a **human decision** starts it. It stays model-invocable when it is a step inside a flow another skill already began.
+
+| Disabled (human types the command) | Invocable (an agent may reach for it) |
+|---|---|
+| `intent-to-scopes`, `grill-to-spec`, `triage`, `commit`, `finishing-a-development-branch`, `judgment-day`, `master-plan` | `work-queue`, `capture`, `spec-from-issue`, `writing-plans`, `executing-plans`, `systematic-debugging`, `subagent-driven-development`, `test-driven-development`, `verification-before-completion`, `code-review`, `ship`, `retrospective`, `idea-refine`, `spec-driven-development`, `documentation-and-adrs` |
+
+The back-half skills (`test-driven-development`, `verification-before-completion`, `code-review`) are steps
+inside build flows: `executing-plans` and `subagent-driven-development` exit through
+verification and review. `capture` is model-invocable because it makes no decision. It
+files the finding and parks it at `human:triage`, where a human still has to route it. `ship` writes PR text and changelog only. It never runs tag, publish, or deploy without an explicit human request in the session. `retrospective` runs once after a merge or after a hard bug fix, called from `executing-plans`, `subagent-driven-development`, or `finishing-a-development-branch`. `master-plan` is a side exit: it takes a requirement and returns a sealed pack in `docs/plan/`. It never writes to `.ai/plans` and never moves a queue label.
+
+Side exits that never touch the queue: `master-plan` handoff, `idea-refine` shaping, `spec-driven-development` standalone spec, `documentation-and-adrs` notes..
+
+Finding the scripts: `queue.sh` lives in this skill's own directory, next to SKILL.md (in a user-level install that is typically `~/.agents/skills/work-queue/scripts/queue.sh`). The script acts on the repo your working directory belongs to, or set `GH_REPO=owner/name`. Do not look for it under the target repo's root and do not hardcode a relative path like `../../work-queue/scripts/queue.sh` — it breaks when skills are copied or the checkout moves. Use:
+
+```bash
+# the skill's directory is the one containing the SKILL.md you read this session;
+# for a user-level install that is:
+Q=~/.agents/skills/work-queue/scripts/queue.sh
+"$Q" claim --stage agent:build --issue <n>
+```
+
+Same rule for `publish_spec.sh` in `grill-to-spec`.
+
+Consequence: **a disabled skill cannot be called by another skill.** A handoff to one says "ask the human to run `/skill:X`", never "invoke X".
+
+## Claiming
+
+`claim` assigns the issue, posts a comment whose first line is `claim: <login>` and whose list is `work`, `harness`, `session`, `started`, `host`, then re-reads. It parses only that first line. If a newer foreign claim appeared, it releases the assignee and exits 1. There is no atomic compare-and-set in the GitHub API, so the window is real but tiny, and the loser backs off before touching any code.
+
+`list` hides any issue whose `## Depends on` names still-open work. That is the frontier, not a suggestion.
+
+## No tracker
+
+Exit 2 from `queue.sh` or `publish_spec.sh` means there is no tracker: `gh` is missing, not authenticated, the repo is not on GitHub, or the token cannot write. It is one outcome, not four, and every skill handles it the same way.
+
+1. **Write the artefact file.** Set `status: local-only` in its frontmatter.
+2. **Make no tracker write.** No `gh issue create`, no `gh issue edit`, no `queue.sh` command, no label by hand.
+3. **Say it in one line and stop.** The rung stays where it is; the file is the whole record.
+
+There is no file-based queue, and none should be built. `list`, `claim`, `move`, `verify`, `reconcile`, and `triage` all read or write the tracker, so none of them can stand in. The read-back after every label write is the reason this queue exists, and a file has no read-back.
+
+Because the rung cannot move, the next skill never starts: nothing claims the item, so nothing picks it up. A `local-only` spec is not `status: ready`, and `move --to agent:plan` refuses it. That is the design, not a bug to route around.

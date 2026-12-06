@@ -1,0 +1,44 @@
+name: Fail-closed triage label
+
+# Every issue opened without a queue label lands in the human lane, so a broken
+# agent can only leave work unclaimed, never get unvetted work built.
+# Issues created already labeled (intent-to-scopes, the triage router) are left
+# alone. Install as .github/workflows/triage-label.yml in the target repo.
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+concurrency:
+  group: triage-label-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Route an unlabelled issue to human:triage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          labels=$(gh issue view "$NUMBER" --json labels --jq '[.labels[].name] | join(" ")')
+          for l in $labels; do
+            case "$l" in
+              agent:*|human:*) echo "already in a lane: $l"; exit 0 ;;
+            esac
+          done
+          gh label create human:triage --color D93F0B \
+            --description "A human decides where this enters the flow" --force >/dev/null
+          gh issue edit "$NUMBER" --add-label human:triage
+          actual=$(gh issue view "$NUMBER" --json labels --jq '[.labels[].name] | join(" ")')
+          case " $actual " in
+            *" human:triage "*) echo "routed #$NUMBER to human:triage" ;;
+            *) echo "label did not land on #$NUMBER" >&2; exit 1 ;;
+          esac

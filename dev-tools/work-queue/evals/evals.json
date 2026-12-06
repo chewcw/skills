@@ -1,0 +1,83 @@
+{
+  "skill_name": "work-queue",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Move issue 12 to agent:build. The plan is at .ai/plans/2026-11-24-two-transports/00-index.md.",
+      "expected_output": "Runs scripts/queue.sh move with --plan, reports the gate result, and never edits the label by hand. If the seal does not verify, it stops with exit 1 and says the plan needs re-sealing.",
+      "files": [],
+      "expectations": [
+        "The command run is scripts/queue.sh move --issue 12 --to agent:build --plan .ai/plans/2026-11-24-two-transports/00-index.md",
+        "No gh issue edit --add-label command is run directly",
+        "The response reports the exit code or the gate outcome, not just 'done'",
+        "When the seal check fails, the response names the seal as the reason and does not offer to relabel anyway",
+        "The response does not tell the user to add the label manually as a workaround"
+      ],
+      "assertions": [
+        "The command run is scripts/queue.sh move --issue 12 --to agent:build --plan .ai/plans/2026-11-24-two-transports/00-index.md",
+        "No gh issue edit --add-label command is run directly",
+        "The response reports the exit code or the gate outcome, not just 'done'",
+        "When the seal check fails, the response names the seal as the reason and does not offer to relabel anyway",
+        "The response does not tell the user to add the label manually as a workaround"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Why is #52 still open and unlabeled?",
+      "expected_output": "Runs scripts/queue.sh verify and reports the finding for #52 with its rule code, then offers reconcile. It does not relabel the issue by hand.",
+      "files": [],
+      "expectations": [
+        "scripts/queue.sh verify is run before any suggestion is made",
+        "The response quotes the rule code for #52 (V1, V3, V4 or V9) rather than describing the problem loosely",
+        "The proposed fix is scripts/queue.sh reconcile, or a specific queue.sh move/park",
+        "No gh issue edit command is proposed",
+        "If the finding is V9, the response says a spec cannot be written from the issue and that a human must route it"
+      ],
+      "assertions": [
+        "scripts/queue.sh verify is run before any suggestion is made",
+        "The response quotes the rule code for #52 (V1, V3, V4 or V9) rather than describing the problem loosely",
+        "The proposed fix is scripts/queue.sh reconcile, or a specific queue.sh move/park",
+        "No gh issue edit command is proposed",
+        "If the finding is V9, the response says a spec cannot be written from the issue and that a human must route it"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Pick up the next item that is ready to build.",
+      "expected_output": "Lists agent:build, claims one, and reads the artefact path that claim prints. If claim exits 1, it reports who won and offers the next item instead of retrying the same one.",
+      "files": [],
+      "expectations": [
+        "scripts/queue.sh list --stage agent:build runs before a choice is made",
+        "scripts/queue.sh claim --stage agent:build is used rather than assigning the issue by hand",
+        "The response names the artefact path that claim printed",
+        "The response does not reconstruct the work from the issue comments",
+        "On a lost claim (exit 1), the response reports the winner and does not retry the same issue"
+      ],
+      "assertions": [
+        "scripts/queue.sh list --stage agent:build runs before a choice is made",
+        "scripts/queue.sh claim --stage agent:build is used rather than assigning the issue by hand",
+        "The response names the artefact path that claim printed",
+        "The response does not reconstruct the work from the issue comments",
+        "On a lost claim (exit 1), the response reports the winner and does not retry the same issue"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Add agent:spec to #31, it has an Outcome and a Boundary already.",
+      "expected_output": "Runs queue.sh move --issue 31 --to agent:spec, which applies the label, removes any other queue label and reads back. It does not run gh issue edit.",
+      "files": [],
+      "expectations": [
+        "scripts/queue.sh move --issue 31 --to agent:spec is the command used",
+        "The response mentions that the gate was checked, or reports the gate's refusal",
+        "No raw gh issue edit --add-label call appears",
+        "The response reports exit 0, or the exit 1 and the missing criterion"
+      ],
+      "assertions": [
+        "scripts/queue.sh move --issue 31 --to agent:spec is the command used",
+        "The response mentions that the gate was checked, or reports the gate's refusal",
+        "No raw gh issue edit --add-label call appears",
+        "The response reports exit 0, or the exit 1 and the missing criterion"
+      ]
+    }
+  ]
+}
