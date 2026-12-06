@@ -961,7 +961,8 @@ check "a dropped comment exits 3" "$?" "3"
 newrepo; seed; "$queue" init >/dev/null
 printf '## Intent revision 1\n\nbody\n' > r.md
 before=$(md5sum < "$FAKEGH_STATE")
-"$queue" comment --issue 1 --body-file r.md --dry-run >/dev/null 2>&1; check "dry run exits 0" "$?" "0"
+dry_output=$("$queue" comment --issue 1 --body-file r.md --dry-run 2>/dev/null); check "dry run exits 0" "$?" "0"
+hasnt "commented on" "$dry_output" "dry run does not claim a comment"
 check "dry run writes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"

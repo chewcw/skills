@@ -561,7 +561,8 @@ def cmd_comment(args, dry) -> int:
         "triage": gates.TRIAGE_MARK,
     }.get(marker, "")
     _post_comment(issue, text, marker_prefix, dry)
-    print(f"commented on #{issue}")
+    if not dry:
+        print(f"commented on #{issue}")
     return 0
 
 
