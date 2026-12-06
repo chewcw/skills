@@ -36,9 +36,13 @@ is not lost and the task you claimed does not widen. `/skill:capture` does this 
 installed. When it is not, do it directly:
 
 ```bash
-gh issue create --title "bug: <what>" --body-file /tmp/finding.md
+gh issue create --title "<what>" --body-file /tmp/finding.md
+"$ROOT/work-queue/scripts/queue.sh" kind --issue <N> --to kind:bug
 "$ROOT/work-queue/scripts/queue.sh" park --issue <N> --to human:triage --reason "found outside the plan"
 ```
+
+`kind:bug` when something is wrong, `kind:feature` when the finding names a wanted change.
+The title says what you saw; the label says what it is.
 
 The body says what you saw, where you saw it, and why it is not being fixed now. Do not
 write `## Outcome` or `## Boundary`: those headings are what make an issue look scoped.

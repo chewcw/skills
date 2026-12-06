@@ -105,7 +105,7 @@ A spec that is not `ready` is a draft wherever it sits. `agent:spec` is the rung
 | Inbound request too big for one spec | human | stays `human:triage`, `route=intent`; runs `/skill:intent-to-scopes` |
 | Inbound report too thin to verify | human | `park --to human:info --reason …`; reporter replies → `move --to human:triage` |
 | An idea you had | human | `/skill:intent-to-scopes` → epic `kind:intent` + tickets `agent:spec` |
-| A finding outside the current task | agent | `/skill:capture` → issue parked at `human:triage`, nothing is decided. Without that skill: `gh issue create` plus `park --to human:triage`, same shape |
+| A finding outside the current task | agent | `/skill:capture` → issue parked at `human:triage`, nothing is decided. Without that skill: `gh issue create`, then `kind --issue N --to kind:bug`, then `park --to human:triage`, same shape |
 | Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK) or `/skill:grill-to-spec` (interview), then `move --to agent:plan --spec F` |
 | Plan rung | agent | `/skill:writing-plans` → `move --to agent:build --plan F` |
 | Build rung | agent | `/skill:executing-plans` → `close --reason done` |

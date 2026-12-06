@@ -102,7 +102,8 @@ real. Sycophancy and stubbornness are both failures of this step.
 
 A finding outside the diff's scope is neither fixed nor dismissed. Record it and park it
 at `human:triage`, so the branch stays about the branch. Use `/skill:capture` when it is
-installed. When it is not, `gh issue create` plus
+installed. When it is not, `gh issue create` with a plain title, then
+`queue.sh kind --issue N --to kind:bug`, then
 `queue.sh park --issue N --to human:triage --reason "outside this diff"`. Say in the
 review reply which of the two you did.
 
