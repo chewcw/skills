@@ -18,7 +18,7 @@ From a private or public remote, with no release needed:
     uv tool install "git+ssh://git@github.com/<owner>/dev-tools.git#subdirectory=work-queue"
 
 Pin a tag or a commit when you need a fixed version:
-`...#subdirectory=work-queue@v2.0.0`. `pipx install .` works the same way if you prefer pipx.
+`...#subdirectory=work-queue@v0.1.0`. `pipx install .` works the same way if you prefer pipx.
 
 `uv tool install` writes its shim to `~/.local/bin`. If a non-interactive shell cannot find
 `work-queue`, that directory is the reason — it has to be on `PATH`.
