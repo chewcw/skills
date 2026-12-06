@@ -25,12 +25,11 @@ One command, no install:
 
     uvx --from chewcw-work-queue work-queue docs
 
-Installs pinned to a `chewcw/dev-tools` tag still resolve.
-
 ## Verify
 
     python3 scripts/validate_skills.py
     python3 scripts/bump_tool_ref.py --check
+    python3 scripts/bump_tool_ref.py --audit
     bash scripts/test_bump_tool_ref.sh
     bash dev-tools/work-queue/tests/test.sh
     bash dev-tools/ai-path/tests/test.sh

@@ -17,6 +17,8 @@ jobs:
         run: python3 scripts/validate_skills.py
       - name: every skill installs the released tool version
         run: python3 scripts/bump_tool_ref.py --check
+      - name: nothing anywhere installs from a git remote
+        run: python3 scripts/bump_tool_ref.py --audit
       - name: the bump script still rewrites and still catches drift
         run: bash scripts/test_bump_tool_ref.sh
 

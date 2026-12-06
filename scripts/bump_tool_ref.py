@@ -24,8 +24,16 @@ TOOLS = [
     ("chewcw-ai-path", "ai-path", "dev-tools/ai-path", "ai_path"),
 ]
 
-# `uv tool install "git+..."` inline or indented. The argument is quoted or a bare token.
-INSTALL_RE = re.compile(r'uv tool install (?:"[^"]*"|[^\s`]+)')
+# The two forms a skill uses to reach a tool: `uv tool install X` and `uvx --from X`.
+# The argument is quoted or a bare token, and either form may sit inline.
+REF_RE = re.compile(r'(?P<lead>uv tool install |uvx --from )(?P<arg>"[^"]*"|[^\s`]+)')
+# Text that tells a reader to install from a git remote. The tools ship from PyPI.
+STALE_REF_RE = re.compile(r"git\+ssh|git\+https|dev-tools\.git|#subdirectory=")
+# The checker and its fixture name these strings by necessity.
+AUDIT_ALLOW = {"scripts/bump_tool_ref.py", "scripts/test_bump_tool_ref.sh"}
+AUDIT_SKIP_DIRS = {".git", ".ai", ".pi", ".freebuff", "node_modules", "__pycache__",
+                   ".venv", "dist", "build"}
+AUDIT_SUFFIXES = {".md", ".yml", ".yaml", ".toml", ".sh", ".py", ".json", ".cfg", ".txt"}
 COMPAT_RE = re.compile(r"^compatibility: .*$")
 VERSION_RE = re.compile(r'^__version__ = "([^"]+)"', re.M)
 
@@ -54,15 +62,15 @@ def rewrite(text, tools):
     used = []
 
     def one(match):
-        arg = match.group(0)
+        arg = match.group("arg")
         for dist, cmd, ver in tools:
             if cmd in arg or dist in arg:
                 if (dist, cmd, ver) not in used:
                     used.append((dist, cmd, ver))
-                return f"uv tool install {dist}=={ver}"
-        return arg
+                return f'{match.group("lead")}{dist}=={ver}'
+        return match.group(0)
 
-    lines = INSTALL_RE.sub(one, text).split("\n")
+    lines = REF_RE.sub(one, text).split("\n")
     if not used:
         return "\n".join(lines), used
     want = "compatibility: " + compat_line(used)
@@ -76,6 +84,27 @@ def rewrite(text, tools):
         except ValueError:
             pass
     return "\n".join(lines), used
+
+
+def stale_refs(root):
+    """Lines outside the allowlist that still name a git remote."""
+    hits = []
+    for path in sorted(root.rglob("*")):
+        rel = path.relative_to(root)
+        if not path.is_file() or path.suffix not in AUDIT_SUFFIXES:
+            continue
+        if rel.as_posix() in AUDIT_ALLOW:
+            continue
+        if any(part in AUDIT_SKIP_DIRS for part in rel.parts):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for n, line in enumerate(text.splitlines(), 1):
+            if STALE_REF_RE.search(line):
+                hits.append(f"{rel}:{n}: installs from a git remote; use the PyPI distribution")
+    return hits
 
 
 def main(argv):
@@ -104,13 +133,15 @@ def main(argv):
         if mode != "audit":
             continue
         for n, line in enumerate(new.split("\n"), 1):
-            if "git+https" in line or "git+ssh" in line or "#subdirectory=" in line:
-                stale += 1
-                print(f"{rel}:{n}: leftover git reference")
             for seen in set(re.findall(r"==(\d+\.\d+\.\d+)", line)):
                 if seen not in known:
                     stale += 1
                     print(f"{rel}:{n}: unknown version {seen}")
+
+    if mode == "audit":
+        for hit in stale_refs(root):
+            stale += 1
+            print(hit)
 
     if mode == "write":
         print(f"{drift} file(s) updated")
