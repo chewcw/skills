@@ -1028,5 +1028,71 @@ out=$("$queue" move --issue 2 --to agent:plan --spec .ai/specs/owned.md 2>&1)
 check "a spec owned by another issue exits 1" "$?" "1"
 contains "owned by issue 5" "$out" "the refusal names the owner"
 
+echo "T42 publish-spec comments a ready spec and leaves the issue body alone"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
+before=$(field 2 body)
+"$queue" publish-spec --spec .ai/specs/two.md --issue 2 >/dev/null 2>&1; check "publish exits 0" "$?" "0"
+check "the marker is on the issue" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec: two-transports -->"))] | length' "$FAKEGH_STATE")" "1"
+check "the issue body was not touched" "$(field 2 body)" "$before"
+check "the frontmatter stayed out" "$(last_comment 2 | grep -c '^topic:')" "0"
+contains "## Problem Statement" "$(last_comment 2)" "the spec body landed under the marker"
+out=$("$queue" publish-spec --spec .ai/specs/two.md --issue 3 2>&1)
+contains "issue: 3" "$out" "the reminder names the number to write"
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/two.md >/dev/null 2>&1
+check "the spec then reaches agent:plan" "$?" "0"
+has "agent:plan" "$(labels_of_issue 2)" "the rung moved"
+
+echo "T42b a spec recording a failed gate is refused"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: too-big\nstatus: needs-triage\ngate: failed — scope: too big\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/bad.md
+"$queue" publish-spec --spec .ai/specs/bad.md --issue 2 >/dev/null 2>&1; check "failed gate exits 1" "$?" "1"
+check "nothing was posted" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+
+echo "T42c an identical repeat is announced, a revised spec is posted"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: one\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/one.md
+"$queue" publish-spec --spec .ai/specs/one.md --issue 2 >/dev/null 2>&1; check "first publish exits 0" "$?" "0"
+out=$("$queue" publish-spec --spec .ai/specs/one.md --issue 2 2>&1); check "identical repeat exits 0" "$?" "0"
+contains "already" "$out" "the repeat is announced"
+check "one marker stays" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "1"
+printf -- '---\ntopic: one\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/one.md
+"$queue" publish-spec --spec .ai/specs/one.md --issue 2 >/dev/null 2>&1; check "a revision is posted" "$?" "0"
+check "two markers are on the thread" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "2"
+check "recover prints the newest" "$("$queue" recover-spec --issue 2 | grep -c changed)" "1"
+
+echo "T42d publish-spec --new puts the marked spec in the issue body"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/fresh.md
+"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:feature --label agent:plan >/dev/null 2>&1
+check "new spec issue exits 0" "$?" "0"
+contains "<!-- spec: fresh -->" "$(field 20 body)" "the spec is the issue body, under its marker"
+contains "## Problem Statement" "$(field 20 body)" "the spec text is there"
+has "agent:plan" "$(labels_of_issue 20)" "the new issue carries the rung"
+has "kind:feature" "$(labels_of_issue 20)" "the new issue carries the kind"
+check "no separate comment was posted" "$(jq -r '.issues[] | select(.number==20) | .comments | length' "$FAKEGH_STATE")" "0"
+python3 - .ai/specs/fresh.md <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+p.write_text(p.read_text().replace("issue: 0", "issue: 20"))
+PY
+"$queue" move --issue 20 --to agent:plan --spec .ai/specs/fresh.md >/dev/null 2>&1
+check "a body-published spec passes the gate" "$?" "0"
+
+echo "T42e publish-spec --new refuses a bad file before creating anything"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: not-ready\nstatus: draft\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/draft.md
+"$queue" publish-spec --spec .ai/specs/draft.md --new --kind kind:feature --label agent:plan >/dev/null 2>&1
+check "a draft is refused at creation" "$?" "1"
+check "nothing was created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
+"$queue" publish-spec --spec .ai/specs/nope.md --issue 2 >/dev/null 2>&1; check "a missing spec exits 1" "$?" "1"
+"$queue" publish-spec --spec .ai/specs/draft.md >/dev/null 2>&1; check "neither --issue nor --new exits 1" "$?" "1"
+
+echo "T42f recover-spec prints the newest marked spec, else the body"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" recover-spec --issue 4 2>&1); check "recover exits 0" "$?" "0"
+contains "no headings here" "$out" "with no marker it falls back to the body"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

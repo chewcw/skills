@@ -12,6 +12,8 @@ USAGE = {
     "record": "record --issue N --artefact PATH",
     "comment": "comment --issue N --body-file F [--marker spec|triage]",
     "edit-body": "edit-body --issue N --body-file F",
+    "publish-spec": "publish-spec --spec F (--issue N | --new) [--topic T] [--kind K] [--label L]",
+    "recover-spec": "recover-spec --issue N",
     "icebox": "icebox",
     "move": "move --issue N --to LABEL [gates]",
     "park": "park --issue N --to human:triage|human:info --reason TEXT",
@@ -61,6 +63,8 @@ DISPATCH["create"] = commands.cmd_create
 DISPATCH["record"] = commands.cmd_record
 DISPATCH["comment"] = commands.cmd_comment
 DISPATCH["edit-body"] = commands.cmd_edit_body
+DISPATCH["publish-spec"] = commands.cmd_publish_spec
+DISPATCH["recover-spec"] = commands.cmd_recover_spec
 DISPATCH["move"] = commands.cmd_move
 DISPATCH["close"] = commands.cmd_close
 DISPATCH["reopen"] = commands.cmd_reopen

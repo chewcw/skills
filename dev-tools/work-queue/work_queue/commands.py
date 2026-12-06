@@ -624,6 +624,127 @@ def create_issue(
     return num
 
 
+def cmd_publish_spec(args, dry) -> int:
+    path = _opt(args, "--spec") or ""
+    issue = _opt(args, "--issue")
+    topic = _opt(args, "--topic")
+    kind = _opt(args, "--kind")
+    new = "--new" in args
+    supplied_labels = []
+    i = 0
+    while i < len(args):
+        if args[i] == "--label":
+            supplied_labels.append(args[i + 1] if i + 1 < len(args) else "")
+            i += 2
+        else:
+            i += 1
+    known = {
+        "--spec",
+        path,
+        "--issue",
+        issue,
+        "--new",
+        "--topic",
+        topic,
+        "--kind",
+        kind,
+        "--label",
+    }
+    known.update(supplied_labels)
+    _unknown(args, known)
+
+    if (issue is not None) == new:
+        gh.die("usage: work-queue publish-spec --spec F (--issue N | --new)")
+    if not Path(path).is_file():
+        gh.die("no such spec file: " + path)
+    topic = topic or artefacts.frontmatter_field(path, "topic")
+    if not topic:
+        gh.die(f"spec has no 'topic': {path}")
+    gate = artefacts.frontmatter_field(path, "gate")
+    if gates.gate_failed(path):
+        gh.die(f"spec records 'gate: {gate}': {path}")
+    body = artefacts.body_without_frontmatter(path)
+    if not artefacts.first_heading(body):
+        gh.die(f"spec body has no heading: {path}")
+    marked = "<!-- spec: " + topic + " -->\n\n" + body
+    size = len(marked.encode())
+    if size > 65536:
+        gh.die(f"marked spec is {size} bytes; the limit is 65536 bytes: {path}")
+
+    if new:
+        if not kind or not labels.is_item_kind(kind):
+            gh.die("--kind is required and must be one of: " + " ".join(labels.ITEM_KINDS))
+        if any(labels.is_queue(label) for label in supplied_labels):
+            gates.gate_spec_file(path, "")
+        rung = ""
+        extra_labels = []
+        for label in supplied_labels:
+            if not rung and labels.is_queue(label):
+                rung = label
+            else:
+                extra_labels.append(label)
+        gh.need_gh()
+        num = create_issue("spec: " + topic, marked, kind, rung, extra_labels, dry)
+        if dry:
+            return 0
+        if not num:
+            gh.die("could not create a spec issue")
+        spec_in = "body"
+    else:
+        num = str(issue)
+        gh.need_gh()
+        newest = gh.out(
+            [
+                "issue",
+                "view",
+                num,
+                "--json",
+                "comments",
+                "--jq",
+                '[.comments[].body | select(startswith("<!-- spec:"))] | last // ""',
+            ]
+        )
+        if newest.strip() == marked.strip():
+            if not dry:
+                print(f"#{num} already carries this spec comment; nothing posted")
+            return 0
+        _post_comment(num, marked, gates.SPEC_MARK, dry)
+        if dry:
+            return 0
+        spec_in = "comment"
+
+    print(f"next: set issue: {num} and spec_in: {spec_in} in the spec frontmatter,")
+    print(f"      then work-queue move --issue {num} --to agent:plan --spec {path}")
+    return 0
+
+
+def cmd_recover_spec(args, dry) -> int:
+    issue = _opt(args, "--issue")
+    _unknown(args, {"--issue", issue})
+    if not issue:
+        gh.die("usage: work-queue recover-spec --issue N")
+    gh.need_gh()
+    text = gh.out(
+        [
+            "issue",
+            "view",
+            str(issue),
+            "--json",
+            "body,comments",
+            "--jq",
+            '(.comments | map(.body) | map(select(startswith("<!-- spec:"))) | last) // .body',
+        ]
+    )
+    if not text:
+        resolved = gh.run(
+            ["issue", "view", str(issue), "--json", "number", "--jq", ".number"]
+        )
+        if resolved.returncode != 0 or not resolved.stdout.strip():
+            gh.die(f"no such issue: #{issue}")
+    print(text)
+    return 0
+
+
 def cmd_create(args, dry):
     title = _opt(args, "--title")
     path = _opt(args, "--body-file")
