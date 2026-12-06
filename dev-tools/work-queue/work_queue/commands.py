@@ -510,6 +510,61 @@ def _body_text(path: str) -> str:
     return text
 
 
+def _post_comment(issue: str, body_text: str, marker_prefix: str, dry: bool) -> None:
+    if marker_prefix:
+        lines = body_text.splitlines()
+        first = next((i for i, line in enumerate(lines) if line.strip()), None)
+        if first is None or not lines[first].startswith(marker_prefix):
+            gh.die(f"first line must be the marker: {marker_prefix}")
+        if not "\n".join(lines[first + 1 :]).strip():
+            gh.die("a marker with no text under it renders as a blank comment")
+        if marker_prefix == gates.TRIAGE_MARK and gates._comment_count(issue, marker_prefix) > 0:
+            gh.die(f"#{issue} already carries a triage marker")
+
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
+        handle.write(body_text)
+        tmp = handle.name
+    gh.ghm(["issue", "comment", str(issue), "--body-file", tmp], dry)
+    Path(tmp).unlink()
+    if dry:
+        return
+
+    posted = gh.out(
+        [
+            "issue",
+            "view",
+            str(issue),
+            "--json",
+            "comments",
+            "--jq",
+            ".comments[-1].body",
+        ]
+    )
+    if posted.strip() != body_text.strip():
+        gh.drift(f"the comment did not land on #{issue}")
+
+
+def cmd_comment(args, dry) -> int:
+    issue = _opt(args, "--issue")
+    path = _opt(args, "--body-file")
+    marker = _opt(args, "--marker")
+    has_marker = "--marker" in args
+    _unknown(args, {"--issue", issue, "--body-file", path, "--marker", marker})
+    if has_marker and marker not in ("spec", "triage"):
+        gh.die("--marker takes spec or triage")
+    if not issue or not path:
+        gh.die("usage: work-queue comment --issue N --body-file F")
+    gh.need_gh()
+    text = _body_text(path)
+    marker_prefix = {
+        "spec": gates.SPEC_MARK,
+        "triage": gates.TRIAGE_MARK,
+    }.get(marker, "")
+    _post_comment(issue, text, marker_prefix, dry)
+    print(f"commented on #{issue}")
+    return 0
+
+
 def create_issue(
     title: str,
     body_text: str,

@@ -4,8 +4,9 @@
 Enough of the CLI surface for the work-queue tool: label create/list/delete, issue
 view/list/edit/comment/close, and repo view. `--jq EXPR` is handed to the real jq, the
 same way gh does. FAKEGH_DROP_LABELS makes `--add-label` silently do nothing, which
-is how we test the read-back. FAKEGH_NO_REPO makes `repo view` fail, which is how we
-test the no-tracker exit.
+is how we test the read-back. FAKEGH_DROP_COMMENTS makes `issue comment` report
+success without adding the comment. FAKEGH_NO_REPO makes `repo view` fail, which is
+how we test the no-tracker exit.
 """
 import json
 import os
@@ -243,10 +244,11 @@ def main():
             if body is None:
                 with open(opt(a, "--body-file")) as f:
                     body = f.read()
-            add_comment(d, i, body, os.environ.get("FAKEGH_LOGIN", "chew-test"))
-            inject = os.environ.get("FAKEGH_INJECT_CLAIM")
-            if inject and body.startswith("claim:"):
-                add_comment(d, i, "claim: %s 2026-01-01T00:00:00Z otherhost" % inject, inject)
+            if not os.environ.get("FAKEGH_DROP_COMMENTS"):
+                add_comment(d, i, body, os.environ.get("FAKEGH_LOGIN", "chew-test"))
+                inject = os.environ.get("FAKEGH_INJECT_CLAIM")
+                if inject and body.startswith("claim:"):
+                    add_comment(d, i, "claim: %s 2026-01-01T00:00:00Z otherhost" % inject, inject)
             save(d)
             sys.exit(0)
 

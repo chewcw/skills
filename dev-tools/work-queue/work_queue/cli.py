@@ -10,6 +10,7 @@ USAGE = {
     "claim": "claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]",
     "create": "create --title T --body-file F [--kind K] [--park LABEL] [--label L]",
     "record": "record --issue N --artefact PATH",
+    "comment": "comment --issue N --body-file F [--marker spec|triage]",
     "icebox": "icebox",
     "move": "move --issue N --to LABEL [gates]",
     "park": "park --issue N --to human:triage|human:info --reason TEXT",
@@ -57,6 +58,7 @@ DISPATCH["list"] = commands.cmd_list
 DISPATCH["claim"] = commands.cmd_claim
 DISPATCH["create"] = commands.cmd_create
 DISPATCH["record"] = commands.cmd_record
+DISPATCH["comment"] = commands.cmd_comment
 DISPATCH["move"] = commands.cmd_move
 DISPATCH["close"] = commands.cmd_close
 DISPATCH["reopen"] = commands.cmd_reopen

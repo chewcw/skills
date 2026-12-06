@@ -914,5 +914,55 @@ printf -- '# no frontmatter\n' > .ai/inbox/plain.md
 "$queue" promote --file .ai/inbox/plain.md >/dev/null 2>&1; check "a plain note is refused" "$?" "1"
 check "nothing was created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
 
+echo "T39 comment posts a marker that carries text"
+newrepo; seed; "$queue" init >/dev/null
+printf '<!-- triage: route=agent:spec -->\n\nRoute: agent:spec\n' > m.md
+"$queue" comment --issue 4 --body-file m.md --marker triage >/dev/null 2>&1; check "marker comment exits 0" "$?" "0"
+contains "<!-- triage:" "$(last_comment 4)" "the marker landed"
+contains "Route: agent:spec" "$(last_comment 4)" "the visible text landed with it"
+
+echo "T39b a marker alone is refused"
+newrepo; seed; "$queue" init >/dev/null
+printf '<!-- triage: nope -->\n\n   \n' > alone.md
+"$queue" comment --issue 5 --body-file alone.md --marker triage >/dev/null 2>&1
+check "marker-only body exits 1" "$?" "1"
+check "nothing was posted" "$(jq -r '.issues[] | select(.number==5) | .comments | length' "$FAKEGH_STATE")" "0"
+printf '<!-- triage: nope -->\n\n' > alone2.md
+"$queue" comment --issue 6 --body-file alone2.md --marker triage >/dev/null 2>&1
+check "a marker with no text after it exits 1" "$?" "1"
+
+echo "T39c one triage marker per issue, and a spec may be revised"
+newrepo; seed; "$queue" init >/dev/null
+printf '<!-- triage: route=agent:spec -->\n\nRoute: agent:spec\n' > t.md
+"$queue" comment --issue 5 --body-file t.md --marker triage >/dev/null 2>&1; check "first triage marker exits 0" "$?" "0"
+"$queue" comment --issue 5 --body-file t.md --marker triage >/dev/null 2>&1; check "second triage marker exits 1" "$?" "1"
+check "one triage marker stays" "$(jq -r '.issues[] | select(.number==5) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
+printf '<!-- spec: one -->\n\n## Problem Statement\nx\n' > s1.md
+printf '<!-- spec: one -->\n\n## Problem Statement\nchanged\n' > s2.md
+"$queue" comment --issue 5 --body-file s1.md --marker spec >/dev/null 2>&1; check "a spec marker exits 0" "$?" "0"
+"$queue" comment --issue 5 --body-file s2.md --marker spec >/dev/null 2>&1; check "a revised spec marker is allowed" "$?" "0"
+check "two spec markers are on the thread" "$(jq -r '.issues[] | select(.number==5) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "2"
+
+echo "T39d a plain comment repeats and carries no marker"
+newrepo; seed; "$queue" init >/dev/null
+printf '## Intent revision 1\n\nbody\n' > r.md
+"$queue" comment --issue 1 --body-file r.md >/dev/null 2>&1; check "plain comment exits 0" "$?" "0"
+"$queue" comment --issue 1 --body-file r.md >/dev/null 2>&1; check "plain comment repeats" "$?" "0"
+check "both revisions are on the thread" "$(jq -r '.issues[] | select(.number==1) | .comments | length' "$FAKEGH_STATE")" "2"
+
+echo "T39e comment refuses an empty file, reports a lost write, and dry run writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+: > empty.md
+"$queue" comment --issue 4 --body-file empty.md >/dev/null 2>&1; check "empty file exits 1" "$?" "1"
+"$queue" comment --issue 4 --body-file empty.md --marker >/dev/null 2>&1; check "a bare marker flag exits 1" "$?" "1"
+printf '<!-- spec: x -->\n\n## Problem Statement\nx\n' > s.md
+FAKEGH_DROP_COMMENTS=1 "$queue" comment --issue 4 --body-file s.md --marker spec >/dev/null 2>&1
+check "a dropped comment exits 3" "$?" "3"
+newrepo; seed; "$queue" init >/dev/null
+printf '## Intent revision 1\n\nbody\n' > r.md
+before=$(md5sum < "$FAKEGH_STATE")
+"$queue" comment --issue 1 --body-file r.md --dry-run >/dev/null 2>&1; check "dry run exits 0" "$?" "0"
+check "dry run writes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
