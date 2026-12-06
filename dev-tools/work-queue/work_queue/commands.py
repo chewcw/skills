@@ -566,6 +566,33 @@ def cmd_comment(args, dry) -> int:
     return 0
 
 
+def cmd_edit_body(args, dry) -> int:
+    issue = _opt(args, "--issue")
+    path = _opt(args, "--body-file")
+    _unknown(args, {"--issue", issue, "--body-file", path})
+    if not issue or not path:
+        gh.die("usage: work-queue edit-body --issue N --body-file F")
+    text = _body_text(path)
+    heading = artefacts.first_heading(text)
+    if not heading:
+        gh.die("body has no heading: " + path)
+    gh.need_gh()
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
+        handle.write(text)
+        tmp = handle.name
+    gh.ghm(["issue", "edit", str(issue), "--body-file", tmp], dry)
+    Path(tmp).unlink()
+    if dry:
+        return 0
+    readback = gh.out(
+        ["issue", "view", str(issue), "--json", "body", "--jq", ".body"]
+    )
+    if heading not in readback:
+        gh.drift(f"the body of #{issue} does not carry: {heading}")
+    print(f"edited #{issue}")
+    return 0
+
+
 def create_issue(
     title: str,
     body_text: str,

@@ -4,7 +4,8 @@
 Enough of the CLI surface for the work-queue tool: label create/list/delete, issue
 view/list/edit/comment/close, and repo view. `--jq EXPR` is handed to the real jq, the
 same way gh does. FAKEGH_DROP_LABELS makes `--add-label` silently do nothing, which
-is how we test the read-back. FAKEGH_DROP_COMMENTS makes `issue comment` report
+is how we test the read-back. FAKEGH_DROP_BODY makes `issue edit` report success
+without changing the body. FAKEGH_DROP_COMMENTS makes `issue comment` report
 success without adding the comment. FAKEGH_NO_REPO makes `repo view` fail, which is
 how we test the no-tracker exit.
 """
@@ -15,6 +16,7 @@ import sys
 
 STATE = os.environ["FAKEGH_STATE"]
 DROP = set(filter(None, os.environ.get("FAKEGH_DROP_LABELS", "").split(",")))
+DROP_BODY = bool(os.environ.get("FAKEGH_DROP_BODY"))
 
 
 def load():
@@ -215,6 +217,13 @@ def main():
             for who in opts(a, "--remove-assignee"):
                 who = os.environ.get("FAKEGH_LOGIN", "chew-test") if who == "@me" else who
                 i["assignees"] = [x for x in i["assignees"] if x != who]
+            if "--body" in a or "--body-file" in a:
+                body = opt(a, "--body")
+                if body is None:
+                    bf = opt(a, "--body-file")
+                    body = open(bf).read() if bf else ""
+                if not DROP_BODY:
+                    i["body"] = body
             save(d)
             sys.exit(0)
 

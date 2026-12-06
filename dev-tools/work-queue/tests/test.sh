@@ -965,5 +965,40 @@ dry_output=$("$queue" comment --issue 1 --body-file r.md --dry-run 2>/dev/null);
 hasnt "commented on" "$dry_output" "dry run does not claim a comment"
 check "dry run writes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 
+echo "T40 edit-body rewrites an issue body and reads it back"
+newrepo; seed; "$queue" init >/dev/null
+printf '# Epic\n\n## Slices\n\n- #20\n' > epic.md
+"$queue" edit-body --issue 1 --body-file epic.md >/dev/null 2>&1; check "edit-body exits 0" "$?" "0"
+contains "## Slices" "$(field 1 body)" "the body was replaced"
+contains "#20" "$(field 1 body)" "the new content is there"
+
+echo "T40b edit-body refuses an empty or headingless body"
+newrepo; seed; "$queue" init >/dev/null
+: > empty.md
+"$queue" edit-body --issue 1 --body-file empty.md >/dev/null 2>&1; check "empty file exits 1" "$?" "1"
+printf 'plain text, no heading\n' > plain.md
+"$queue" edit-body --issue 1 --body-file plain.md >/dev/null 2>&1; check "no heading exits 1" "$?" "1"
+"$queue" edit-body --body-file plain.md >/dev/null 2>&1; check "no issue exits 1" "$?" "1"
+contains "## Intent" "$(field 1 body)" "the body did not change"
+
+echo "T40c a write that does not land exits 3"
+newrepo; seed; "$queue" init >/dev/null
+printf '# Epic\n\n## Slices\n' > epic.md
+FAKEGH_DROP_BODY=1 "$queue" edit-body --issue 1 --body-file epic.md >/dev/null 2>&1
+check "a lost write exits 3" "$?" "3"
+
+echo "T40d edit-body exits 2 with no tracker"
+newrepo; seed; mkdir -p .ai/specs
+printf '# Epic\n\n## Slices\n' > epic.md
+FAKEGH_NO_REPO=1 "$queue" edit-body --issue 1 --body-file epic.md >/dev/null 2>&1
+check "no repo exits 2" "$?" "2"
+
+echo "T40e dry run writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+printf '# Epic\n\n## Slices\n' > epic.md
+before=$(md5sum < "$FAKEGH_STATE")
+"$queue" edit-body --issue 1 --body-file epic.md --dry-run >/dev/null 2>&1; check "dry run exits 0" "$?" "0"
+check "dry run writes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
