@@ -51,7 +51,7 @@ contains "not a git repository" "$err" "outside a repo names the reason"
 
 repo
 run --version
-check "version prints" "$out" "0.1.0"
+check "version prints" "$out" "0.2.0"
 
 run_env() { local name=$1 value=$2; shift 2; out=$(env "$name=$value" "$ap" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
 
@@ -200,7 +200,7 @@ check "an empty body exits 1" "$code" "1"
 repo
 readme=$(cat "$here/../README.md" 2>/dev/null)
 [ -f "$here/../pyproject.toml" ] && ok "pyproject exists" || bad "pyproject exists"
-check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.1.0"
+check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.2.0"
 for word in docs env ai-write "--version"; do
   contains "$word" "$readme" "the README names $word"
 done
