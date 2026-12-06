@@ -1,0 +1,40 @@
+name: test
+on: [push, pull_request]
+jobs:
+  suite:
+    strategy:
+      matrix:
+        include:
+          # 3.9 is the floor because macOS still ships it as the system python. It has no
+          # build for ubuntu 26.04, which is what `ubuntu-latest` now resolves to.
+          - python-version: "3.9"
+            os: ubuntu-24.04
+          - python-version: "3.11"
+            os: ubuntu-latest
+          - python-version: "3.14"
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: jq is used by the assertions
+        run: sudo apt-get update && sudo apt-get install -y jq
+      - name: the checks
+        working-directory: work-queue
+        run: tests/test.sh
+  packaging:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: install it the way a stranger would
+        working-directory: work-queue
+        run: |
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install .
+          /tmp/v/bin/work-queue --version
+          /tmp/v/bin/work-queue docs | head -3

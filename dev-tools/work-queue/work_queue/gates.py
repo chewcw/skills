@@ -1,0 +1,128 @@
+"""The five gates a rung transition has to pass.
+
+Each one refuses with the reason, and the reason names the fix, because an agent
+reads the refusal and nothing else.
+"""
+
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+from . import artefacts, gh, labels
+
+SPEC_MARK = "<!-- spec:"
+TRIAGE_MARK = "<!-- triage:"
+
+
+def gate_kind(n):
+    """Every rung needs a recorded kind: an untyped issue cannot enter the queue."""
+    if not labels.kind_in(labels.labels_of(n)):
+        gh.die(
+            f"#{n} has no kind label. Record what the work is first: "
+            f"work-queue kind --issue {n} --to kind:bug"
+        )
+
+
+def _has_heading_text(text, words):
+    """A heading such as `## Outcome`, matched on a case-insensitive line start."""
+    return bool(re.search(rf"^#+ *({'|'.join(words)})", text or "", re.I | re.M))
+
+
+def _has_heading(path, words):
+    try:
+        return _has_heading_text(Path(path).read_text(), words)
+    except OSError:
+        return False
+
+
+def _comment_count(n, prefix):
+    value = gh.out(
+        [
+            "issue",
+            "view",
+            str(n),
+            "--json",
+            "comments",
+            "--jq",
+            '[.comments[].body | select(startswith("%s"))] | length' % prefix,
+        ]
+    )
+    try:
+        return int(value or 0)
+    except ValueError:
+        return 0
+
+
+def gate_scope(n):
+    """A scope ticket needs material to write a spec from, or a triage marker."""
+    body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+    if not re.search(r"^#+ *(Outcome|Boundary)", body, re.I | re.M):
+        if _comment_count(n, TRIAGE_MARK) == 0:
+            gh.die(
+                f"#{n} has neither Outcome/Boundary headings nor a triage marker; "
+                "nothing to write a spec from"
+            )
+    path = artefacts.spec_path_for(n)
+    if path:
+        status = artefacts.frontmatter_field(path, "status")
+        if status == "ready":
+            gh.die(f"#{n} already has a ready spec at {path}; move it to agent:plan instead")
+        print(f"#{n} returns to agent:spec to finish the draft at {path} (status: {status or 'missing'})")
+
+
+def gate_failed(path):
+    return artefacts.frontmatter_field(path, "gate").startswith("failed")
+
+
+def gate_spec(path, n):
+    if not path:
+        gh.die("--spec FILE is required to move to agent:plan")
+    if not Path(path).is_file():
+        gh.die(f"no such spec file: {path}")
+    if not _has_heading(path, ["Problem Statement"]):
+        gh.die(f"spec has no '## Problem Statement': {path}")
+    topic = artefacts.frontmatter_field(path, "topic")
+    status = artefacts.frontmatter_field(path, "status")
+    if not topic:
+        gh.die(f"spec frontmatter has no 'topic': {path}")
+    if status != "ready":
+        gh.die(f"spec status is '{status or 'missing'}', not 'ready': {path}")
+    if gate_failed(path):
+        gh.die(
+            f"spec records 'gate: {artefacts.frontmatter_field(path, 'gate')}'; answer that line "
+            f"and re-run the gate, or keep status: needs-triage and park it: {path}"
+        )
+    owned = artefacts.frontmatter_field(path, "issue")
+    if owned and owned != str(n):
+        if owned == "0":
+            gh.die(f"spec frontmatter still says 'issue: 0'; write 'issue: {n}', then re-run")
+        gh.die(f"spec is owned by issue {owned}, not #{n}")
+    if _comment_count(n, SPEC_MARK) == 0:
+        gh.die(f"#{n} carries no '{SPEC_MARK}' marker comment; publish the spec first")
+
+
+def gate_plan(path, n):
+    if not path:
+        gh.die("--plan PATH is required to move to agent:build")
+    index_name = artefacts.plan_index_name()
+    if not path.endswith("/" + index_name):
+        gh.die(f"--plan must be <plan dir>/{index_name}, got: {path}")
+    if not Path(path).is_file():
+        gh.die(f"no such plan file: {path}")
+    directory = str(Path(path).parent)
+    seal = artefacts.seal_name()
+    if not (Path(directory) / seal).is_file():
+        gh.die(f"no {seal} in {directory}; seal the plan before it can be built")
+    tool = artefacts.seal_tool()
+    if not tool:
+        gh.die(f"neither sha256sum nor shasum is installed; cannot verify the seal in {directory}")
+    if not shutil.which(tool[0]):
+        gh.die(f"seal tool '{tool[0]}' is not installed; cannot verify the seal in {directory}")
+    if not artefacts.seal_ok(directory):
+        gh.die(f"seal does not verify in {directory}; re-seal before it can be built")
+    owned = artefacts.frontmatter_field(path, "issue")
+    if not owned:
+        gh.warn("plan has no 'issue:' frontmatter; verify will not be able to trace it")
+    elif owned != str(n):
+        gh.die(f"plan is owned by issue {owned}, not #{n}")
