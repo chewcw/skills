@@ -17,8 +17,12 @@ From a private or public remote, with no release needed:
 
     uv tool install "git+ssh://git@github.com/<owner>/dev-tools.git#subdirectory=work-queue"
 
-Pin a tag or a commit when you need a fixed version:
-`...#subdirectory=work-queue@v0.1.0`. `pipx install .` works the same way if you prefer pipx.
+Pin a tag or a commit when you need a fixed version. The ref goes after the repository and
+before the fragment:
+
+    uv tool install "git+ssh://git@github.com/<owner>/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+
+`pipx install .` works the same way if you prefer pipx.
 
 `uv tool install` writes its shim to `~/.local/bin`. If a non-interactive shell cannot find
 `work-queue`, that directory is the reason — it has to be on `PATH`.
@@ -93,9 +97,13 @@ and touches no network. Needs `bash`, `python3` and `jq`.
 
 1. Bump `__version__` in `work_queue/__init__.py`. That is the only place the version lives;
    `pyproject.toml` reads it from there.
-2. Commit, then tag the same commit: `git tag v<version> && git push origin v<version>`.
+2. Commit, then tag that commit with the tool's name in front:
+   `git tag work-queue-v<version> && git push origin work-queue-v<version>`.
 3. No release artifact is needed:
-   `pipx install "git+https://…@v<version>#subdirectory=work-queue"` resolves the tag.
+   `pipx install "git+https://…/dev-tools.git@work-queue-v<version>#subdirectory=work-queue"`
+   resolves the tag.
 
-The tag and the version must match. A tag is also the integrity check, because a commit cannot
+Tags are per tool, never per repo: a second tool at its own `0.1.0` gets `other-tool-v0.1.0`, and
+neither tag blocks the other. The prefix must match the tool's directory name, and the version in
+the tag must match `__version__` — a tag is also the integrity check, because a commit cannot
 change.
