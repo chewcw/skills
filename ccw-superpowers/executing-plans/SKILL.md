@@ -28,7 +28,7 @@ ROOT=$(git rev-parse --show-toplevel)
 work-queue claim --stage agent:build --issue <n>
 ```
 
-Exit 1 means another runner holds it. Stop. `claim` prints the plan directory; if it disagrees with the plan you were handed, stop and ask — two plans for one issue is drift, and `queue.sh verify` will report it either way.
+Exit 1 means another runner holds it. Stop. `claim` prints the plan directory; if it disagrees with the plan you were handed, stop and ask — two plans for one issue is drift, and `work-queue verify` will report it either way.
 
 When every task is done and the work is merged or handed off, close the loop:
 

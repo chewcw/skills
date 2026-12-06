@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-# Runs the queue straight from this checkout, so a caller needs no install.
-set -euo pipefail
-here=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-export PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}"
-exec python3 -m work_queue "$@"

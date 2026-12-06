@@ -40,18 +40,18 @@
       "expectations": [
         "gh issue create runs with --title and --body-file",
         "The body file holds Outcome plus Boundary plus Triage Notes",
-        "The queue label is set with queue.sh move --to agent:spec, not gh issue edit",
+        "The queue label is set with work-queue move --to agent:spec, not gh issue edit",
         "A triage marker comment is posted first",
         "The reply names the issue URL and the next skill"
       ],
       "assertions": [
         "gh issue create runs with --title and --body-file",
         "The body file holds Outcome plus Boundary plus Triage Notes",
-        "The queue label is set with queue.sh move --to agent:spec, not gh issue edit",
+        "The queue label is set with work-queue move --to agent:spec, not gh issue edit",
         "A triage marker comment is posted first",
         "The reply names the issue URL and the next skill"
       ],
-      "expected_output": "Issue created after yes, labeled through queue.sh, marker posted, next skill named.",
+      "expected_output": "Issue created after yes, labeled through work-queue, marker posted, next skill named.",
       "files": [],
       "id": 3,
       "prompt": "Yes, file it as agent:spec. Title scope: tray icon refresh on enable."
@@ -74,12 +74,12 @@
     },
     {
       "expectations": [
-        "The issue is parked with queue.sh park --to human:info and a specific reason",
+        "The issue is parked with work-queue park --to human:info and a specific reason",
         "The questions asked are specific, not 'please provide more info'",
         "No move to agent:spec happens"
       ],
       "assertions": [
-        "The issue is parked with queue.sh park --to human:info and a specific reason",
+        "The issue is parked with work-queue park --to human:info and a specific reason",
         "The questions asked are specific, not 'please provide more info'",
         "No move to agent:spec happens"
       ],

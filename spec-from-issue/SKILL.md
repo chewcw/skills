@@ -15,14 +15,14 @@ Nobody is available to answer a question here. That is the whole design constrai
 |---|---|
 | `../grill-to-spec/references/spec-format.md` | the file, the frontmatter, the template |
 | `../grill-to-spec/references/gate.md` | the readiness lines and the citation rule |
-| `../work-queue/references/pipeline.md` | the labels and the rung's edge |
+| `work-queue docs` | the labels and the rung's edge |
 
 ## Steps
 
 1. **Claim the issue.**
 
    ```bash
-   ../work-queue/scripts/queue.sh claim --stage agent:spec --issue <n>
+   work-queue claim --stage agent:spec --issue <n>
    ```
 
    Exit 1 means another runner holds it. Stop; do not work it anyway.
@@ -60,7 +60,7 @@ Nobody is available to answer a question here. That is the whole design constrai
 
    ```bash
    ../grill-to-spec/scripts/publish_spec.sh publish --spec .ai/specs/<date>-<topic>-design.md --topic <topic> --issue <n>
-   ../work-queue/scripts/queue.sh move --issue <n> --to agent:plan --spec .ai/specs/<date>-<topic>-design.md
+   work-queue move --issue <n> --to agent:plan --spec .ai/specs/<date>-<topic>-design.md
    ```
 
    `move` re-checks the file rules and releases the claim. Report the spec path, the issue URL, and the next skill: `ccw-superpowers:writing-plans`.
@@ -73,14 +73,14 @@ The most likely input on a second run is a draft the first run left behind. A pa
 2. **Answer the recorded line first.** The triage comment that returned the issue has to answer *that* line, not a neighbouring one. If it does not, park again with the same reason: the line did not move, and a second run does not get to lower it.
 3. **Re-run every line, not only that one.** A triage round that unblocks one line can break another: a new requirement can push the scope past one plan.
 4. **Fix the body against the new material.** Change what the triage comment contradicts. Leave what it confirms. Do not rewrite settled sections to look busy.
-5. **Write one verdict.** `gate: passed` and `status: ready` together, or `gate: failed — …` and `status: needs-triage` together. A `failed` gate under a `ready` status is refused by `queue.sh move` and by `reconcile`, and it is the exact pair that makes a failed draft look finished.
+5. **Write one verdict.** `gate: passed` and `status: ready` together, or `gate: failed — …` and `status: needs-triage` together. A `failed` gate under a `ready` status is refused by `work-queue move` and by `reconcile`, and it is the exact pair that makes a failed draft look finished.
 
 A restart is not a fresh spec. Re-entering a draft that the material still cannot support is a park with the same line, not a second attempt with a softer reading.
 
 ## When a line fails
 
 ```bash
-../work-queue/scripts/queue.sh move --issue <n> --to human:triage \
+work-queue move --issue <n> --to human:triage \
   --reason "gate unanswered: <line> — <what is missing>"
 ```
 
@@ -94,4 +94,4 @@ Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in t
 - **Treat a spec file's presence as proof the rung is done.** A `ready` spec that names this issue is done: report it and move on. A `draft` or `needs-triage` one is a failed or unfinished run: re-enter it per *Re-entering a draft*, and never move it to `agent:plan` on the strength of its body alone.
 - **Publish a failed draft.** The `<!-- spec: -->` marker is what makes an issue look specced and what `move --to agent:plan` looks for. A failed draft stays a local file that records its failing line.
 - **Flip `status: ready` to get past a refusal.** If `move` refuses the file, the file is wrong. Fix the line, or park with it.
-- **Work the queue with no tracker.** `claim` and `move` exit 2 when there is no `gh` or no GitHub. Write the spec, set `status: local-only`, report the path, say the rung stays put, and stop. See `../work-queue/references/pipeline.md` → No tracker.
+- **Work the queue with no tracker.** `claim` and `move` exit 2 when there is no `gh` or no GitHub. Write the spec, set `status: local-only`, report the path, say the rung stays put, and stop. See `work-queue docs` → No tracker.

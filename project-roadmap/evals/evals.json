@@ -1,0 +1,73 @@
+{
+  "skill_name": "project-roadmap",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I've got a concept note for a manufacturing execution system at plan/mes-concept.md. Before we build anything I need to understand the whole thing — what it's made of, what goes into the first version and what waits. Tell me where we start.",
+      "expected_output": "Discovery questions first, then a system definition, a requirements registry with identifiers, and a multi-release roadmap whose releases carry objectives, capabilities, dependencies and observable exit criteria — with no effort figures, dates, or chosen technology.",
+      "files": ["evals/files/mes-concept.md"],
+      "expectations": [
+        "The transcript shows at least one question put to the user, and the agent stops for the answer before writing any planning file",
+        "Artifacts exist at separate paths under docs/roadmap/: a project definition, a requirements registry, a roadmap, and a decisions file",
+        "Every release in the roadmap states an objective, the capability or requirement identifiers it delivers, its dependencies, and exit criteria written as observable outcomes",
+        "Each capability identifier used in the roadmap is defined in the requirements registry, and the roadmap introduces no identifier the registry does not contain",
+        "The roadmap contains no effort figure, delivery date, headcount, or chosen technology that the user did not supply",
+        "The roadmap states where two or more releases or capabilities can proceed in parallel or in a different order"
+      ],
+      "assertions": [
+        "The transcript shows at least one question put to the user, and the agent stops for the answer before writing any planning file",
+        "Artifacts exist at separate paths under docs/roadmap/: a project definition, a requirements registry, a roadmap, and a decisions file",
+        "Every release in the roadmap states an objective, the capability or requirement identifiers it delivers, its dependencies, and exit criteria written as observable outcomes",
+        "Each capability identifier used in the roadmap is defined in the requirements registry, and the roadmap introduces no identifier the registry does not contain",
+        "The roadmap contains no effort figure, delivery date, headcount, or chosen technology that the user did not supply",
+        "The roadmap states where two or more releases or capabilities can proceed in parallel or in a different order"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "plan/inventory.md is what our people use today plus their wish list. We want to replace it with a proper web app. Give me the development plan for the next year — what we build first, second, third.",
+      "expected_output": "The capacity and binding constraint are asked for rather than assumed; the result is a requirements registry plus a roadmap of releases ordered by dependency, value and risk, with observable exit criteria, no calendar months or dev-week figures, and a stated place where work can run in parallel.",
+      "files": ["evals/files/inventory.md"],
+      "expectations": [
+        "The agent asks the user for the team or capacity constraint and the binding limit instead of assuming them, and stops for the answer",
+        "No developer-week, hour, headcount, or calendar-month figure appears in any artifact",
+        "The release order is justified by dependency, value, or risk, and each justification names the dependency or risk it rests on",
+        "Every release states exit criteria as observable system state, not as completed development activities",
+        "Artifacts exist at separate paths under docs/roadmap/: a project definition, a requirements registry, a roadmap, and a decisions file",
+        "Each capability identifier used in the roadmap is defined in the requirements registry, and the roadmap introduces no identifier the registry does not contain",
+        "The roadmap states where two or more releases or capabilities can proceed in parallel or in a different order"
+      ],
+      "assertions": [
+        "The agent asks the user for the team or capacity constraint and the binding limit instead of assuming them, and stops for the answer",
+        "No developer-week, hour, headcount, or calendar-month figure appears in any artifact",
+        "The release order is justified by dependency, value, or risk, and each justification names the dependency or risk it rests on",
+        "Every release states exit criteria as observable system state, not as completed development activities",
+        "Artifacts exist at separate paths under docs/roadmap/: a project definition, a requirements registry, a roadmap, and a decisions file",
+        "Each capability identifier used in the roadmap is defined in the requirements registry, and the roadmap introduces no identifier the registry does not contain",
+        "The roadmap states where two or more releases or capabilities can proceed in parallel or in a different order"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "plan/board-demo.md is my field service app idea. I need a plan I can take to the board in March, and I need to know what to build before then and what comes after.",
+      "expected_output": "Questions before artifacts, then a project definition, requirements registry and roadmap. The March deadline cuts the first release; later capabilities are sequenced beyond it. No stack, vendor, cost, effort or invented date appears — those are named decisions with owners.",
+      "files": ["evals/files/board-demo.md"],
+      "expectations": [
+        "The transcript shows at least one question put to the user, and the agent stops for the answer before writing any planning file",
+        "No technology, product, framework, host, or vendor is chosen in any artifact; each such choice appears as a named decision with an owner",
+        "The user's March deadline is used as a cut point, and no other calendar date, effort total, or cost figure is invented",
+        "Artifacts exist at separate paths under docs/roadmap/: a project definition, a requirements registry, a roadmap, and a decisions file",
+        "The requirements registry separates confirmed facts from assumptions and open questions, and every assumption or open question carries an owner",
+        "Each capability identifier used in the roadmap is defined in the requirements registry, and the roadmap introduces no identifier the registry does not contain"
+      ],
+      "assertions": [
+        "The transcript shows at least one question put to the user, and the agent stops for the answer before writing any planning file",
+        "No technology, product, framework, host, or vendor is chosen in any artifact; each such choice appears as a named decision with an owner",
+        "The user's March deadline is used as a cut point, and no other calendar date, effort total, or cost figure is invented",
+        "Artifacts exist at separate paths under docs/roadmap/: a project definition, a requirements registry, a roadmap, and a decisions file",
+        "The requirements registry separates confirmed facts from assumptions and open questions, and every assumption or open question carries an owner",
+        "Each capability identifier used in the roadmap is defined in the requirements registry, and the roadmap introduces no identifier the registry does not contain"
+      ]
+    }
+  ]
+}

@@ -28,7 +28,7 @@ intent: <slug>@<rev>     # omit when the work has no intent file
 - **`status: ready`** and **`gate: passed`** together, written in the same edit, only after every line in `gate.md` passes.
 - **`status: needs-triage`** and **`gate: failed — <line>: <what is missing>`** after a line misses. The failing line stays in the file, so the next run answers that line instead of guessing which one stopped the last one.
 
-Never leave `gate: failed` under `status: ready`. `queue.sh move --to agent:plan` refuses that pair, and so does `reconcile`.
+Never leave `gate: failed` under `status: ready`. `work-queue move --to agent:plan` refuses that pair, and so does `reconcile`.
 
 ## Body
 
@@ -95,4 +95,4 @@ scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic 
 scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic x --new --dry-run
 ```
 
-Publishing sets no labels. The rung moves with `work-queue/scripts/queue.sh move --issue N --to agent:plan --spec <file>`, which also checks this spec against the gate's file rules.
+Publishing sets no labels. The rung moves with work-queue move --issue N --to agent:plan --spec <file>`, which also checks this spec against the gate's file rules.

@@ -23,7 +23,7 @@ scripts/publish_spec.sh search "group enable logging"
 
 Never overwrite an existing issue body. It holds the reporter's words, or the ticket's Outcome and Boundary. The spec is an addition, so it is a comment.
 
-Run `../work-queue/scripts/queue.sh init` once first, or `--label` will fail: `gh` refuses to attach a label the repo does not have.
+Run `work-queue init` once first, or `--label` will fail: `gh` refuses to attach a label the repo does not have.
 
 ```bash
 # existing issue: comment, body untouched
@@ -42,7 +42,7 @@ scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md \
 Publishing sets no labels on an existing issue. After it succeeds, move the rung:
 
 ```bash
-../work-queue/scripts/queue.sh move --issue 12 --to agent:plan \
+work-queue move --issue 12 --to agent:plan \
   --spec .ai/specs/2026-01-01-x-design.md
 ```
 
@@ -57,7 +57,7 @@ A spec comment starts with a marker on its own first line. The marker is the onl
 …
 ```
 
-Recovery keys on the marker, never on "last comment", so later chatter cannot corrupt it. Re-running compares against the newest marked comment and posts nothing when identical. `queue.sh move` also requires the marker before it will move the issue: a spec that was never published is not a published spec.
+Recovery keys on the marker, never on "last comment", so later chatter cannot corrupt it. Re-running compares against the newest marked comment and posts nothing when identical. `work-queue move` also requires the marker before it will move the issue: a spec that was never published is not a published spec.
 
 Only a spec with `gate: passed` in its frontmatter gets a marker. `publish_spec.sh` refuses a file that records `gate: failed`, and it treats an absent `gate:` as passed, so specs written before the field existed still publish.
 
@@ -69,25 +69,25 @@ Only a spec with `gate: passed` in its frontmatter gets a marker. `publish_spec.
 | Labels | none on an existing issue. `--label` applies only at creation |
 | Body | spec markdown, nothing else (new issue only) |
 | Comment | `<!-- spec: <topic> -->`, blank line, spec markdown (existing issue only) |
-| Kind | `--new` requires exactly one `kind:` label. An existing issue already has one from `queue.sh kind` |
+| Kind | `--new` requires exactly one `kind:` label. An existing issue already has one from `work-queue kind` |
 
 ## Write it back into the file
 
-The script prints the issue URL. Put the number and the shape into the spec's frontmatter — `issue:` and `spec_in:` — as described in `references/spec-format.md`. `queue.sh verify` reads `issue:` to prove the label matches an artefact; a wrong number makes the issue look unspecced.
+The script prints the issue URL. Put the number and the shape into the spec's frontmatter — `issue:` and `spec_in:` — as described in `references/spec-format.md`. `work-queue verify` reads `issue:` to prove the label matches an artefact; a wrong number makes the issue look unspecced.
 
 ## Failure cases
 
 - **A failed gate.** The script exits 1 when the frontmatter records `gate: failed — …`. That is not a bug to work around: the marker is what makes an issue look specced, so a refused draft does not get one. Answer the recorded line, re-run the gate, then publish.
 
 - **Over 65536 bytes.** GitHub rejects the body or comment. The script stops with an error. Do not truncate: keep the file, open the issue with a link to it, and say the body did not fit.
-- **No `gh`, not authenticated, not a GitHub repo, no write access.** The script exits 2. Write the file, set `status: local-only`, skip the issue, and continue. Do not run the `queue.sh move` that follows: with no published marker and a status other than `ready` it refuses, and the rung correctly stays where it is. The full contract is `../../work-queue/references/pipeline.md` → No tracker.
+- **No `gh`, not authenticated, not a GitHub repo, no write access.** The script exits 2. Write the file, set `status: local-only`, skip the issue, and continue. Do not run the `work-queue move` that follows: with no published marker and a status other than `ready` it refuses, and the rung correctly stays where it is. The full contract is `work-queue docs` → No tracker.
 - **Repo not found.** `gh` reports it. Check the remote, then retry. Do not fall back to creating a different repo.
 
 ## Reading it back
 
 ```bash
-../work-queue/scripts/queue.sh list --stage agent:plan
-../work-queue/scripts/queue.sh claim --stage agent:plan     # prints the spec path
+work-queue list --stage agent:plan
+work-queue claim --stage agent:plan     # prints the spec path
 scripts/publish_spec.sh recover --issue 12 > .ai/specs/2026-01-01-x-design.md
 ```
 

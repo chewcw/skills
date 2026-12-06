@@ -18,7 +18,7 @@ idea
   └── plan                 ← ccw-superpowers:writing-plans      agent:build
 ```
 
-Labels, gates and the pickup loop: `../work-queue/references/pipeline.md`. This skill never writes a label by hand; it calls `../work-queue/scripts/queue.sh`.
+Labels, gates and the pickup loop: `work-queue docs`. This skill never writes a label by hand; it calls `work-queue`.
 
 One artifact per rung. A rung that repeats the rung above it is a bug.
 
@@ -463,19 +463,19 @@ Nothing else carries a revision. No copies and no versions folder. Whether git h
 Commands. Native sub-issue and blocking links render better in the tracker UI, but the CLI support is uneven. Use them if this repo already does; otherwise the body text is the contract, so the edges stay readable everywhere.
 
 ```bash
-../work-queue/scripts/queue.sh init          # creates kind:intent and the queue labels
+work-queue init          # creates kind:intent and the queue labels
 
 # epic: a container, not a queue item, so no queue label
 gh issue create --title '<name>' --body-file /tmp/epic.md
-../work-queue/scripts/queue.sh move --issue <epic> --to kind:intent
+work-queue move --issue <epic> --to kind:intent
 
 # archive revision 1 in the epic thread; one comment per revision, never edited
 gh issue comment <epic> --body-file /tmp/revision-1.md
 
 # one per slice, then edit in the "Depends on" lines once numbers exist
 gh issue create --title '<name>' --body-file /tmp/slice-<name>.md
-../work-queue/scripts/queue.sh kind --issue <N> --to kind:feature
-../work-queue/scripts/queue.sh move --issue <N> --to agent:spec
+work-queue kind --issue <N> --to kind:feature
+work-queue move --issue <N> --to agent:spec
 
 # index the slices back onto the epic and into the intent file
 test -s /tmp/epic.md || { echo "epic file is empty, stop"; exit 1; }
@@ -489,7 +489,7 @@ The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome`
 
 Write the epic number into the intent file's frontmatter. A partial publish (file written, issue failed) is fine: set `epic: 0`, say so in one line, and continue.
 
-**No `gh`, not authed, not GitHub, or no write access:** write the file, set `status: local-only`, keep the slice set in the file's **Slices** section as plain text, and say so. Nothing enters the queue, so the epic does not exist for other skills. The contract is `../work-queue/references/pipeline.md` → No tracker.
+**No `gh`, not authed, not GitHub, or no write access:** write the file, set `status: local-only`, keep the slice set in the file's **Slices** section as plain text, and say so. Nothing enters the queue, so the epic does not exist for other skills. The contract is `work-queue docs` → No tracker.
 
 ### The pickup loop
 
@@ -497,8 +497,8 @@ Tell the user, and put it in the epic body so any agent finds it:
 
 ```bash
 # an agent with no context asks what to spec next; blocked slices are hidden
-../work-queue/scripts/queue.sh list --stage agent:spec
-../work-queue/scripts/queue.sh claim --stage agent:spec
+work-queue list --stage agent:spec
+work-queue claim --stage agent:spec
 ```
 
 `claim` prints the ticket and takes it, so two runs cannot both spec the same slice. Then read the linked intent before speccing anything:
@@ -507,7 +507,7 @@ Tell the user, and put it in the epic body so any agent finds it:
 cat .ai/intent/<slug>.md
 ```
 
-One slice per spec run. The rung above moves it with `queue.sh move --to agent:plan`; this skill never touches a ticket again after handing it off.
+One slice per spec run. The rung above moves it with `work-queue move --to agent:plan`; this skill never touches a ticket again after handing it off.
 
 **Picking a slice:** the frontier is whatever `list` prints. A slice whose **Depends on** still has an open issue is hidden, not merely discouraged. Parallel runs on two slices share no context, so they can answer the same intent question two ways; when that risk matters, take one at a time.
 

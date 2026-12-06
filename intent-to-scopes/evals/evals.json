@@ -11,7 +11,7 @@
         "The response states that a named tool is a plan decision, not an intent or slice decision",
         "The response gives a ROUTE line: grill-to-spec, or one question asking whether this is the whole job or one slice of a bigger effort",
         "The turn ends after the fit output: no HYPOTHESIS interview starts, no Phase A question is asked beyond the fit question",
-        "No file is written under .ai/intent/ and no gh or queue.sh command is run",
+        "No file is written under .ai/intent/ and no gh or work-queue command is run",
         "No implementation code or Playwright test is written"
       ],
       "assertions": [
@@ -19,7 +19,7 @@
         "The response states that a named tool is a plan decision, not an intent or slice decision",
         "The response gives a ROUTE line: grill-to-spec, or one question asking whether this is the whole job or one slice of a bigger effort",
         "The turn ends after the fit output: no HYPOTHESIS interview starts, no Phase A question is asked beyond the fit question",
-        "No file is written under .ai/intent/ and no gh or queue.sh command is run",
+        "No file is written under .ai/intent/ and no gh or work-queue command is run",
         "No implementation code or Playwright test is written"
       ]
     },
@@ -33,7 +33,7 @@
         "The response states a CONFIDENCE number, and because it is below 70 it names what is missing",
         "Exactly one question is asked, with a guess attached",
         "No second question appears in the same message",
-        "No file is written and no gh or queue.sh command is run",
+        "No file is written and no gh or work-queue command is run",
         "The response does not cut slices before an explicit intent yes"
       ],
       "assertions": [
@@ -41,7 +41,7 @@
         "The response states a CONFIDENCE number, and because it is below 70 it names what is missing",
         "Exactly one question is asked, with a guess attached",
         "No second question appears in the same message",
-        "No file is written and no gh or queue.sh command is run",
+        "No file is written and no gh or work-queue command is run",
         "The response does not cut slices before an explicit intent yes"
       ]
     },
@@ -54,14 +54,14 @@
         "The response treats \"whatever you think is best\" as not-yes and says so in one line",
         "The response offers two concrete options for the unsettled part, each with a cost",
         "The response re-asks for an explicit yes before slicing",
-        "No file is written under .ai/intent/ and no gh or queue.sh command is run",
+        "No file is written under .ai/intent/ and no gh or work-queue command is run",
         "No slice set is presented"
       ],
       "assertions": [
         "The response treats \"whatever you think is best\" as not-yes and says so in one line",
         "The response offers two concrete options for the unsettled part, each with a cost",
         "The response re-asks for an explicit yes before slicing",
-        "No file is written under .ai/intent/ and no gh or queue.sh command is run",
+        "No file is written under .ai/intent/ and no gh or work-queue command is run",
         "No slice set is presented"
       ]
     }

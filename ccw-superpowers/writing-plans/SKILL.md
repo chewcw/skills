@@ -260,7 +260,7 @@ cd .ai/plans/<dir> && sha256sum [0-9][0-9]-*.md > SEAL.sha256
 ```
 (macOS: `shasum -a 256`.) Tell the user: "Review and edit the files directly; I will verify them from disk before executing." Any later edit to a plan file requires re-sealing with the same command.
 
-`issue:` is how the queue traces this plan back to the issue: `0` when the plan has no issue, the number otherwise. A missing or wrong value makes `queue.sh verify` report the issue as having no plan.
+`issue:` is how the queue traces this plan back to the issue: `0` when the plan has no issue, the number otherwise. A missing or wrong value makes `work-queue verify` report the issue as having no plan.
 
 **Verify (before any execution):**
 ```bash

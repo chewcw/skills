@@ -125,7 +125,7 @@ Cheapest place to find the gap between what they asked for and what they want. O
 - **Claim it.** If the work is a ticket:
 
   ```bash
-  ../work-queue/scripts/queue.sh claim --stage agent:spec --issue <n>
+  work-queue claim --stage agent:spec --issue <n>
   ```
 
   Exit 1 means another runner holds it: stop. The claim matters most here, because an interview is long and an unclaimed ticket invites a second one.
@@ -366,13 +366,13 @@ Write no implementation code in this phase.
 
    ```bash
    scripts/publish_spec.sh publish --spec .ai/specs/<date>-<topic>-design.md --topic <topic> --issue <n>
-   ../work-queue/scripts/queue.sh move --issue <n> --to agent:plan --spec .ai/specs/<date>-<topic>-design.md
+   work-queue move --issue <n> --to agent:plan --spec .ai/specs/<date>-<topic>-design.md
    ```
 
    `move` applies the label, checks the file rules and releases the claim. Publishing never moves a label.
 8. **Write the close-out instruction into `## Further Notes`.** This skill cannot move the issue past `agent:plan`: the plan does not exist yet. The planner reads the spec, so carry the command there:
 
-   `Issue #<n>: once the plan is sealed, run ../work-queue/scripts/queue.sh move --issue <n> --to agent:build --plan <plan dir>/00-index.md`
+   `Issue #<n>: once the plan is sealed, run work-queue move --issue <n> --to agent:build --plan <plan dir>/00-index.md`
 
 9. **Report** the file path and issue URL, one line each, the command from step 8, and the next skill: `ccw-superpowers:writing-plans`.
 
@@ -380,14 +380,14 @@ If `$asd-ste100` is available, read it first and apply Strict mode to requiremen
 
 ### Spec template
 
-`references/spec-format.md`. One copy, shared with `spec-from-issue`. Read it rather than recalling it: the frontmatter fields are what `queue.sh verify` reads.
+`references/spec-format.md`. One copy, shared with `spec-from-issue`. Read it rather than recalling it: the frontmatter fields are what `work-queue verify` reads.
 
 ### Readiness gate
 
 The lines are in `references/gate.md`. Here you have a human to answer them; `spec-from-issue` has only a citation.
 
-- **All pass** → `status: ready` and `gate: passed`, written together, then publish and `queue.sh move --to agent:plan`.
-- **Any miss** → `status: needs-triage` and `gate: failed — <line>: <what is missing>`, then `queue.sh move --issue <n> --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
+- **All pass** → `status: ready` and `gate: passed`, written together, then publish and `work-queue move --to agent:plan`.
+- **Any miss** → `status: needs-triage` and `gate: failed — <line>: <what is missing>`, then `work-queue move --issue <n> --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
 
 Never publish a spec whose gate missed, and never leave `gate: failed` under `status: ready`: the marker and the status are what a later run reads to decide whether the rung is done.
 
@@ -403,7 +403,7 @@ scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic 
 scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic x --new --label agent:plan --dry-run
 ```
 
-`--label` only applies when creating the issue, and it exists so the fail-closed Action does not park a freshly created spec in `human:triage` for a second. For an existing issue, the label moves with `queue.sh move`.
+`--label` only applies when creating the issue, and it exists so the fail-closed Action does not park a freshly created spec in `human:triage` for a second. For an existing issue, the label moves with `work-queue move`.
 
 `references/issue-publishing.md` covers the marker, the 65536-byte limit, and what to do when `gh` is missing or the repo is not GitHub. Read it before the first publish in a session.
 
@@ -412,13 +412,13 @@ scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic 
 Downstream is `ccw-superpowers:writing-plans`, which reads the spec file and writes `.ai/plans/YYYY-MM-DD-<feature-name>/`.
 
 ```bash
-../work-queue/scripts/queue.sh list --stage agent:plan
-../work-queue/scripts/queue.sh claim --stage agent:plan
+work-queue list --stage agent:plan
+work-queue claim --stage agent:plan
 ```
 
 `claim` prints the spec path. Read that, not the issue thread.
 
-The `agent:plan → agent:build` move belongs to `writing-plans`, because it needs the sealed plan. That is why step 8 writes the command into the spec, where the planner will read it. Drift is detected centrally by `queue.sh verify`, not by a per-skill scan.
+The `agent:plan → agent:build` move belongs to `writing-plans`, because it needs the sealed plan. That is why step 8 writes the command into the spec, where the planner will read it. Drift is detected centrally by `work-queue verify`, not by a per-skill scan.
 
 ## Red flags
 
@@ -444,7 +444,7 @@ The `agent:plan → agent:build` move belongs to `writing-plans`, because it nee
 - A spec with no Out of Scope section, or one whose file paths crept into Implementation Decisions.
 - Publishing before Gate B, creating a new issue when an open one covers the topic, or overwriting an issue body.
 - A spec comment with no marker, or a re-run that stacks a second identical spec.
-- `agent:plan` without the readiness gate. `queue.sh move` refuses a spec that fails its file rules, but it cannot judge the content: that is yours.
+- `agent:plan` without the readiness gate. `work-queue move` refuses a spec that fails its file rules, but it cannot judge the content: that is yours.
 - A `ready` status under a `gate: failed` line, or a published marker on a spec that never passed: that pair is a failed draft wearing the label of a finished one.
 - Advancing with a confidence under 0.8, or with no number stated at all.
 - Advancing because the user replied rather than because they answered, including after a question-back, a restatement of your question, or a bare "ok".

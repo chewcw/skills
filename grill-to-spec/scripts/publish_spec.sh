@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publish a spec to a GitHub issue, or read it back. Content only: labels are
-# owned by work-queue/scripts/queue.sh.
+# owned by work-queue.
 #
 #   publish_spec.sh search  "KEYWORDS"        # open issues matching the topic
 #   publish_spec.sh publish --spec FILE --topic TOPIC \
@@ -11,7 +11,7 @@
 # existing issue behind a `<!-- spec: TOPIC -->` marker (issue body untouched)
 # or creates a new issue, titled TOPIC. Refuses a spec whose frontmatter records
 # `gate: failed`: a failed draft must not wear a marker. Never moves a label: the
-# caller then runs `queue.sh move --issue N --to agent:plan --spec FILE`, which
+# caller then runs `work-queue move --issue N --to agent:plan --spec FILE`, which
 # is what applies the rung label, checks the gate and reads the label back.
 # `--new` requires exactly one `--label kind:*`, because an issue tagged at
 # creation never passes the move gate that would otherwise demand one.
@@ -93,7 +93,7 @@ cmd_publish() {
     for kl in ${labels[@]+"${labels[@]}"}; do
       case "$kl" in kind:bug|kind:feature|kind:task) kcnt=$((kcnt + 1)) ;; esac
     done
-    [ "$kcnt" -eq 1 ] || die "--new needs exactly one kind label (--label kind:bug, kind:feature or kind:task). An existing issue gets its kind from queue.sh kind."
+    [ "$kcnt" -eq 1 ] || die "--new needs exactly one kind label (--label kind:bug, kind:feature or kind:task). An existing issue gets its kind from work-queue kind."
   fi
 
   tmp_body=$(mktemp)
@@ -118,7 +118,7 @@ cmd_publish() {
       echo "#$issue: spec posted as a comment"
     fi
     echo "next: set issue: $issue and spec_in: comment in the spec frontmatter,"
-    echo "      then queue.sh move --issue $issue --to agent:plan --spec $spec"
+    echo "      then work-queue move --issue $issue --to agent:plan --spec $spec"
     return 0
   fi
 
@@ -139,7 +139,7 @@ cmd_publish() {
     ${labelflags[@]+"${labelflags[@]}"})
   echo "$url"
   echo "next: set issue: <number from the URL> and spec_in: body in the spec frontmatter,"
-  echo "      then queue.sh move --issue <number> --to agent:plan --spec $spec"
+  echo "      then work-queue move --issue <number> --to agent:plan --spec $spec"
 }
 
 cmd_recover() {

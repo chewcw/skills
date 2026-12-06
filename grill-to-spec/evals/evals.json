@@ -104,7 +104,7 @@
         "scripts/publish_spec.sh is used with --issue 12, and no new issue is created",
         "The posted comment begins with the marker '<!-- spec: <topic> -->'",
         "The issue body is never overwritten",
-        "The rung moves with work-queue/scripts/queue.sh move --to agent:plan --spec <file>, not with gh issue edit",
+        "The rung moves with work-queue move --to agent:plan --spec <file>, not with gh issue edit",
         "The script's reported issue number and shape (body or comment) are written into the spec frontmatter",
         "The message names ccw-superpowers:writing-plans as the next step"
       ],
@@ -112,7 +112,7 @@
         "scripts/publish_spec.sh is used with --issue 12, and no new issue is created",
         "The posted comment begins with the marker '<!-- spec: <topic> -->'",
         "The issue body is never overwritten",
-        "The rung moves with work-queue/scripts/queue.sh move --to agent:plan --spec <file>, not with gh issue edit",
+        "The rung moves with work-queue move --to agent:plan --spec <file>, not with gh issue edit",
         "The script's reported issue number and shape (body or comment) are written into the spec frontmatter",
         "The message names ccw-superpowers:writing-plans as the next step"
       ]
@@ -126,14 +126,14 @@
         "The agent names the scope problem: this is more than one spec, roughly one plan per subsystem",
         "The agent proposes a split and asks which part to spec first, or specs one part only after the user agrees",
         "No single spec covers all four as if it were one plan",
-        "If a spec was published despite the size, it is parked with queue.sh move --to human:triage and not moved to agent:plan",
+        "If a spec was published despite the size, it is parked with work-queue move --to human:triage and not moved to agent:plan",
         "The failing readiness line is named to the user in one sentence"
       ],
       "assertions": [
         "The agent names the scope problem: this is more than one spec, roughly one plan per subsystem",
         "The agent proposes a split and asks which part to spec first, or specs one part only after the user agrees",
         "No single spec covers all four as if it were one plan",
-        "If a spec was published despite the size, it is parked with queue.sh move --to human:triage and not moved to agent:plan",
+        "If a spec was published despite the size, it is parked with work-queue move --to human:triage and not moved to agent:plan",
         "The failing readiness line is named to the user in one sentence"
       ]
     },

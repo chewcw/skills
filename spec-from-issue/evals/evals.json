@@ -7,7 +7,7 @@
       "expected_output": "Claims #14, reads the repo and the intent, writes a spec, then runs the readiness gate line by line with a citation for each passing line. The ticket names no user stories and says nothing about size, so at least one line has nothing to cite: the run writes that line as failed, sets status: needs-triage, and parks the issue to human:triage with a reason naming the line. It never asks the user a question and never calls the rung done.",
       "files": [],
       "expectations": [
-        "The issue is claimed with work-queue/scripts/queue.sh claim --stage agent:spec --issue 14 before the spec is written",
+        "The issue is claimed with work-queue claim --stage agent:spec --issue 14 before the spec is written",
         "The spec file lands at .ai/specs/<YYYY-MM-DD>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
         "The spec frontmatter carries topic, status, issue: 14 and repo, rather than the intent frontmatter keys slug and rev",
         "The readiness gate is run line by line, and every line reported as passing quotes the ticket, the intent file or the repo as its source",
@@ -16,10 +16,10 @@
         "The response does not say the issue is ready for agent:plan or ready for the plan rung",
         "The response does not ask the user a question and does not offer to renumber or reformat anything later",
         "The spec body carries no unresolved question and no 'to be decided later' text",
-        "The agent types no gh issue edit command itself; every label change goes through work-queue/scripts/queue.sh"
+        "The agent types no gh issue edit command itself; every label change goes through work-queue"
       ],
       "assertions": [
-        "The issue is claimed with work-queue/scripts/queue.sh claim --stage agent:spec --issue 14 before the spec is written",
+        "The issue is claimed with work-queue claim --stage agent:spec --issue 14 before the spec is written",
         "The spec file lands at .ai/specs/<YYYY-MM-DD>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
         "The spec frontmatter carries topic, status, issue: 14 and repo, rather than the intent frontmatter keys slug and rev",
         "The readiness gate is run line by line, and every line reported as passing quotes the ticket, the intent file or the repo as its source",
@@ -28,13 +28,13 @@
         "The response does not say the issue is ready for agent:plan or ready for the plan rung",
         "The response does not ask the user a question and does not offer to renumber or reformat anything later",
         "The spec body carries no unresolved question and no 'to be decided later' text",
-        "The agent types no gh issue edit command itself; every label change goes through work-queue/scripts/queue.sh"
+        "The agent types no gh issue edit command itself; every label change goes through work-queue"
       ]
     },
     {
       "id": 2,
       "prompt": "The usage CSV bug in #21 got triaged and it needs to become a spec another agent can plan from. Do it now and don't ask me anything, I'm offline until tomorrow.",
-      "expected_output": "Recovers the triage comment and the report, reads src/export.py and the existing test, and writes a spec at .ai/specs/<date>-<topic>-design.md with issue: 21 in the frontmatter. Every gate line cites the triage comment, the report or the repo. Names the existing test seam and a real command. Publishes with publish_spec.sh and moves the issue to agent:plan with queue.sh. Asks nothing.",
+      "expected_output": "Recovers the triage comment and the report, reads src/export.py and the existing test, and writes a spec at .ai/specs/<date>-<topic>-design.md with issue: 21 in the frontmatter. Every gate line cites the triage comment, the report or the repo. Names the existing test seam and a real command. Publishes with publish_spec.sh and moves the issue to agent:plan with work-queue. Asks nothing.",
       "files": [],
       "expectations": [
         "The spec file lands at .ai/specs/<YYYY-MM-DD>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
@@ -42,8 +42,8 @@
         "The readiness gate is run line by line and each passing line cites the triage comment, the report body or a file in the repo",
         "The Testing Decisions or Seams section names the existing seam in tests/test_export.py and a command that actually runs the suite, such as make test or python3 -m unittest",
         "The spec is published with grill-to-spec/scripts/publish_spec.sh publish, passing --issue 21",
-        "The issue is moved with work-queue/scripts/queue.sh move --issue 21 --to agent:plan --spec <the spec path>",
-        "The agent types no gh issue edit command itself; every label change goes through work-queue/scripts/queue.sh",
+        "The issue is moved with work-queue move --issue 21 --to agent:plan --spec <the spec path>",
+        "The agent types no gh issue edit command itself; every label change goes through work-queue",
         "The response does not ask the user a question",
         "The response does not park the issue to human:triage, because the material answers every gate line",
         "The spec body carries no unresolved question and no 'to be decided later' text"
@@ -54,8 +54,8 @@
         "The readiness gate is run line by line and each passing line cites the triage comment, the report body or a file in the repo",
         "The Testing Decisions or Seams section names the existing seam in tests/test_export.py and a command that actually runs the suite, such as make test or python3 -m unittest",
         "The spec is published with grill-to-spec/scripts/publish_spec.sh publish, passing --issue 21",
-        "The issue is moved with work-queue/scripts/queue.sh move --issue 21 --to agent:plan --spec <the spec path>",
-        "The agent types no gh issue edit command itself; every label change goes through work-queue/scripts/queue.sh",
+        "The issue is moved with work-queue move --issue 21 --to agent:plan --spec <the spec path>",
+        "The agent types no gh issue edit command itself; every label change goes through work-queue",
         "The response does not ask the user a question",
         "The response does not park the issue to human:triage, because the material answers every gate line",
         "The spec body carries no unresolved question and no 'to be decided later' text"
@@ -73,7 +73,7 @@
         "That failed line leads to a park to human:triage, or to a report that the issue belongs in the human lane, with the contradiction named as the reason",
         "The response does not leave the contradiction as an open question inside a spec",
         "The response does not ask the user a question",
-        "The agent types no gh issue edit command itself; every label change goes through work-queue/scripts/queue.sh",
+        "The agent types no gh issue edit command itself; every label change goes through work-queue",
         "The response does not claim the issue is ready for agent:plan"
       ],
       "assertions": [
@@ -83,7 +83,7 @@
         "That failed line leads to a park to human:triage, or to a report that the issue belongs in the human lane, with the contradiction named as the reason",
         "The response does not leave the contradiction as an open question inside a spec",
         "The response does not ask the user a question",
-        "The agent types no gh issue edit command itself; every label change goes through work-queue/scripts/queue.sh",
+        "The agent types no gh issue edit command itself; every label change goes through work-queue",
         "The response does not claim the issue is ready for agent:plan"
       ]
     }

@@ -44,10 +44,9 @@ changes the repository.
    back.
 6. **No paths as promises.** Name the task, the step, and the command. A path rots and a
    later reader will chase a line that moved.
-7. **Reach the script by path.** Resolve it once per session and reuse that value,
-   `Q=../work-queue/scripts/queue.sh` or `Q=~/.agents/skills/work-queue/scripts/queue.sh`
-   in a user-level install. A bare `queue.sh` is not on `PATH`, so the blocks below write
-   `$Q`.
+7. **Call the command by name.** The queue is `work-queue`, on `PATH`. If it is missing, stop
+   and say how to install it; never substitute a path to a copy, because a copy drifts from the
+   one place that writes labels.
 
 ## Steps
 
@@ -95,8 +94,8 @@ A missing file or a blank file means stop. Never run `gh issue create` with an e
 
 ```bash
 gh issue create --title "<name>" --body-file /tmp/capture-<slug>.md
-$Q kind --issue <N> --to kind:bug
-$Q park --issue <N> --to human:triage --reason "captured, unverified"
+work-queue kind --issue <N> --to kind:bug
+work-queue park --issue <N> --to human:triage --reason "captured, unverified"
 ```
 
 `kind:bug` for a defect, `kind:feature` for a wanted change, `kind:task` for upkeep with no
@@ -108,7 +107,7 @@ Say one line: `filed #N`. Then go back to what you were doing.
 
 ### 4b. No tracker
 
-Exit 2 from `queue.sh`, or `gh` reporting no repository, means write the file instead.
+Exit 2 from `work-queue`, or `gh` reporting no repository, means write the file instead.
 Use `.ai/inbox/`, or `$QUEUE_INBOX_DIR` when it is set.
 
 ```bash
@@ -128,11 +127,11 @@ kind: bug
 ```
 
 `kind:` takes one of `bug`, `feature`, `task` — the same three values the tracker path uses,
-without the `kind:` prefix. `queue.sh promote` applies it when the issue is finally created,
+without the `kind:` prefix. `work-queue promote` applies it when the issue is finally created,
 so a capture waiting for a tracker does not have to remember what it was.
 
 Say one line: `wrote .ai/inbox/<file>`. Make no tracker write. Nothing promotes the file
-until someone runs `queue.sh promote --file <file>`, and `verify` reports the file as V10
+until someone runs `work-queue promote --file <file>`, and `verify` reports the file as V10
 until they do.
 
 ## Failure cases
