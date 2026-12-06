@@ -28,11 +28,6 @@ def usage() -> str:
     return "\n".join(lines)
 
 
-def _not_yet(args, dry):
-    print("error: not implemented", file=sys.stderr)
-    return 1
-
-
 def cmd_init(args, dry):
     gh.need_gh()
     labels.ensure_labels(dry)
@@ -40,8 +35,7 @@ def cmd_init(args, dry):
     return 0
 
 
-# Each port task replaces one entry with its real handler.
-DISPATCH = {name: _not_yet for name in USAGE}
+DISPATCH = {}
 DISPATCH["init"] = cmd_init
 DISPATCH["list"] = commands.cmd_list
 DISPATCH["claim"] = commands.cmd_claim

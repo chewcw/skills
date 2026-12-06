@@ -7,7 +7,6 @@ import json
 import os
 import re
 import socket
-import subprocess
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -100,7 +99,7 @@ def _claim_body(stage, me, harness, session):
     return "\n".join(lines)
 
 
-def _findings_of(stage, target):
+def _claim_artefact(stage, target):
     """The artefact line and the next-skill line for a claimed issue."""
     if stage == "agent:spec":
         path = artefacts.spec_path_for(target)
@@ -184,7 +183,7 @@ def cmd_claim(args, dry):
         gh.run(["issue", "edit", str(target), "--remove-assignee", "@me"])
         gh.die(f"lost the claim on #{target} to: {newest or 'another runner'}")
 
-    art, nxt = _findings_of(stage, target)
+    art, nxt = _claim_artefact(stage, target)
     print(f"claimed #{target}")
     print(f"artefact: {art}")
     print(f"next:     {nxt}")
