@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "work-queue"
-version = "2.0.0"
+dynamic = ["version"]
 description = "One script that owns every GitHub label write for the agent work queue"
 requires-python = ">=3.9"
 readme = "README.md"
@@ -14,6 +14,9 @@ work-queue = "work_queue.cli:main"
 
 [tool.setuptools]
 packages = ["work_queue"]
+
+[tool.setuptools.dynamic]
+version = {attr = "work_queue.__version__"}
 
 [tool.setuptools.package-data]
 work_queue = ["docs/*.md"]

@@ -4,6 +4,7 @@ The label is a cache of these files, so every path they live in is one knob.
 """
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -91,14 +92,29 @@ def plan_dir_for(n):
     return ""
 
 
+def seal_tool():
+    """sha256sum on GNU, shasum -a 256 on macOS. An override makes the choice testable."""
+    override = os.environ.get("QUEUE_SEAL_TOOL")
+    if override:
+        return override.split()
+    if shutil.which("sha256sum"):
+        return ["sha256sum"]
+    if shutil.which("shasum"):
+        return ["shasum", "-a", "256"]
+    return []
+
+
 def seal_ok(plan_dir):
     if not plan_dir:
         return False
     directory = Path(plan_dir)
+    tool = seal_tool()
+    if not tool or not shutil.which(tool[0]):
+        return False
     if not (directory / seal_name()).is_file():
         return False
     r = subprocess.run(
-        ["sha256sum", "-c", seal_name()],
+        tool + ["-c", seal_name()],
         cwd=str(directory),
         capture_output=True,
         text=True,

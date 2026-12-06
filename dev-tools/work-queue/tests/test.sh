@@ -665,5 +665,26 @@ contains '## Edges' "$out" "the gate table is printed"
 "$queue" docs --dry-run >/dev/null 2>&1
 check "docs is read-only, so --dry-run changes nothing" "$?" "0"
 
+echo "T30 the seal check uses whichever sha tool the machine has"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" kind --issue 2 --to kind:feature >/dev/null 2>&1
+printf -- '---\ntopic: t\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/t.md
+marker_on 2 '<!-- spec: t -->'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/t.md >/dev/null 2>&1
+mkdir -p .ai/plans/2026-02-02-y
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-02-02-y/00-index.md
+(cd .ai/plans/2026-02-02-y && sha256sum 00-index.md > SEAL.sha256)
+QUEUE_SEAL_TOOL='shasum -a 256' "$queue" move --issue 2 --to agent:build \
+  --plan .ai/plans/2026-02-02-y/00-index.md >/dev/null 2>&1
+check "the macOS spelling verifies a good seal" "$?" "0"
+out=$(QUEUE_SEAL_TOOL='definitely-not-a-sha-tool' "$queue" move --issue 2 --to agent:build \
+  --plan .ai/plans/2026-02-02-y/00-index.md 2>&1)
+check "a seal tool that is not installed refuses" "$?" "1"
+contains "definitely-not-a-sha-tool" "$out" "the refusal names the tool it could not run"
+printf 'deadbeef\n' >> .ai/plans/2026-02-02-y/00-index.md
+QUEUE_SEAL_TOOL='shasum -a 256' "$queue" move --issue 2 --to agent:build \
+  --plan .ai/plans/2026-02-02-y/00-index.md >/dev/null 2>&1
+check "a broken seal is still refused" "$?" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

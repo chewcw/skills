@@ -5,6 +5,7 @@ reads the refusal and nothing else.
 """
 
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -113,6 +114,11 @@ def gate_plan(path, n):
     seal = artefacts.seal_name()
     if not (Path(directory) / seal).is_file():
         gh.die(f"no {seal} in {directory}; seal the plan before it can be built")
+    tool = artefacts.seal_tool()
+    if not tool:
+        gh.die(f"neither sha256sum nor shasum is installed; cannot verify the seal in {directory}")
+    if not shutil.which(tool[0]):
+        gh.die(f"seal tool '{tool[0]}' is not installed; cannot verify the seal in {directory}")
     if not artefacts.seal_ok(directory):
         gh.die(f"seal does not verify in {directory}; re-seal before it can be built")
     owned = artefacts.frontmatter_field(path, "issue")
