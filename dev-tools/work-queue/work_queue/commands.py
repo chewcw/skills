@@ -90,13 +90,26 @@ def cmd_list(args, dry):
     return 0
 
 
-def _claim_body(stage, me, harness, session):
-    lines = [f"claim: {me}", "", f"- work: {stage.split(':', 1)[1]}", f"- harness: {harness}"]
+def _claim_body(stage, me, harness, session, artefact):
+    lines = [f"claim: {me}", "", f"- work: {stage.split(':', 1)[1]}"]
+    if artefact:
+        lines.append(f"- artefact: {artefact}")
+    lines.append(f"- harness: {harness}")
     if session:
         lines.append(f"- session: {session}")
     lines.append("- started: " + datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     lines.append("- host: " + (socket.gethostname().split(".")[0] or "host"))
     return "\n".join(lines)
+
+
+def _claim_artefact_path(stage, target):
+    """The file a reader of the claim should open, or "" while it does not exist."""
+    if stage == "agent:build":
+        directory = artefacts.plan_dir_for(target)
+        if not directory:
+            return ""
+        return f"{directory}/{artefacts.plan_index_name()}"
+    return artefacts.spec_path_for(target)
 
 
 def _claim_artefact(stage, target):
@@ -142,8 +155,6 @@ def cmd_claim(args, dry):
     if not session:
         session = os.environ.get("PI_SESSION_ID") or ""
 
-    body = _claim_body(stage, me, harness, session)
-
     if want:
         target = want
         current = labels.labels_of(target)
@@ -158,6 +169,8 @@ def cmd_claim(args, dry):
     if not target:
         print(f"nothing claimable at {stage}")
         return 0
+
+    body = _claim_body(stage, me, harness, session, _claim_artefact_path(stage, target))
 
     gh.ghm(["issue", "edit", str(target), "--add-assignee", "@me"], dry)
     gh.ghm(["issue", "comment", str(target), "--body", body], dry)

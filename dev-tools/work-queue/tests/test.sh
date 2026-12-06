@@ -691,5 +691,46 @@ QUEUE_SEAL_TOOL='sha256sum' "$queue" move --issue 2 --to agent:build \
   --plan .ai/plans/2026-02-02-y/00-index.md >/dev/null 2>&1
 check "a broken seal is still refused" "$?" "1"
 
+echo "T31 a claim names the file it already has"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+c=$(last_comment 2)
+case "$c" in
+  *"- artefact:"*) bad "no artefact bullet when no file exists" "$c" ;;
+  *) ok "no artefact bullet when no file exists" ;;
+esac
+
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+printf -- '---\ntopic: two-transports\nstatus: draft\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > .ai/specs/partial.md
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+c=$(last_comment 2)
+case "$c" in
+  *"- artefact: .ai/specs/partial.md"$'\n'*) ok "a draft on disk is named in the claim" ;;
+  *) bad "a draft on disk is named in the claim" "$c" ;;
+esac
+case "$c" in
+  *"- work: spec"$'\n'"- artefact: .ai/specs/partial.md"*) ok "the bullet sits under the work line" ;;
+  *) bad "the bullet sits under the work line" "$c" ;;
+esac
+case "$c" in
+  *"- harness:"*) ok "the rest of the comment is unchanged" ;;
+  *) bad "the rest of the comment is unchanged" "$c" ;;
+esac
+
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 5\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+jq '(.issues[] | select(.number==5) | .labels) += ["agent:build"]' \
+  "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
+claim_clean "$queue" claim --stage agent:build --issue 5 >/dev/null 2>&1
+c=$(last_comment 5)
+case "$c" in
+  *"- artefact: .ai/plans/2026-01-01-x/00-index.md"$'\n'*) ok "a build claim names the plan index" ;;
+  *) bad "a build claim names the plan index" "$c" ;;
+esac
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
