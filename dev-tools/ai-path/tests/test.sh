@@ -53,5 +53,49 @@ repo
 run --version
 check "version prints" "$out" "0.1.0"
 
+run_env() { local name=$1 value=$2; shift 2; out=$(env "$name=$value" "$ap" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
+
+repo
+printf 'specs = docs/ai/specs\n' > .ai-paths
+run specs
+check "file overrides the default" "$out" "$(pwd -P)/docs/ai/specs"
+[ -d "$(pwd -P)/docs/ai/specs" ] && ok "overridden directory created" || bad "overridden directory created"
+
+repo
+printf 'specs = docs/ai/specs\n' > .ai-paths
+run_env QUEUE_SPECS_DIR from-env specs
+check "environment beats the file" "$out" "$(pwd -P)/from-env"
+
+repo
+printf 'specs =\n# specs = docs/ai/specs\n' > .ai-paths
+run specs
+check "a blank value is not a value" "$out" "$(pwd -P)/.ai/specs"
+
+repo
+printf 'specs = other-file-dir\n' > "$tmp/elsewhere"
+run_env AI_PATHS_FILE "$tmp/elsewhere" specs
+check "AI_PATHS_FILE names the config" "$out" "$(pwd -P)/other-file-dir"
+
+repo
+run_env TMPDIR "$tmp/tmpdir" scratch
+check "scratch follows TMPDIR" "$out" "$tmp/tmpdir"
+
+repo
+run --help
+check "help exits 0" "$code" "0"
+contains "specs" "$out" "help lists a kind"
+run docs
+check "docs exits 0" "$code" "0"
+contains "out-of-scope" "$out" "docs lists out-of-scope"
+contains "plan-pack" "$out" "docs lists a human-read kind"
+contains "writing-plans" "$out" "docs names a writer"
+
+repo
+run env
+check "env exits 0" "$code" "0"
+contains "QUEUE_SPECS_DIR=$(pwd -P)/.ai/specs" "$out" "env prints specs"
+contains "QUEUE_PLAN_INDEX=00-index.md" "$out" "env prints the plan index name"
+contains "AI_INTENT_DIR=$(pwd -P)/.ai/intent" "$out" "env prints the intent directory"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

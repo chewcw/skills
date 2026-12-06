@@ -8,6 +8,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from . import config
+
 PLAN_INDEX = "00-index.md"
 SEAL = "SEAL.sha256"
 
@@ -56,5 +58,5 @@ def directory(root, kind, name="", shared=True):
     if kind == "scratch":
         path = Path(os.environ.get("TMPDIR") or default_dir(kind))
     else:
-        path = Path(root) / default_dir(kind)
+        path = Path(root) / config.setting(root, kind, default_dir(kind))
     return path / name if name else path
