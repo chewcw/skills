@@ -2,7 +2,7 @@
 name: triage
 description: Triage inbound work you did not create. Two entries. A human report pasted in chat with no issue yet, where the skill creates the GitHub issue itself after the human approves the route. And an issue already filed, where it routes that one. Verifies the claim, reads out-of-scope, recommends a route and waits, then moves it through work-queue. Use when the user says "triage this", "file this bug", "log this feature", or names an issue that needs a route. Human-started.
 disable-model-invocation: true
-compatibility: Requires work-queue 0.3.x on PATH. Install with uv tool install chewcw-work-queue==0.3.0
+compatibility: Requires work-queue 0.3.x on PATH. Install with uv tool install chewcw-work-queue==0.3.1
 ---
 
 # Triage
@@ -48,7 +48,7 @@ around it.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.3.0
+    uv tool install chewcw-work-queue==0.3.1
 
 Where nothing can be installed, `uvx --from chewcw-work-queue==0.3.0 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`. The rules it enforces are its own: `work-queue docs` prints them, and that is the single

@@ -4,14 +4,14 @@ requires-python = ">=3.9"
 
 [manifest]
 members = [
-    "ai-path",
-    "work-queue",
+    "chewcw-ai-path",
+    "chewcw-work-queue",
 ]
 
 [[package]]
-name = "ai-path"
+name = "chewcw-ai-path"
 source = { editable = "ai-path" }
 
 [[package]]
-name = "work-queue"
+name = "chewcw-work-queue"
 source = { editable = "work-queue" }
