@@ -142,5 +142,60 @@ check "a docs path is never shared" "$out" "$(pwd -P)/docs/ai/specs"
 cd "$tmp/r" || exit 1
 git worktree remove "$tmp/wt2" --force
 
+run_stdin() { local body=$1; shift; out=$(printf '%s' "$body" | "$ap" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
+today=$(date +%F)
+body='# Design
+
+Body here.
+'
+
+repo
+run_stdin "$body" ai-write specs --name 2026-12-06-ai-path-design.md
+check "ai-write specs prints the path" "$out" "$(pwd -P)/.ai/specs/2026-12-06-ai-path-design.md"
+spec=$(pwd -P)/.ai/specs/2026-12-06-ai-path-design.md
+check "specs opens the frontmatter" "$(head -1 "$spec")" "---"
+check "specs names the topic" "$(sed -n '/^topic:/p' "$spec")" "topic: ai-path"
+contains "status: draft" "$(cat "$spec")" "specs writes status: draft"
+contains "issue: 0" "$(cat "$spec")" "specs writes issue: 0"
+contains "spec_in: body" "$(cat "$spec")" "specs writes spec_in: body"
+check "an empty repo has no trailing space" "$(grep -c '^repo:$' "$spec")" "1"
+contains "Body here." "$(cat "$spec")" "specs keeps the body"
+
+repo
+run_stdin '# Missing label
+
+It broke.
+' ai-write inbox --name 2026-12-06-missing-label.md --field kind=bug
+inbox=$(pwd -P)/.ai/inbox/2026-12-06-missing-label.md
+contains "status: local-only" "$(cat "$inbox")" "inbox writes status: local-only"
+contains "captured: $today" "$(cat "$inbox")" "inbox writes today"
+contains "title: Missing label" "$(cat "$inbox")" "inbox takes the title from the heading"
+contains "kind: bug" "$(cat "$inbox")" "--field overrides a default"
+
+repo
+run_stdin 'An intent.' ai-write intent --name billing.md
+intent=$(pwd -P)/.ai/intent/billing.md
+contains "slug: billing" "$(cat "$intent")" "intent writes the slug"
+contains "revision: 1" "$(cat "$intent")" "intent writes revision: 1"
+contains "updated: $today" "$(cat "$intent")" "intent writes today"
+contains "epic: 0" "$(cat "$intent")" "intent writes epic: 0"
+contains "triage: open" "$(cat "$intent")" "intent writes triage: open"
+
+repo
+run_stdin "$body" ai-write specs --name 2026-12-06-x-design.md
+run_stdin "$body" ai-write specs --name 2026-12-06-x-design.md
+check "an existing file exits 1" "$code" "1"
+contains "exists" "$err" "an existing file names the reason"
+run_stdin "$body" ai-write specs --name 2026-12-06-x-design.md --force
+check "--force overwrites" "$code" "0"
+
+repo
+run_stdin "$body" ai-write plans --name 2026-12-06-x.md
+check "a kind without frontmatter exits 1" "$code" "1"
+run_stdin "$body" ai-write specs
+check "a missing --name exits 1" "$code" "1"
+run_stdin '' ai-write specs --name empty.md
+check "an empty body exits 1" "$code" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

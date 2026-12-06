@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import PurePath
 
-from . import __version__, config, paths
+from . import __version__, config, paths, write
 
 
 def usage():
@@ -37,6 +37,19 @@ def opt(args, name, default=None):
     return value
 
 
+def opts_all(args, name):
+    values = []
+    i = 0
+    while i < len(args):
+        if args[i] == name:
+            if i + 1 < len(args):
+                values.append(args[i + 1])
+            i += 2
+            continue
+        i += 1
+    return values
+
+
 def safe_name(name):
     """One path segment, or empty when the name would leave the directory."""
     if not name or name in (".", ".."):
@@ -61,6 +74,48 @@ def cmd_env(args):
             print(f"{variable}={config.setting(root, key, paths.PLAN_INDEX)}")
         elif key == "seal":
             print(f"{variable}={config.setting(root, key, paths.SEAL)}")
+    return 0
+
+
+def cmd_write(rest):
+    if not rest:
+        return die("usage: ai-path ai-write <kind> --name FILE")
+    kind, args = rest[0], rest[1:]
+    if kind not in write.DEFAULTS:
+        return die(f"ai-write does not write {kind}; it writes: " + ", ".join(sorted(write.DEFAULTS)))
+    name = opt(args, "--name", "") or ""
+    given_root = opt(args, "--root", "") or ""
+    pairs = opts_all(args, "--field")
+    known = {"--force", "--name", name, "--root", given_root, "--field"} | set(pairs)
+    for a in args:
+        if a not in known:
+            return die(f"unknown option: {a}")
+    if not name:
+        return die("usage: ai-path ai-write <kind> --name FILE")
+    safe = safe_name(name)
+    if not safe:
+        return die(f"--name must be one path segment: {name}")
+    allowed = {key for key, _default in write.DEFAULTS[kind]}
+    fields = {}
+    for pair in pairs:
+        key, sep, value = pair.partition("=")
+        key = key.strip()
+        if not sep or key not in allowed:
+            return die(f"--field needs KEY=VALUE with one of {sorted(allowed)}: {pair}")
+        fields[key] = value.strip()
+    found = given_root or paths.git_root()
+    if not found:
+        return die("not a git repository; run this inside a checkout", 2)
+    root = os.path.realpath(os.path.expanduser(found))
+    body = sys.stdin.read()
+    if not body.strip():
+        return die("empty body on stdin")
+    target = paths.directory(root, kind, safe, config.shared(root))
+    if target.exists() and "--force" not in args:
+        return die(f"{target.as_posix()} exists; pass --force")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(write.frontmatter(kind, safe, body, root, fields) + "\n" + body)
+    print(target.as_posix())
     return 0
 
 
@@ -117,4 +172,6 @@ def main(argv=None):
         return cmd_docs()
     if sub == "env":
         return cmd_env(rest)
+    if sub == "ai-write":
+        return cmd_write(rest)
     return cmd_kind(sub, rest)
