@@ -7,7 +7,7 @@ same way gh does. FAKEGH_DROP_LABELS makes `--add-label` silently do nothing, wh
 is how we test the read-back. FAKEGH_DROP_BODY makes `issue edit` report success
 without changing the body. FAKEGH_DROP_COMMENTS makes `issue comment` report
 success without adding the comment. FAKEGH_NO_REPO makes `repo view` fail, which is
-how we test the no-tracker exit.
+how we test the no-tracker exit. The fake matches plain words, not the real search syntax.
 """
 import json
 import os
@@ -185,6 +185,7 @@ def main():
         if sub == "list":
             state = opt(a, "--state", "open")
             label = opt(a, "--label")
+            search = opt(a, "--search")
             items = []
             for i in d["issues"]:
                 if state == "open" and i["state"] != "OPEN":
@@ -192,6 +193,9 @@ def main():
                 if state == "closed" and i["state"] != "CLOSED":
                     continue
                 if label and label not in i["labels"]:
+                    continue
+                text = (i["title"] + "\n" + i["body"]).lower()
+                if search and any(word not in text for word in search.lower().split()):
                     continue
                 items.append(issue_json(i))
             limit = opt(a, "--limit")

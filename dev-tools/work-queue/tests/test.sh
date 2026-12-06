@@ -1094,5 +1094,33 @@ newrepo; seed; "$queue" init >/dev/null
 out=$("$queue" recover-spec --issue 4 2>&1); check "recover exits 0" "$?" "0"
 contains "no headings here" "$out" "with no marker it falls back to the body"
 
+echo "T43 search answers the dedupe lookup"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" search --query "transports" 2>&1); check "search exits 0" "$?" "0"
+contains "#2" "$out" "a title match is found"
+contains "two transports" "$out" "the title is printed"
+out=$("$queue" search --query "no media yet" 2>&1); contains "#2" "$out" "a body match is found"
+out=$("$queue" search --query "no such words anywhere" 2>&1); check "no match prints nothing" "$out" ""
+
+echo "T43b search honours --state and --json"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" search --query "closed but queued" 2>&1); check "closed is hidden by default" "$out" ""
+out=$("$queue" search --query "closed but queued" --state closed 2>&1); contains "#6" "$out" "--state closed finds it"
+out=$("$queue" search --query "closed but queued" --state all 2>&1); contains "#6" "$out" "--state all finds it"
+out=$("$queue" search --query "transports" --json 2>&1)
+check "json carries the number" "$(printf '%s' "$out" | jq -r '.[0].number')" "2"
+check "json carries the title" "$(printf '%s' "$out" | jq -r '.[0].title')" "scope: two transports"
+
+echo "T43c search refuses an empty query and exits 2 with no tracker"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" search >/dev/null 2>&1; check "no query exits 1" "$?" "1"
+"$queue" search --query "" >/dev/null 2>&1; check "an empty query exits 1" "$?" "1"
+FAKEGH_NO_REPO=1 "$queue" search --query x >/dev/null 2>&1; check "no repo exits 2" "$?" "2"
+
+echo "T43d search announces a truncated page"
+newrepo; seed; "$queue" init >/dev/null
+QUEUE_MAX_ISSUES=1 "$queue" search --query "scope" 2>search-warn.txt
+contains "hit the page limit" "$(cat search-warn.txt)" "a truncated page is announced"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

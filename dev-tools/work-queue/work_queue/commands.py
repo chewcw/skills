@@ -92,6 +92,44 @@ def cmd_list(args, dry):
     return 0
 
 
+def cmd_search(args, dry) -> int:
+    query = _opt(args, "--query")
+    state = _opt(args, "--state", "open")
+    as_json = "--json" in args
+    _unknown(args, {"--query", query, "--state", state, "--json"})
+    if not query or not query.strip():
+        gh.die("usage: work-queue search --query TEXT")
+    if state not in ("open", "closed", "all"):
+        gh.die("--state takes open, closed or all")
+    gh.need_gh()
+
+    items = gh.json_of(
+        [
+            "issue",
+            "list",
+            "--limit",
+            str(gh.list_limit()),
+            "--state",
+            state,
+            "--search",
+            query,
+            "--json",
+            "number,title",
+        ]
+    )
+    if as_json:
+        print(json.dumps(items))
+        return 0
+    for item in items:
+        print(f"#{item['number']}\t{item['title']}")
+    if len(items) >= gh.list_limit():
+        gh.warn(
+            f"hit the page limit ({gh.list_limit()}); results are incomplete. "
+            "Raise QUEUE_MAX_ISSUES."
+        )
+    return 0
+
+
 def _claim_body(stage, me, harness, session, artefact):
     lines = [f"claim: {me}", "", f"- work: {stage.split(':', 1)[1]}"]
     if artefact:

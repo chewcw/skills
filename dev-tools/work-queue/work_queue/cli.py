@@ -7,6 +7,7 @@ from . import commands, verify
 USAGE = {
     "init": "init",
     "list": "list --stage LABEL [--json]",
+    "search": "search --query TEXT [--state open|closed|all] [--json]",
     "claim": "claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]",
     "create": "create --title T --body-file F [--kind K] [--park LABEL] [--label L]",
     "record": "record --issue N --artefact PATH",
@@ -58,6 +59,7 @@ DISPATCH = {}
 DISPATCH["init"] = cmd_init
 DISPATCH["docs"] = cmd_docs
 DISPATCH["list"] = commands.cmd_list
+DISPATCH["search"] = commands.cmd_search
 DISPATCH["claim"] = commands.cmd_claim
 DISPATCH["create"] = commands.cmd_create
 DISPATCH["record"] = commands.cmd_record
