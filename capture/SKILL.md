@@ -94,12 +94,15 @@ A missing file or a blank file means stop. Never run `gh issue create` with an e
 ### 4a. Tracker present
 
 ```bash
-gh issue create --title "bug: <name>" --body-file /tmp/capture-<slug>.md
+gh issue create --title "<name>" --body-file /tmp/capture-<slug>.md
+$Q kind --issue <N> --to kind:bug
 $Q park --issue <N> --to human:triage --reason "captured, unverified"
 ```
 
-Use `idea: <name>` when the finding is a wanted change rather than a defect. Do not rename
-the title later. The label and the body carry the meaning.
+`kind:bug` for a defect, `kind:feature` for a wanted change, `kind:task` for upkeep with no
+new behaviour. This is the one place the choice is made: `move` refuses a rung without a
+kind, so a capture that skips this step stops the next one. Do not rename the title later.
+The label and the body carry the meaning.
 
 Say one line: `filed #N`. Then go back to what you were doing.
 
@@ -119,9 +122,14 @@ headings:
 ---
 status: local-only
 captured: <YYYY-MM-DD>
-title: bug: <name>
+title: <name>
+kind: bug
 ---
 ```
+
+`kind:` takes one of `bug`, `feature`, `task` — the same three values the tracker path uses,
+without the `kind:` prefix. `queue.sh promote` applies it when the issue is finally created,
+so a capture waiting for a tracker does not have to remember what it was.
 
 Say one line: `wrote .ai/inbox/<file>`. Make no tracker write. Nothing promotes the file
 until someone runs `queue.sh promote --file <file>`, and `verify` reports the file as V10
@@ -137,6 +145,8 @@ until they do.
 ## Red flags
 
 - Filing something that belongs to the current task.
+- A title carrying a type prefix such as `bug:` or `idea:`. The kind is a label; the title
+  is the finding.
 - A body with `## Outcome` or `## Boundary` in it.
 - Two findings in one issue.
 - A pasted log instead of a command and one line of output.
