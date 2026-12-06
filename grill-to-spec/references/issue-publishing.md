@@ -30,10 +30,11 @@ Run `../work-queue/scripts/queue.sh init` once first, or `--label` will fail: `g
 scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md \
   --topic x --issue 12
 
-# new issue: the label is attached at creation so the fail-closed Action does not
-# park it in the human lane for a second
+# new issue: the labels are attached at creation so the fail-closed Action does not
+# park it in the human lane for a second. Exactly one kind label is required, because
+# an issue tagged at creation never passes the move gate that demands one.
 scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md \
-  --topic x --new --label agent:plan
+  --topic x --new --label kind:feature --label agent:plan
 ```
 
 `--dry-run` prints what it would do and touches nothing. Use it when the user is watching and you want to show the plan first.
