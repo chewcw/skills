@@ -22,11 +22,25 @@
 # review-package cannot drift to different directories.
 #
 # Usage: sdd-workspace PLAN
+#        sdd-workspace --archive PLAN
 #   PLAN is the plan directory, or the index or any task file inside it.
+#
+# --archive moves the plan's scratch dir to <sdd>/_done/<YYYY-MM-DD>-<plan>/,
+# beside the live ones, and prints the new path. The ledger and the review
+# packages are the evidence for what the branch did, so the finish step archives
+# them instead of deleting them. With `ai-path` installed the scratch dir is the
+# main checkout's, so `rm -rf` there would reach into the parent.
 set -euo pipefail
+
+archive=0
+if [ "${1:-}" = "--archive" ]; then
+  archive=1
+  shift
+fi
 
 if [ $# -ne 1 ]; then
   echo "usage: sdd-workspace PLAN" >&2
+  echo "       sdd-workspace --archive PLAN" >&2
   exit 2
 fi
 
@@ -55,5 +69,27 @@ else
   dir="$root/.ai/sdd/$slug"
   echo "ai-path is not installed; using $dir" >&2
 fi
+if [ "$archive" -eq 1 ]; then
+  case "$slug" in
+    _*) echo "refusing to archive a plan whose name starts with _: $slug" >&2; exit 2 ;;
+  esac
+  if [ ! -d "$dir" ]; then
+    echo "no scratch dir to archive: $dir" >&2
+    exit 0
+  fi
+  sdd_root=$(dirname "$dir")
+  stamp=$(date +%Y-%m-%d)
+  dest="$sdd_root/_done/$stamp-$slug"
+  n=2
+  while [ -e "$dest" ]; do
+    dest="$sdd_root/_done/$stamp-$slug-$n"
+    n=$((n + 1))
+  done
+  mkdir -p "$sdd_root/_done"
+  mv "$dir" "$dest"
+  echo "$dest"
+  exit 0
+fi
+
 mkdir -p "$dir"
 cd "$dir" && pwd

@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""Behaviour tests for cleanup_worktree.py, run against throwaway repositories.
+
+  python3 scripts/test_cleanup_worktree.py
+
+Prints one line per check and exits 1 if any check failed. Standard library only,
+no network, no dependency on the working tree's own git state.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def git(repo, *args):
+    return subprocess.run(["git", *args], cwd=str(repo), capture_output=True,
+                          text=True, check=True)
+
+
+def run(*args, cwd=None, env=None):
+    return subprocess.run([sys.executable, str(HERE / "cleanup_worktree.py"), *args],
+                          cwd=str(cwd), capture_output=True, text=True, env=env)
+
+
+def make_repo(root: Path) -> Path:
+    repo = root / "repo"
+    (repo / "src").mkdir(parents=True)
+    (repo / ".gitignore").write_text(
+        ".ai/\n.study/\n.worktrees/\nnode_modules/\n")
+    (repo / "src" / "a.js").write_text("export const a = 1;\n")
+    git(repo, "init", "-q", "-b", "main")
+    git(repo, "add", ".")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@e", "commit", "-qm", "init")
+    return repo
+
+
+def add_worktree(repo: Path, branch: str = "feat/a") -> Path:
+    path = repo / ".worktrees" / branch
+    git(repo, "worktree", "add", "-q", str(path), "-b", branch)
+    return path
+
+
+def commit_on(repo: Path, message: str):
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@e", "commit", "-qam", message)
+
+
+def write(path: Path, text: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+failures = []
+checks = [0]
+
+
+def check(name: str, ok: bool, detail: str = ""):
+    checks[0] += 1
+    if ok:
+        print(f"  ok   {name}")
+    else:
+        print(f"  FAIL {name}")
+        if detail:
+            for line in detail.splitlines()[:8]:
+                print(f"       {line}")
+        failures.append(name)
+
+
+def repo_case(fn):
+    """Run one case in a fresh temporary directory holding a fresh repository."""
+    def wrapper():
+        print(fn.__name__.replace("_", " "))
+        with tempfile.TemporaryDirectory(prefix="cw-") as tmp:
+            root = Path(tmp)
+            fn(root, make_repo(root))
+    wrapper.__name__ = fn.__name__
+    return wrapper
+
+
+@repo_case
+def copies_ignored_state_and_removes_the_worktree(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "plans" / "x" / "00-index.md", "plan\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("plan copied to the main checkout",
+          (repo / ".ai" / "plans" / "x" / "00-index.md").read_text() == "plan\n")
+    check("worktree removed", not wt.exists())
+    check("reported one copy", "copied    1" in result.stdout, result.stdout)
+
+
+@repo_case
+def study_is_swept_because_it_is_never_shared(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".study" / "answers" / "a.html", "<p>a</p>\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("study file copied", (repo / ".study" / "answers" / "a.html").exists())
+    check("worktree removed", not wt.exists())
+
+
+@repo_case
+def an_identical_file_is_counted_and_skipped(root, repo):
+    wt = add_worktree(repo)
+    write(repo / ".ai" / "plans" / "x" / "00-index.md", "plan\n")
+    write(wt / ".ai" / "plans" / "x" / "00-index.md", "plan\n")
+    before = (repo / ".ai" / "plans" / "x" / "00-index.md").stat().st_mtime
+    result = run(str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("reported as identical", "identical 1" in result.stdout, result.stdout)
+    check("main copy untouched",
+          (repo / ".ai" / "plans" / "x" / "00-index.md").stat().st_mtime == before)
+
+
+@repo_case
+def a_differing_file_lands_in_the_conflict_directory(root, repo):
+    wt = add_worktree(repo)
+    write(repo / ".ai" / "plans" / "x" / "00-index.md", "old\n")
+    write(wt / ".ai" / "plans" / "x" / "00-index.md", "new\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("main copy still says old",
+          (repo / ".ai" / "plans" / "x" / "00-index.md").read_text() == "old\n")
+    incoming = repo / ".ai" / "_incoming" / "feat-a" / ".ai" / "plans" / "x" / "00-index.md"
+    check("branch copy filed under _incoming",
+          incoming.exists() and incoming.read_text() == "new\n", str(incoming))
+    check("conflict reported", "conflict .ai/plans/x/00-index.md" in result.stdout,
+          result.stdout)
+
+
+@repo_case
+def a_conflict_outside_ai_blocks_the_removal(root, repo):
+    wt = add_worktree(repo)
+    write(repo / ".study" / "answers" / "a.html", "old\n")
+    write(wt / ".study" / "answers" / "a.html", "new\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 5", result.returncode == 5, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+    check("main copy untouched",
+          (repo / ".study" / "answers" / "a.html").read_text() == "old\n")
+
+
+@repo_case
+def a_tracked_modification_blocks_the_removal(root, repo):
+    wt = add_worktree(repo)
+    (wt / "src" / "a.js").write_text("export const a = 2;\n")
+    write(wt / ".ai" / "plans" / "x" / "00-index.md", "plan\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 4", result.returncode == 4, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+    check("agent state still copied",
+          (repo / ".ai" / "plans" / "x" / "00-index.md").exists())
+    check("blocked file named", "src/a.js" in result.stdout, result.stdout)
+
+
+@repo_case
+def untracked_branch_content_blocks_the_removal(root, repo):
+    wt = add_worktree(repo)
+    write(wt / "src" / "new.js", "export const b = 2;\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 4", result.returncode == 4, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+    check("not copied to the main checkout", not (repo / "src" / "new.js").exists())
+
+
+@repo_case
+def the_branch_form_resolves_the_worktree(root, repo):
+    wt = add_worktree(repo, "feat/x")
+    write(wt / ".ai" / "plans" / "y" / "00-index.md", "p\n")
+    result = run("--branch", "feat/x", cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("removed the worktree the branch names", not wt.exists())
+
+
+@repo_case
+def an_unknown_branch_is_an_error(root, repo):
+    add_worktree(repo)
+    result = run("--branch", "nope", cwd=repo)
+    check("exit 2", result.returncode == 2, result.stdout + result.stderr)
+
+
+@repo_case
+def a_dry_run_writes_nothing(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "plans" / "x" / "00-index.md", "plan\n")
+    result = run("--dry-run", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+    check("nothing copied", not (repo / ".ai" / "plans").exists())
+    check("would remove reported", "would remove" in result.stdout, result.stdout)
+
+
+@repo_case
+def the_keep_flag_preserves_the_directory(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "plans" / "x" / "00-index.md", "plan\n")
+    result = run("--keep-worktree", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+    check("state copied", (repo / ".ai" / "plans" / "x" / "00-index.md").exists())
+
+
+@repo_case
+def a_second_run_copies_nothing(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "plans" / "x" / "00-index.md", "plan\n")
+    run("--keep-worktree", str(wt), cwd=repo)
+    again = run("--keep-worktree", str(wt), cwd=repo)
+    check("exit 0", again.returncode == 0, again.stdout + again.stderr)
+    check("nothing copied the second time",
+          "copied    0" in again.stdout and "identical 1" in again.stdout,
+          again.stdout)
+
+
+@repo_case
+def without_ai_path_the_default_dirs_are_swept(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "sdd" / "p" / "ledger.md", "task 1 complete\n")
+    bindir = root / "bin"
+    bindir.mkdir()
+    os.symlink(shutil.which("git"), bindir / "git")
+    env = dict(os.environ, PATH=str(bindir))
+    result = run(str(wt), cwd=repo, env=env)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("sdd ledger copied",
+          (repo / ".ai" / "sdd" / "p" / "ledger.md").exists())
+
+
+@repo_case
+def the_main_checkout_is_refused(root, repo):
+    result = run(str(repo), cwd=repo)
+    check("exit 3", result.returncode == 3, result.stdout + result.stderr)
+    check("main checkout still there", repo.exists())
+
+
+@repo_case
+def a_merged_branch_is_deleted(root, repo):
+    wt = add_worktree(repo, "feat/m")
+    write(wt / "src" / "b.js", "export const b = 2;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "b")
+    git(repo, "merge", "-q", "--ff-only", "feat/m")
+    result = run("--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("branch deleted", "branch    deleted" in result.stdout, result.stdout)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch is gone from the list", "feat/m" not in branches, str(branches))
+
+
+@repo_case
+def an_unmerged_branch_is_kept(root, repo):
+    wt = add_worktree(repo, "feat/u")
+    write(wt / "src" / "u.js", "export const u = 3;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "u")
+    result = run("--keep-worktree", "--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("branch kept with the reason",
+          "branch    kept (not merged into main)" in result.stdout, result.stdout)
+
+
+def main():
+    for case_fn in [copies_ignored_state_and_removes_the_worktree,
+                    study_is_swept_because_it_is_never_shared,
+                    an_identical_file_is_counted_and_skipped,
+                    a_differing_file_lands_in_the_conflict_directory,
+                    a_conflict_outside_ai_blocks_the_removal,
+                    a_tracked_modification_blocks_the_removal,
+                    untracked_branch_content_blocks_the_removal,
+                    the_branch_form_resolves_the_worktree,
+                    an_unknown_branch_is_an_error,
+                    a_dry_run_writes_nothing,
+                    the_keep_flag_preserves_the_directory,
+                    a_second_run_copies_nothing,
+                    without_ai_path_the_default_dirs_are_swept,
+                    the_main_checkout_is_refused,
+                    a_merged_branch_is_deleted,
+                    an_unmerged_branch_is_kept]:
+        case_fn()
+    print()
+    if failures:
+        print(f"{len(failures)} of {checks[0]} checks failed: {', '.join(failures)}")
+        return 1
+    print(f"{checks[0]} checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

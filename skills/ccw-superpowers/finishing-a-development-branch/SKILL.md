@@ -104,12 +104,8 @@ If tests fail on the merged result: stop, leave the worktree and branch in
 place, and investigate — nothing has been pushed, so the merge is local
 and recoverable.
 
-Once the merged result is green: clean up the worktree (Step 6), then
-delete the branch:
-
-```bash
-git branch -d <feature-branch>
-```
+Once the merged result is green: run Step 6. Its `--delete-branch` removes the
+feature branch after the worktree is gone, which is the order git requires.
 
 ### Option 2: Push and Create PR
 
@@ -181,7 +177,9 @@ MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-tople
 cd "$MAIN_ROOT"
 ```
 
-Then clean up the worktree (Step 6) and force-delete the branch:
+Then clean up the worktree with Step 6, leaving the branch out of it, and
+force-delete the branch: the work is being thrown away on purpose, so no merge
+proof exists to check.
 
 ```bash
 git branch -D <feature-branch>
@@ -189,25 +187,59 @@ git branch -D <feature-branch>
 
 ## Step 6: Cleanup Workspace
 
-**Runs for Option 1 and confirmed discards.** Options 2 and 3 always
-preserve the worktree. Both callers have already changed directory to the
-main repo root — worktree removal must run from outside the worktree —
-and use the `GIT_DIR`/`GIT_COMMON`/`WORKTREE_PATH` values captured in
-Step 2, from before that directory change.
+**Runs for Option 1, a confirmed discard, and a PR that has merged.** Option 2
+while the PR is open keeps the worktree, and option 3 keeps it outright.
 
-**If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Done.
+Removal is one script. It copies the ignored agent state out of the worktree into
+the main checkout, refuses when the worktree holds uncommitted branch content, and
+removes the worktree only when it sits under `.worktrees/` or `worktrees/`. Never
+run `git worktree remove` by hand here: it deletes `.ai/` and `.study/` without a
+word.
 
-**If `WORKTREE_PATH` is under `.worktrees/` or `worktrees/`:** this is the fallback location when `using-git-worktrees` is not found (that skill is the single source of truth for placement) — we own cleanup. Match the path prefix, not the
-immediate parent: a typed branch name nests one level, so the path looks like
-`.worktrees/feat/answer-reference-links`.
+**If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Skip to the
+retrospective hook.
+
+**If `WORKTREE_PATH` is under `.worktrees/` or `worktrees/`:** we own the removal.
 
 ```bash
-git worktree remove "$WORKTREE_PATH"
-git worktree prune  # Self-healing: clean up any stale registrations
+python3 <skill-directory>/scripts/cleanup_worktree.py --delete-branch "$WORKTREE_PATH"
 ```
 
-**Otherwise:** The host environment owns this workspace — leave it in
-place. If your platform provides a workspace-exit tool, use it.
+**Otherwise:** the host environment owns this workspace. Salvage, then let the host
+remove it:
+
+```bash
+python3 <skill-directory>/scripts/cleanup_worktree.py --keep-worktree "$WORKTREE_PATH"
+```
+
+Exit 0 means the salvage already ran. If the platform has a workspace-exit tool,
+use it.
+
+Read the exit code before going on:
+
+| Exit | Meaning | Do |
+|------|---------|-----|
+| 0 | swept, then removed or left to the host | report how many files moved |
+| 4 | uncommitted branch content | stop; the worktree stays; show the blocked paths |
+| 5 | a conflict outside `.ai/` | stop; the worktree stays; a human picks a version |
+
+A conflict inside `.ai/` never stops the run. The main copy is left untouched and
+the branch's version is filed under `.ai/_incoming/<branch>/`, which the report
+names. Say where it is in one line.
+
+`--delete-branch` deletes only a branch that is an ancestor of the base, which is
+what a merge leaves behind. A squash merge prints `kept (not merged into main)` and
+stays, because the script cannot ask the forge. Report that line as printed; do not
+reach for `git branch -D` here.
+
+**A PR that merges later:** the session that opened it is usually gone by then.
+`ship` section 5 runs this same command when the merge lands. If this session is
+resumed after the merge, run Step 6 now.
+
+| File | Role |
+|------|------|
+| `scripts/cleanup_worktree.py` | salvage ignored state, guard branch content, remove the worktree, optionally delete the merged branch |
+| `scripts/test_cleanup_worktree.py` | its behaviour tests against throwaway repositories; run after any change to the script |
 
 ## Retrospective hook
 
@@ -219,6 +251,7 @@ Once per branch, after the merge or PR choice is done. Run the retrospective ski
 |--------|-------|------|---------------|----------------|
 | 1. Merge locally | yes | - | - | yes |
 | 2. Create PR | - | yes | yes | - |
+| 2b. That PR merges later | on the forge | - | - | yes |
 | 3. Keep as-is | - | - | yes | - |
 | Discard (explicit request only) | - | - | - | yes (force) |
 
@@ -231,6 +264,7 @@ Once per branch, after the merge or PR choice is done. Run the retrospective ski
 | "They seem done with this feature — I'll offer to discard it" | The menu is complete as written. Discard happens only when your human partner asks for it in so many words. |
 | "'Yeah, get rid of it' counts as confirmation" | Only the typed word `discard` authorizes deletion. |
 | "The PR is up, so the worktree is clutter now" | PR feedback gets fixed in that worktree. It stays until the work lands. |
+| "`git worktree remove` is one command, the script is another" | The command deletes ignored state silently: plans, ledgers, study notes. The script copies them first and refuses on uncommitted work. |
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
 | "The base branch is obviously main" | Confirm the fork point or ask. Merging into the wrong base is expensive to undo. |

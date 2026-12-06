@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Produce the shipping artifacts for finished work — PR description from the commit range, changelog entry, release notes — and verify the merge landed green. Use when a PR is about to be created (finishing-a-development-branch option 2), when the user says "open the PR", "write the release notes", "ship it", or after a merge to confirm the result.
+description: Produce the shipping artifacts for finished work — PR description from the commit range, changelog entry, release notes — verify the merge landed green, and clean up the branch and worktree after it merges. Use when a PR is about to be created (finishing-a-development-branch option 2), when the user says "open the PR", "write the release notes", "ship it", or after a merge to confirm the result.
 ---
 
 # Ship
@@ -99,6 +99,41 @@ merged on the forge):
 
 One line either way: what was checked and what it returned.
 
+## 5. Post-Merge Cleanup
+
+A merge ends the branch, not only the review. This skill is the one that hears
+about the merge, so it is the one that runs the cleanup.
+
+Confirm the merge state first:
+
+```bash
+gh pr view <n> --json state,mergedAt   # or the forge's equivalent
+```
+
+Anything but `MERGED` stops here. Then:
+
+```bash
+python3 <skill-directory>/scripts/cleanup_worktree.py --delete-branch --branch <branch>
+```
+
+It copies the ignored agent state (`.ai/plans`, `.ai/sdd`, `.study`) into the main
+checkout, refuses to remove a worktree that holds uncommitted work, and deletes the
+branch only when it is provably merged.
+
+| Exit | Meaning | Do |
+|------|---------|-----|
+| 0 | cleaned | say what was copied and whether the branch went |
+| 4 | uncommitted branch content | stop, show the paths, do not force |
+| 5 | a conflict outside `.ai/` | stop, a human picks a version |
+| 2 | no worktree for that branch | nothing to clean; say so and stop |
+
+A squash merge prints `kept (not merged into main)`: the branch is not an ancestor
+of the base, so no safe delete exists. Report it, and delete the branch by hand now
+that the merge is confirmed.
+
+`scripts/cleanup_worktree.py` is a vendored copy of the finishing skill's script.
+Keep the two identical: the repo gate fails when their bodies drift.
+
 ## Common Rationalizations
 
 | Excuse | Reality |
@@ -107,3 +142,4 @@ One line either way: what was checked and what it returned.
 | "I remember what this feature is for" | You have session context; the PR reader does not. Write from the plan/spec/issue, the same rule as comment-context-audit. |
 | "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it now or not at all. |
 | "It merged, we're done" | A red merge commit poisons every branch that forks from it. Check once. |
+| "The branch is merged, so deleting it is safe" | Only when the merge is proved. Use the script's `--delete-branch`, not `git branch -D`. |

@@ -76,7 +76,7 @@ digraph process {
     "More tasks remain?" [shape=diamond];
     "Dispatch final code reviewer (code-review skill)" [shape=box];
     "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" [shape=box];
-    "Final review clean: delete this plan's scratch dir" [shape=box];
+    "Final review clean: archive this plan's scratch dir" [shape=box];
     "Use ccw-superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
 
     "Setup: git isolation, scratch dir, ledger check, read plan, pre-flight review" -> "Dispatch implementer subagent (./implementer-prompt.md)";
@@ -105,8 +105,8 @@ digraph process {
     "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
     "More tasks remain?" -> "Dispatch final code reviewer (code-review skill)" [label="no"];
     "Dispatch final code reviewer (code-review skill)" -> "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals";
-    "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" -> "Final review clean: delete this plan's scratch dir";
-    "Final review clean: delete this plan's scratch dir" -> "Use ccw-superpowers:finishing-a-development-branch";
+    "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" -> "Final review clean: archive this plan's scratch dir";
+    "Final review clean: archive this plan's scratch dir" -> "Use ccw-superpowers:finishing-a-development-branch";
 }
 ```
 
@@ -269,7 +269,7 @@ If the final whole-branch check returns findings, dispatch ONE fix subagent with
 
 ## Finish
 
-When the final whole-branch check is clean and you merged its fixes, run the `verification-before-completion` skill on the tree once — full suite, plan Deliverables re-checked, evidence block in the transcript (if it is not installed, run the full suite and re-check every Deliverable manually with the same evidence block). Then delete this plan's scratch dir. Run `rm -rf <scratch-dir>` (`scripts/sdd-workspace PLAN_DIR` prints it). The git history is the record now. Sibling directories under `ai-path sdd` belong to other plans. Leave them alone.
+When the final whole-branch check is clean and you merged its fixes, run the `verification-before-completion` skill on the tree once — full suite, plan Deliverables re-checked, evidence block in the transcript (if it is not installed, run the full suite and re-check every Deliverable manually with the same evidence block). Then archive this plan's scratch dir instead of deleting it. Run `scripts/sdd-workspace --archive PLAN_DIR`. It moves the dir to `_done/<date>-<plan>/` beside the live ones and prints the new path. The ledger, the briefs and the review packages are the evidence for what this branch did; `rm -rf` throws that away, and with `ai-path` installed the scratch dir is the main checkout's, so `rm -rf` reaches into the parent. Sibling directories under `ai-path sdd` belong to other plans. Leave them alone.
 
 Use ccw-superpowers:finishing-a-development-branch (if it is not installed, verify tests, present the merge/PR options, and clean up the branch worktree manually).
 
@@ -287,6 +287,7 @@ Use ccw-superpowers:finishing-a-development-branch (if it is not installed, veri
 | "Ledger bookkeeping is overhead" | The ledger survives compaction. Controllers without one have re-dispatched entire completed task sequences. |
 | "Isolation is delegated to executing-plans, so I can skip it" | Delegation means execute Steps 1.0-1.4 verbatim in order. No `Isolated:` line, no Task 1 dispatch. |
 | "sdd-workspace resolved, so workspace is settled" | `sdd-workspace` only resolves the `ai-path sdd` scratch dir. Git isolation (worktree / branch / in-place) is Step 0 and comes first. |
+| "The scratch dir is scratch, so `rm -rf` is fine" | It holds the ledger and the review packages, which are this branch's evidence. `--archive` keeps them for the cost of one move. |
 
 ## Example Workflow
 
@@ -350,7 +351,7 @@ Re-reviewer: Missing progress reporting — ADDRESSED (src/recovery.js:41).
 [Run review-package PLAN_DIR MERGE_BASE HEAD. Dispatch final code-reviewer, most capable model]
 Final reviewer: All requirements met. Deferred minors triaged: none block merge.
 
-[Delete this plan's scratch dir — the record now lives in git]
+[Archive this plan's scratch dir — sdd-workspace --archive]
 
 Done! Use ccw-superpowers:finishing-a-development-branch.
 ```

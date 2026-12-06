@@ -1,0 +1,419 @@
+# Vendored from ccw-superpowers/finishing-a-development-branch/scripts/cleanup_worktree.py.
+# Keep both copies in sync: python3 scripts/validate_skills.py fails when their
+# bodies differ. This copy keeps the ship skill installable on its own.
+#!/usr/bin/env python3
+"""Reclaim a finished worktree without losing the state git cannot see.
+
+`git worktree remove` refuses on a modified tracked file, so it looks safe. It
+succeeds on ignored files, which is where every agent artefact lives: `.ai/plans`,
+`.ai/sdd`, `.study`. It takes them with the directory and says nothing.
+
+This command copies that ignored state into the main checkout first, refuses to
+touch a worktree that holds uncommitted branch content, and only then removes it.
+
+  cleanup_worktree.py <path>                  salvage, then remove
+  cleanup_worktree.py --branch feat/x         find the worktree by branch
+  cleanup_worktree.py --keep-worktree <path>  salvage only; the host removes it
+  cleanup_worktree.py --dry-run <path>        report, change nothing
+  cleanup_worktree.py --delete-branch <path>  also delete, only when merged
+
+The sweep set comes from `ai-path docs`, so a repository that moves `.ai/` with
+`.ai-paths` is handled without editing this file. Absolute kinds (`scratch`) are
+skipped, and `.ai`/`.study` stay in the list so a run without `ai-path` behaves
+the same.
+
+Exit codes: 0 done, 1 usage, 2 no such worktree, 3 unsafe target,
+4 uncommitted branch content, 5 conflict outside `.ai/`, 6 a git command failed.
+Non-zero always means the worktree is still on disk.
+"""
+
+from __future__ import annotations
+
+import filecmp
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+WORKTREE_PREFIXES = (".worktrees", "worktrees")
+FALLBACK_DIRS = (".ai", ".study")
+INCOMING = ".ai/_incoming"
+DENY_SEGMENTS = {"node_modules", ".venv", "venv", "dist", "build", "target",
+                 "__pycache__", ".pytest_cache"}
+BASES = ("main", "master", "develop")
+
+EXIT_OK = 0
+EXIT_USAGE = 1
+EXIT_NO_TARGET = 2
+EXIT_UNSAFE = 3
+EXIT_BLOCKED = 4
+EXIT_CONFLICT = 5
+EXIT_GIT = 6
+
+USAGE = __doc__.split("Exit codes:")[0].strip()
+
+
+def git(args, cwd):
+    return subprocess.run(["git", *args], cwd=str(cwd), capture_output=True,
+                          text=True)
+
+
+def nul_paths(text):
+    return [p for p in text.split("\0") if p]
+
+
+def main_checkout(start):
+    """The main checkout, resolved from the common git directory."""
+    r = git(["rev-parse", "--git-common-dir"], start)
+    if r.returncode != 0:
+        return None
+    common = r.stdout.strip()
+    if not common:
+        return None
+    common = common if os.path.isabs(common) else os.path.join(str(start), common)
+    return os.path.realpath(os.path.dirname(os.path.realpath(common)))
+
+
+def worktree_table(main):
+    r = git(["worktree", "list", "--porcelain"], main)
+    if r.returncode != 0:
+        return []
+    entries, cur = [], {}
+    for line in r.stdout.splitlines():
+        if not line.strip():
+            if cur:
+                entries.append(cur)
+                cur = {}
+            continue
+        key, _, value = line.partition(" ")
+        cur[key] = value
+    if cur:
+        entries.append(cur)
+    return entries
+
+
+def resolve(entries, path_arg, branch):
+    """-> (entry, error). A branch must match exactly one worktree."""
+    if branch:
+        ref = branch if branch.startswith("refs/heads/") else "refs/heads/" + branch
+        hits = [e for e in entries if e.get("branch") == ref]
+        if not hits:
+            return None, f"no worktree has {branch} checked out"
+        if len(hits) > 1:
+            where = ", ".join(e.get("worktree", "?") for e in hits)
+            return None, f"{len(hits)} worktrees have {branch} checked out: {where}"
+        return hits[0], None
+    want = os.path.realpath(path_arg)
+    for e in entries:
+        if os.path.realpath(e.get("worktree", "")) == want:
+            return e, None
+    return None, f"not a registered worktree: {path_arg}"
+
+
+def config_dirs(main):
+    """Relative directory values in `.ai-paths`, the file `ai-path` reads."""
+    override = os.environ.get("AI_PATHS_FILE", "")
+    path = os.path.expanduser(override) if override else os.path.join(main, ".ai-paths")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return []
+    values = []
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if "=" not in line:
+            continue
+        value = line.split("=", 1)[1].strip()
+        if value and not os.path.isabs(value) and " " not in value:
+            values.append(value)
+    return values
+
+
+def sweep_prefixes(main, worktree):
+    """Relative dirs whose ignored files are agent state, not branch work."""
+    dirs = set(FALLBACK_DIRS)
+    exe = shutil.which("ai-path")
+    if exe:
+        r = subprocess.run([exe, "docs"], capture_output=True, text=True,
+                           cwd=str(main))
+        for line in r.stdout.splitlines():
+            cells = line.split("\t")
+            if len(cells) > 1 and cells[1].strip():
+                dirs.add(cells[1].strip())
+    dirs.update(config_dirs(main))
+    keep = []
+    for d in sorted(dirs):
+        d = d.rstrip("/")
+        if not d or os.path.isabs(d) or d == ".." or d.startswith("../"):
+            continue
+        if "/" not in d and not (os.path.isdir(os.path.join(main, d))
+                                 or os.path.isdir(os.path.join(worktree, d))):
+            continue  # a filename from .ai-paths (`plan_index`), not a directory
+        keep.append(d)
+    return keep
+
+
+def under(rel, prefixes):
+    return any(rel == p or rel.startswith(p + "/") for p in prefixes)
+
+
+def denied(rel):
+    return any(part in DENY_SEGMENTS for part in rel.split("/"))
+
+
+def listing(worktree, prefixes):
+    """-> (sweep, blocked). Branch content blocks; agent state is swept."""
+    untracked = nul_paths(git(["ls-files", "-z", "--others", "--exclude-standard"],
+                              worktree).stdout)
+    ignored = nul_paths(git(["ls-files", "-z", "--others", "--ignored",
+                             "--exclude-standard"], worktree).stdout)
+    sweep, blocked = [], []
+    for rel in sorted(set(untracked) | set(ignored)):
+        if denied(rel):
+            continue
+        if under(rel, prefixes):
+            sweep.append(rel)
+        elif rel in untracked:
+            blocked.append((rel, "untracked, outside the agent directories"))
+    status = git(["status", "--porcelain", "--untracked-files=no"], worktree).stdout
+    for line in status.splitlines():
+        if line.strip():
+            blocked.append((line[3:].strip() or line.strip(),
+                            "uncommitted change to a tracked file"))
+    return sweep, blocked
+
+
+def same(src, dst):
+    if os.path.islink(src) or os.path.islink(dst):
+        if not (os.path.islink(src) and os.path.islink(dst)):
+            return False
+        return os.readlink(src) == os.readlink(dst)
+    if not (os.path.isfile(src) and os.path.isfile(dst)):
+        return False
+    if os.path.getsize(src) != os.path.getsize(dst):
+        return False
+    return filecmp.cmp(src, dst, shallow=False)
+
+
+def place(src, dst, worktree, main, dry):
+    """Copy one path, keeping a symlink and retargeting one into the old tree."""
+    if dry:
+        return
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if os.path.islink(src):
+        target = os.readlink(src)
+        if os.path.isabs(target):
+            real = os.path.realpath(target)
+            if real == worktree or real.startswith(worktree + os.sep):
+                target = os.path.join(main, os.path.relpath(real, worktree))
+        if os.path.lexists(dst):
+            os.unlink(dst)
+        os.symlink(target, dst)
+    else:
+        shutil.copy2(src, dst, follow_symlinks=False)
+
+
+def slug(value):
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", value or "").strip("-")
+    return cleaned or "worktree"
+
+
+def removable(worktree, main):
+    """Only the fallback locations are ours. Every other one belongs to the host."""
+    real = os.path.realpath(worktree)
+    for prefix in WORKTREE_PREFIXES:
+        base = os.path.realpath(os.path.join(main, prefix))
+        if real.startswith(base + os.sep):
+            return True
+    return False
+
+
+def base_branch(main, given):
+    if given:
+        return given
+    r = git(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], main)
+    if r.returncode == 0 and r.stdout.strip():
+        name = r.stdout.strip()
+        return name.split("/", 1)[1] if "/" in name else name
+    for name in BASES:
+        if git(["rev-parse", "--verify", "--quiet", "refs/heads/" + name],
+               main).returncode == 0:
+            return name
+    return ""
+
+
+def delete_branch(main, branch, base):
+    """Safe delete only. A squash-merged branch is reported, never forced."""
+    if not branch:
+        return "kept", "detached HEAD"
+    if git(["rev-parse", "--verify", "--quiet", "refs/heads/" + branch],
+           main).returncode != 0:
+        return "absent", "already gone"
+    if not base:
+        return "kept", "no base branch to compare against"
+    if git(["merge-base", "--is-ancestor", "refs/heads/" + branch, base],
+           main).returncode != 0:
+        return "kept", f"not merged into {base}"
+    r = git(["branch", "-d", branch], main)
+    if r.returncode != 0:
+        return "failed", r.stderr.strip()
+    return "deleted", branch
+
+
+def parse(argv):
+    opts = {"dry_run": False, "keep": False, "delete_branch": False,
+            "base": "", "branch": "", "path": ""}
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg in ("-h", "--help"):
+            print(USAGE)
+            raise SystemExit(EXIT_OK)
+        if arg == "--dry-run":
+            opts["dry_run"] = True
+        elif arg == "--keep-worktree":
+            opts["keep"] = True
+        elif arg == "--delete-branch":
+            opts["delete_branch"] = True
+        elif arg in ("--base", "--branch"):
+            if i + 1 >= len(argv):
+                raise ValueError(f"{arg} needs a value")
+            opts[arg[2:]] = argv[i + 1]
+            i += 1
+        elif arg.startswith("-"):
+            raise ValueError(f"unknown option: {arg}")
+        else:
+            if opts["path"]:
+                raise ValueError("give one worktree path, not two")
+            opts["path"] = arg
+        i += 1
+    if bool(opts["path"]) == bool(opts["branch"]):
+        raise ValueError("give a worktree path, or --branch NAME")
+    return opts
+
+
+def main(argv):
+    try:
+        opts = parse(argv)
+    except ValueError as exc:
+        print(f"error: {exc}\n\n{USAGE}", file=sys.stderr)
+        return EXIT_USAGE
+
+    main_root = main_checkout(os.getcwd())
+    if main_root is None:
+        print("error: not inside a git checkout", file=sys.stderr)
+        return EXIT_NO_TARGET
+
+    entries = worktree_table(main_root)
+    if not entries:
+        print("error: git worktree list returned nothing", file=sys.stderr)
+        return EXIT_GIT
+
+    entry, error = resolve(entries, opts["path"], opts["branch"])
+    if error:
+        known = ", ".join(e.get("worktree", "?") for e in entries)
+        print(f"error: {error}\nknown worktrees: {known}", file=sys.stderr)
+        return EXIT_NO_TARGET
+
+    worktree = os.path.realpath(entry.get("worktree", ""))
+    if worktree == main_root:
+        print("error: that is the main checkout, there is nothing to clean",
+              file=sys.stderr)
+        return EXIT_UNSAFE
+    if not os.path.isdir(worktree):
+        print(f"error: worktree directory is gone: {worktree}\n"
+              f"run `git worktree prune` in {main_root}", file=sys.stderr)
+        return EXIT_NO_TARGET
+
+    branch_ref = entry.get("branch", "")
+    branch = branch_ref[len("refs/heads/"):] if branch_ref.startswith("refs/heads/") else ""
+    label = branch or "detached HEAD"
+
+    prefixes = sweep_prefixes(main_root, worktree)
+    sweep, blocked = listing(worktree, prefixes)
+
+    conflict_root = os.path.join(main_root, INCOMING,
+                                 slug(branch or entry.get("HEAD", "detached")))
+    copied, identical, conflicts, refused = [], [], [], []
+    for rel in sweep:
+        src = os.path.join(worktree, rel)
+        dst = os.path.join(main_root, rel)
+        if not os.path.lexists(dst):
+            place(src, dst, worktree, main_root, opts["dry_run"])
+            copied.append(rel)
+        elif same(src, dst):
+            identical.append(rel)
+        elif rel.startswith(".ai/"):
+            alt = os.path.join(conflict_root, rel)
+            if os.path.lexists(alt) and not same(src, alt):
+                refused.append(f"{rel} (conflict copy already exists at "
+                               f"{os.path.relpath(alt, main_root)})")
+                continue
+            if not os.path.lexists(alt):
+                place(src, alt, worktree, main_root, opts["dry_run"])
+            conflicts.append(rel)
+        else:
+            refused.append(f"{rel} (main checkout has a different version)")
+
+    print(f"worktree  {worktree}  ({label})")
+    print(f"main      {main_root}")
+    print(f"copied    {len(copied)}")
+    print(f"identical {len(identical)}")
+    print(f"conflict  {len(conflicts)}"
+          + (f"  -> {os.path.relpath(conflict_root, main_root)}" if conflicts else ""))
+    print(f"blocked   {len(blocked) + len(refused)}")
+    for rel in copied:
+        print(f"  copied   {rel}")
+    for rel in conflicts:
+        print(f"  conflict {rel} -> "
+              f"{os.path.relpath(os.path.join(conflict_root, rel), main_root)}")
+    for rel, why in blocked:
+        print(f"  blocked  {rel}: {why}")
+    for line in refused:
+        print(f"  blocked  {line}")
+
+    can_remove = not blocked and not refused and not opts["keep"] \
+        and removable(worktree, main_root)
+
+    if blocked:
+        print("removed   no (uncommitted branch content)")
+        verdict = EXIT_BLOCKED
+    elif refused:
+        print("removed   no (conflict needs a human)")
+        verdict = EXIT_CONFLICT
+    elif opts["keep"]:
+        print("removed   no (--keep-worktree; the host owns this workspace)")
+        verdict = EXIT_OK
+    elif not removable(worktree, main_root):
+        print("removed   no (outside .worktrees/ and worktrees/; the host owns it)")
+        verdict = EXIT_OK
+    elif opts["dry_run"]:
+        print("removed   would remove")
+        verdict = EXIT_OK
+    else:
+        r = git(["worktree", "remove", worktree], main_root)
+        if r.returncode != 0:
+            print(f"removed   no (git refused: {r.stderr.strip()})")
+            verdict = EXIT_GIT
+        else:
+            git(["worktree", "prune"], main_root)
+            print("removed   yes")
+            verdict = EXIT_OK
+
+    if opts["delete_branch"]:
+        base = "" if (blocked or refused) else base_branch(main_root, opts["base"])
+        state, detail = delete_branch(main_root, branch, base)
+        prefix = "would be " if opts["dry_run"] and state != "absent" else ""
+        print(f"branch    {prefix}{state} ({detail})")
+        if state == "failed" and verdict == EXIT_OK:
+            verdict = EXIT_GIT
+    elif can_remove and not opts["dry_run"]:
+        print("branch    kept (say --delete-branch to remove it)")
+
+    return verdict
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

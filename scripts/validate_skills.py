@@ -317,6 +317,36 @@ def solo_install_check(skill: Path) -> list[str]:
     return errors
 
 
+def body_after_header(path: Path) -> bytes:
+    """The script without its leading comment block, which names its source."""
+    lines = path.read_bytes().splitlines(keepends=True)
+    i = 0
+    while i < len(lines) and lines[i].lstrip().startswith(b"#"):
+        i += 1
+    return b"".join(lines[i:])
+
+
+def vendored_copies_check(repo_files: list[Path]) -> list[str]:
+    """A script shipped under two skills must be the same script.
+
+    Vendoring by copy is the repo rule, so the copies drift on the first bug fix
+    and the behaviour then depends on which skill happened to be installed. The
+    leading comment block may differ: a vendored copy names its source there.
+    """
+    groups: dict[str, list[Path]] = {}
+    for p in repo_files:
+        if p.parent.name == "scripts":
+            groups.setdefault(p.name, []).append(p)
+    errors = []
+    for name, paths in sorted(groups.items()):
+        if len(paths) < 2:
+            continue
+        if len({body_after_header(p) for p in paths}) > 1:
+            listing = ", ".join(p.relative_to(REPO).as_posix() for p in paths)
+            errors.append(f"vendored `{name}` copies differ: {listing}")
+    return errors
+
+
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--skill") + 1] if "--skill" in argv else None
     skills = find_skills()
@@ -352,6 +382,15 @@ def main(argv: list[str]) -> int:
             print(f"  {e}")
     else:
         print(f"ok   {len(repo_files)} script files parse")
+
+    print("--- vendored copies ---")
+    vend_errs = vendored_copies_check(repo_files)
+    if vend_errs:
+        failures += 1
+        for e in vend_errs:
+            print(f"  {e}")
+    else:
+        print("ok   every duplicated script is identical")
 
     if failures:
         print("\nFAILURES: see above")

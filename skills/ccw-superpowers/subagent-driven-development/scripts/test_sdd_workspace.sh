@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Behaviour tests for sdd-workspace, run against throwaway repositories.
+#
+#   bash scripts/test_sdd_workspace.sh
+#
+# Prints one line per check and exits 1 if any check failed. No network, no
+# dependency on the working tree's own git state.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+sdd_workspace="$here/sdd-workspace"
+failures=0
+checks=0
+
+check() {
+  checks=$((checks + 1))
+  if [ "$1" = "0" ]; then
+    printf '  ok   %s\n' "$2"
+  else
+    printf '  FAIL %s\n' "$2"
+    [ -n "${3:-}" ] && printf '%s\n' "$3" | sed 's/^/       /'
+    failures=$((failures + 1))
+  fi
+}
+
+# A repo with one plan, and a PATH holding the coreutils this script uses but
+# not ai-path, so the test takes the documented fallback and needs no tool.
+root=$(mktemp -d)
+trap 'rm -rf "$root"' EXIT
+repo="$root/repo"
+mkdir -p "$repo/.ai/plans/2026-11-09-auth-refresh"
+printf 'offline = true\n' > "$repo/.ai-paths"
+printf '# index\n' > "$repo/.ai/plans/2026-11-09-auth-refresh/00-index.md"
+printf '# task 1\n' > "$repo/.ai/plans/2026-11-09-auth-refresh/01-task.md"
+printf '.ai/\n' > "$repo/.gitignore"
+git -C "$repo" init -q -b main
+git -C "$repo" -c user.name=t -c user.email=t@e commit -q --allow-empty -m init
+
+bindir="$root/bin"
+mkdir -p "$bindir"
+for tool in bash basename git mkdir mv date dirname sed cat rm; do
+  ln -s "$(command -v "$tool")" "$bindir/$tool"
+done
+export PATH="$bindir"
+
+plan="$repo/.ai/plans/2026-11-09-auth-refresh"
+out=$(cd "$repo" && bash "$sdd_workspace" "$plan" 2>/dev/null)
+check "$([ "$out" = "$repo/.ai/sdd/2026-11-09-auth-refresh" ] && echo 0 || echo 1)" \
+  "resolves the scratch dir" "$out"
+
+mkdir -p "$out"
+ledger='plan: 2026-11-09-auth-refresh
+task 1: complete'
+printf '%s\n' "$ledger" > "$out/progress.md"
+
+out=$(cd "$repo" && bash "$sdd_workspace" --archive "$plan" 2>/dev/null)
+archived="$repo/.ai/sdd/_done/$(date +%Y-%m-%d)-2026-11-09-auth-refresh"
+check "$([ "$out" = "$archived" ] && echo 0 || echo 1)" \
+  "archive prints the dated path" "$out"
+check "$([ -f "$archived/progress.md" ] && echo 0 || echo 1)" \
+  "the ledger moved with the directory"
+check "$([ ! -d "$repo/.ai/sdd/2026-11-09-auth-refresh" ] && echo 0 || echo 1)" \
+  "the source directory is gone"
+
+# A second archive of the same plan must not land on top of the first.
+mkdir -p "$repo/.ai/sdd/2026-11-09-auth-refresh"
+printf 'second run\n' > "$repo/.ai/sdd/2026-11-09-auth-refresh/progress.md"
+out=$(cd "$repo" && bash "$sdd_workspace" --archive "$plan" 2>/dev/null)
+check "$([ "$out" = "$archived-2" ] && echo 0 || echo 1)" \
+  "a second archive gets its own directory" "$out"
+check "$([ "$(cat "$archived/progress.md")" = "$ledger" ] && echo 0 || echo 1)" \
+  "the first archive was not overwritten"
+
+# Nothing to archive is a no-op, not an error.
+out=$(cd "$repo" && bash "$sdd_workspace" --archive "$plan" 2>/dev/null) \
+  && status=0 || status=$?
+check "$status" "archiving a missing scratch dir exits 0"
+check "$([ -z "$out" ] && echo 0 || echo 1)" "and prints no path" "$out"
+
+# Usage errors.
+(cd "$repo" && bash "$sdd_workspace" >/dev/null 2>&1) && status=0 || status=$?
+check "$([ "$status" = 2 ] && echo 0 || echo 1)" "no argument exits 2"
+
+echo
+if [ "$failures" -ne 0 ]; then
+  echo "$failures of $checks checks failed"
+  exit 1
+fi
+echo "$checks checks passed"
