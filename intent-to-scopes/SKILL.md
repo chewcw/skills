@@ -315,8 +315,8 @@ Write no implementation code, and no spec, in this phase.
 #<n> — <title>
 
 **Slices**  
-- #<n> scope: <name>
-- #<n> scope: <name>
+- #<n> <name>
+- #<n> <name>
 
 **Pick up next**  
 `grill-to-spec` on <slice name>, after loading the intent file.
@@ -369,7 +369,7 @@ the question that will sharpen it. Graduate or delete as slices land.
 ## Slices
 Index only: one line each, link to the ticket.
 
-- [scope: <name>](<url>): <one line>
+- [<name>](<url>): <one line>
 
 ## Out of scope
 Work the intent rules out. Never graduates. If it ever comes back, that is a
@@ -396,7 +396,7 @@ Affected: all slices.
 - Does not: <the adjacent thing it deliberately leaves alone>
 
 ## Depends on
-- #<N> scope: <name>
+- #<N> <name>
 
 ## Intent
 `.ai/intent/<slug>.md` @ revision <N> — serves **<section name>**. The intent
@@ -455,7 +455,7 @@ Nothing else carries a revision. No copies and no versions folder. Whether git h
 
 | Field | Epic | Slice |
 |---|---|---|
-| Title | `intent: <name>` | `scope: <name>` |
+| Title | `<name>` | `<name>` |
 | Labels | `kind:intent`, no queue label | `agent:spec` |
 | Body | index: file link, slice list, fog count, revision index | slice template |
 | Thread | one comment per revision, newest last | claim and verdict comments only |
@@ -466,20 +466,24 @@ Commands. Native sub-issue and blocking links render better in the tracker UI, b
 ../work-queue/scripts/queue.sh init          # creates kind:intent and the queue labels
 
 # epic: a container, not a queue item, so no queue label
-gh issue create --title 'intent: <name>' --body-file /tmp/epic.md
+gh issue create --title '<name>' --body-file /tmp/epic.md
 ../work-queue/scripts/queue.sh move --issue <epic> --to kind:intent
 
 # archive revision 1 in the epic thread; one comment per revision, never edited
 gh issue comment <epic> --body-file /tmp/revision-1.md
 
 # one per slice, then edit in the "Depends on" lines once numbers exist
-gh issue create --title 'scope: <name>' --body-file /tmp/slice-<name>.md
+gh issue create --title '<name>' --body-file /tmp/slice-<name>.md
+../work-queue/scripts/queue.sh kind --issue <N> --to kind:feature
 ../work-queue/scripts/queue.sh move --issue <N> --to agent:spec
 
 # index the slices back onto the epic and into the intent file
 test -s /tmp/epic.md || { echo "epic file is empty, stop"; exit 1; }
 gh issue edit <epic> --body-file /tmp/epic.md
 ```
+
+A slice is usually `kind:feature`. Use `kind:task` for a slice that is upkeep, and
+`kind:bug` only when the slice exists to fix a defect the intent named.
 
 The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, removes any other queue label, and reads it back. Never add the label with `gh issue edit` — a label that quietly misses leaves the slice invisible for days.
 
@@ -674,6 +678,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - [ ] The newest revision comment matches the file's `revision:` frontmatter
 - [ ] Every slice ticket carries outcome, boundary, and a link to the intent file
 - [ ] Blocking edges are written with real issue numbers
+- [ ] Every slice ticket carries one `kind:` label, set before its move to `agent:spec`
 - [ ] Every ticket is at `agent:spec`, and the epic carries `kind:intent` with no queue label
 - [ ] The pickup loop is stated in the report and in the epic body
 - [ ] File path, epic number, and slice numbers were all reported
