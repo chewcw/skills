@@ -1124,5 +1124,19 @@ contains "hit the page limit" "$(cat search-warn.txt)" "a truncated page is anno
 QUEUE_MAX_ISSUES=1 "$queue" search --query "scope" --json 2>search-json-warn.txt >/dev/null
 contains "hit the page limit" "$(cat search-json-warn.txt)" "json mode announces a truncated page"
 
+echo "T44 the usage and the reference name every new verb"
+out=$("$queue" --help 2>&1)
+for verb in create comment edit-body publish-spec recover-spec search; do
+  contains "  $verb" "$out" "the help lists $verb"
+done
+
+echo "T44b the reference states the write rules"
+out=$("$queue" docs 2>&1)
+contains "## Tracker writes" "$out" "the reference has a write section"
+contains "renders as a blank" "$out" "the marker rule is written down"
+contains "at most one" "$out" "the one-route rule is written down"
+contains "recover-spec" "$out" "the reference names the recovery verb"
+contains "agent:plan" "$out" "the reference says either spec form reaches the rung"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

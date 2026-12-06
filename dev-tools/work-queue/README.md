@@ -46,6 +46,9 @@ The tool drives `gh`, so `gh` must be installed and authenticated. Every command
     work-queue list --stage LABEL   open issues at that rung, frontier only
     work-queue claim --stage LABEL  take one item, print its artefact
     work-queue record --issue N --artefact PATH   name the file a claim produced
+    work-queue create --title T --body-file F [--kind K] [--park LABEL] [--label L]
+    work-queue comment --issue N --body-file F [--marker spec|triage]
+    work-queue edit-body --issue N --body-file F
     work-queue kind --issue N --to kind:bug|kind:feature|kind:task
     work-queue move --issue N --to LABEL
     work-queue park --issue N --to human:triage|human:info --reason TEXT
@@ -56,6 +59,9 @@ The tool drives `gh`, so `gh` must be installed and authenticated. Every command
     work-queue reconcile            repair drift from the artefacts
     work-queue triage --issue N     context for the router; decides nothing
     work-queue promote --file F     turn an inbox capture into an issue
+    work-queue publish-spec --spec F (--issue N | --new) [--topic T] [--kind K] [--label L]
+    work-queue recover-spec --issue N
+    work-queue search --query TEXT [--state open|closed|all] [--json]
     work-queue migrate --map FILE   one-shot old->new label mapping
 
 Exit codes: 0 ok, 1 refused (gate or lost claim), 2 gh missing, not authenticated, or no repo

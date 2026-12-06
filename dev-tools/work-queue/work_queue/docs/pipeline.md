@@ -83,6 +83,24 @@ Rules:
 
 `agent:build` is unreachable without a sealed plan. That is the requirement "an implementation plan must exist for each spec", expressed as a check rather than a promise.
 
+## Tracker writes
+
+Every tracker write goes through this command. A skill never runs `gh` to create an issue,
+comment on one, or rewrite a body: it calls `create`, `comment`, `edit-body`, `publish-spec`
+or `recover-spec`.
+
+- **No blank content.** Every verb that takes a body refuses a missing, empty or
+  whitespace-only file, and refuses a body with no heading.
+- **Every write is read back.** A label, a comment or a body that did not land exits 3.
+- **A marker is never alone.** A comment whose only content is a marker renders as a blank
+  bubble, so `comment --marker` refuses it.
+- **One route, many revisions.** An issue carries at most one `<!-- triage: -->` marker. A
+  spec may be revised, so a newer `<!-- spec: -->` replaces the effective spec and
+  `recover-spec` prints the newest one. An identical repeat is not posted twice.
+- **Where the spec lives.** `publish-spec --issue` posts it as a marked comment;
+  `publish-spec --new` puts the marked spec in the issue body. `move --to agent:plan`
+  accepts either form.
+
 ## Frontmatter contract
 
 The label is a cache of the artefacts. `verify` reads these fields, so both skills that write them must keep them:
