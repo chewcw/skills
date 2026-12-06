@@ -117,16 +117,16 @@ def cmd_search(args, dry) -> int:
             "number,title",
         ]
     )
-    if as_json:
-        print(json.dumps(items))
-        return 0
-    for item in items:
-        print(f"#{item['number']}\t{item['title']}")
     if len(items) >= gh.list_limit():
         gh.warn(
             f"hit the page limit ({gh.list_limit()}); results are incomplete. "
             "Raise QUEUE_MAX_ISSUES."
         )
+    if as_json:
+        print(json.dumps(items))
+        return 0
+    for item in items:
+        print(f"#{item['number']}\t{item['title']}")
     return 0
 
 

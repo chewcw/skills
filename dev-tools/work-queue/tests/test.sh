@@ -1121,6 +1121,8 @@ echo "T43d search announces a truncated page"
 newrepo; seed; "$queue" init >/dev/null
 QUEUE_MAX_ISSUES=1 "$queue" search --query "scope" 2>search-warn.txt
 contains "hit the page limit" "$(cat search-warn.txt)" "a truncated page is announced"
+QUEUE_MAX_ISSUES=1 "$queue" search --query "scope" --json 2>search-json-warn.txt >/dev/null
+contains "hit the page limit" "$(cat search-json-warn.txt)" "json mode announces a truncated page"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
