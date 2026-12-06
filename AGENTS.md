@@ -42,6 +42,19 @@
 - Every `references/*`, `assets/*`, `examples/*` file named in `SKILL.md` must exist. Check names exactly.
 - Placeholder paths (`<skillforge>/scripts/...`) must say "example only, not bundled".
 
+## dev-tools versioning
+
+- Version lives in one place per tool: `dev-tools/<tool>/<pkg>/__init__.py` as `__version__`.
+- Any change under `dev-tools/<tool>/` that ships (code, CLI, behaviour, README) must bump `__version__` in the same change:
+  - patch (`0.3.1` → `0.3.2`): bug fix, error message, docs, no new flags/commands.
+  - minor (`0.3.x` → `0.4.0`): new command, flag, or behaviour callers depend on.
+- Then sync the callers in the same change:
+  - `python3 scripts/bump_tool_ref.py` rewrites `uv tool install dist==ver`, `uvx --from`, and `compatibility:` lines in every skill.
+  - Update the `--version` assertion in `dev-tools/<tool>/tests/test.sh` (the version is asserted there too).
+- Then tag per tool so CI publishes to PyPI (one workflow per tag prefix: `release-ai-path.yml` on `ai-path-v*`, `release-work-queue.yml` on `work-queue-v*`):
+  - `git tag ai-path-v0.2.2`, `git tag work-queue-v0.4.0` — tag only the tool you changed.
+  - The gate (`bump_tool_ref.py --check`, `--audit`) fails when a skill still pins the old version, so never ship a version bump without the rewrite.
+
 ## Before you finish
 
 Run the gate (stdlib only, no network):
