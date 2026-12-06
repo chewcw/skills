@@ -126,6 +126,28 @@ Word it so a plain "yes" accepts the route. Do not file on "sounds good" or sile
 
 The route table, with what each route means and when it applies, is in `references/routes.md`. Do not re-derive it here.
 
+## The queue, for anything that outlives this conversation
+
+The queue is the `work-queue` command. If it is missing, stop and say how to install it; do not
+fall back to `gh issue edit`, because a label applied by hand is the drift the queue exists to
+prevent. The labels, the gates and the drift rules are printed by `work-queue docs` — that is the
+only place they are described, and it ships with the tool.
+
+Hard rules, in the order they cost you time:
+
+- **Never apply a label by hand.** `move` creates the label if the repo lacks it, applies it,
+  removes the other queue labels, and reads back.
+- **Exactly one queue label per open issue.** A repo with no queue labels is a fresh repo, not a
+  repo without the workflow: run `work-queue init` once, then continue.
+- **`agent:spec`, `agent:plan` and `agent:build` each need evidence**: a scope, a published spec
+  with `status: ready`, a verified seal. `move` refuses without it and names the gap.
+- **An issue at `agent:*` carries one `kind:` label.** `human:triage` may carry none until a human
+  decides what the work is.
+- **Exit 1 is a gate refusal** — say which criterion failed. **Exit 2 means there is no tracker** —
+  write the artefact, set `status: local-only`, stop. **Exit 3 means a label did not land** —
+  report it, never retry blind.
+- **`reconcile` never invents an artefact.** It demotes to `human:triage` and says what is missing.
+
 One consequence of entry A: a brand-new issue cannot already be named by a spec, so `agent:plan` is never its route. Offer it only in entry B.
 
 ### 4. Route it

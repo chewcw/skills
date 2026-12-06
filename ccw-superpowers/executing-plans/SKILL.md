@@ -13,11 +13,19 @@ Load the plan's index and one task file at a time, choose a workspace, review cr
 
 ## Claim first
 
+The queue is the `work-queue` command. If it is missing, stop and say how to install it; the
+labels, gates and drift rules are printed by `work-queue docs`. `claim` prints the artefact you are
+about to work from, and `next:` names the skill to run after this one. Never apply a label by hand.
+
+The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.
+`claim` fails when the artefact is missing, so never start by checking the label by hand. A finding
+outside the plan is captured and parked, never fixed in this branch.
+
 If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), claim it before touching code:
 
 ```bash
 ROOT=$(git rev-parse --show-toplevel)
-"$ROOT/work-queue/scripts/queue.sh" claim --stage agent:build --issue <n>
+work-queue claim --stage agent:build --issue <n>
 ```
 
 Exit 1 means another runner holds it. Stop. `claim` prints the plan directory; if it disagrees with the plan you were handed, stop and ask — two plans for one issue is drift, and `queue.sh verify` will report it either way.
@@ -26,7 +34,7 @@ When every task is done and the work is merged or handed off, close the loop:
 
 ```bash
 ROOT=$(git rev-parse --show-toplevel)
-"$ROOT/work-queue/scripts/queue.sh" close --issue <n> --reason done
+work-queue close --issue <n> --reason done
 ```
 
 That comments, closes, and strips the queue label, so the item leaves the queue instead of sitting at `agent:build` looking unstarted.
@@ -37,8 +45,8 @@ installed. When it is not, do it directly:
 
 ```bash
 gh issue create --title "<what>" --body-file /tmp/finding.md
-"$ROOT/work-queue/scripts/queue.sh" kind --issue <N> --to kind:bug
-"$ROOT/work-queue/scripts/queue.sh" park --issue <N> --to human:triage --reason "found outside the plan"
+work-queue kind --issue <N> --to kind:bug
+work-queue park --issue <N> --to human:triage --reason "found outside the plan"
 ```
 
 `kind:bug` when something is wrong, `kind:feature` when the finding names a wanted change.

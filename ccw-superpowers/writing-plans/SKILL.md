@@ -96,13 +96,18 @@ A task is the smallest unit that carries its own test cycle and is worth a fresh
 
 ## Queue
 
+The queue is the `work-queue` command. If it is missing, stop and say how to install it; the
+labels, gates and drift rules are printed by `work-queue docs`. `claim` prints the artefact you are
+about to work from, and `next:` names the skill to run after this one. Never apply a label by hand.
+
+
 A plan usually belongs to an issue at `agent:plan`. That label is what makes it findable, and `verify` traces the plan back to the issue by the `issue:` field below.
 
 **Before writing**, if you are working an issue:
 
 ```bash
 ROOT=$(git rev-parse --show-toplevel)
-"$ROOT/work-queue/scripts/queue.sh" claim --stage agent:plan --issue <n>
+work-queue claim --stage agent:plan --issue <n>
 ```
 
 `claim` prints the spec path. Read the spec, not the issue thread. If it exits 1 the item belongs to another runner: stop.
@@ -110,7 +115,7 @@ ROOT=$(git rev-parse --show-toplevel)
 **After sealing**, move the rung:
 
 ```bash
-"$ROOT/work-queue/scripts/queue.sh" move --issue <n> --to agent:build \
+work-queue move --issue <n> --to agent:build \
   --plan .ai/plans/<dir>/00-index.md
 ```
 
