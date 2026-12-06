@@ -1,6 +1,7 @@
 ---
 name: spec-from-issue
 description: Write a spec from what the issue already carries, with no interview. Use when an item is labeled agent:spec, when picking up spec work unattended or in an AFK run, or when a scope ticket or triaged report needs to become a spec file another agent can plan from. Parks to human:triage instead of guessing when a readiness criterion cannot be answered from the material.
+compatibility: Requires work-queue 0.3.x and ai-path 0.2.x on PATH: uv tool install chewcw-work-queue==0.3.0 && uv tool install chewcw-ai-path==0.2.0
 ---
 
 # Spec from an issue
@@ -19,10 +20,10 @@ Nobody is available to answer a question here. That is the whole design constrai
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
+    uv tool install chewcw-work-queue==0.3.0
 
-Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
-carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.3.0 work-queue` runs it once —
+`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
 use what it prints:
@@ -31,7 +32,7 @@ use what it prints:
 
 Install it once if the command is missing, then confirm with `ai-path --version`:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@ai-path-v0.1.0#subdirectory=ai-path"
+    uv tool install chewcw-ai-path==0.2.0
 
 Where `ai-path` cannot be installed, use `.ai/specs/` and say once that you fell back to it. The
 kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;

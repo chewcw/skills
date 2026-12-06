@@ -1,6 +1,7 @@
 ---
 name: capture
 description: File a finding you are not going to fix now. Use when a build task, a review, or a debugging run turns up something outside its own boundary and the finding must not be lost or silently widen the task. It creates the issue and parks it at human:triage with no decision attached. Not for a report a human handed you, which goes to triage, and not for a bug that blocks the current task, which goes to systematic-debugging.
+compatibility: Requires work-queue 0.3.x and ai-path 0.2.x on PATH: uv tool install chewcw-work-queue==0.3.0 && uv tool install chewcw-ai-path==0.2.0
 ---
 
 # Capture
@@ -49,10 +50,10 @@ changes the repository.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
+    uv tool install chewcw-work-queue==0.3.0
 
-Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
-carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.3.0 work-queue` runs it once —
+`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
 use what it prints:
@@ -61,7 +62,7 @@ use what it prints:
 
 Install it once if the command is missing, then confirm with `ai-path --version`:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@ai-path-v0.1.0#subdirectory=ai-path"
+    uv tool install chewcw-ai-path==0.2.0
 
 Where `ai-path` cannot be installed, use `.ai/inbox/` and say once that you fell back to it. The
 kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;

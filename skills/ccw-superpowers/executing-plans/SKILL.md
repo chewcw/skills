@@ -1,6 +1,7 @@
 ---
 name: executing-plans
 description: Use when you have a written implementation plan to execute in a separate session with review checkpoints
+compatibility: Requires work-queue 0.3.x on PATH: uv tool install chewcw-work-queue==0.3.0
 ---
 
 # Executing Plans
@@ -18,10 +19,10 @@ The queue is the `work-queue` command. `claim` prints the artefact you are about
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
+    uv tool install chewcw-work-queue==0.3.0
 
-Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
-carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.3.0 work-queue` runs it once —
+`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.
 `claim` fails when the artefact is missing, so never start by checking the label by hand. A finding

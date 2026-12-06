@@ -2,6 +2,7 @@
 name: intent-to-scopes
 description: Interview the user about a vague, product-level idea, then write one intent file and cut the idea into a small set of bounded slices, published as scope tickets at `agent:spec`. Upstream of grill-to-spec, which turns one scope ticket into a spec. Also re-triages the artifacts already built from an intent that has since changed. Use when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"), when the user has a vision but no agreed boundary, or when the intent changed and the specs below it may be stale.
 disable-model-invocation: true
+compatibility: Requires work-queue 0.3.x on PATH: uv tool install chewcw-work-queue==0.3.0
 ---
 
 # Intent to Scopes
@@ -22,10 +23,10 @@ Labels, gates and the pickup loop: `work-queue docs`. This skill never writes a 
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
+    uv tool install chewcw-work-queue==0.3.0
 
-Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
-carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.3.0 work-queue` runs it once —
+`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 One artifact per rung. A rung that repeats the rung above it is a bug.
 

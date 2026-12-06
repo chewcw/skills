@@ -1,6 +1,7 @@
 ---
 name: code-review
 description: Everyday code review loop — freeze the diff, dispatch a context-free reviewer subagent, act on findings with evidence. Use after completing a task, feature, or unplanned change and before merge; subagent-driven-development runs this per-task and once at branch end; judgment-day is the heavyweight escalation when stakes or contested findings warrant two blind judges.
+compatibility: Requires work-queue 0.3.x on PATH: uv tool install chewcw-work-queue==0.3.0
 ---
 
 # Code Review
@@ -109,10 +110,10 @@ review reply which of the two you did.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
+    uv tool install chewcw-work-queue==0.3.0
 
-Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
-carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.3.0 work-queue` runs it once —
+`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 ## The Loop
 

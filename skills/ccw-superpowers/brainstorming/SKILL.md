@@ -1,6 +1,7 @@
 ---
 name: brainstorming
 description: "You MUST use this before any creative work — creating features, building components, adding functionality, or modifying behaviour — and when someone asks how something should work or what the best way to do it is. Explores user intent, requirements and design through questions before implementation."
+compatibility: Requires ai-path 0.2.x on PATH: uv tool install chewcw-ai-path==0.2.0
 ---
 
 # Brainstorming Ideas Into Designs
@@ -41,7 +42,7 @@ use what it prints:
 
 Install it once if the command is missing, then confirm with `ai-path --version`:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@ai-path-v0.1.0#subdirectory=ai-path"
+    uv tool install chewcw-ai-path==0.2.0
 
 Where `ai-path` cannot be installed, use `.ai/specs/` and say once that you fell back to it. The
 kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;

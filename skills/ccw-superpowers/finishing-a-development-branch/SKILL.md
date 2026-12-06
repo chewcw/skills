@@ -1,6 +1,7 @@
 ---
 name: finishing-a-development-branch
 description: Use when a feature branch holds finished work and you must decide what happens to it next — merge it into main, push it and open a PR, keep the branch, or get rid of it — and then tidy up the branch or worktree. Triggers include "the feature is done", "merge it into main", "get rid of it", "it didn't pan out", "clean up after yourself". Not for writing a commit message, a PR description or release notes, and not for reviewing a diff.
+compatibility: Requires work-queue 0.3.x on PATH: uv tool install chewcw-work-queue==0.3.0
 ---
 
 # Finishing a Development Branch
@@ -154,10 +155,10 @@ only writer, and `work-queue docs` prints the rules it enforces.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
+    uv tool install chewcw-work-queue==0.3.0
 
-Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
-carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.3.0 work-queue` runs it once —
+`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 ### If your human partner asks to discard the work
 
