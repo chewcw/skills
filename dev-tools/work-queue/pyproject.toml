@@ -14,3 +14,6 @@ work-queue = "work_queue.cli:main"
 
 [tool.setuptools]
 packages = ["work_queue"]
+
+[tool.setuptools.package-data]
+work_queue = ["docs/*.md"]

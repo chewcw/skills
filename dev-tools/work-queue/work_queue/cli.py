@@ -19,6 +19,7 @@ USAGE = {
     "triage": "triage --issue N",
     "migrate": "migrate --map FILE",
     "promote": "promote --file F",
+    "docs": "docs                                   print the pipeline reference",
 }
 
 
@@ -26,6 +27,18 @@ def usage() -> str:
     lines = ["usage: work-queue <command> [options]", "", "commands:"]
     lines += [f"  {line}" for line in USAGE.values()]
     return "\n".join(lines)
+
+
+def docs_text():
+    """The pipeline reference, read from the package so an installed copy can print it."""
+    from importlib import resources
+
+    return resources.files("work_queue").joinpath("docs/pipeline.md").read_text()
+
+
+def cmd_docs(args, dry):
+    sys.stdout.write(docs_text())
+    return 0
 
 
 def cmd_init(args, dry):
@@ -37,6 +50,7 @@ def cmd_init(args, dry):
 
 DISPATCH = {}
 DISPATCH["init"] = cmd_init
+DISPATCH["docs"] = cmd_docs
 DISPATCH["list"] = commands.cmd_list
 DISPATCH["claim"] = commands.cmd_claim
 DISPATCH["move"] = commands.cmd_move

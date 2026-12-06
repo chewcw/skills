@@ -657,5 +657,13 @@ INBOX
 check "an untyped capture promotes" "$?" "0"
 check "no kind is invented" "$(labels_of_issue 21)" "human:triage"
 
+echo "T29 docs prints the vocabulary reference"
+out=$("$queue" docs 2>&1); check "docs exits 0" "$?" "0"
+contains '`agent:spec`' "$out" "the label table is printed"
+contains 'kind:bug' "$out" "the kind labels are printed"
+contains '## Edges' "$out" "the gate table is printed"
+"$queue" docs --dry-run >/dev/null 2>&1
+check "docs is read-only, so --dry-run changes nothing" "$?" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
