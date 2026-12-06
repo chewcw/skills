@@ -844,5 +844,51 @@ check "both agree on the specs directory" "$from_ai_path" "$from_queue"
 found=$(PYTHONPATH="$here/.." python3 -c 'from work_queue import artefacts; print(artefacts.spec_path_for(2))')
 check "the configured dir is where a spec is found" "$found" "docs/ai/specs/2026-12-06-two-transports-design.md"
 
+# tests/test.sh
+echo "T37 create files an issue with a kind and a rung in one call"
+newrepo; seed; "$queue" init >/dev/null
+printf '## What\n\nx\n' > body.md
+out=$("$queue" create --title "bug: one" --body-file body.md --kind kind:bug --park human:triage 2>&1)
+check "create exit" "$?" "0"
+contains "#20" "$out" "prints the new number"
+check "the body landed" "$(jq -r '.issues[] | select(.number==20) | .body' "$FAKEGH_STATE" | grep -c '## What')" "1"
+check "the title landed" "$(field 20 title)" "bug: one"
+has "human:triage" "$(labels_of_issue 20)" "the rung was applied"
+has "kind:bug" "$(labels_of_issue 20)" "the kind was applied"
+
+echo "T37b create refuses a body it cannot post"
+newrepo; seed; "$queue" init >/dev/null
+printf '## What\n\nx\n' > body.md
+"$queue" create --title t --body-file nope.md >/dev/null 2>&1; check "missing file exits 1" "$?" "1"
+: > empty.md
+"$queue" create --title t --body-file empty.md >/dev/null 2>&1; check "empty file exits 1" "$?" "1"
+printf '  \n\t\n' > blank.md
+"$queue" create --title t --body-file blank.md >/dev/null 2>&1; check "blank file exits 1" "$?" "1"
+printf 'no heading here\n' > plain.md
+"$queue" create --title t --body-file plain.md >/dev/null 2>&1; check "headingless body exits 1" "$?" "1"
+"$queue" create --title t >/dev/null 2>&1; check "no body-file exits 1" "$?" "1"
+check "nothing was created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
+
+echo "T37c a create that lands in the queue needs a kind"
+newrepo; seed; "$queue" init >/dev/null
+printf '## What\n\nx\n' > body.md
+"$queue" create --title t --body-file body.md --park human:triage >/dev/null 2>&1; check "park without kind exits 1" "$?" "1"
+"$queue" create --title t --body-file body.md --kind kind:nope --park human:triage >/dev/null 2>&1; check "unknown kind exits 1" "$?" "1"
+"$queue" create --title t --body-file body.md --label agent:spec >/dev/null 2>&1; check "a rung label without kind exits 1" "$?" "1"
+check "still nothing created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
+FAKEGH_NO_REPO=1 "$queue" create --title t --body-file body.md >/dev/null 2>&1; check "no repo exits 2" "$?" "2"
+
+echo "T37d a label that did not land is reported, and dry run writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+printf '## What\n\nx\n' > body.md
+FAKEGH_DROP_LABELS=kind:bug "$queue" create --title t --body-file body.md --kind kind:bug --park human:triage >/dev/null 2>&1
+check "a dropped label exits 3" "$?" "3"
+newrepo; seed; "$queue" init >/dev/null
+printf '## What\n\nx\n' > body.md
+before=$(md5sum < "$FAKEGH_STATE")
+"$queue" create --title t --body-file body.md --kind kind:bug --park human:triage --dry-run >/dev/null 2>&1
+check "dry run exits 0" "$?" "0"
+check "dry run changes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -4,6 +4,7 @@ The label is a cache of these files, so every path they live in is one knob.
 """
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -190,3 +191,11 @@ def body_without_frontmatter(path):
         if line.strip() == "---":
             return "".join(lines[i + 1 :])
     return "".join(lines)
+
+
+def first_heading(text: str) -> str:
+    """First Markdown heading in the text, or an empty string when it has none."""
+    for line in text.splitlines():
+        if re.match(r"^#{1,6} +\S", line):
+            return line.strip()
+    return ""

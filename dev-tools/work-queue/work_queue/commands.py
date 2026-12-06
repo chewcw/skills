@@ -7,6 +7,8 @@ import json
 import os
 import re
 import socket
+import sys
+import tempfile
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -496,6 +498,87 @@ def promote_file(path, n):
     rest_start = len(out)
     out += lines[rest_start:]
     p.write_text("".join(out))
+
+
+def _body_text(path: str) -> str:
+    file_path = Path(path)
+    if not file_path.is_file():
+        gh.die("no such file: " + path)
+    text = file_path.read_text()
+    if not text.strip():
+        gh.die("body file is empty: " + path)
+    return text
+
+
+def create_issue(
+    title: str,
+    body_text: str,
+    kind_label: str,
+    rung: str,
+    extra_labels: list,
+    dry: bool,
+) -> str:
+    if dry:
+        print(f"would: gh issue create --title {title} --body-file <tmp>", file=sys.stderr)
+        return ""
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
+        handle.write(body_text)
+        tmp = handle.name
+    url = gh.out(["issue", "create", "--title", title, "--body-file", tmp])
+    Path(tmp).unlink()
+    if not url:
+        return ""
+    num = url.rstrip("/").split("/")[-1]
+    if not num.isdigit():
+        gh.die("could not read an issue number from: " + url)
+    if rung:
+        labels.apply_queue_label(num, rung, dry)
+    if kind_label:
+        labels.add_label(num, kind_label, dry)
+    for label in extra_labels:
+        if label:
+            labels.add_label(num, label, dry)
+    return num
+
+
+def cmd_create(args, dry):
+    title = _opt(args, "--title")
+    path = _opt(args, "--body-file")
+    kind = _opt(args, "--kind")
+    park = _opt(args, "--park")
+    extra_labels = []
+    i = 0
+    while i < len(args):
+        if args[i] == "--label":
+            extra_labels.append(args[i + 1] if i + 1 < len(args) else "")
+            i += 2
+        else:
+            i += 1
+    known = {"--title", title, "--body-file", path, "--kind", kind, "--park", park, "--label"}
+    known.update(extra_labels)
+    _unknown(args, known)
+
+    if not title or not path:
+        gh.die("usage: work-queue create --title T --body-file F")
+    text = _body_text(path)
+    if not artefacts.first_heading(text):
+        gh.die("body has no heading: " + path)
+    if park is not None and park not in ("human:triage", "human:info"):
+        gh.die("--park must be human:triage or human:info")
+    if kind and not labels.is_item_kind(kind):
+        gh.die("--kind must be one of: " + " ".join(labels.ITEM_KINDS))
+    queued = bool(park) or any(labels.is_queue(label) for label in extra_labels)
+    if queued and not kind:
+        gh.die("--kind is required when the issue lands in the queue")
+    gh.need_gh()
+
+    num = create_issue(title, text, kind or "", park or "", extra_labels, dry)
+    if dry:
+        return 0
+    if not num:
+        gh.die("could not create an issue titled: " + title)
+    print("#" + num)
+    return 0
 
 
 def cmd_promote(args, dry):
