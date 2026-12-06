@@ -1,0 +1,36 @@
+# .github/workflows/release-work-queue.yml
+name: release work-queue
+on:
+  push:
+    tags: ["work-queue-v*"]
+
+permissions:
+  contents: read
+  id-token: write          # the only credential: PyPI trusted publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - id: meta
+        name: read the version and skip an already published one
+        run: |
+          ver=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' dev-tools/work-queue/work_queue/__init__.py)
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"
+          if curl -fsS -o /dev/null "https://pypi.org/pypi/chewcw-work-queue/$ver/json"; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: build
+        if: steps.meta.outputs.skip == 'false'
+        working-directory: dev-tools
+        run: uv build --package chewcw-work-queue --out-dir dist
+      - name: publish
+        if: steps.meta.outputs.skip == 'false'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dev-tools/dist
