@@ -1,6 +1,6 @@
 import sys
 
-from . import __version__
+from . import __version__, gh, labels
 
 # One line each, taken from the usage block of the shell script this replaces.
 USAGE = {
@@ -32,8 +32,16 @@ def _not_yet(args, dry):
     return 1
 
 
+def cmd_init(args, dry):
+    gh.need_gh()
+    labels.ensure_labels(dry)
+    print("vocabulary ready: " + " ".join(labels.vocab_names()) + " ")
+    return 0
+
+
 # Each port task replaces one entry with its real handler.
 DISPATCH = {name: _not_yet for name in USAGE}
+DISPATCH["init"] = cmd_init
 
 
 def main(argv=None):
