@@ -820,5 +820,29 @@ contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
 check "the version moved with the new command" "$("$queue" --version)" "0.2.0"
 
+aipath="$here/../../ai-path/bin/ai-path"
+
+echo "T35 the artefact directories come from .ai-paths"
+newrepo; seed; "$queue" init >/dev/null
+printf 'specs = docs/ai/specs\nout-of-scope = docs/ai/rejects\n' > .ai-paths
+"$queue" close --issue 4 --reason wontfix --note "by design" >/dev/null 2>&1
+check "wontfix exits 0" "$?" "0"
+check "the rejection lands in the configured dir" "$(ls docs/ai/rejects | tr '\n' ' ')" "missing-label.md "
+contains "docs/ai/rejects/missing-label.md" "$(last_comment 4)" "the comment names the configured path"
+[ -d .ai/out-of-scope ] && bad "the default dir stayed empty" || ok "the default dir stayed empty"
+
+echo "T36 ai-path and work-queue resolve the same directory"
+newrepo; seed; "$queue" init >/dev/null
+git init -q .
+printf 'specs = docs/ai/specs\n' > .ai-paths
+mkdir -p docs/ai/specs
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > docs/ai/specs/2026-12-06-two-transports-design.md
+from_ai_path=$("$aipath" env 2>/dev/null | sed -n 's/^QUEUE_SPECS_DIR=//p')
+from_queue=$(PYTHONPATH="$here/.." python3 -c 'from pathlib import Path; from work_queue import artefacts; print(Path(artefacts.specs_dir()).resolve())')
+check "both agree on the specs directory" "$from_ai_path" "$from_queue"
+found=$(PYTHONPATH="$here/.." python3 -c 'from work_queue import artefacts; print(artefacts.spec_path_for(2))')
+check "the configured dir is where a spec is found" "$found" "docs/ai/specs/2026-12-06-two-transports-design.md"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -9,29 +9,85 @@ import subprocess
 from pathlib import Path
 
 
-def _env(name, default):
-    value = os.environ.get(name)
-    return value if value else default
+PATHS_FILE = ".ai-paths"
+
+# config key -> environment variable. The names `ai-path env` prints.
+_ENV = {
+    "specs": "QUEUE_SPECS_DIR",
+    "plans": "QUEUE_PLANS_DIR",
+    "plan_index": "QUEUE_PLAN_INDEX",
+    "seal": "QUEUE_SEAL_FILE",
+    "inbox": "QUEUE_INBOX_DIR",
+    "intent": "AI_INTENT_DIR",
+    "retros": "AI_RETROS_DIR",
+    "sdd": "AI_SDD_DIR",
+    "out-of-scope": "AI_OUT_OF_SCOPE_DIR",
+}
+
+
+def _paths_file():
+    override = os.environ.get("AI_PATHS_FILE", "")
+    return Path(override).expanduser() if override else Path(PATHS_FILE)
+
+
+def _file_values():
+    """`key = value` lines. A blank value is not a value."""
+    values = {}
+    try:
+        text = _paths_file().read_text()
+    except OSError:
+        return values
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        if key.strip() and value.strip():
+            values[key.strip()] = value.strip()
+    return values
+
+
+def _setting(key, default):
+    from_env = os.environ.get(_ENV.get(key, ""), "")
+    if from_env:
+        return from_env
+    return _file_values().get(key, "") or default
 
 
 def specs_dir():
-    return _env("QUEUE_SPECS_DIR", ".ai/specs")
+    return _setting("specs", ".ai/specs")
 
 
 def plans_dir():
-    return _env("QUEUE_PLANS_DIR", ".ai/plans")
+    return _setting("plans", ".ai/plans")
 
 
 def plan_index_name():
-    return _env("QUEUE_PLAN_INDEX", "00-index.md")
+    return _setting("plan_index", "00-index.md")
 
 
 def seal_name():
-    return _env("QUEUE_SEAL_FILE", "SEAL.sha256")
+    return _setting("seal", "SEAL.sha256")
 
 
 def inbox_dir():
-    return _env("QUEUE_INBOX_DIR", ".ai/inbox")
+    return _setting("inbox", ".ai/inbox")
+
+
+def sdd_dir():
+    return _setting("sdd", ".ai/sdd")
+
+
+def intent_dir():
+    return _setting("intent", ".ai/intent")
+
+
+def retros_dir():
+    return _setting("retros", ".ai/retros")
+
+
+def out_of_scope_dir():
+    return _setting("out-of-scope", ".ai/out-of-scope")
 
 
 def frontmatter_field(path, key):

@@ -366,7 +366,7 @@ def slug_of(title):
 
 
 def record_rejection(n, slug, note, dry):
-    path = Path(".ai/out-of-scope") / f"{slug}.md"
+    path = Path(artefacts.out_of_scope_dir()) / f"{slug}.md"
     if dry:
         print(f"would: write {path}")
         return
@@ -406,7 +406,7 @@ def cmd_close(args, dry):
         if not slug:
             gh.die(f"could not derive a concept name for #{n}, pass --concept SLUG")
         record_rejection(n, slug, note or "no reason given", dry)
-        body += f"\n- recorded in .ai/out-of-scope/{slug}.md"
+        body += f"\n- recorded in {Path(artefacts.out_of_scope_dir(), slug + '.md').as_posix()}"
 
     gh.ghm(["issue", "comment", str(n), "--body", body], dry)
     gh.ghm(["issue", "close", str(n), "--reason", states[reason]], dry)
