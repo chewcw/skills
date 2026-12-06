@@ -890,5 +890,29 @@ before=$(md5sum < "$FAKEGH_STATE")
 check "dry run exits 0" "$?" "0"
 check "dry run changes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 
+echo "T38 promote files a capture through the shared create"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/inbox
+printf -- '---\ntitle: bug: from inbox\ncaptured: 2026-01-01\nkind: bug\nstatus: local-only\n---\n\n## What\n\nx\n' > .ai/inbox/2026-01-01-x.md
+out=$("$queue" promote --file .ai/inbox/2026-01-01-x.md 2>&1); check "promote exit" "$?" "0"
+contains "#20" "$out" "promote prints the number"
+contains "promoted from" "$out" "promote prints where it came from"
+has "human:triage" "$(labels_of_issue 20)" "promoted into triage"
+has "kind:bug" "$(labels_of_issue 20)" "the inbox kind survived"
+contains "issue: 20" "$(cat .ai/inbox/2026-01-01-x.md)" "the file records the issue"
+contains "status: promoted" "$(cat .ai/inbox/2026-01-01-x.md)" "the file records the new status"
+check "the frontmatter stayed out of the body" "$(jq -r '.issues[] | select(.number==20) | .body' "$FAKEGH_STATE" | grep -c '^captured:')" "0"
+
+echo "T38b promote refuses what it refused before"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/inbox
+printf -- '---\ntitle: already\ncaptured: 2026-01-01\nissue: 3\n---\n\nx\n' > .ai/inbox/done.md
+"$queue" promote --file .ai/inbox/done.md >/dev/null 2>&1; check "a promoted file is refused" "$?" "1"
+printf -- '---\ntitle: bad kind\ncaptured: 2026-01-01\nkind: nope\n---\n\nx\n' > .ai/inbox/badkind.md
+"$queue" promote --file .ai/inbox/badkind.md >/dev/null 2>&1; check "an unknown kind is refused" "$?" "1"
+printf -- '# no frontmatter\n' > .ai/inbox/plain.md
+"$queue" promote --file .ai/inbox/plain.md >/dev/null 2>&1; check "a plain note is refused" "$?" "1"
+check "nothing was created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

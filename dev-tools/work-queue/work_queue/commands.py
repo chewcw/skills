@@ -607,21 +607,16 @@ def cmd_promote(args, dry):
             print(f"would: record kind: {kind} on the new issue")
         return 0
 
-    import tempfile
-
-    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
-        handle.write(artefacts.body_without_frontmatter(path))
-        body_path = handle.name
-    url = gh.out(["issue", "create", "--title", title, "--body-file", body_path])
-    Path(body_path).unlink()
-    if not url:
+    num = create_issue(
+        title,
+        artefacts.body_without_frontmatter(path),
+        ("kind:" + kind) if kind else "",
+        "human:triage",
+        [],
+        dry,
+    )
+    if not num:
         gh.die(f"could not create an issue from {path}")
-    num = url.rstrip("/").split("/")[-1]
-    if not num.isdigit():
-        gh.die(f"could not read an issue number from: {url}")
-    labels.apply_queue_label(num, "human:triage", dry)
-    if kind:
-        labels.add_label(num, "kind:" + kind, dry)
     promote_file(path, num)
     print(f"#{num} promoted from {path}")
     return 0
