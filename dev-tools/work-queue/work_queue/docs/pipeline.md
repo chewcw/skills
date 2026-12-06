@@ -1,6 +1,7 @@
 # The pipeline
 
-The only place the label vocabulary is described. Every other skill links here instead of restating it: duplicated label rules are how the old drift started.
+The only place the label vocabulary is described. A skill prints this with `work-queue docs`
+instead of restating it: duplicated label rules are how the old drift started.
 
 ## The chain
 
