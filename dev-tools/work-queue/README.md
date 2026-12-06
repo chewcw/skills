@@ -27,6 +27,17 @@ before the fragment:
 `uv tool install` writes its shim to `~/.local/bin`. If a non-interactive shell cannot find
 `work-queue`, that directory is the reason — it has to be on `PATH`.
 
+### Without installing anything
+
+`uvx` runs the tool in a throwaway environment, the way `npx` does:
+
+    uvx --from "git+ssh://git@github.com/<owner>/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue" work-queue docs
+
+It is the right form for a one-off. It is the wrong form for the queue itself, which is called
+dozens of times per session and whose gates must not change between two calls: an unpinned `uvx`
+gives you whatever the machine cached, so the gate that refuses a move may not be the one the
+skill described.
+
 The tool drives `gh`, so `gh` must be installed and authenticated. Every command that writes exits
 2 with the reason when it is not.
 
