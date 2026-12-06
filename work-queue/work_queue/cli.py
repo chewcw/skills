@@ -46,6 +46,10 @@ DISPATCH["init"] = cmd_init
 DISPATCH["list"] = commands.cmd_list
 DISPATCH["claim"] = commands.cmd_claim
 DISPATCH["move"] = commands.cmd_move
+DISPATCH["close"] = commands.cmd_close
+DISPATCH["reopen"] = commands.cmd_reopen
+DISPATCH["park"] = commands.cmd_park
+DISPATCH["kind"] = commands.cmd_kind
 
 
 def main(argv=None):

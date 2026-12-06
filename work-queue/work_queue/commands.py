@@ -8,7 +8,8 @@ import os
 import re
 import socket
 import subprocess
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from pathlib import Path
 
 from . import artefacts, gates, gh, labels
 
@@ -248,4 +249,127 @@ def cmd_move(args, dry):
         labels.ensure_labels(dry)
         labels.add_label(n, to, dry)
         print(f"#{n} → {to}")
+    return 0
+
+
+def slug_of(title):
+    import re as _re
+
+    text = _re.sub(r"^(bug|idea|scope|spec|intent):\s*", "", title or "")
+    text = text.lower()
+    text = _re.sub(r"[^a-z0-9]+", "-", text)
+    return text.strip("-")
+
+
+def record_rejection(n, slug, note, dry):
+    path = Path(".ai/out-of-scope") / f"{slug}.md"
+    if dry:
+        print(f"would: write {path}")
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    today = date.today().isoformat()
+    if not path.exists():
+        path.write_text(
+            f"# {slug}\n\n## Decision\nRejected on {today}, from #{n}. {note}\n\n## Issues\n"
+        )
+    with path.open("a") as handle:
+        handle.write(f"- #{n}: {today}, {note}\n")
+    print(f"recorded in {path}")
+
+
+def cmd_close(args, dry):
+    states = {"done": "completed", "wontfix": "not planned", "dup": "duplicate", "deferred": "not planned"}
+    n = _opt(args, "--issue")
+    reason = _opt(args, "--reason")
+    note = _opt(args, "--note")
+    of = _opt(args, "--of")
+    concept = _opt(args, "--concept")
+    if not n:
+        gh.die("--issue N is required")
+    if reason not in states:
+        gh.die("--reason must be done, wontfix, dup or deferred")
+    gh.need_gh()
+
+    folded = reason
+    if reason == "dup" and of:
+        folded = f"dup of #{of}"
+    elif note:
+        folded = f"{reason}: {note}"
+    body = f"Closing: {folded}"
+
+    if reason == "wontfix":
+        slug = concept or slug_of(gh.out(["issue", "view", str(n), "--json", "title", "--jq", ".title"]))
+        if not slug:
+            gh.die(f"could not derive a concept name for #{n}, pass --concept SLUG")
+        record_rejection(n, slug, note or "no reason given", dry)
+        body += f"\n- recorded in .ai/out-of-scope/{slug}.md"
+
+    gh.ghm(["issue", "comment", str(n), "--body", body], dry)
+    gh.ghm(["issue", "close", str(n), "--reason", states[reason]], dry)
+    labels.clear_assignees(n, dry)
+
+    current = labels.labels_of(n)
+    for name in labels.vocab_names():
+        if labels.is_queue(name) and labels.has_label(current, name):
+            labels.remove_label(n, name, dry)
+    if reason == "deferred":
+        labels.ensure_labels(dry)
+        labels.add_label(n, "deferred", dry)
+    else:
+        labels.remove_label(n, "deferred", dry)
+    print(f"#{n} closed ({reason})")
+    return 0
+
+
+def cmd_reopen(args, dry):
+    n = _opt(args, "--issue")
+    reason = _opt(args, "--reason")
+    if not n:
+        gh.die("--issue N is required")
+    if not reason:
+        gh.die("--reason TEXT is required")
+    gh.need_gh()
+    r = gh.ghm(["issue", "reopen", str(n)], dry)
+    if r is not None and r.returncode != 0:
+        gh.drift(f"could not reopen #{n}")
+    labels.remove_label(n, "deferred", dry)
+    labels.apply_queue_label(n, "human:triage", dry)
+    gh.ghm(["issue", "comment", str(n), "--body", f"Reopened: {reason}"], dry)
+    labels.clear_assignees(n, dry)
+    return 0
+
+
+def cmd_park(args, dry):
+    n = _opt(args, "--issue")
+    to = _opt(args, "--to")
+    reason = _opt(args, "--reason")
+    if not n:
+        gh.die("--issue N is required")
+    if to not in ("human:triage", "human:info"):
+        gh.die("--to must be human:triage or human:info")
+    if not reason:
+        gh.die("--reason TEXT is required")
+    gh.need_gh()
+    gh.ghm(["issue", "comment", str(n), "--body", f"Parked at {to}: {reason}"], dry)
+    labels.apply_queue_label(n, to, dry)
+    labels.clear_assignees(n, dry)
+    return 0
+
+
+def cmd_kind(args, dry):
+    n = _opt(args, "--issue")
+    to = _opt(args, "--to")
+    if not n:
+        gh.die("--issue N is required")
+    if not labels.is_item_kind(to):
+        gh.die("--to must be one of: " + " ".join(labels.ITEM_KINDS))
+    gh.need_gh()
+    labels.ensure_labels(dry)
+    current = labels.labels_of(n)
+    # The axis holds one value, so the previous answer is removed rather than stacked.
+    for name in labels.ITEM_KINDS:
+        if name != to and labels.has_label(current, name):
+            labels.remove_label(n, name, dry)
+    labels.add_label(n, to, dry)
+    print(f"#{n} kind: {to.split(':', 1)[1]}")
     return 0
