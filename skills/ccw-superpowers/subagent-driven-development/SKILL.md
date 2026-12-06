@@ -12,7 +12,7 @@ Execute the plan one task at a time. Dispatch one fresh implementer subagent for
 
 **Core principle:** One fresh subagent for each task. One item, one runner: if the plan belongs to an issue, claim it first with `work-queue claim --stage agent:build` and close it when the last task lands. Never start a task set whose issue is claimed by someone else. One task review for spec and quality after each task. The queue is the `work-queue` command on `PATH`; if it is missing, install it once with
 `uv tool install chewcw-work-queue==0.3.1`
-(or run a one-off with `uvx --from chewcw-work-queue==0.3.0 work-queue`) and confirm with
+(or run a one-off with `uvx --from chewcw-work-queue==0.3.1 work-queue`) and confirm with
 `work-queue --version`. One broad final review at the end. This gives high quality and fast iteration.
 
 **Narration:** Between tool calls, write at most one short line. The ledger and the tool results hold the record.

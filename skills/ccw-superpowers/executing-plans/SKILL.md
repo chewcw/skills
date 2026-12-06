@@ -21,7 +21,7 @@ Install it once if the command is missing, then confirm with `work-queue --versi
 
     uv tool install chewcw-work-queue==0.3.1
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.3.0 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.3.1 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.
