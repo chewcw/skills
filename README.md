@@ -1,59 +1,52 @@
 # skills
 
-Agent skills, and the two tools they call.
+Agent Skills, and the CLIs they call.
 
-| Directory | What is in it |
-|---|---|
-| `skills/` | 37 Agent Skills. Each one works when its folder is copied alone to `~/.agents/skills/`. |
-| `dev-tools/` | `chewcw-work-queue` and `chewcw-ai-path`: stdlib-only Python CLIs, published to PyPI. |
-| `scripts/` | The standalone-install gate, and the script that keeps every skill on the released tool version. |
+`skills/` holds the skills, `dev-tools/` the published tools, `scripts/` the repository checks.
 
 ## Install a skill
-
-This repository is private. Either clone it and copy one folder to your agent's skill directory:
 
     git clone git@github.com:chewcw/skills.git
     cp -r skills/triage ~/.agents/skills/
 
-Or, where the account has access, let the skills CLI fetch it:
-
-    npx skills add chewcw/skills --skill triage
-
 ## Install the tools
 
-Skills that write to the work queue, or place an artefact, need their tool on `PATH`:
+    uv tool install chewcw-work-queue
+    uv tool install chewcw-ai-path
 
-    uv tool install chewcw-work-queue==0.3.0
-    uv tool install chewcw-ai-path==0.2.0
+The commands are `work-queue` and `ai-path`; the distribution names carry the `chewcw-` prefix.
+`uv tool install` writes its shim to `~/.local/bin`, which has to be on `PATH`.
 
-The commands stay `work-queue` and `ai-path`, so a skill's instructions read the same before and
-after the install. `uv tool install` writes its shim to `~/.local/bin`; that directory has to be on
-`PATH`. Each skill's `compatibility:` line states which tool it needs.
+This installs the latest release. Each skill states the exact version it needs in its
+`compatibility:` line, and a skill's gates must not change between two calls, so install what the
+line names when the skill depends on it.
 
-Without installing anything, `uvx` runs one command in a throwaway environment:
+One command, no install:
 
-    uvx --from chewcw-work-queue==0.3.0 work-queue docs
+    uvx --from chewcw-work-queue work-queue docs
 
-## Check the repo
+Installs pinned to a `chewcw/dev-tools` tag still resolve.
 
-    python3 scripts/validate_skills.py          # every skill installs alone
-    python3 scripts/bump_tool_ref.py --check    # every skill names the released version
+## Verify
+
+    python3 scripts/validate_skills.py
+    python3 scripts/bump_tool_ref.py --check
     bash scripts/test_bump_tool_ref.sh
     bash dev-tools/work-queue/tests/test.sh
     bash dev-tools/ai-path/tests/test.sh
 
-CI runs the same commands, plus a packaging job that installs both tools the way a stranger would.
-`AGENTS.md` carries the rules for changing a skill.
+`gate.yml` runs the tool suites on Python 3.9, 3.11 and 3.14, the skill checks on 3.11, and a
+packaging job that installs each tool into a bare interpreter.
 
-## Cutting a release
+## Release a version
 
 1. Bump `__version__` in `dev-tools/<tool>/<module>/__init__.py`.
-2. Move the assertions in that tool's test suite, then `python3 scripts/bump_tool_ref.py` so every
-   skill names the new version.
-3. Tag `work-queue-v<version>` or `ai-path-v<version>` and push the tag. A workflow per project
-   publishes to PyPI over OIDC trusted publishing — no token anywhere.
+2. Move the version assertions in that tool's `tests/test.sh`.
+3. Run `python3 scripts/bump_tool_ref.py`, then commit.
+4. Tag `<tool>-v<version>` and push the tag.
 
-## History
+Each tool publishes from its own workflow file: PyPI keys a trusted publisher on the workflow
+filename, and the release files share the `pypi` environment. Authentication is OIDC, so no token is
+stored.
 
-The tools lived in `chewcw/dev-tools` until they moved here. That repository is archived and its
-tags are intact, so an older pinned install still resolves.
+Rules for changing a skill live in `AGENTS.md`.
