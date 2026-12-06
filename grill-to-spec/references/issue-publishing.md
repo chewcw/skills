@@ -64,10 +64,11 @@ Only a spec with `gate: passed` in its frontmatter gets a marker. `publish_spec.
 
 | Field | Value |
 |---|---|
-| Title | `spec: <topic>` when created; leave an existing title alone |
+| Title | `<topic>` when created; leave an existing title alone |
 | Labels | none on an existing issue. `--label` applies only at creation |
 | Body | spec markdown, nothing else (new issue only) |
 | Comment | `<!-- spec: <topic> -->`, blank line, spec markdown (existing issue only) |
+| Kind | `--new` requires exactly one `kind:` label. An existing issue already has one from `queue.sh kind` |
 
 ## Write it back into the file
 

@@ -9,10 +9,12 @@
 #
 # publish: strips YAML frontmatter from FILE, then comments the spec on an
 # existing issue behind a `<!-- spec: TOPIC -->` marker (issue body untouched)
-# or creates a new issue. Refuses a spec whose frontmatter records
+# or creates a new issue, titled TOPIC. Refuses a spec whose frontmatter records
 # `gate: failed`: a failed draft must not wear a marker. Never moves a label: the
 # caller then runs `queue.sh move --issue N --to agent:plan --spec FILE`, which
 # is what applies the rung label, checks the gate and reads the label back.
+# `--new` requires exactly one `--label kind:*`, because an issue tagged at
+# creation never passes the move gate that would otherwise demand one.
 # recover: prints the newest marked spec comment, else the issue body.
 #
 # Run from the target repo, or set GH_REPO=owner/name.
@@ -84,6 +86,16 @@ cmd_publish() {
   [ -n "$issue" ] || [ "$new" = 1 ] || \
     die 'pick a target: --issue N to reuse an issue, or --new to create one'
 
+  # A new issue is tagged at creation, so the rung gate never sees it. The kind has to
+  # be checked here or it is never checked at all.
+  if [ "$new" = 1 ]; then
+    local kl kcnt=0
+    for kl in ${labels[@]+"${labels[@]}"}; do
+      case "$kl" in kind:bug|kind:feature|kind:task) kcnt=$((kcnt + 1)) ;; esac
+    done
+    [ "$kcnt" -eq 1 ] || die "--new needs exactly one kind label (--label kind:bug, kind:feature or kind:task). An existing issue gets its kind from queue.sh kind."
+  fi
+
   tmp_body=$(mktemp)
   strip_frontmatter "$spec" > "$tmp_body"
   [ -s "$tmp_body" ] || die "spec body is empty after stripping frontmatter"
@@ -118,12 +130,12 @@ cmd_publish() {
   for l in ${labels[@]+"${labels[@]}"}; do labelflags+=(--label "$l"); done
 
   if [ "$dry" = 1 ]; then
-    echo "WOULD create issue: spec: $topic ($size bytes) with labels: ${labels[*]:-none}"
+    echo "WOULD create issue: $topic ($size bytes) with labels: ${labels[*]:-none}"
     return 0
   fi
   need_gh
   local url
-  url=$(gh issue create --title "spec: $topic" --body-file "$tmp_body" \
+  url=$(gh issue create --title "$topic" --body-file "$tmp_body" \
     ${labelflags[@]+"${labelflags[@]}"})
   echo "$url"
   echo "next: set issue: <number from the URL> and spec_in: body in the spec frontmatter,"
