@@ -8,7 +8,7 @@
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-queue="$here/queue.sh"
+queue="$here/../bin/work-queue"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 

@@ -1,0 +1,68 @@
+import sys
+
+from . import __version__
+
+# One line each, taken from the usage block of the shell script this replaces.
+USAGE = {
+    "init": "init",
+    "list": "list --stage LABEL [--json]",
+    "claim": "claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]",
+    "icebox": "icebox",
+    "move": "move --issue N --to LABEL [gates]",
+    "park": "park --issue N --to human:triage|human:info --reason TEXT",
+    "kind": "kind --issue N --to kind:bug|kind:feature|kind:task",
+    "close": "close --issue N --reason done|wontfix|dup [--note TEXT] [--of N] [--concept SLUG]",
+    "reopen": "reopen --issue N --reason TEXT",
+    "verify": "verify [--json]",
+    "reconcile": "reconcile",
+    "triage": "triage --issue N",
+    "migrate": "migrate --map FILE",
+    "promote": "promote --file F",
+}
+
+
+def usage() -> str:
+    lines = ["usage: work-queue <command> [options]", "", "commands:"]
+    lines += [f"  {line}" for line in USAGE.values()]
+    return "\n".join(lines)
+
+
+def _not_yet(args, dry):
+    print("error: not implemented", file=sys.stderr)
+    return 1
+
+
+# Each port task replaces one entry with its real handler.
+DISPATCH = {name: _not_yet for name in USAGE}
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if not args:
+        print(usage(), file=sys.stderr)
+        return 1
+    if args[0] in ("-h", "--help"):
+        print(usage())
+        return 0
+    if args[0] == "--version":
+        print(__version__)
+        return 0
+
+    # --dry-run is accepted anywhere in the argument list and never reaches a subcommand.
+    dry = False
+    rest = []
+    for a in args:
+        if a == "--dry-run":
+            dry = True
+        else:
+            rest.append(a)
+    if not rest:
+        print(usage(), file=sys.stderr)
+        return 1
+    sub, rest = rest[0], rest[1:]
+
+    handler = DISPATCH.get(sub)
+    if handler is None:
+        print(f"error: unknown command: {sub}", file=sys.stderr)
+        return 1
+    return handler(rest, dry)
