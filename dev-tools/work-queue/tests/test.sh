@@ -768,5 +768,51 @@ case "$c" in
 esac
 check "the first line is untouched" "$(printf "%s\n" "$c" | head -1)" "claim: chew-test"
 
+printf -- '---\ntopic: second\nstatus: draft\nissue: 2\n---\n\n## Problem Statement\ny\n' \
+  > .ai/specs/second-design.md
+"$queue" record --issue 2 --artefact .ai/specs/second-design.md >/dev/null 2>&1
+c=$(last_comment 2)
+check "a second run leaves one artefact line" "$(printf '%s\n' "$c" | grep -c '^- artefact: ')" "1"
+contains "- artefact: .ai/specs/second-design.md" "$c" "the line holds the latest path"
+
+printf -- '---\nissue: 3\n---\n\nx\n' > .ai/specs/other.md
+before=$(last_comment 2)
+out=$("$queue" record --issue 2 --artefact .ai/specs/other.md 2>&1)
+check "a file for another issue is refused" "$?" "1"
+contains "names issue 3, not #2" "$out" "the refusal names both issues"
+check "the refused call changed nothing" "$(last_comment 2)" "$before"
+
+out=$("$queue" record --issue 2 --artefact .ai/specs/missing.md 2>&1)
+check "a missing file is refused" "$?" "1"
+contains "no such file: .ai/specs/missing.md" "$out" "the refusal names the path"
+
+jq '(.issues[] | select(.number==2) | .labels) = ["kind:feature","agent:plan"]' \
+  "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
+out=$("$queue" record --issue 2 --artefact .ai/specs/second-design.md 2>&1)
+check "a claim for another rung is refused" "$?" "1"
+contains "the claim on #2 is for spec" "$out" "the refusal names the rung the claim was made at"
+
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\nissue: 3\n---\n\nx\n' > .ai/specs/noqueue.md
+out=$("$queue" record --issue 3 --artefact .ai/specs/noqueue.md 2>&1)
+check "an issue with no queue label is refused" "$?" "1"
+contains "carries no queue label" "$out" "the refusal says why"
+
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+printf -- '---\nissue: 2\n---\n\nx\n' > .ai/specs/noclaim.md
+out=$("$queue" record --issue 2 --artefact .ai/specs/noclaim.md 2>&1)
+check "an unclaimed issue is refused" "$?" "1"
+contains "no claim comment by chew-test on #2" "$out" "the refusal names the missing claim"
+
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+cp "$FAKEGH_STATE" "$tmp/before.json"
+out=$(claim_clean "$queue" record --issue 2 --artefact .ai/specs/noclaim.md --dry-run 2>&1)
+check "dry run exit" "$?" "0"
+contains "would record" "$out" "dry run says what it would do"
+cmp -s "$tmp/before.json" "$FAKEGH_STATE" && ok "dry run wrote nothing" || bad "dry run wrote nothing"
+
+contains "record --issue N --artefact PATH" "$("$queue" --help 2>&1)" "the help lists the command"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

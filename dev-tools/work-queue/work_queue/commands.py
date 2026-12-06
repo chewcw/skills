@@ -190,12 +190,28 @@ def cmd_record(args, dry):
     if not n or not path:
         gh.die("usage: work-queue record --issue N --artefact PATH")
     gh.need_gh()
+    stage = next((x for x in labels.labels_of(n).split() if labels.is_queue(x)), "")
+    if not stage:
+        gh.die(f"#{n} carries no queue label")
+    if not Path(path).is_file():
+        gh.die(f"no such file: {path}")
+    owned = artefacts.frontmatter_field(path, "issue")
+    if owned and owned != str(n):
+        gh.die(f"{path} names issue {owned}, not #{n}")
     me = gh.out(["api", "user", "--jq", ".login"])
     if not me:
         gh.envfail("cannot determine the logged-in account")
     cid, body = _claim_comment(n, me)
     if not cid:
         gh.die(f"no claim comment by {me} on #{n}; run claim first")
+    claimed = ""
+    for line in body.split("\n"):
+        if line.startswith("- work: "):
+            claimed = line[len("- work: "):].strip()
+            break
+    rung = stage.split(":", 1)[1]
+    if claimed and claimed != rung:
+        gh.die(f"the claim on #{n} is for {claimed}, and the issue is at {stage}")
     new_body = _with_artefact(body, path)
     gh.ghm(
         ["api", "-X", "PATCH", f"repos/{gh.QUEUE_REPO}/issues/comments/{cid}", "-f", "body=" + new_body],
