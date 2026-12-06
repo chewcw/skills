@@ -362,6 +362,13 @@ Write no implementation code in this phase.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
 5. **Write the file** to `.ai/specs/YYYY-MM-DD-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`.
+
+   The spec file exists now, so name it in the claim before publishing:
+
+   ```bash
+   work-queue record --issue <n> --artefact .ai/specs/<date>-<topic>-design.md
+   ```
+
 7. **Publish** with `scripts/publish_spec.sh` once the frontmatter says `gate: passed`, then move the rung:
 
    ```bash
@@ -384,7 +391,7 @@ The queue is the `work-queue` command on `PATH`.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
 
 Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
 carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.

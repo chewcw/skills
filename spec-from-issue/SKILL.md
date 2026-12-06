@@ -19,7 +19,7 @@ Nobody is available to answer a question here. That is the whole design constrai
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
 
 Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
 carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
@@ -62,6 +62,12 @@ carries both forms. The labels, gates and drift rules are printed by `work-queue
    A line with no citation is a failed line. Do not reason your way to a pass: the point of the citation is that a second reader can check it.
 
    Write the verdict into the file in the same pass: every line passes → `gate: passed` and `status: ready`; any line misses → `gate: failed — <line>: <what is missing>` and `status: needs-triage`.
+
+   The spec file exists now, so name it in the claim before publishing:
+
+   ```bash
+   work-queue record --issue <n> --artefact .ai/specs/<date>-<topic>-design.md
+   ```
 
 7. **Publish and move**, only with `gate: passed` and `status: ready` on disk.
 

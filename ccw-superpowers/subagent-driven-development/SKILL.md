@@ -10,7 +10,7 @@ Execute the plan one task at a time. Dispatch one fresh implementer subagent for
 **Why subagents:** You delegate tasks to specialized agents with isolated context. You write exact instructions and context for each agent. The agent stays focused on its task. The agent never inherits your session context or history. You keep your own context for coordination work.
 
 **Core principle:** One fresh subagent for each task. One item, one runner: if the plan belongs to an issue, claim it first with `work-queue claim --stage agent:build` and close it when the last task lands. Never start a task set whose issue is claimed by someone else. One task review for spec and quality after each task. The queue is the `work-queue` command on `PATH`; if it is missing, install it once with
-`uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"`
+`uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"`
 (or run a one-off with `uvx --from` the same URL) and confirm with `work-queue --version`. One broad final review at the end. This gives high quality and fast iteration.
 
 **Narration:** Between tool calls, write at most one short line. The ledger and the tool results hold the record.

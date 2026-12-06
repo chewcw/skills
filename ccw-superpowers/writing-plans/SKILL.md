@@ -101,7 +101,7 @@ The queue is the `work-queue` command. `claim` prints the artefact you are about
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.2.0#subdirectory=work-queue"
 
 Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
 carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
@@ -117,12 +117,15 @@ work-queue claim --stage agent:plan --issue <n>
 
 `claim` prints the spec path. Read the spec, not the issue thread. If it exits 1 the item belongs to another runner: stop.
 
-**After sealing**, move the rung:
+**After sealing**, name the plan in the claim, then move the rung:
 
 ```bash
+work-queue record --issue <n> --artefact .ai/plans/<dir>/00-index.md
 work-queue move --issue <n> --to agent:build \
   --plan .ai/plans/<dir>/00-index.md
 ```
+
+The plan file exists by now, so the claim can name it. `record` writes the `- artefact:` line into the claim comment.
 
 `move` verifies the seal itself, so a plan edited after sealing cannot reach `agent:build`. That is why the seal step is not optional.
 
