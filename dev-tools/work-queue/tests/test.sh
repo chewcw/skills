@@ -844,7 +844,6 @@ check "both agree on the specs directory" "$from_ai_path" "$from_queue"
 found=$(PYTHONPATH="$here/.." python3 -c 'from work_queue import artefacts; print(artefacts.spec_path_for(2))')
 check "the configured dir is where a spec is found" "$found" "docs/ai/specs/2026-12-06-two-transports-design.md"
 
-# tests/test.sh
 echo "T37 create files an issue with a kind and a rung in one call"
 newrepo; seed; "$queue" init >/dev/null
 printf '## What\n\nx\n' > body.md
@@ -875,6 +874,7 @@ printf '## What\n\nx\n' > body.md
 "$queue" create --title t --body-file body.md --park human:triage >/dev/null 2>&1; check "park without kind exits 1" "$?" "1"
 "$queue" create --title t --body-file body.md --kind kind:nope --park human:triage >/dev/null 2>&1; check "unknown kind exits 1" "$?" "1"
 "$queue" create --title t --body-file body.md --label agent:spec >/dev/null 2>&1; check "a rung label without kind exits 1" "$?" "1"
+"$queue" create --title t --body-file body.md --park >/dev/null 2>&1; check "bare park exits 1" "$?" "1"
 check "still nothing created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
 FAKEGH_NO_REPO=1 "$queue" create --title t --body-file body.md >/dev/null 2>&1; check "no repo exits 2" "$?" "2"
 

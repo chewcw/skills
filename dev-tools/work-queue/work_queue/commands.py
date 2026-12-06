@@ -546,6 +546,7 @@ def cmd_create(args, dry):
     path = _opt(args, "--body-file")
     kind = _opt(args, "--kind")
     park = _opt(args, "--park")
+    has_park = "--park" in args
     extra_labels = []
     i = 0
     while i < len(args):
@@ -563,7 +564,7 @@ def cmd_create(args, dry):
     text = _body_text(path)
     if not artefacts.first_heading(text):
         gh.die("body has no heading: " + path)
-    if park is not None and park not in ("human:triage", "human:info"):
+    if has_park and park not in ("human:triage", "human:info"):
         gh.die("--park must be human:triage or human:info")
     if kind and not labels.is_item_kind(kind):
         gh.die("--kind must be one of: " + " ".join(labels.ITEM_KINDS))
