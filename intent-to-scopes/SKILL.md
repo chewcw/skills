@@ -20,6 +20,13 @@ idea
 
 Labels, gates and the pickup loop: `work-queue docs`. This skill never writes a label by hand; it calls `work-queue`.
 
+Install it once if the command is missing, then confirm with `work-queue --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+
+Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
+carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+
 One artifact per rung. A rung that repeats the rung above it is a bug.
 
 ## Fit check — your first output

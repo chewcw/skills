@@ -17,6 +17,13 @@ Nobody is available to answer a question here. That is the whole design constrai
 | `../grill-to-spec/references/gate.md` | the readiness lines and the citation rule |
 | `work-queue docs` | the labels and the rung's edge |
 
+Install it once if the command is missing, then confirm with `work-queue --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+
+Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
+carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+
 ## Steps
 
 1. **Claim the issue.**

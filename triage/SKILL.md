@@ -43,7 +43,14 @@ work-queue --version || { echo "no work-queue command: install it before routing
 ```
 
 If it is missing, stop with exit 2 and say how to install it. Do not write a label by hand to get
-around it. The rules it enforces are its own: `work-queue docs` prints them, and that is the single
+around it.
+
+Install it once if the command is missing, then confirm with `work-queue --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+
+Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
+carries both forms. The labels, gates and drift rules are printed by `work-queue docs`. The rules it enforces are its own: `work-queue docs` prints them, and that is the single
 copy.
 
 ## When to use
@@ -126,7 +133,7 @@ The route table, with what each route means and when it applies, is in `referenc
 
 ## The queue, for anything that outlives this conversation
 
-The queue is the `work-queue` command. If it is missing, stop and say how to install it; do not
+The queue is the `work-queue` command. If it is missing, install it with the line above; do not
 fall back to `gh issue edit`, because a label applied by hand is the drift the queue exists to
 prevent. The labels, the gates and the drift rules are printed by `work-queue docs` — that is the
 only place they are described, and it ships with the tool.

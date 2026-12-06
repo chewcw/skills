@@ -13,9 +13,15 @@ Load the plan's index and one task file at a time, choose a workspace, review cr
 
 ## Claim first
 
-The queue is the `work-queue` command. If it is missing, stop and say how to install it; the
-labels, gates and drift rules are printed by `work-queue docs`. `claim` prints the artefact you are
-about to work from, and `next:` names the skill to run after this one. Never apply a label by hand.
+The queue is the `work-queue` command. `claim` prints the artefact you are about to work from, and
+`next:` names the skill to run after this one. Never apply a label by hand.
+
+Install it once if the command is missing, then confirm with `work-queue --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+
+Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
+carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.
 `claim` fails when the artefact is missing, so never start by checking the label by hand. A finding

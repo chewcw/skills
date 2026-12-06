@@ -96,9 +96,15 @@ A task is the smallest unit that carries its own test cycle and is worth a fresh
 
 ## Queue
 
-The queue is the `work-queue` command. If it is missing, stop and say how to install it; the
-labels, gates and drift rules are printed by `work-queue docs`. `claim` prints the artefact you are
-about to work from, and `next:` names the skill to run after this one. Never apply a label by hand.
+The queue is the `work-queue` command. `claim` prints the artefact you are about to work from, and
+`next:` names the skill to run after this one. Never apply a label by hand.
+
+Install it once if the command is missing, then confirm with `work-queue --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+
+Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
+carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 
 A plan usually belongs to an issue at `agent:plan`. That label is what makes it findable, and `verify` traces the plan back to the issue by the `issue:` field below.

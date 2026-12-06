@@ -380,8 +380,14 @@ If `$asd-ste100` is available, read it first and apply Strict mode to requiremen
 
 ### Spec template
 
-The queue is the `work-queue` command on `PATH`; if it is missing, stop and say how to install
-it, and read `work-queue docs` for the rules it enforces.
+The queue is the `work-queue` command on `PATH`.
+
+Install it once if the command is missing, then confirm with `work-queue --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+
+Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
+carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 `references/spec-format.md`. One copy, shared with `spec-from-issue`. Read it rather than recalling it: the frontmatter fields are what `work-queue verify` reads.
 

@@ -44,9 +44,15 @@ changes the repository.
    back.
 6. **No paths as promises.** Name the task, the step, and the command. A path rots and a
    later reader will chase a line that moved.
-7. **Call the command by name.** The queue is `work-queue`, on `PATH`. If it is missing, stop
-   and say how to install it; never substitute a path to a copy, because a copy drifts from the
-   one place that writes labels.
+7. **Call the command by name.** The queue is `work-queue`, on `PATH`. Never substitute a path to
+   a copy: a copy drifts from the one place that writes labels.
+
+Install it once if the command is missing, then confirm with `work-queue --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+
+Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
+carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 ## Steps
 

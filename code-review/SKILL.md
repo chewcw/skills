@@ -105,8 +105,14 @@ at `human:triage`, so the branch stays about the branch. Use `/skill:capture` wh
 installed. When it is not, `gh issue create` with a plain title, then
 `work-queue kind --issue N --to kind:bug`, then
 `work-queue park --issue N --to human:triage --reason "outside this diff"`. Say in the
-review reply which of the two you did. If the `work-queue` command is missing, stop and say how to
-install it: `work-queue docs` prints the rules it enforces.
+review reply which of the two you did.
+
+Install it once if the command is missing, then confirm with `work-queue --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+
+Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
+carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 ## The Loop
 

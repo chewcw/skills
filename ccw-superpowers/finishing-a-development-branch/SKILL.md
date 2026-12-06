@@ -150,8 +150,14 @@ the branch:
 
 `executing-plans` closes its own items; this section is the backstop for
 work done outside that flow. Never write labels by hand — `work-queue` is the
-only writer, and `work-queue docs` prints the rules it enforces. If the command is
-missing, stop and say how to install it.
+only writer, and `work-queue docs` prints the rules it enforces.
+
+Install it once if the command is missing, then confirm with `work-queue --version`:
+
+    uv tool install "git+https://github.com/chewcw/dev-tools.git@work-queue-v0.1.0#subdirectory=work-queue"
+
+Where nothing can be installed, `uvx --from` the same URL runs it once — that repository's README
+carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 ### If your human partner asks to discard the work
 
