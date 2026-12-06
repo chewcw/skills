@@ -2,10 +2,18 @@ name: test
 on: [push, pull_request]
 jobs:
   suite:
-    runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.9", "3.11", "3.13"]
+        include:
+          # 3.9 is the floor because macOS still ships it as the system python. It has no
+          # build for ubuntu 26.04, which is what `ubuntu-latest` now resolves to.
+          - python-version: "3.9"
+            os: ubuntu-24.04
+          - python-version: "3.11"
+            os: ubuntu-latest
+          - python-version: "3.14"
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

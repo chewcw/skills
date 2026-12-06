@@ -675,15 +675,19 @@ marker_on 2 '<!-- spec: t -->'
 mkdir -p .ai/plans/2026-02-02-y
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-02-02-y/00-index.md
 (cd .ai/plans/2026-02-02-y && sha256sum 00-index.md > SEAL.sha256)
-QUEUE_SEAL_TOOL='shasum -a 256' "$queue" move --issue 2 --to agent:build \
-  --plan .ai/plans/2026-02-02-y/00-index.md >/dev/null 2>&1
-check "the macOS spelling verifies a good seal" "$?" "0"
+if command -v shasum >/dev/null 2>&1; then
+  QUEUE_SEAL_TOOL='shasum -a 256' "$queue" move --issue 2 --to agent:build \
+    --plan .ai/plans/2026-02-02-y/00-index.md >/dev/null 2>&1
+  check "the macOS spelling verifies a good seal" "$?" "0"
+else
+  ok "this machine has no shasum, so the macOS spelling is skipped"
+fi
 out=$(QUEUE_SEAL_TOOL='definitely-not-a-sha-tool' "$queue" move --issue 2 --to agent:build \
   --plan .ai/plans/2026-02-02-y/00-index.md 2>&1)
 check "a seal tool that is not installed refuses" "$?" "1"
 contains "definitely-not-a-sha-tool" "$out" "the refusal names the tool it could not run"
 printf 'deadbeef\n' >> .ai/plans/2026-02-02-y/00-index.md
-QUEUE_SEAL_TOOL='shasum -a 256' "$queue" move --issue 2 --to agent:build \
+QUEUE_SEAL_TOOL='sha256sum' "$queue" move --issue 2 --to agent:build \
   --plan .ai/plans/2026-02-02-y/00-index.md >/dev/null 2>&1
 check "a broken seal is still refused" "$?" "1"
 
