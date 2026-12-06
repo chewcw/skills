@@ -10,9 +10,10 @@ from . import __version__, config, paths, write
 def usage():
     return "\n".join(
         [
-            "usage: ai-path <kind>",
+            "usage: ai-path <kind> [--name NAME] [--root DIR]",
             "       ai-path env",
             "       ai-path docs",
+            "       ai-path ai-write <kind> --name FILE [--field KEY=VALUE]... [--force]",
             "       ai-path --version",
             "",
             "kinds: " + ", ".join(paths.kind_names()),
