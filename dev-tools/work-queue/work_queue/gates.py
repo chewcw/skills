@@ -36,6 +36,22 @@ def _has_heading(path, words):
         return False
 
 
+def gate_answered(n):
+    """A question ticket has no answer until the body carries one.
+
+    The triage marker alone would satisfy gate_scope, so without this a question
+    could reach a rung with nothing written in it.
+    """
+    if not labels.has_label(labels.labels_of(n), "human:question"):
+        return
+    body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+    if not _has_heading_text(body, ["Outcome", "Boundary"]):
+        gh.die(
+            f"#{n} is at human:question and the body holds no answer; write \"## Outcome\" and "
+            "\"## Boundary\" from what the question settled, then retry"
+        )
+
+
 def comment_count(n, prefix):
     value = gh.out(
         [

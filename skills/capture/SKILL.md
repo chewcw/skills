@@ -1,7 +1,7 @@
 ---
 name: capture
 description: File a finding you are not going to fix now. Use when a build task, a review, or a debugging run turns up something outside its own boundary and the finding must not be lost or silently widen the task. It creates the issue and parks it at human:triage with no decision attached. Not for a report a human handed you, which goes to triage, and not for a bug that blocks the current task, which goes to systematic-debugging.
-compatibility: Requires work-queue 0.5.x and ai-path 0.2.x on PATH. Install with uv tool install chewcw-work-queue==0.5.0 && uv tool install chewcw-ai-path==0.2.1
+compatibility: Requires work-queue 0.6.x and ai-path 0.2.x on PATH. Install with uv tool install chewcw-work-queue==0.6.0 && uv tool install chewcw-ai-path==0.2.1
 ---
 
 # Capture
@@ -50,15 +50,14 @@ changes the repository.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.5.0
+    uv tool install chewcw-work-queue==0.6.0
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.5.0 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.6.0 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
-**Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
-use what it prints:
-
-    ai-path inbox
+**Where the file goes.** The directory and its frontmatter belong to the `ai-path` command, not
+to you: `ai-path ai-write inbox` writes the file and prints the path. `ai-path inbox` prints the
+directory alone, for the rare case where you need it.
 
 Install it once if the command is missing, then confirm with `ai-path --version`:
 
@@ -127,30 +126,26 @@ Say one line: `filed #N`. Then go back to what you were doing.
 
 ### 4b. No tracker
 
-Exit 2 from `work-queue`, or `gh` reporting no repository, means write the file instead.
-Use the directory `ai-path inbox` prints.
+Exit 2 from `work-queue`, or `gh` reporting no repository, means write the file instead. The
+`ai-path` command writes it, because the frontmatter keys are a contract `work-queue promote`
+reads, and keys typed by hand drift from it. Feed it the body file from step 3:
 
 ```bash
-mkdir -p "$(ai-path inbox)"
+ai-path ai-write inbox --name YYYY-MM-DD-<slug>.md \
+  --field title="<name>" --field kind=bug < /tmp/capture-<slug>.md
 ```
 
-Write `$(ai-path inbox)/YYYY-MM-DD-<slug>.md` with this frontmatter above the same three
-headings:
+It writes `status: local-only` and `captured: <today>` itself, takes `title` and `kind` from the
+flags, and prints the absolute path. `--name` is one file name, never a path. It refuses a body
+that is empty on stdin, a file that already exists without `--force`, and a `--field` key the
+kind does not carry.
 
-```markdown
----
-status: local-only
-captured: <YYYY-MM-DD>
-title: <name>
-kind: bug
----
-```
+`--field kind=` takes one of `bug`, `feature`, `task` — the same three values the tracker path
+uses, without the `kind:` prefix — and defaults to `task`. `work-queue promote` applies it when
+the issue is finally created, so a capture waiting for a tracker does not have to remember what
+it was.
 
-`kind:` takes one of `bug`, `feature`, `task` — the same three values the tracker path uses,
-without the `kind:` prefix. `work-queue promote` applies it when the issue is finally created,
-so a capture waiting for a tracker does not have to remember what it was.
-
-Say one line: `wrote $(ai-path inbox)/<file>`. Make no tracker write. Nothing promotes the file
+Say one line: `wrote <the path it printed>`. Make no tracker write. Nothing promotes the file
 until someone runs `work-queue promote --file <file>`, and `verify` reports the file as V10
 until they do.
 
@@ -160,6 +155,14 @@ until they do.
 - **Exit 3 from `park`.** The label did not land. Say so and stop. Do not retry blind.
 - **Exit 1 from `park`.** The gate refused. Say what is missing. Never apply the label by
   hand.
+- **Exit 1 from `ai-write` with `exists; pass --force`.** Do not pass `--force`. Report the
+  path and stop: a file on the same slug means that finding is already captured, so read it
+  before writing a second one.
+- **Exit 2 from `ai-write`.** Not a git checkout, so `ai-path` cannot resolve a directory.
+  Write `.ai/inbox/<YYYY-MM-DD>-<slug>.md` by hand with `status: local-only`,
+  `captured: <YYYY-MM-DD>`, `title: <name>`, `kind: bug`, and say once that you fell back.
+- **Exit 1 from `ai-write` on a flag.** An unknown `--field` key or a `--name` that is not one
+  file name. Fix the flag and run it once more; still refused means stop and report the flag.
 
 ## Red flags
 
@@ -168,6 +171,8 @@ until they do.
   is the finding.
 - A body with `## Outcome` or `## Boundary` in it.
 - Two findings in one issue.
+- An inbox frontmatter block typed by hand instead of `ai-write`. The keys are a
+  contract `promote` reads.
 - A pasted log instead of a command and one line of output.
 - An absolute path or a line number written as a promise.
 - Filing before searching open issues.

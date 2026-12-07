@@ -16,6 +16,7 @@ VOCAB = [
     ("agent:build", "0E8A16", "Plan exists and is sealed; an agent implements it"),
     ("human:triage", "D93F0B", "A human decides where this enters the flow"),
     ("human:info", "BFD4F2", "Waiting on the reporter to answer"),
+    ("human:question", "D4C5F9", "An open question; no answer yet, nothing to build"),
     ("kind:intent", "5319E7", "Product intent; the epic indexes it"),
     ("kind:bug", "D73A4A", "A defect: something is wrong"),
     ("kind:feature", "A2EEEF", "A wanted change: new behaviour or capability"),

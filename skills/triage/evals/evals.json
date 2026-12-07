@@ -87,6 +87,26 @@
       "files": [],
       "id": 5,
       "prompt": "Triage this: it crashes sometimes. No version, no steps."
+    },
+    {
+      "expectations": [
+        "The response names the route as human:question, with the question recorded and no answer invented",
+        "The issue is filed and parked with work-queue park --to human:question or create --park human:question",
+        "No kind: label is set, because nothing can say what the work is yet",
+        "The body holds the question and what would answer it, not an Outcome or Boundary",
+        "No move to a rung happens, and the reply says an answer is what closes the loop"
+      ],
+      "assertions": [
+        "The response names the route as human:question, with the question recorded and no answer invented",
+        "The issue is filed and parked with work-queue park --to human:question or create --park human:question",
+        "No kind: label is set, because nothing can say what the work is yet",
+        "The body holds the question and what would answer it, not an Outcome or Boundary",
+        "No move to a rung happens, and the reply says an answer is what closes the loop"
+      ],
+      "expected_output": "Parked at human:question with the question and what would answer it. No kind, no Outcome, no spec route.",
+      "files": [],
+      "id": 6,
+      "prompt": "File a ticket for this question: can the queue survive two writers at once? I don't have an answer yet."
     }
   ],
   "skill_name": "triage"

@@ -14,6 +14,10 @@ from pathlib import Path
 
 from . import artefacts, gates, gh, labels
 
+# Where a human parks work. `park` and `create --park` share one list, so the two
+# cannot drift into accepting different labels.
+PARK_TARGETS = ("human:triage", "human:info", "human:question")
+
 
 def _opt(args, name, default=None):
     """Value of --name, or default. The last occurrence wins, as in the shell script."""
@@ -372,6 +376,7 @@ def cmd_move(args, dry):
 
     # One precondition for every rung, separate from the evidence each rung demands.
     if to.startswith("agent:"):
+        gates.gate_answered(n)
         gates.gate_kind(n)
 
     if to == "agent:spec":
@@ -489,8 +494,8 @@ def cmd_park(args, dry):
     reason = _opt(args, "--reason")
     if not n:
         gh.die("--issue N is required")
-    if to not in ("human:triage", "human:info"):
-        gh.die("--to must be human:triage or human:info")
+    if to not in PARK_TARGETS:
+        gh.die("--to must be one of: " + " ".join(PARK_TARGETS))
     if not reason:
         gh.die("--reason TEXT is required")
     gh.need_gh()
@@ -806,13 +811,17 @@ def cmd_create(args, dry):
     text = _body_text(path)
     if not artefacts.first_heading(text):
         gh.die("body has no heading: " + path)
-    if has_park and park not in ("human:triage", "human:info"):
-        gh.die("--park must be human:triage or human:info")
+    if has_park and park not in PARK_TARGETS:
+        gh.die("--park must be one of: " + " ".join(PARK_TARGETS))
     if kind and not labels.is_item_kind(kind):
         gh.die("--kind must be one of: " + " ".join(labels.ITEM_KINDS))
-    queued = bool(park) or any(labels.is_queue(label) for label in extra_labels)
+    # A question waits for an answer before anyone can say what the work is, so it is the
+    # one park target that takes no kind.
+    queued = (bool(park) and park != "human:question") or any(
+        labels.is_queue(label) for label in extra_labels
+    )
     if queued and not kind:
-        gh.die("--kind is required when the issue lands in the queue")
+        gh.die("--kind is required when the issue lands in the queue; human:question is the exception")
     gh.need_gh()
 
     num = create_issue(title, text, kind or "", park or "", extra_labels, dry)
@@ -898,7 +907,7 @@ def cmd_triage(args, dry):
     print(f"spec: {spec or 'none'}")
     print(f"plan: {plan or 'none'}")
     print(f"last triage marker: {tri or 'none'}")
-    print("exits: agent:spec | agent:plan | human:info | close")
+    print("exits: agent:spec | agent:plan | human:info | question | close")
     print("this command decides nothing; the skill does.")
     return 0
 

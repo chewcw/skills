@@ -51,7 +51,7 @@ The tool drives `gh`, so `gh` must be installed and authenticated. Every command
     work-queue edit-body --issue N --body-file F
     work-queue kind --issue N --to kind:bug|kind:feature|kind:task
     work-queue move --issue N --to LABEL
-    work-queue park --issue N --to human:triage|human:info --reason TEXT
+    work-queue park --issue N --to human:triage|human:info|human:question --reason TEXT
     work-queue close --issue N --reason done|wontfix|dup|deferred
     work-queue reopen --issue N --reason TEXT
     work-queue icebox               deferred work, one line per issue

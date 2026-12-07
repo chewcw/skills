@@ -17,7 +17,7 @@ USAGE = {
     "recover-spec": "recover-spec --issue N",
     "icebox": "icebox",
     "move": "move --issue N --to LABEL [gates]",
-    "park": "park --issue N --to human:triage|human:info --reason TEXT",
+    "park": "park --issue N --to human:triage|human:info|human:question --reason TEXT",
     "kind": "kind --issue N --to kind:bug|kind:feature|kind:task",
     "close": "close --issue N --reason done|wontfix|dup [--note TEXT] [--of N] [--concept SLUG]",
     "reopen": "reopen --issue N --reason TEXT",

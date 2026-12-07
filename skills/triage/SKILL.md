@@ -1,8 +1,8 @@
 ---
 name: triage
-description: Triage inbound work you did not create. Two entries. A human report pasted in chat with no issue yet, where the skill creates the GitHub issue itself after the human approves the route. And an issue already filed, where it routes that one. Verifies the claim, reads out-of-scope, recommends a route and waits, then moves it through work-queue. Use when the user says "triage this", "file this bug", "log this feature", or names an issue that needs a route. Human-started.
+description: Triage inbound work you did not create. Two entries. A human report pasted in chat with no issue yet, where the skill creates the GitHub issue itself after the human approves the route. And an issue already filed, where it routes that one. Verifies the claim, reads out-of-scope, recommends a route and waits, then moves it through work-queue. Use when a human hands over work with no route yet — a bug, a feature ask, or a question with no answer yet (whether something is feasible, possible, doable, already supported, or worth doing, said as a question or as a doubt), or when they say "triage this", "file this bug", "log this feature", or name an issue that needs a route. Human-started — invoke it as /skill:triage; no phrase here selects it on its own.
 disable-model-invocation: true
-compatibility: Requires work-queue 0.5.x on PATH. Install with uv tool install chewcw-work-queue==0.5.0
+compatibility: Requires work-queue 0.6.x on PATH. Install with uv tool install chewcw-work-queue==0.6.0
 ---
 
 # Triage
@@ -48,9 +48,9 @@ around it.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.5.0
+    uv tool install chewcw-work-queue==0.6.0
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.5.0 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.6.0 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`. The rules it enforces are its own: `work-queue docs` prints them, and that is the single
 copy.
 
@@ -105,6 +105,7 @@ Entry A has no body yet, so pull these from what the human said. Ask only for wh
 - Steps to see it, or the wanted outcome.
 - Expected vs actual, for bugs.
 - Version, command, or screen, if it decides the route.
+- For a question: the question in the asker's words, and what its answer would decide. Nothing else. Asking for a spec here is asking a human to answer their own question.
 
 Keep it light. This is not a grill. Two or three questions max. Past that, route to `human:info` instead of draining the human.
 
@@ -113,6 +114,7 @@ Keep it light. This is not a grill. Two or three questions max. Past that, route
 - **Bug:** follow the steps. Delegate the deep dive to `systematic-debugging` if needed. Report one of: confirmed with code path, failed to reproduce, not enough detail to try.
 - **Feature:** search the code by concept, not by the reporter's words. Is it already built?
 - **Prior no:** read `"$(ai-path out-of-scope)"/*.md` by concept. A hit means show the old decision and ask if it still holds. Do not re-argue it.
+- **Question:** nothing to verify, because there is no answer yet. Check one thing only: does the repo already answer it? `work-queue search`, the docs, the out-of-scope files. A hit means give the answer and close, not park it. Never answer the question yourself as if it were settled.
 
 A confirmed reproduction makes a much stronger brief than a guess.
 
@@ -121,11 +123,11 @@ A confirmed reproduction makes a much stronger brief than a guess.
 Show this, then wait:
 
 ```text
-Category: bug | enhancement
-Route: agent:spec | agent:plan | intent | human:info | close
+Category: bug | enhancement | question
+Route: agent:spec | agent:plan | intent | human:info | human:question | close
 Why: <one line, with what you found in code or out-of-scope>
 Issue title: <name>
-Body sketch: Outcome + Boundary in two lines
+Body sketch: Outcome + Boundary in two lines, or the question and what would answer it
 ```
 
 Word it so a plain "yes" accepts the route. Do not file on "sounds good" or silence. Ask "anything you would change?"
@@ -167,7 +169,7 @@ Only after an explicit yes. The entries differ here and nowhere else.
 
 ```bash
 test -s /tmp/triage-<slug>.md || { echo "body file is empty, stop"; exit 1; }
-grep -qiE '^#+ *Outcome' /tmp/triage-<slug>.md || { echo "no Outcome, stop"; exit 1; }
+grep -qiE '^#+ *(Outcome|Question)' /tmp/triage-<slug>.md || { echo "no Outcome and no Question, stop"; exit 1; }
 ```
 
 A missing file or a blank file means stop. Do not run `gh issue create` with an empty `--body-file`. That is how an issue ends up with a blank description.
@@ -207,6 +209,16 @@ work-queue kind --issue <N> --to kind:bug
 `kind:bug` for a confirmed defect, `kind:feature` for a wanted change, `kind:task` for
 upkeep with no new behaviour. Do not skip this on a route to a rung: `move` refuses an
 `agent:` label on an issue with no kind, and that refusal is the point.
+
+**One route skips the kind: `human:question`.** Nobody can say what the work is before the answer
+arrives, and a guessed kind is the guess this route exists to avoid. Park it instead:
+
+```bash
+work-queue park --issue <N> --to human:question --reason "<the question, one line>"
+```
+
+When no issue exists yet, `work-queue create --title T --body-file F --park human:question` files
+and parks it in one call, and takes no `--kind`.
 
 **B. Issue exists: label it only.** No `gh issue create`, no new body. Both entries continue in the same place:
 
@@ -250,6 +262,8 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
 - A bug marked confirmed with no reproduction and no code path.
 - An out-of-scope hit re-argued instead of shown.
 - A report with three open questions filed as `agent:spec` instead of parked at `human:info`.
+- A question filed with a `kind:` label, or an `## Outcome` written from a guess to get past a gate.
+- A question moved to a rung while `human:question` is still on it, or with no answer in the body.
 - More than three interview questions before routing.
 - A second scope pulled into one issue.
 - File paths or line numbers inside the brief as promises. Name types and behaviour; paths rot.
@@ -260,10 +274,10 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
 - [ ] Announced the skill at the start
 - [ ] Asked at most three missing-point questions, one at a time
 - [ ] Bug reproduced or parked; feature checked in code; out-of-scope read by concept
+- [ ] A question was not answered in chat, and not filed at a rung: it went to `human:question` with no kind and no Outcome
 - [ ] Recommendation showed category, route, why, title, and body sketch
 - [ ] Explicit yes arrived before the first `gh issue create` (entry A) or `move` (entry B)
-- [ ] Issue body has Outcome + Boundary, Triage Notes, no pasted intent
-- [ ] The entry was named as A or B, and step 4 followed that entry
+- [ ] Issue body has Outcome + Boundary, Triage Notes, no pasted intent- [ ] The entry was named as A or B, and step 4 followed that entry
 - [ ] Entry B ran `work-queue triage --issue N` before recommending, and stopped if a marker already existed
 - [ ] `agent:plan` was never recommended for a newly created issue
 - [ ] Entry A wrote a body file that was non-empty and held Outcome before `gh issue create`

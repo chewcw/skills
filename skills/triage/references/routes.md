@@ -22,11 +22,42 @@ Every issue opened without an `agent:` or `human:` label gets `human:triage` fro
 | `agent:plan` | a **ready** spec already names this issue, e.g. an external PR against specced work | `move --issue N --to agent:plan` |
 | `intent` | too big for one spec | leave it at `human:triage`; a human runs `/skill:intent-to-scopes` with the issue as input |
 | `human:info` | the report cannot be verified yet | `park --issue N --to human:info --reason "…"` |
+| `human:question` | the ask is a question with no answer yet | `park --issue N --to human:question --reason "…"` |
 | close | rejected, duplicate, or already implemented | `close --issue N --reason wontfix\|dup` |
 
 `intent` is not a label. The issue stays `human:triage` because slicing an intent is a human interview, and `human:triage` already means "a human decides". Sending it to `agent:spec` would produce a spec that fails its own "one plan or less" gate.
 
 **A parked draft is not a finished spec.** When `work-queue triage --issue N` reports a spec whose `status:` is not `ready`, the spec rung stopped and a human has to finish answering what it recorded in `gate:`. Route it back to `agent:spec`: that move is allowed for a non-ready spec and refused for a ready one, so the route the script accepts is the true state of the work.
+
+## The question route
+
+A human asks whether something is possible, workable, already supported, or worth doing. They want the question on record, not an answer invented and not a spec written around a guess. It sounds like one of these:
+
+- question form: "can we even do X?", "would X work with the current lock?", "do we already support Y?"
+- doubt form: "X might be a problem", "I am not sure the queue survives two writers"
+- scope form: "how would X fit with Z?" — still a question, not an estimate request
+
+Body shape. No Outcome, no Boundary, no kind: those are what an answer produces.
+
+```markdown
+## Question
+<the question, one or two lines, in the asker's words>
+
+## Why it matters
+<what changes depending on the answer>
+
+## What would answer it
+<a spike, a doc, a person, a benchmark — not an estimate>
+```
+
+Marker: `<!-- triage: route=question | reject=- -->`, with one visible line under it. One marker per issue, so this is the only one it gets.
+
+A question carries **no `kind:` label**. Nothing can say what the work is until the answer arrives, and a guessed kind is what this route exists to avoid. `verify` does not ask for one on a `human:` label.
+
+**The answer closes the loop, not a second marker.** When someone answers:
+
+- feasible: write `## Outcome` and `## Boundary` into the same body from the answer, run `work-queue kind --issue N --to kind:feature`, then `move --issue N --to agent:spec`. The move is refused while `human:question` is on the issue and the body still holds no answer, so the label cannot outrun the body.
+- not feasible: `close --issue N --reason wontfix --note "<the answer, one line>"`. That writes `.ai/out-of-scope/<concept>.md`, so the next person asking the same question meets the decision at step 2 instead of re-asking.
 
 ## Record the decision
 

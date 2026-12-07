@@ -42,6 +42,7 @@ This file owns the rules. Entry routing lives in each skill description plus Rou
 | `agent:build` | Plan exists and is sealed; implement it | agent |
 | `human:triage` | A human decides where this enters | human |
 | `human:info` | Waiting on the reporter to answer | human |
+| `human:question` | An open question; no answer yet, nothing to build | human |
 | `kind:intent` | Product intent; the epic indexes it | — (type axis) |
 | `kind:bug` | A defect: something is wrong | — (type axis) |
 | `kind:feature` | A wanted change: new behaviour or capability | — (type axis) |
@@ -53,8 +54,8 @@ Rules:
 - **The epic is exempt.** An issue carrying `kind:intent` is a container, not a queue item: it has no queue label, and it never appears in `list --stage`. Its thread is the intent's archive: one frozen comment per revision.
 - **At most one `kind:` label**, independent of the queue axis.
 - **Exactly one kind on queued work.** An issue carrying an `agent:` label carries one of
-  `kind:bug`, `kind:feature`, `kind:task`. A `human:triage` or `human:info` issue may carry
-  none until a human decides what the work is.
+  `kind:bug`, `kind:feature`, `kind:task`. A `human:triage`, `human:info` or `human:question`
+  issue may carry none until a human decides what the work is.
 - **The kind is set once, by `work-queue kind`.** It is not a scratch note: `move` refuses a
   rung without one, so a missing kind stops the item instead of travelling with it.
 - **A missing kind is drift.** `verify` reports it as V12 for any open issue carrying an
@@ -79,6 +80,8 @@ Rules:
 | `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, and its `issue:` matches |
 | `agent:build` | closed | `executing-plans` | `close --reason done` |
 | any | `human:triage` | any | a non-empty `--reason` |
+| any | `human:question` | any | a non-empty `--reason`; reached through `park` or `create --park` |
+| `human:question` | `agent:spec`, `agent:plan` | triage router | the body holds `## Outcome` + `## Boundary`, written from the answer, plus one `kind:` label; the label alone is not an answer |
 | `human:triage` | `agent:spec`, `agent:plan` | triage router | a `<!-- triage: … -->` marker comment on the issue |
 
 `agent:build` is unreachable without a sealed plan. That is the requirement "an implementation plan must exist for each spec", expressed as a check rather than a promise.
@@ -123,6 +126,7 @@ A spec that is not `ready` is a draft wherever it sits. `agent:spec` is the rung
 | Inbound issue you did not create | human | fail-closed Action → `human:triage`; `/skill:triage` → `move --to agent:spec` or `agent:plan` |
 | Inbound request too big for one spec | human | stays `human:triage`, `route=intent`; runs `/skill:intent-to-scopes` |
 | Inbound report too thin to verify | human | `park --to human:info --reason …`; reporter replies → `move --to human:triage` |
+| A question with no answer yet ("is X feasible?") | human | `park --to human:question --reason …`, no kind and no spec. Answer arrives → write `## Outcome` + `## Boundary` into the body, `kind --issue N --to kind:feature`, then `move --to agent:spec`; answered "no" → `close --reason wontfix` |
 | An idea you had | human | `/skill:intent-to-scopes` → epic `kind:intent` + tickets `agent:spec` |
 | A finding outside the current task | agent | `/skill:capture` → issue parked at `human:triage`, nothing is decided. Without that skill: `gh issue create`, then `kind --issue N --to kind:bug`, then `park --to human:triage`, same shape |
 | Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK) or `/skill:grill-to-spec` (interview), then `move --to agent:plan --spec F` |

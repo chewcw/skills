@@ -84,10 +84,10 @@ claim_clean() { # claim with every ambient coding-agent marker removed
 echo "T1 init"
 newrepo; seed
 "$queue" init >/dev/null; check "init exit" "$?" "0"
-check "ten labels" "$(jq '.labels | length' "$FAKEGH_STATE")" "10"
+check "eleven labels" "$(jq '.labels | length' "$FAKEGH_STATE")" "11"
 check "colour of agent:build" "$(jq -r '.labels[] | select(.name=="agent:build").color' "$FAKEGH_STATE")" "0E8A16"
 check "every label has a description" "$(jq -r '[.labels[] | select(.description=="")] | length' "$FAKEGH_STATE")" "0"
-"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "10"
+"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "11"
 
 echo "T2 move to agent:plan with no spec"
 "$queue" move --issue 2 --to agent:plan >/dev/null 2>&1; check "exit 1" "$?" "1"
@@ -818,7 +818,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.5.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.6.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1137,6 +1137,47 @@ contains "renders as a blank" "$out" "the marker rule is written down"
 contains "at most one" "$out" "the one-route rule is written down"
 contains "recover-spec" "$out" "the reference names the recovery verb"
 contains "agent:plan" "$out" "the reference says either spec form reaches the rung"
+
+echo "T45 human:question parks a question with no answer and no kind"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" park --issue 4 --to human:question --reason "is X feasible" >/dev/null 2>&1
+check "park to human:question exits 0" "$?" "0"
+check "the question label landed" "$(labels_of_issue 4)" "human:question"
+contains "Parked at human:question" "$(last_comment 4)" "the reason is recorded"
+"$queue" park --issue 4 --to human:nope --reason x >/dev/null 2>&1
+check "an unknown park target exits 1" "$?" "1"
+"$queue" park --issue 4 --to human:question >/dev/null 2>&1
+check "a park with no reason exits 1" "$?" "1"
+out=$("$queue" verify 2>&1)
+case "$out" in *"#4"*) bad "a parked question is not drift" "$out" ;; *) ok "a parked question is not drift" ;; esac
+hasnt "V12" "$out" "no kind is demanded of a question"
+
+printf -- '## Question\n\nis X feasible?\n' > question.md
+echo "T45b create files a question without a kind"
+out=$("$queue" create --title "question: is X feasible" --body-file question.md --park human:question 2>&1)
+check "create --park human:question exits 0" "$?" "0"
+contains "#20" "$out" "prints the new number"
+check "the label landed" "$(labels_of_issue 20)" "human:question"
+
+printf -- '## Question\n\nis Y feasible?\n' > q2.md
+"$queue" create --title "question: is Y feasible" --body-file q2.md --park human:triage >/dev/null 2>&1
+check "human:triage still demands a kind" "$?" "1"
+
+echo "T45c a question cannot reach a rung without an answer"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '## Question\n\nis X feasible?\n\n## Why it matters\nit decides the plan\n' > q.md
+"$queue" create --title "question: is X feasible" --body-file q.md --park human:question >/dev/null 2>&1
+"$queue" kind --issue 20 --to kind:feature >/dev/null 2>&1
+out=$("$queue" move --issue 20 --to agent:spec 2>&1)
+check "the unanswered question is refused" "$?" "1"
+contains "holds no answer" "$out" "the refusal names the missing answer"
+check "the label did not move" "$(labels_of_issue 20)" "human:question kind:feature"
+
+printf -- '## Outcome\nX is feasible via the queue lock\n\n## Boundary\n- Does: reuse the lock\n- Does not: retry policy\n' > answered.md
+"$queue" edit-body --issue 20 --body-file answered.md >/dev/null 2>&1
+"$queue" move --issue 20 --to agent:spec >/dev/null 2>&1
+check "the answered question reaches agent:spec" "$?" "0"
+check "the label moved" "$(labels_of_issue 20)" "kind:feature agent:spec"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
