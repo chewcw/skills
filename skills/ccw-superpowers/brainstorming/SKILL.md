@@ -175,7 +175,7 @@ Read it against the options before doing anything else.
 - **Non-committal** (`ok`, `sure`, `sounds good`, "yes" on an A/B/C question, a reply that answers a different question, no reference to the options) — do not ask again. Take the default, say which one you took in one line, and continue: "Taking A, the configured specs directory."
 - **Contradictory** (picks one option and describes another, or picks two) — do not re-ask the whole question. Name the conflict and the option you are proceeding with in one line, then continue: "You picked B but described C. C is the safer of the two, so I am going with C."
 
-There is never a second ask for the same question. A wrong default costs the user one line when they see it named, and naming it is what lets them correct course. When you write the spec, record each question ID with the answer you resolved, so a wrong default shows up at review.
+There is never a second ask for the same question. A wrong default costs the user one line when they see it named, and naming it is what lets them correct course. When you write the spec, record each question ID with both the question you asked and the answer you resolved, so a wrong default shows up at review.
 
 ## The Process
 
@@ -311,3 +311,4 @@ If they agree to the companion, read the detailed guide before proceeding:
 - Anything after the default line: a teaser for the next question, a recap, a "and also".
 - A guess and a default that disagree, or a guess that names a letter the reader has not reached yet.
 - Asking again after an unclear reply instead of taking the default and saying which one you took.
+- A recorded decision that shows only the answer, with no question, so a reader cannot tell what was decided.
