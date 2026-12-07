@@ -28,8 +28,13 @@ Commands
     reset                         back to the baseline
     finalize                      take the current values as the new baseline
 
-The baseline is the file as it was at the first change. It lives in
-.tune-baseline.html, the change log in .tune-history.json.
+Options
+    --file <html>                 the prototype page (its .css beside it holds the tokens)
+    --tokens <file>               the token file itself, when it cannot be found beside the page
+
+The baseline is the file as it was at the first change. It lives
+beside the token file (.tune-baseline.css or .tune-baseline.html), the change
+log in .tune-history.json next to it.
 """
 
 import contextlib
@@ -1622,7 +1627,10 @@ AMEND_HTML = r"""<!-- __tune_amend -->
 
 
 def cmd_serve(path, args, tokens_option=None):
-    port = int(args[0]) if args else 8000
+    try:
+        port = int(args[0]) if args else 8000
+    except ValueError:
+        raise TuneError("serve takes a port number, got %r" % args[0])
     token_error = None
     try:
         token_file = find_token_file(path, tokens_option)
@@ -1814,7 +1822,8 @@ def main(argv):
         path = find_file(explicit)
         if command == "serve":
             return int(cmd_serve(path, args[1:], tokens_option) or 0)
-        return int(COMMANDS[command](path, args[1:]) or 0)
+        token_path = find_token_file(path, tokens_option)
+        return int(COMMANDS[command](token_path, args[1:]) or 0)
     except TuneError as exc:
         print("tune: %s" % exc, file=sys.stderr)
         return 1
