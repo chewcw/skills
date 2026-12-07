@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian — Invoice approval</title>
+<style>
+  :root { --c-ink: #123d6b; --c-accent: #1f7ae0; }
+  body { margin: 0; font: 15px/1.5 Inter, system-ui, sans-serif; color: var(--c-ink); background: #f7f9fc; }
+  .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  .side { background: var(--c-ink); color: #fff; padding: 20px 16px; }
+  .main { padding: 24px 32px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+  .note { border-left: 3px solid var(--c-accent); padding: 8px 12px; background: #eef4fb; font-size: 12px; }
+  .btn { font: inherit; border: 0; border-radius: 8px; padding: 9px 16px; background: var(--c-accent); color: #fff; }
+  .stamp::after { content: "Sample data"; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side">
+    <h1>Meridian</h1>
+    <a href="#queue">Approval queue</a>
+    <a href="#detail">Invoice INV-2291</a>
+  </nav>
+
+  <main class="main">
+    <section id="queue">
+      <h2>Approval queue</h2>
+      <p class="sub">18 invoices waiting &middot; oldest 3 days</p>
+      <p class="note">This is a prototype. Sample data only, not real invoices.</p>
+      <table>
+        <thead><tr><th>Invoice</th><th>Vendor</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>INV-2291</td><td>Northwind Freight</td><td>&pound;12,480.00</td><td><span class="badge">Pending</span></td></tr>
+          <tr><td>INV-2290</td><td>Baltic Haulage</td><td>&pound;3,120.50</td><td><span class="badge">Pending</span></td></tr>
+        </tbody>
+      </table>
+      <p class="hint">Click a row to open the invoice detail</p>
+      <p>Queue &rarr; Detail &rarr; Confirmation</p>
+      <p><span class="badge">Screen 1 of 3</span></p>
+      <p>Select an invoice to view its details</p>
+      <p>No invoices awaiting approval</p>
+      <p><strong>**Approve**</strong> to release the invoice</p>
+      <p>Let me know if you want the reject step changed</p>
+      <p>TODO: wire the approve button</p>
+      <p>Freight, Rotterdam &rarr; Leeds</p>
+    </section>
+
+    <section id="detail">
+      <h2>INV-2291 &middot; Northwind Freight</h2>
+      <p class="stamp"></p>
+      <button class="btn" aria-label="Prototype approve button">Approve</button>
+    </section>
+  </main>
+</div>
+</body>
+</html>

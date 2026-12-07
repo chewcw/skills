@@ -870,6 +870,130 @@ def suite_amend_prompt(case):
         shutil.rmtree(work, ignore_errors=True)
 
 
+COPY_CLEAN = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Meridian</title></head>
+<body><main><h1>Approval queue</h1>
+<p>18 invoices waiting &middot; oldest 3 days</p>
+<table><tr><td>INV-2291</td><td>Northwind Freight</td><td>&pound;12,480.00</td></tr></table>
+<p>No invoices awaiting approval</p>
+<p>Freight, Rotterdam &rarr; Leeds</p>
+<button>Approve</button>
+</main></body></html>
+"""
+
+COPY_LEAKY = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Meridian</title>
+<style>.stamp::after { content: "Sample data"; }</style></head>
+<body><main>
+<p>This is a prototype</p>
+<p>Screen 1 of 3</p>
+<p>Queue &rarr; Detail &rarr; Confirmation</p>
+<p>**Approve** to release the invoice</p>
+<p>Let me know if the reject step should change</p>
+<p>TODO: wire the approve button</p>
+<button aria-label="Prototype approve button">Approve</button>
+<p data-copy>Kept on purpose, real product copy</p>
+<section data-copy><h3>Screen 2 of 3</h3></section>
+</main></body></html>
+"""
+
+COPY_REVIEW_ONLY = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Meridian</title></head>
+<body><main><h1>Approval queue</h1>
+<p class="hint">Click a row to open the invoice detail</p>
+<p>Select an invoice to view its details</p>
+</main></body></html>
+"""
+
+
+def suite_visible_copy(case):
+    work = tempfile.mkdtemp(prefix="tune-copy-")
+    try:
+        clean = os.path.join(work, "clean")
+        os.makedirs(clean)
+        open(os.path.join(clean, "index.html"), "w", encoding="utf-8").write(COPY_CLEAN)
+        proc = run(clean, "copy")
+        case.check("clean copy exits 0", proc.returncode == 0, proc.stdout.strip())
+        case.check("clean copy reports nothing to fix",
+                   "no visible line talks about the build" in proc.stdout, proc.stdout.strip())
+        case.check("real product copy is not review noise",
+                   "review" not in proc.stdout, proc.stdout.strip())
+
+        leaky = os.path.join(work, "leaky")
+        os.makedirs(leaky)
+        open(os.path.join(leaky, "index.html"), "w", encoding="utf-8").write(COPY_LEAKY)
+        proc = run(leaky, "copy")
+        case.check("leaky copy exits 1", proc.returncode == 1, str(proc.returncode))
+        for planted, kind in [("This is a prototype", "artefact"),
+                              ("Screen 1 of 3", "artefact"),
+                              ("Queue", "flow chain"),
+                              ("**Approve**", "markdown"),
+                              ("Let me know", "chat"),
+                              ("TODO", "placeholder"),
+                              ("Prototype approve button", "artefact"),
+                              ("Sample data", "artefact")]:
+            case.check("caught: %s" % planted, planted in proc.stdout, proc.stdout.strip())
+        case.check("the css content string is caught", "css line" in proc.stdout, proc.stdout.strip())
+        case.check("data-copy silences the element and its children",
+                   "Kept on purpose" not in proc.stdout
+                   and "Screen 2 of 3" not in proc.stdout, proc.stdout.strip())
+
+        brief = os.path.join(work, "brief")
+        os.makedirs(brief)
+        open(os.path.join(brief, "index.html"), "w", encoding="utf-8").write(
+            COPY_CLEAN.replace("<h1>Approval queue</h1>",
+                               "<h1>Approval queue</h1>\n<p>Draft for internal review</p>\n"
+                               "<p>Acme Corp vendor list</p>"))
+        open(os.path.join(brief, "BRIEF.md"), "w", encoding="utf-8").write(
+            "# Brief\nScreens: queue (1)\nAssumed: Draft for internal review\n"
+            "Assumed: rows sort oldest first\n")
+        proc = run(brief, "copy")
+        case.check("an Assumed line on screen fails", proc.returncode == 1, proc.stdout.strip())
+        case.check("the brief rule names the assumed line",
+                   "brief" in proc.stdout and "Draft for internal review" in proc.stdout,
+                   proc.stdout.strip())
+        case.check("an Assumed line that is not on screen stays quiet",
+                   "rows sort oldest first" not in proc.stdout, proc.stdout.strip())
+
+        review = os.path.join(work, "review")
+        os.makedirs(review)
+        open(os.path.join(review, "index.html"), "w", encoding="utf-8").write(COPY_REVIEW_ONLY)
+        proc = run(review, "copy")
+        case.check("helper copy is only a review line", proc.returncode == 0, proc.stdout.strip())
+        case.check("the review line is printed",
+                   "instruction" in proc.stdout and "note box" in proc.stdout, proc.stdout.strip())
+        proc = run(review, "copy", "--strict")
+        case.check("--strict fails on a review line", proc.returncode == 1, proc.stdout.strip())
+
+        style = os.path.join(work, "style")
+        os.makedirs(style)
+        open(os.path.join(style, "index.html"), "w", encoding="utf-8").write(
+            COPY_CLEAN.replace("18 invoices waiting", "18 invoices waiting \u2014")
+            .replace("Northwind Freight", "Northwind Freight, seamlessly synced"))
+        proc = run(style, "copy")
+        case.check("prose tells stay out of the default run",
+                   "style" not in proc.stdout and proc.returncode == 0, proc.stdout.strip())
+        proc = run(style, "copy", "--style")
+        case.check("--style surfaces the em dash and the AI word",
+                   proc.stdout.count("style") == 2, proc.stdout.strip())
+
+        two = os.path.join(work, "two-file")
+        os.makedirs(two)
+        open(os.path.join(two, "index.html"), "w", encoding="utf-8").write(
+            "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
+            "<link rel=\"stylesheet\" href=\"index.css\"><title>Meridian</title></head>"
+            "<body><h1>Approval queue</h1><p class=\"stamp\"></p></body></html>")
+        open(os.path.join(two, "index.css"), "w", encoding="utf-8").write(
+            "/* tune:begin */\n:root{ --c-accent: #1f7ae0; /* button \u2014 fill */ }\n"
+            "/* tune:end */\n.stamp::after { content: \"Sample data\"; }\n")
+        proc = run(two, "copy")
+        case.check("the css beside the page is read",
+                   "index.css line" in proc.stdout and "Sample data" in proc.stdout,
+                   proc.stdout.strip())
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def main():
     case = Case()
     work = tempfile.mkdtemp(prefix="tune-selftest-")
@@ -1005,6 +1129,9 @@ def main():
 
     print("amend prompt suite")
     suite_amend_prompt(case)
+
+    print("visible copy suite")
+    suite_visible_copy(case)
 
     print("tuner UI suite")
     suite_tuner(case)

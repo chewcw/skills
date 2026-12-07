@@ -22,6 +22,7 @@ Commands
     scope <selector> <k=v> ...    override tokens for one selector only
     unscope <selector>            drop one selector's overrides
     gaps                          values still hardcoded outside the block
+    copy [--strict] [--style]     visible copy that talks about the build, not the product
     serve [port]                  preview, reloading the page on every change
     diff                          pending changes against the baseline
     undo                          step back one change
@@ -35,6 +36,15 @@ Options
 The baseline is the file as it was at the first change. It lives
 beside the token file (.tune-baseline.css or .tune-baseline.html), the change
 log in .tune-history.json next to it.
+
+`copy` reads the words a person sees: text nodes, aria-label, alt, title, and
+CSS `content:` strings. A failing line is a phrase that cannot be real product
+copy - it describes the prototype, addresses the builder, or is markdown pasted
+as text. Mark the element data-copy when the words really belong in the product.
+A line under review is a judgement call, printed for you to decide, and it does
+not fail the run unless --strict is passed. --style adds prose tells (em dash,
+AI vocabulary) to the review list. Assumed lines from BRIEF.md are checked too:
+a line that shows up verbatim on screen is a failure.
 """
 
 import contextlib
@@ -48,6 +58,7 @@ import socketserver
 import sys
 import threading
 import time
+from html.parser import HTMLParser
 
 BEGIN = "/* tune:begin */"
 END = "/* tune:end */"
@@ -498,6 +509,294 @@ def cmd_gaps(path, args):
         print("  advisory (not a failure, not tunable):")
         for lineno, kind, lit, ctx in advisory:
             print("  line %-5d %-14s %-10s %s" % (lineno, kind, lit, ctx))
+    return 1 if fails else 0
+
+
+# ---------------------------------------------------------------- visible copy
+#
+# The check to run after every change to the markup. Deterministic, offline.
+# A failing line is one that cannot be real product copy: it talks about the
+# prototype, talks to the builder, or is markdown that was pasted as text.
+
+COPY_SKIP_TAGS = {"script", "style", "template", "head", "title", "noscript"}
+COPY_VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input",
+             "link", "meta", "param", "source", "track", "wbr"}
+
+COPY_FAIL_RULES = [(kind, re.compile(pattern, re.I)) for kind, pattern in [
+    # the page describing itself
+    ("artefact", r"\bprototype\b"),
+    ("artefact", r"\bmock-?up\b"),
+    ("artefact", r"\bwireframe\b"),
+    ("artefact", r"\bsample (?:data|invoices?|records?|content|vendors?)\b"),
+    ("artefact", r"\bdummy (?:data|text|content|invoices?)\b"),
+    ("artefact", r"\bnot (?:real|actual|live) (?:data|invoices?|records?|numbers?)\b"),
+    ("artefact", r"\bfor (?:review|demonstration|illustration) only\b"),
+    ("artefact", r"\billustrative\b"),
+    ("artefact", r"\bplaceholder\b"),
+    ("artefact", r"\blorem ipsum\b"),
+    ("artefact", r"\b(?:John|Jane) Doe\b"),
+    ("artefact", r"\bExample (?:Corp|Company|Ltd|Inc|GmbH)\b"),
+    ("artefact", r"\bAcme (?:Corp|Inc|Ltd|Company|Industries)\b"),
+    ("artefact", r"\bscreen \d+ (?:of|/) \d+\b"),
+    # the agent talking to the person who asked for it
+    ("chat", r"\blet me know\b"),
+    ("chat", r"\bi've (?:added|updated|changed|built|moved|refactored|renamed|removed)\b"),
+    ("chat", r"\bi have (?:added|updated|changed|built|moved|refactored|renamed|removed)\b"),
+    ("chat", r"\bhere's (?:what|how|the)\b"),
+    ("chat", r"\bas requested\b"),
+    ("chat", r"\bhope (?:this|that|it) helps\b"),
+    ("chat", r"\bfeel free to\b"),
+    ("chat", r"\byou can now\b"),
+    ("chat", r"\bas you (?:can )?see\b"),
+    ("chat", r"\bin a real (?:app|system|build|product|implementation)\b"),
+    ("chat", r"\bwould (?:be|sit) (?:wired|connected|hooked)\b"),
+    ("chat", r"\bthis (?:build|version) (?:now|includes)\b"),
+    ("chat", r"\bnote to (?:self|reviewers?)\b"),
+    # unfilled slots
+    ("placeholder", r"\bTODO\b"),
+    ("placeholder", r"\bFIXME\b"),
+    ("placeholder", r"\bTD[BD]\b"),
+    ("placeholder", r"\bcoming soon\b"),
+    ("placeholder", r"\binsert (?:your|the|a|an) (?:name|company|vendor|amount|logo|url|link|copy|text|value)\b"),
+    ("placeholder", r"\byour (?:name|email|company|logo) here\b"),
+    ("placeholder", r"\[(?:insert|add|replace|your|todo|tbd|note)[^\]]{0,60}\]"),
+    ("placeholder", r"\{\{[^}]{0,60}\}\}"),
+    ("placeholder", r"\bX{3,}\b"),
+    # markdown that was pasted in instead of rendered
+    ("markdown", r"\*\*[^*\n]{1,80}\*\*"),
+    ("markdown", r"(?:^|\s)#{1,6}\s+[A-Za-z]"),
+    ("markdown", r"`[^`\n]{1,80}`"),
+    ("markdown", r"^\s*[-*+]\s+\S"),
+    ("markdown", r"^\s*\[[ xX]\]\s"),
+]]
+
+# A sentence that describes the interface or instructs the reader. Legitimate
+# copy does this too (an empty state says "select an invoice"), so it is only
+# ever a review line, and only when the node reads as a sentence.
+COPY_REVIEW_RULES = [(kind, re.compile(pattern, re.I)) for kind, pattern in [
+    ("describes", r"\bthis (?:panel|screen|page|section|dialog|view|form|table|list|area|box|block|column|row)\b"),
+    ("describes", r"\bthe (?:user|approver|reviewer|operator|admin|manager|reader) (?:can|will|sees|must|needs|would)\b"),
+    ("describes", r"\b(?:users|people|they) (?:will|can) (?:see|select|click|choose|reach|review)\b"),
+    ("describes", r"\bshows how\b"),
+    ("describes", r"\bdemonstrates\b|\bthis represents\b"),
+    ("describes", r"\bthe (?:flow|journey|path) (?:is|goes|runs)\b"),
+    ("instruction", r"^\s*(?:click|select|choose|use|pick|tap|open|type|enter|press|hit|start by)\b"),
+]]
+
+COPY_STYLE_RULES = [(kind, re.compile(pattern, re.I)) for kind, pattern in [
+    ("style", r"[\u2014\u2013]"),
+    ("style", r"\b(?:seamless(?:ly)?|leverage|robust|powerful|effortless(?:ly)?|delve|showcase|tapestry|testament|pivotal|crucial|vibrant|foster(?:ing)?|highlighting|ensuring|reflecting)\b"),
+]]
+
+NOTE_LABEL = re.compile(
+    r"(?:^|[-_ ])(hint|note|notes|help|tip|tips|guidance|annotation|explainer|dev|debug|meta|"
+    r"callout|notice|disclaimer|banner|helper|caption|footnote|aside)(?:$|[-_ ])", re.I)
+CSS_CONTENT = re.compile(r"content\s*:\s*(['\"])(.+?)\1")
+BRIEF_MARK = re.compile(r"^(?:assumed|assumptions)\s*:\s*(.*)$", re.I)
+BRIEF_ITEM = re.compile(r"^(?:[-*]|\d+[.)])\s*")
+
+
+def _squash(text):
+    return " ".join(text.split())
+
+
+def _clip(text, width=72):
+    return text if len(text) <= width else text[:width - 1] + "\u2026"
+
+
+class CopyScan(HTMLParser):
+    """Every text node a person can see, with its line and its container."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []          # (tag, skip, label)
+        self.nodes = []          # (line, tag, label, text)
+        self.attrs = []          # (line, attribute, value)
+
+    def handle_starttag(self, tag, attrs):
+        self._open(tag, attrs, push=True)
+
+    def handle_startendtag(self, tag, attrs):
+        self._open(tag, attrs, push=False)
+
+    def _open(self, tag, attrs, push):
+        skip = (tag in COPY_SKIP_TAGS
+                or bool(self.stack and self.stack[-1][1])
+                or any(name == "data-copy" for name, _ in attrs))
+        for name, value in attrs:
+            if name in ("aria-label", "alt", "title") and value and not skip:
+                self.attrs.append((self.getpos()[0], name, value))
+        if push and tag not in COPY_VOID:
+            self.stack.append((tag, skip, self._label(attrs)))
+
+    @staticmethod
+    def _label(attrs):
+        for name, value in attrs:
+            if name == "class" and value:
+                return value.split()[0]
+        for name, value in attrs:
+            if name == "id" and value:
+                return "#" + value
+        return ""
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                return
+
+    def handle_data(self, data):
+        if not data.strip() or not self.stack:
+            return
+        tag, skip, label = self.stack[-1]
+        if not skip:
+            self.nodes.append((self.getpos()[0], tag, label, data))
+
+
+def scan_copy(html):
+    scan = CopyScan()
+    try:
+        scan.feed(html)
+        scan.close()
+    except Exception:            # one broken tag must not stop the check
+        pass
+    return scan.nodes, scan.attrs
+
+
+def _assumed_key(text):
+    key = _squash(text).strip(" .,;:").lower()
+    if len(key) < 12 or len(key.split()) < 3:
+        return []
+    return [key]
+
+
+def brief_keys(page):
+    """Every line BRIEF.md records under Assumed:, lowercased."""
+    path = os.path.join(os.path.dirname(page) or ".", "BRIEF.md")
+    if not os.path.isfile(path):
+        return []
+    keys, block = [], False
+    for raw in read(path).splitlines():
+        line = raw.strip()
+        if not line:
+            block = False
+            continue
+        if line.startswith("#"):
+            block = "assum" in line.lower()
+            continue
+        mark = BRIEF_MARK.match(line)
+        if mark:
+            block = True
+            for part in mark.group(1).split(";"):
+                keys.extend(_assumed_key(part))
+            continue
+        if block and BRIEF_ITEM.match(line):
+            for part in BRIEF_ITEM.sub("", line).split(";"):
+                keys.extend(_assumed_key(part))
+            continue
+        block = False
+    return keys
+
+
+def copy_fail_in(text, keys):
+    for kind, rx in COPY_FAIL_RULES:
+        match = rx.search(text)
+        if match:
+            return kind, match.group(0)
+    if text.count("\u2192") >= 2:
+        return "flow chain", "\u2192"
+    low = text.lower()
+    for key in keys:
+        if key in low:
+            return "brief", key
+    return None
+
+
+def copy_reviews_in(text, label, style):
+    reasons = []
+    words = len(text.split())
+    if words >= 4:
+        for kind, rx in COPY_REVIEW_RULES:
+            if rx.search(text):
+                reasons.append(kind)
+                break
+    if words >= 3 and NOTE_LABEL.search(label or ""):
+        reasons.append("note box")
+    if style and words >= 2:
+        for kind, rx in COPY_STYLE_RULES:
+            if rx.search(text):
+                reasons.append(kind)
+                break
+    return reasons
+
+
+def _row(where, lineno, kind, seen):
+    place = "%s line %d" % (where, lineno) if where else "line %d" % lineno
+    return "  %-18s %-21s %s" % (place, kind, _clip(seen))
+
+
+def collect_copy(page, style=False):
+    nodes, attrs = scan_copy(read(page))
+    keys = brief_keys(page)
+    fails, reviews = [], []
+    for lineno, _tag, label, text in nodes:
+        seen = _squash(text)
+        hit = copy_fail_in(seen, keys)
+        if hit:
+            fails.append(("", lineno, hit[0], seen))
+            continue
+        reasons = copy_reviews_in(seen, label, style)
+        if reasons:
+            reviews.append(("", lineno, "+".join(reasons), seen))
+    for lineno, name, value in attrs:
+        seen = _squash(value)
+        hit = copy_fail_in(seen, keys)
+        if hit:
+            fails.append(("", lineno, hit[0], seen))
+        elif len(seen.split()) >= 8:
+            reviews.append(("", lineno, "screen reader", seen))
+    files = [page]
+    try:
+        token_file = find_token_file(page, None)
+    except TuneError:
+        token_file = None
+    if token_file and os.path.abspath(token_file) != os.path.abspath(page):
+        files.append(token_file)
+    for path in files:
+        where = "" if path == page else os.path.basename(path)
+        for lineno, line in enumerate(read(path).splitlines(), 1):
+            for match in CSS_CONTENT.finditer(line):
+                seen = _squash(match.group(2))
+                if not seen:
+                    continue
+                hit = copy_fail_in(seen, keys)
+                if hit:
+                    fails.append((where or "css", lineno, hit[0], seen))
+                    continue
+                reasons = copy_reviews_in(seen, "", style)
+                if reasons:
+                    reviews.append((where or "css", lineno, "+".join(reasons), seen))
+    return fails, reviews
+
+
+def cmd_copy(page, args):
+    style = "--style" in args
+    strict = "--strict" in args
+    fails, reviews = collect_copy(page, style)
+    name = os.path.basename(page)
+    if fails:
+        print("%s - %d visible line(s) talk about the build, not the product:" % (name, len(fails)))
+        for where, lineno, kind, seen in fails:
+            print(_row(where, lineno, kind, seen))
+        print("  remove them, or put data-copy on the element when the words belong in the product")
+    else:
+        print("%s - no visible line talks about the build" % name)
+    if reviews:
+        print("  review (%d), not a failure - you decide:" % len(reviews))
+        for where, lineno, kind, seen in reviews:
+            print(_row(where, lineno, kind, seen))
+    if strict and reviews:
+        return 1
     return 1 if fails else 0
 
 
@@ -1786,6 +2085,7 @@ COMMANDS = {
     "scope": cmd_scope,
     "unscope": cmd_unscope,
     "gaps": cmd_gaps,
+    "copy": cmd_copy,
     "serve": cmd_serve,
     "diff": cmd_diff,
     "undo": cmd_undo,
@@ -1822,6 +2122,8 @@ def main(argv):
         path = find_file(explicit)
         if command == "serve":
             return int(cmd_serve(path, args[1:], tokens_option) or 0)
+        if command == "copy":
+            return int(cmd_copy(path, args[1:]) or 0)
         token_path = find_token_file(path, tokens_option)
         return int(COMMANDS[command](token_path, args[1:]) or 0)
     except TuneError as exc:
