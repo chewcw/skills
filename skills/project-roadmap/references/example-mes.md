@@ -1,7 +1,8 @@
 # A filled set — MES at a three-plant manufacturer
 
 Drawn from `evals/files/mes-concept.md`. Answers that a real run got from the user are in
-square brackets; everything else is the shape to copy. Four files, no dates, no stack.
+square brackets; everything else is the shape to copy. Four documents and one snapshot folder, no
+dates, no stack.
 
 ## `docs/roadmap/mes/PROJECT.md`
 
@@ -151,6 +152,8 @@ its order.
 - A defect reaches the quality queue before the batch closes.
 - A released batch shows its result on the line screen without a manual step.
 
+**Not in this release** Alarm routing, a second plant, a second quality workflow.
+
 ## Sequence rationale
 REL-1 first because the undocumented Modbus registers are the one unknown that can change the
 shape of the programme; it is also the demo the director asked for. REL-2 before REL-3 because a
@@ -164,6 +167,57 @@ signal audit can run in parallel from the start and does not block REL-1 or REL-
 ### Revision 3 — approved
 Moved quality capture from REL-2 to REL-3; OEE needed the history store first. Affects REL-2,
 REL-3.
+```
+
+## The same roadmap at revision 4, after REL-1 shipped
+
+Three months on, REL-1 went out. Two exit criteria passed and the third did not. This is
+everything a shipped release may gain: an `As built` line and one `Disposition` per item that
+shipped short. Every other line below is the line that was approved.
+
+```
+docs/roadmap/mes/history/
+  rev-01.md   rev-02.md   rev-03.md   rev-04.md
+```
+
+```markdown
+# Roadmap
+
+slug: mes
+revision: 4
+status: approved
+
+## REL-1 — The line is visible
+**Objective** A supervisor opens one screen and sees the pilot line as it is, and a stop has a
+reason, entered at the line.
+
+**Delivers** C-01, C-02; F-01, F-02.
+
+**Depends on** O-1 (pilot line named), F-01 signal audit, O-2 build-or-buy decided.
+
+**Exit criteria**
+- Every machine on the pilot line appears with a state that changes with the machine.
+- A stop appears on the board with the reason an operator chose, within one shift.
+- The supervisor uses the board instead of the line spreadsheet for one week.
+
+**Not in this release** OEE, reporting, SAP orders, any second line, quality capture.
+
+**As built** 2026-01-12 — the board, stop capture and both foundations shipped. Exit criteria
+1 and 2 pass, 3 fails: the supervisor ran the board and the line spreadsheet side by side.
+**Disposition** C-02 — re-homed to REL-2, with the report that gives the board a reason to
+replace the spreadsheet.
+```
+
+`history/rev-04.md` is a copy of that file, changelog and all. The two appended lines are the
+only difference inside the block that was approved, and the reason they are appended rather than
+worked in is that the next release order is decided by what actually happened, not by what the
+block now says happened.
+
+```markdown
+## Changelog
+### Revision 4 — approved
+REL-1 shipped without exit criterion 3. C-02 re-homed to REL-2. Affects REL-1, REL-2.
+### Revision 3 — approved
 ```
 
 ## `docs/roadmap/mes/DECISIONS.md`

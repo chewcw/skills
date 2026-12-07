@@ -13,8 +13,9 @@ Settles what the system is, what it must do, what it is made of, and in what ord
 concept (note | email | inventory | pitch)
   → discovery questions
   → PROJECT.md, REQUIREMENTS.md, ROADMAP.md, DECISIONS.md
-  → approval on the release order
+  → approval on the release order → history/rev-01.md
   → one release → master-plan → its own spec and build
+  → that release ships → as-built line, dispositions → next revision
 ```
 
 ## Fit check — before any question
@@ -31,7 +32,8 @@ When it is not this skill, name the route in one line and stop.
 
 ## What it writes
 
-One folder per system: `docs/roadmap/<slug>/`. Four files, one job each.
+One folder per system: `docs/roadmap/<slug>/`. Four documents and one snapshot folder, one job
+each.
 
 | File | Holds | Never holds |
 |---|---|---|
@@ -39,8 +41,11 @@ One folder per system: `docs/roadmap/<slug>/`. Four files, one job each.
 | `REQUIREMENTS.md` | `RQ-` registry with source and acceptance criterion, `N-` non-functional targets, `C-` capability map | a design, an interface, a data model |
 | `ROADMAP.md` | `REL-` releases with objective, capabilities, dependencies, exit criteria, scope boundary, parallel tracks, `revision` and changelog | dates, effort, cost, headcount, technology |
 | `DECISIONS.md` | `D-` decisions deferred with owner and the release that must settle them; settled decisions with date and source | a decision this skill made on the user's behalf |
+| `history/rev-<NN>.md` | a verbatim copy of `ROADMAP.md` at each approved revision, zero-padded so file order is revision order | an edited copy, a diff, a hash |
 
 Identifiers: `RQ-01` requirement, `N-01` non-functional target, `C-01` capability, `F-01` foundation, `REL-1` release, `A-1` assumption, `O-1` open question, `D-1` deferred decision.
+
+An `Out of scope` entry may name the `RQ-` it retires: `RQ-07 — supplier quality: SAP owns orders only.` Without the id, a retired requirement and a forgotten one look the same to the gate.
 
 ## Runtime
 
@@ -56,9 +61,24 @@ Identifiers: `RQ-01` requirement, `N-01` non-functional target, `C-01` capabilit
 
 **Phase 5 — Sequence.** Each release gets one objective, the `C-` and `F-` it delivers, its dependencies, observable exit criteria, and what it leaves out. Order by value, dependency and risk: the release that proves the riskiest assumption goes early, even if it is not the most valuable. State where work can run in parallel. A deadline the user gives cuts scope; it never expands a release.
 
-**Phase 6 — Challenge, then approve.** Run the checks below, fix what fails, then present one screen: releases in order, objective and exit criteria each, and the boundary. Ask for a plain yes. Set `status: approved` and bump the revision only after it.
+**Phase 6 — Challenge, then approve.** Run the checks below, fix what fails, then present one screen: releases in order, objective and exit criteria each, and the boundary. Ask for a plain yes. Set `status: approved`, bump the revision, and copy `ROADMAP.md` to `history/rev-<NN>.md` only after it.
 
-**Phase 7 — Revise.** An implementation finding, a new stakeholder, or a dead capability. Classify it as scope, order, or definition; bump `revision`; write a changelog entry naming the affected releases; touch only those sections. A shipped release is closed: new wants go to a later release.
+Then run the gate: `python3 scripts/validate_roadmap.py docs/roadmap/<slug>`. It exits 0 clean and 1 with one line per finding. Fix what it reports and run it again. A clean exit is not the approval; the plain yes was.
+
+**Phase 7 — Change.** Two kinds, and they edit different things. Name which one you are doing before touching a file.
+
+*7a — Revise the plan.* An implementation finding, a new stakeholder, or a dead capability. Classify it as scope, order, or definition; touch only those sections. A shipped release is closed: new wants go to a later release.
+
+*7b — Record a shipped release.* Walk that release's exit criteria when it ships. A criterion that fails, or that was met by work the roadmap never named, is drift. Drift is recorded, never edited away: append to that `REL-` block and change nothing else in it.
+
+```
+**As built** <date> — <what shipped>. Exit criteria <n> pass, <n> fails: <which>
+**Disposition** <RQ- or C-> — re-homed to REL-<n> | merged into <C-> | dropped, out of scope: <why> | parked as <O-n>
+```
+
+Every `RQ-` or `C-` that shipped short gets exactly one disposition. Leftover never inherits its old slot: a re-home is a new sequencing decision made now, and the line records which one it was. Then run the checks below again on every release that moved, because a re-home can break a dependency line that was fine before.
+
+Both kinds end the same way: bump `revision`, write the changelog entry naming the affected releases, take the plain yes, then copy `ROADMAP.md` to the next `history/rev-<NN>.md` and run the gate again.
 
 ## Checks before approval
 
@@ -78,7 +98,8 @@ Identifiers: `RQ-01` requirement, `N-01` non-functional target, `C-01` capabilit
 5. **A capability with no requirement is scope creep**; a requirement in no release is a dropped requirement. Both are fixed before approval.
 6. **A foundation is never invisible.** Hiding it in a release it does not fit is how the first release becomes late and the second becomes impossible.
 7. **An approved roadmap changes by revision, not by edit.** Changelog names the releases that moved.
-8. **This skill writes no code, no repo scaffold, no spec, no tasks.** One approved release goes to `master-plan`; this skill never runs it.
+8. **A promise stays recoverable; a shipped release stays closed.** Every approved revision of `ROADMAP.md` has a byte-for-byte copy in `history/`. A closed release accepts two appends and nothing else: an `**As built**` line, and one `**Disposition**` per item that shipped short. Rewriting it to match what happened destroys the only record that keeps the next release order honest.
+9. **This skill writes no code, no repo scaffold, no spec, no tasks.** One approved release goes to `master-plan`; this skill never runs it.
 
 ## Red flags
 
@@ -89,20 +110,25 @@ Identifiers: `RQ-01` requirement, `N-01` non-functional target, `C-01` capabilit
 - Effort, weeks, months, or a dollar total in the roadmap, or a stack buried in "technical notes".
 - Requirements with no source, or acceptance criteria that restate the requirement.
 - Calling the roadmap approved without a plain yes.
+- A closed release rewritten to match what shipped, or a leftover quietly given a later slot.
+- A revision bumped with no `history/rev-<NN>.md` beside it.
 
 ## Verification
 
 - [ ] A fit line opened the run
 - [ ] Questions came first; the first artifact was written after at least one answer
-- [ ] All four files exist under `docs/roadmap/<slug>/`
+- [ ] All four documents exist under `docs/roadmap/<slug>/`
 - [ ] `PROJECT.md` states vision, users, today's process, in and out of scope, success, refusals and the binding constraint
 - [ ] Every `RQ-` has a source and an observable acceptance criterion, and maps to a `C-`
 - [ ] Every `REL-` has objective, capabilities, dependencies, exit criteria and its scope boundary
 - [ ] No date, effort, cost, headcount, or technology appears that the user did not state
+- [ ] Every `revision:` in `ROADMAP.md` has a matching `history/rev-<NN>.md`, and the newest copy matches the current revision
+- [ ] `python3 scripts/validate_roadmap.py docs/roadmap/<slug>` exits 0
+- [ ] A shipped release carries an `**As built**` line and one `**Disposition**` per item that shipped short, and no other part of that `REL-` block changed
 - [ ] The checks ran, the user gave a plain yes, and the changelog entry matches the approval
 
 ## Handing one release to master-plan
 
-Give `master-plan` only: the `REL-` block, the `RQ-` and `N-` rows it names, the constraints and refusals from `PROJECT.md`, and the `D-` rows due in that release. It pins architecture, writes the scope statement and WBS, and sizes the work. If it contradicts the roadmap, that is a Phase 7 revision here, not an edit there.
+Give `master-plan` only: the `REL-` block, the `RQ-` and `N-` rows it names, the constraints and refusals from `PROJECT.md`, and the `D-` rows due in that release. It pins architecture, writes the scope statement and WBS, and sizes the work. If it contradicts the roadmap, that is a Phase 7a revision here, not an edit there.
 
-Read `references/interview.md` before the first question and `references/example-mes.md` before drafting the first set.
+Read `references/interview.md` before the first question and `references/example-mes.md` before drafting the first set. `references/validate.md` lists what the gate checks and what it cannot see, and `scripts/test_validate_roadmap.py` runs the gate's own tests.
