@@ -1,7 +1,7 @@
 # 04-design.md
 
 
-```markdown
+````markdown
 # Design
 
 <Solution design at the level the receiving team cannot guess: flows, states, permissions, limits,
@@ -143,5 +143,5 @@ surface]` when nothing visible changes. Never invent a screen.>
 | ID | Screen | Purpose | Reached from | Primary action | States | Status | Design link |
 |---|---|---|---|---|---|---|---|
 | SC1 | Invoice list | find and open an invoice, or start a new one | nav after sign-in | open a month | empty, error, no-permission | new | Figma `inv-v2` p3, or none — build from this row |
-```
+````
 

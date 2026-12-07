@@ -1,7 +1,7 @@
 # 03-architecture.md
 
 
-```markdown
+````markdown
 # Architecture
 
 Scope: contracts and boundaries. Internal structure is delegated, see 06.
@@ -172,5 +172,5 @@ body.>
 
 ## Delegated
 <One line pointing at `06-delegated-and-open.md`. Do not restate the list here.>
-```
+````
 

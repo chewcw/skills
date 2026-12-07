@@ -277,7 +277,8 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
 - [ ] A question was not answered in chat, and not filed at a rung: it went to `human:question` with no kind and no Outcome
 - [ ] Recommendation showed category, route, why, title, and body sketch
 - [ ] Explicit yes arrived before the first `work-queue create` (entry A) or `move` (entry B)
-- [ ] Issue body has Outcome + Boundary, Triage Notes, no pasted intent- [ ] The entry was named as A or B, and step 4 followed that entry
+- [ ] Issue body has Outcome + Boundary, Triage Notes, no pasted intent
+- [ ] The entry was named as A or B, and step 4 followed that entry
 - [ ] Entry B ran `work-queue triage --issue N` before recommending, and stopped if a marker already existed
 - [ ] `agent:plan` was never recommended for a newly created issue
 - [ ] Entry A wrote a body file that was non-empty and held Outcome before `work-queue create`

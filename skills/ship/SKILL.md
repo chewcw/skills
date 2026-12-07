@@ -39,14 +39,6 @@ The problem, one or two sentences. Link the issue number; the plan's
 Three to five bullets, the load-bearing decisions only (an approach worth
 recording, a trade-off, a constraint honored). Not a file list.
 
-Create with:
-
-```bash
-gh pr create --base <base-branch> --title "<what>" --body "$(cat PR_BODY.md)"
-```
-
-When no gh CLI exists, use the forge creation URL from push output.
-
 ## Tests
 The exact command run and the counts from the last green run.
 
@@ -54,6 +46,14 @@ The exact command run and the counts from the last green run.
 One line: loop used (code-review / judgment-day), open findings parked with
 rulings, or "clean".
 ```
+
+Create it with:
+
+```bash
+gh pr create --base <base-branch> --title "<what>" --body "$(cat PR_BODY.md)"
+```
+
+When no `gh` CLI exists, use the forge creation URL from push output.
 
 Match the repo's PR template if one exists. Every claim in the description
 must trace to an artifact — no "improves performance" without the number.

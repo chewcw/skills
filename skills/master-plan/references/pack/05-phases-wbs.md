@@ -1,7 +1,7 @@
 # 05-phases-wbs.md
 
 
-```markdown
+````markdown
 # Phases and work breakdown
 
 ## Phases
@@ -57,7 +57,7 @@ flowchart LR
 
 - P1 must exit before P2 starts.
 - WP-3.1 depends on vendor sandbox access (`O2`).
-```
+````
 
 Deliverable wording, level count, and when to split a package are `../wbs-rules.md`'s subject;
 this page holds the format, not the rules.
