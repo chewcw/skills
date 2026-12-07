@@ -87,12 +87,12 @@ issue once the plan exists.
 
 Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is what makes the issue look specced; a draft that wears one is a failed draft that a later reader will mistake for a ready spec.
 
-`../scripts/publish_spec.sh`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched. Contract: `issue-publishing.md`.
+`work-queue publish-spec`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched. Contract: `issue-publishing.md`.
 
 ```bash
-scripts/publish_spec.sh search "group enable logging"
-scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic x --issue 12
-scripts/publish_spec.sh publish --spec .ai/specs/2026-01-01-x-design.md --topic x --new --dry-run
+work-queue search --query "group enable logging"
+work-queue publish-spec --spec .ai/specs/2026-01-01-x-design.md --topic x --issue 12
+work-queue publish-spec --spec .ai/specs/2026-01-01-x-design.md --topic x --new --kind kind:feature --label agent:plan --dry-run
 ```
 
 Publishing sets no labels. The rung moves with work-queue move --issue N --to agent:plan --spec <file>`, which also checks this spec against the gate's file rules.

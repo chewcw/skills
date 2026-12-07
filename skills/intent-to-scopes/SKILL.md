@@ -2,7 +2,7 @@
 name: intent-to-scopes
 description: Interview the user about a vague, product-level idea, then write one intent file and cut the idea into a small set of bounded slices, published as scope tickets at `agent:spec`. Upstream of grill-to-spec, which turns one scope ticket into a spec. Also re-triages the artifacts already built from an intent that has since changed. Use when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"), when the user has a vision but no agreed boundary, or when the intent changed and the specs below it may be stale.
 disable-model-invocation: true
-compatibility: Requires work-queue 0.6.x on PATH. Install with uv tool install chewcw-work-queue==0.6.1
+compatibility: Requires work-queue 0.7.x on PATH. Install with uv tool install chewcw-work-queue==0.7.0
 ---
 
 # Intent to Scopes
@@ -23,9 +23,9 @@ Labels, gates and the pickup loop: `work-queue docs`. This skill never writes a 
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.6.1
+    uv tool install chewcw-work-queue==0.7.0
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.6.1 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.7.0 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 One artifact per rung. A rung that repeats the rung above it is a bug.
@@ -433,7 +433,7 @@ Why: <the changelog's "What changed" line, copied verbatim>
 Post it from a file, not a heredoc, so the body is exactly the file:
 
 ```bash
-gh issue comment <epic> --body-file /tmp/revision-<N>.md
+work-queue comment --issue <epic> --body-file /tmp/revision-<N>.md
 ```
 
 A snapshot, never a diff. A diff-only comment cannot be read on its own, which is the whole point of the archive. To find one: `grep -n '^## Intent revision'` over the thread.
@@ -474,26 +474,24 @@ Commands. Native sub-issue and blocking links render better in the tracker UI, b
 work-queue init          # creates kind:intent and the queue labels
 
 # epic: a container, not a queue item, so no queue label
-gh issue create --title '<name>' --body-file /tmp/epic.md
-work-queue move --issue <epic> --to kind:intent
+work-queue create --title '<name>' --body-file /tmp/epic.md --label kind:intent
 
 # archive revision 1 in the epic thread; one comment per revision, never edited
-gh issue comment <epic> --body-file /tmp/revision-1.md
+work-queue comment --issue <epic> --body-file /tmp/revision-1.md
 
 # one per slice, then edit in the "Depends on" lines once numbers exist
-gh issue create --title '<name>' --body-file /tmp/slice-<name>.md
-work-queue kind --issue <N> --to kind:feature
+work-queue create --title '<name>' --body-file /tmp/slice-<name>.md --kind kind:feature
 work-queue move --issue <N> --to agent:spec
 
 # index the slices back onto the epic and into the intent file
 test -s /tmp/epic.md || { echo "epic file is empty, stop"; exit 1; }
-gh issue edit <epic> --body-file /tmp/epic.md
+work-queue edit-body --issue <epic> --body-file /tmp/epic.md
 ```
 
 A slice is usually `kind:feature`. Use `kind:task` for a slice that is upkeep, and
 `kind:bug` only when the slice exists to fix a defect the intent named.
 
-The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, removes any other queue label, and reads it back. Never add the label with `gh issue edit` — a label that quietly misses leaves the slice invisible for days.
+The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, removes any other queue label, and reads it back. Never add the label any other way — a label that quietly misses leaves the slice invisible for days.
 
 Write the epic number into the intent file's frontmatter. A partial publish (file written, issue failed) is fine: set `epic: 0`, say so in one line, and continue.
 
@@ -571,7 +569,7 @@ Stale means: recorded revision is lower than the current revision.
 ```bash
 sed -n '1,12p' "$(ai-path intent)/<slug>.md"        # revision and triage flag
 rg -n "intent: <slug>@" "$(ai-path specs)" "$(ai-path plans)"
-gh issue list --state open --search '"<slug>@<old revision>"' --json number,title,labels
+work-queue search --query '"<slug>@<old revision>"' --json number,title,labels
 ```
 
 If an artifact carries no pointer (written before this rule, or by another tool), fall back to the changelog's **Affected** list and read only what it names. Nothing else.

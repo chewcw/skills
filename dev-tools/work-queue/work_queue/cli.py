@@ -7,7 +7,7 @@ from . import commands, verify
 USAGE = {
     "init": "init",
     "list": "list --stage LABEL [--json]",
-    "search": "search --query TEXT [--state open|closed|all] [--json]",
+    "search": "search --query TEXT [--state open|closed|all] [--json [FIELDS]]",
     "claim": "claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]",
     "create": "create --title T --body-file F [--kind K] [--park LABEL] [--label L]",
     "record": "record --issue N --artefact PATH",

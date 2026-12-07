@@ -1,7 +1,7 @@
 ---
 name: capture
 description: File a finding you are not going to fix now. Use when a build task, a review, or a debugging run turns up something outside its own boundary and the finding must not be lost or silently widen the task. It creates the issue and parks it at human:triage with no decision attached. Not for a report a human handed you, which goes to triage, and not for a bug that blocks the current task, which goes to systematic-debugging.
-compatibility: Requires work-queue 0.6.x and ai-path 0.2.x on PATH. Install with uv tool install chewcw-work-queue==0.6.1 && uv tool install chewcw-ai-path==0.2.1
+compatibility: Requires work-queue 0.7.x and ai-path 0.2.x on PATH. Install with uv tool install chewcw-work-queue==0.7.0 && uv tool install chewcw-ai-path==0.2.1
 ---
 
 # Capture
@@ -50,9 +50,9 @@ changes the repository.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.6.1
+    uv tool install chewcw-work-queue==0.7.0
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.6.1 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.7.0 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 **Where the file goes.** The directory and its frontmatter belong to the `ai-path` command, not
@@ -77,7 +77,7 @@ If it blocks the task, debug it first and stop.
 ### 2. Search open issues
 
 ```bash
-gh issue list --state open --search "<two or three concepts>" --json number,title
+work-queue search --query "<two or three concepts>"
 ```
 
 A matching issue means add nothing. Say `already filed as #N` and stop.
@@ -106,14 +106,13 @@ test -s /tmp/capture-<slug>.md || { echo "body file is empty, stop"; exit 1; }
 grep -q '^## What' /tmp/capture-<slug>.md || { echo "no ## What, stop"; exit 1; }
 ```
 
-A missing file or a blank file means stop. Never run `gh issue create` with an empty
+A missing file or a blank file means stop. Never run `work-queue create` with an empty
 `--body-file`.
 
 ### 4a. Tracker present
 
 ```bash
-gh issue create --title "<name>" --body-file /tmp/capture-<slug>.md
-work-queue kind --issue <N> --to kind:bug
+work-queue create --title "<name>" --body-file /tmp/capture-<slug>.md --kind kind:bug
 work-queue park --issue <N> --to human:triage --reason "captured, unverified"
 ```
 
@@ -126,8 +125,9 @@ Say one line: `filed #N`. Then go back to what you were doing.
 
 ### 4b. No tracker
 
-Exit 2 from `work-queue`, or `gh` reporting no repository, means write the file instead. The
-`ai-path` command writes it, because the frontmatter keys are a contract `work-queue promote`
+Exit 2 from `work-queue` — no `gh`, not authenticated, or no repository — means write the
+file instead. The `ai-path` command writes it, because the frontmatter keys are a contract
+`work-queue promote`
 reads, and keys typed by hand drift from it. Feed it the body file from step 3:
 
 ```bash

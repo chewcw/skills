@@ -61,7 +61,7 @@ The tool drives `gh`, so `gh` must be installed and authenticated. Every command
     work-queue promote --file F     turn an inbox capture into an issue
     work-queue publish-spec --spec F (--issue N | --new) [--topic T] [--kind K] [--label L]
     work-queue recover-spec --issue N
-    work-queue search --query TEXT [--state open|closed|all] [--json]
+    work-queue search --query TEXT [--state open|closed|all] [--json [FIELDS]]
     work-queue migrate --map FILE   one-shot old->new label mapping
 
 Exit codes: 0 ok, 1 refused (gate or lost claim), 2 gh missing, not authenticated, or no repo

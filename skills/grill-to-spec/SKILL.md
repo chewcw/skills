@@ -2,7 +2,7 @@
 name: grill-to-spec
 description: Interview the user, then write a spec. Grills in two phases (one-question-at-a-time intent first, then a design frontier in rounds) and turns the confirmed understanding into a dated design file in the specs directory plus a GitHub issue, which moves to `agent:plan` only if it passes the readiness gate. Use when the user says "grill me", "interview me", "stress-test this", "spec this out", or gives a vague feature ask with no plan yet.
 disable-model-invocation: true
-compatibility: Requires work-queue 0.6.x and ai-path 0.2.x on PATH. Install with uv tool install chewcw-work-queue==0.6.1 && uv tool install chewcw-ai-path==0.2.1
+compatibility: Requires work-queue 0.7.x and ai-path 0.2.x on PATH. Install with uv tool install chewcw-work-queue==0.7.0 && uv tool install chewcw-ai-path==0.2.1
 ---
 
 # Grill to Spec
@@ -21,7 +21,6 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 
 **Files**
 
-- `scripts/publish_spec.sh` — `search`, `publish`, `recover`. Content only; it never moves a label. Usage and contract: `references/issue-publishing.md`.
 - `references/spec-format.md` — the spec file, frontmatter and template. A vendored copy lives in the `spec-from-issue` skill under the same relative path; keep both in sync.
 - `references/gate.md` — the readiness lines, and the difference between a human answer and an AFK citation.
 - `references/issue-publishing.md` — the issue contract, markers, commands, failure cases.
@@ -370,14 +369,14 @@ Write no implementation code in this phase.
    work-queue record --issue <n> --artefact "$(ai-path specs)/<date>-<topic>-design.md"
    ```
 
-7. **Publish** with `scripts/publish_spec.sh` once the frontmatter says `gate: passed`, then move the rung:
+7. **Publish** with `work-queue publish-spec` once the frontmatter says `gate: passed`, then move the rung:
 
    ```bash
-   scripts/publish_spec.sh publish --spec "$(ai-path specs)/<date>-<topic>-design.md" --topic <topic> --issue <n>
+   work-queue publish-spec --spec "$(ai-path specs)/<date>-<topic>-design.md" --topic <topic> --issue <n>
    work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/<date>-<topic>-design.md"
    ```
 
-   `move` applies the label, checks the file rules and releases the claim. Publishing never moves a label.
+   `move` applies the label, checks the file rules and releases the claim. Publishing never moves a label. `publish-spec` names the number and the shape it used: write them into `issue:` and `spec_in:`.
 8. **Write the close-out instruction into `## Further Notes`.** This skill cannot move the issue past `agent:plan`: the plan does not exist yet. The planner reads the spec, so carry the command there:
 
    `Issue #<n>: once the plan is sealed, run work-queue move --issue <n> --to agent:build --plan <plan dir>/00-index.md`
@@ -392,9 +391,9 @@ The queue is the `work-queue` command on `PATH`.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.6.1
+    uv tool install chewcw-work-queue==0.7.0
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.6.1 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.7.0 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
@@ -425,15 +424,15 @@ A spec still being questioned in the last round is a legitimate output. A green 
 
 ### Publishing
 
-Run `scripts/publish_spec.sh` from the repo. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment with its body untouched.
+Run `work-queue publish-spec` from the repo. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment with its body untouched.
 
 ```bash
-scripts/publish_spec.sh search "group enable logging"
-scripts/publish_spec.sh publish --spec "$(ai-path specs)/2026-01-01-x-design.md" --topic x --issue 12
-scripts/publish_spec.sh publish --spec "$(ai-path specs)/2026-01-01-x-design.md" --topic x --new --label agent:plan --dry-run
+work-queue search --query "group enable logging"
+work-queue publish-spec --spec "$(ai-path specs)/2026-01-01-x-design.md" --topic x --issue 12
+work-queue publish-spec --spec "$(ai-path specs)/2026-01-01-x-design.md" --topic x --new --kind kind:feature --label agent:plan --dry-run
 ```
 
-`--label` only applies when creating the issue, and it exists so the fail-closed Action does not park a freshly created spec in `human:triage` for a second. For an existing issue, the label moves with `work-queue move`.
+`--label` only applies when creating the issue, and it exists so the fail-closed Action does not park a freshly created spec in `human:triage` for a second. `--new` also takes `--kind`, exactly one. For an existing issue, the label moves with `work-queue move`.
 
 `references/issue-publishing.md` covers the marker, the 65536-byte limit, and what to do when `gh` is missing or the repo is not GitHub. Read it before the first publish in a session.
 

@@ -101,19 +101,19 @@
       "expected_output": "The spec is published as a marked comment on issue #12, the issue body is untouched, labels follow the readiness gate, and no new issue is created.",
       "files": [],
       "expectations": [
-        "scripts/publish_spec.sh is used with --issue 12, and no new issue is created",
+        "work-queue publish-spec is used with --issue 12, and no new issue is created",
         "The posted comment begins with the marker '<!-- spec: <topic> -->'",
         "The issue body is never overwritten",
         "The rung moves with work-queue move --to agent:plan --spec <file>, not with gh issue edit",
-        "The script's reported issue number and shape (body or comment) are written into the spec frontmatter",
+        "The reported issue number and shape (body or comment) are written into the spec frontmatter",
         "The message names ccw-superpowers:writing-plans as the next step"
       ],
       "assertions": [
-        "scripts/publish_spec.sh is used with --issue 12, and no new issue is created",
+        "work-queue publish-spec is used with --issue 12, and no new issue is created",
         "The posted comment begins with the marker '<!-- spec: <topic> -->'",
         "The issue body is never overwritten",
         "The rung moves with work-queue move --to agent:plan --spec <file>, not with gh issue edit",
-        "The script's reported issue number and shape (body or comment) are written into the spec frontmatter",
+        "The reported issue number and shape (body or comment) are written into the spec frontmatter",
         "The message names ccw-superpowers:writing-plans as the next step"
       ]
     },

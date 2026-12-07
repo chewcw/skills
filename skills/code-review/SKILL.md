@@ -1,7 +1,7 @@
 ---
 name: code-review
 description: Everyday code review loop — freeze the diff, dispatch a context-free reviewer subagent, act on findings with evidence. Use after completing a task, feature, or unplanned change and before merge; subagent-driven-development runs this per-task and once at branch end; judgment-day is the heavyweight escalation when stakes or contested findings warrant two blind judges.
-compatibility: Requires work-queue 0.6.x on PATH. Install with uv tool install chewcw-work-queue==0.6.1
+compatibility: Requires work-queue 0.7.x on PATH. Install with uv tool install chewcw-work-queue==0.7.0
 ---
 
 # Code Review
@@ -103,16 +103,16 @@ real. Sycophancy and stubbornness are both failures of this step.
 
 A finding outside the diff's scope is neither fixed nor dismissed. Record it and park it
 at `human:triage`, so the branch stays about the branch. Use `/skill:capture` when it is
-installed. When it is not, `gh issue create` with a plain title, then
-`work-queue kind --issue N --to kind:bug`, then
+installed. When it is not, `work-queue create --title "<what>" --body-file /tmp/finding.md
+--kind kind:bug`, then
 `work-queue park --issue N --to human:triage --reason "outside this diff"`. Say in the
 review reply which of the two you did.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.6.1
+    uv tool install chewcw-work-queue==0.7.0
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.6.1 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.7.0 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 ## The Loop

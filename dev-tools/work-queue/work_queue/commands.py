@@ -18,6 +18,12 @@ from . import artefacts, gates, gh, labels
 # cannot drift into accepting different labels.
 PARK_TARGETS = ("human:triage", "human:info", "human:question")
 
+# What `search --json` can ask gh for. A whitelist, so a typo is refused here with the
+# list of names instead of surfacing as a gh error, and so the text output knows which
+# fields it can print. `labels` comes back as gh's objects, not names.
+SEARCH_FIELDS = ("number", "title", "labels", "state", "url")
+SEARCH_DEFAULT_FIELDS = "number,title"
+
 
 def _opt(args, name, default=None):
     """Value of --name, or default. The last occurrence wins, as in the shell script."""
@@ -96,11 +102,34 @@ def cmd_list(args, dry):
     return 0
 
 
+def _search_fields(args):
+    """(fields, the raw argument after --json) from `--json FIELDS`.
+
+    The list is optional: a bare `--json` keeps the default pair, so the flag form
+    written before fields existed still works.
+    """
+    i = args.index("--json")
+    nxt = args[i + 1] if i + 1 < len(args) else ""
+    raw = nxt if nxt and not nxt.startswith("-") else ""
+    fields = [f.strip() for f in (raw or SEARCH_DEFAULT_FIELDS).split(",") if f.strip()]
+    bad = [f for f in fields if f not in SEARCH_FIELDS]
+    if bad:
+        gh.die(
+            "search --json takes: "
+            + ",".join(SEARCH_FIELDS)
+            + " (unknown: "
+            + ",".join(bad)
+            + ")"
+        )
+    return fields, raw
+
+
 def cmd_search(args, dry) -> int:
     query = _opt(args, "--query")
     state = _opt(args, "--state", "open")
     as_json = "--json" in args
-    _unknown(args, {"--query", query, "--state", state, "--json"})
+    fields, raw_fields = _search_fields(args) if as_json else ([], "")
+    _unknown(args, {"--query", query, "--state", state, "--json", raw_fields})
     if not query or not query.strip():
         gh.die("usage: work-queue search --query TEXT")
     if state not in ("open", "closed", "all"):
@@ -118,7 +147,7 @@ def cmd_search(args, dry) -> int:
             "--search",
             query,
             "--json",
-            "number,title",
+            ",".join(fields) if fields else SEARCH_DEFAULT_FIELDS,
         ]
     )
     if len(items) >= gh.list_limit():
@@ -130,7 +159,10 @@ def cmd_search(args, dry) -> int:
         print(json.dumps(items))
         return 0
     for item in items:
-        print(f"#{item['number']}\t{item['title']}")
+        line = f"#{item.get('number')}\t{item.get('title')}"
+        if "labels" in fields:
+            line += "\t" + ",".join(l.get("name", "") for l in item.get("labels") or [])
+        print(line)
     return 0
 
 

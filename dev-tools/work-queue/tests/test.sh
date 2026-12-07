@@ -826,7 +826,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.6.1"
+check "the version moved with the new command" "$("$queue" --version)" "0.7.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1115,9 +1115,24 @@ newrepo; seed; "$queue" init >/dev/null
 out=$("$queue" search --query "closed but queued" 2>&1); check "closed is hidden by default" "$out" ""
 out=$("$queue" search --query "closed but queued" --state closed 2>&1); contains "#6" "$out" "--state closed finds it"
 out=$("$queue" search --query "closed but queued" --state all 2>&1); contains "#6" "$out" "--state all finds it"
-out=$("$queue" search --query "transports" --json 2>&1)
+rm -f "$tmp/gh.log"
+out=$(FAKEGH_LOG="$tmp/gh.log" "$queue" search --query "transports" --json 2>&1)
 check "json carries the number" "$(printf '%s' "$out" | jq -r '.[0].number')" "2"
 check "json carries the title" "$(printf '%s' "$out" | jq -r '.[0].title')" "scope: two transports"
+check "a bare --json still asks for the default pair" \
+  "$(grep -c -- '--json number,title$' "$tmp/gh.log")" "1"
+
+rm -f "$tmp/gh.log"
+out=$(FAKEGH_LOG="$tmp/gh.log" "$queue" search --query "transports" --json number,title,labels 2>&1)
+check "a field list is passed through to gh" \
+  "$(grep -c -- '--json number,title,labels$' "$tmp/gh.log")" "1"
+check "the field list reaches the json output" \
+  "$(printf '%s' "$out" | jq -r '.[0] | .labels | map(.name) | join(",")')" "kind:feature"
+
+out=$("$queue" search --query "transports" --json number,sausage 2>&1)
+check "an unknown field exits 1" "$?" "1"
+contains "unknown: sausage" "$out" "the refused field is named"
+contains "number,title,labels,state,url" "$out" "the allowed fields are printed"
 
 echo "T43c search refuses an empty query and exits 2 with no tracker"
 newrepo; seed; "$queue" init >/dev/null
