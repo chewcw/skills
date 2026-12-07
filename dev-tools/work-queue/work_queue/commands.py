@@ -256,18 +256,19 @@ def cmd_record(args, dry):
     rung = stage.split(":", 1)[1]
     if claimed and claimed != rung:
         gh.die(f"the claim on #{n} is for {claimed}, and the issue is at {stage}")
-    new_body = _with_artefact(body, path)
+    stored = artefacts.display_artefact(path)
+    new_body = _with_artefact(body, stored)
     gh.ghm(
         ["api", "-X", "PATCH", f"repos/{gh.QUEUE_REPO}/issues/comments/{cid}", "-f", "body=" + new_body],
         dry,
     )
     if dry:
-        print(f"would record {path} on #{n}")
+        print(f"would record {stored} on #{n}")
         return 0
     again = gh.out(["api", f"repos/{gh.QUEUE_REPO}/issues/comments/{cid}", "-q", ".body"])
     if again.strip() != new_body.strip():
         gh.drift(f"the artefact line did not land on #{n}")
-    print(f"recorded {path} on #{n}")
+    print(f"recorded {stored} on #{n}")
     return 0
 
 

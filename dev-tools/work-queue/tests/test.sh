@@ -814,11 +814,19 @@ cmp -s "$tmp/before.json" "$FAKEGH_STATE" && ok "dry run wrote nothing" || bad "
 
 contains "record --issue N --artefact PATH" "$("$queue" --help 2>&1)" "the help lists the command"
 
+abs_path="$PWD/.ai/specs/noclaim.md"
+"$queue" record --issue 2 --artefact "$abs_path" >/dev/null 2>&1
+c=$(last_comment 2)
+case "$c" in
+  *"- artefact: .ai/specs/noclaim.md"$'\n'*) ok "an absolute path is stored relative" ;;
+  *) bad "an absolute path is stored relative" "$c" ;;
+esac
+
 echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.6.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.6.1"
 
 aipath="$here/../../ai-path/bin/ai-path"
 

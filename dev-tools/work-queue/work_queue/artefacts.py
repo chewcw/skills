@@ -161,6 +161,53 @@ def seal_tool():
     return []
 
 
+def _git_roots():
+    """Candidate repo roots for a display path, main worktree first."""
+    top = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+    )
+    if top.returncode != 0:
+        return []
+    root = top.stdout.strip()
+    if not root:
+        return []
+    roots = []
+    listed = subprocess.run(
+        ["git", "-C", root, "worktree", "list", "--porcelain"],
+        capture_output=True,
+        text=True,
+    )
+    if listed.returncode == 0:
+        for line in listed.stdout.splitlines():
+            if line.startswith("worktree "):
+                main = line[len("worktree "):].strip()
+                if main and main not in roots:
+                    roots.append(main)
+                break
+    if root not in roots:
+        roots.append(root)
+    return roots
+
+
+def display_artefact(path):
+    """The path as stored in a claim line: repo-relative when inside the checkout."""
+    text = str(path)
+    if not Path(text).is_absolute():
+        return Path(text).as_posix()
+    for root in _git_roots():
+        try:
+            return Path(text).relative_to(root).as_posix()
+        except ValueError:
+            continue
+    try:
+        return Path(text).relative_to(Path.cwd()).as_posix()
+    except ValueError:
+        pass
+    return Path(text).as_posix()
+
+
 def seal_ok(plan_dir):
     if not plan_dir:
         return False
