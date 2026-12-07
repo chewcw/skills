@@ -112,19 +112,35 @@ gh pr view <n> --json state,mergedAt   # or the forge's equivalent
 
 Anything but `MERGED` stops here. Then:
 
+Capture the output and the exit code before any pipe. Do not run the command through `tail` and then read `$?`; that reads the status of `tail`.
+
 ```bash
-python3 <skill-directory>/scripts/cleanup_worktree.py --delete-branch --branch <branch>
+out=$(python3 <skill-directory>/scripts/cleanup_worktree.py --delete-branch --branch <branch> 2>&1); status=$?
+printf '%s\n' "$out"
 ```
 
 It copies the ignored agent state (`.ai/plans`, `.ai/sdd`, `.study`) into the main
 checkout, refuses to remove a worktree that holds uncommitted work, and deletes the
 branch only when it is provably merged.
 
+Copy the `copied`, `identical`, `conflict`, and `blocked` lines into the reply. Do not say that all agent state lives in the main checkout unless those lines show the state was copied or counted as identical.
+
+If the work came from a plan directory, check its scratch directory too. Run this command with the plan directory name, without a leading date.
+
+```bash
+plan_slug=<plan-dir-name>
+sdd_root=$(ai-path sdd)
+find "$sdd_root" -maxdepth 2 -type d \
+  \( -path "$sdd_root/$plan_slug" -o -path "$sdd_root/_done/$plan_slug" -o -path "$sdd_root/_done/*-$plan_slug" \) -print
+```
+
+When the command prints no path, write `no sdd trail for <plan>` in the reply and name where the task records went. When it prints a path, write that path in the reply. A claim about agent state without this check is not a close report.
+
 | Exit | Meaning | Do |
 |------|---------|-----|
 | 0 | cleaned | say what was copied and whether the branch went |
 | 4 | uncommitted branch content | stop, show the paths, do not force |
-| 5 | a conflict outside `.ai/` | stop, a human picks a version |
+| 5 | a refused file, including a `.ai` link to another directory | stop, a human picks a version |
 | 2 | no worktree for that branch | nothing to clean; say so and stop |
 
 A squash merge prints `kept (not merged into main)`: the branch is not an ancestor

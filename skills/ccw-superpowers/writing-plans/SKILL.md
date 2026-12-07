@@ -165,6 +165,7 @@ stage: plan
 [Project-wide requirements from the spec, one line each, exact values verbatim. Every task includes these.]
 
 ## Conventions
+- The plan's scratch directory is `$(ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, and review packages there. Use `/tmp` for screenshots and throwaway probes only.
 [Naming, patterns, test framework, error handling, commit style. Stated here once. Task files never repeat them.]
 
 ## Tasks

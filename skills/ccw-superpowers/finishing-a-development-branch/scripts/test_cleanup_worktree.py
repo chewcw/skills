@@ -265,10 +265,41 @@ def an_unmerged_branch_is_kept(root, repo):
           "branch    kept (not merged into main)" in result.stdout, result.stdout)
 
 
+@repo_case
+def a_link_to_the_main_agent_dir_counts_as_identical(root, repo):
+    write(repo / ".ai" / "plans" / "x" / "00-index.md", "plan\n")
+    wt = add_worktree(repo)
+    os.symlink(repo / ".ai", wt / ".ai")
+    result = run(str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("linked agent dir counted identical",
+          "identical 1" in result.stdout, result.stdout)
+    check("plan file unchanged",
+          (repo / ".ai" / "plans" / "x" / "00-index.md").read_text() == "plan\n")
+    check("worktree removed", not wt.exists())
+
+
+@repo_case
+def a_link_to_another_dir_is_refused(root, repo):
+    write(repo / ".ai" / "plans" / "x" / "00-index.md", "main\n")
+    foreign = root / "foreign"
+    write(foreign / "plans" / "y" / "00-index.md", "foreign\n")
+    wt = add_worktree(repo)
+    os.symlink(foreign, wt / ".ai")
+    result = run(str(wt), cwd=repo)
+    check("exit 5", result.returncode == 5, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+    check("main copy untouched",
+          (repo / ".ai" / "plans" / "x" / "00-index.md").read_text() == "main\n")
+    check("blocked link named", "blocked  .ai" in result.stdout, result.stdout)
+
+
 def main():
     for case_fn in [copies_ignored_state_and_removes_the_worktree,
                     study_is_swept_because_it_is_never_shared,
                     an_identical_file_is_counted_and_skipped,
+                    a_link_to_the_main_agent_dir_counts_as_identical,
+                    a_link_to_another_dir_is_refused,
                     a_differing_file_lands_in_the_conflict_directory,
                     a_conflict_outside_ai_blocks_the_removal,
                     a_tracked_modification_blocks_the_removal,

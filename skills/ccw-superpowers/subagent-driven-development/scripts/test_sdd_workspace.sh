@@ -54,9 +54,9 @@ task 1: complete'
 printf '%s\n' "$ledger" > "$out/progress.md"
 
 out=$(cd "$repo" && bash "$sdd_workspace" --archive "$plan" 2>/dev/null)
-archived="$repo/.ai/sdd/_done/$(date +%Y-%m-%d)-2026-11-09-auth-refresh"
+archived="$repo/.ai/sdd/_done/2026-11-09-auth-refresh"
 check "$([ "$out" = "$archived" ] && echo 0 || echo 1)" \
-  "archive prints the dated path" "$out"
+  "archive prints the plan-named path" "$out"
 check "$([ -f "$archived/progress.md" ] && echo 0 || echo 1)" \
   "the ledger moved with the directory"
 check "$([ ! -d "$repo/.ai/sdd/2026-11-09-auth-refresh" ] && echo 0 || echo 1)" \
@@ -76,6 +76,14 @@ out=$(cd "$repo" && bash "$sdd_workspace" --archive "$plan" 2>/dev/null) \
   && status=0 || status=$?
 check "$status" "archiving a missing scratch dir exits 0"
 check "$([ -z "$out" ] && echo 0 || echo 1)" "and prints no path" "$out"
+
+plain_plan="$repo/.ai/plans/plain"
+mkdir -p "$plain_plan" "$repo/.ai/sdd/plain"
+printf '# index\n' > "$plain_plan/00-index.md"
+out=$(cd "$repo" && bash "$sdd_workspace" --archive "$plain_plan" 2>/dev/null)
+plain_archived="$repo/.ai/sdd/_done/$(date +%Y-%m-%d)-plain"
+check "$([ "$out" = "$plain_archived" ] && echo 0 || echo 1)" \
+  "a plan without a date still gets a dated archive" "$out"
 
 # Usage errors.
 (cd "$repo" && bash "$sdd_workspace" >/dev/null 2>&1) && status=0 || status=$?
