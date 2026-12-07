@@ -186,6 +186,9 @@ def listing(worktree, prefixes):
 
 
 def same(src, dst):
+    if os.path.lexists(src) and os.path.lexists(dst):
+        if os.path.realpath(src) == os.path.realpath(dst):
+            return True
     if os.path.islink(src) or os.path.islink(dst):
         if not (os.path.islink(src) and os.path.islink(dst)):
             return False
@@ -337,6 +340,7 @@ def main(argv):
     conflict_root = os.path.join(main_root, INCOMING,
                                  slug(branch or entry.get("HEAD", "detached")))
     copied, identical, conflicts, refused = [], [], [], []
+    shared_links = []
     for rel in sweep:
         src = os.path.join(worktree, rel)
         dst = os.path.join(main_root, rel)
@@ -345,6 +349,8 @@ def main(argv):
             copied.append(rel)
         elif same(src, dst):
             identical.append(rel)
+            if os.path.islink(src):
+                shared_links.append(src)
         elif rel.startswith(".ai/"):
             alt = os.path.join(conflict_root, rel)
             if os.path.lexists(alt) and not same(src, alt):
@@ -393,6 +399,9 @@ def main(argv):
         print("removed   would remove")
         verdict = EXIT_OK
     else:
+        for link in shared_links:
+            if os.path.islink(link):
+                os.unlink(link)
         r = git(["worktree", "remove", worktree], main_root)
         if r.returncode != 0:
             print(f"removed   no (git refused: {r.stderr.strip()})")

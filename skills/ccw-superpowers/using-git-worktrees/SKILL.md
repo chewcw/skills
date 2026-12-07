@@ -134,9 +134,10 @@ cd "$path"
 
 Rules:
 - Only `.ai/` by default. It holds shared agent state (plans, specs, research, scratch), not build output.
+- Write briefs, reports, streams, and review packages in `.ai/sdd/<plan-name>/` through the symlink, so they land in the parent checkout. Use `/tmp` for screenshots and throwaway probes only.
 - Skip if parent has no `.ai/`, or worktree already has `.ai/` (never overwrite).
 - Do NOT link `node_modules/`, `.venv/`, `__pycache__/`, or build dirs — Step 2 reinstalls those fresh per worktree.
-- Symlink is safe for cleanup: `git worktree remove` removes the link, parent data stays intact.
+- The cleanup command removes the link before `git worktree remove`. Parent data stays intact. Do not run `git worktree remove` directly on a worktree with a linked `.ai/`.
 - Other parent-root gitignored dirs that hold shared state (e.g. `.pi/`) may be linked the same way on request, but `.ai/` is the only default.
 
 **Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead. Then run setup and baseline tests in place.
