@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Everyday code review loop — freeze the diff, dispatch a context-free reviewer subagent, act on findings with evidence. Use after completing a task, feature, or unplanned change and before merge; subagent-driven-development runs this per-task and once at branch end; dual-blind-review is the heavyweight escalation when stakes or contested findings warrant two blind judges.
+description: Everyday code review loop — freeze the diff, dispatch a context-free reviewer subagent, act on findings with evidence. Use after completing a task, feature, or unplanned change and before merge; subagent-driven-development runs this per-task and once at branch end; dual-blind-review is the heavyweight escalation when stakes or contested findings warrant two blind judges. Runs over-engineering-review and security-review as extra lenses on the same frozen diff.
 compatibility: Requires work-queue 0.8.x on PATH. Install with uv tool install chewcw-work-queue==0.8.0
 ---
 
@@ -72,6 +72,30 @@ merge its findings into the ledger as Minor by default. It lives in this repo, s
 Its boundaries hold: correctness and security never route through it. They stay in the main
 pass. It lists findings. It applies nothing. The loop below settles them
 like any other finding.
+
+## The Third Lens: security-review
+
+Axis 4 above is one line. When the diff touches auth, sessions, permissions,
+money, user input that reaches a query or a shell or a path, secrets, crypto, a
+dependency, or an external integration, that line is not enough.
+
+Run `security-review` on the same frozen diff and merge its findings into this
+ledger. It threat-models the boundaries the diff touches, checks the changed
+code against the OWASP categories, and checks what the dependency movement
+pulled in. Its findings carry a CWE id, so they cite an anchor like every other
+finding here.
+
+The boundary between the two lenses is the same one `over-engineering-review`
+has: they list findings, they apply nothing, and the receiving discipline below
+settles them. Two differences are worth knowing at hand-off:
+
+- **A security finding can block the merge.** Its own rule is that Critical and
+  Important findings gate the merge; Minor defers like any Minor.
+- **Do not route security through the complexity lens, or the reverse.** Each
+  skill declares the other out of scope, and neither may quietly absorb it.
+
+When the diff matches none of those triggers, say so in one line and skip the
+lens. Skipping is a decision; skipping silently is not.
 
 ## Example payload
 
@@ -146,5 +170,6 @@ Hand to `dual-blind-review` when any of these hold:
 
 - `dual-blind-review` — dual-blind escalation protocol
 - `over-engineering-review` — the over-engineering lens
+- `security-review` — the security lens, when the diff touches a trust boundary
 - `comment-context-audit` — the self-containedness pass
 - `verify-completion` — the green-suite gate before and after review
