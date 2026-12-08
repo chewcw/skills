@@ -32,7 +32,7 @@ STALE_REF_RE = re.compile(r"git\+ssh|git\+https|dev-tools\.git|#subdirectory=")
 # The checker and its fixture name these strings by necessity.
 AUDIT_ALLOW = {"scripts/bump_tool_ref.py", "scripts/test_bump_tool_ref.sh"}
 AUDIT_SKIP_DIRS = {".git", ".ai", ".pi", ".freebuff", "node_modules", "__pycache__",
-                   ".venv", "dist", "build"}
+                   ".venv", "dist", "build", ".worktrees"}
 AUDIT_SUFFIXES = {".md", ".yml", ".yaml", ".toml", ".sh", ".py", ".json", ".cfg", ".txt"}
 COMPAT_RE = re.compile(r"^compatibility: .*$")
 VERSION_RE = re.compile(r'^__version__ = "([^"]+)"', re.M)
