@@ -2,7 +2,7 @@
 name: triage
 description: Triage inbound work you did not create. Two entries. A human report pasted in chat with no issue yet, where the skill creates the GitHub issue itself after the human approves the route. And an issue already filed, where it routes that one. Verifies the claim, reads out-of-scope, recommends a route and waits, then moves it through work-queue. Use when a human hands over work with no route yet — a bug, a feature ask, or a question with no answer yet (whether something is feasible, possible, doable, already supported, or worth doing, said as a question or as a doubt), or when they say "triage this", "file this bug", "log this feature", or name an issue that needs a route. Human-started — invoke it as /skill:triage; no phrase here selects it on its own.
 disable-model-invocation: true
-compatibility: Requires work-queue 0.9.x on PATH. Install with uv tool install chewcw-work-queue==0.9.0
+compatibility: Requires work-queue 0.10.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0
 ---
 
 # Triage
@@ -48,9 +48,9 @@ around it.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.9.0
+    uv tool install chewcw-work-queue==0.10.0
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.9.0 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.10.0 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`. The rules it enforces are its own: `work-queue docs` prints them, and that is the single
 copy.
 
@@ -124,11 +124,17 @@ Show this, then wait:
 
 ```text
 Category: bug | enhancement | question
+Priority: normal   (urgent | high | normal | low)
 Route: agent:spec | agent:plan | intent | human:info | human:question | close
 Why: <one line, with what you found in code or out-of-scope>
 Issue title: <name>
 Body sketch: Outcome + Boundary in two lines, or the question and what would answer it
 ```
+
+`Priority:` is the only line here that is a judgement rather than a record. Name a value from the
+four, defaulting to `normal`, so a plain yes still records a decision the human read. This is not
+an interview question: the skill's three-question cap holds, and a scheduling answer is something
+the human corrects in the brief, not something they are asked about separately.
 
 Word it so a plain "yes" accepts the route. Do not file on "sounds good" or silence. Ask "anything you would change?"
 
@@ -197,8 +203,13 @@ A missing file or a blank file means stop. Do not run `work-queue create` with a
 3. Create it with no queue label. A new issue that carries no `agent:` / `human:` label gets `human:triage` from the fail-closed Action, which is correct, so do not fight it by labelling at creation:
 
 ```bash
-work-queue create --title "<name>" --body-file /tmp/triage-<slug>.md
+work-queue create --title "<name>" --body-file /tmp/triage-<slug>.md --priority priority:<value>
 ```
+
+`--priority` is the value from the `Priority:` line of the brief. It sets no queue label, so the
+fail-closed Action still parks the issue at `human:triage` if it opens unlabelled; the priority
+rides along untouched. **Skip the flag on a `human:question` route**: nobody can order work whose
+shape is still unknown, and step 4 says the same below.
 
 4. Record the kind. The `Category` line in the brief already decides it:
 
@@ -209,6 +220,18 @@ work-queue kind --issue <N> --to kind:bug
 `kind:bug` for a confirmed defect, `kind:feature` for a wanted change, `kind:task` for
 upkeep with no new behaviour. Do not skip this on a route to a rung: `move` refuses an
 `agent:` label on an issue with no kind, and that refusal is the point.
+
+The priority is the sibling call. **Only when the create call above did not already carry it** —
+that is, entry B, or a route that skipped `--priority` because it parked. A rung route sets both,
+because a rung without a priority is a frontier with no order:
+
+```bash
+work-queue priority --issue <N> --to priority:<value>
+```
+
+A route to `human:info`, `human:question` or a close sets no priority: those are not queue items
+and the axis is only asked of `agent:` labels. The parked issue gains it when a human routes it
+onward, and that run shows the same `Priority:` line in its own brief.
 
 **One route skips the kind: `human:question`.** Nobody can say what the work is before the answer
 arrives, and a guessed kind is the guess this route exists to avoid. Park it instead:
@@ -226,11 +249,14 @@ and parks it in one call, and takes no `--kind`.
 work-queue move --issue <N> --to <route>
 ```
 
-Use the moves in `references/routes.md`, one per route. Three things that file does not cover:
+Use the moves in `references/routes.md`, one per route. Four things that file does not cover:
 
 - **A rung needs a kind.** When the issue carries no `kind:` label, set one first with
   `work-queue kind --issue <N> --to <kind>`, using the `Category` line. A route to `agent:spec` or
   `agent:plan` is refused without it.
+- **A rung needs a priority too.** Set it with `work-queue priority --issue <N> --to priority:<value>`
+  before the move, from the `Priority:` line of the brief. `move` does not refuse without one;
+  `verify` reports it as drift, and a claim in the wrong order is the cost.
 
 - **`intent` is not a label.** Park it: `park --issue <N> --to human:triage --reason "<why it needs slicing>"`, then ask a human to run `/skill:intent-to-scopes` with the issue as input. Do not spec it yourself.
 - **A marker alone renders as a blank bubble.** GitHub hides HTML comments, so a marker posted by itself shows as an empty comment. Post it with two visible lines under it, always:
@@ -256,6 +282,7 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
 
 - Filing before an explicit yes to the route.
 - A route to a rung on an issue with no `kind:` label.
+- A route to a rung that set a kind and no priority.
 - A label applied with `gh issue edit --add-label`.
 - An issue with no `## Outcome` + `## Boundary` moved to `agent:spec`.
 - A `<!-- triage: ... -->` marker missing, or stacked twice, or posted alone with no visible text. GitHub hides HTML comments, so marker-only shows as blank.
@@ -283,6 +310,8 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
 - [ ] `agent:plan` was never recommended for a newly created issue
 - [ ] Entry A wrote a body file that was non-empty and held Outcome before `work-queue create`
 - [ ] Entry A created the issue with no queue label, and let the Action apply `human:triage`
+- [ ] The brief named a priority, and a route to a rung set it before the move, or the route was
+  a park or a close and set none
 - [ ] Marker comment posted first, with route plus one visible line and the AI note, never marker-only
 - [ ] Queue label set via `work-queue move` / `park` / `close`, never by hand
 - [ ] Exit codes reported plainly (1 gate, 2 no tracker, 3 label missed)

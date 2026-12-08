@@ -71,6 +71,7 @@ def cmd_list(args, dry):
 
     issues = gh.list_json(state="open", fields="number,title,body,labels,assignees")
     open_numbers = [i["number"] for i in issues]
+    rows = []
     for issue in issues:
         names = [l["name"] for l in issue.get("labels", [])]
         if stage not in names:
@@ -79,6 +80,14 @@ def cmd_list(args, dry):
         # An issue with an open blocker is not in the frontier, so it is not listed.
         if [d for d in deps if d in open_numbers]:
             continue
+        rows.append((issue, deps))
+
+    # The frontier is ordered by how soon the work is wanted, then by issue number so
+    # two items of equal priority keep a stable, explainable order.
+    rows.sort(key=lambda row: (labels.priority_rank(labels.priority_in(" ".join(
+        l["name"] for l in row[0].get("labels", [])))), row[0]["number"]))
+
+    for issue, deps in rows:
         if as_json:
             print(
                 json.dumps(
@@ -87,6 +96,9 @@ def cmd_list(args, dry):
                         "title": issue["title"],
                         "assignees": [a["login"] for a in issue.get("assignees", [])],
                         "blocked_by": deps,
+                        "priority": labels.priority_in(
+                            " ".join(l["name"] for l in issue.get("labels", []))
+                        ),
                     },
                     separators=(",", ":"),
                 )
@@ -557,6 +569,25 @@ def cmd_kind(args, dry):
     return 0
 
 
+def cmd_priority(args, dry):
+    n = _opt(args, "--issue")
+    to = _opt(args, "--to")
+    if not n:
+        gh.die("--issue N is required")
+    if not labels.is_priority(to):
+        gh.die("--to must be one of: " + " ".join(labels.PRIORITIES))
+    gh.need_gh()
+    labels.ensure_labels(dry)
+    current = labels.labels_of(n)
+    # Single value, so the previous answer is removed rather than stacked.
+    for name in labels.PRIORITIES:
+        if name != to and labels.has_label(current, name):
+            labels.remove_label(n, name, dry)
+    labels.add_label(n, to, dry)
+    print(f"#{n} priority: {to.split(':', 1)[1]}")
+    return 0
+
+
 def promote_file(path, n):
     """Record the promotion in the capture file itself, so it cannot be drained twice."""
     p = Path(path)
@@ -676,6 +707,7 @@ def create_issue(
     rung: str,
     extra_labels: list,
     dry: bool,
+    priority_label: str = "",
 ) -> str:
     if dry:
         print(f"would: gh issue create --title {title} --body-file <tmp>", file=sys.stderr)
@@ -694,6 +726,8 @@ def create_issue(
         labels.apply_queue_label(num, rung, dry)
     if kind_label:
         labels.add_label(num, kind_label, dry)
+    if priority_label:
+        labels.add_label(num, priority_label, dry)
     for label in extra_labels:
         if label:
             labels.add_label(num, label, dry)
@@ -840,6 +874,7 @@ def cmd_create(args, dry):
     title = _opt(args, "--title")
     path = _opt(args, "--body-file")
     kind = _opt(args, "--kind")
+    priority = _opt(args, "--priority")
     park = _opt(args, "--park")
     has_park = "--park" in args
     extra_labels = []
@@ -850,7 +885,8 @@ def cmd_create(args, dry):
             i += 2
         else:
             i += 1
-    known = {"--title", title, "--body-file", path, "--kind", kind, "--park", park, "--label"}
+    known = {"--title", title, "--body-file", path, "--kind", kind,
+             "--priority", priority, "--park", park, "--label"}
     known.update(extra_labels)
     _unknown(args, known)
 
@@ -863,6 +899,8 @@ def cmd_create(args, dry):
         gh.die("--park must be one of: " + " ".join(PARK_TARGETS))
     if kind and not labels.is_item_kind(kind):
         gh.die("--kind must be one of: " + " ".join(labels.ITEM_KINDS))
+    if priority and not labels.is_priority(priority):
+        gh.die("--priority must be one of: " + " ".join(labels.PRIORITIES))
     # A question waits for an answer before anyone can say what the work is, so it is the
     # one park target that takes no kind.
     queued = (bool(park) and park != "human:question") or any(
@@ -872,7 +910,7 @@ def cmd_create(args, dry):
         gh.die("--kind is required when the issue lands in the queue; human:question is the exception")
     gh.need_gh()
 
-    num = create_issue(title, text, kind or "", park or "", extra_labels, dry)
+    num = create_issue(title, text, kind or "", park or "", extra_labels, dry, priority or "")
     if dry:
         return 0
     if not num:

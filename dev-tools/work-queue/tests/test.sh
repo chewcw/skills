@@ -84,10 +84,10 @@ claim_clean() { # claim with every ambient coding-agent marker removed
 echo "T1 init"
 newrepo; seed
 "$queue" init >/dev/null; check "init exit" "$?" "0"
-check "eleven labels" "$(jq '.labels | length' "$FAKEGH_STATE")" "11"
+check "fifteen labels" "$(jq '.labels | length' "$FAKEGH_STATE")" "15"
 check "colour of agent:build" "$(jq -r '.labels[] | select(.name=="agent:build").color' "$FAKEGH_STATE")" "0E8A16"
 check "every label has a description" "$(jq -r '[.labels[] | select(.description=="")] | length' "$FAKEGH_STATE")" "0"
-"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "11"
+"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "15"
 
 echo "T2 move to agent:plan with no spec"
 "$queue" move --issue 2 --to agent:plan >/dev/null 2>&1; check "exit 1" "$?" "1"
@@ -332,6 +332,7 @@ export QUEUE_SPECS_DIR=docs/specs QUEUE_PLANS_DIR=docs/plans QUEUE_PLAN_INDEX=IN
 check "spec gate reads the configured dir" "$?" "0"
 "$queue" move --issue 2 --to agent:build --plan docs/plans/x/INDEX.md >/dev/null 2>&1
 check "plan gate reads the configured index and seal" "$?" "0"
+"$queue" priority --issue 2 --to priority:normal >/dev/null 2>&1
 out=$("$queue" verify 2>&1)
 case "$out" in *"#2 "*) bad "no findings for #2 in the configured layout" "$out" ;; *) ok "no findings for #2 in the configured layout" ;; esac
 unset QUEUE_SPECS_DIR QUEUE_PLANS_DIR QUEUE_PLAN_INDEX QUEUE_SEAL_FILE
@@ -826,7 +827,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.9.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.10.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1285,6 +1286,167 @@ cmp -s .ai/specs/owned.md "$tmp/owned-before.md" && ok "the file was not rewritt
 out=$("$queue" publish-spec --spec .ai/specs/owned.md --issue 2 2>&1)
 check "publishing it onto its own issue still works" "$?" "0"
 check "the number is unchanged" "$(grep -c '^issue: 2$' .ai/specs/owned.md)" "1"
+
+echo "T51 priority sets one value and replaces the old one"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" priority --issue 2 --to priority:low >/dev/null 2>&1
+check "the priority landed" "$(labels_of_issue 2)" "kind:feature priority:low"
+"$queue" priority --issue 2 --to priority:urgent >/dev/null 2>&1
+check "one value, not two" "$(labels_of_issue 2)" "kind:feature priority:urgent"
+contains "priority: urgent" "$("$queue" priority --issue 2 --to priority:urgent 2>&1)" "the change is reported"
+
+echo "T51b priority refuses a value outside the four"
+out=$("$queue" priority --issue 2 --to priority:whatever 2>&1); rc=$?
+check "an unknown value exits 1" "$rc" "1"
+contains "priority:urgent" "$out" "the refusal names the valid values"
+
+echo "T51c a missed label write exits 3"
+newrepo; seed; "$queue" init >/dev/null
+rc=$(FAKEGH_DROP_LABELS=priority:high "$queue" priority --issue 2 --to priority:high \
+       >/dev/null 2>&1; echo $?)
+check "a silent miss is not a success" "$rc" "3"
+
+echo "T51d init creates the four labels and stays idempotent"
+newrepo; seed
+"$queue" init >/dev/null 2>&1
+for p in urgent high normal low; do
+  has "priority:$p" "$(jq -r '[.labels[].name]|join(" ")' "$FAKEGH_STATE")" "init created priority:$p"
+done
+check "a second init does not fail" "$("$queue" init >/dev/null 2>&1; echo $?)" "0"
+
+echo "T47 list orders the frontier by priority, then issue number"
+newrepo; seed; "$queue" init >/dev/null
+for n in 2 3 5; do "$queue" move --issue $n --to agent:spec >/dev/null 2>&1; done
+"$queue" priority --issue 2 --to priority:low >/dev/null 2>&1
+"$queue" priority --issue 3 --to priority:urgent >/dev/null 2>&1
+"$queue" priority --issue 5 --to priority:normal >/dev/null 2>&1
+# #3 is blocked by #2, so unblock it so all three are in the frontier
+unblock_body=$(mktemp)
+printf '## Outcome\nx\n\n## Boundary\ny\n' > "$unblock_body"
+"$queue" edit-body --issue 3 --body-file "$unblock_body" >/dev/null 2>&1
+rm "$unblock_body"
+order=$("$queue" list --stage agent:spec 2>/dev/null | cut -f1 | paste -sd, -)
+check "urgent, then normal, then low" "$order" "3,5,2"
+
+echo "T47b equal priority falls back to issue number"
+newrepo; seed; "$queue" init >/dev/null
+for n in 2 3 5; do
+  "$queue" move --issue $n --to agent:spec >/dev/null 2>&1
+  "$queue" priority --issue $n --to priority:normal >/dev/null 2>&1
+done
+unblock_body=$(mktemp)
+printf '## Outcome\nx\n\n## Boundary\ny\n' > "$unblock_body"
+"$queue" edit-body --issue 3 --body-file "$unblock_body" >/dev/null 2>&1
+rm "$unblock_body"
+check "issue order when the ranks tie" \
+  "$("$queue" list --stage agent:spec 2>/dev/null | cut -f1 | paste -sd, -)" "2,3,5"
+
+echo "T47c an unprioritised issue sorts last but is still listed"
+newrepo; seed; "$queue" init >/dev/null
+for n in 2 5; do "$queue" move --issue $n --to agent:spec >/dev/null 2>&1; done
+"$queue" priority --issue 5 --to priority:low >/dev/null 2>&1
+check "the unprioritised one is last, not hidden" \
+  "$("$queue" list --stage agent:spec 2>/dev/null | cut -f1 | paste -sd, -)" "5,2"
+
+echo "T47d priority never promotes a blocked issue into view"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+"$queue" priority --issue 3 --to priority:urgent >/dev/null 2>&1
+case "$("$queue" list --stage agent:spec 2>/dev/null)" in
+  *"3	"*) bad "urgent but blocked stays hidden" "" ;;
+  *) ok "urgent but blocked stays hidden" ;;
+esac
+
+echo "T47e list --json carries the priority"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" priority --issue 2 --to priority:high >/dev/null 2>&1
+contains '"priority":"priority:high"' "$("$queue" list --stage agent:spec --json 2>&1)" \
+  "the field is emitted for a caller that wants to sort"
+
+echo "T48 verify reports a queued issue with no priority"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+out=$("$queue" verify 2>&1)
+contains "V14 #2" "$out" "the queued issue is named"
+"$queue" priority --issue 2 --to priority:normal >/dev/null 2>&1
+out=$("$queue" verify 2>&1)
+case "$out" in *"V14 #2"*) bad "the finding clears once set" "$out" ;; *) ok "the finding clears once set" ;; esac
+
+echo "T48b a human-lane issue needs no priority"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" park --issue 4 --to human:triage --reason "needs routing" >/dev/null 2>&1
+case "$("$queue" verify 2>&1)" in
+  *"V14 #4"*) bad "human:triage is exempt" "" ;;
+  *) ok "human:triage is exempt" ;;
+esac
+
+echo "T48c the epic is exempt"
+newrepo; seed; "$queue" init >/dev/null
+case "$("$queue" verify 2>&1)" in
+  *"V14 #1"*) bad "an epic is a container" "" ;;
+  *) ok "an epic is a container" ;;
+esac
+
+echo "T48d two priorities is a finding"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" priority --issue 2 --to priority:high >/dev/null 2>&1
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 2:
+        i["labels"].append("priority:low")
+json.dump(d, open(p, "w"))
+PY
+out=$("$queue" verify 2>&1)
+contains "2 priority labels" "$out" "the stacked pair is named"
+
+echo "T48e reconcile does not invent a priority"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" reconcile >/dev/null 2>&1
+check "no priority was guessed" "$(labels_of_issue 2)" "kind:feature agent:spec"
+
+echo "T49 create lands the kind and the priority in one call"
+newrepo; seed; "$queue" init >/dev/null
+printf '## Outcome\nx\n\n## Boundary\ny\n' > /tmp/slice.md
+n=$("$queue" create --title "scope: one" --body-file /tmp/slice.md \
+      --kind kind:feature --priority priority:high 2>/dev/null | tr -dc '0-9')
+has "priority:high" "$(labels_of_issue "$n")" "the priority rode the create"
+has "kind:feature" "$(labels_of_issue "$n")" "the kind still landed"
+
+echo "T49b create refuses an unknown priority before creating anything"
+newrepo; seed; "$queue" init >/dev/null
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$("$queue" create --title "scope: bad" --body-file /tmp/slice.md \
+        --kind kind:feature --priority priority:nope 2>&1); rc=$?
+check "an unknown value exits 1" "$rc" "1"
+contains "priority:urgent" "$out" "the refusal names the valid values"
+check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+
+echo "T49c a priority is never required"
+newrepo; seed; "$queue" init >/dev/null
+rc=$("$queue" create --title "bug: plain" --body-file /tmp/slice.md --kind kind:bug >/dev/null 2>&1; echo $?)
+check "a create without a priority still succeeds" "$rc" "0"
+
+echo "T49d a question takes neither a kind nor a priority"
+newrepo; seed; "$queue" init >/dev/null
+printf '## Question\nis X feasible?\n' > /tmp/q.md
+rc=$("$queue" create --title "is X feasible" --body-file /tmp/q.md \
+       --park human:question >/dev/null 2>&1; echo $?)
+check "the question route is unchanged" "$rc" "0"
+
+echo "T50 the reference names the priority axis, its rule and the sort"
+ref=$("$queue" docs)
+for p in priority:urgent priority:high priority:normal priority:low; do
+  contains "$p" "$ref" "the reference lists $p"
+done
+contains "At most one \`priority:\`" "$ref" "the single-value rule is stated"
+contains "V14" "$ref" "the drift rule is named"
+contains "by priority" "$ref" "the order is stated"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
