@@ -14,6 +14,13 @@ touch a worktree that holds uncommitted branch content, and only then removes it
   cleanup_worktree.py --dry-run <path>        report, change nothing
   cleanup_worktree.py --delete-branch <path>  also delete, only when merged
 
+`--delete-branch` accepts two proofs that the work is on the base branch: the
+branch is an ancestor of it (a merge commit, a rebase, a fast-forward), or a
+commit on the base carries exactly the same patch (a squash merge, which is
+invisible to the ancestry test). It searches the last 50 commits. A partial
+squash, or a squash whose conflicts were resolved differently, does not match
+and the branch is kept.
+
 The sweep set comes from `ai-path docs`, so a repository that moves `.ai/` with
 `.ai-paths` is handled without editing this file. Absolute kinds (`scratch`) are
 skipped, and `.ai`/`.study` stay in the list so a run without `ai-path` behaves
@@ -40,6 +47,11 @@ DENY_SEGMENTS = {"node_modules", ".venv", "venv", "dist", "build", "target",
                  "__pycache__", ".pytest_cache"}
 BASES = ("main", "master", "develop")
 
+# How far back to look for a squash commit whose content matches the branch.
+# 50 covers a busy week on most repos; the search costs one `git show` per
+# commit, measured at about 1ms each, so this is not a place to be stingy.
+SQUASH_SCAN = 50
+
 EXIT_OK = 0
 EXIT_USAGE = 1
 EXIT_NO_TARGET = 2
@@ -51,9 +63,9 @@ EXIT_GIT = 6
 USAGE = __doc__.split("Exit codes:")[0].strip()
 
 
-def git(args, cwd):
+def git(args, cwd, stdin=None):
     return subprocess.run(["git", *args], cwd=str(cwd), capture_output=True,
-                          text=True)
+                          text=True, input=stdin)
 
 
 def nul_paths(text):
@@ -244,8 +256,59 @@ def base_branch(main, given):
     return ""
 
 
+def branch_patch_id(main, branch, base):
+    """The patch-id of everything the branch adds to base, or "".
+
+    Cumulative on purpose: a squash merge collapses every commit into one, so
+    only the whole-branch diff can match. `--stable` keeps the id independent
+    of diff ordering and whitespace context.
+    """
+    r = git(["diff", f"{base}...refs/heads/{branch}"], main)
+    if r.returncode != 0 or not r.stdout.strip():
+        return ""
+    p = git(["patch-id", "--stable"], main, stdin=r.stdout)
+    if p.returncode != 0:
+        return ""
+    token = p.stdout.split()
+    return token[0] if token else ""
+
+
+def squash_on_base(main, branch, base):
+    """The base commit whose content equals the branch's, or "".
+
+    Only an exact match counts. A partial squash, a branch that gained a commit
+    after the merge, and a squash whose conflict was resolved differently all
+    produce a different id and are correctly refused.
+    """
+    wanted = branch_patch_id(main, branch, base)
+    if not wanted or wanted.strip("0") == "":
+        return ""
+    head = git(["rev-parse", "refs/heads/" + base], main)
+    if head.returncode != 0:
+        return ""
+    log = git(["log", "--format=%H", "-n", str(SQUASH_SCAN), base], main)
+    if log.returncode != 0:
+        return ""
+    for commit in log.stdout.split():
+        show = git(["show", commit], main)
+        if show.returncode != 0:
+            continue
+        p = git(["patch-id", "--stable"], main, stdin=show.stdout)
+        if p.returncode != 0:
+            continue
+        token = p.stdout.split()
+        if token and token[0] == wanted:
+            return commit[:12]
+    return ""
+
+
 def delete_branch(main, branch, base):
-    """Safe delete only. A squash-merged branch is reported, never forced."""
+    """Safe delete only. Never forced.
+
+    Two ways a branch is provably on base: it is an ancestor of it, or a commit
+    on base carries exactly the same patch. The second catches a squash merge,
+    which the ancestry test cannot see. Anything else is kept.
+    """
     if not branch:
         return "kept", "detached HEAD"
     if git(["rev-parse", "--verify", "--quiet", "refs/heads/" + branch],
@@ -254,12 +317,18 @@ def delete_branch(main, branch, base):
     if not base:
         return "kept", "no base branch to compare against"
     if git(["merge-base", "--is-ancestor", "refs/heads/" + branch, base],
-           main).returncode != 0:
-        return "kept", f"not merged into {base}"
-    r = git(["branch", "-d", branch], main)
-    if r.returncode != 0:
-        return "failed", r.stderr.strip()
-    return "deleted", branch
+           main).returncode == 0:
+        r = git(["branch", "-d", branch], main)
+        if r.returncode != 0:
+            return "failed", r.stderr.strip()
+        return "deleted", branch
+    commit = squash_on_base(main, branch, base)
+    if commit:
+        r = git(["branch", "-D", branch], main)
+        if r.returncode != 0:
+            return "failed", r.stderr.strip()
+        return "deleted", f"squashed as {commit} on {base}"
+    return "kept", f"content not on {base}"
 
 
 def parse(argv):

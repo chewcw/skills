@@ -82,6 +82,37 @@ human partner explicitly asking for it (see "If your human partner asks to
 discard the work" below). Wait for their answer; the integration decision
 is theirs.
 
+## Step 4b: Merge strategy, asked at the merge, not stored
+
+There is no repo-wide default and there should not be. The right strategy
+follows from the shape of this one branch. Ask these three questions only when
+the answer is Option 1 or Option 2, and only once per branch.
+
+| Question | If yes |
+|---|---|
+| Is this branch one logical change, with steps that only matter as a whole? | **squash** |
+| Are the commits individually meaningful, and would you want to bisect into them? | **rebase merge** |
+| Might you revert this wholesale, or did several people commit to the branch? | **merge commit** |
+
+If more than one is yes, the later row wins: branch shape beats commit shape.
+Say which you picked and the one-line reason.
+
+**Check the forge allows it before the PR is opened.** Many repositories disable
+rebase merge or squash merge; discovering that after the PR exists wastes a
+round trip. Read the repo settings (`gh repo view --json` fields where the forge
+offers them) or just say the strategy you will choose and let the human confirm.
+
+**What follows the merge depends on the choice, so say it up front:**
+
+| Strategy | Cleanup after the merge |
+|---|---|
+| Merge commit, rebase, fast-forward | the branch is an ancestor of base, so `--delete-branch` removes it |
+| Squash | the branch is not an ancestor, but an identical patch on base proves the work landed, so `--delete-branch` still removes it |
+| Squash with conflicts resolved differently on base, or the branch gained a commit after the squash | content differs, the branch is kept, and a human decides |
+
+That is not a caveat bolted on afterwards: it is the contract the cleanup script
+implements. State it while the human is choosing, not in the report afterwards.
+
 ## Step 5: Execute Choice
 
 ### Option 1: Merge Locally
@@ -227,14 +258,19 @@ A conflict inside `.ai/` never stops the run. The main copy is left untouched an
 the branch's version is filed under `.ai/_incoming/<branch>/`, which the report
 names. Say where it is in one line.
 
-`--delete-branch` deletes only a branch that is an ancestor of the base, which is
-what a merge leaves behind. A squash merge prints `kept (not merged into main)` and
-stays, because the script cannot ask the forge. Report that line as printed; do not
-reach for `git branch -D` here.
+`--delete-branch` accepts two proofs that the branch's work is on base: the branch
+is an ancestor of it (a merge commit, a rebase or fast-forward), or a commit on
+base carries exactly the same patch (a squash merge, which ancestry cannot see).
+It prints `deleted (squashed as <sha> on <base>)` in the second case.
+
+A branch that gained a commit after the squash, or a squash whose conflicts were
+resolved differently, does not match and prints `kept (content not on <base>)`.
+That is correct: the branch holds work base does not. Report the line as printed
+and decide with your human partner; do not reach for `git branch -D` here.
 
 **A PR that merges later:** the session that opened it is usually gone by then.
-`ship` section 5 runs this same command when the merge lands. If this session is
-resumed after the merge, run Step 6 now.
+The post-merge cleanup is `ship` section 4 when that skill runs, or this Step 6 if
+this session is resumed. Either way the command is the same one.
 
 | File | Role |
 |------|------|
@@ -249,9 +285,9 @@ Once per branch, after the merge or PR choice is done. Run the retrospective ski
 
 | Option | Merge | Push | Keep Worktree | Cleanup Branch |
 |--------|-------|------|---------------|----------------|
-| 1. Merge locally | yes | - | - | yes |
-| 2. Create PR | - | yes | yes | - |
-| 2b. That PR merges later | on the forge | - | - | yes |
+| 1. Merge locally | yes (strategy per Step 4b) | - | - | yes |
+| 2. Create PR | on the forge | yes | yes | - |
+| 2b. That PR merges later | on the forge | - | - | yes (squash included) |
 | 3. Keep as-is | - | - | yes | - |
 | Discard (explicit request only) | - | - | - | yes (force) |
 

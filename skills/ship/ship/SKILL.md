@@ -88,69 +88,30 @@ git diff <base>..HEAD | grep -iE "api[_-]?key|secret|token|password" || true
 
 A hit stops the push. Remove the secret, clean history for that file, re-check.
 
-## 4. Post-Merge Verification
+## 4. Post-Merge: hand it to finish-branch
 
-After a merge lands (option 1 of finish-branch, or the PR
-merged on the forge):
+A merge ends the branch, not only the review. The verification and the cleanup
+both belong to `finish-branch` step 6, which owns branch state so that one
+decision has one owner. Do not run the cleanup script from here.
 
-- On a local merge: run the full test suite on the merged result once. Green
-  → report done.
-- On a forge merge: check CI status on the merge commit (`gh pr checks` or
-  the checks page). Red CI on the merge → investigate before anything else
-  uses the base branch.
+Say one line: "Merge reported. Run `finish-branch` step 6 for the post-merge
+check and the worktree cleanup." Then stop.
 
-One line either way: what was checked and what it returned.
-
-## 5. Post-Merge Cleanup
-
-A merge ends the branch, not only the review. This skill is the one that hears
-about the merge, so it is the one that runs the cleanup.
-
-Confirm the merge state first:
+**If `finish-branch` is not installed**, do it by hand:
 
 ```bash
-gh pr view <n> --json state,mergedAt   # or the forge's equivalent
+gh pr view <n> --json state,mergedAt     # anything but MERGED stops here
+gh pr checks <n>                         # red CI on the merge commit: investigate
 ```
 
-Anything but `MERGED` stops here. Then:
+Then run the cleanup with `--delete-branch`, and copy its `copied`, `identical`,
+`conflict` and `blocked` lines into the reply. That script accepts two proofs the
+work is on base: ancestry (merge commit, rebase, fast-forward) or an identical
+patch (a squash merge). A branch that gained a commit after the squash prints
+`kept (content not on <base>)` and stays, because it holds work base does not.
 
-Capture the output and the exit code before any pipe. Do not run the command through `tail` and then read `$?`; that reads the status of `tail`.
-
-```bash
-out=$(python3 <skill-directory>/scripts/cleanup_worktree.py --delete-branch --branch <branch> 2>&1); status=$?
-printf '%s\n' "$out"
-```
-
-It copies the ignored agent state (`.ai/plans`, `.ai/sdd`, `.study`) into the main
-checkout, refuses to remove a worktree that holds uncommitted work, and deletes the
-branch only when it is provably merged.
-
-Copy the `copied`, `identical`, `conflict`, and `blocked` lines into the reply. Do not say that all agent state lives in the main checkout unless those lines show the state was copied or counted as identical.
-
-If the work came from a plan directory, check its scratch directory too. Run this command with the plan directory name, without a leading date.
-
-```bash
-plan_slug=<plan-dir-name>
-sdd_root=$(ai-path sdd)
-find "$sdd_root" -maxdepth 2 -type d \
-  \( -path "$sdd_root/$plan_slug" -o -path "$sdd_root/_done/$plan_slug" -o -path "$sdd_root/_done/*-$plan_slug" \) -print
-```
-
-When the command prints no path, write `no sdd trail for <plan>` in the reply and name where the task records went. When it prints a path, write that path in the reply. A claim about agent state without this check is not a close report.
-
-| Exit | Meaning | Do |
-|------|---------|-----|
-| 0 | cleaned | say what was copied and whether the branch went |
-| 4 | uncommitted branch content | stop, show the paths, do not force |
-| 5 | a refused file, including a `.ai` link to another directory | stop, a human picks a version |
-| 2 | no worktree for that branch | nothing to clean; say so and stop |
-
-A squash merge prints `kept (not merged into main)`: the branch is not an ancestor
-of the base, so no safe delete exists. Report it, and delete the branch by hand now
-that the merge is confirmed.
-
-`scripts/cleanup_worktree.py` is a vendored copy of the finishing skill's script.
-Keep the two identical: the repo gate fails when their bodies drift.
+Do not say all agent state lives in the main checkout unless those lines show it
+was copied or counted as identical.
 
 ## Common Rationalizations
 

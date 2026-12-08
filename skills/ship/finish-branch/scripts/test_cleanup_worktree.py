@@ -259,10 +259,113 @@ def an_unmerged_branch_is_kept(root, repo):
     write(wt / "src" / "u.js", "export const u = 3;\n")
     git(wt, "add", ".")
     commit_on(wt, "u")
-    result = run("--keep-worktree", "--delete-branch", str(wt), cwd=repo)
+    result = run("--delete-branch", str(wt), cwd=repo)
     check("exit 0", result.returncode == 0, result.stdout + result.stderr)
     check("branch kept with the reason",
-          "branch    kept (not merged into main)" in result.stdout, result.stdout)
+          "branch    kept (content not on main)" in result.stdout, result.stdout)
+
+
+@repo_case
+def a_squash_merged_branch_is_deleted(root, repo):
+    """The ancestry test cannot see a squash merge. The patch-id can."""
+    wt = add_worktree(repo, "feat/s")
+    write(wt / "src" / "s1.js", "export const s1 = 1;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "s1")
+    write(wt / "src" / "s2.js", "export const s2 = 2;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "s2")
+    git(repo, "merge", "--squash", "-q", "feat/s")
+    commit_on(repo, "squashed feat/s")
+    # Guard the property the check depends on: ancestry alone must fail here.
+    ancestry = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", "feat/s", "main"],
+        cwd=str(repo), capture_output=True).returncode
+    check("ancestry alone refuses", ancestry != 0, "ancestry unexpectedly passed")
+    result = run("--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("branch deleted", "branch    deleted (squashed as" in result.stdout,
+          result.stdout)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch is gone from the list", "feat/s" not in branches, str(branches))
+
+
+@repo_case
+def a_squash_onto_a_moved_base_is_deleted(root, repo):
+    """A squash of a stale branch still matches, because the diff is rebased in."""
+    wt = add_worktree(repo, "feat/moved")
+    write(wt / "src" / "m.js", "export const m = 1;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "m")
+    write(repo / "src" / "unrelated.js", "export const x = 9;\n")
+    git(repo, "add", ".")
+    commit_on(repo, "unrelated work on main")
+    git(repo, "merge", "--squash", "-q", "feat/moved")
+    commit_on(repo, "squashed feat/moved")
+    result = run("--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("branch deleted", "branch    deleted (squashed as" in result.stdout,
+          result.stdout)
+
+
+@repo_case
+def a_partial_squash_is_kept(root, repo):
+    """Only one of the branch's two commits reached main. That is not merged."""
+    wt = add_worktree(repo, "feat/p")
+    write(wt / "src" / "p1.js", "export const p1 = 1;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "p1")
+    write(wt / "src" / "p2.js", "export const p2 = 2;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "p2")
+    # Apply only the first commit's diff onto main.
+    patch = git(wt, "show", "feat/p~1", "--format=", "--patch").stdout
+    subprocess.run(["git", "apply"], cwd=str(repo), input=patch,
+                   text=True, check=True)
+    git(repo, "add", ".")
+    commit_on(repo, "only p1")
+    result = run("--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("branch kept, content differs",
+          "branch    kept (content not on main)" in result.stdout, result.stdout)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch still exists", "feat/p" in branches, str(branches))
+
+
+@repo_case
+def a_branch_that_gained_a_commit_after_the_squash_is_kept(root, repo):
+    """Squashed, then more work landed on the branch. The branch is ahead."""
+    wt = add_worktree(repo, "feat/g")
+    write(wt / "src" / "g1.js", "export const g1 = 1;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "g1")
+    git(repo, "merge", "--squash", "-q", "feat/g")
+    commit_on(repo, "squashed feat/g")
+    write(wt / "src" / "g2.js", "export const g2 = 2;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "g2 after the squash")
+    result = run("--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("branch kept, content differs",
+          "branch    kept (content not on main)" in result.stdout, result.stdout)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch still exists", "feat/g" in branches, str(branches))
+
+
+@repo_case
+def an_empty_branch_does_not_crash_the_patch_id_lookup(root, repo):
+    """A branch with no commits is its own ancestor; the empty patch-id must
+    not be mistaken for a squash match and must not raise."""
+    wt = add_worktree(repo, "feat/empty")
+    result = run("--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("branch handled without a traceback",
+          "Traceback" not in (result.stdout + result.stderr),
+          result.stdout + result.stderr)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch is gone or kept, not failed",
+          all("failed" not in line for line in result.stdout.splitlines()),
+          result.stdout)
 
 
 @repo_case
@@ -312,6 +415,11 @@ def main():
                     without_ai_path_the_default_dirs_are_swept,
                     the_main_checkout_is_refused,
                     a_merged_branch_is_deleted,
+                    a_squash_merged_branch_is_deleted,
+                    a_squash_onto_a_moved_base_is_deleted,
+                    a_partial_squash_is_kept,
+                    a_branch_that_gained_a_commit_after_the_squash_is_kept,
+                    an_empty_branch_does_not_crash_the_patch_id_lookup,
                     an_unmerged_branch_is_kept]:
         case_fn()
     print()
