@@ -28,7 +28,7 @@ Other artefacts live outside the queue and never move a label:
 | rejected idea, one file per concept | `.ai/out-of-scope/<concept>.md` | `work-queue close --reason wontfix` writes |
 | shaped idea, no commitment | `.ai/ideas/<name>.md` | `idea-refine` |
 | handoff pack for another team | `docs/plan/<date>-<initiative>/` + `pack.json` + `SEAL.sha256` | `master-plan`, sealed and read-only |
-| standalone spec outside the queue | `SPEC-<module>.md` or project docs folder | `spec-driven-development` |
+| inline spec-and-plan, no tracker | `.ai/inline/<date>-<slug>.md` | the entry gate in `test-driven-development` writes it; a later filed spec may absorb it |
 | ADR or decision note | `docs/decisions/` or project ADR folder | `documentation-and-adrs` |
 
 This file owns the rules. Entry routing lives in each skill description plus Route Instead blocks.
@@ -141,14 +141,14 @@ A skill is `disable-model-invocation: true` when a **human decision** starts it.
 
 | Disabled (human types the command) | Invocable (an agent may reach for it) |
 |---|---|
-| `intent-to-scopes`, `grill-to-spec`, `triage`, `commit`, `finishing-a-development-branch`, `judgment-day`, `master-plan` | `work-queue`, `capture`, `spec-from-issue`, `writing-plans`, `executing-plans`, `systematic-debugging`, `subagent-driven-development`, `test-driven-development`, `verification-before-completion`, `code-review`, `ship`, `retrospective`, `idea-refine`, `spec-driven-development`, `documentation-and-adrs` |
+| `intent-to-scopes`, `grill-to-spec`, `triage`, `commit`, `finishing-a-development-branch`, `judgment-day`, `master-plan` | `work-queue`, `capture`, `spec-from-issue`, `writing-plans`, `executing-plans`, `systematic-debugging`, `subagent-driven-development`, `test-driven-development`, `verification-before-completion`, `code-review`, `ship`, `retrospective`, `idea-refine`, `documentation-and-adrs` |
 
 The back-half skills (`test-driven-development`, `verification-before-completion`, `code-review`) are steps
 inside build flows: `executing-plans` and `subagent-driven-development` exit through
 verification and review. `capture` is model-invocable because it makes no decision. It
 files the finding and parks it at `human:triage`, where a human still has to route it. `ship` writes PR text and changelog only. It never runs tag, publish, or deploy without an explicit human request in the session. `retrospective` runs once after a merge or after a hard bug fix, called from `executing-plans`, `subagent-driven-development`, or `finishing-a-development-branch`. `master-plan` is a side exit: it takes a requirement and returns a sealed pack in `docs/plan/`. It never writes to `.ai/plans` and never moves a queue label.
 
-Side exits that never touch the queue: `master-plan` handoff, `idea-refine` shaping, `spec-driven-development` standalone spec, `documentation-and-adrs` notes..
+Side exits that never touch the queue: `master-plan` handoff, `idea-refine` shaping, `documentation-and-adrs` notes. The entry gate in `test-driven-development` is not a side exit: its file branch routes through the queue, and its inline branch writes `.ai/inline/` and stays in the author session.
 
 Finding the tool: the queue is the command `work-queue`, resolved from `PATH`. Install it once
 (`uv tool install`, `pipx install`, or a symlink to `bin/work-queue` from a checkout), then call it

@@ -33,11 +33,13 @@ From PyPI:
                                                 write the frontmatter and the body from stdin
     ai-path --version
 
-Kinds: `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, `mockups`,
+Kinds: `specs`, `plans`, `sdd`, `inbox`, `inline`, `intent`, `retros`, `out-of-scope`, `mockups`,
 `research`, `ideas`, `roadmap`, `plan-pack`, `decisions`, `study`, `scratch`. `ai-path docs` is
 the single description of them.
 
-`ai-write` covers `specs`, `inbox`, and `intent`, the three kinds whose frontmatter a gate reads.
+`ai-write` covers `specs`, `inbox`, `inline`, and `intent`, the four kinds whose frontmatter a
+gate reads. `inline` holds the short spec-and-plan note the entry gate writes when the user
+answers "inline" instead of filing an issue.
 A kind without a frontmatter contract is refused, because inventing fields no gate reads is
 ceremony.
 

@@ -826,7 +826,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.7.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.7.1"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1160,6 +1160,11 @@ contains "renders as a blank" "$out" "the marker rule is written down"
 contains "at most one" "$out" "the one-route rule is written down"
 contains "recover-spec" "$out" "the reference names the recovery verb"
 contains "agent:plan" "$out" "the reference says either spec form reaches the rung"
+case "$out" in
+  *spec-driven-development*) bad "no retired skill is named" "the reference still names it" ;;
+  *) ok "no retired skill is named" ;;
+esac
+contains "entry gate" "$out" "the reference names the entry gate as the inline writer"
 
 echo "T45 human:question parks a question with no answer and no kind"
 newrepo; seed; "$queue" init >/dev/null

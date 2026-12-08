@@ -19,6 +19,7 @@ KINDS = {
     "plans": (".ai/plans", "writing-plans", "work-queue move --plan, executing-plans"),
     "sdd": (".ai/sdd", "subagent-driven-development", "subagent-driven-development"),
     "inbox": (".ai/inbox", "capture", "work-queue promote, triage"),
+    "inline": (".ai/inline", "entry gate in test-driven-development", "the author session; a later filed spec may absorb it"),
     "intent": (".ai/intent", "intent-to-scopes", "grill-to-spec, spec-from-issue"),
     "retros": (".ai/retros", "retrospective", "intent-to-scopes"),
     "out-of-scope": (".ai/out-of-scope", "work-queue close", "triage"),

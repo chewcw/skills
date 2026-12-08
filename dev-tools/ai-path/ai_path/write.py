@@ -12,6 +12,7 @@ DEFAULTS = {
     "specs": [("topic", None), ("status", "draft"), ("repo", None), ("issue", "0"), ("spec_in", "body")],
     "inbox": [("status", "local-only"), ("captured", None), ("title", None), ("kind", "task")],
     "intent": [("slug", None), ("revision", "1"), ("updated", None), ("epic", "0"), ("triage", "open")],
+    "inline": [("topic", None), ("status", "draft"), ("repo", None), ("date", None)],
 }
 
 
@@ -46,7 +47,7 @@ def derive(key, name, body, root):
     """The value for a None in DEFAULTS."""
     if key in ("topic", "slug"):
         return slug_of(name)
-    if key in ("captured", "updated"):
+    if key in ("captured", "updated", "date"):
         return date.today().isoformat()
     if key == "repo":
         return repo_of(root)

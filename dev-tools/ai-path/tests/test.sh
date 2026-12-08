@@ -33,6 +33,7 @@ intent|.ai/intent
 retros|.ai/retros
 out-of-scope|.ai/out-of-scope
 mockups|.ai/mockups
+inline|.ai/inline
 study|.study
 roadmap|docs/roadmap
 PAIRS
@@ -51,7 +52,7 @@ contains "not a git repository" "$err" "outside a repo names the reason"
 
 repo
 run --version
-check "version prints" "$out" "0.2.1"
+check "version prints" "$out" "0.3.0"
 
 run_env() { local name=$1 value=$2; shift 2; out=$(env "$name=$value" "$ap" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
 
@@ -182,6 +183,28 @@ contains "epic: 0" "$(cat "$intent")" "intent writes epic: 0"
 contains "triage: open" "$(cat "$intent")" "intent writes triage: open"
 
 repo
+run_stdin '# Inline entry gate
+
+Objective: the login form keeps the typed email.
+' ai-write inline --name 2026-12-08-login-email.md
+inline=$(pwd -P)/.ai/inline/2026-12-08-login-email.md
+check "inline writes one file" "$code" "0"
+check "inline names the path it wrote" "$out" "$inline"
+contains "topic: login-email" "$(cat "$inline")" "inline writes the topic"
+contains "status: draft" "$(cat "$inline")" "inline writes status: draft"
+check "an empty repo has no trailing space" "$(grep -c '^repo:$' "$inline")" "1"
+contains "date: $today" "$(cat "$inline")" "inline writes today"
+check "the keys keep their order" "$(sed -n '2,5p' "$inline" | cut -d: -f1 | tr '\n' ' ')" "topic status repo date "
+contains "Objective: the login form" "$(cat "$inline")" "inline keeps the body"
+
+repo
+run_stdin '# Done
+
+x.
+' ai-write inline --name 2026-12-08-login-email.md --field status=done
+contains "status: done" "$(cat "$(pwd -P)/.ai/inline/2026-12-08-login-email.md")" "status flips to done"
+
+repo
 run_stdin "$body" ai-write specs --name 2026-12-06-x-design.md
 run_stdin "$body" ai-write specs --name 2026-12-06-x-design.md
 check "an existing file exits 1" "$code" "1"
@@ -200,7 +223,7 @@ check "an empty body exits 1" "$code" "1"
 repo
 readme=$(cat "$here/../README.md" 2>/dev/null)
 [ -f "$here/../pyproject.toml" ] && ok "pyproject exists" || bad "pyproject exists"
-check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.2.1"
+check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.3.0"
 for word in docs env ai-write "--version"; do
   contains "$word" "$readme" "the README names $word"
 done
