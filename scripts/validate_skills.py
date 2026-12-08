@@ -47,7 +47,7 @@ SKIP_FILENAMES = {"NOTES.md"}
 # `../` refs that legitimately leave the skill folder, with the reason.
 # (file relative to repo, ref) -> reason
 DOTDOT_ALLOWLIST = {
-    ("skills/study-codebase/SKILL.md", "../study.html"):
+    ("skills/knowledge/study-codebase/SKILL.md", "../study.html"):
         "output-relative: .study/answers/<slug>.html -> .study/study.html, "
         "not a skill file",
 }

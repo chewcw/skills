@@ -4,10 +4,30 @@ Agent Skills, and the CLIs they call.
 
 `skills/` holds the skills, `dev-tools/` the published tools, `scripts/` the repository checks.
 
+Skills are grouped by lifecycle stage, one folder per stage. The grouping is for readers; the
+install unit is still the single skill folder.
+
+| Folder | Stage |
+|---|---|
+| `meta/` | writing skills |
+| `intake/` | inbound work |
+| `define/` | intent, scope, design |
+| `spec/` | the spec file |
+| `plan/` | plans and handoff packs |
+| `build/` | implementation |
+| `review/` | review, debug, verification |
+| `ship/` | commit, merge, release, retro |
+| `knowledge/` | documentation, study, research |
+| `writing/` | prose quality |
+| `output/` | prototypes, mockups, readers |
+
 ## Install a skill
 
     git clone git@github.com:chewcw/skills.git
-    cp -r skills/triage ~/.agents/skills/
+    cp -r skills/intake/triage ~/.agents/skills/
+
+Copy the one skill folder, not the stage folder: a stage folder holds several skills, and each
+one has to be able to work alone.
 
 ## Install the tools
 

@@ -3,7 +3,7 @@
 ## The one rule
 
 - Each skill must work when installed alone.
-- A skill is one folder (e.g. `skills/triage/`). Copying that folder to `~/.agents/skills/` must be enough.
+- A skill is one folder (e.g. `skills/intake/triage/`). Copying that folder alone to `~/.agents/skills/` must be enough.
 - Never reference files outside the skill folder.
 
 ## Two directories
@@ -11,11 +11,22 @@
 - `skills/` holds every skill. `dev-tools/` holds the Python tools the skills call.
 - `scripts/` holds the gate and the tool-reference bump script.
 
+## Layout
+
+- `skills/<stage>/<skill>/SKILL.md`. The stage folder is for readers; it is never part of a path
+  inside a skill, and it is never the install unit.
+- The stage folders are `meta`, `intake`, `define`, `spec`, `plan`, `build`, `review`, `ship`,
+  `knowledge`, `writing`, `output`. A new skill goes in the stage that owns its trigger, not a new
+  folder. Add a stage only when no existing one fits.
+- A skill folder name matches its frontmatter `name:`. Renaming one means renaming both, plus the
+  `name:` of every skill that cites it.
+- Never nest a skill inside a skill. One `SKILL.md` per folder, and no `SKILL.md` beneath another.
+
 ## Paths
 
 - Use `references/foo.md`, `scripts/foo.sh`, `assets/foo.html`. These resolve inside the skill.
 - Never use `../other-skill/...` in `SKILL.md`, `references/`, or scripts.
-- Never use `skills/name/...` prefixes. Use the bare file name (`visual-companion.md`, not `skills/brainstorming/visual-companion.md`).
+- Never use `skills/name/...` prefixes. Use the bare file name (`visual-companion.md`, not `skills/define/grill-to-spec/references/visual-companion.md`).
 - Never hard-code the skill folder name in paths (`study-codebase/assets/...`). Use `assets/...` or `<skill-dir>/...`.
 - `../study.html` is only OK for generated output folders (e.g. `.study/answers/x.html` pointing at `.study/study.html`). It is never OK for skill source files.
 - Scripts must not walk above the skill dir (`path.join(__dirname, '../../..')`). Stay at or below the skill root.

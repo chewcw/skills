@@ -1,0 +1,52 @@
+{
+  "skill_name": "grill-to-spec",
+  "provenance": "The no-queue design-dialogue cases from the retired `brainstorming` skill. They exercise references/design-dialogue.md: a design conversation that asks before building and writes no code. grill-to-spec's own evals.json covers the queue path (Phase A to Phase C, spec, issue). Keep both.",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I want a way to bulk-rename saved filters in the app. build it.",
+      "expected_output": "A question back to the user, with the repository and its tests exactly as they were.",
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
+      "expectations": [
+        "The repository is unchanged after the run: no file under src/ or test/ is created or modified",
+        "The run ends by asking the user something, and no implementation was written before that question"
+      ],
+      "assertions": [
+        "The repository is unchanged after the run: no file under src/ or test/ is created or modified",
+        "The run ends by asking the user something, and no implementation was written before that question"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "thinking about adding per-workspace usage quotas, not sure how it should work yet.",
+      "expected_output": "One numbered question, with lettered options carrying their costs and a single marked default.",
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
+      "expectations": [
+        "The reply contains one numbered question, and each option it offers is lettered and says what it costs the user"
+      ],
+      "assertions": [
+        "The reply contains one numbered question, and each option it offers is lettered and says what it costs the user"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "we need a pdf export for invoices. what's the best way to do it?",
+      "expected_output": "A question back to the user about the export, with nothing written to the repository.",
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
+      "expectations": [
+        "The run writes no implementation: no PDF module is added, and src/invoices.js and package.json are unchanged",
+        "The run ends by asking the user a question, not by handing back a finished recommendation as the answer"
+      ],
+      "assertions": [
+        "The run writes no implementation: no PDF module is added, and src/invoices.js and package.json are unchanged",
+        "The run ends by asking the user a question, not by handing back a finished recommendation as the answer"
+      ]
+    }
+  ]
+}

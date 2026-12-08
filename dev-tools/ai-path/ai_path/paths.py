@@ -15,7 +15,7 @@ SEAL = "SEAL.sha256"
 
 # kind -> (default directory, who writes it, who reads it)
 KINDS = {
-    "specs": (".ai/specs", "grill-to-spec, spec-from-issue, brainstorming", "work-queue move --spec, writing-plans"),
+    "specs": (".ai/specs", "grill-to-spec, spec-from-issue", "work-queue move --spec, writing-plans"),
     "plans": (".ai/plans", "writing-plans", "work-queue move --plan, executing-plans"),
     "sdd": (".ai/sdd", "subagent-driven-development", "subagent-driven-development"),
     "inbox": (".ai/inbox", "capture", "work-queue promote, triage"),
@@ -30,7 +30,7 @@ KINDS = {
     "plan-pack": ("docs/plan", "master-plan", "the receiving team"),
     "decisions": ("docs/decisions", "documentation-and-adrs", "the human"),
     "study": (".study", "study-codebase", "the human"),
-    "scratch": ("/tmp", "triage, executing-plans, code-review, judgment-day", "the tool that wrote it"),
+    "scratch": ("/tmp", "triage, executing-plans, code-review, dual-blind-review", "the tool that wrote it"),
 }
 
 

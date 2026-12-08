@@ -6,5 +6,7 @@ docs/
 .pi/
 .ai/
 dist/
-build/
+# Only the setuptools output. A bare `build/` would also swallow the
+# skills/build/ stage folder, so new skills there were silently untracked.
+dev-tools/*/build/
 *.egg-info/
