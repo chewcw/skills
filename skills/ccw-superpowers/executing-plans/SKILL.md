@@ -150,7 +150,7 @@ Every branch and worktree this skill creates is named `<type>/<feature-name>`.
 
 | Part | Rule |
 |---|---|
-| `<feature-name>` | The plan directory name with its leading `YYYY-MM-DD-` removed. `.ai/plans/2026-11-10-answer-reference-links/` becomes `answer-reference-links` |
+| `<feature-name>` | The plan directory name (`ai-path plans` prints it) with its leading `YYYY-MM-DD-` removed. `…/2026-11-10-answer-reference-links/` becomes `answer-reference-links` |
 | `<type>` | `feat` by default. `fix` when the plan's goal is a bug fix. `chore` when the plan only touches docs, tooling, or config. `hotfix` only when your human partner says the fix is urgent |
 | Full name | `feat/answer-reference-links` |
 
@@ -226,7 +226,7 @@ skip condition applied.
 
 ### Step 2: Load and Review Plan
 
-1. Read the plan directory (`.ai/plans/<plan-name>/`): start with `00-index.md` (goal, constraints, conventions, task table)
+1. Read the plan directory (`$(ai-path plans)/<plan-name>`): start with `00-index.md` (goal, constraints, conventions, task table)
 2. Review critically — identify any questions or concerns about the plan
 3. If concerns: Raise them with your human partner before starting
 4. If no concerns: Create todos for the plan's tasks and proceed
@@ -263,7 +263,7 @@ After all tasks complete and verified:
 - **REQUIRED SUB-SKILL:** Use ccw-superpowers:finishing-a-development-branch (if it is not installed, verify tests, present the merge/PR options, and clean up manually)
 - Follow that skill to verify tests, present options, execute choice
 
-After finish, run one retrospective per plan, not per task. The finish skill calls it. That file goes to .ai/retros/ and Phase D of intent-to-scopes reads it on the next re-triage.
+After finish, run one retrospective per plan, not per task. The finish skill calls it. That file goes to `$(ai-path retros)` and Phase D of intent-to-scopes reads it on the next re-triage.
 
 All three workspace modes are supported downstream. That skill reads git state,
 not this skill's decision: a normal repo with a feature branch, a linked
