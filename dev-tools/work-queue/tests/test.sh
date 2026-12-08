@@ -827,7 +827,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.9.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.10.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1287,7 +1287,6 @@ out=$("$queue" publish-spec --spec .ai/specs/owned.md --issue 2 2>&1)
 check "publishing it onto its own issue still works" "$?" "0"
 check "the number is unchanged" "$(grep -c '^issue: 2$' .ai/specs/owned.md)" "1"
 
-||||||| parent of 59ce1a6 (feat(queue): add a priority axis with one value and a setter)
 echo "T51 priority sets one value and replaces the old one"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" priority --issue 2 --to priority:low >/dev/null 2>&1
@@ -1370,23 +1369,23 @@ echo "T48 verify reports a queued issue with no priority"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
 out=$("$queue" verify 2>&1)
-contains "V13 #2" "$out" "the queued issue is named"
+contains "V14 #2" "$out" "the queued issue is named"
 "$queue" priority --issue 2 --to priority:normal >/dev/null 2>&1
 out=$("$queue" verify 2>&1)
-case "$out" in *"V13 #2"*) bad "the finding clears once set" "$out" ;; *) ok "the finding clears once set" ;; esac
+case "$out" in *"V14 #2"*) bad "the finding clears once set" "$out" ;; *) ok "the finding clears once set" ;; esac
 
 echo "T48b a human-lane issue needs no priority"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" park --issue 4 --to human:triage --reason "needs routing" >/dev/null 2>&1
 case "$("$queue" verify 2>&1)" in
-  *"V13 #4"*) bad "human:triage is exempt" "" ;;
+  *"V14 #4"*) bad "human:triage is exempt" "" ;;
   *) ok "human:triage is exempt" ;;
 esac
 
 echo "T48c the epic is exempt"
 newrepo; seed; "$queue" init >/dev/null
 case "$("$queue" verify 2>&1)" in
-  *"V13 #1"*) bad "an epic is a container" "" ;;
+  *"V14 #1"*) bad "an epic is a container" "" ;;
   *) ok "an epic is a container" ;;
 esac
 
@@ -1446,7 +1445,7 @@ for p in priority:urgent priority:high priority:normal priority:low; do
   contains "$p" "$ref" "the reference lists $p"
 done
 contains "At most one \`priority:\`" "$ref" "the single-value rule is stated"
-contains "V13" "$ref" "the drift rule is named"
+contains "V14" "$ref" "the drift rule is named"
 contains "by priority" "$ref" "the order is stated"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"

@@ -50,6 +50,7 @@ The tool drives `gh`, so `gh` must be installed and authenticated. Every command
     work-queue comment --issue N --body-file F [--marker spec|triage]
     work-queue edit-body --issue N --body-file F
     work-queue kind --issue N --to kind:bug|kind:feature|kind:task
+    work-queue priority --issue N --to priority:urgent|high|normal|low
     work-queue move --issue N --to LABEL
     work-queue park --issue N --to human:triage|human:info|human:question --reason TEXT
     work-queue close --issue N --reason done|wontfix|dup|deferred
@@ -99,7 +100,7 @@ can verify a plan.
 
 ## Drift
 
-`verify` reports V1–V12; `reconcile` repairs what needs no human judgement. A missing `kind:` is
+`verify` reports V1–V14; `reconcile` repairs what needs no human judgement. A missing `kind:` is
 reported and never guessed, because deciding what the work is takes a person.
 
 ## Testing

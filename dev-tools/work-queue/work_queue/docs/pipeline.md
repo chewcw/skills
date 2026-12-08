@@ -59,7 +59,7 @@ Rules:
 - **At most one `kind:` label**, independent of the queue axis.
 - **At most one `priority:` label**, independent of both other axes. `priority` removes the
   previous value before adding the new one, so changing the answer is one command.
-- **A missing priority is reported, never guessed.** `verify` reports it as V13 for any open
+- **A missing priority is reported, never guessed.** `verify` reports it as V14 for any open
   issue carrying an `agent:` label. No gate refuses a move on it: the cost of a missing
   value is a frontier in the wrong order, not a broken artefact.
 - **The tool never fills one in.** An absent priority stays absent until a skill or a human

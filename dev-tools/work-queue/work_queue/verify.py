@@ -54,7 +54,7 @@ def findings():
             out.append(("V6", n, f"{kind_count} kind labels ({label_text})"))
 
         if priority_count > 1:
-            out.append(("V13", n, f"{priority_count} priority labels ({label_text})"))
+            out.append(("V14", n, f"{priority_count} priority labels ({label_text})"))
 
         # Queued work needs a kind. A parked item waits for a human to decide what it is,
         # and an epic is a container rather than a queue item.
@@ -64,7 +64,7 @@ def findings():
             # Priority orders the frontier. It is reported rather than gated: a missing
             # value costs a wrong order, not a broken artefact.
             if not labels.has_label(label_text, "kind:intent") and not labels.priority_in(label_text):
-                out.append(("V13", n, "queued with no priority label"))
+                out.append(("V14", n, "queued with no priority label"))
 
         for name in names:
             if labels.is_vocab(name):
