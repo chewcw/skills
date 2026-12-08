@@ -243,7 +243,7 @@ resumed after the merge, run Step 6 now.
 
 ## Retrospective hook
 
-Once per branch, after the merge or PR choice is done. Run the retrospective skill. One file in .ai/retros/. Link parked findings and the fix-round count. Skip it for trivial one-file changes.
+Once per branch, after the merge or PR choice is done. Run the retrospective skill. One file in `$(ai-path retros)`. Link parked findings and the fix-round count. Skip it for trivial one-file changes.
 
 ## Quick Reference
 

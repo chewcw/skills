@@ -122,7 +122,8 @@ takes the nested path. Both work; do not flatten the name to avoid the nesting.
 #### Share parent gitignored state (symlink `.ai/`)
 
 A fresh worktree has no gitignored files. The plan lives in the parent's `.ai/`
-(`.ai/plans/`, `.ai/specs/`), so link it or the executor cannot read the plan.
+(the `ai-path plans` and `ai-path specs` directories), so link it or the executor
+cannot read the plan.
 
 ```bash
 # Right after the worktree exists (1a or 1b). Same shell as above.
