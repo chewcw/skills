@@ -77,7 +77,7 @@ like any other finding.
 
 ```
 review-package: /tmp/review-abc/diff.txt  # holds log, stat, full diff with -U10
-contract: .ai/plans/2026-11-10-demo/01-task.md  # or spec file, or pasted ask
+contract: a plan file under $(ai-path plans)  # or a spec file, or a pasted ask
 tests: npm test -- --runInBand  # exact command plus tail output
 conventions: plan Global Constraints lines 12-20  # or spec conventions section
 instruction: review against the contract, return findings as severity plus file plus line plus why
