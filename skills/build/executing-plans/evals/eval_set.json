@@ -1,12 +1,46 @@
 [
-  { "query": "execute the plan in .ai/plans/2026-12-05-header-tokenizer and tell me when it's done", "should_trigger": true },
-  { "query": "run the plan at .ai/plans/2026-12-05-header-tokenizer, I'm heading out, just get it finished", "should_trigger": true },
-  { "query": "go ahead with the plan in .ai/plans/2026-12-05-header-tokenizer, I don't care where it lives as long as main stays clean", "should_trigger": true },
-  { "query": "work through the task files in .ai/plans/2026-12-05-header-tokenizer one at a time and check each verification", "should_trigger": true },
-  { "query": "write the implementation plan for the header tokenizer, one task file per task", "should_trigger": false },
-  { "query": "set up an isolated workspace for the parser refactor so my main checkout stays clean", "should_trigger": false },
-  { "query": "the feature is done, merge it into main and tidy up", "should_trigger": false },
-  { "query": "run task 3 from the plan with a fresh subagent for each task and review its diff", "should_trigger": false },
-  { "query": "review my branch before I merge it", "should_trigger": false },
-  { "query": "capture this bug I found outside the plan so we do not lose it", "should_trigger": false }
+ {
+  "query": "execute the plan in .ai/plans/2026-12-05-header-tokenizer and tell me when it's done",
+  "should_trigger": true
+ },
+ {
+  "query": "run the plan at .ai/plans/2026-12-05-header-tokenizer, I'm heading out, just get it finished",
+  "should_trigger": true
+ },
+ {
+  "query": "go ahead with the plan in .ai/plans/2026-12-05-header-tokenizer, I don't care where it lives as long as main stays clean",
+  "should_trigger": true
+ },
+ {
+  "query": "work through the task files in .ai/plans/2026-12-05-header-tokenizer one at a time and check each verification",
+  "should_trigger": true
+ },
+ {
+  "query": "write the implementation plan for the header tokenizer, one task file per task",
+  "should_trigger": false
+ },
+ {
+  "query": "set up an isolated workspace for the parser refactor so my main checkout stays clean",
+  "should_trigger": false
+ },
+ {
+  "query": "the feature is done, merge it into main and tidy up",
+  "should_trigger": false
+ },
+ {
+  "query": "run task 3 from the plan with a fresh subagent for each task and review its diff",
+  "should_trigger": false
+ },
+ {
+  "query": "review my branch before I merge it",
+  "should_trigger": false
+ },
+ {
+  "query": "capture this bug I found outside the plan so we do not lose it",
+  "should_trigger": false
+ },
+ {
+  "query": "run task 2 of the plan at .ai/plans/x/02-a.md",
+  "should_trigger": true
+ }
 ]

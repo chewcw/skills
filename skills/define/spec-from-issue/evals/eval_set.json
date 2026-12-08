@@ -1,15 +1,46 @@
 [
-  { "query": "Take issue 14 through the spec rung for me. I'm in meetings all afternoon, so do not come back with questions. Write whatever the ticket supports and tell me where it landed.", "should_trigger": true },
-  { "query": "The usage CSV bug in #21 got triaged and it needs to become a spec another agent can plan from. Do it now and don't ask me anything, I'm offline until tomorrow.", "should_trigger": true },
-  { "query": "Tonight's unattended pass is on. Handle #9: get it to a spec another agent can plan from, and report what you did.", "should_trigger": true },
-  { "query": "issue 33 is labeled agent:spec, write the spec from the ticket and nobody is around to answer questions", "should_trigger": true },
-  { "query": "run the spec rung for #51 while I'm away, and park it if the ticket cannot answer the readiness gate", "should_trigger": true },
-  { "query": "grill me on this idea before I write anything down", "should_trigger": false },
-  { "query": "write the implementation plan from the spec in .ai/specs/2026-12-02-usage-csv-design.md", "should_trigger": false },
-  { "query": "move issue 21 to agent:plan, the spec is ready", "should_trigger": false },
-  { "query": "triage this report and tell me which lane it belongs in", "should_trigger": false },
-  { "query": "break our product vision into scopes", "should_trigger": false },
-  { "query": "write a master plan for the partner billing work", "should_trigger": false },
-  { "query": "why is #52 still open with no labels on it", "should_trigger": false },
-  { "query": "implement task 2 of the plan and run the tests", "should_trigger": false }
+ {
+  "query": "Take issue 14 through the spec rung for me. I'm in meetings all afternoon, so do not come back with questions. Write whatever the ticket supports and tell me where it landed.",
+  "should_trigger": true
+ },
+ {
+  "query": "The usage CSV bug in #21 got triaged and it needs to become a spec another agent can plan from. Do it now and don't ask me anything, I'm offline until tomorrow.",
+  "should_trigger": true
+ },
+ {
+  "query": "Tonight's unattended pass is on. Handle #9: get it to a spec another agent can plan from, and report what you did.",
+  "should_trigger": true
+ },
+ {
+  "query": "issue 33 is labeled agent:spec, write the spec from the ticket and nobody is around to answer questions",
+  "should_trigger": true
+ },
+ {
+  "query": "run the spec rung for #51 while I'm away, and park it if the ticket cannot answer the readiness gate",
+  "should_trigger": true
+ },
+ {
+  "query": "grill me on this idea before I write anything down",
+  "should_trigger": false
+ },
+ {
+  "query": "write the implementation plan from the spec in .ai/specs/2026-12-02-usage-csv-design.md",
+  "should_trigger": false
+ },
+ {
+  "query": "move issue 21 to agent:plan, the spec is ready",
+  "should_trigger": false
+ },
+ {
+  "query": "break our product vision into scopes",
+  "should_trigger": false
+ },
+ {
+  "query": "why is #52 still open with no labels on it",
+  "should_trigger": false
+ },
+ {
+  "query": "implement task 2 of the plan and run the tests",
+  "should_trigger": false
+ }
 ]

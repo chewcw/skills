@@ -1,6 +1,6 @@
 ---
 name: executing-plans
-description: Use when you have a written implementation plan to execute in a separate session with review checkpoints
+description: Use when you have a written implementation plan to execute in a separate session with review checkpoints, working through its tasks one at a time in this same continuous session. The distinguishing signal against subagent-driven-development — one session does every task and pauses at checkpoints, rather than one fresh-context subagent per independent task. Also the trigger for "run the plan", "execute the plan at .ai/plans/...", and "run task 2 of the plan".
 compatibility: Requires work-queue 0.8.x on PATH. Install with uv tool install chewcw-work-queue==0.8.0
 ---
 

@@ -1,0 +1,42 @@
+[
+ {
+  "query": "fix this off-by-one in the parser",
+  "should_trigger": true
+ },
+ {
+  "query": "the test fails and I do not know why",
+  "should_trigger": true
+ },
+ {
+  "query": "this works locally but not in CI",
+  "should_trigger": true
+ },
+ {
+  "query": "the build broke after my last change",
+  "should_trigger": true
+ },
+ {
+  "query": "something is flaky in the auth suite",
+  "should_trigger": true
+ },
+ {
+  "query": "explain what root cause analysis means",
+  "should_trigger": false
+ },
+ {
+  "query": "write the implementation plan from the spec",
+  "should_trigger": false
+ },
+ {
+  "query": "add a small config loader, no plan needed",
+  "should_trigger": false
+ },
+ {
+  "query": "review my branch before merge",
+  "should_trigger": false
+ },
+ {
+  "query": "write down the guardrail for this bug class",
+  "should_trigger": false
+ }
+]

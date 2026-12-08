@@ -1,6 +1,6 @@
 ---
 name: verify-completion
-description: Prove the work is done before claiming it is done. Use at the end of any task, plan execution, bug fix, or feature before reporting success to the human or moving to the next rung — and before calling finish-branch. Triggered by reporting "done", "complete", or "all tests pass".
+description: Prove the work is done before claiming it is done. Use at the end of any task, plan execution, bug fix, or feature before reporting success to the human or moving to the next rung — and before calling finish-branch. Triggered by reporting "done", "complete", or "all tests pass", and by any pre-merge claim about the suite — "the tests passed", "we can merge", "the suite is green" — which is checked here before finish-branch is reached, not assumed.
 ---
 
 # Verify completion

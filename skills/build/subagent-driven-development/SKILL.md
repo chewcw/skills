@@ -1,6 +1,6 @@
 ---
 name: subagent-driven-development
-description: Use when executing implementation plans with independent tasks in the current session
+description: Use when executing a sealed implementation plan whose tasks are independent, in the current session, dispatching one fresh-context subagent per task. The distinguishing signal against executing-plans — each task gets its own clean context or fresh subagent, or the plan has several tasks that do not depend on each other. Use executing-plans instead when the plan runs task by task in one continuous session with review checkpoints between them.
 compatibility: Requires work-queue 0.8.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.8.0 && uv tool install chewcw-ai-path==0.4.0
 ---
 

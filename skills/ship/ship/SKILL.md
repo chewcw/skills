@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Produce the shipping artifacts for finished work — PR description from the commit range, changelog entry, release notes — verify the merge landed green, and clean up the branch and worktree after it merges. Use when a PR is about to be created (finish-branch option 2), when the user says "open the PR", "write the release notes", "ship it", or after a merge to confirm the result.
+description: Produce the shipping artifacts for finished work — PR description from the commit range, changelog entry, release notes — verify the merge landed green, and clean up the branch and worktree after it merges. Use when a PR is about to be created (finish-branch option 2), when the user says "open the PR", "write the release notes", "ship it", or when asked to add a changelog entry or write the changelog for a feature, or after a merge to confirm the result. Owns the changelog, the PR description and the release notes; the tag, publish and deploy belong to release.
 ---
 
 # Ship

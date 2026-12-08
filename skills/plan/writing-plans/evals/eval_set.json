@@ -1,12 +1,38 @@
 [
-  { "query": "turn .ai/specs/2026-12-05-quota-design.md into an implementation plan", "should_trigger": true },
-  { "query": "write the implementation plan for the quota spec, an agent that has never seen this repo has to execute it", "should_trigger": true },
-  { "query": "plan out the billing work in the billing-split spec", "should_trigger": true },
-  { "query": "break this spec into task files a small-context agent can execute one at a time", "should_trigger": true },
-  { "query": "execute the plan in .ai/plans/2026-12-05-quota, one task file at a time", "should_trigger": false },
-  { "query": "help me work out what the quota feature should do before anyone writes a plan", "should_trigger": false },
-  { "query": "grill me on the quota spec and file it as an issue", "should_trigger": false },
-  { "query": "run each plan task with a fresh subagent and review every diff", "should_trigger": false },
-  { "query": "cut this product intent into scope tickets for the next release", "should_trigger": false },
-  { "query": "audit the comments in this module for context that only the author has", "should_trigger": false }
+ {
+  "query": "turn .ai/specs/2026-12-05-quota-design.md into an implementation plan",
+  "should_trigger": true
+ },
+ {
+  "query": "write the implementation plan for the quota spec, an agent that has never seen this repo has to execute it",
+  "should_trigger": true
+ },
+ {
+  "query": "plan out the billing work in the billing-split spec",
+  "should_trigger": true
+ },
+ {
+  "query": "break this spec into task files a small-context agent can execute one at a time",
+  "should_trigger": true
+ },
+ {
+  "query": "execute the plan in .ai/plans/2026-12-05-quota, one task file at a time",
+  "should_trigger": false
+ },
+ {
+  "query": "help me work out what the quota feature should do before anyone writes a plan",
+  "should_trigger": false
+ },
+ {
+  "query": "grill me on the quota spec and file it as an issue",
+  "should_trigger": false
+ },
+ {
+  "query": "run each plan task with a fresh subagent and review every diff",
+  "should_trigger": false
+ },
+ {
+  "query": "audit the comments in this module for context that only the author has",
+  "should_trigger": false
+ }
 ]

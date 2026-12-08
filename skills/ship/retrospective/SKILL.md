@@ -1,6 +1,6 @@
 ---
 name: retrospective
-description: Extract lessons after work closes and write them where the pipeline reads them. Two modes — post-incident (after a bug is fixed via systematic-debugging) and cycle retrospective (after a plan or feature completes). Produces a dated retro file in the retros directory with concrete guardrail proposals; proposed process/spec changes become tickets only after the human approves. Use when the user says "retro", "postmortem", "what did we learn", or when a fix just closed a BLOCKED or multi-round fix loop.
+description: Extract lessons after work closes and write them where the pipeline reads them. Two modes — post-incident (after a bug is fixed via systematic-debugging) and cycle retrospective (after a plan or feature completes). Produces a dated retro file in the retros directory with concrete guardrail proposals; proposed process/spec changes become tickets only after the human approves. Use when the user says "retro", "postmortem", "what did we learn", or when a fix just closed a BLOCKED or multi-round fix loop. Also use when someone asks to write down the lesson, the guardrail, or the rule that came out of a bug class, so the next run cannot repeat it.
 ---
 
 # Retrospective

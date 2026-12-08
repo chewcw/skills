@@ -81,6 +81,26 @@ One case per RED prompt. The assertions are what the failing agent failed to do,
 - `evals/evals.json` — needs **both** `expectations` and `assertions`, identical content. See `references/evals-format.md` for why.
 - `evals/eval_set.json` — at least 3 `should_trigger: true`, at least 3 near-miss `false`. Positives must be phrasings from the RED prompts, not paraphrases of the skill name.
 
+**A negative case must name a skill that is in the roster.** The roster is only the
+model-invocable skills: a skill with `disable-model-invocation: true` is never
+offered to the router, so a case asserting it should *not* load proves nothing.
+Worse, it scores a false positive when the model picks the nearest neighbour that
+was actually available.
+
+When a query's real owner is human-invoked, you have two honest options, and one
+dishonest one:
+
+- The query belongs to no roster skill → drop the case.
+- The query belongs to a *different* roster skill → move the case there, as a
+  positive. Never leave it as another skill's negative.
+- Retargeting it as a negative for the nearest neighbour is the dishonest option.
+  It rewards the roster for a skill the roster cannot contain.
+
+Before finishing, read every `false` case and name the skill that *should* answer
+it. If that skill is human-invoked, or absent from the roster, the case is
+unscorable. `python3 <this-skill-dir>/scripts/run_trigger_evals.py --dry-run`
+prints the roster the model actually sees; check your negatives against it.
+
 ```bash
 python3 <this-skill-dir>/scripts/validate_evals.py <skill-name>
 ```

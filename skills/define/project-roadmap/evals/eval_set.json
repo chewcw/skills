@@ -1,34 +1,26 @@
 [
-  {
-    "query": "concept note for a manufacturing execution system: before we build anything I need to understand the whole thing, what it's made of, what goes in the first version and what waits",
-    "should_trigger": true
-  },
-  {
-    "query": "plan/inventory.md is what our people use today plus their wish list. We want to replace it with a proper web app. Give me the development plan for the next year, what we build first, second, third",
-    "should_trigger": true
-  },
-  {
-    "query": "my field service app idea — I need a plan I can take to the board in March, what to build before then and what comes after",
-    "should_trigger": true
-  },
-  {
-    "query": "we have one requirement from the customer for a bulk import, plan the development for the dev team and make a WBS",
-    "should_trigger": false
-  },
-  {
-    "query": "break this product idea into scopes and publish the scope tickets to the queue",
-    "should_trigger": false
-  },
-  {
-    "query": "grill me on this feature idea, then write a spec file and open a GitHub issue",
-    "should_trigger": false
-  },
-  {
-    "query": "the spec for release 2 is settled, write the implementation plan with tasks for it",
-    "should_trigger": false
-  },
-  {
-    "query": "research the MES vendor market and write a comparison report with sources",
-    "should_trigger": false
-  }
+ {
+  "query": "concept note for a manufacturing execution system: before we build anything I need to understand the whole thing, what it's made of, what goes in the first version and what waits",
+  "should_trigger": true
+ },
+ {
+  "query": "plan/inventory.md is what our people use today plus their wish list. We want to replace it with a proper web app. Give me the development plan for the next year, what we build first, second, third",
+  "should_trigger": true
+ },
+ {
+  "query": "my field service app idea \u2014 I need a plan I can take to the board in March, what to build before then and what comes after",
+  "should_trigger": true
+ },
+ {
+  "query": "grill me on this feature idea, then write a spec file and open a GitHub issue",
+  "should_trigger": false
+ },
+ {
+  "query": "the spec for release 2 is settled, write the implementation plan with tasks for it",
+  "should_trigger": false
+ },
+ {
+  "query": "research the MES vendor market and write a comparison report with sources",
+  "should_trigger": false
+ }
 ]
