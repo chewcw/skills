@@ -11,7 +11,7 @@ What people ask for and what they actually want are different things. They ask f
 
 The cheapest moment to find this gap is before any plan, spec, or code exists. Once you've started building, switching costs are real, and the user will rationalize the wrong thing into a "good enough" thing. The misfit gets locked in.
 
-This skill closes the gap before it costs anything. The other Define-phase skills assume you already know roughly what you want: `idea-refine` generates variations from an idea, `spec-driven-development` writes the requirements down, `doubt-driven-development` stress-tests a plan after you've drafted one. Interview-me is the part before all of those, where you ask one question at a time, with your best guess attached, until you can predict what the user is going to say before they say it.
+This skill closes the gap before it costs anything. The other Define-phase skills assume you already know roughly what you want: `idea-refine` generates variations from an idea, `grill-to-spec` writes the requirements down, `doubt-driven-development` stress-tests a plan after you've drafted one. Interview-me is the part before all of those, where you ask one question at a time, with your best guess attached, until you can predict what the user is going to say before they say it.
 
 ## When to Use
 
@@ -31,7 +31,7 @@ Apply this skill when:
 - Mechanical operations (renames, formats, file moves)
 - You already have ≥95% confidence; re-read the stop condition below before assuming you don't
 
-**Route instead (where the interview lands):** this skill extracts intent but writes no artifact. Hand off the confirmed understanding, don't keep it in chat — one feature into the pipeline → `grill-to-spec` continues from the confirmed intent; bigger than one feature → `intent-to-scopes`; a shaped-but-uncommitted idea → `idea-refine`; requirements ready to write → `spec-driven-development`. When the user says "grill me" and a pipeline spec is the goal, prefer `grill-to-spec` — it owns the same interview plus the design frontier and the readiness gate.
+**Route instead (where the interview lands):** this skill extracts intent but writes no artifact. Hand off the confirmed understanding, don't keep it in chat — one feature into the pipeline → `grill-to-spec` continues from the confirmed intent; bigger than one feature → `intent-to-scopes`; a shaped-but-uncommitted idea → `idea-refine`; requirements ready to write → `grill-to-spec` when a queue is installed; with no queue, the entry gate in `test-driven-development` writes one short note to `.ai/inline/` instead. When the user says "grill me" and a pipeline spec is the goal, prefer `grill-to-spec` — it owns the same interview plus the design frontier and the readiness gate.
 
 ## Loading Constraints
 
@@ -210,7 +210,7 @@ Note what did not happen on the third turn: the user's question mark did not cou
 ## Interaction with Other Skills
 
 - **Pipeline handoff**: one feature into grill-to-spec from the confirmed intent. Bigger than one feature into intent-to-scopes..
-- **No-pipeline handoff**: vague idea that needs shaping into idea-refine. Standalone spec with no tracker into spec-driven-development.
+- **No-pipeline handoff**: vague idea that needs shaping into idea-refine. With no queue installed and no spec wanted, the entry gate in `test-driven-development` covers it: it writes one note to `.ai/inline/` before any code. If that skill is not installed either, say so and stop rather than writing a spec file by hand.
 
 ## Common Rationalizations
 
@@ -256,4 +256,4 @@ After applying interview-me:
 - [ ] A concrete restate (Outcome / User / Why now / Success / Constraint / Out of scope) was written back to the user
 - [ ] The user confirmed the restate with an explicit yes (not "whatever you think," not "sounds good," not silence)
 - [ ] At the stop point, the agent could predict reactions to the next three questions it would ask
-- [ ] Any handoff to a downstream skill (`idea-refine`, `spec-driven-development`) was framed in terms of the confirmed intent, not the original underspecified ask
+- [ ] Any handoff to a downstream skill (`idea-refine`, `grill-to-spec`, or the entry gate) was framed in terms of the confirmed intent, not the original underspecified ask

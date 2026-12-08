@@ -186,6 +186,8 @@ You MUST complete each phase before proceeding to the next.
    - ONE change at a time
    - No "while I'm here" improvements
    - No bundled refactoring
+   - Before the fix lands, run the entry gate in `test-driven-development`: no plan and no
+     claim means file-or-inline, asked and answered, before this edit
 
 3. **Verify Fix**
    - Test passes now?

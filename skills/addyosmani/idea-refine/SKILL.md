@@ -15,7 +15,7 @@ Refines raw ideas into sharp, actionable concepts worth building through structu
 - Use when you need to stress-test assumptions before committing to a direction
 - Use when you want to expand options before converging on one
 - Trigger phrases: "Help me refine this idea", "Ideate on [concept]", "Stress-test my plan"
-- Not for: a user who is unsure what they want at all (use `interview-me`), or a direction already chosen that needs a spec (use `spec-driven-development`)
+- Not for: a user who is unsure what they want at all (use `interview-me`), or a direction already chosen that needs a spec (use `grill-to-spec`). With no queue installed, the entry gate in `test-driven-development` writes a short note to `.ai/inline/` before code; if that skill is not installed, say so and stop.
 - Route instead: the refined concept still needs a destination — one feature into the pipeline → `grill-to-spec`; bigger than one feature → `intent-to-scopes`; a spec with no interview → `spec-from-issue`
 
 ## How It Works
