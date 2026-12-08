@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Master Plan
 
-This skill is the handoff exit. It never writes to .ai/plans and never moves a queue label.
+This skill is the handoff exit. It never writes to the execution-plans directory (`ai-path plans` names it) and never moves a queue label.
 
 **Announce at start:** "I'm using the master-plan skill. Intake, five questions, draft the pack, correction pass, read-back, gate, seal."
 
@@ -40,7 +40,7 @@ later change:
 - You are asked what the work will cost, how long it will take, or who should do it. Sizing belongs to the people who do the work; this skill produces the technical scope they size from, and a number written here would be yours, not theirs.
 - One file, obvious fix, no handoff.
 
-**Do not write into `.ai/plans/`.** That path belongs to execution plans and is parsed by `writing-plans`, `subagent-driven-development`, and `work-queue`. A master plan there is read as an executable plan by three tools.
+**Do not write into the execution-plans directory (`ai-path plans` names it).** That directory belongs to execution plans and is parsed by `writing-plans`, `subagent-driven-development`, and `work-queue`. A master plan there is read as an executable plan by three tools.
 
 ## Read first
 
