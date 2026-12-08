@@ -1411,5 +1411,34 @@ newrepo; seed; "$queue" init >/dev/null
 "$queue" reconcile >/dev/null 2>&1
 check "no priority was guessed" "$(labels_of_issue 2)" "kind:feature agent:spec"
 
+echo "T49 create lands the kind and the priority in one call"
+newrepo; seed; "$queue" init >/dev/null
+printf '## Outcome\nx\n\n## Boundary\ny\n' > /tmp/slice.md
+n=$("$queue" create --title "scope: one" --body-file /tmp/slice.md \
+      --kind kind:feature --priority priority:high 2>/dev/null | tr -dc '0-9')
+has "priority:high" "$(labels_of_issue "$n")" "the priority rode the create"
+has "kind:feature" "$(labels_of_issue "$n")" "the kind still landed"
+
+echo "T49b create refuses an unknown priority before creating anything"
+newrepo; seed; "$queue" init >/dev/null
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$("$queue" create --title "scope: bad" --body-file /tmp/slice.md \
+        --kind kind:feature --priority priority:nope 2>&1); rc=$?
+check "an unknown value exits 1" "$rc" "1"
+contains "priority:urgent" "$out" "the refusal names the valid values"
+check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+
+echo "T49c a priority is never required"
+newrepo; seed; "$queue" init >/dev/null
+rc=$("$queue" create --title "bug: plain" --body-file /tmp/slice.md --kind kind:bug >/dev/null 2>&1; echo $?)
+check "a create without a priority still succeeds" "$rc" "0"
+
+echo "T49d a question takes neither a kind nor a priority"
+newrepo; seed; "$queue" init >/dev/null
+printf '## Question\nis X feasible?\n' > /tmp/q.md
+rc=$("$queue" create --title "is X feasible" --body-file /tmp/q.md \
+       --park human:question >/dev/null 2>&1; echo $?)
+check "the question route is unchanged" "$rc" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

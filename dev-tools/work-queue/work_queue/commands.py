@@ -707,6 +707,7 @@ def create_issue(
     rung: str,
     extra_labels: list,
     dry: bool,
+    priority_label: str = "",
 ) -> str:
     if dry:
         print(f"would: gh issue create --title {title} --body-file <tmp>", file=sys.stderr)
@@ -725,6 +726,8 @@ def create_issue(
         labels.apply_queue_label(num, rung, dry)
     if kind_label:
         labels.add_label(num, kind_label, dry)
+    if priority_label:
+        labels.add_label(num, priority_label, dry)
     for label in extra_labels:
         if label:
             labels.add_label(num, label, dry)
@@ -871,6 +874,7 @@ def cmd_create(args, dry):
     title = _opt(args, "--title")
     path = _opt(args, "--body-file")
     kind = _opt(args, "--kind")
+    priority = _opt(args, "--priority")
     park = _opt(args, "--park")
     has_park = "--park" in args
     extra_labels = []
@@ -881,7 +885,8 @@ def cmd_create(args, dry):
             i += 2
         else:
             i += 1
-    known = {"--title", title, "--body-file", path, "--kind", kind, "--park", park, "--label"}
+    known = {"--title", title, "--body-file", path, "--kind", kind,
+             "--priority", priority, "--park", park, "--label"}
     known.update(extra_labels)
     _unknown(args, known)
 
@@ -894,6 +899,8 @@ def cmd_create(args, dry):
         gh.die("--park must be one of: " + " ".join(PARK_TARGETS))
     if kind and not labels.is_item_kind(kind):
         gh.die("--kind must be one of: " + " ".join(labels.ITEM_KINDS))
+    if priority and not labels.is_priority(priority):
+        gh.die("--priority must be one of: " + " ".join(labels.PRIORITIES))
     # A question waits for an answer before anyone can say what the work is, so it is the
     # one park target that takes no kind.
     queued = (bool(park) and park != "human:question") or any(
@@ -903,7 +910,7 @@ def cmd_create(args, dry):
         gh.die("--kind is required when the issue lands in the queue; human:question is the exception")
     gh.need_gh()
 
-    num = create_issue(title, text, kind or "", park or "", extra_labels, dry)
+    num = create_issue(title, text, kind or "", park or "", extra_labels, dry, priority or "")
     if dry:
         return 0
     if not num:
