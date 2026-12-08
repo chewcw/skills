@@ -1,0 +1,46 @@
+[
+ {
+  "query": "make that spec a ticket",
+  "should_trigger": true
+ },
+ {
+  "query": "raise a ticket for the worktree-cleanup spec, it's finished and sitting in .ai/specs",
+  "should_trigger": true
+ },
+ {
+  "query": "this spec has no issue on it — publish it and get it to the plan rung",
+  "should_trigger": true
+ },
+ {
+  "query": "publish the spec I wrote earlier today, I never made an issue for it",
+  "should_trigger": true
+ },
+ {
+  "query": "why does .ai/specs/2026-12-06-worktree-cleanup-design.md still say issue 0? deal with it",
+  "should_trigger": true
+ },
+ {
+  "query": "grill me on this idea before I write anything down",
+  "should_trigger": false
+ },
+ {
+  "query": "write the spec for issue 21, nobody is around to answer questions",
+  "should_trigger": false
+ },
+ {
+  "query": "write the implementation plan for the spec in .ai/specs/2026-12-08-spec-to-issue-design.md",
+  "should_trigger": false
+ },
+ {
+  "query": "the gate failed on my spec and I want to fix the scope line before it goes anywhere",
+  "should_trigger": false
+ },
+ {
+  "query": "break our product vision into scopes",
+  "should_trigger": false
+ },
+ {
+  "query": "implement task 2 of the plan and run the tests",
+  "should_trigger": false
+ }
+]

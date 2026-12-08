@@ -826,7 +826,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.8.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.9.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1040,13 +1040,18 @@ echo "T42 publish-spec comments a ready spec and leaves the issue body alone"
 newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
 before=$(field 2 body)
-"$queue" publish-spec --spec .ai/specs/two.md --issue 2 >/dev/null 2>&1; check "publish exits 0" "$?" "0"
+out=$("$queue" publish-spec --spec .ai/specs/two.md --issue 2 2>&1); check "publish exits 0" "$?" "0"
+contains "recorded issue: 2" "$out" "the command says what it recorded"
+contains "move --issue 2 --to agent:plan" "$out" "the next command is printed for the caller"
 check "the marker is on the issue" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec: two-transports -->"))] | length' "$FAKEGH_STATE")" "1"
 check "the issue body was not touched" "$(field 2 body)" "$before"
 check "the frontmatter stayed out" "$(last_comment 2 | grep -c '^topic:')" "0"
 contains "## Problem Statement" "$(last_comment 2)" "the spec body landed under the marker"
 out=$("$queue" publish-spec --spec .ai/specs/two.md --issue 3 2>&1)
-contains "issue: 3" "$out" "the reminder names the number to write"
+contains "already names issue 2" "$out" "a spec owned by another issue is refused"
+check "the refused publish recorded nothing" "$(grep -c '^issue: 2$' .ai/specs/two.md)" "1"
+check "the file now names the issue" "$(grep -c '^issue: 2$' .ai/specs/two.md)" "1"
+check "and the shape it went in" "$(grep -c '^spec_in: comment$' .ai/specs/two.md)" "1"
 "$queue" move --issue 2 --to agent:plan --spec .ai/specs/two.md >/dev/null 2>&1
 check "the spec then reaches agent:plan" "$?" "0"
 has "agent:plan" "$(labels_of_issue 2)" "the rung moved"
@@ -1079,12 +1084,8 @@ contains "## Problem Statement" "$(field 20 body)" "the spec text is there"
 has "agent:plan" "$(labels_of_issue 20)" "the new issue carries the rung"
 has "kind:feature" "$(labels_of_issue 20)" "the new issue carries the kind"
 check "no separate comment was posted" "$(jq -r '.issues[] | select(.number==20) | .comments | length' "$FAKEGH_STATE")" "0"
-python3 - .ai/specs/fresh.md <<'PY'
-import sys
-from pathlib import Path
-p = Path(sys.argv[1])
-p.write_text(p.read_text().replace("issue: 0", "issue: 20"))
-PY
+check "the file now names the new issue" "$(grep -c '^issue: 20$' .ai/specs/fresh.md)" "1"
+check "and records the body shape" "$(grep -c '^spec_in: body$' .ai/specs/fresh.md)" "1"
 "$queue" move --issue 20 --to agent:plan --spec .ai/specs/fresh.md >/dev/null 2>&1
 check "a body-published spec passes the gate" "$?" "0"
 
@@ -1206,6 +1207,84 @@ printf -- '## Outcome\nX is feasible via the queue lock\n\n## Boundary\n- Does: 
 "$queue" move --issue 20 --to agent:spec >/dev/null 2>&1
 check "the answered question reaches agent:spec" "$?" "0"
 check "the label moved" "$(labels_of_issue 20)" "kind:feature agent:spec"
+
+echo "T46 verify reports a ready spec that no issue names, and reconcile only points at it"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: loose\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/loose.md
+out=$("$queue" verify 2>&1); check "verify exits 3" "$?" "3"
+contains "V13" "$out" "a ready spec with no issue is drift"
+contains ".ai/specs/loose.md" "$out" "the finding names the file"
+out=$("$queue" verify --json 2>&1)
+contains '"rule":"V13"' "$out" "the rule is machine-readable too"
+contains "publish-spec" "$("$queue" reconcile 2>&1)" "reconcile points at the command, not at a label move"
+check "reconcile did not publish the spec" "$(grep -c '^issue: 0$' .ai/specs/loose.md)" "1"
+contains "V13" "$("$queue" verify 2>&1)" "the finding survives reconcile"
+
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: loose\nstatus: draft\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/loose.md
+case "$("$queue" verify 2>&1)" in *"V13"*) bad "a draft is not drift" ;; *) ok "a draft is not drift" ;; esac
+
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: loose\nstatus: ready\ngate: passed\n---\n\n## Problem Statement\nx\n' > .ai/specs/loose.md
+contains "V13" "$("$queue" verify 2>&1)" "an absent issue line is not published either"
+
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: standalone\nstatus: ready\ngate: passed\nissue: none\n---\n\n## Problem Statement\nx\n' > .ai/specs/standalone.md
+case "$("$queue" verify 2>&1)" in *"V13"*) bad "issue: none is deliberate, not drift" ;; *) ok "issue: none is deliberate, not drift" ;; esac
+
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/published.md
+case "$("$queue" verify 2>&1)" in *"V13"*) bad "a published spec is not drift" ;; *) ok "a published spec is not drift" ;; esac
+
+printf -- '%%s\n\nnot frontmatter at all\n' '---' > .ai/specs/bare.md
+case "$("$queue" verify 2>&1)" in *"V13"*) bad "a spec with no topic is not a candidate" ;; *) ok "a spec with no topic is not a candidate" ;; esac
+
+echo "T46b publishing rewrites only the two frontmatter fields"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: tidy\nstatus: ready\ngate: passed\nissue: 0\nspec_in: comment\nrepo: o/r\n---\n\n## Problem Statement\nkeep me\n' > .ai/specs/tidy.md
+cp .ai/specs/tidy.md "$tmp/before.md"
+"$queue" publish-spec --spec .ai/specs/tidy.md --issue 2 --dry-run >/dev/null 2>&1
+cmp -s .ai/specs/tidy.md "$tmp/before.md" && ok "a dry run writes nothing" || bad "a dry run writes nothing"
+"$queue" publish-spec --spec .ai/specs/tidy.md --issue 2 >/dev/null 2>&1
+check "the issue number landed" "$(grep -c '^issue: 2$' .ai/specs/tidy.md)" "1"
+check "the shape landed" "$(grep -c '^spec_in: comment$' .ai/specs/tidy.md)" "1"
+check "the field kept its position" "$(sed -n 5p .ai/specs/tidy.md)" "issue: 2"
+check "nothing else moved" "$(diff <(grep -v '^issue:\|^spec_in:' "$tmp/before.md") <(grep -v '^issue:\|^spec_in:' .ai/specs/tidy.md) | wc -l)" "0"
+
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: noissue\nstatus: ready\ngate: passed\n---\n\n## Problem Statement\nx\n' > .ai/specs/noissue.md
+"$queue" publish-spec --spec .ai/specs/noissue.md --new --kind kind:feature --label agent:plan >/dev/null 2>&1
+check "a spec with no issue line publishes" "$?" "0"
+check "the line was added" "$(grep -c '^issue: 20$' .ai/specs/noissue.md)" "1"
+
+echo "T46c a CRLF spec keeps its line endings when the fields are rewritten"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\r\ntopic: crlf\r\nstatus: ready\r\ngate: passed\r\nissue: 0\r\n---\r\n\r\n## Problem Statement\r\nx\r\n' > .ai/specs/crlf.md
+"$queue" publish-spec --spec .ai/specs/crlf.md --issue 2 >/dev/null 2>&1
+check "the publish succeeded" "$?" "0"
+check "the file is still CRLF" "$(grep -c $'\r' .ai/specs/crlf.md)" "$(wc -l < .ai/specs/crlf.md)"
+check "the number landed" "$(grep -c '^issue: 2' .ai/specs/crlf.md)" "1"
+
+echo "T46d a spec with no frontmatter block is refused, not corrupted"
+newrepo; seed; "$queue" init >/dev/null
+printf '# plain markdown\n\n## Problem Statement\nx\n' > .ai/specs/plain.md
+out=$("$queue" publish-spec --spec .ai/specs/plain.md --issue 2 2>&1)
+check "refused" "$?" "1"
+contains "no 'topic'" "$out" "the refusal names the missing field"
+check "the file was not touched" "$(head -1 .ai/specs/plain.md)" "# plain markdown"
+
+echo "T46e --new refuses a spec that already names an issue, instead of binding it to two"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: owned\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/owned.md
+cp .ai/specs/owned.md "$tmp/owned-before.md"
+out=$("$queue" publish-spec --spec .ai/specs/owned.md --new --kind kind:feature --label agent:plan 2>&1)
+check "a spec that names an issue cannot be published as a new one" "$?" "1"
+contains "already names issue 2" "$out" "the refusal names the issue it belongs to"
+check "nothing was created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
+cmp -s .ai/specs/owned.md "$tmp/owned-before.md" && ok "the file was not rewritten" || bad "the file was not rewritten"
+out=$("$queue" publish-spec --spec .ai/specs/owned.md --issue 2 2>&1)
+check "publishing it onto its own issue still works" "$?" "0"
+check "the number is unchanged" "$(grep -c '^issue: 2$' .ai/specs/owned.md)" "1"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

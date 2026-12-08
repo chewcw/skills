@@ -102,6 +102,11 @@ def findings():
                 )
             )
 
+    for path, status in artefacts.unpublished_specs():
+        if status != "ready":
+            continue
+        out.append(("V13", "-", f"ready but unpublished ({path})"))
+
     inbox = artefacts.inbox_dir()
     if os.path.isdir(inbox):
         for name in sorted(os.listdir(inbox)):
@@ -237,6 +242,12 @@ def cmd_reconcile(args, dry):
             continue
         print(f"#{issue}: spec is ready, moving it to agent:plan")
         labels.apply_queue_label(issue, "agent:plan", dry)
+
+    for path, status in artefacts.unpublished_specs():
+        if status != "ready":
+            continue
+        print(f"ready but unpublished: {path}")
+        print(f"  publish it: work-queue publish-spec --spec {path} --new --kind <kind>")
 
     print("reconcile done")
     return 0
