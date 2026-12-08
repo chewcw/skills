@@ -13,11 +13,39 @@ from typing import Any, Dict, List, Optional
 
 # Directories that hold collections of skills rather than being one themselves
 # are still scanned; `SKILL.md` is the actual marker, so no skip list is needed.
+#
+# This is a depth relative to the scan root, and it has to fit a stage layout:
+# `skills/<stage>/<skill>/SKILL.md` is two parts, so three leaves room for one
+# grouping level above a skill. It was 3 while skills sat at the root, which is
+# why a repo that moved them under a stage folder found nothing and reported it
+# as "no skills with evals" rather than as a depth problem.
 MAX_SKILL_DEPTH = 3
+
+# Roots tried, in order, when no --root is given: cwd, then `<cwd>/skills`. The
+# second exists because the common layout puts skills one level down, and a
+# silent empty result there is the failure this fallback removes.
+SKILL_ROOTS = ("", "skills")
+
+
+def find_skill_root(start: Optional[Path] = None) -> Path:
+    """The first root that actually contains a SKILL.md.
+
+    Falls back to cwd when neither does, so a caller with no skills still gets a
+    sensible root to report against.
+    """
+    base = Path(start).resolve() if start else Path.cwd().resolve()
+    for rel in SKILL_ROOTS:
+        candidate = base / rel if rel else base
+        if candidate.is_dir() and skill_dirs(candidate):
+            return candidate
+    return base
 
 
 def project_root(start: Optional[Path] = None) -> Path:
-    """The project whose skills are being checked: cwd, or a --root override.
+    """The project whose skills are being checked.
+
+    An explicit start is used as given. Without one, cwd is tried and then
+    `<cwd>/skills`, so a repo whose skills live one level down is still found.
 
     Deliberately NOT resolved from this file's location. These tools ship inside
     author-skill and get symlinked into ~/.agents/skills, so they run against
@@ -25,7 +53,9 @@ def project_root(start: Optional[Path] = None) -> Path:
     the skills-repo root instead. Defaulting to cwd keeps the tool generic;
     anywhere; the caller can still pass an explicit start.
     """
-    return Path(start).resolve() if start else Path.cwd().resolve()
+    if start:
+        return Path(start).resolve()
+    return find_skill_root()
 
 
 # Kept for backward compatibility with earlier invocations.

@@ -17,24 +17,43 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Optional
 
 HERE = Path(__file__).resolve().parent
+# The repo root that holds the skills being tested. Found, not assumed: these
+# tests live in author-skill/scripts, so a fixed number of parents encodes the
+# stage layout and breaks silently when a skill moves.
+sys.path.insert(0, str(HERE))
+from _common import project_root, skill_dirs  # noqa: E402
+
+# Walk up until a level holds MORE than one skill: author-skill's own directory
+# holds exactly one (itself), so the repo root is the first ancestor with several.
 REPO = HERE.parent.parent
+while REPO != REPO.parent and len(skill_dirs(REPO)) < 2:
+    REPO = REPO.parent
 VALIDATE = HERE / "validate_evals.py"
 TRIGGER = HERE / "run_trigger_evals.py"
 CONVERT = HERE / "skillforge_evals.py"
 
 sys.path.insert(0, str(HERE))
 
+import _common as common  # noqa: E402
 import run_trigger_evals as rte  # noqa: E402
 
 
-def run(script: Path, *args: str) -> tuple[int, str]:
+def find(name: str) -> list[Path]:
+    """The skill directory for `name`, wherever the layout puts it."""
+    hits = [d for d in skill_dirs(REPO) if d.name == name]
+    assert hits, f"no skill directory named {name} under {REPO}"
+    return hits
+
+
+def run(script: Path, *args: str, cwd: Optional[str] = None) -> tuple[int, str]:
     proc = subprocess.run(
         [sys.executable, str(script), *args],
         capture_output=True,
         text=True,
-        cwd=str(REPO),
+        cwd=cwd or str(REPO),
     )
     return proc.returncode, proc.stdout + proc.stderr
 
@@ -358,7 +377,10 @@ def _(tmp: Path) -> None:
 
 @case("dry run on a named skill scopes the roster")
 def _(tmp: Path) -> None:
-    code, out = run(TRIGGER, "--dry-run", "retrospective")
+    # The positional filter matches a path relative to the root, so it carries the
+    # stage folder the skill sits in. A bare name no longer selects anything.
+    rel = next(d for d in skill_dirs(REPO) if d.name == "retrospective")
+    code, out = run(TRIGGER, "--dry-run", str(rel.relative_to(REPO)))
     assert code == 0, out
     assert "/" in out and "queries:" in out, out
 
@@ -371,9 +393,7 @@ def _(tmp: Path) -> None:
 
 @case("human-only skills are kept out of the model roster")
 def _(tmp: Path) -> None:
-    roster = rte.build_roster(
-        REPO, [REPO / "grill-to-spec", REPO / "retrospective"]
-    )
+    roster = rte.build_roster(REPO, find("grill-to-spec") + find("retrospective"))
     assert "grill-to-spec" in roster.human_only, roster.human_only
     assert "grill-to-spec" not in roster.auto, roster.auto
     assert not any("grill-to-spec:" in entry for entry in roster.entries), roster.entries
@@ -392,13 +412,41 @@ def _(tmp: Path) -> None:
 
 @case("human-only positives are not scored, only their near misses")
 def _(tmp: Path) -> None:
-    cases, notes, _ = rte.collect_cases(
-        REPO, [REPO / "grill-to-spec"], limit=0
-    )
+    cases, notes, _ = rte.collect_cases(REPO, find("grill-to-spec"), limit=0)
     assert cases, "expected the near misses to survive"
     assert all(should is False for _, _, should in cases), cases
     assert all(not any(skill == "grill-to-spec" and should for skill, _, should in cases) for _ in [0])
     assert any("not router-testable" in note for note in notes), notes
+
+@case("a nested skills/ directory is found without --root")
+def _(tmp: Path) -> None:
+    # The layout this repo uses: <project>/skills/<stage>/<skill>/SKILL.md.
+    nested = tmp / "project"
+    make_skill(nested / "skills" / "build", "nested-skill")
+    code, out = run(TRIGGER, "--dry-run", cwd=str(nested))
+    assert code == 0, out
+    assert "queries:" in out, out
+    assert "no skills with evals found" not in out, out
+
+
+@case("a skill three levels down is still scanned")
+def _(tmp: Path) -> None:
+    # Depth 3 is the limit the stage layout needs: skills/<stage>/<skill>.
+    nested = tmp / "project"
+    make_skill(nested / "skills" / "a" / "b", "deep-skill")
+    root = common.find_skill_root(nested)
+    names = [d.name for d in common.skill_dirs(root)]
+    assert "deep-skill" in names, names
+
+
+@case("an empty project still reports no skills, without a traceback")
+def _(tmp: Path) -> None:
+    empty = tmp / "empty"
+    empty.mkdir()
+    code, out = run(TRIGGER, "--dry-run", cwd=str(empty))
+    assert code == 1, out
+    assert "no skills with evals found" in out, out
+    assert "Traceback" not in out, out
 
 
 def main() -> int:
