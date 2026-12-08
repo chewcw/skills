@@ -11,8 +11,7 @@ install unit is still the single skill folder.
 |---|---|
 | `meta/` | writing skills |
 | `intake/` | inbound work |
-| `define/` | intent, scope, design |
-| `spec/` | the spec file |
+| `define/` | intent, scope, spec, design |
 | `plan/` | plans and handoff packs |
 | `build/` | implementation |
 | `review/` | review, debug, verification |

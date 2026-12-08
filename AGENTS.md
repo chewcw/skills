@@ -15,9 +15,9 @@
 
 - `skills/<stage>/<skill>/SKILL.md`. The stage folder is for readers; it is never part of a path
   inside a skill, and it is never the install unit.
-- The stage folders are `meta`, `intake`, `define`, `spec`, `plan`, `build`, `review`, `ship`,
+- The stage folders are `meta`, `intake`, `define`, `plan`, `build`, `review`, `ship`,
   `knowledge`, `writing`, `output`. A new skill goes in the stage that owns its trigger, not a new
-  folder. Add a stage only when no existing one fits.
+  folder. Add a stage only when no existing one fits, and never one that holds a single skill.
 - A skill folder name matches its frontmatter `name:`. Renaming one means renaming both, plus the
   `name:` of every skill that cites it.
 - Never nest a skill inside a skill. One `SKILL.md` per folder, and no `SKILL.md` beneath another.
