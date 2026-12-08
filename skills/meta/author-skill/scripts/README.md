@@ -6,9 +6,14 @@ dependencies, no network except where noted.
 These exist because the eval half of Anthropic's `skill-creator` runs on
 `claude -p`, and skills should be testable without it.
 
-They are generic: the project being checked is the **current working directory**,
-or whatever `--root` names. They do not care which repository they were authored
-in, and they never touch `~/.agents/skills`.
+They are generic: the project being checked is whatever `--root` names, or found
+from the **current working directory**. The search tries cwd, then `cwd/skills`,
+and picks the first that holds a `SKILL.md`. A skill may sit at the root
+(`triage/`) or under one or more grouping folders (`define/triage/`); both
+resolve without a flag, up to three levels deep.
+
+They do not care which repository they were authored in, and they never touch
+`~/.agents/skills`.
 
 Invoke them through the skill directory, which works from anywhere:
 
