@@ -1,6 +1,6 @@
 ---
 name: test-driven-development
-description: Write the failing test before the code it demands, and pass the entry gate before any code at all. Use when starting or continuing any implementation — a bug fix, a small change, a refactor, a quick ask — and when executing plan steps, where this skill governs how the test cycle in a writing-plans task file is actually run. Decides how one test is written, not which behaviours get tests or at what level — that is test-plan. The entry gate asks file-or-inline before the first line of code, and its exemption is a printed plan path or queue claim receipt. Trigger words include "add a test", "fix this bug", "write tests for this", "just make this change", "no plan, just do it". Also answers a green run that proves nothing — "the test passed on its first run", "the test passed without any code change", "is this test actually testing anything", where the rule is that a first-run pass is a bug in the test.
+description: Write the failing test before the code it demands, and pass the entry gate before any code at all. Use when starting or continuing any implementation — a bug fix, a small change, a refactor, a quick ask — and when executing plan steps, where this skill governs how the test cycle in a writing-plans task file is actually run. Decides how one test is written, not which behaviours get tests or at what level — that is test-plan. The entry gate asks file-or-inline before the first line of code, and its exemption is a printed plan path or queue claim receipt. Trigger words include "add a test", "fix this bug", "write tests for this", "just make this change", "no plan, just do it". Also answers a green run that proves nothing — "the test passed on its first run", "the test passed without any code change", "is this test actually testing anything", where the rule is that a first-run pass is a bug in the test. Also the owner of the regression guard once a bug is fixed — "the bug is fixed, make sure it stays fixed", "keep it from happening again", "add a test so this cannot come back" — where the fix is not done until a test fails without it.
 ---
 
 # Test-Driven Development
@@ -108,6 +108,12 @@ Subagents and plan executors drift toward fake TDD. These rules are the guard:
   the behavior already exists (delete the test or test the actual gap) or the
   test asserts nothing (an assert that cannot fail, a mock checking itself,
   a test of a stub). Fix the test before any implementation.
+- **A fix is not done until the test fails without it.** After fixing a bug,
+  the guard test goes in and you prove it by reverting the fix or disabling the
+  new branch: the test must go red. A guard test written after the fix and
+  never seen failing is untested, and it is the one most likely to assert
+  nothing. "Make sure it stays fixed" is a request for that test, not for a
+  re-run of the suite.
 - **Never write test and implementation in one step.** If you catch yourself
   with both on screen before the red run, delete the implementation part and
   run the test first.

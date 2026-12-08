@@ -155,6 +155,10 @@ def parse_picks(content: str, known: Sequence[str]) -> List[str]:
     return [lowered.get(str(p).strip().lower(), str(p).strip()) for p in picks]
 
 
+# Sent on every model call. Overridable so a caller can identify itself.
+USER_AGENT = os.environ.get("EVAL_USER_AGENT", "chewcw-trigger-evals/1.0")
+
+
 def http_predict(cfg: Dict[str, Any]) -> Callable[[str, str], List[str]]:
     """One chat completion per query against an OpenAI-compatible endpoint."""
     base_url = cfg["base_url"].rstrip("/")
@@ -162,6 +166,10 @@ def http_predict(cfg: Dict[str, Any]) -> Callable[[str, str], List[str]]:
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {cfg['api_key']}",
+        # Some OpenAI-compatible gateways sit behind a CDN that blocks the
+        # default urllib agent with a 403 before the request reaches the API.
+        # A named agent is what makes the difference; the value does not matter.
+        "User-Agent": USER_AGENT,
     }
 
     def predict(system: str, query: str) -> List[str]:
