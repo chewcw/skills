@@ -332,6 +332,7 @@ export QUEUE_SPECS_DIR=docs/specs QUEUE_PLANS_DIR=docs/plans QUEUE_PLAN_INDEX=IN
 check "spec gate reads the configured dir" "$?" "0"
 "$queue" move --issue 2 --to agent:build --plan docs/plans/x/INDEX.md >/dev/null 2>&1
 check "plan gate reads the configured index and seal" "$?" "0"
+"$queue" priority --issue 2 --to priority:normal >/dev/null 2>&1
 out=$("$queue" verify 2>&1)
 case "$out" in *"#2 "*) bad "no findings for #2 in the configured layout" "$out" ;; *) ok "no findings for #2 in the configured layout" ;; esac
 unset QUEUE_SPECS_DIR QUEUE_PLANS_DIR QUEUE_PLAN_INDEX QUEUE_SEAL_FILE
@@ -1364,6 +1365,51 @@ newrepo; seed; "$queue" init >/dev/null
 "$queue" priority --issue 2 --to priority:high >/dev/null 2>&1
 contains '"priority":"priority:high"' "$("$queue" list --stage agent:spec --json 2>&1)" \
   "the field is emitted for a caller that wants to sort"
+
+echo "T48 verify reports a queued issue with no priority"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+out=$("$queue" verify 2>&1)
+contains "V13 #2" "$out" "the queued issue is named"
+"$queue" priority --issue 2 --to priority:normal >/dev/null 2>&1
+out=$("$queue" verify 2>&1)
+case "$out" in *"V13 #2"*) bad "the finding clears once set" "$out" ;; *) ok "the finding clears once set" ;; esac
+
+echo "T48b a human-lane issue needs no priority"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" park --issue 4 --to human:triage --reason "needs routing" >/dev/null 2>&1
+case "$("$queue" verify 2>&1)" in
+  *"V13 #4"*) bad "human:triage is exempt" "" ;;
+  *) ok "human:triage is exempt" ;;
+esac
+
+echo "T48c the epic is exempt"
+newrepo; seed; "$queue" init >/dev/null
+case "$("$queue" verify 2>&1)" in
+  *"V13 #1"*) bad "an epic is a container" "" ;;
+  *) ok "an epic is a container" ;;
+esac
+
+echo "T48d two priorities is a finding"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" priority --issue 2 --to priority:high >/dev/null 2>&1
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 2:
+        i["labels"].append("priority:low")
+json.dump(d, open(p, "w"))
+PY
+out=$("$queue" verify 2>&1)
+contains "2 priority labels" "$out" "the stacked pair is named"
+
+echo "T48e reconcile does not invent a priority"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" reconcile >/dev/null 2>&1
+check "no priority was guessed" "$(labels_of_issue 2)" "kind:feature agent:spec"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
