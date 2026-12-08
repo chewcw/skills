@@ -1,6 +1,6 @@
 ---
 name: test-driven-development
-description: Write the failing test before the code it demands, and pass the entry gate before any code at all. Use when starting or continuing any implementation — a bug fix, a small change, a refactor, a quick ask — and when executing plan steps, where this skill governs how the test cycle in a writing-plans task file is actually run. The entry gate asks file-or-inline before the first line of code, and its exemption is a printed plan path or queue claim receipt. Trigger words include "add a test", "fix this bug", "write tests for this", "just make this change", "no plan, just do it".
+description: Write the failing test before the code it demands, and pass the entry gate before any code at all. Use when starting or continuing any implementation — a bug fix, a small change, a refactor, a quick ask — and when executing plan steps, where this skill governs how the test cycle in a writing-plans task file is actually run. Decides how one test is written, not which behaviours get tests or at what level — that is test-plan. The entry gate asks file-or-inline before the first line of code, and its exemption is a printed plan path or queue claim receipt. Trigger words include "add a test", "fix this bug", "write tests for this", "just make this change", "no plan, just do it".
 ---
 
 # Test-Driven Development
@@ -146,9 +146,14 @@ skill this gate replaced. That skill is no longer installed; the gate is the who
 
 ## See Also
 
+- `test-plan` — what to test and at which level, before this cycle starts
 - `writing-plans` — planned work embeds this cycle as task steps
 - `systematic-debugging` — bug root cause before the reproduction test
 - `verify-completion` — proving done after the last green run
 - `references/entry-gate.md` — the ask, the two branches, and the routes copy
+
+This skill governs how one test is written. It does not decide which behaviours
+deserve a test, or whether the suite would notice a bug — that is `test-plan`,
+and it runs first when a spec or plan is about to be implemented.
 
 Task files from `writing-plans` hold the cycle as Steps 1 to 4. Run those steps as written. The red run is not optional even when the plan pastes test code.

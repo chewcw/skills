@@ -19,6 +19,8 @@ Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 
 **Context:** If you work in an isolated worktree, create it with the `git-worktrees` skill at execution time. That skill is the single source of truth for worktree placement. If that skill is not found, fallback to `.worktrees/<branch-name>` at the project root.
 
+**Test scope:** this file decides what each test *says*. It does not decide which behaviours get a test, at what level, or whether the suite would notice a bug. That is `test-plan`, and it runs before the task files are drafted. If it is not installed, answer the same three questions by hand in the index header — level per criterion, criteria no test can reach, mutation decision — and say once that you did it inline.
+
 **Save plans to a directory:** `$(ai-path plans)/YYYY-MM-DD-<feature-name>/`
 (Do NOT add `.ai/` to `.gitignore` — the user decides whether to commit it.)
 (User preferences for plan location override this default.)
@@ -160,6 +162,7 @@ stage: plan
 **Architecture:** [2-3 sentences]
 **Tech Stack:** [key technologies]
 **Detail level:** tests-full | full | signatures
+**Test plan:** [`test-plan`] — [level per criterion, criteria no test can reach, mutation decision]
 
 ## Global Constraints
 [Project-wide requirements from the spec, one line each, exact values verbatim. Every task includes these.]
