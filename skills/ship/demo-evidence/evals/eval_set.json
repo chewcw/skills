@@ -1,0 +1,10 @@
+[
+  { "query": "show me it working, record a demo of the new list output", "should_trigger": true },
+  { "query": "this change moves the settings button, add evidence to the PR", "should_trigger": true },
+  { "query": "capture what the CLI prints now so the reviewer can see it", "should_trigger": true },
+  { "query": "the page layout changed, I want a recording in the pull request", "should_trigger": true },
+  { "query": "review my branch before merge", "should_trigger": false },
+  { "query": "write the implementation plan from the spec", "should_trigger": false },
+  { "query": "add a visual regression check with pixel diffing", "should_trigger": false },
+  { "query": "commit the screenshots to the docs folder", "should_trigger": false }
+]
