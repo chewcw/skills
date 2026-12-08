@@ -84,10 +84,10 @@ claim_clean() { # claim with every ambient coding-agent marker removed
 echo "T1 init"
 newrepo; seed
 "$queue" init >/dev/null; check "init exit" "$?" "0"
-check "eleven labels" "$(jq '.labels | length' "$FAKEGH_STATE")" "11"
+check "fifteen labels" "$(jq '.labels | length' "$FAKEGH_STATE")" "15"
 check "colour of agent:build" "$(jq -r '.labels[] | select(.name=="agent:build").color' "$FAKEGH_STATE")" "0E8A16"
 check "every label has a description" "$(jq -r '[.labels[] | select(.description=="")] | length' "$FAKEGH_STATE")" "0"
-"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "11"
+"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "15"
 
 echo "T2 move to agent:plan with no spec"
 "$queue" move --issue 2 --to agent:plan >/dev/null 2>&1; check "exit 1" "$?" "1"
@@ -1285,6 +1285,34 @@ cmp -s .ai/specs/owned.md "$tmp/owned-before.md" && ok "the file was not rewritt
 out=$("$queue" publish-spec --spec .ai/specs/owned.md --issue 2 2>&1)
 check "publishing it onto its own issue still works" "$?" "0"
 check "the number is unchanged" "$(grep -c '^issue: 2$' .ai/specs/owned.md)" "1"
+
+||||||| parent of 59ce1a6 (feat(queue): add a priority axis with one value and a setter)
+echo "T51 priority sets one value and replaces the old one"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" priority --issue 2 --to priority:low >/dev/null 2>&1
+check "the priority landed" "$(labels_of_issue 2)" "kind:feature priority:low"
+"$queue" priority --issue 2 --to priority:urgent >/dev/null 2>&1
+check "one value, not two" "$(labels_of_issue 2)" "kind:feature priority:urgent"
+contains "priority: urgent" "$("$queue" priority --issue 2 --to priority:urgent 2>&1)" "the change is reported"
+
+echo "T51b priority refuses a value outside the four"
+out=$("$queue" priority --issue 2 --to priority:whatever 2>&1); rc=$?
+check "an unknown value exits 1" "$rc" "1"
+contains "priority:urgent" "$out" "the refusal names the valid values"
+
+echo "T51c a missed label write exits 3"
+newrepo; seed; "$queue" init >/dev/null
+rc=$(FAKEGH_DROP_LABELS=priority:high "$queue" priority --issue 2 --to priority:high \
+       >/dev/null 2>&1; echo $?)
+check "a silent miss is not a success" "$rc" "3"
+
+echo "T51d init creates the four labels and stays idempotent"
+newrepo; seed
+"$queue" init >/dev/null 2>&1
+for p in urgent high normal low; do
+  has "priority:$p" "$(jq -r '[.labels[].name]|join(" ")' "$FAKEGH_STATE")" "init created priority:$p"
+done
+check "a second init does not fail" "$("$queue" init >/dev/null 2>&1; echo $?)" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

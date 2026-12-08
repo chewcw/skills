@@ -557,6 +557,25 @@ def cmd_kind(args, dry):
     return 0
 
 
+def cmd_priority(args, dry):
+    n = _opt(args, "--issue")
+    to = _opt(args, "--to")
+    if not n:
+        gh.die("--issue N is required")
+    if not labels.is_priority(to):
+        gh.die("--to must be one of: " + " ".join(labels.PRIORITIES))
+    gh.need_gh()
+    labels.ensure_labels(dry)
+    current = labels.labels_of(n)
+    # Single value, so the previous answer is removed rather than stacked.
+    for name in labels.PRIORITIES:
+        if name != to and labels.has_label(current, name):
+            labels.remove_label(n, name, dry)
+    labels.add_label(n, to, dry)
+    print(f"#{n} priority: {to.split(':', 1)[1]}")
+    return 0
+
+
 def promote_file(path, n):
     """Record the promotion in the capture file itself, so it cannot be drained twice."""
     p = Path(path)

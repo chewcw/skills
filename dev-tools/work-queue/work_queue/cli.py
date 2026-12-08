@@ -19,6 +19,7 @@ USAGE = {
     "move": "move --issue N --to LABEL [gates]",
     "park": "park --issue N --to human:triage|human:info|human:question --reason TEXT",
     "kind": "kind --issue N --to kind:bug|kind:feature|kind:task",
+    "priority": "priority --issue N --to priority:urgent|high|normal|low",
     "close": "close --issue N --reason done|wontfix|dup [--note TEXT] [--of N] [--concept SLUG]",
     "reopen": "reopen --issue N --reason TEXT",
     "verify": "verify [--json]",
@@ -72,6 +73,7 @@ DISPATCH["close"] = commands.cmd_close
 DISPATCH["reopen"] = commands.cmd_reopen
 DISPATCH["park"] = commands.cmd_park
 DISPATCH["kind"] = commands.cmd_kind
+DISPATCH["priority"] = commands.cmd_priority
 DISPATCH["verify"] = verify.cmd_verify
 DISPATCH["reconcile"] = verify.cmd_reconcile
 DISPATCH["promote"] = commands.cmd_promote
