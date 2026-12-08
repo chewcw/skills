@@ -33,7 +33,7 @@ From PyPI:
                                                 write the frontmatter and the body from stdin
     ai-path --version
 
-Kinds: `specs`, `plans`, `sdd`, `inbox`, `inline`, `intent`, `retros`, `out-of-scope`, `mockups`,
+Kinds: `specs`, `plans`, `sdd`, `inbox`, `inline`, `evidence`, `intent`, `retros`, `out-of-scope`, `mockups`,
 `research`, `ideas`, `roadmap`, `plan-pack`, `decisions`, `study`, `scratch`. `ai-path docs` is
 the single description of them.
 
@@ -57,6 +57,7 @@ Precedence: environment, then `.ai-paths`, then the default.
 | `plans` | `.ai/plans` | `QUEUE_PLANS_DIR` |
 | `sdd` | `.ai/sdd` | `AI_SDD_DIR` |
 | `inbox` | `.ai/inbox` | `QUEUE_INBOX_DIR` |
+| `evidence` | `.ai/evidence` | `AI_EVIDENCE_DIR` |
 | `intent` | `.ai/intent` | `AI_INTENT_DIR` |
 | `retros` | `.ai/retros` | `AI_RETROS_DIR` |
 | `out-of-scope` | `.ai/out-of-scope` | `AI_OUT_OF_SCOPE_DIR` |

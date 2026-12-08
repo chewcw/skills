@@ -2,7 +2,7 @@
 name: grill-to-spec
 description: Interview the user, then write a spec. Grills in two phases (one-question-at-a-time intent first, then a design frontier in rounds) and turns the confirmed understanding into a dated design file in the specs directory plus a GitHub issue, which moves to `agent:plan` only if it passes the readiness gate. Use when the user says "grill me", "interview me", "stress-test this", "spec this out", or gives a vague feature ask with no plan yet.
 disable-model-invocation: true
-compatibility: Requires work-queue 0.10.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0 && uv tool install chewcw-ai-path==0.4.0
+compatibility: Requires work-queue 0.10.x and ai-path 0.5.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0 && uv tool install chewcw-ai-path==0.5.0
 ---
 
 # Grill to Spec
@@ -411,7 +411,7 @@ use what it prints:
 
 Install it once if the command is missing, then confirm with `ai-path --version`:
 
-    uv tool install chewcw-ai-path==0.4.0
+    uv tool install chewcw-ai-path==0.5.0
 
 Where `ai-path` cannot be installed, use `.ai/specs/` and say once that you fell back to it. The
 kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;

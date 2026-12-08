@@ -1,7 +1,7 @@
 ---
 name: writing-plans
 description: Use when you have a spec or requirements for a multi-step task, before touching code. Produces a split plan (short index plus one self-contained file per task) that fits small context windows. Also audits the comments in every code block it drafts or revises, so the plan never ships comments that only make sense to the author.
-compatibility: Requires work-queue 0.10.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0 && uv tool install chewcw-ai-path==0.4.0
+compatibility: Requires work-queue 0.10.x and ai-path 0.5.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0 && uv tool install chewcw-ai-path==0.5.0
 ---
 
 # Writing Plans
@@ -116,7 +116,7 @@ use what it prints:
 
 Install it once if the command is missing, then confirm with `ai-path --version`:
 
-    uv tool install chewcw-ai-path==0.4.0
+    uv tool install chewcw-ai-path==0.5.0
 
 Where `ai-path` cannot be installed, use `.ai/plans/` and say once that you fell back to it. The
 kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
