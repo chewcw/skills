@@ -21,10 +21,6 @@ VOCAB = [
     ("kind:bug", "D73A4A", "A defect: something is wrong"),
     ("kind:feature", "A2EEEF", "A wanted change: new behaviour or capability"),
     ("kind:task", "C5DEF5", "A chore: upkeep with no new behaviour"),
-    ("priority:urgent", "B60205", "The next claim; other work stops"),
-    ("priority:high", "D93F0B", "Next after any in-flight urgent item"),
-    ("priority:normal", "FBCA04", "Scheduled work"),
-    ("priority:low", "C2E0C6", "Worth doing, pleasantly never"),
 ]
 
 # Closed-and-later is a state, not a queue position, so it never appears on an open issue.
@@ -33,10 +29,6 @@ STATE_VOCAB = [("deferred", "6E7781", "Not now; closed with a reason")]
 # The kinds a queue item can carry. kind:intent is excluded: it marks an epic, which is a
 # container and never sits in the queue.
 ITEM_KINDS = ("kind:bug", "kind:feature", "kind:task")
-
-# A fourth axis, single value. Rank order is the tuple order, so `list` sorts on the
-# index and the words never need a mapping table of their own.
-PRIORITIES = ("priority:urgent", "priority:high", "priority:normal", "priority:low")
 
 # Labels the tool does not own but must not flag as foreign.
 GITHUB_DEFAULTS = (
@@ -74,20 +66,6 @@ def has_label(labels, name):
 
 def is_item_kind(name):
     return name in ITEM_KINDS
-
-
-def is_priority(name):
-    return name in PRIORITIES
-
-
-def priority_in(labels):
-    """The one value present in a label string, or '' when there is none."""
-    return next((n for n in PRIORITIES if has_label(labels, n)), "")
-
-
-def priority_rank(name):
-    """Sort key: 0 for urgent through 3 for low. Anything else sorts last."""
-    return PRIORITIES.index(name) if name in PRIORITIES else len(PRIORITIES)
 
 
 def kind_in(labels):

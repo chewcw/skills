@@ -9,7 +9,7 @@ USAGE = {
     "list": "list --stage LABEL [--json]",
     "search": "search --query TEXT [--state open|closed|all] [--json [FIELDS]]",
     "claim": "claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]",
-    "create": "create --title T --body-file F [--kind K] [--priority P] [--park LABEL] [--label L]",
+    "create": "create --title T --body-file F [--kind K] [--park LABEL] [--label L]",
     "record": "record --issue N --artefact PATH",
     "comment": "comment --issue N --body-file F [--marker spec|triage]",
     "edit-body": "edit-body --issue N --body-file F",
@@ -19,7 +19,6 @@ USAGE = {
     "move": "move --issue N --to LABEL [gates]",
     "park": "park --issue N --to human:triage|human:info|human:question --reason TEXT",
     "kind": "kind --issue N --to kind:bug|kind:feature|kind:task",
-    "priority": "priority --issue N --to priority:urgent|high|normal|low",
     "close": "close --issue N --reason done|wontfix|dup [--note TEXT] [--of N] [--concept SLUG]",
     "reopen": "reopen --issue N --reason TEXT",
     "verify": "verify [--json]",
@@ -73,7 +72,6 @@ DISPATCH["close"] = commands.cmd_close
 DISPATCH["reopen"] = commands.cmd_reopen
 DISPATCH["park"] = commands.cmd_park
 DISPATCH["kind"] = commands.cmd_kind
-DISPATCH["priority"] = commands.cmd_priority
 DISPATCH["verify"] = verify.cmd_verify
 DISPATCH["reconcile"] = verify.cmd_reconcile
 DISPATCH["promote"] = commands.cmd_promote

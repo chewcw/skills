@@ -2,7 +2,7 @@
 name: release
 description: Take verified work the last mile — pre-launch checklist, version bump and tag, publish, deploy, staged rollout, and the rollback plan written before the deploy starts. Use when the user says "release it", "tag it", "deploy", "publish this version", "cut a release", "roll this out", or when a merge has landed and someone has to make it live. Human-started only, because it changes production state. Not for writing PR text, release notes or a changelog, which is ship.
 disable-model-invocation: true
-compatibility: Requires work-queue 0.10.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0
+compatibility: Requires work-queue 0.9.x on PATH. Install with uv tool install chewcw-work-queue==0.9.0
 ---
 
 # Release

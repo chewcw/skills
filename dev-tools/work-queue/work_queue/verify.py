@@ -38,7 +38,6 @@ def findings():
         label_text = " ".join(names)
         queue_count = sum(1 for x in names if labels.is_queue(x))
         kind_count = sum(1 for x in names if x.startswith("kind:"))
-        priority_count = sum(1 for x in names if labels.is_priority(x))
 
         if state == "OPEN":
             if labels.has_label(label_text, "kind:intent"):
@@ -53,18 +52,11 @@ def findings():
         if kind_count > 1:
             out.append(("V6", n, f"{kind_count} kind labels ({label_text})"))
 
-        if priority_count > 1:
-            out.append(("V14", n, f"{priority_count} priority labels ({label_text})"))
-
         # Queued work needs a kind. A parked item waits for a human to decide what it is,
         # and an epic is a container rather than a queue item.
         if state == "OPEN" and any(x.startswith("agent:") for x in names):
             if not labels.has_label(label_text, "kind:intent") and not labels.kind_in(label_text):
                 out.append(("V12", n, "queued with no kind label"))
-            # Priority orders the frontier. It is reported rather than gated: a missing
-            # value costs a wrong order, not a broken artefact.
-            if not labels.has_label(label_text, "kind:intent") and not labels.priority_in(label_text):
-                out.append(("V14", n, "queued with no priority label"))
 
         for name in names:
             if labels.is_vocab(name):

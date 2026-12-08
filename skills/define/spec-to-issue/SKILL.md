@@ -1,7 +1,7 @@
 ---
 name: spec-to-issue
 description: Turn a spec file that already exists into a GitHub issue and move it to agent:plan. Use when the user says "make that spec a ticket", "raise a ticket for this", "publish the spec", "this spec has no issue", or asks why a finished spec has no ticket. Publishes to an existing issue as a marked comment when one already covers the topic. Refuses a spec whose gate failed, or one not marked ready, instead of creating a ticket for it. Not for writing a spec (grill-to-spec), writing one from a ticket (spec-from-issue), or writing a plan (writing-plans).
-compatibility: Requires work-queue 0.10.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0 && uv tool install chewcw-ai-path==0.4.0
+compatibility: Requires work-queue 0.9.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.9.0 && uv tool install chewcw-ai-path==0.4.0
 ---
 
 # Spec to issue

@@ -1,7 +1,7 @@
 ---
 name: security-review
 description: Review a diff, feature, or design for security defects before merge — threat-model the trust boundaries it touches, then check the changed code against OWASP categories, then check the dependencies it adds. Use when the diff touches auth, sessions, permissions, money, user input, file or SQL access, secrets, crypto, or an external integration; when a reviewer says "run the security lens"; or when the code-review loop needs its security finding to cite a CWE instead of an opinion. Not a penetration test and not a compliance audit.
-compatibility: Requires work-queue 0.10.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0
+compatibility: Requires work-queue 0.9.x on PATH. Install with uv tool install chewcw-work-queue==0.9.0
 ---
 
 # Security Review
@@ -147,9 +147,9 @@ then fix, then file. Tell the human in the same message, not in a summary later.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.10.0
+    uv tool install chewcw-work-queue==0.9.0
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.10.0 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.9.0 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 ## Security as a merge gate

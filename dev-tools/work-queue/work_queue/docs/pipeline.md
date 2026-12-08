@@ -47,29 +47,12 @@ This file owns the rules. Entry routing lives in each skill description plus Rou
 | `kind:bug` | A defect: something is wrong | — (type axis) |
 | `kind:feature` | A wanted change: new behaviour or capability | — (type axis) |
 | `kind:task` | A chore: upkeep with no new behaviour | — (type axis) |
-| `priority:urgent` | Everything else stops; the next claim is this | — (urgency axis) |
-| `priority:high` | The next thing after any in-flight urgent item | — (urgency axis) |
-| `priority:normal` | Scheduled work; what `triage` records when nobody chooses | — (urgency axis) |
-| `priority:low` | Worth doing, pleasantly never | — (urgency axis) |
 
 Rules:
 
 - **Exactly one queue label** on every open work item.
 - **The epic is exempt.** An issue carrying `kind:intent` is a container, not a queue item: it has no queue label, and it never appears in `list --stage`. Its thread is the intent's archive: one frozen comment per revision.
 - **At most one `kind:` label**, independent of the queue axis.
-- **At most one `priority:` label**, independent of both other axes. `priority` removes the
-  previous value before adding the new one, so changing the answer is one command.
-- **A missing priority is reported, never guessed.** `verify` reports it as V14 for any open
-  issue carrying an `agent:` label. No gate refuses a move on it: the cost of a missing
-  value is a frontier in the wrong order, not a broken artefact.
-- **The tool never fills one in.** An absent priority stays absent until a skill or a human
-  writes it. A default applied in code would make a chosen value indistinguishable from an
-  unchosen one.
-- **`list` orders the frontier by priority**, urgent first, then by issue number so two items
-  of equal priority have a stable order. It orders what is already unblocked; it never
-  promotes an issue whose `## Depends on` names open work.
-- **No `reconcile` repair.** Setting a priority is a scheduling judgement, which `reconcile`
-  cannot make. It leaves the finding standing, as it does for a missing kind.
 - **Exactly one kind on queued work.** An issue carrying an `agent:` label carries one of
   `kind:bug`, `kind:feature`, `kind:task`. A `human:triage`, `human:info` or `human:question`
   issue may carry none until a human decides what the work is.
@@ -143,8 +126,6 @@ The other side of the same coin: a spec that is `ready` and names no issue. Noth
 | Entry | Who acts | The move |
 |---|---|---|
 | Inbound issue you did not create | human | fail-closed Action → `human:triage`; `/skill:triage` → `move --to agent:spec` or `agent:plan` |
-| Inbound issue routed to a rung | human | `triage` sets the priority in the same brief that carries the category, then `move` |
-| Slices cut from an intent | agent | `intent-to-scopes` writes each slice's priority on the `create` call that writes its kind |
 | Inbound request too big for one spec | human | stays `human:triage`, `route=intent`; runs `/skill:intent-to-scopes` |
 | Inbound report too thin to verify | human | `park --to human:info --reason …`; reporter replies → `move --to human:triage` |
 | A question with no answer yet ("is X feasible?") | human | `park --to human:question --reason …`, no kind and no spec. Answer arrives → write `## Outcome` + `## Boundary` into the body, `kind --issue N --to kind:feature`, then `move --to agent:spec`; answered "no" → `close --reason wontfix` |

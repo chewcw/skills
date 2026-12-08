@@ -1,7 +1,7 @@
 ---
 name: subagent-driven-development
 description: Use when executing a sealed implementation plan whose tasks are independent, in the current session, dispatching one fresh-context subagent per task. The distinguishing signal against executing-plans — each task gets its own clean context or fresh subagent, or the plan has several tasks that do not depend on each other. Use executing-plans instead when the plan runs task by task in one continuous session with review checkpoints between them.
-compatibility: Requires work-queue 0.10.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0 && uv tool install chewcw-ai-path==0.4.0
+compatibility: Requires work-queue 0.9.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.9.0 && uv tool install chewcw-ai-path==0.4.0
 ---
 
 # Subagent-Driven Development
@@ -11,8 +11,8 @@ Execute the plan one task at a time. Dispatch one fresh implementer subagent for
 **Why subagents:** You delegate tasks to specialized agents with isolated context. You write exact instructions and context for each agent. The agent stays focused on its task. The agent never inherits your session context or history. You keep your own context for coordination work.
 
 **Core principle:** One fresh subagent for each task. One item, one runner: if the plan belongs to an issue, claim it first with `work-queue claim --stage agent:build` and close it when the last task lands. Never start a task set whose issue is claimed by someone else. One task review for spec and quality after each task. The queue is the `work-queue` command on `PATH`; if it is missing, install it once with
-`uv tool install chewcw-work-queue==0.10.0`
-(or run a one-off with `uvx --from chewcw-work-queue==0.10.0 work-queue`) and confirm with
+`uv tool install chewcw-work-queue==0.9.0`
+(or run a one-off with `uvx --from chewcw-work-queue==0.9.0 work-queue`) and confirm with
 `work-queue --version`. One broad final review at the end. This gives high quality and fast iteration.
 
 **Narration:** Between tool calls, write at most one short line. The ledger and the tool results hold the record.

@@ -2,7 +2,7 @@
 name: intent-to-scopes
 description: Interview the user about a vague, product-level idea, then write one intent file and cut the idea into a small set of bounded slices, published as scope tickets at `agent:spec`. Upstream of grill-to-spec, which turns one scope ticket into a spec. Also re-triages the artifacts already built from an intent that has since changed. Use when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"), when the user has a vision but no agreed boundary, or when the intent changed and the specs below it may be stale.
 disable-model-invocation: true
-compatibility: Requires work-queue 0.10.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0
+compatibility: Requires work-queue 0.9.x on PATH. Install with uv tool install chewcw-work-queue==0.9.0
 ---
 
 # Intent to scopes
@@ -23,9 +23,9 @@ Labels, gates and the pickup loop: `work-queue docs`. This skill never writes a 
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.10.0
+    uv tool install chewcw-work-queue==0.9.0
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.10.0 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.9.0 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 One artifact per rung. A rung that repeats the rung above it is a bug.
@@ -480,8 +480,7 @@ work-queue create --title '<name>' --body-file /tmp/epic.md --label kind:intent
 work-queue comment --issue <epic> --body-file /tmp/revision-1.md
 
 # one per slice, then edit in the "Depends on" lines once numbers exist
-work-queue create --title '<name>' --body-file /tmp/slice-<name>.md \
-  --kind kind:feature --priority priority:<value>
+work-queue create --title '<name>' --body-file /tmp/slice-<name>.md --kind kind:feature
 work-queue move --issue <N> --to agent:spec
 
 # index the slices back onto the epic and into the intent file
@@ -491,16 +490,6 @@ work-queue edit-body --issue <epic> --body-file /tmp/epic.md
 
 A slice is usually `kind:feature`. Use `kind:task` for a slice that is upkeep, and
 `kind:bug` only when the slice exists to fix a defect the intent named.
-
-The priority comes from the slice order the intent already fixed. An intent is an ordered set:
-the slice that must land first is `priority:high`, the ones that follow are `priority:normal`, and
-anything the intent marked as possibly later is `priority:low`. `priority:urgent` belongs to work
-that stops everything else, which an intent cut does not normally contain.
-
-This is a transcription, not a decision. The order was settled in Phase A; the label records it.
-Write it on the same `create` call that writes the kind, because the next command moves the ticket
-to `agent:spec` in the same run and no triage step ever sees it. A ticket cut without a priority
-reaches a rung unprioritised, and `verify` reports every one of them on the next run.
 
 The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, removes any other queue label, and reads it back. Never add the label any other way — a label that quietly misses leaves the slice invisible for days.
 
@@ -651,7 +640,6 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - An intent with no **Never** section, or a refusal written as a preference.
 - More than 7 slices, or a slice named after a layer ("the API work") or a phase ("MVP").
 - A slice with no "does not do" line.
-- A slice ticket created with a kind and no priority.
 - A slice that needs a fog item resolved before it can start, still sitting on the frontier.
 - The intent pasted into the epic body, or restated inside a slice ticket.
 - A revision bumped with no comment on the epic, or an older comment edited to match a newer file.
@@ -697,7 +685,6 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - [ ] Every slice ticket carries outcome, boundary, and a link to the intent file
 - [ ] Blocking edges are written with real issue numbers
 - [ ] Every slice ticket carries one `kind:` label, set before its move to `agent:spec`
-- [ ] Every slice ticket carries one `priority:` label, written on its `create` call
 - [ ] Every ticket is at `agent:spec`, and the epic carries `kind:intent` with no queue label
 - [ ] The pickup loop is stated in the report and in the epic body
 - [ ] File path, epic number, and slice numbers were all reported
