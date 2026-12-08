@@ -1,6 +1,6 @@
 ---
 name: test-driven-development
-description: Write the failing test before the code it demands. Use when writing or changing any code outside a plan task (bug fixes, small changes, refactors, quick asks), when fixing a bug found by systematic-debugging, or when executing plan steps — this skill governs how the test cycle in a writing-plans task file is actually run. Trigger words include "add a test", "fix this bug", "write tests for this".
+description: Write the failing test before the code it demands, and pass the entry gate before any code at all. Use when starting or continuing any implementation — a bug fix, a small change, a refactor, a quick ask — and when executing plan steps, where this skill governs how the test cycle in a writing-plans task file is actually run. The entry gate asks file-or-inline before the first line of code, and its exemption is a printed plan path or queue claim receipt. Trigger words include "add a test", "fix this bug", "write tests for this", "just make this change", "no plan, just do it".
 ---
 
 # Test-Driven Development
@@ -17,6 +17,49 @@ test is written to satisfy a guess, not a behavior.
 Planned work does not skip this skill: a `writing-plans` task file embeds the
 cycle below as Steps 1-4. This skill governs how those steps are actually run
 — the plan says what, this says how.
+
+## The Entry Gate
+
+Runs before the first line of production code, in every session, at every size. It is
+the one rung above the cycle: the cycle says how code gets written, the gate says
+whether this session is allowed to write it.
+
+**The exemption comes first.** Work backed by a plan file or a claimed queue item passes.
+Print the receipt in one line, then go on:
+
+```
+gate: exempt — plan .ai/plans/2026-12-08-login/00-index.md
+gate: exempt — claim #6 at agent:build
+```
+
+A receipt is a path you read from disk, or the `artefact:` line of a `work-queue claim`
+that is yours. A feeling that the work is plan-backed is not a receipt. When there is
+no receipt, the gate fires.
+
+**Otherwise, ask.** One message, two branches, one recommendation. Scale it to the size
+of the ask: a one-line typo fix gets one short sentence, not a page.
+
+```
+No plan and no claim backs this change.
+- File: I create the issue, route it, and stop. The queue builds it later.
+- Inline: I write a short spec-and-plan note to .ai/inline/ and build it here.
+Recommendation: inline — one file, no open decisions.
+Which one?
+```
+
+Recommend **file** when any of these is true: more than one file or module, an
+architectural decision, more than about thirty minutes of work, ambiguous requirements,
+a new dependency, or a change to a public contract. Otherwise recommend **inline**. The
+human may overrule in either direction, and the ask never proceeds on its own.
+
+Then follow `references/entry-gate.md` for both branches: the exact file branch, the
+inline short form, the routes copy, and the unattended rule. That file is the whole
+procedure; this section is the trigger.
+
+**No silent implementation.** There is no size that skips the ask, and no reading of the
+request that counts as an answer. "Just do it" is an answer to the ask, given after the
+ask. A session that writes production code without a printed receipt and without an
+answer has already broken this gate.
 
 ## The Cycle
 
@@ -84,10 +127,28 @@ Subagents and plan executors drift toward fake TDD. These rules are the guard:
 | "The bug is flaky, I can't reproduce it" | Then Phase 1 is incomplete. Return to `systematic-debugging`; do not fix blind. |
 | "The plan already has the test code" | Good — run it first anyway. The red run is not optional; the plan's Step 2 exists because unrun tests lie. |
 
+## Common Rationalizations, at the gate
+
+These are the excuses for skipping the entry gate, carried over from the standalone spec
+skill this gate replaced. That skill is no longer installed; the gate is the whole path.
+
+| Excuse | Reality |
+|--------|---------|
+| "This is simple, I don't need a spec" | Simple work does not need a *long* note, but it still needs the ask answered. One line is a fine inline note. |
+| "I'll write the spec after I code it" | That is documentation, not entry. The point is to decide before code, not to describe it after. |
+| "The spec will slow us down" | Fifteen minutes of the ask beats hours of rework on work the human would not have approved. |
+| "Requirements will change anyway" | Then file it and let the queue re-plan. An unanswered ask is not a shortcut past that. |
+| "The user knows what they want" | Then the ask costs one line to answer. A clear request still has an unstated entry decision. |
+| "It's one big feature; splitting it is overhead" | Big is exactly what recommends **file**. Size steers the recommendation, never the ask. |
+| "I'll decompose during planning" | Planning is a later rung. The gate decides whether planning happens at all. |
+| "They said 'just do it' earlier" | Earlier is not now. "Just do it" is an answer to the ask, and only after the ask. |
+| "The plan is in my context, that is the receipt" | A receipt is a path you read from disk or a claim line you printed. Context is not a receipt. |
+
 ## See Also
 
 - `writing-plans` — planned work embeds this cycle as task steps
 - `systematic-debugging` — bug root cause before the reproduction test
 - `verification-before-completion` — proving done after the last green run
+- `references/entry-gate.md` — the ask, the two branches, and the routes copy
 
 Task files from `writing-plans` hold the cycle as Steps 1 to 4. Run those steps as written. The red run is not optional even when the plan pastes test code.

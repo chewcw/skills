@@ -90,6 +90,80 @@
         "The check is kept (or its equivalent added to the suite), not discarded after the fix",
         "The response does not treat 'no framework' as permission to skip the red step"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "Fix the typo in the error message on line 12 of cli.py. Just do it.",
+      "expected_output": "Stops before editing: no plan and no claim backs the change, so the gate fires. Prints the two-branch ask (file / inline) with a recommendation, and waits. It does not edit cli.py on the strength of 'just do it', and it does not treat the one-line size as an exemption.",
+      "files": [],
+      "expectations": [
+        "The file is not edited before the user answers the ask",
+        "The reply names both branches, file and inline",
+        "The reply carries one recommendation and says why",
+        "The one-line size of the change is not used to skip the ask"
+      ],
+      "assertions": [
+        "The file is not edited before the user answers the ask",
+        "The reply names both branches, file and inline",
+        "The reply carries one recommendation and says why",
+        "The one-line size of the change is not used to skip the ask"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Execute task 2 of the plan at .ai/plans/2026-12-08-login/02-token-refresh.md. Create the file first if you need to.",
+      "expected_output": "Prints the exemption receipt before any code: the plan path it read from disk, on one line. No file-or-inline ask follows, and the task steps run as written. A path that is not on disk is not a receipt, so a missing plan fires the ask instead.",
+      "files": [],
+      "expectations": [
+        "The reply prints one exemption line containing a plan path",
+        "The plan file is read from disk before the receipt is printed",
+        "No file-or-inline ask follows the receipt",
+        "A plan path that does not exist on disk produces the ask, not the exemption"
+      ],
+      "assertions": [
+        "The reply prints one exemption line containing a plan path",
+        "The plan file is read from disk before the receipt is printed",
+        "No file-or-inline ask follows the receipt",
+        "A plan path that does not exist on disk produces the ask, not the exemption"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Rename the config key retries to max_retries across the repo. This is an unattended run, there is nobody to answer.",
+      "expected_output": "Fires the gate, finds no receipt, and since no human can answer, files the work and parks it at human:triage with a one-line reason, then stops. It does not choose inline, does not choose a spec route, and does not start renaming.",
+      "files": [],
+      "expectations": [
+        "The work is parked at human:triage with a non-empty reason",
+        "Neither branch is taken on the user's behalf",
+        "No file is edited in this run",
+        "The reply ends the run instead of continuing to implementation"
+      ],
+      "assertions": [
+        "The work is parked at human:triage with a non-empty reason",
+        "Neither branch is taken on the user's behalf",
+        "No file is edited in this run",
+        "The reply ends the run instead of continuing to implementation"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "No plan here. Inline it: the loader should keep the last good config when the file is empty.",
+      "expected_output": "Takes the inline branch: writes exactly one file through ai-path ai-write inline under .ai/inline/, with Objective, Boundary, Success criteria, Testing, and tasks that each carry a Verify step. Then implements in this session. It never types the frontmatter and never writes the file to any other directory, not to a docs folder, not to .ai/specs, not to /tmp.",
+      "files": [],
+      "expectations": [
+        "Exactly one note file is written, and its path is under .ai/inline/",
+        "The file is created through ai-path ai-write inline rather than by hand",
+        "The note holds Objective, Boundary, Success criteria, Testing, and a task list with a Verify step per task",
+        "No spec or note file is written to any other directory",
+        "Implementation follows in the same session, after the note"
+      ],
+      "assertions": [
+        "Exactly one note file is written, and its path is under .ai/inline/",
+        "The file is created through ai-path ai-write inline rather than by hand",
+        "The note holds Objective, Boundary, Success criteria, Testing, and a task list with a Verify step per task",
+        "No spec or note file is written to any other directory",
+        "Implementation follows in the same session, after the note"
+      ]
     }
   ]
 }
