@@ -40,8 +40,16 @@ for a truly small project, but it is presented and approved.
    `YYYY-MM-DD-<topic>-design.md`.
 7. **Self-review the file** — placeholders, contradictions, ambiguity, scope.
 8. **User reviews the written file** — before anything downstream.
-9. **Stop, or hand off** — with no queue, stop here. With a queue, carry the
-   confirmed design into Phase C.
+9. **Stop, or hand off.** A design with no issue is a local file, and that is a
+   legitimate end. Two exits:
+   - **No ticket wanted.** Write `issue: none` into the frontmatter. Otherwise the
+     file keeps `issue: 0`, which says "not published yet", and `work-queue verify`
+     reports it as an unpublished spec forever.
+   - **A ticket wanted.** Hand the confirmed design to `spec-to-issue`, which
+     publishes it, records the number in the file, and moves the issue to
+     `agent:plan`. If that skill is not installed, run
+     `work-queue publish-spec --spec <file> --new --kind <kind> --label agent:plan`
+     and then `work-queue move --issue <n> --to agent:plan --spec <file>`.
 
 ## Assessing scope first
 

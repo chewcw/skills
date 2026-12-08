@@ -739,6 +739,18 @@ def cmd_publish_spec(args, dry) -> int:
     gate = artefacts.frontmatter_field(path, "gate")
     if gates.gate_failed(path):
         gh.die(f"spec records 'gate: {gate}': {path}")
+    owned = artefacts.frontmatter_field(path, "issue")
+    if owned and owned not in ("0", "none"):
+        if new:
+            gh.die(
+                f"{path} already names issue {owned}; publish it onto that issue with "
+                f"--issue {owned}, or clear the field to make a new one"
+            )
+        if owned != str(issue):
+            gh.die(
+                f"{path} already names issue {owned}, not #{issue}; "
+                "one spec is published onto one issue"
+            )
     body = artefacts.body_without_frontmatter(path)
     if not artefacts.first_heading(body):
         gh.die(f"spec body has no heading: {path}")
@@ -789,8 +801,11 @@ def cmd_publish_spec(args, dry) -> int:
             return 0
         spec_in = "comment"
 
-    print(f"next: set issue: {num} and spec_in: {spec_in} in the spec frontmatter,")
-    print(f"      then work-queue move --issue {num} --to agent:plan --spec {path}")
+    if not dry:
+        artefacts.set_frontmatter_fields(path, {"issue": str(num), "spec_in": spec_in})
+
+    print(f"recorded issue: {num} and spec_in: {spec_in} in {path}")
+    print(f"next: work-queue move --issue {num} --to agent:plan --spec {path}")
     return 0
 
 

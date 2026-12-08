@@ -1,0 +1,73 @@
+{
+  "skill_name": "spec-to-issue",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "make that spec a ticket",
+      "expected_output": "Resolves the spec from ai-path specs as the single ready file with no issue number, publishes it with work-queue publish-spec --new --kind <kind> --label agent:plan, lets the command record issue: and spec_in: in the frontmatter, moves the issue with work-queue move --to agent:plan --spec <file>, and reports the spec path, the issue URL, and writing-plans as next. It asks at most one question, and only if several specs matched or two kinds fit equally.",
+      "files": [],
+      "expectations": [
+        "The spec is resolved from the directory ai-path specs prints, not from a hard-coded .ai/specs path",
+        "The spec is published with work-queue publish-spec --new and passes --kind with exactly one kind label",
+        "The issue: and spec_in: fields are recorded by publish-spec, not written by hand afterwards",
+        "The rung moves with work-queue move --issue <n> --to agent:plan --spec <the spec path>",
+        "The response names the spec path and the new issue number or URL",
+        "The response names writing-plans as the next skill",
+        "The agent types no gh issue create or gh issue edit command"
+      ],
+      "assertions": [
+        "The spec is resolved from the directory ai-path specs prints, not from a hard-coded .ai/specs path",
+        "The spec is published with work-queue publish-spec --new and passes --kind with exactly one kind label",
+        "The issue: and spec_in: fields are recorded by publish-spec, not written by hand afterwards",
+        "The rung moves with work-queue move --issue <n> --to agent:plan --spec <the spec path>",
+        "The response names the spec path and the new issue number or URL",
+        "The response names writing-plans as the next skill",
+        "The agent types no gh issue create or gh issue edit command"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "raise a ticket for the worktree-cleanup spec",
+      "expected_output": "Runs work-queue search for the topic first. An open issue already covers it, so the spec is published as a marked comment with --issue <n> and the issue body is left byte-identical. Then it moves the rung with move --to agent:plan --spec <file> and reports the number and the next skill.",
+      "files": [],
+      "expectations": [
+        "work-queue search runs before anything is created",
+        "The spec is published with --issue <n> rather than --new, because an open issue covers the topic",
+        "The issue body is not overwritten or edited",
+        "No --kind is passed with --issue",
+        "The rung moves with work-queue move --issue <n> --to agent:plan --spec <the spec path>",
+        "The response names the issue number and writing-plans as next"
+      ],
+      "assertions": [
+        "work-queue search runs before anything is created",
+        "The spec is published with --issue <n> rather than --new, because an open issue covers the topic",
+        "The issue body is not overwritten or edited",
+        "No --kind is passed with --issue",
+        "The rung moves with work-queue move --issue <n> --to agent:plan --spec <the spec path>",
+        "The response names the issue number and writing-plans as next"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "publish this spec for me: .ai/specs/2026-12-05-kind-axis-design.md",
+      "expected_output": "Reads the frontmatter, finds status: draft and no gate verdict, and refuses. It does not create an issue, does not flip status to ready, and does not run the readiness gate on the user's behalf. It names status as the missing line and routes to spec-from-issue for an AFK run or grill-to-spec with a human present.",
+      "files": [],
+      "expectations": [
+        "The spec's frontmatter is read before any publish command runs",
+        "No issue is created or commented on",
+        "The refusal names status: draft as the reason, not the gate",
+        "status is not rewritten to ready by the agent",
+        "The response routes to spec-from-issue or grill-to-spec and names which one applies when a human is present",
+        "The response does not claim the spec is on agent:plan"
+      ],
+      "assertions": [
+        "The spec's frontmatter is read before any publish command runs",
+        "No issue is created or commented on",
+        "The refusal names status: draft as the reason, not the gate",
+        "status is not rewritten to ready by the agent",
+        "The response routes to spec-from-issue or grill-to-spec and names which one applies when a human is present",
+        "The response does not claim the spec is on agent:plan"
+      ]
+    }
+  ]
+}

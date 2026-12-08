@@ -119,6 +119,8 @@ One pair is drift on its own: `status: ready` under `gate: failed`. A spec file 
 
 A spec that is not `ready` is a draft wherever it sits. `agent:spec` is the rung that finishes it: `gate_scope` lets the issue back there when the spec naming it is not ready, and refuses only when it is.
 
+The other side of the same coin: a spec that is `ready` and names no issue. Nothing in the label cache can see it, because there is no issue to look at, so `verify` reads the file and reports it as V13. `reconcile` prints the same line and applies no label, because publishing needs a `kind:` and a kind is a judgement about what the work is. `issue: none` records a design that was never meant to have a ticket: V13 skips it. `publish-spec` writes the number it used into `issue:` and `spec_in:` itself, so the file cannot come out of a publish still saying `issue: 0`.
+
 ## One page
 
 | Entry | Who acts | The move |
@@ -130,6 +132,7 @@ A spec that is not `ready` is a draft wherever it sits. `agent:spec` is the rung
 | An idea you had | human | `/skill:intent-to-scopes` → epic `kind:intent` + tickets `agent:spec` |
 | A finding outside the current task | agent | `/skill:capture` → issue parked at `human:triage`, nothing is decided. Without that skill: `gh issue create`, then `kind --issue N --to kind:bug`, then `park --to human:triage`, same shape |
 | Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK) or `/skill:grill-to-spec` (interview), then `move --to agent:plan --spec F` |
+| A finished spec with no issue | agent | `/skill:spec-to-issue` publishes it, records `issue:` and `spec_in:` in the file, then moves it. Without that skill: `publish-spec`, write `issue:` back by hand, then `move --spec F` |
 | Plan rung | agent | `/skill:writing-plans` → `move --to agent:build --plan F` |
 | Build rung | agent | `/skill:executing-plans` → `close --reason done` |
 | Later, or reconsidered | human | `close --reason deferred` → `icebox` lists it → `reopen --reason …` brings it back to `human:triage` |

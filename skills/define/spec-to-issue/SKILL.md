@@ -1,0 +1,168 @@
+---
+name: spec-to-issue
+description: Turn a spec file that already exists into a GitHub issue and move it to agent:plan. Use when the user says "make that spec a ticket", "raise a ticket for this", "publish the spec", "this spec has no issue", or asks why a finished spec has no ticket. Publishes to an existing issue as a marked comment when one already covers the topic. Refuses a spec whose gate failed, or one not marked ready, instead of creating a ticket for it. Not for writing a spec (grill-to-spec), writing one from a ticket (spec-from-issue), or writing a plan (writing-plans).
+compatibility: Requires work-queue 0.9.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.9.0 && uv tool install chewcw-ai-path==0.4.0
+---
+
+# Spec to issue
+
+The missing direction. `spec-from-issue` turns a ticket into a spec; `grill-to-spec` ends with a spec and an issue it publishes itself. This skill takes a spec that already exists on disk and gives it a ticket, so no one has to remember a command.
+
+**Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to agent:plan."
+
+**Read first**
+
+- `references/issue-publishing.md` — the marker, comment-versus-body, the byte limit, the failure cases.
+- `references/spec-format.md` — the frontmatter fields this skill checks and writes.
+
+## Fit check
+
+`$ARGUMENTS` is a subject, not an order. Decide the shape before touching the queue.
+
+| Shape | Tell | Route |
+|---|---|---|
+| Publish a finished spec | a spec file exists, `status: ready`, no issue | here |
+| Fix an unfinished spec | `status: draft` or `gate: failed` | `spec-from-issue`, or `grill-to-spec` if a human is present. Say which in one line and stop |
+| Write a spec | no spec file anywhere | `grill-to-spec`, or `spec-from-issue` for a ticket that already exists |
+| Plan the work | the spec already names an issue | `writing-plans` |
+| Change the spec's content | the user wants different decisions, not a ticket | back to whoever wrote it |
+
+One line, then the work:
+
+```
+FIT: publish — <the spec file, and why it is ready>
+```
+
+If the shape is not Publish, say the route in one line and stop. Do not repair a draft, and do not write a spec, from here.
+
+## Steps
+
+### 1. Resolve the spec
+
+One file, never a guess.
+
+- **A spec the user named wins.** A path, a file name, a topic. Read it.
+- **Otherwise** use the tool's own candidate reader, so the list and the drift rule cannot disagree:
+
+  ```bash
+  work-queue verify 2>&1 | grep '^V13'
+  ```
+
+  Each line names one ready spec with no issue. One candidate: take it and say which.
+  Several: list them, one line each, and ask which. Never publish one the user did not
+  resolve.
+
+  Do not re-derive the list by reading frontmatter yourself. `V13` is the same rule
+  `verify` enforces, so a spec that does not appear there is not a candidate.
+
+- **None found.** Say so in one line and stop. There is nothing to publish, and this skill does not write one.
+
+### 2. Check it can be published
+
+Read the frontmatter and stop on the first miss. Each refusal names what is missing.
+
+| Field | Must be | If not |
+|---|---|---|
+| `topic:` | present | no marker is possible; say so and stop |
+| `status:` | `ready` | it is a draft: route to `spec-from-issue` and stop |
+| `gate:` | `passed`, or absent | `gate: failed — …` is a refused spec: name the failing line and stop |
+| `issue:` | absent, `0`, or `none` | the spec already has a ticket. Report the number, and whether that issue is open |
+
+A spec that already names an issue is published work. Report the number and hand off to `writing-plans`; do not publish a second time.
+
+A body with no `## Problem Statement` heading is not a spec this queue can move (`move` refuses it). Say which section is missing and stop.
+
+### 3. Look for an issue that already covers it
+
+```bash
+work-queue search --query "<topic, in words>"
+```
+
+Two outcomes:
+
+- **An open issue covers the topic** — the spec becomes a marked comment on it, by the `--issue <n>` shape. The body is never touched: it holds the reporter's or the ticket's words.
+- **Nothing covers it** — the spec becomes a new issue, by the `--new` shape.
+
+Never create a second issue for a topic an open one already covers. When the search result is ambiguous, name the candidate issue and ask; that question is worth one turn, and a duplicate issue costs a triage round.
+
+### 4. Decide the kind, once
+
+`--new` requires exactly one `kind:`. It is a claim about what the work is, so read it from the spec rather than picking the first value that fits:
+
+| The spec is | `--kind` |
+|---|---|
+| fixing a defect — something is wrong today | `kind:bug` |
+| changing what a user sees or can do | `kind:feature` |
+| internal work with no visible behaviour change | `kind:task` |
+
+Two of these fit equally well: ask one question with the two options and their consequence. A wrong kind is a wrong claim about the work, travelling with the issue afterwards.
+
+An existing issue already has its kind. Do not pass `--kind` with `--issue`.
+
+### 5. Publish, dry first
+
+```bash
+# an existing issue: a marked comment, body untouched
+work-queue publish-spec --spec <file> --issue <n> --dry-run
+
+# a new issue: the spec is the body, kind and rung attached at creation
+work-queue publish-spec --spec <file> --new --kind <kind> --label agent:plan --dry-run
+```
+
+Show the one-line plan, then run the same command without `--dry-run`.
+
+`--topic` is read from the frontmatter, so it is only needed when the two disagree.
+
+The command writes `issue:` and `spec_in:` into the spec's frontmatter itself. Do not hand-edit them, and do not re-run a publish that failed for a reason the file has to fix.
+
+### 6. Move the rung
+
+```bash
+work-queue move --issue <n> --to agent:plan --spec <file>
+```
+
+Only after step 5 succeeded. `move` re-checks the file against the gate's rules, applies `agent:plan`, and releases any claim. It refuses a spec whose frontmatter contradicts the issue it was handed, and a spec with no published marker, so a refusal here means step 5 did not really land: read the error, fix it, do not work around it.
+
+One refusal needs the right repair, because the spec is already published by then. If the error names `spec_in` or the frontmatter shape, the file and the post disagree about where the spec went. The issue holds it either way, so do not publish again: correct the two frontmatter fields to what `publish-spec` printed (`issue: <n>`, `spec_in: comment` for an existing issue, `body` for a new one) and re-run the same `move`. Never re-run the publish to fix a `move`, or the thread ends up with two marked specs.
+
+Publishing never moves a label on an existing issue; `move` is what applies the rung. On a new issue, `--label agent:plan` already did.
+
+### 7. Report
+
+Three lines, then the next skill:
+
+- the spec path
+- the issue number and URL
+- `next: writing-plans`, which reads the spec file, not the issue thread
+
+## When the tracker is not there
+
+`publish-spec` and `move` exit 2 with no `gh`, no auth, no GitHub remote, or no write access.
+
+```bash
+gh auth status
+```
+
+Say which of the four is missing. Write nothing that pretends otherwise: the spec file keeps `issue: 0`, the rung stays where it is, and the file is still valid input for a later run. Do not create a tracker by hand and do not fall back to `gh issue edit`.
+
+## What this skill must not do
+
+- **Write or revise the spec body.** It publishes what exists. A missing section is a route back to the skill that owns it.
+- **Run the readiness gate.** A spec that is not `ready` is not this skill's input. The gate belongs to `grill-to-spec` and `spec-from-issue`.
+- **Interview.** There is nothing to ask about a spec that is already written, apart from which file and which kind.
+- **Create a second issue for a covered topic.** Search first, every time.
+- **Publish a spec with `gate: failed`.** The `<!-- spec: -->` marker is what makes an issue look specced, and a refused draft that wears one is a failed run pretending to be a finished one.
+- **Edit the issue body of an existing issue.** The spec is an addition, so it is a comment.
+- **Move the rung before publishing.** `agent:plan` with no published marker is drift, and `move` refuses it.
+- **Use `gh issue edit` or `gh issue create` directly.** Every label and every issue goes through `work-queue`; a hand-applied label is the drift the tool exists to catch.
+
+## Red flags
+
+- Asked "which kind?" when the spec already says what the work is.
+- Skipped `search` and created an issue for a topic an open one covers.
+- Published a draft, or a spec whose gate failed, because the user was in a hurry.
+- Hand-edited `issue:` after a publish instead of letting `publish-spec` write it.
+- Moved the rung with `gh` instead of `work-queue move`.
+- Passed `--kind` with `--issue`.
+- Rewrote a section of the spec to make it publishable.
+- Reported done without the issue number, the spec path, and the next skill.

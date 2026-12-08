@@ -74,14 +74,14 @@ Only a spec with `gate: passed` in its frontmatter gets a marker. `publish-spec`
 
 ## Write it back into the file
 
-The command's last line names the number and the shape it used:
+The command writes the number and the shape into the spec:
 
 ```
-next: set issue: 12 and spec_in: comment in the spec frontmatter,
-      then work-queue move --issue 12 --to agent:plan --spec .ai/specs/2026-01-01-x-design.md
+recorded issue: 12 and spec_in: comment in .ai/specs/2026-01-01-x-design.md
+next: work-queue move --issue 12 --to agent:plan --spec .ai/specs/2026-01-01-x-design.md
 ```
 
-Put both into the spec's frontmatter — `issue:` and `spec_in:` — as described in the spec-format doc shipped with the spec skills. `work-queue verify` reads `issue:` to prove the label matches an artefact; a wrong number makes the issue look unspecced.
+`publish-spec` writes `issue:` and `spec_in:` into the file itself, replacing those lines when they exist and adding them to the frontmatter block when they do not. Every other byte of the file stays as it was, and a `--dry-run` writes nothing. Do not hand-edit the two fields after a publish. `work-queue verify` reads `issue:` to prove the label matches an artefact, and a hand-typed wrong number makes the issue look unspecced. A spec that names a different, non-zero issue than the one passed to `--issue` is refused before anything is posted.
 
 ## Failure cases
 

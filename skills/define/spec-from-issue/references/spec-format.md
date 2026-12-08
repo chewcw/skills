@@ -1,6 +1,6 @@
 # The spec format
 
-<!-- Vendored from `grill-to-spec/references/spec-format.md`. Keep both copies in sync when the template changes. This vendored copy keeps `spec-from-issue` installable on its own. -->
+<!-- Vendored from `grill-to-spec/references/spec-format.md`. Keep every copy in sync when the template changes: this one and the `spec-to-issue` copy. This copy keeps `spec-from-issue` installable on its own. -->
 
 Same template as `grill-to-spec` (interview); this skill (AFK) reads this local copy. If the template changes, update both files.
 
@@ -16,13 +16,15 @@ topic: <topic>
 status: draft            # draft, ready, needs-triage, or local-only
 gate: passed             # or: failed — <the line that missed>: <what is missing>
 repo: <owner/name>
-issue: 0                 # issue number after publishing; 0 = not published
+issue: 0                 # issue number after publishing; 0 = not published; none = no ticket wanted
 spec_in: comment         # or body, when the spec is the issue body
 intent: <slug>@<rev>     # omit when the work has no intent file
 ---
 ```
 
 `verify` in the work queue reads `issue:` and `status:`. A wrong value there makes the issue look unspecced, so write both even when the spec was not published.
+
+`issue: none` is the one value that means "this design will never have a ticket". It is written by hand, on a design file from the no-queue path, when the user does not want a ticket. `verify` skips it, so a deliberate standalone design stops being reported as a spec with no ticket. `publish-spec` writes `issue:` and `spec_in:` itself; do not edit them by hand after a publish.
 
 `status` and `gate` are the file's own verdict, and they are what tells a failed draft from a finished spec:
 
@@ -97,4 +99,4 @@ work-queue publish-spec --spec .ai/specs/2026-01-01-x-design.md --topic x --issu
 work-queue publish-spec --spec .ai/specs/2026-01-01-x-design.md --topic x --new --kind kind:feature --label agent:plan --dry-run
 ```
 
-Publishing sets no labels. The rung moves with work-queue move --issue N --to agent:plan --spec <file>`, which also checks this spec against the gate's file rules.
+Publishing sets no labels on an existing issue. `publish-spec` records the number and the shape in the file's `issue:` and `spec_in:` fields, so there is nothing to write back by hand. The rung moves with `work-queue move --issue N --to agent:plan --spec <file>`, which also checks this spec against the gate's file rules.

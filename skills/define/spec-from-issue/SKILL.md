@@ -1,7 +1,7 @@
 ---
 name: spec-from-issue
 description: Write a spec from what the issue already carries, with no interview. Use when an item is labeled agent:spec, when picking up spec work unattended or in an AFK run, or when a scope ticket or triaged report needs to become a spec file another agent can plan from. Parks to human:triage instead of guessing when a readiness criterion cannot be answered from the material.
-compatibility: Requires work-queue 0.8.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.8.0 && uv tool install chewcw-ai-path==0.4.0
+compatibility: Requires work-queue 0.9.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.9.0 && uv tool install chewcw-ai-path==0.4.0
 ---
 
 # Spec from an issue
@@ -20,9 +20,9 @@ Nobody is available to answer a question here. That is the whole design constrai
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.8.0
+    uv tool install chewcw-work-queue==0.9.0
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.8.0 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.9.0 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
@@ -90,7 +90,7 @@ kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, 
    work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/<date>-<topic>-design.md"
    ```
 
-   `move` re-checks the file rules and releases the claim. `publish-spec` prints the number and the shape it used: put them in `issue:` and `spec_in:`. Report the spec path, the issue URL, and the next skill: `writing-plans`.
+   `move` re-checks the file rules and releases the claim. `publish-spec` records the number and the shape in the spec's own `issue:` and `spec_in:` fields, so there is nothing to write back by hand. Report the spec path, the issue URL, and the next skill: `writing-plans`.
 
 ## Re-entering a draft
 

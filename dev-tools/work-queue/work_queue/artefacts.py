@@ -110,6 +110,72 @@ def frontmatter_field(path, key):
     return ""
 
 
+def set_frontmatter_fields(path, values):
+    """Rewrite named frontmatter fields in place, leaving every other byte alone.
+
+    A field already present is replaced where it sits, keeping that line's own line
+    ending. A missing one is appended inside the leading --- block. The file is read
+    and written with newline="" so a CRLF file stays CRLF instead of being quietly
+    converted to LF line by line. Returns True when the file changed.
+    """
+    with open(path, newline="") as handle:
+        text = handle.read()
+    lines = text.splitlines(keepends=True)
+    if not lines or lines[0].strip() != "---":
+        raise ValueError(f"no frontmatter block: {path}")
+    end = None
+    for i, line in enumerate(lines[1:], start=1):
+        if line.strip() == "---":
+            end = i
+            break
+    if end is None:
+        raise ValueError(f"frontmatter block is not closed: {path}")
+
+    # The block's own ending is what a line added to it uses.
+    sample = lines[0][len(lines[0].rstrip("\r\n")):] or "\n"
+    pending = dict(values)
+    for i in range(1, end):
+        if ":" not in lines[i]:
+            continue
+        name, _old = lines[i].split(":", 1)
+        key = name.strip()
+        if key in pending:
+            ending = lines[i][len(lines[i].rstrip("\r\n")):] or sample
+            lines[i] = f"{key}: {pending.pop(key)}{ending}"
+    added = "".join(f"{key}: {value}{sample}" for key, value in pending.items())
+    if not added and not values:
+        return False
+    new_text = "".join(lines[:end]) + added + "".join(lines[end:])
+    if new_text == text:
+        return False
+    with open(path, "w", newline="") as handle:
+        handle.write(new_text)
+    return True
+
+
+def unpublished_specs():
+    """(path, status) for every spec that carries a topic and no issue number.
+
+    `issue: none` is a deliberate standalone design: no ticket is ever wanted, so it
+    is not a candidate for publishing and not drift either. `0` and an absent field
+    are both "not published yet".
+    """
+    out = []
+    pattern = f"{specs_dir()}/*.md"
+    for path in sorted(Path().glob(pattern)):
+        if not path.is_file():
+            continue
+        if not frontmatter_field(path, "topic"):
+            continue
+        issue = frontmatter_field(path, "issue")
+        if issue == "none":
+            continue
+        if issue and issue != "0":
+            continue
+        out.append((str(path), frontmatter_field(path, "status") or "unknown"))
+    return out
+
+
 def _numbered_files(pattern):
     for path in sorted(Path().glob(pattern)):
         if not path.is_file():

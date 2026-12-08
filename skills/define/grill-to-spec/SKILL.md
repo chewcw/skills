@@ -2,7 +2,7 @@
 name: grill-to-spec
 description: Interview the user, then write a spec. Grills in two phases (one-question-at-a-time intent first, then a design frontier in rounds) and turns the confirmed understanding into a dated design file in the specs directory plus a GitHub issue, which moves to `agent:plan` only if it passes the readiness gate. Use when the user says "grill me", "interview me", "stress-test this", "spec this out", or gives a vague feature ask with no plan yet.
 disable-model-invocation: true
-compatibility: Requires work-queue 0.8.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.8.0 && uv tool install chewcw-ai-path==0.4.0
+compatibility: Requires work-queue 0.9.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.9.0 && uv tool install chewcw-ai-path==0.4.0
 ---
 
 # Grill to Spec
@@ -40,7 +40,7 @@ The argument is a subject, not an order. A slash command does not raise the rung
 | Shape | Tell | Rung |
 |---|---|---|
 | Feature | "add X", design decisions unmade | here, Phase A |
-| Design, no ticket | a design conversation with no issue and no rung wanted | here, then `references/design-dialogue.md`; stop at the file |
+| Design, no ticket | a design conversation with no issue and no rung wanted | here, then `references/design-dialogue.md`. A design that later needs a ticket goes to `spec-to-issue`, which publishes a finished file without re-interviewing |
 | Intent | product-level, no boundary agreed | `intent-to-scopes` |
 | Plan | a spec already exists | `writing-plans` |
 | Task | one file, obvious fix, no decisions left open | no interview; the entry gate still applies before code (`test-driven-development`) |
@@ -384,7 +384,7 @@ Write no implementation code in this phase.
    work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/<date>-<topic>-design.md"
    ```
 
-   `move` applies the label, checks the file rules and releases the claim. Publishing never moves a label. `publish-spec` names the number and the shape it used: write them into `issue:` and `spec_in:`.
+   `move` applies the label, checks the file rules and releases the claim. Publishing never moves a label. `publish-spec` records the number and the shape in the file's own `issue:` and `spec_in:` fields; do not write them by hand afterwards.
 8. **Write the close-out instruction into `## Further Notes`.** This skill cannot move the issue past `agent:plan`: the plan does not exist yet. The planner reads the spec, so carry the command there:
 
    `Issue #<n>: once the plan is sealed, run work-queue move --issue <n> --to agent:build --plan <plan dir>/00-index.md`
@@ -399,9 +399,9 @@ The queue is the `work-queue` command on `PATH`.
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.8.0
+    uv tool install chewcw-work-queue==0.9.0
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.8.0 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue==0.9.0 work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and

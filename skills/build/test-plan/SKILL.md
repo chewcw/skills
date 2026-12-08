@@ -1,7 +1,7 @@
 ---
 name: test-plan
 description: Decide what to test and at which level before code exists — the unit, integration and end-to-end mix for a spec or plan task, which criteria no test can reach, and whether the change earns mutation testing. Use when a spec or plan is about to be implemented, when a suite is green but nobody trusts it, when an agent wrote most of the tests, or when someone asks "are these tests any good" or "do we have enough coverage". Not for the red-green cycle itself, which is test-driven-development.
-compatibility: Requires work-queue 0.8.x on PATH. Install with uv tool install chewcw-work-queue==0.8.0
+compatibility: Requires work-queue 0.9.x on PATH. Install with uv tool install chewcw-work-queue==0.9.0
 ---
 
 # Test Plan
