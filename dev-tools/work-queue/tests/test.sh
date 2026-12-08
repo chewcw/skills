@@ -1448,5 +1448,18 @@ contains "At most one \`priority:\`" "$ref" "the single-value rule is stated"
 contains "V14" "$ref" "the drift rule is named"
 contains "by priority" "$ref" "the order is stated"
 
+echo "T51e kind and priority stay independent, one value each"
+newrepo; seed; "$queue" init >/dev/null
+for v in kind:bug kind:feature kind:task; do "$queue" kind --issue 2 --to $v >/dev/null 2>&1; done
+for p in priority:urgent priority:high priority:normal priority:low; do
+  "$queue" priority --issue 2 --to $p >/dev/null 2>&1
+done
+check "exactly one kind survives the cycle" \
+  "$(jq -r '[.issues[] | select(.number==2) | .labels[] | select(startswith("kind:"))] | length' "$FAKEGH_STATE")" "1"
+check "exactly one priority survives the cycle" \
+  "$(jq -r '[.issues[] | select(.number==2) | .labels[] | select(startswith("priority:"))] | length' "$FAKEGH_STATE")" "1"
+check "the last kind and the last priority are the ones present" \
+  "$(labels_of_issue 2)" "kind:task priority:low"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
