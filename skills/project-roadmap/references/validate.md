@@ -16,6 +16,16 @@ python3 scripts/test_validate_roadmap.py                  # the gate's own tests
 
 Findings print as `path:line: CODE message`. Fix what it reports, then run it again.
 
+`## Functional` and `## Requirements` are the same table, and every table in the section
+counts, so one table per capability is read in full. `RQ-07 to RQ-10` is read as four ids.
+A `Home` must say `REL-<n>` or `every release`; `release 1` names no release and is
+reported, not skipped.
+
+A functional table may carry a `Release` column. A value that names a release (`3`,
+`REL-3`) places the requirement, alongside the capability map. A value with no number in
+it (`not scheduled`) is read as a stated reason and left alone. A number that names no
+release places nothing, and the requirement is reported.
+
 ## Shape — 11 codes
 
 | Code | Catches |
@@ -42,7 +52,7 @@ Findings print as `path:line: CODE message`. Fix what it reports, then run it ag
 | `CAP_DANGLING` | a release delivers a `C-` that is in no capability map |
 | `CAP_UNPLACED` | a `C-` delivered by no release and disposed of nowhere |
 | `FDN_HOME_MISMATCH` | `Home` names a release whose `Delivers` omits the `F-` |
-| `FDN_UNHOMED` | an `F-` with no `Home` and no release delivering it |
+| `FDN_UNHOMED` | an `F-` with no `Home`, a `Home` that names no release, or a `Home` whose release does not exist |
 | `DEP_DANGLING` | `Depends on` names an id that resolves in no document |
 | `REL_ORDER` | `Depends on` names a release that is not earlier |
 | `REL_NO_FIELD` | a release block missing one of its five labels; the labels may share a line |

@@ -36,7 +36,7 @@ REPO = Path(__file__).resolve().parent.parent
 
 # Dirs that are never skills and never scanned.
 SKIP_DIRS = {".git", ".ai", ".pi", ".freebuff", "__pycache__",
-             ".pytest_cache", "node_modules", ".venv"}
+             ".pytest_cache", "node_modules", ".venv", ".worktrees"}
 
 # Fixture data for fake projects used by evals, not skill references.
 SKIP_SCAN_SUBPATHS = ("evals/files",)

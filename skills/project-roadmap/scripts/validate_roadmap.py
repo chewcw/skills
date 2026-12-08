@@ -19,6 +19,7 @@ DOCS = ("PROJECT.md", "REQUIREMENTS.md", "ROADMAP.md", "DECISIONS.md")
 
 ID_TOKEN = re.compile(r"\b(?:RQ|REL|N|C|F|A|O|D)-\d+\b")
 ID_ISH = re.compile(r"\b[A-Za-z]{1,4}-\d+\b")
+RANGE = re.compile(r"\b(RQ|N|C|F)-(\d+)\s+to\s+\1-(\d+)\b")
 RQ = re.compile(r"^RQ-\d{2}$")
 CAP = re.compile(r"^C-\d{2}$")
 FDN = re.compile(r"^F-\d{2}$")
@@ -39,7 +40,7 @@ REQUIRED = {
         "open questions": ("open question",),
     },
     "REQUIREMENTS.md": {
-        "functional": ("functional",),
+        "functional": ("functional", "requirements"),
         "non-functional": ("non-functional", "nonfunctional", "nfr"),
         "capability map": ("capability map", "capabilities"),
     },
@@ -121,16 +122,26 @@ def split_row(text):
     return [c.strip() for c in body.split("|")]
 
 
-def table_at(lines, lo, hi):
-    """First table in [lo, hi) as (header_line_no, headers, [(line_no, cells)])."""
-    for i in range(lo, hi - 1):
+def tables_in(lines, lo, hi):
+    """Every table in [lo, hi) as (header_line_no, headers, [(line_no, cells)])."""
+    i = lo
+    while i < hi - 1:
         if lines[i].lstrip().startswith("|") and TABLE_SEP.match(lines[i + 1].strip()):
             headers = split_row(lines[i])
             rows, j = [], i + 2
             while j < hi and lines[j].lstrip().startswith("|"):
                 rows.append((j + 1, split_row(lines[j])))
                 j += 1
-            return i + 1, headers, rows
+            yield i + 1, headers, rows
+            i = j
+        else:
+            i += 1
+
+
+def table_at(lines, lo, hi):
+    """First table in [lo, hi) as (header_line_no, headers, [(line_no, cells)])."""
+    for got in tables_in(lines, lo, hi):
+        return got
     return None
 
 
@@ -152,10 +163,22 @@ def section_kind(title):
     low = title.lower()
     if "non-functional" in low or "nonfunctional" in low:
         return "non-functional"
+    if "requirement" in low:
+        return "functional"
     for key in sorted(COLUMNS, key=len, reverse=True):
         if key in low:
             return key
     return None
+
+
+def ids_in(text):
+    """Every id in prose, with `X-03 to X-06` read as four ids."""
+    out = set(ID_TOKEN.findall(text))
+    for prefix, first, last in RANGE.findall(text):
+        lo, hi = int(first), int(last)
+        if lo <= hi:
+            out.update(f"{prefix}-{n:02d}" for n in range(lo, hi + 1))
+    return out
 
 
 def column_index(headers, name):
@@ -278,29 +301,26 @@ def check_ids(doc, secs, lines, findings, known):
     for title, lo, hi in secs:
         if section_kind(title) not in known:
             continue
-        got = table_at(lines, lo, hi)
-        if not got:
-            continue
-        _, headers, rows = got
-        if not headers or headers[0].lower() not in ("id", "—", "-"):
-            continue
-        for line_no, cells in rows:
-            if not cells:
+        for _, headers, rows in tables_in(lines, lo, hi):
+            if not headers or headers[0].lower() not in ("id", "—", "-"):
                 continue
-            cell = cells[0]
-            for token in ID_ISH.findall(cell):
-                if not CANONICAL.match(token):
-                    findings.append(Finding(
-                        doc, line_no, "BAD_ID",
-                        f"`{token}` is not a canonical id; a family token is "
-                        "zero-padded, like `RQ-01`"))
-            if CANONICAL.match(cell):
-                if cell in seen:
-                    findings.append(Finding(
-                        doc, line_no, "DUPLICATE_ID",
-                        f"{cell} also at line {seen[cell]}"))
-                else:
-                    seen[cell] = line_no
+            for line_no, cells in rows:
+                if not cells:
+                    continue
+                cell = cells[0]
+                for token in ID_ISH.findall(cell):
+                    if not CANONICAL.match(token):
+                        findings.append(Finding(
+                            doc, line_no, "BAD_ID",
+                            f"`{token}` is not a canonical id; a family token is "
+                            "zero-padded, like `RQ-01`"))
+                if CANONICAL.match(cell):
+                    if cell in seen:
+                        findings.append(Finding(
+                            doc, line_no, "DUPLICATE_ID",
+                            f"{cell} also at line {seen[cell]}"))
+                    else:
+                        seen[cell] = line_no
     return seen
 
 
@@ -578,18 +598,32 @@ def read_foundations(docs):
 
 
 def read_table_ids(lines, needles):
+    """Ids in the first column of every table whose section is one of `needles`."""
     ids = set()
     for title, lo, hi in sections(lines):
-        low = title.lower()
-        if not any(n in low for n in needles):
+        if section_kind(title) not in needles:
             continue
-        got = table_at(lines, lo, hi)
-        if not got:
-            continue
-        for _, cells in got[2]:
-            if cells and CANONICAL.match(cells[0]):
-                ids.add(cells[0])
+        for _, _, rows in tables_in(lines, lo, hi):
+            for _, cells in rows:
+                if cells and CANONICAL.match(cells[0]):
+                    ids.add(cells[0])
     return ids
+
+
+def read_release_column(lines):
+    """{RQ-id: release cell} from a `Release` column, when the table carries one."""
+    out = {}
+    for title, lo, hi in sections(lines):
+        if section_kind(title) != "functional":
+            continue
+        for _, headers, rows in tables_in(lines, lo, hi):
+            idx = column_index(headers, "release")
+            if idx is None:
+                continue
+            for _, cells in rows:
+                if cells and RQ.match(cells[0]) and idx < len(cells):
+                    out[cells[0]] = cells[idx]
+    return out
 
 
 def read_capabilities(lines):
@@ -617,7 +651,8 @@ def check_placement(docs, blocks, findings):
     reqs = {t for t in read_table_ids(req, ("functional",)) if RQ.match(t)}
     caps = read_capabilities(req)
     foundations = read_foundations(docs)
-    open_q = read_table_ids(project, ("assumption", "open question"))
+    open_q = read_table_ids(project, ("assumptions", "open questions"))
+    stated = read_release_column(req)
     rq_caps = {}
     for cap, served in caps.items():
         for rq in served:
@@ -625,7 +660,7 @@ def check_placement(docs, blocks, findings):
 
     deliverables, dispositions = {}, {}
     for rid, blk in blocks.items():
-        found = set(ID_TOKEN.findall(blk["labels"].get("delivers", "")))
+        found = ids_in(blk["labels"].get("delivers", ""))
         deliverables[rid] = found
         for text in blk["stacked"].get("disposition", []):
             dispositions[(rid, disposition_item(text))] = text
@@ -676,16 +711,25 @@ def check_placement(docs, blocks, findings):
 
     out_scope = next((s for s in sections(project) if "out of scope" in s[0].lower()),
                      None)
-    retired = set(ID_TOKEN.findall("\n".join(
-        project[out_scope[1]:out_scope[2]]))) if out_scope else set()
+    retired = ids_in("\n".join(
+        project[out_scope[1]:out_scope[2]])) if out_scope else set()
 
     for rq in sorted(reqs):
         if rq in retired:
             continue
-        placed, _ = placement(rq)
-        for cap in sorted(rq_caps.get(rq, set())):
-            got, _ = placement(cap)
-            placed |= got
+        cell = stated.get(rq, "").strip()
+        if cell:
+            # A stated release is authoritative; the capability route is the fallback
+            # for a table that carries no Release column.
+            nums = [int(n) for n in re.findall(r"(?:REL-)?(\d+)", cell)]
+            if not nums:
+                continue
+            placed = {n for n in nums if n in blocks}
+        else:
+            placed, _ = placement(rq)
+            for cap in sorted(rq_caps.get(rq, set())):
+                got, _ = placement(cap)
+                placed |= got
         if not placed:
             findings.append(Finding(
                 "REQUIREMENTS.md", 0, "REQ_UNPLACED",
@@ -716,13 +760,22 @@ def check_placement(docs, blocks, findings):
             continue
         m = RELEASE_N.search(text)
         if not m:
+            findings.append(Finding(
+                "ROADMAP.md", 0, "FDN_UNHOMED",
+                f"{token} has a `Home` that names no release "
+                f"(`{text.strip()}`); write `REL-<n>` or `every release`"))
             continue
         want = int(m.group(1))
-        if want in deliverables and token not in deliverables[want]:
+        if want not in blocks:
+            findings.append(Finding(
+                "ROADMAP.md", 0, "FDN_UNHOMED",
+                f"{token} is homed in REL-{want}, which does not exist"))
+            continue
+        if token not in deliverables.get(want, ()):
             findings.append(Finding(
                 "ROADMAP.md", blocks[want]["line"], "FDN_HOME_MISMATCH",
-                f"{token} is homed in REL-{want} but that block's `Delivers` "
-                "does not name it"))
+                f"{token} is homed in REL-{want} but that block carries no "
+                "`Delivers` line naming it"))
 
     for rid, blk in blocks.items():
         for token in sorted(set(ID_TOKEN.findall(blk["labels"].get("depends on", "")))):

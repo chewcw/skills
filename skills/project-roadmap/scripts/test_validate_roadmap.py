@@ -553,6 +553,109 @@ def as_built_orphan():
     return sync(files), {"AS_BUILT_ORPHAN", "REQ_DOUBLE_PLACED"}
 
 
+# ---------------------------------------------------------------- requirement tables
+
+@case
+def requirements_section_read():
+    files = mutate("REQUIREMENTS.md", "## Functional", "## Requirements")
+    files["REQUIREMENTS.md"] = files["REQUIREMENTS.md"].replace(
+        "| RQ-04 | Track supplier quality | A defect reaches the queue | quality engineer |",
+        "| RQ-01 | Track supplier quality | A defect reaches the queue | quality engineer |")
+    return files, {"DUPLICATE_ID"}
+
+
+@case
+def requirement_gap_under_requirements_heading():
+    files = mutate("REQUIREMENTS.md", "## Functional", "## Requirements")
+    text = files["REQUIREMENTS.md"]
+    text = text.replace(
+        "| RQ-02 | Record a stop reason | One reason from a fixed list | concept note |\n", "")
+    text = text.replace("| C-02 | Stop capture | Stops attributed | RQ-02 |",
+                        "| C-02 | Stop capture | Stops attributed | |")
+    files["REQUIREMENTS.md"] = text
+    return files, {"ID_GAP"}
+
+
+@case
+def range_in_delivers():
+    files = mutate("ROADMAP.md", "**Delivers** C-01, C-02; F-01.",
+                   "**Delivers** C-01, C-02, RQ-01 to RQ-03; F-01.")
+    text = files["REQUIREMENTS.md"]
+    for row in ("| C-01 | Status board | One screen that reflects the line | RQ-01 |",
+                "| C-02 | Stop capture | Stops attributed | RQ-02 |",
+                "| C-03 | Weekly report | The meeting runs from data | RQ-03 |"):
+        assert row in text, row
+        text = text.replace(row, row.replace(row.split("|")[-2], " "))
+    files["REQUIREMENTS.md"] = text
+    return files, set()
+
+
+@case
+def home_not_a_release():
+    return mutate("ROADMAP.md",
+                  "| F-01 | Scanner signal intake | C-01, C-02 | inside REL-1 |",
+                  "| F-01 | Scanner signal intake | C-01, C-02 | release 1 |"), \
+        {"FDN_UNHOMED"}
+
+
+@case
+def home_without_delivers():
+    return mutate("ROADMAP.md", "**Delivers** C-01, C-02; F-01.\n", ""), \
+        {"REL_NO_FIELD", "FDN_HOME_MISMATCH", "CAP_UNPLACED", "REQ_UNPLACED"}
+
+
+# ---------------------------------------------------------------- release column
+
+REQ_WITH_RELEASE = """# Requirements
+
+## Functional
+| Id | Requirement | Acceptance criterion | Source | Release |
+|---|---|---|---|---|
+| RQ-01 | See the current state of a scanner | A tile changes within 5s | concept note | 1 |
+| RQ-02 | Record a stop reason | One reason from a fixed list | concept note | 1 |
+| RQ-03 | Produce the weekly report | Matches the shift records | plant manager | not scheduled |
+| RQ-04 | Track supplier quality | A defect reaches the queue | quality engineer | 1 |
+
+## Non-functional
+| Id | Target | Value |
+|---|---|---|
+| N-01 | Signal freshness | 5s at p95 |
+
+## Capability map
+| Id | Capability | Makes possible | Requirements |
+|---|---|---|---|
+| C-01 | Status board | One screen that reflects the line | |
+| C-02 | Stop capture | Stops attributed | |
+| C-03 | Weekly report | The meeting runs from data | |
+"""
+
+
+@case
+def release_column_places():
+    files = base()
+    files["REQUIREMENTS.md"] = REQ_WITH_RELEASE
+    return files, set()
+
+
+@case
+def release_column_bad_release():
+    files = base()
+    files["REQUIREMENTS.md"] = REQ_WITH_RELEASE.replace(
+        "| concept note | 1 |", "| concept note | 9 |", 1)
+    return files, {"REQ_UNPLACED"}
+
+
+@case
+def release_column_beats_capability():
+    files = base()
+    files["REQUIREMENTS.md"] = REQ_WITH_RELEASE.replace(
+        "| C-01 | Status board | One screen that reflects the line | |",
+        "| C-01 | Status board | One screen that reflects the line | RQ-01 |")
+    files["ROADMAP.md"] = files["ROADMAP.md"].replace(
+        "**Delivers** C-03.", "**Delivers** C-03, C-01.")
+    return files, set()
+
+
 def main():
     failures = 0
     for fn in CASES:
