@@ -1440,5 +1440,14 @@ rc=$("$queue" create --title "is X feasible" --body-file /tmp/q.md \
        --park human:question >/dev/null 2>&1; echo $?)
 check "the question route is unchanged" "$rc" "0"
 
+echo "T50 the reference names the priority axis, its rule and the sort"
+ref=$("$queue" docs)
+for p in priority:urgent priority:high priority:normal priority:low; do
+  contains "$p" "$ref" "the reference lists $p"
+done
+contains "At most one \`priority:\`" "$ref" "the single-value rule is stated"
+contains "V13" "$ref" "the drift rule is named"
+contains "by priority" "$ref" "the order is stated"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
