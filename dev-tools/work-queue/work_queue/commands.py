@@ -71,6 +71,7 @@ def cmd_list(args, dry):
 
     issues = gh.list_json(state="open", fields="number,title,body,labels,assignees")
     open_numbers = [i["number"] for i in issues]
+    rows = []
     for issue in issues:
         names = [l["name"] for l in issue.get("labels", [])]
         if stage not in names:
@@ -79,6 +80,14 @@ def cmd_list(args, dry):
         # An issue with an open blocker is not in the frontier, so it is not listed.
         if [d for d in deps if d in open_numbers]:
             continue
+        rows.append((issue, deps))
+
+    # The frontier is ordered by how soon the work is wanted, then by issue number so
+    # two items of equal priority keep a stable, explainable order.
+    rows.sort(key=lambda row: (labels.priority_rank(labels.priority_in(" ".join(
+        l["name"] for l in row[0].get("labels", [])))), row[0]["number"]))
+
+    for issue, deps in rows:
         if as_json:
             print(
                 json.dumps(
@@ -87,6 +96,9 @@ def cmd_list(args, dry):
                         "title": issue["title"],
                         "assignees": [a["login"] for a in issue.get("assignees", [])],
                         "blocked_by": deps,
+                        "priority": labels.priority_in(
+                            " ".join(l["name"] for l in issue.get("labels", []))
+                        ),
                     },
                     separators=(",", ":"),
                 )

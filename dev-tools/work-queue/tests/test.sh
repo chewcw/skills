@@ -1314,5 +1314,56 @@ for p in urgent high normal low; do
 done
 check "a second init does not fail" "$("$queue" init >/dev/null 2>&1; echo $?)" "0"
 
+echo "T47 list orders the frontier by priority, then issue number"
+newrepo; seed; "$queue" init >/dev/null
+for n in 2 3 5; do "$queue" move --issue $n --to agent:spec >/dev/null 2>&1; done
+"$queue" priority --issue 2 --to priority:low >/dev/null 2>&1
+"$queue" priority --issue 3 --to priority:urgent >/dev/null 2>&1
+"$queue" priority --issue 5 --to priority:normal >/dev/null 2>&1
+# #3 is blocked by #2, so unblock it so all three are in the frontier
+unblock_body=$(mktemp)
+printf '## Outcome\nx\n\n## Boundary\ny\n' > "$unblock_body"
+"$queue" edit-body --issue 3 --body-file "$unblock_body" >/dev/null 2>&1
+rm "$unblock_body"
+order=$("$queue" list --stage agent:spec 2>/dev/null | cut -f1 | paste -sd, -)
+check "urgent, then normal, then low" "$order" "3,5,2"
+
+echo "T47b equal priority falls back to issue number"
+newrepo; seed; "$queue" init >/dev/null
+for n in 2 3 5; do
+  "$queue" move --issue $n --to agent:spec >/dev/null 2>&1
+  "$queue" priority --issue $n --to priority:normal >/dev/null 2>&1
+done
+unblock_body=$(mktemp)
+printf '## Outcome\nx\n\n## Boundary\ny\n' > "$unblock_body"
+"$queue" edit-body --issue 3 --body-file "$unblock_body" >/dev/null 2>&1
+rm "$unblock_body"
+check "issue order when the ranks tie" \
+  "$("$queue" list --stage agent:spec 2>/dev/null | cut -f1 | paste -sd, -)" "2,3,5"
+
+echo "T47c an unprioritised issue sorts last but is still listed"
+newrepo; seed; "$queue" init >/dev/null
+for n in 2 5; do "$queue" move --issue $n --to agent:spec >/dev/null 2>&1; done
+"$queue" priority --issue 5 --to priority:low >/dev/null 2>&1
+check "the unprioritised one is last, not hidden" \
+  "$("$queue" list --stage agent:spec 2>/dev/null | cut -f1 | paste -sd, -)" "5,2"
+
+echo "T47d priority never promotes a blocked issue into view"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+"$queue" priority --issue 3 --to priority:urgent >/dev/null 2>&1
+case "$("$queue" list --stage agent:spec 2>/dev/null)" in
+  *"3	"*) bad "urgent but blocked stays hidden" "" ;;
+  *) ok "urgent but blocked stays hidden" ;;
+esac
+
+echo "T47e list --json carries the priority"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" priority --issue 2 --to priority:high >/dev/null 2>&1
+contains '"priority":"priority:high"' "$("$queue" list --stage agent:spec --json 2>&1)" \
+  "the field is emitted for a caller that wants to sort"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
