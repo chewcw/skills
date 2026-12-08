@@ -224,6 +224,7 @@ run_stdin '# E
 x.
 ' ai-write evidence --name 2026-12-08-t.md
 check "ai-write refuses a kind with no frontmatter contract" "$code" "1"
+contains "does not write" "$err" "ai-write refuses evidence"
 
 repo
 run_stdin "$body" ai-write specs --name 2026-12-06-x-design.md
