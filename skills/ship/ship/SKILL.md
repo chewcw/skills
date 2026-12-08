@@ -16,6 +16,8 @@ this session. A red suite stops everything here.
 
 Stop rule: this skill writes text. It never runs `git tag`, `npm publish`, or any deploy command. Those wait for an explicit human request in this session. Say the draft is ready and stop.
 
+**When the human then asks for the release itself**, that is the `release` skill, not this one: version, tag, publish, deploy, rollout, rollback plan. Say which one you are switching to. If `release` is not installed, do the same steps by hand from this file's stop rule and say so.
+
 ## 1. PR Description
 
 Write it from evidence already in the repo, not from chat memory:
@@ -158,4 +160,5 @@ Keep the two identical: the repo gate fails when their bodies drift.
 | "I remember what this feature is for" | You have session context; the PR reader does not. Write from the plan/spec/issue, the same rule as comment-context-audit. |
 | "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it now or not at all. |
 | "It merged, we're done" | A red merge commit poisons every branch that forks from it. Check once. |
+| "Merged means released" | Merging changes a branch; releasing changes an environment. The `release` skill owns the second. |
 | "The branch is merged, so deleting it is safe" | Only when the merge is proved. Use the script's `--delete-branch`, not `git branch -D`. |
