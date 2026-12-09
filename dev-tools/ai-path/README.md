@@ -87,11 +87,11 @@ network. Needs `bash`, `python3`, `git`.
 
 1. Bump `__version__` in `ai_path/__init__.py`. That is the only place the version lives;
    `pyproject.toml` reads it from there.
-2. Move the version assertions in `tests/test.sh`, then run `python3 scripts/bump_tool_ref.py` from
-   the repository root, so every skill names the new version.
+2. Move the version assertions in `tests/test.sh`. Skills need no change: they install `@latest`
+   and name no version.
 3. Commit, then tag that commit: `git tag ai-path-v<version> && git push origin ai-path-v<version>`.
    The `release ai-path` workflow publishes to PyPI over OIDC, with no stored token.
-4. Confirm: `uv tool install chewcw-ai-path==<version>` and `ai-path --version`.
+4. Confirm: `uv tool install chewcw-ai-path@<version>` and `ai-path --version`.
 
 The prefix must match the tool's directory name, and the version in the tag must match
 `__version__` — a tag is also the integrity check, because a commit cannot change.
