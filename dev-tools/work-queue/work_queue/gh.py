@@ -109,13 +109,34 @@ def checks_json(pr):
 
 
 def detect_harness():
-    """Coding-agent markers, first match wins."""
-    if os.environ.get("PI_CODING_AGENT") or os.environ.get("AI_AGENT") == "pi":
-        return "pi"
-    if os.environ.get("CLAUDECODE"):
-        return "claude-code"
-    if os.environ.get("OPENCODE"):
-        return "opencode"
-    if os.environ.get("COPILOT_CLI"):
-        return "copilot-cli"
-    return "unknown"
+    """Coding-agent markers, first match wins. Lives in the CLI layer; kept here
+    as a thin alias so callers move one at a time."""
+    from . import cli
+    return cli.detect_harness()
+
+
+def get_issue(n):
+    """One issue as a parsed record, or None when the read failed."""
+    issue = json_of(["issue", "view", str(n), "--json", "number,title,body,labels,assignees"])
+    return issue if isinstance(issue, dict) else None
+
+
+def issue_path(n, suffix, repo):
+    """Tracker path for an issue, built from an explicitly passed repo."""
+    return f"repos/{repo}/issues/{n}{suffix}"
+
+
+def get_comments(n, repo):
+    """Comment records for an issue, or None when the read failed."""
+    comments = json_of(["api", "--paginate", issue_path(n, "/comments?per_page=100", repo)])
+    return comments if isinstance(comments, list) else None
+
+
+def get_login():
+    """Login of the authenticated account, or None when the read failed."""
+    return out(["api", "user", "--jq", ".login"])
+
+
+def snapshot_all():
+    """Every issue with number, state, and labels, or None on failure."""
+    return list_json(state="all", fields="number,state,labels")
