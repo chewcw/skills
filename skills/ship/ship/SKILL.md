@@ -174,9 +174,13 @@ check and the worktree cleanup." Then stop.
 **If `finish-branch` is not installed**, do it by hand:
 
 ```bash
-gh pr view <n> --json state,mergedAt     # anything but MERGED stops here
-gh pr checks <n>                         # red CI on the merge commit: investigate
+work-queue wait --pr <n> --timeout 600 --interval 60
 ```
+
+Green exits 0. Red names the failing check: investigate. Timeout names the
+recheck: report and stop, do not loop. Anything but a merged PR stops before
+the wait runs. Set the tool timeout above the wait timeout plus margin, and
+treat a killed tool call the same as a timeout.
 
 Then run the cleanup with `--delete-branch`, and copy its `copied`, `identical`,
 `conflict` and `blocked` lines into the reply. That script accepts two proofs the
