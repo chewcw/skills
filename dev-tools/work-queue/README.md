@@ -110,8 +110,8 @@ and touches no network. Needs `bash`, `python3` and `jq`.
 
 1. Bump `__version__` in `work_queue/__init__.py`. That is the only place the version lives;
    `pyproject.toml` reads it from there.
-2. Move the version assertions in `tests/test.sh`, then run `python3 scripts/bump_tool_ref.py` from
-   the repository root, so every skill names the new version.
+2. Move the version assertions in `tests/test.sh`. Skills need no change: they install `@latest`
+   and name no version.
 3. Commit, then tag: `git tag work-queue-v<version> && git push origin work-queue-v<version>`. The
    `release work-queue` workflow publishes to PyPI over OIDC, with no stored token.
 4. Confirm: `uv tool install chewcw-work-queue@<version>` and `work-queue --version`.
