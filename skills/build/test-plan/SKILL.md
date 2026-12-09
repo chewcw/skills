@@ -15,6 +15,11 @@ The output is short: a level per behaviour, the criteria that no test can reach,
 and one mutation decision. It fits in the plan task file, and it is the thing
 `executing-plans` reads.
 
+## Entry gate
+
+- If the chat has no acceptance criteria, no spec section, and no plan task ref, stop and ask: "What should I test-plan? Give me the criteria or the spec / task path." Do not move on until you get it.
+- Do not search the repo for specs or plans to test-plan.
+
 ## When
 
 - A spec or plan task is about to be implemented, and its acceptance criteria

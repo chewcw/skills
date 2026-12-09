@@ -20,6 +20,10 @@ Only start this protocol when the user is asking to run it *now* on a specific t
 
 Watch for two false-positive traps: a trigger phrase used in an unrelated context (a "judgment day" meeting that has nothing to do with code), and a reference to a *past* run ("what came out of yesterday's judgment day?") rather than a request to start a new one. Neither of those should launch the protocol.
 
+## Entry gate
+
+- If the chat names no concrete target (diff, PR, file set, design doc, feature), stop after the one scope question and wait. Do not search the repo for review candidates.
+
 This protocol replaces your normal review process for that target — don't also run an ordinary single-pass review alongside it, and don't fall back to a normal review if this protocol stalls. If it can't proceed, escalate (see Decision Gates) rather than quietly downgrading to something lighter.
 
 ## Hard rules

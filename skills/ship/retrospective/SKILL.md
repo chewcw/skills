@@ -9,6 +9,11 @@ Work that closes without a written lesson repeats itself. This skill captures
 the lesson while the context is still loaded, files it where the pipeline can
 read it, and stops — routing happens through `triage`, by the human.
 
+## Entry gate
+
+- If the chat has no incident, bug, or finished plan / feature to retro, stop and ask: "What should I retro? Give me the incident or the finished work." Do not move on until you get it.
+- Do not search closed issues or merged branches for retro topics.
+
 ## Mode 1: Post-Incident
 
 Trigger: a bug was fixed (especially after `systematic-debugging` ran a

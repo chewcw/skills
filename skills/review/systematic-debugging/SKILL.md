@@ -46,6 +46,11 @@ in the tracker and park it at `human:triage` (`/skill:capture` does this when it
 installed), then keep debugging this one. Two fixes in one run cannot be attributed to
 either cause.
 
+## Entry gate
+
+- If the chat has no symptom (error text, failing test, or repro steps), stop and ask: "What is broken? Paste the error or the failing test." Do not move on until you get it.
+- Do not explore the repo looking for bugs.
+
 ## The Four Phases
 
 You MUST complete each phase before proceeding to the next.

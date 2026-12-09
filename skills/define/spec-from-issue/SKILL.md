@@ -10,6 +10,11 @@ The AFK half of the spec rung. `grill-to-spec` interviews a human; this skill re
 
 Nobody is available to answer a question here. That is the whole design constraint: **cite it or park it.**
 
+## Entry gate
+
+- If the chat has no issue number and no scope ticket / triaged report pasted, stop and ask: "Which issue should I spec? Give me the issue number." Do not move on until you get it.
+- Do not search the tracker for `agent:spec` items to pick one.
+
 ## Read first
 
 | File | For |

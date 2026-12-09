@@ -11,7 +11,8 @@ always wait for an explicit human request in this session.
 
 ## Preconditions
 
-Run `verify-completion` first if it has not run on this tree in
+- If the chat names no finished work to ship (branch, PR, or commit range), stop and ask: "What should I ship? Give me the branch or PR." Do not guess from `git log`.
+- Run `verify-completion` first if it has not run on this tree in
 this session. A red suite stops everything here.
 
 Stop rule: this skill writes text. It never runs `git tag`, `npm publish`, or any deploy command. Those wait for an explicit human request in this session. Say the draft is ready and stop.

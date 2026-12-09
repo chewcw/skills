@@ -17,6 +17,11 @@ Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 
 **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
 
+## Entry gate
+
+- If the chat has no spec file path and no pasted requirements, stop and ask: "Which spec should I plan from? Give me the spec path or paste the requirements." Do not move on until you get it.
+- Do not search the repo for specs. Do not list spec dirs. Do not guess a candidate.
+
 **Context:** If you work in an isolated worktree, create it with the `git-worktrees` skill at execution time. That skill is the single source of truth for worktree placement. If that skill is not found, fallback to `.worktrees/<branch-name>` at the project root.
 
 **Test scope:** this file decides what each test *says*. It does not decide which behaviours get a test, at what level, or whether the suite would notice a bug. That is `test-plan`, and it runs before the task files are drafted. If it is not installed, answer the same three questions by hand in the index header — level per criterion, criteria no test can reach, mutation decision — and say once that you did it inline.

@@ -22,6 +22,11 @@ everyday default.
 Do not stack reviews of the same diff. One loop per diff; escalate instead of
 repeating.
 
+## Entry gate
+
+- If the chat has no diff target (branch range, PR number, commit range, or changed files) and no contract (task file, spec section, or pasted ask), stop and ask: "What should I review? Give me the diff target and the contract." Do not move on until you get both.
+- Do not hunt `git log` for something to review. Do not pick a recent branch.
+
 ## The Reviewer Request
 
 Freeze the target and dispatch a reviewer subagent that did not write the

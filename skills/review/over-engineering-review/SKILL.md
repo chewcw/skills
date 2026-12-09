@@ -13,6 +13,11 @@ description: >
 Review diffs for unnecessary complexity. One line per finding: location, what
 to cut, what replaces it. The diff's best outcome is getting shorter.
 
+## Entry gate
+
+- If the chat has no diff or file set to review, stop and ask: "What should I review for over-engineering? Give me the diff or files." Do not move on until you get it.
+- Do not search the repo for complex code.
+
 ## Format
 
 `L<line>: <tag> <what>. <replacement>.`, or `<file>:L<line>: ...` for

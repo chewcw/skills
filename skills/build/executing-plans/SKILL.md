@@ -12,6 +12,11 @@ Load the plan's index and one task file at a time, choose a workspace, review cr
 
 **Announce at start:** "I'm using the executing-plans skill to implement this plan."
 
+## Entry gate
+
+- If the chat has no plan dir (`00-index.md` path) and no issue number at `agent:build`, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until you get it.
+- Do not glob plan dirs. Do not list recent plans. Do not pick one.
+
 ## Claim first
 
 The queue is the `work-queue` command. `claim` prints the artefact you are about to work from, and

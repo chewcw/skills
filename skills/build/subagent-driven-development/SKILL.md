@@ -19,6 +19,11 @@ Execute the plan one task at a time. Dispatch one fresh implementer subagent for
 
 **Continuous execution:** Do not pause between tasks. Do not ask your human partner for approval between tasks. Execute all tasks from the plan without stopping. Stop only for three reasons. You cannot resolve a BLOCKED status. Ambiguity blocks progress. All tasks are complete. Do not ask "Should I continue". Do not write progress summaries. Your partner asked you to execute the plan.
 
+## Entry gate
+
+- If the chat has no plan dir (`00-index.md` path) and no issue number at `agent:build`, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until you get it.
+- Do not glob plan dirs. Do not list recent plans. Do not pick one.
+
 ## When to Use
 
 ```dot

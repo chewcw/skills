@@ -15,6 +15,11 @@ NEVER CLAIM DONE WITHOUT EVIDENCE PRODUCED BY THIS TREE, THIS SESSION
 tree that no longer exists. Only a command you just ran on the current state
 counts.
 
+## Entry gate
+
+- If you were invoked manually with no finished work and no contract (task file, spec section, or pasted ask) in this chat, stop and ask: "What should I verify? Give me the work and the contract." Do not move on until you get them.
+- Do not search the repo for finished work to verify.
+
 ## The Gate
 
 Three checks, in order. Do not skip any. Do not merge them into one

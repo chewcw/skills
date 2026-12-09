@@ -12,6 +12,10 @@ compatibility: Requires work-queue on PATH. Install with uv tool install chewcw-
 
 **Announce at start:** "I'm using the finish-branch skill to complete this work."
 
+## Entry gate
+
+- If the tree is clean with no new commits and the chat names no finished work, stop and ask: "What should I finish? There is nothing new here." Do not merge or clean up on a guess.
+
 ## Step 1: Verify Tests
 
 Run the project's full test suite (`npm test` / `cargo test` / `pytest` / `go test ./...`).
