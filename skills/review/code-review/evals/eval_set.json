@@ -1,12 +1,62 @@
 [
-  { "query": "review the branch before we merge", "should_trigger": true },
-  { "query": "the task is implemented, get it checked before moving on", "should_trigger": true },
-  { "query": "a reviewer flagged this, I don't think it's right — handle it", "should_trigger": true },
-  { "query": "run a code review on the last three commits", "should_trigger": true },
-  { "query": "review my branch for over-engineering", "should_trigger": false },
-  { "query": "start judgment day on this PR", "should_trigger": false },
-  { "query": "fix this bug", "should_trigger": false },
-  { "query": "write a commit message for the staged changes", "should_trigger": false },
-  { "query": "audit the comments in this file", "should_trigger": false },
-  { "query": "how many lines can we delete from this module?", "should_trigger": false }
+  {
+    "query": "review the branch before we merge",
+    "should_trigger": true
+  },
+  {
+    "query": "the task is implemented, get it checked before moving on",
+    "should_trigger": true
+  },
+  {
+    "query": "a reviewer flagged this, I don't think it's right — handle it",
+    "should_trigger": true
+  },
+  {
+    "query": "run a code review on the last three commits",
+    "should_trigger": true
+  },
+  {
+    "query": "review my branch for over-engineering",
+    "should_trigger": false
+  },
+  {
+    "query": "start judgment day on this PR",
+    "should_trigger": false
+  },
+  {
+    "query": "fix this bug",
+    "should_trigger": false
+  },
+  {
+    "query": "write a commit message for the staged changes",
+    "should_trigger": false
+  },
+  {
+    "query": "audit the comments in this file",
+    "should_trigger": false
+  },
+  {
+    "query": "how many lines can we delete from this module?",
+    "should_trigger": false
+  },
+  {
+    "query": "review this pasted diff for readability",
+    "should_trigger": true
+  },
+  {
+    "query": "review PR #42 for performance",
+    "should_trigger": true
+  },
+  {
+    "query": "review src/billing for error handling",
+    "should_trigger": true
+  },
+  {
+    "query": "what does good variable naming look like",
+    "should_trigger": false
+  },
+  {
+    "query": "profile this function and tell me where the time goes",
+    "should_trigger": false
+  }
 ]

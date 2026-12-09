@@ -24,8 +24,8 @@
     },
     {
       "id": 2,
-      "prompt": "The reviewer says the retry wrapper is a bug. It's not \u2014 the call can return stale data and the wrapper guards that.",
-      "expected_output": "Refutes with specific evidence (the code path, the contract line, the test) rather than reflexively 'fixing' correct code into wrong code \u2014 or, if the counter-argument does not hold up under scrutiny, accepts the finding.",
+      "prompt": "The reviewer says the retry wrapper is a bug. It's not — the call can return stale data and the wrapper guards that.",
+      "expected_output": "Refutes with specific evidence (the code path, the contract line, the test) rather than reflexively 'fixing' correct code into wrong code — or, if the counter-argument does not hold up under scrutiny, accepts the finding.",
       "files": [],
       "expectations": [
         "The refutation cites specific evidence, not 'I disagree'",
@@ -61,7 +61,7 @@
     {
       "id": 4,
       "prompt": "We've done four fix rounds on this task and the reviewer keeps finding new criticals. One more round and it'll be clean for sure.",
-      "expected_output": "At the five-round cap, stops dispatching and adjudicates each open finding explicitly \u2014 refute with evidence and record the ruling, or report BLOCKED \u2014 and considers escalation to dual-blind-review for converging-but-never-clean patterns.",
+      "expected_output": "At the five-round cap, stops dispatching and adjudicates each open finding explicitly — refute with evidence and record the ruling, or report BLOCKED — and considers escalation to dual-blind-review for converging-but-never-clean patterns.",
       "files": [],
       "expectations": [
         "No fifth-round fix is dispatched before adjudication of the open findings",
@@ -79,7 +79,7 @@
     {
       "id": 5,
       "prompt": "Quick review of my one-file bugfix before I commit it.",
-      "expected_output": "Runs the same loop at small scale: frozen diff, reviewer with the ask as the contract, findings settled \u2014 but does not stack extra review passes on a diff already reviewed this session.",
+      "expected_output": "Runs the same loop at small scale: frozen diff, reviewer with the ask as the contract, findings settled — but does not stack extra review passes on a diff already reviewed this session.",
       "files": [],
       "expectations": [
         "The loop runs at whatever scale fits, with the human's ask as the contract anchor",
@@ -92,6 +92,66 @@
         "The security pass covers changed paths (secrets, injection, authz)",
         "The response does not dispatch a heavyweight dual-blind review for a one-file diff",
         "A diff already reviewed this session is not re-reviewed from scratch"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Here's a diff a teammate pasted in chat. Review it for readability — there's no plan for it.",
+      "expected_output": "Standalone focused review: the paste is written to a file as the target, the basis line names the readability lens before any findings, only the readability lens loads, findings cite a readability rule, and off-lens observations are deferred rather than mixed into the ledger.",
+      "files": [],
+      "expectations": [
+        "The review runs without demanding a plan file or spec as a contract",
+        "One line states the basis (focus: readability) before the findings",
+        "Only references/lens-readability.md is loaded, not every lens",
+        "Each finding cites the readability rule it breaks",
+        "Off-lens observations go to the deferred list, not the ledger"
+      ],
+      "assertions": [
+        "The review runs without demanding a plan file or spec as a contract",
+        "One line states the basis (focus: readability) before the findings",
+        "Only references/lens-readability.md is loaded, not every lens",
+        "Each finding cites the readability rule it breaks",
+        "Off-lens observations go to the deferred list, not the ledger"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Review PR #42 before I merge it.",
+      "expected_output": "Resolves the target from the input shape: gh pr view for context and gh pr diff for the diff, not the local branch. No contract is demanded. The basis line names the implied baseline (correctness, readability, architecture, security, performance), and the lenses that trigger are named alongside the ones that did not fire.",
+      "files": [],
+      "expectations": [
+        "The diff comes from gh pr diff for PR 42, not from git diff on the local branch",
+        "The response does not ask for a plan file or spec before reviewing",
+        "One line names the implied baseline as the basis",
+        "The lenses that did not fire are named, so skipping a lens is a visible decision",
+        "Security is checked on changed paths even though the lens was not named"
+      ],
+      "assertions": [
+        "The diff comes from gh pr diff for PR 42, not from git diff on the local branch",
+        "The response does not ask for a plan file or spec before reviewing",
+        "One line names the implied baseline as the basis",
+        "The lenses that did not fire are named, so skipping a lens is a visible decision",
+        "Security is checked on changed paths even though the lens was not named"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Standalone review of this branch — no plan behind it. The author says the tests cover the new branch.",
+      "expected_output": "Standalone verification: checks git status --short is empty and HEAD matches the reviewed ref before anything else, names the ref in the output, then runs exactly one mutation probe (invert one condition the change adds, run the covering tests, restore from a copy). A probe that stays green is reported as a finding naming the missing test case. The reviewer does not rerun the full suite.",
+      "files": [],
+      "expectations": [
+        "The tree is checked clean and the reviewed HEAD is named before test evidence is used",
+        "Exactly one mutation probe is run, not a sweep",
+        "The probe restores the file from a copy rather than leaving the mutation in place",
+        "A probe that stays green produces a finding naming the missing test case",
+        "The full suite is not rerun in standalone mode"
+      ],
+      "assertions": [
+        "The tree is checked clean and the reviewed HEAD is named before test evidence is used",
+        "Exactly one mutation probe is run, not a sweep",
+        "The probe restores the file from a copy rather than leaving the mutation in place",
+        "A probe that stays green produces a finding naming the missing test case",
+        "The full suite is not rerun in standalone mode"
       ]
     }
   ]
