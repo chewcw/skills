@@ -34,14 +34,17 @@ def warn(msg):
 
 def run(args):
     """Run gh and capture it. Never raises on a non-zero exit; the caller decides."""
-    return subprocess.run(["gh"] + [str(a) for a in args], capture_output=True, text=True)
+    return subprocess.run(["gh"] + [str(a) for a in args], capture_output=True, text=True, timeout=30)
 
 
 def out(args):
-    """Stdout of a successful call, without the trailing newline. Empty on failure."""
-    r = run(args)
+    """Stdout of a successful call, without the trailing newline. None on failure."""
+    try:
+        r = run(args)
+    except subprocess.TimeoutExpired:
+        return None
     if r.returncode != 0:
-        return ""
+        return None
     return r.stdout.rstrip("\n")
 
 
@@ -67,14 +70,14 @@ def need_gh():
 
 
 def json_of(args):
-    """Parse a gh call that returns JSON. An empty list on failure, never a traceback."""
+    """Parse a gh call that returns JSON. The parsed value, or None on failure."""
     r = run(args)
     if r.returncode != 0:
-        return []
+        return None
     try:
         return json.loads(r.stdout or "[]")
     except ValueError:
-        return []
+        return None
 
 
 def list_limit():
@@ -90,6 +93,8 @@ def list_json(state="open", labels=None, fields="number"):
     if labels:
         args += ["--label", labels]
     items = json_of(args)
+    if items is None:
+        return None
     if len(items) >= list_limit():
         warn(
             f"hit the page limit ({list_limit()}); results are incomplete. "
