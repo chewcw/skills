@@ -1461,5 +1461,13 @@ check "exactly one priority survives the cycle" \
 check "the last kind and the last priority are the ones present" \
   "$(labels_of_issue 2)" "kind:task priority:low"
 
+echo "T52 wait returns once CI flips to green"
+newrepo; seed; "$queue" init >/dev/null
+rm -f /tmp/gh.log
+FAKEGH_LOG=/tmp/gh.log FAKEGH_CHECKS=pending-then-green "$queue" wait --pr 2 --timeout 30 --interval 15 >/tmp/wait-out.txt 2>&1
+check "green exits 0" "$?" "0"
+contains "checks green on #2 (1 check" "$(cat /tmp/wait-out.txt)" "one result line names the PR and the count"
+check "the wait polled twice" "$(grep -c "pr checks" /tmp/gh.log)" "2"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

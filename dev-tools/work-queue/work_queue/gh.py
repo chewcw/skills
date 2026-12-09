@@ -98,6 +98,11 @@ def list_json(state="open", labels=None, fields="number"):
     return items
 
 
+def checks_json(pr):
+    """One poll of `gh pr checks`: a list of dicts with bucket, name, link."""
+    return json_of(["pr", "checks", str(pr), "--json", "bucket,name,link"])
+
+
 def detect_harness():
     """Coding-agent markers, first match wins."""
     if os.environ.get("PI_CODING_AGENT") or os.environ.get("AI_AGENT") == "pi":
