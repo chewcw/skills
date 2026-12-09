@@ -1,7 +1,7 @@
 ---
 name: writing-plans
 description: Use when you have a spec or requirements for a multi-step task, before touching code. Produces a split plan (short index plus one self-contained file per task) that fits small context windows. Also audits the comments in every code block it drafts or revises, so the plan never ships comments that only make sense to the author.
-compatibility: Requires work-queue 0.10.x and ai-path 0.5.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0 && uv tool install chewcw-ai-path==0.5.0
+compatibility: Requires work-queue and ai-path on PATH. Install with uv tool install chewcw-work-queue@latest && uv tool install chewcw-ai-path@latest
 ---
 
 # Writing Plans
@@ -104,9 +104,9 @@ The queue is the `work-queue` command. `claim` prints the artefact you are about
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.10.0
+    uv tool install chewcw-work-queue@latest
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.10.0 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue@latest work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
@@ -116,7 +116,7 @@ use what it prints:
 
 Install it once if the command is missing, then confirm with `ai-path --version`:
 
-    uv tool install chewcw-ai-path==0.5.0
+    uv tool install chewcw-ai-path@latest
 
 Where `ai-path` cannot be installed, use `.ai/plans/` and say once that you fell back to it. The
 kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;

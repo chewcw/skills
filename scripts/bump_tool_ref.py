@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Keep every skill's tool reference on the released version.
+"""Keep every skill's tool reference in one canonical form.
 
-One table owns the distribution name, the module that holds the version, and the command
-a skill calls. Rewriting the install reference and the `compatibility:` value that depends
-on it is then one command, not sixteen hand edits.
+One table owns the distribution name and the command a skill calls. Rewriting the install
+reference, and the `compatibility:` value that depends on it, is then one command, not
+fifteen hand edits.
 
   python3 scripts/bump_tool_ref.py              rewrite in place
   python3 scripts/bump_tool_ref.py --check      exit 1 when a skill is out of date
-  python3 scripts/bump_tool_ref.py --audit      exit 1 on a stale reference or version
+  python3 scripts/bump_tool_ref.py --audit      exit 1 on a stale reference
 """
 
 from __future__ import annotations
@@ -18,10 +18,10 @@ from pathlib import Path
 
 DEFAULT_ROOT = Path(__file__).resolve().parent.parent
 
-# (distribution on PyPI, console script, package dir, module holding __version__)
+# (distribution on PyPI, console script)
 TOOLS = [
-    ("chewcw-work-queue", "work-queue", "dev-tools/work-queue", "work_queue"),
-    ("chewcw-ai-path", "ai-path", "dev-tools/ai-path", "ai_path"),
+    ("chewcw-work-queue", "work-queue"),
+    ("chewcw-ai-path", "ai-path"),
 ]
 
 # The two forms a skill uses to reach a tool: `uv tool install X` and `uvx --from X`.
@@ -35,25 +35,12 @@ AUDIT_SKIP_DIRS = {".git", ".ai", ".pi", ".freebuff", "node_modules", "__pycache
                    ".venv", "dist", "build", ".worktrees"}
 AUDIT_SUFFIXES = {".md", ".yml", ".yaml", ".toml", ".sh", ".py", ".json", ".cfg", ".txt"}
 COMPAT_RE = re.compile(r"^compatibility: .*$")
-VERSION_RE = re.compile(r'^__version__ = "([^"]+)"', re.M)
-
-
-def load(root):
-    """[(dist, cmd, version)] read from each package's __init__.py."""
-    out = []
-    for dist, cmd, pkg, module in TOOLS:
-        text = (root / pkg / module / "__init__.py").read_text()
-        found = VERSION_RE.search(text)
-        if not found:
-            sys.exit(f"error: no __version__ in {pkg}/{module}/__init__.py")
-        out.append((dist, cmd, found.group(1)))
-    return out
 
 
 def compat_line(tools):
     """The whole `compatibility:` value for the tools one skill references."""
-    need = " and ".join(f"{cmd} {ver.rsplit('.', 1)[0]}.x" for _, cmd, ver in tools)
-    how = " && ".join(f"uv tool install {dist}=={ver}" for dist, _, ver in tools)
+    need = " and ".join(cmd for _, cmd in tools)
+    how = " && ".join(f"uv tool install {dist}@latest" for dist, _ in tools)
     return f"Requires {need} on PATH. Install with {how}"
 
 
@@ -63,11 +50,11 @@ def rewrite(text, tools):
 
     def one(match):
         arg = match.group("arg")
-        for dist, cmd, ver in tools:
+        for dist, cmd in tools:
             if cmd in arg or dist in arg:
-                if (dist, cmd, ver) not in used:
-                    used.append((dist, cmd, ver))
-                return f'{match.group("lead")}{dist}=={ver}'
+                if (dist, cmd) not in used:
+                    used.append((dist, cmd))
+                return f'{match.group("lead")}{dist}@latest'
         return match.group(0)
 
     lines = REF_RE.sub(one, text).split("\n")
@@ -118,8 +105,7 @@ def main(argv):
         else:
             sys.exit(f"error: unknown argument {arg}")
 
-    tools = load(root)
-    known = {ver for _, _, ver in tools}
+    tools = TOOLS
     drift = stale = 0
     for path in sorted(root.glob("skills/**/SKILL.md")):
         rel = path.relative_to(root)
@@ -130,13 +116,6 @@ def main(argv):
             print(f"{rel}: drift")
             if mode == "write":
                 path.write_text(new)
-        if mode != "audit":
-            continue
-        for n, line in enumerate(new.split("\n"), 1):
-            for seen in set(re.findall(r"==(\d+\.\d+\.\d+)", line)):
-                if seen not in known:
-                    stale += 1
-                    print(f"{rel}:{n}: unknown version {seen}")
 
     if mode == "audit":
         for hit in stale_refs(root):

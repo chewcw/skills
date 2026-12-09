@@ -1,7 +1,7 @@
 ---
 name: executing-plans
 description: Use when you have a written implementation plan to execute in a separate session with review checkpoints, working through its tasks one at a time in this same continuous session. The distinguishing signal against subagent-driven-development — one session does every task and pauses at checkpoints, rather than one fresh-context subagent per independent task. Also the trigger for "run the plan", "execute the plan at .ai/plans/...", and "run task 2 of the plan".
-compatibility: Requires work-queue 0.10.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0
+compatibility: Requires work-queue on PATH. Install with uv tool install chewcw-work-queue@latest
 ---
 
 # Executing Plans
@@ -19,9 +19,9 @@ The queue is the `work-queue` command. `claim` prints the artefact you are about
 
 Install it once if the command is missing, then confirm with `work-queue --version`:
 
-    uv tool install chewcw-work-queue==0.10.0
+    uv tool install chewcw-work-queue@latest
 
-Where nothing can be installed, `uvx --from chewcw-work-queue==0.10.0 work-queue` runs it once —
+Where nothing can be installed, `uvx --from chewcw-work-queue@latest work-queue` runs it once —
 `dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
 
 The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.

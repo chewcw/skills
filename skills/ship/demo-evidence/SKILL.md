@@ -1,7 +1,7 @@
 ---
 name: demo-evidence
 description: Capture what a change looks like when it runs, on whichever surface it lives, and hand the pull request a short summary plus the media. Use when an agent finishes a change and a reviewer would otherwise have to read a large diff to believe it works, when a change is visual so the diff shows a renamed class rather than the moved button, or when the user says "show me it working", "record a demo", "prove this runs", or "add evidence to the PR". Not for visual regression testing, not for a committed screenshot, and not for a run with no visible surface — that case records its absence in one line.
-compatibility: Requires ai-path 0.5.x on PATH. Install with uv tool install chewcw-ai-path==0.5.0
+compatibility: Requires ai-path on PATH. Install with uv tool install chewcw-ai-path@latest
 ---
 
 # Demo Evidence

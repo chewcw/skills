@@ -11,9 +11,7 @@ ok() { pass=$((pass + 1)); printf '  ok   %s\n' "$1"; }
 bad() { fail=$((fail + 1)); printf '  FAIL %s — %s\n' "$1" "${2:-}"; }
 check() { [ "$2" = "$3" ] && ok "$1" || bad "$1" "expected [$3] got [$2]"; }
 
-mkdir -p "$tmp/dev-tools/work-queue/work_queue" "$tmp/dev-tools/ai-path/ai_path" "$tmp/skills/a" "$tmp/skills/b"
-printf '__version__ = "0.3.0"\n' > "$tmp/dev-tools/work-queue/work_queue/__init__.py"
-printf '__version__ = "0.2.0"\n' > "$tmp/dev-tools/ai-path/ai_path/__init__.py"
+mkdir -p "$tmp/skills/a" "$tmp/skills/b"
 
 cat > "$tmp/skills/a/SKILL.md" <<'MD'
 ---
@@ -46,17 +44,17 @@ run;         check "rewrite exits 0" "$code" "0"
 run --check; check "check passes after rewrite" "$code" "0"
 
 check "indented line rewritten" \
-  "$(grep -c '^    uv tool install chewcw-work-queue==0.3.0$' "$tmp/skills/a/SKILL.md")" "1"
+  "$(grep -c '^    uv tool install chewcw-work-queue@latest$' "$tmp/skills/a/SKILL.md")" "1"
 check "inline reference rewritten" \
-  "$(grep -v '^compatibility:' "$tmp/skills/b/SKILL.md" | grep -c 'chewcw-ai-path==0.2.0')" "2"
+  "$(grep -v '^compatibility:' "$tmp/skills/b/SKILL.md" | grep -c 'chewcw-ai-path@latest')" "2"
 check "compatibility inserted" \
   "$(grep '^compatibility: ' "$tmp/skills/a/SKILL.md")" \
-  "compatibility: Requires work-queue 0.3.x on PATH. Install with uv tool install chewcw-work-queue==0.3.0"
+  "compatibility: Requires work-queue on PATH. Install with uv tool install chewcw-work-queue@latest"
 check "compatibility replaced for both" \
   "$(grep '^compatibility: ' "$tmp/skills/b/SKILL.md")" \
-  "compatibility: Requires work-queue 0.3.x and ai-path 0.2.x on PATH. Install with uv tool install chewcw-work-queue==0.3.0 && uv tool install chewcw-ai-path==0.2.0"
+  "compatibility: Requires work-queue and ai-path on PATH. Install with uv tool install chewcw-work-queue@latest && uv tool install chewcw-ai-path@latest"
 check "uvx form rewritten" \
-  "$(grep -c 'uvx --from chewcw-work-queue==0.3.0 work-queue docs' "$tmp/skills/b/SKILL.md")" "1"
+  "$(grep -c 'uvx --from chewcw-work-queue@latest work-queue docs' "$tmp/skills/b/SKILL.md")" "1"
 check "frontmatter still closed" "$(grep -c '^---$' "$tmp/skills/a/SKILL.md")" "2"
 
 run --audit; check "audit clean after rewrite" "$code" "0"
