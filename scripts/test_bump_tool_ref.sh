@@ -58,11 +58,11 @@ check "uvx form rewritten" \
 check "frontmatter still closed" "$(grep -c '^---$' "$tmp/skills/a/SKILL.md")" "2"
 
 run --audit; check "audit clean after rewrite" "$code" "0"
-echo 'see git+https://github.com/x/y.git@z' >> "$tmp/skills/a/SKILL.md"
-run --audit; check "audit catches a leftover git ref" "$code" "1"
-printf 'install: uv tool install chewcw-work-queue==0.9.0\n' >> "$tmp/skills/a/SKILL.md"
+printf 'see chewcw-work-queue==0.9.0 in passing\n' >> "$tmp/skills/a/SKILL.md"
 run --audit; check "audit catches a leftover pin" "$code" "1"
 sed -i '/chewcw-work-queue==/d' "$tmp/skills/a/SKILL.md"
+echo 'see git+https://github.com/x/y.git@z' >> "$tmp/skills/a/SKILL.md"
+run --audit; check "audit catches a leftover git ref" "$code" "1"
 
 rm -f "$tmp/skills/b/SKILL.md"
 sed -i '/git+https/d' "$tmp/skills/a/SKILL.md"
