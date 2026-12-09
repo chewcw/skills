@@ -397,7 +397,8 @@ If `$asd-ste100` is available, read it first and apply Strict mode to requiremen
 
 The queue is the `work-queue` command on `PATH`.
 
-Install it once if the command is missing, then confirm with `work-queue --version`:
+Install it once if the command is missing, then confirm with `work-queue --version`. Print that
+version in your report:
 
     uv tool install chewcw-work-queue@latest
 

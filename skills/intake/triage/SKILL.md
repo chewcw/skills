@@ -46,7 +46,8 @@ work-queue --version || { echo "no work-queue command: install it before routing
 If it is missing, stop with exit 2 and say how to install it. Do not write a label by hand to get
 around it.
 
-Install it once if the command is missing, then confirm with `work-queue --version`:
+Install it once if the command is missing, then confirm with `work-queue --version`. Print that
+version in your report:
 
     uv tool install chewcw-work-queue@latest
 

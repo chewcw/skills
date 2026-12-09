@@ -180,7 +180,8 @@ the branch:
 work done outside that flow. Never write labels by hand — `work-queue` is the
 only writer, and `work-queue docs` prints the rules it enforces.
 
-Install it once if the command is missing, then confirm with `work-queue --version`:
+Install it once if the command is missing, then confirm with `work-queue --version`. Print that
+version in your report:
 
     uv tool install chewcw-work-queue@latest
 

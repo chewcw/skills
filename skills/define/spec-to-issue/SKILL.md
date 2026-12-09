@@ -129,11 +129,12 @@ Publishing never moves a label on an existing issue; `move` is what applies the 
 
 ### 7. Report
 
-Three lines, then the next skill:
+Four lines, then the next skill:
 
 - the spec path
 - the issue number and URL
 - `next: writing-plans`, which reads the spec file, not the issue thread
+- the output of `work-queue --version`
 
 ## When the tracker is not there
 

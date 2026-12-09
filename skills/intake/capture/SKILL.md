@@ -50,7 +50,8 @@ changes the repository.
 7. **Call the command by name.** The queue is `work-queue`, on `PATH`. Never substitute a path to
    a copy: a copy drifts from the one place that writes labels.
 
-Install it once if the command is missing, then confirm with `work-queue --version`:
+Install it once if the command is missing, then confirm with `work-queue --version`. Print that
+version in your report:
 
     uv tool install chewcw-work-queue@latest
 
