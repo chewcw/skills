@@ -36,9 +36,13 @@ one has to be able to work alone.
 The commands are `work-queue` and `ai-path`; the distribution names carry the `chewcw-` prefix.
 `uv tool install` writes its shim to `~/.local/bin`, which has to be on `PATH`.
 
-This installs the latest release. Each skill states the exact version it needs in its
-`compatibility:` line, and a skill's gates must not change between two calls, so install what the
-line names when the skill depends on it.
+Skills install `@latest` and carry no version. The tool is resolved again on every run, so the
+same skill can reach a different release tomorrow. A skill that has to know which gates it ran
+against prints `work-queue --version` in its report.
+
+For a project that needs a fixed gate, pin it yourself:
+
+    uv tool install chewcw-work-queue@0.10.0
 
 One command, no install:
 
@@ -60,8 +64,9 @@ packaging job that installs each tool into a bare interpreter.
 
 1. Bump `__version__` in `dev-tools/<tool>/<module>/__init__.py`.
 2. Move the version assertions in that tool's `tests/test.sh`.
-3. Run `python3 scripts/bump_tool_ref.py`, then commit.
-4. Tag `<tool>-v<version>` and push the tag.
+3. Tag `<tool>-v<version>` and push the tag.
+
+No skill changes. Skills install `@latest` and name no version, so a release never touches them.
 
 Each tool publishes from its own workflow file: PyPI keys a trusted publisher on the workflow
 filename, and the release files share the `pypi` environment. Authentication is OIDC, so no token is
