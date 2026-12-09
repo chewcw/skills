@@ -59,12 +59,12 @@
 - Any change under `dev-tools/<tool>/` that ships (code, CLI, behaviour, README) must bump `__version__` in the same change:
   - patch (`0.3.1` → `0.3.2`): bug fix, error message, docs, no new flags/commands.
   - minor (`0.3.x` → `0.4.0`): new command, flag, or behaviour callers depend on.
-- Then sync the callers in the same change:
-  - `python3 scripts/bump_tool_ref.py` rewrites `uv tool install dist==ver`, `uvx --from`, and `compatibility:` lines in every skill.
-  - Update the `--version` assertion in `dev-tools/<tool>/tests/test.sh` (the version is asserted there too).
+- Update the `--version` assertion in `dev-tools/<tool>/tests/test.sh` in the same change.
+- No caller sync. Skills install `@latest` and name no version, so a release needs no skill edit.
+  Do not pin a version in a skill: `python3 scripts/bump_tool_ref.py --audit` fails on a pin.
 - Then tag per tool so CI publishes to PyPI (one workflow per tag prefix: `release-ai-path.yml` on `ai-path-v*`, `release-work-queue.yml` on `work-queue-v*`):
   - `git tag ai-path-v0.2.2`, `git tag work-queue-v0.4.0` — tag only the tool you changed.
-  - The gate (`bump_tool_ref.py --check`, `--audit`) fails when a skill still pins the old version, so never ship a version bump without the rewrite.
+  - The gate (`bump_tool_ref.py --check`, `--audit`) fails on a hand-edited install reference or a pin.
 
 ## Before you finish
 
