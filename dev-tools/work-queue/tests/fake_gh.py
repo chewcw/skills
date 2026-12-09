@@ -283,6 +283,24 @@ def main():
             save(d)
             sys.exit(0)
 
+    if a[:2] == ["pr", "checks"]:
+        mode = os.environ.get("FAKEGH_CHECKS", "green")
+        d["checks_calls"] = d.get("checks_calls", 0) + 1
+        save(d)
+        calls = d["checks_calls"]
+        if mode == "green":
+            out([{"bucket": "pass", "name": "suite", "link": ""}])
+        if mode == "red":
+            out([{"bucket": "pass", "name": "suite", "link": ""},
+                 {"bucket": "fail", "name": "lint", "link": ""}])
+        if mode == "pending":
+            out([{"bucket": "pending", "name": "suite", "link": ""}])
+        if mode == "empty":
+            out([])
+        # Pending on the first call, green after that, so a short wait can pass.
+        out([{"bucket": "pending", "name": "suite", "link": ""}] if calls < 2
+            else [{"bucket": "pass", "name": "suite", "link": ""}])
+
     fail("fake gh: unsupported command: " + " ".join(a))
 
 
