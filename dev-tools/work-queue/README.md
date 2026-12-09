@@ -29,12 +29,8 @@ From PyPI:
 
     uvx --from chewcw-work-queue work-queue docs
 
-It is the right form for a one-off. It is the wrong form for the queue itself, which is called
-dozens of times per session and whose gates must not change between two calls: an unpinned `uvx`
-gives you whatever the machine cached, so the gate that refuses a move may not be the one the
-skill described. Pin it for that:
-
-    uv tool install chewcw-work-queue==<version>
+It is the right form for a one-off. Install the queue itself, so every call in a session runs the
+same binary. The repository README carries the install commands and the version policy.
 
 The tool drives `gh`, so `gh` must be installed and authenticated. Every command that writes exits
 2 with the reason when it is not.
@@ -118,7 +114,7 @@ and touches no network. Needs `bash`, `python3` and `jq`.
    the repository root, so every skill names the new version.
 3. Commit, then tag: `git tag work-queue-v<version> && git push origin work-queue-v<version>`. The
    `release work-queue` workflow publishes to PyPI over OIDC, with no stored token.
-4. Confirm: `uv tool install chewcw-work-queue==<version>` and `work-queue --version`.
+4. Confirm: `uv tool install chewcw-work-queue@<version>` and `work-queue --version`.
 
 Tags are per tool, never per repo: a second tool at its own `0.1.0` gets `other-tool-v0.1.0`, and
 neither tag blocks the other. The prefix must match the tool's directory name, and the version in
