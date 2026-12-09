@@ -35,6 +35,7 @@ AUDIT_SKIP_DIRS = {".git", ".ai", ".pi", ".freebuff", "node_modules", "__pycache
                    ".venv", "dist", "build", ".worktrees"}
 AUDIT_SUFFIXES = {".md", ".yml", ".yaml", ".toml", ".sh", ".py", ".json", ".cfg", ".txt"}
 COMPAT_RE = re.compile(r"^compatibility: .*$")
+PIN_RE = re.compile(r"chewcw-(?:work-queue|ai-path)==\d")
 
 
 def compat_line(tools):
@@ -116,6 +117,12 @@ def main(argv):
             print(f"{rel}: drift")
             if mode == "write":
                 path.write_text(new)
+        if mode != "audit":
+            continue
+        for n, line in enumerate(new.split("\n"), 1):
+            if PIN_RE.search(line):
+                stale += 1
+                print(f"{rel}:{n}: pins a version; use @latest")
 
     if mode == "audit":
         for hit in stale_refs(root):
