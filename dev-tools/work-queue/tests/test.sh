@@ -326,6 +326,23 @@ rm -f "$tmp/gh.log"; FAKEGH_LOG="$tmp/gh.log" "$queue" verify >/dev/null 2>&1 ||
 check "a bounded number of issue listings" \
   "$([ "$(grep -c '^issue list' "$tmp/gh.log")" -le 2 ] && echo yes || echo no)" "yes"
 
+echo "T13f batching changes cost, not meaning"
+newrepo; seed; "$queue" init >/dev/null
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 4: i["labels"] = ["agent:spec"]
+    if i["number"] == 5: i["labels"] = ["agent:build"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+"$queue" verify > "$tmp/before.txt" 2>&1 || true
+rm -f "$tmp/gh.log"; FAKEGH_LOG="$tmp/gh.log" "$queue" reconcile >/dev/null 2>&1
+check "reconcile stays bounded" \
+  "$([ "$(grep -c '^issue list' "$tmp/gh.log")" -le 2 ] && echo yes || echo no)" "yes"
+"$queue" verify > "$tmp/after.txt" 2>&1 || true
+contains "V4 #5" "$(cat "$tmp/before.txt")" "batching keeps the V4 finding"
+
 echo "T13d the layout is configurable"
 newrepo; seed; "$queue" init >/dev/null
 mkdir -p docs/specs docs/plans/x
