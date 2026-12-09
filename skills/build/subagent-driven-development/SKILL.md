@@ -1,7 +1,7 @@
 ---
 name: subagent-driven-development
 description: Use when executing a sealed implementation plan whose tasks are independent, in the current session, dispatching one fresh-context subagent per task. The distinguishing signal against executing-plans — each task gets its own clean context or fresh subagent, or the plan has several tasks that do not depend on each other. Use executing-plans instead when the plan runs task by task in one continuous session with review checkpoints between them.
-compatibility: Requires work-queue 0.10.x and ai-path 0.5.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0 && uv tool install chewcw-ai-path==0.5.0
+compatibility: Requires work-queue and ai-path on PATH. Install with uv tool install chewcw-work-queue@latest && uv tool install chewcw-ai-path@latest
 ---
 
 # Subagent-Driven Development
@@ -11,8 +11,8 @@ Execute the plan one task at a time. Dispatch one fresh implementer subagent for
 **Why subagents:** You delegate tasks to specialized agents with isolated context. You write exact instructions and context for each agent. The agent stays focused on its task. The agent never inherits your session context or history. You keep your own context for coordination work.
 
 **Core principle:** One fresh subagent for each task. One item, one runner: if the plan belongs to an issue, claim it first with `work-queue claim --stage agent:build` and close it when the last task lands. Never start a task set whose issue is claimed by someone else. One task review for spec and quality after each task. The queue is the `work-queue` command on `PATH`; if it is missing, install it once with
-`uv tool install chewcw-work-queue==0.10.0`
-(or run a one-off with `uvx --from chewcw-work-queue==0.10.0 work-queue`) and confirm with
+`uv tool install chewcw-work-queue@latest`
+(or run a one-off with `uvx --from chewcw-work-queue@latest work-queue`) and confirm with
 `work-queue --version`. One broad final review at the end. This gives high quality and fast iteration.
 
 **Narration:** Between tool calls, write at most one short line. The ledger and the tool results hold the record.
@@ -130,7 +130,7 @@ Gate: do not run `scripts/sdd-workspace`, ledger check, plan read, pre-flight sc
 
 Conversation memory does not survive compaction. Controllers that lost their place have re-dispatched entire completed task sequences. That is the most expensive failure observed. Track progress in a ledger file. Do not rely only on todos.
 
-- A plan is a directory (the directory `ai-path plans` names, then `<plan-name>/`) holding `00-index.md` and one `NN-<task>.md` per task. Each plan owns a scratch dir for SDD artifacts (not a git checkout — see Step 0 for git isolation). At skill start, run this skill's `scripts/sdd-workspace PLAN_DIR`. It prints the plan's scratch-dir path. The path is `ai-path sdd --name <plan-name>`, named after the plan directory. The command is `ai-path`, on `PATH`. Install it once when it is missing: `uv tool install chewcw-ai-path==0.5.0`. Where nothing can be installed, `scripts/sdd-workspace` falls back to `.ai/sdd/` and says so. Pass the plan directory, its index, or any task file — all resolve to the same scratch dir. That directory holds every artifact for THIS plan. It holds the ledger. It holds briefs. It holds reports. It holds review packages. Never read another plan's directory. Never write to another plan's directory. Never add `.ai/` to `.gitignore` — the user decides whether to commit it.
+- A plan is a directory (the directory `ai-path plans` names, then `<plan-name>/`) holding `00-index.md` and one `NN-<task>.md` per task. Each plan owns a scratch dir for SDD artifacts (not a git checkout — see Step 0 for git isolation). At skill start, run this skill's `scripts/sdd-workspace PLAN_DIR`. It prints the plan's scratch-dir path. The path is `ai-path sdd --name <plan-name>`, named after the plan directory. The command is `ai-path`, on `PATH`. Install it once when it is missing: `uv tool install chewcw-ai-path@latest`. Where nothing can be installed, `scripts/sdd-workspace` falls back to `.ai/sdd/` and says so. Pass the plan directory, its index, or any task file — all resolve to the same scratch dir. That directory holds every artifact for THIS plan. It holds the ledger. It holds briefs. It holds reports. It holds review packages. Never read another plan's directory. Never write to another plan's directory. Never add `.ai/` to `.gitignore` — the user decides whether to commit it.
 - Check for this plan's ledger at `<scratch-dir>/progress.md`. Read its first line. If the first line names your plan, the ledger belongs to you. Tasks with a `Task <N>: complete` line count as DONE. Do not re-dispatch them. Resume at the first task without that line. A task whose last line names a fix round is mid-loop. Resume the loop at the next round. A ledger whose first line names a different plan belongs to another plan. Leave it in place. Start your own ledger. A stray ledger at the old flat path `$(ai-path sdd)/progress.md` also belongs to another plan. Leave it in place. Start your own ledger.
 - Create the ledger with its identity as the first two lines. Line 1 is `# SDD ledger — plan: <plan directory path>`. Line 2 is `Isolation: <worktree path | new branch <name> in place | in place on <branch>>` (copy of Step 0 `Isolated:` line).
 - The ledger is your recovery map. The commits it names exist in git. They exist even when your context no longer remembers them. After compaction, trust the ledger and `git log`. Do not trust your own recollection.
