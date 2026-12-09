@@ -23,6 +23,7 @@ USAGE = {
     "close": "close --issue N --reason done|wontfix|dup [--note TEXT] [--of N] [--concept SLUG]",
     "reopen": "reopen --issue N --reason TEXT",
     "verify": "verify [--json]",
+    "wait": "wait --pr N [--timeout SECS] [--interval SECS]",
     "reconcile": "reconcile",
     "triage": "triage --issue N",
     "migrate": "migrate --map FILE",
@@ -75,6 +76,7 @@ DISPATCH["park"] = commands.cmd_park
 DISPATCH["kind"] = commands.cmd_kind
 DISPATCH["priority"] = commands.cmd_priority
 DISPATCH["verify"] = verify.cmd_verify
+DISPATCH["wait"] = commands.cmd_wait
 DISPATCH["reconcile"] = verify.cmd_reconcile
 DISPATCH["promote"] = commands.cmd_promote
 DISPATCH["icebox"] = commands.cmd_icebox

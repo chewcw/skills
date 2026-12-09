@@ -9,6 +9,7 @@ import re
 import socket
 import sys
 import tempfile
+import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -1037,3 +1038,45 @@ def cmd_migrate(args, dry):
                 print(f"label '{old}' gone")
     print("migrate done. Next: work-queue verify")
     return 0
+
+
+def _checks_verdict(checks):
+    failed = [c for c in checks if c.get("bucket") in ("fail", "cancel")]
+    if failed:
+        return ("fail", failed)
+    if [c for c in checks if c.get("bucket") == "pending"]:
+        return ("pending", [])
+    return ("pass", [])
+
+
+def cmd_wait(args, dry):
+    pr = _opt(args, "--pr")
+    timeout = _opt(args, "--timeout", "600")
+    interval = _opt(args, "--interval", "60")
+    _unknown(args, {"--pr", pr, "--timeout", timeout, "--interval", interval})
+    if not pr:
+        gh.die("usage: work-queue wait --pr N [--timeout SECS] [--interval SECS]")
+    timeout = int(timeout)
+    interval = int(interval)
+    gh.need_gh()
+    start = time.monotonic()
+    while True:
+        checks = gh.checks_json(pr)
+        if not checks:
+            print(f"no checks on #{pr}; nothing to wait for")
+            return 0
+        verdict, failed = _checks_verdict(checks)
+        if verdict == "pass":
+            print(f"checks green on #{pr} ({len(checks)} checks)")
+            return 0
+        if verdict == "fail":
+            print(f"check failed on #{pr}: {failed[0].get('name')}")
+            return 1
+        remaining = timeout - (time.monotonic() - start)
+        if remaining <= 0:
+            print(
+                f"checks still pending on #{pr} after {timeout}s; "
+                f"recheck with: work-queue wait --pr {pr} --timeout {timeout} --interval {interval}"
+            )
+            return 1
+        time.sleep(min(interval, remaining))
