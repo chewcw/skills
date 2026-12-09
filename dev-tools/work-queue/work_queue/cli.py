@@ -1,7 +1,21 @@
+import os
 import sys
 
 from . import __version__, gh, labels
 from . import commands, verify
+
+
+def detect_harness():
+    """Coding-agent markers, first match wins."""
+    if os.environ.get("PI_CODING_AGENT") or os.environ.get("AI_AGENT") == "pi":
+        return "pi"
+    if os.environ.get("CLAUDECODE"):
+        return "claude-code"
+    if os.environ.get("OPENCODE"):
+        return "opencode"
+    if os.environ.get("COPILOT_CLI"):
+        return "copilot-cli"
+    return "unknown"
 
 # One line each, taken from the usage block of the shell script this replaces.
 USAGE = {
