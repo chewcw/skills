@@ -15,9 +15,25 @@ SPEC_MARK = "<!-- spec:"
 TRIAGE_MARK = "<!-- triage:"
 
 
+def _labels(n):
+    """Label string for an issue, refusing loudly when the read failed."""
+    current = labels.labels_of(n)
+    if current is None:
+        gh.envfail(f"could not read the labels of #{n}")
+    return current
+
+
+def _body(n):
+    """Body text for an issue, refusing loudly when the read failed."""
+    body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+    if body is None:
+        gh.envfail(f"could not read the body of #{n}")
+    return body
+
+
 def gate_kind(n):
     """Every rung needs a recorded kind: an untyped issue cannot enter the queue."""
-    if not labels.kind_in(labels.labels_of(n)):
+    if not labels.kind_in(_labels(n)):
         gh.die(
             f"#{n} has no kind label. Record what the work is first: "
             f"work-queue kind --issue {n} --to kind:bug"
@@ -42,9 +58,9 @@ def gate_answered(n):
     The triage marker alone would satisfy gate_scope, so without this a question
     could reach a rung with nothing written in it.
     """
-    if not labels.has_label(labels.labels_of(n), "human:question"):
+    if not labels.has_label(_labels(n), "human:question"):
         return
-    body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+    body = _body(n)
     if not _has_heading_text(body, ["Outcome", "Boundary"]):
         gh.die(
             f"#{n} is at human:question and the body holds no answer; write \"## Outcome\" and "
@@ -65,14 +81,14 @@ def comment_count(n, prefix):
         ]
     )
     try:
-        return int(value or 0)
-    except ValueError:
-        return 0
+        return int(value)
+    except (TypeError, ValueError):
+        gh.envfail(f"could not read the comments of #{n}")
 
 
 def gate_scope(n):
     """A scope ticket needs material to write a spec from, or a triage marker."""
-    body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+    body = _body(n)
     if not re.search(r"^#+ *(Outcome|Boundary)", body, re.I | re.M):
         if comment_count(n, TRIAGE_MARK) == 0:
             gh.die(
@@ -121,7 +137,7 @@ def gate_spec(path, n):
     count = comment_count(n, SPEC_MARK)
     if count > 0:
         return
-    body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+    body = _body(n)
     if body.lstrip().startswith(SPEC_MARK):
         return
     gh.die(
