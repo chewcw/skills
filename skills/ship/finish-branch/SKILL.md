@@ -185,10 +185,11 @@ git push -u origin <feature-branch>
 # git push origin HEAD:refs/heads/<new-branch>
 ```
 
-Then create the pull/merge request against <base-branch> with the forge's
-tooling — its CLI if one is available, or the creation URL most forges
-print when you push — following the repo's PR template and conventions if
-present, and report the URL to your human partner.
+Then hand PR creation to the `ship` skill, sections 1 and 1b. It builds the body from repo evidence and attaches the bundle with `gh pr create --attach`, which uploads the file and rewrites the body ref to the permanent URL.
+
+If `ship` is not installed, build the body the same way by hand and still use `--attach`. Never paste a local file path into the body as evidence.
+
+If you think a flag is missing, run `gh pr create --help` and `gh --version` first and trust that output over memory. Report the URL to your human partner.
 
 Keep the worktree — your human partner iterates on PR feedback there.
 
@@ -349,3 +350,4 @@ Once per branch, after the merge or PR choice is done. Run the retrospective ski
 | "They didn't answer the capture question, so they want one" | Silence takes the default, which is option 2, no capture. |
 | "The PR is open now, I'll record the demo from the merged tree" | Too late: the bundle must carry this branch and this head commit, or `ship` will not attach it. |
 | "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate; force-push only on your human partner's explicit request. |
+| "I remember `gh` has no attach flag, so I will paste the path into the body" | Run `gh pr create --help` on this machine. `--attach` uploads the file and rewrites the body ref. A local path in the body is never evidence. |
