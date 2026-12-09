@@ -1056,8 +1056,21 @@ def cmd_wait(args, dry):
     _unknown(args, {"--pr", pr, "--timeout", timeout, "--interval", interval})
     if not pr:
         gh.die("usage: work-queue wait --pr N [--timeout SECS] [--interval SECS]")
-    timeout = int(timeout)
-    interval = int(interval)
+    try:
+        timeout = int(timeout)
+    except (TypeError, ValueError):
+        gh.die("--timeout takes 1 to 1800 seconds")
+    if not 1 <= timeout <= 1800:
+        gh.die("--timeout takes 1 to 1800 seconds")
+    try:
+        interval = int(interval)
+    except (TypeError, ValueError):
+        gh.die("--interval takes 15 to 120 seconds")
+    if not 15 <= interval <= 120:
+        gh.die("--interval takes 15 to 120 seconds")
+    if dry:
+        print(f"would wait for checks on #{pr}")
+        return 0
     gh.need_gh()
     start = time.monotonic()
     while True:

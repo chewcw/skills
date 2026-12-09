@@ -827,7 +827,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.10.1"
+check "the version moved with the new command" "$("$queue" --version)" "0.11.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1468,6 +1468,35 @@ FAKEGH_LOG=/tmp/gh.log FAKEGH_CHECKS=pending-then-green "$queue" wait --pr 2 --t
 check "green exits 0" "$?" "0"
 contains "checks green on #2 (1 check" "$(cat /tmp/wait-out.txt)" "one result line names the PR and the count"
 check "the wait polled twice" "$(grep -c "pr checks" /tmp/gh.log)" "2"
+
+echo "T53 wait names the failing check and stops at once"
+newrepo; seed; "$queue" init >/dev/null
+rm -f /tmp/gh.log
+FAKEGH_LOG=/tmp/gh.log FAKEGH_CHECKS=red "$queue" wait --pr 2 --timeout 600 --interval 15 >/tmp/wait-red.txt 2>&1
+check "red exits 1" "$?" "1"
+contains "check failed on #2: lint" "$(cat /tmp/wait-red.txt)" "the failing check is named"
+check "red polls exactly once" "$(grep -c "pr checks" /tmp/gh.log)" "1"
+
+echo "T54 a wait that never turns green reports the recheck"
+newrepo; seed; "$queue" init >/dev/null
+FAKEGH_CHECKS=pending "$queue" wait --pr 2 --timeout 16 --interval 15 >/tmp/wait-pending.txt 2>&1
+check "timeout exits 1" "$?" "1"
+contains "checks still pending on #2 after 16s; recheck with: work-queue wait --pr 2" "$(cat /tmp/wait-pending.txt)" "the message names the PR and the recheck"
+
+echo "T55 empty checks, bad flags, and dry run"
+newrepo; seed; "$queue" init >/dev/null
+FAKEGH_CHECKS=empty "$queue" wait --pr 2 --timeout 600 --interval 15 >/tmp/wait-empty.txt 2>&1
+check "empty exits 0" "$?" "0"
+contains "no checks on #2; nothing to wait for" "$(cat /tmp/wait-empty.txt)" "the note says there was nothing to wait for"
+"$queue" wait --timeout 600 --interval 15 >/dev/null 2>&1; check "a missing PR exits 1" "$?" "1"
+"$queue" wait --pr 2 --timeout 9999 --interval 15 >/dev/null 2>&1; check "a timeout past the max exits 1" "$?" "1"
+"$queue" wait --pr 2 --timeout 600 --interval 5 >/dev/null 2>&1; check "an interval below the floor exits 1" "$?" "1"
+"$queue" wait --pr 2 --timeout abc --interval 15 >/dev/null 2>&1; check "a non-integer timeout exits 1" "$?" "1"
+FAKEGH_NO_REPO=1 "$queue" wait --pr 2 --timeout 600 --interval 15 >/dev/null 2>&1; check "no tracker exits 2" "$?" "2"
+before=$(md5sum < "$FAKEGH_STATE")
+"$queue" wait --pr 2 --timeout 600 --interval 15 --dry-run >/dev/null 2>&1
+check "dry run exits 0" "$?" "0"
+check "dry run writes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
