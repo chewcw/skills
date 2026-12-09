@@ -105,6 +105,7 @@ def is_allowed(name):
 
 
 def labels_of(n):
+    """Space-joined label names, or None when the read failed."""
     return gh.out(["issue", "view", str(n), "--json", "labels", "--jq", '[.labels[].name] | join(" ")'])
 
 
@@ -123,12 +124,16 @@ def add_label(n, label, dry):
     if dry:
         return
     current = labels_of(n)
+    if current is None:
+        gh.drift(f"could not read back the labels of #{n}")
     if not has_label(current, label):
         gh.drift(f"gh refused to add '{label}' to #{n}")
 
 
 def remove_label(n, label, dry):
     current = labels_of(n)
+    if current is None:
+        gh.drift(f"could not read the labels of #{n}")
     if not has_label(current, label):
         return
     gh.ghm(["issue", "edit", str(n), "--remove-label", label], dry)
@@ -141,6 +146,8 @@ def remove_label(n, label, dry):
 def clear_assignees(n, dry):
     """The assignee is the claim token, so a transition has to release it."""
     logins = gh.out(["issue", "view", str(n), "--json", "assignees", "--jq", ".assignees[].login"])
+    if logins is None:
+        gh.drift(f"could not read the assignees of #{n}")
     for login in logins.split():
         r = gh.ghm(["issue", "edit", str(n), "--remove-assignee", login], dry)
         if r is not None and r.returncode != 0:
@@ -154,6 +161,8 @@ def apply_queue_label(n, target, dry):
         print(f"#{n} → {target} (dry run)")
         return
     current = labels_of(n)
+    if current is None:
+        gh.drift(f"could not read back the labels of #{n}")
     for name in vocab_names():
         if not is_queue(name) or name == target:
             continue

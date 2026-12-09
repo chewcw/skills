@@ -22,16 +22,26 @@ def findings():
     """(rule, issue or '-', detail) for every drift, in a stable order."""
     out = []
     repo_labels = gh.out(["label", "list", "--limit", "500", "--json", "name", "--jq", "[.[].name] | .[]"])
+    if repo_labels is None:
+        return [("V7", "-", "could not read the repo vocabulary")]
     present = set(repo_labels.split("\n")) if repo_labels else set()
     for name in labels.vocab_names():
         if name not in present:
             out.append(("V7", "-", f"label '{name}' is missing from the repo"))
 
-    open_numbers = [i["number"] for i in gh.list_json(state="open", fields="number")]
-    at_plan = [i["number"] for i in gh.list_json(labels="agent:plan", fields="number")]
-    at_build = [i["number"] for i in gh.list_json(labels="agent:build", fields="number")]
+    listed_open = gh.list_json(state="open", fields="number")
+    listed_plan = gh.list_json(labels="agent:plan", fields="number")
+    listed_build = gh.list_json(labels="agent:build", fields="number")
+    if listed_open is None or listed_plan is None or listed_build is None:
+        gh.envfail("could not list the issues")
+    open_numbers = [i["number"] for i in listed_open]
+    at_plan = [i["number"] for i in listed_plan]
+    at_build = [i["number"] for i in listed_build]
+    all_issues = _issues()
+    if all_issues is None:
+        gh.envfail("could not list the issues")
 
-    for issue in _issues():
+    for issue in all_issues:
         n = issue["number"]
         state = issue.get("state")
         names = _names(issue)
@@ -83,6 +93,8 @@ def findings():
                 out.append(("V4", n, f"agent:build but the seal does not verify in {directory}"))
         if state == "OPEN" and labels.has_label(label_text, "agent:spec"):
             body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+            if body is None:
+                gh.envfail(f"could not read the body of #{n}")
             if not gates._has_heading_text(body, ["Outcome", "Boundary"]):
                 if gates.comment_count(n, gates.TRIAGE_MARK) == 0:
                     out.append(("V9", n, "agent:spec but no Outcome/Boundary and no triage marker"))
@@ -153,7 +165,11 @@ def cmd_reconcile(args, dry):
     gh.need_gh()
     labels.ensure_labels(dry)
 
-    for issue in _issues():
+    all_issues = _issues()
+    if all_issues is None:
+        gh.envfail("could not list the issues")
+
+    for issue in all_issues:
         n = issue["number"]
         state = issue.get("state")
         names = _names(issue)
@@ -201,6 +217,8 @@ def cmd_reconcile(args, dry):
             labels.apply_queue_label(n, "human:triage", dry)
         elif labels.has_label(label_text, "agent:spec"):
             body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+            if body is None:
+                gh.envfail(f"could not read the body of #{n}")
             if not gates._has_heading_text(body, ["Outcome", "Boundary"]):
                 if gates.comment_count(n, gates.TRIAGE_MARK) == 0:
                     gh.ghm(
@@ -235,9 +253,14 @@ def cmd_reconcile(args, dry):
                     labels.remove_label(n, name, dry)
             print(f"#{n}: extra kind label removed")
 
-    open_numbers = {i["number"] for i in gh.list_json(state="open", fields="number")}
-    at_plan = {i["number"] for i in gh.list_json(labels="agent:plan", fields="number")}
-    at_build = {i["number"] for i in gh.list_json(labels="agent:build", fields="number")}
+    listed_open = gh.list_json(state="open", fields="number")
+    listed_plan = gh.list_json(labels="agent:plan", fields="number")
+    listed_build = gh.list_json(labels="agent:build", fields="number")
+    if listed_open is None or listed_plan is None or listed_build is None:
+        gh.envfail("could not list the issues")
+    open_numbers = {i["number"] for i in listed_open}
+    at_plan = {i["number"] for i in listed_plan}
+    at_build = {i["number"] for i in listed_build}
     for issue, path, status in artefacts.spec_index():
         if status != "ready":
             continue

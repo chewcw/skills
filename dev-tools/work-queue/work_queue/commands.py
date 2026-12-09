@@ -71,6 +71,8 @@ def cmd_list(args, dry):
     gh.need_gh()
 
     issues = gh.list_json(state="open", fields="number,title,body,labels,assignees")
+    if issues is None:
+        gh.envfail("could not list the issues")
     open_numbers = [i["number"] for i in issues]
     rows = []
     for issue in issues:
@@ -163,6 +165,8 @@ def cmd_search(args, dry) -> int:
             ",".join(fields) if fields else SEARCH_DEFAULT_FIELDS,
         ]
     )
+    if items is None:
+        gh.envfail("could not search the issues")
     if len(items) >= gh.list_limit():
         gh.warn(
             f"hit the page limit ({gh.list_limit()}); results are incomplete. "
@@ -311,7 +315,7 @@ def cmd_record(args, dry):
         print(f"would record {stored} on #{n}")
         return 0
     again = gh.out(["api", f"repos/{gh.QUEUE_REPO}/issues/comments/{cid}", "-q", ".body"])
-    if again.strip() != new_body.strip():
+    if again is None or again.strip() != new_body.strip():
         gh.drift(f"the artefact line did not land on #{n}")
     print(f"recorded {stored} on #{n}")
     return 0
@@ -340,6 +344,8 @@ def cmd_claim(args, dry):
     if want:
         target = want
         current = labels.labels_of(target)
+        if current is None:
+            gh.envfail(f"could not read the labels of #{target}")
         if not labels.has_label(current, stage):
             gh.die(f"#{target} is not at {stage}")
     else:
@@ -373,6 +379,8 @@ def cmd_claim(args, dry):
             '[.comments[].body | select(startswith("claim:"))] | last // ""',
         ]
     )
+    if newest is None:
+        gh.envfail(f"could not read back the claim on #{target}")
     first = newest.split("\n")[0]
     if not (first == f"claim: {me}" or first.startswith(f"claim: {me} ")):
         gh.run(["issue", "edit", str(target), "--remove-assignee", "@me"])
@@ -388,6 +396,8 @@ def cmd_claim(args, dry):
 def _frontier_rows(stage):
     """The same frontier cmd_list prints, as dicts, without printing."""
     issues = gh.list_json(state="open", fields="number,title,body,labels,assignees")
+    if issues is None:
+        gh.envfail("could not list the issues")
     open_numbers = [i["number"] for i in issues]
     rows = []
     for issue in issues:
@@ -648,7 +658,7 @@ def _post_comment(issue: str, body_text: str, marker_prefix: str, dry: bool) -> 
             ".comments[-1].body",
         ]
     )
-    if posted.strip() != body_text.strip():
+    if posted is None or posted.strip() != body_text.strip():
         gh.drift(f"the comment did not land on #{issue}")
 
 
@@ -695,7 +705,7 @@ def cmd_edit_body(args, dry) -> int:
     readback = gh.out(
         ["issue", "view", str(issue), "--json", "body", "--jq", ".body"]
     )
-    if heading not in readback:
+    if readback is None or heading not in readback:
         gh.drift(f"the body of #{issue} does not carry: {heading}")
     print(f"edited #{issue}")
     return 0
@@ -827,6 +837,8 @@ def cmd_publish_spec(args, dry) -> int:
                 '[.comments[].body | select(startswith("<!-- spec:"))] | last // ""',
             ]
         )
+        if newest is None:
+            gh.envfail(f"could not read the comments of #{num}")
         if newest.strip() == marked.strip():
             if not dry:
                 print(f"#{num} already carries this spec comment; nothing posted")
@@ -861,6 +873,8 @@ def cmd_recover_spec(args, dry) -> int:
             '(.comments | map(.body) | map(select(startswith("<!-- spec:"))) | last) // .body',
         ]
     )
+    if text is None:
+        gh.envfail(f"could not read #{issue}")
     if not text:
         resolved = gh.run(
             ["issue", "view", str(issue), "--json", "number", "--jq", ".number"]
@@ -962,7 +976,10 @@ def cmd_promote(args, dry):
 
 def cmd_icebox(args, dry):
     gh.need_gh()
-    for issue in gh.list_json(state="closed", labels="deferred", fields="number,title"):
+    deferred = gh.list_json(state="closed", labels="deferred", fields="number,title")
+    if deferred is None:
+        gh.envfail("could not list the deferred issues")
+    for issue in deferred:
         print(f"#{issue['number']}\t{issue['title']}")
     return 0
 
@@ -973,7 +990,11 @@ def cmd_triage(args, dry):
         gh.die("usage: work-queue triage --issue N")
     gh.need_gh()
     body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+    if body is None:
+        gh.envfail(f"could not read the body of #{n}")
     current = labels.labels_of(n)
+    if current is None:
+        gh.envfail(f"could not read the labels of #{n}")
     tri = gh.out(
         [
             "issue",
@@ -1017,7 +1038,10 @@ def cmd_migrate(args, dry):
         old, new = old.strip(), new.strip()
         if not old:
             continue
-        numbers = [i["number"] for i in gh.list_json(state="all", labels=old, fields="number")]
+        listed = gh.list_json(state="all", labels=old, fields="number")
+        if listed is None:
+            gh.envfail("could not list the issues")
+        numbers = [i["number"] for i in listed]
         for n in numbers:
             if new != "-":
                 r = gh.ghm(["issue", "edit", str(n), "--add-label", new], dry)
@@ -1032,7 +1056,9 @@ def cmd_migrate(args, dry):
             print(f"label '{old}' would be deleted")
         else:
             remaining = gh.out(["label", "list", "--limit", "500", "--json", "name", "--jq", ".[].name"])
-            if old in remaining.split("\n"):
+            if remaining is None:
+                gh.warn(f"could not verify the deletion of label '{old}'")
+            elif old in remaining.split("\n"):
                 gh.warn(f"could not delete label '{old}'")
             else:
                 print(f"label '{old}' gone")
