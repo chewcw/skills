@@ -101,6 +101,7 @@ def main():
         with open(log, "a") as f:
             f.write(" ".join(a) + "\n")
     d = load()
+    FAILS = set(filter(None, os.environ.get("FAKEGH_FAIL_READS", "").split(",")))
 
     if a[:2] == ["auth", "status"]:
         sys.exit(0)
@@ -111,6 +112,8 @@ def main():
         out({"nameWithOwner": "o/r"}, jq_of(a))
 
     if a[:2] == ["api", "user"]:
+        if "login" in FAILS:
+            fail("fake gh: forced read failure (login)")
         out({"login": os.environ.get("FAKEGH_LOGIN", "chew-test")}, jq_of(a))
 
     if a[:1] == ["api"]:
@@ -142,6 +145,8 @@ def main():
                         out(comment_json(c), jq_of(a))
             fail("Not Found")
         # repos/o/r/issues/<n>/comments
+        if "comments" in FAILS and method == "GET":
+            fail("fake gh: forced read failure (comments)")
         i = find(d, parts[4])
         if not i:
             fail("Not Found")
@@ -161,6 +166,8 @@ def main():
         sys.exit(0)
 
     if a[:2] == ["label", "list"]:
+        if "label-list" in FAILS:
+            fail("fake gh: forced read failure (label-list)")
         items = [{"name": l["name"]} for l in d["labels"]]
         limit = opt(a, "--limit")
         out(items[: int(limit)] if limit else items, jq_of(a))
@@ -177,6 +184,17 @@ def main():
         sub = a[1]
 
         if sub == "view":
+            j = jq_of(a) or ""
+            if "labels" in FAILS and ".labels" in j:
+                fail("fake gh: forced read failure (labels)")
+            if "body" in FAILS and ".body" in j:
+                fail("fake gh: forced read failure (body)")
+            if "comments" in FAILS and ".comments" in j:
+                fail("fake gh: forced read failure (comments)")
+            if "title" in FAILS and ".title" in j:
+                fail("fake gh: forced read failure (title)")
+            if "assignees" in FAILS and ".assignees" in j:
+                fail("fake gh: forced read failure (assignees)")
             i = find(d, a[2])
             if not i:
                 fail("GraphQL: Could not resolve to an Issue with the number of %s." % a[2])
