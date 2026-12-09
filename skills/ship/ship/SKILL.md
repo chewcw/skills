@@ -47,6 +47,9 @@ The exact command run and the counts from the last green run.
 ## Review
 One line: loop used (code-review / dual-blind-review), open findings parked with
 rulings, or "clean".
+
+## Evidence
+Only when a bundle matches this branch and head commit. See section 1b.
 ```
 
 Create it with:
@@ -59,6 +62,70 @@ When no `gh` CLI exists, use the forge creation URL from push output.
 
 Match the repo's PR template if one exists. Every claim in the description
 must trace to an artifact — no "improves performance" without the number.
+
+## 1b. Demo Evidence (only when a bundle matches)
+
+Some changes were captured running. When a bundle matches **this branch and this head commit**,
+the pull request carries what was checked and what was not, plus the media. When nothing matches,
+this section is absent: no heading, no empty paragraph.
+
+Find it:
+
+```bash
+head_sha=$(git rev-parse HEAD)
+for m in "$(ai-path evidence)"/*/manifest.json; do
+  [ -f "$m" ] || continue
+  dir=$(dirname "$m")
+  [ "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("branch",""))' "$m")" = "$(git rev-parse --abbrev-ref HEAD)" ] || continue
+  [ "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("head",""))' "$m")" = "$head_sha" ] && echo "$dir"
+done
+```
+
+A bundle for a different commit is not evidence for this code. Ignore it and say nothing in the
+PR. `demo-evidence` writes a new directory every run, so the newest matching directory is the one
+to use.
+
+When `ai-path` is not installed, look under `.ai/evidence/` and say once that you fell back. When
+`demo-evidence` was never run, there is nothing to attach and this section ends here.
+
+Append to the PR body, before the `## Review` block:
+
+```markdown
+## Evidence
+
+**Checked:** <from summary.md>
+**Not checked:** <from summary.md>
+**Reproduce:** `bash <bundle-relative path>/replay.sh`
+```
+
+Then attach the media with `--attach`, at creation:
+
+```bash
+gh pr create --base <base-branch> --title "<what>" --body-file PR_BODY.md \
+  --attach "<bundle>/shot-display.png" \
+  --attach "<bundle>/clip.mp4"
+```
+
+A body reference that names the attached file, such as `![before](shot-display.png)`, is rewritten
+to the uploaded address, so write the file name as the bundle holds it and let the flag resolve it.
+Alt text follows the path after `#`: `--attach "<bundle>/shot.png#The blocked count"`. Video renders
+as a player and takes no alt text. Up to 50 files per command.
+
+Four rules:
+
+- **A still image before a clip.** A reviewer on a phone wants the point, not a download.
+- **Report the size** of anything over a megabyte, and fall back to a link when a file breaks the
+  budget.
+- **Never commit the bundle.** It stays in the ignored tree. Nothing in this section writes git.
+- **Evidence gates nothing.** A pull request without a bundle is complete and ships the same way.
+
+If a fix after the pull request opened adds a new run, attach it on the edit:
+
+```bash
+gh pr edit <n> --body-file PR_BODY.md --attach "<bundle>/shot-display.png"
+```
+
+Say in one line which bundle was attached, or that none matched.
 
 ## 2. Changelog
 

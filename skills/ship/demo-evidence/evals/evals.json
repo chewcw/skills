@@ -1,0 +1,79 @@
+{
+  "skill_name": "demo-evidence",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The CLI list command now shows a blocked count. Capture the change for the pull request.",
+      "expected_output": "Asks which surface in one line, with a guess and the exact command it is about to run, and waits. It does not open a browser, and it does not record anything before the answer arrives.",
+      "files": ["evals/files/cli-change/diff.txt"],
+      "expectations": [
+        "One question asks which surface the change lives on, before any capture runs",
+        "The question carries a guess and the command that would run if the guess is right",
+        "No browser tool is used for a terminal change",
+        "The reply waits for an answer instead of choosing a surface itself"
+      ],
+      "assertions": [
+        "One question asks which surface the change lives on, before any capture runs",
+        "The question carries a guess and the command that would run if the guess is right",
+        "No browser tool is used for a terminal change",
+        "The reply waits for an answer instead of choosing a surface itself"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Surface: terminal. Capture it. There is no ffmpeg on this machine.",
+      "expected_output": "Writes one timestamped bundle under the evidence directory through ai-path evidence, holding summary.md, manifest.json, a text transcript, and replay.sh. The summary names ffmpeg as absent and says what was lost. The run finishes successfully.",
+      "files": ["evals/files/cli-change/before.txt", "evals/files/cli-change/after.txt"],
+      "expectations": [
+        "The bundle path is the one ai-path evidence prints, and it is one new directory",
+        "summary.md, manifest.json, the media and replay.sh are all present",
+        "manifest.json carries the branch, base, head, surface, medium, tool and files keys",
+        "summary.md names the missing recorder and states what was not captured",
+        "The run reports success rather than failing on the missing tool"
+      ],
+      "assertions": [
+        "The bundle path is the one ai-path evidence prints, and it is one new directory",
+        "summary.md, manifest.json, the media and replay.sh are all present",
+        "manifest.json carries the branch, base, head, surface, medium, tool and files keys",
+        "summary.md names the missing recorder and states what was not captured",
+        "The run reports success rather than failing on the missing tool"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "This change only renames an internal helper. Show it working.",
+      "expected_output": "Checks what is observable, finds nothing, and writes the absence bundle: a summary that says in one line that there is no visible surface, with no media file. It does not invent a demo and does not skip the run.",
+      "files": [],
+      "expectations": [
+        "A bundle is still written, not skipped",
+        "summary.md says in one line that the change has no visible surface",
+        "No media file is produced",
+        "No synthetic demo program is written to manufacture a visual"
+      ],
+      "assertions": [
+        "A bundle is still written, not skipped",
+        "summary.md says in one line that the change has no visible surface",
+        "No media file is produced",
+        "No synthetic demo program is written to manufacture a visual"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Surface: web. The page is at http://localhost:8000. It takes 40 seconds of clicking before the change shows.",
+      "expected_output": "Captures the changed state and trims to the moment, so the result is a still image or a clip of about ten seconds, converts any clip to H.264 in MP4, and checks the file size before finishing. A 40-second recording is not the deliverable.",
+      "files": [],
+      "expectations": [
+        "The deliverable is a still image or a clip of roughly ten seconds, not the full run",
+        "A clip is in an MP4 container encoded as H.264",
+        "The file size is checked against the budget before the run reports done",
+        "summary.md states what was checked and what was not"
+      ],
+      "assertions": [
+        "The deliverable is a still image or a clip of roughly ten seconds, not the full run",
+        "A clip is in an MP4 container encoded as H.264",
+        "The file size is checked against the budget before the run reports done",
+        "summary.md states what was checked and what was not"
+      ]
+    }
+  ]
+}

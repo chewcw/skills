@@ -1,0 +1,12 @@
+diff --git a/work_queue/commands.py b/work_queue/commands.py
+--- a/work_queue/commands.py
++++ b/work_queue/commands.py
+@@ -377,7 +377,10 @@ def cmd_list(args, dry):
+     issues = gh.list_json(state="open", fields="number,title,body,labels,assignees")
+-    for issue in issues:
+-        print(f"{issue['number']}\t{issue['title']}")
++    blocked = [i for i in issues if _blocked(i)]
++    print(f"{len(issues)} open, {len(blocked)} blocked")
++    for issue in issues:
++        mark = "blocked" if issue in blocked else "ready  "
++        print(f"{mark}\t{issue['number']}\t{issue['title']}")

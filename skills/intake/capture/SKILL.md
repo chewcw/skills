@@ -1,7 +1,7 @@
 ---
 name: capture
 description: File a finding you are not going to fix now. Use when a build task, a review, or a debugging run turns up something outside its own boundary and the finding must not be lost or silently widen the task. It creates the issue and parks it at human:triage with no decision attached. Not for a report a human handed you, which goes to triage, and not for a bug that blocks the current task, which goes to systematic-debugging.
-compatibility: Requires work-queue 0.10.x and ai-path 0.4.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0 && uv tool install chewcw-ai-path==0.4.0
+compatibility: Requires work-queue 0.10.x and ai-path 0.5.x on PATH. Install with uv tool install chewcw-work-queue==0.10.0 && uv tool install chewcw-ai-path==0.5.0
 ---
 
 # Capture
@@ -63,7 +63,7 @@ directory alone, for the rare case where you need it.
 
 Install it once if the command is missing, then confirm with `ai-path --version`:
 
-    uv tool install chewcw-ai-path==0.4.0
+    uv tool install chewcw-ai-path==0.5.0
 
 Where `ai-path` cannot be installed, use `.ai/inbox/` and say once that you fell back to it. The
 kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;

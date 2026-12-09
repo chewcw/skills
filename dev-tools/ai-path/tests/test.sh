@@ -34,6 +34,7 @@ retros|.ai/retros
 out-of-scope|.ai/out-of-scope
 mockups|.ai/mockups
 inline|.ai/inline
+evidence|.ai/evidence
 study|.study
 roadmap|docs/roadmap
 PAIRS
@@ -52,7 +53,7 @@ contains "not a git repository" "$err" "outside a repo names the reason"
 
 repo
 run --version
-check "version prints" "$out" "0.4.0"
+check "version prints" "$out" "0.5.0"
 
 run_env() { local name=$1 value=$2; shift 2; out=$(env "$name=$value" "$ap" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
 
@@ -205,6 +206,27 @@ x.
 contains "status: done" "$(cat "$(pwd -P)/.ai/inline/2026-12-08-login-email.md")" "status flips to done"
 
 repo
+run_env AI_EVIDENCE_DIR from-env evidence
+check "evidence reads its environment variable" "$out" "$(pwd -P)/from-env"
+
+repo
+git -c user.email=t@example.com -c user.name=t commit --allow-empty -q -m init
+git worktree add "$tmp/evwt" -q
+cd "$tmp/evwt" || exit 1
+run evidence
+check "an evidence bundle is shared with the main checkout" "$out" "$tmp/r/.ai/evidence"
+cd "$tmp/r" || exit 1
+git worktree remove "$tmp/evwt" --force
+
+repo
+run_stdin '# E
+
+x.
+' ai-write evidence --name 2026-12-08-t.md
+check "ai-write refuses a kind with no frontmatter contract" "$code" "1"
+contains "does not write" "$err" "ai-write refuses evidence"
+
+repo
 run_stdin "$body" ai-write specs --name 2026-12-06-x-design.md
 run_stdin "$body" ai-write specs --name 2026-12-06-x-design.md
 check "an existing file exits 1" "$code" "1"
@@ -223,7 +245,7 @@ check "an empty body exits 1" "$code" "1"
 repo
 readme=$(cat "$here/../README.md" 2>/dev/null)
 [ -f "$here/../pyproject.toml" ] && ok "pyproject exists" || bad "pyproject exists"
-check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.4.0"
+check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.5.0"
 for word in docs env ai-write "--version"; do
   contains "$word" "$readme" "the README names $word"
 done
