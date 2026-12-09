@@ -14,6 +14,22 @@ def _issues():
     return gh.list_json(state="all", fields="number,state,labels")
 
 
+def _snapshot():
+    """One listing per run: every rule derives its rows from this."""
+    all_issues = _issues()
+    if all_issues is None:
+        gh.envfail("could not list the issues")
+    return all_issues
+
+
+def _open_numbers(all_issues):
+    return [i["number"] for i in all_issues if i.get("state") == "OPEN"]
+
+
+def _at_label(all_issues, label):
+    return [i["number"] for i in all_issues if i.get("state") == "OPEN" and label in _names(i)]
+
+
 def _names(issue):
     return [l["name"] for l in issue.get("labels", [])]
 
@@ -29,17 +45,10 @@ def findings():
         if name not in present:
             out.append(("V7", "-", f"label '{name}' is missing from the repo"))
 
-    listed_open = gh.list_json(state="open", fields="number")
-    listed_plan = gh.list_json(labels="agent:plan", fields="number")
-    listed_build = gh.list_json(labels="agent:build", fields="number")
-    if listed_open is None or listed_plan is None or listed_build is None:
-        gh.envfail("could not list the issues")
-    open_numbers = [i["number"] for i in listed_open]
-    at_plan = [i["number"] for i in listed_plan]
-    at_build = [i["number"] for i in listed_build]
-    all_issues = _issues()
-    if all_issues is None:
-        gh.envfail("could not list the issues")
+    all_issues = _snapshot()
+    open_numbers = _open_numbers(all_issues)
+    at_plan = _at_label(all_issues, "agent:plan")
+    at_build = _at_label(all_issues, "agent:build")
 
     for issue in all_issues:
         n = issue["number"]
@@ -165,9 +174,7 @@ def cmd_reconcile(args, dry):
     gh.need_gh()
     labels.ensure_labels(dry)
 
-    all_issues = _issues()
-    if all_issues is None:
-        gh.envfail("could not list the issues")
+    all_issues = _snapshot()
 
     for issue in all_issues:
         n = issue["number"]
@@ -253,14 +260,9 @@ def cmd_reconcile(args, dry):
                     labels.remove_label(n, name, dry)
             print(f"#{n}: extra kind label removed")
 
-    listed_open = gh.list_json(state="open", fields="number")
-    listed_plan = gh.list_json(labels="agent:plan", fields="number")
-    listed_build = gh.list_json(labels="agent:build", fields="number")
-    if listed_open is None or listed_plan is None or listed_build is None:
-        gh.envfail("could not list the issues")
-    open_numbers = {i["number"] for i in listed_open}
-    at_plan = {i["number"] for i in listed_plan}
-    at_build = {i["number"] for i in listed_build}
+    open_numbers = set(_open_numbers(all_issues))
+    at_plan = set(_at_label(all_issues, "agent:plan"))
+    at_build = set(_at_label(all_issues, "agent:build"))
     for issue, path, status in artefacts.spec_index():
         if status != "ready":
             continue
