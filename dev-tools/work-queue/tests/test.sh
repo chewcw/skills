@@ -320,6 +320,12 @@ contains "hit the page limit (2)" "$err" "warns instead of lying"
 err=$("$queue" verify 2>&1 >/dev/null)
 case "$err" in *"hit the page limit"*) bad "quiet under the limit" "$err" ;; *) ok "quiet under the limit" ;; esac
 
+echo "T13e one listing per verify run"
+newrepo; seed; "$queue" init >/dev/null
+rm -f "$tmp/gh.log"; FAKEGH_LOG="$tmp/gh.log" "$queue" verify >/dev/null 2>&1 || true
+check "a bounded number of issue listings" \
+  "$([ "$(grep -c '^issue list' "$tmp/gh.log")" -le 2 ] && echo yes || echo no)" "yes"
+
 echo "T13d the layout is configurable"
 newrepo; seed; "$queue" init >/dev/null
 mkdir -p docs/specs docs/plans/x
