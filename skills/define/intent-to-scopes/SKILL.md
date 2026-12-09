@@ -21,7 +21,8 @@ idea
 
 Labels, gates and the pickup loop: `work-queue docs`. This skill never writes a label by hand; it calls `work-queue`.
 
-Install it once if the command is missing, then confirm with `work-queue --version`:
+Install it once if the command is missing, then confirm with `work-queue --version`. Print that
+version in your report:
 
     uv tool install chewcw-work-queue@latest
 

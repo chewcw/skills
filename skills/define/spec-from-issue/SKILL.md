@@ -18,7 +18,8 @@ Nobody is available to answer a question here. That is the whole design constrai
 | `references/gate.md` | the readiness lines and the citation rule |
 
 
-Install it once if the command is missing, then confirm with `work-queue --version`:
+Install it once if the command is missing, then confirm with `work-queue --version`. Print that
+version in your report:
 
     uv tool install chewcw-work-queue@latest
 

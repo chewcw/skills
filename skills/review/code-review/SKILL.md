@@ -132,7 +132,8 @@ installed. When it is not, `work-queue create --title "<what>" --body-file /tmp/
 `work-queue park --issue N --to human:triage --reason "outside this diff"`. Say in the
 review reply which of the two you did.
 
-Install it once if the command is missing, then confirm with `work-queue --version`:
+Install it once if the command is missing, then confirm with `work-queue --version`. Print that
+version in your report:
 
     uv tool install chewcw-work-queue@latest
 

@@ -145,7 +145,8 @@ work-queue park --issue N --to human:triage --reason "security finding outside t
 A **confirmed live exposure** is the exception and stops the loop. Rotate first,
 then fix, then file. Tell the human in the same message, not in a summary later.
 
-Install it once if the command is missing, then confirm with `work-queue --version`:
+Install it once if the command is missing, then confirm with `work-queue --version`. Print that
+version in your report:
 
     uv tool install chewcw-work-queue@latest
 
