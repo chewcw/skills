@@ -89,6 +89,12 @@ to use.
 When `ai-path` is not installed, look under `.ai/evidence/` and say once that you fell back. When
 `demo-evidence` was never run, there is nothing to attach and this section ends here.
 
+Do not ask the human about a capture in this section. The offer belongs to `finish-branch` Step 4a,
+where the branch state is still intact. If the human asks why the PR carries no evidence, answer in
+one line that no bundle matched this branch and head, and that Step 4a is where a capture is offered.
+A capture taken now, after the PR exists, needs a `gh pr edit --attach` to land, and it is worth it
+only when the human asks for it.
+
 Append to the PR body, before the `## Review` block:
 
 ```markdown
@@ -189,5 +195,6 @@ was copied or counted as identical.
 | "I remember what this feature is for" | You have session context; the PR reader does not. Write from the plan/spec/issue, the same rule as comment-context-audit. |
 | "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it now or not at all. |
 | "It merged, we're done" | A red merge commit poisons every branch that forks from it. Check once. |
+| "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch still holds the commit. |
 | "Merged means released" | Merging changes a branch; releasing changes an environment. The `release` skill owns the second. |
 | "The branch is merged, so deleting it is safe" | Only when the merge is proved. Use the script's `--delete-branch`, not `git branch -D`. |

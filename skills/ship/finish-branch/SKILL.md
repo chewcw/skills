@@ -55,6 +55,41 @@ plan, the conversation, or the branch's upstream. If it is not already
 known, ask: "This branch split from <your best guess> - is that correct?"
 Confirm before merging: merging into the wrong base is expensive to undo.
 
+## Step 4a: Offer a demo capture
+
+Once per branch, after Step 1 is green and before the menu. Capture happens here and not later:
+the merge in Step 5 or the cleanup in Step 6 can remove the worktree, and a bundle recorded
+against a different head commit is not evidence for this code.
+
+```
+Tests are green. Before the integration menu:
+
+  Capture a demo of this branch for the PR?
+
+    1. Yes — run demo-evidence now (it will ask which surface)
+    2. No — skip, no evidence in the PR
+    3. Decide later — I will not capture; you can ask any time before the PR opens
+    [default: 2]
+
+  Reply with a number, or nothing to take the default.
+```
+
+- **No answer yet? Take option 2 and continue to Step 4.** The capture is never a gate. Do not
+  block the integration decision on this question.
+- **Option 1** runs the `demo-evidence` skill before the menu. That skill asks which surface
+  itself, so do not guess one here. A failed or partial capture is reported in one line, and the
+  menu still appears.
+- **Options 2 and 3** capture nothing now. Option 3 changes one line of the final report: say that
+  no evidence was captured and that it can still be asked for before the PR opens.
+- **Not offered** when the human has already asked to discard the work, and not offered twice in
+  a run.
+- **If `demo-evidence` is not installed**, name it once and go straight to the menu. Do not
+  substitute a hand-rolled screenshot.
+
+The bundle lands in the ignored `ai-path evidence` directory, which sits in the main checkout, so it
+outlives the worktree. This step writes no git. `ship` attaches the bundle when it matches this
+branch and head commit.
+
 ## Step 4: Present Options
 
 **Normal repo and named-branch worktree — present exactly these 3 options:**
@@ -290,6 +325,7 @@ Once per branch, after the merge or PR choice is done. Run the retrospective ski
 
 | Option | Merge | Push | Keep Worktree | Cleanup Branch |
 |--------|-------|------|---------------|----------------|
+| 4a. Demo capture | - | - | yes | - |
 | 1. Merge locally | yes (strategy per Step 4b) | - | - | yes |
 | 2. Create PR | on the forge | yes | yes | - |
 | 2b. That PR merges later | on the forge | - | - | yes (squash included) |
@@ -309,4 +345,7 @@ Once per branch, after the merge or PR choice is done. Run the retrospective ski
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
 | "The base branch is obviously main" | Confirm the fork point or ask. Merging into the wrong base is expensive to undo. |
+| "A demo would help here, I'll just capture it" | Ask at Step 4a, in the numbered block, once. An unasked capture spends a recording on a branch that may be about to be discarded. |
+| "They didn't answer the capture question, so they want one" | Silence takes the default, which is option 2, no capture. |
+| "The PR is open now, I'll record the demo from the merged tree" | Too late: the bundle must carry this branch and this head commit, or `ship` will not attach it. |
 | "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate; force-push only on your human partner's explicit request. |
