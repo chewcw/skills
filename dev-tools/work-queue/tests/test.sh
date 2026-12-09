@@ -373,6 +373,26 @@ check "no repo exits 2" "$?" "2"
 contains "no GitHub repo resolved" "$out" "the message names the cause"
 check "nothing was closed" "$(field 2 state)" "OPEN"
 
+echo "T22b a failed label read is refused, not empty"
+newrepo; seed; "$queue" init >/dev/null
+before=$(md5sum < "$FAKEGH_STATE")
+out=$(FAKEGH_FAIL_READS=labels "$queue" triage --issue 4 2>&1); check "failed label read exits 2" "$?" "2"
+contains "could not read the labels of #4" "$out" "the refusal names the unreadable read"
+check "a failed read changes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
+echo "T22c a failed comment count is refused, not zero"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" kind --issue 4 --to kind:bug >/dev/null 2>&1
+out=$(FAKEGH_FAIL_READS=comments "$queue" move --issue 4 --to agent:spec 2>&1); check "failed comment count exits 2" "$?" "2"
+contains "could not read the comments of #4" "$out" "the refusal names the unreadable read"
+hasnt "agent:spec" "$(labels_of_issue 4)" "no label landed on an unreadable issue"
+
+echo "T22d a failed vocabulary listing is refused, not all-missing"
+newrepo; seed; "$queue" init >/dev/null
+out=$(FAKEGH_FAIL_READS=label-list "$queue" verify 2>&1); check "failed listing exits 3" "$?" "3"
+contains "could not read the repo vocabulary" "$out" "one explicit row, not a V7 storm"
+case "$out" in *"is missing from the repo"*) bad "no false missing-label rows" "$out" ;; *) ok "no false missing-label rows" ;; esac
+
 echo "T17 close records the GitHub state reason"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
