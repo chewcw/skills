@@ -155,7 +155,7 @@ Every branch and worktree this skill creates is named `<type>/<feature-name>`.
 
 | Part | Rule |
 |---|---|
-| `<feature-name>` | The plan directory name (`ai-path plans` prints it) with its leading `YYYY-MM-DD-` removed. `…/2026-11-10-answer-reference-links/` becomes `answer-reference-links` |
+| `<feature-name>` | The plan directory name (`ai-path plans` prints it) with its leading `YYYY-MM-DD-HHMMSS-` removed. For a plan directory with the old shape, remove its leading `YYYY-MM-DD-` instead. `…/2026-11-10-120000-answer-reference-links/` and `…/2026-11-10-answer-reference-links/` both become `answer-reference-links` |
 | `<type>` | `feat` by default. `fix` when the plan's goal is a bug fix. `chore` when the plan only touches docs, tooling, or config. `hotfix` only when your human partner says the fix is urgent |
 | Full name | `feat/answer-reference-links` |
 

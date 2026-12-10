@@ -19,7 +19,7 @@ read it, and stops — routing happens through `triage`, by the human.
 Trigger: a bug was fixed (especially after `systematic-debugging` ran a
 multi-hypothesis investigation, or a fix needed 3+ rounds).
 
-Write `$(ai-path retros)/<date>-<slug>.md` with four sections, each one to three
+Write `$(ai-path retros)/YYYY-MM-DD-HHMMSS-<slug>.md` with four sections, each one to three
 lines:
 
 - **What broke** — the observable failure and its user-visible cost.
@@ -48,7 +48,7 @@ Gather evidence before opinions — from artifacts, not memory:
 - The spec and plan: which contract lines produced no code, no test, or the
   most rework.
 
-Write `$(ai-path retros)/<date>-<slug>.md` with four sections:
+Write `$(ai-path retros)/YYYY-MM-DD-HHMMSS-<slug>.md` with four sections:
 
 - **Went well** — stages that produced no rework. Keep them as they are.
 - **Went wrong** — each friction with its evidence: "Task 3 capped at 5 fix

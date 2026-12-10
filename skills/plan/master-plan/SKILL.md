@@ -1,6 +1,6 @@
 ---
 name: master-plan
-description: Turn one requirement into a handoff pack another team and their agent can build from without interviewing you. Produces a scope statement, a requirement registry with IDs, a pinned architecture, a design, a phase split with a deliverable-oriented WBS and dictionary, and a delegated/open list, under `docs/plan/<date>-<initiative>/v1.0/`, sealed at handoff. It is a technical plan, not a project plan — no estimates, no delivery dates, no budget, no staffing, because the receiving team sizes its own work. Later changes go in a new version folder with a root changelog and diff. Use when the user says "we have a requirement, plan the development", "write a master plan", "scope this out for the dev team", "make a WBS", "produce a scope statement", or asks for scopes, work packages, requirements list, architecture, or phase split ahead of handing work to developers.
+description: Turn one requirement into a handoff pack another team and their agent can build from without interviewing you. Produces a scope statement, a requirement registry with IDs, a pinned architecture, a design, a phase split with a deliverable-oriented WBS and dictionary, and a delegated/open list, under `docs/plan/<YYYY-MM-DD-HHMMSS>-<initiative>/v1.0/`, sealed at handoff. It is a technical plan, not a project plan — no estimates, no delivery dates, no budget, no staffing, because the receiving team sizes its own work. Later changes go in a new version folder with a root changelog and diff. Use when the user says "we have a requirement, plan the development", "write a master plan", "scope this out for the dev team", "make a WBS", "produce a scope statement", or asks for scopes, work packages, requirements list, architecture, or phase split ahead of handing work to developers.
 disable-model-invocation: true
 ---
 
@@ -57,7 +57,7 @@ later change:
 
 ## The pack
 
-Written to `docs/plan/<YYYY-MM-DD>-<initiative>/v1.0/` in the target project. Dated folder per initiative, version folder per approved state.
+Written to `docs/plan/<YYYY-MM-DD-HHMMSS>-<initiative>/v1.0/` in the target project. Dated folder per initiative, version folder per approved state.
 
 | File | Holds |
 |---|---|

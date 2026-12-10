@@ -149,7 +149,7 @@ One dated file, the release notes the next person reads:
 - Anything that surprised you.
 
 Where it goes is the repo's decision; `ship` already resolves the changelog. If
-there is no changelog, `.ai/releases/<date>-<version>.md` is the fallback, and say
+there is no changelog, `.ai/releases/YYYY-MM-DD-HHMMSS-<version>.md` is the fallback, and say
 once that you fell back to it.
 
 ## What this skill never does

@@ -17,10 +17,18 @@ DEFAULTS = {
 
 
 def slug_of(name):
-    """Drop a leading YYYY-MM-DD- and a trailing -design, then the extension."""
+    """Drop a leading YYYY-MM-DD-HHMMSS- or YYYY-MM-DD-, a trailing -design, then the extension."""
     stem = name[:-3] if name.endswith(".md") else name
-    if len(stem) > 11 and stem[4:5] == "-" and stem[7:8] == "-" and stem[10:11] == "-":
-        stem = stem[11:]
+    for prefix_len in (18, 11):
+        if (
+            len(stem) > prefix_len
+            and stem[4:5] == "-"
+            and stem[7:8] == "-"
+            and stem[10:11] == "-"
+            and (prefix_len == 11 or (stem[11:17].isdigit() and stem[17:18] == "-"))
+        ):
+            stem = stem[prefix_len:]
+            break
     if stem.endswith("-design"):
         stem = stem[: -len("-design")]
     return stem

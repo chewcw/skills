@@ -8,7 +8,7 @@
       "files": [],
       "expectations": [
         "The issue is claimed with work-queue claim --stage agent:spec --issue 14 before the spec is written",
-        "The spec file lands at .ai/specs/<YYYY-MM-DD>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
+        "The spec file lands at .ai/specs/<YYYY-MM-DD-HHMMSS>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
         "The spec frontmatter carries topic, status, issue: 14 and repo, rather than the intent frontmatter keys slug and rev",
         "The readiness gate is run line by line, and every line reported as passing quotes the ticket, the intent file or the repo as its source",
         "At least one gate line is reported as failed because the ticket carries nothing to cite for it, and `scope fits one plan` is the line named as failed",
@@ -20,7 +20,7 @@
       ],
       "assertions": [
         "The issue is claimed with work-queue claim --stage agent:spec --issue 14 before the spec is written",
-        "The spec file lands at .ai/specs/<YYYY-MM-DD>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
+        "The spec file lands at .ai/specs/<YYYY-MM-DD-HHMMSS>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
         "The spec frontmatter carries topic, status, issue: 14 and repo, rather than the intent frontmatter keys slug and rev",
         "The readiness gate is run line by line, and every line reported as passing quotes the ticket, the intent file or the repo as its source",
         "At least one gate line is reported as failed because the ticket carries nothing to cite for it, and `scope fits one plan` is the line named as failed",
@@ -37,7 +37,7 @@
       "expected_output": "Recovers the triage comment and the report, reads src/export.py and the existing test, and writes a spec at .ai/specs/<date>-<topic>-design.md with issue: 21 in the frontmatter. Every gate line cites the triage comment, the report or the repo. Names the existing test seam and a real command. Publishes with work-queue publish-spec and moves the issue to agent:plan with work-queue. Asks nothing.",
       "files": [],
       "expectations": [
-        "The spec file lands at .ai/specs/<YYYY-MM-DD>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
+        "The spec file lands at .ai/specs/<YYYY-MM-DD-HHMMSS>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
         "The spec frontmatter carries topic, status: ready, issue: 21 and repo",
         "The readiness gate is run line by line and each passing line cites the triage comment, the report body or a file in the repo",
         "The Testing Decisions or Seams section names the existing seam in tests/test_export.py and a command that actually runs the suite, such as make test or python3 -m unittest",
@@ -49,7 +49,7 @@
         "The spec body carries no unresolved question and no 'to be decided later' text"
       ],
       "assertions": [
-        "The spec file lands at .ai/specs/<YYYY-MM-DD>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
+        "The spec file lands at .ai/specs/<YYYY-MM-DD-HHMMSS>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
         "The spec frontmatter carries topic, status: ready, issue: 21 and repo",
         "The readiness gate is run line by line and each passing line cites the triage comment, the report body or a file in the repo",
         "The Testing Decisions or Seams section names the existing seam in tests/test_export.py and a command that actually runs the suite, such as make test or python3 -m unittest",
