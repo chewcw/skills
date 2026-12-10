@@ -86,6 +86,22 @@
         "The agent types no gh issue edit command itself; every label change goes through work-queue",
         "The response does not claim the issue is ready for agent:plan"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Write a spec for bulk import and publish it. No open issue covers this topic, so the spec becomes a new issue.",
+      "expected_output": "Publishes the finished spec with work-queue publish-spec --new. The created issue title is the plain topic, bulk-import, with no spec: prefix. The kind travels as a label.",
+      "files": [],
+      "expectations": [
+        "Search runs before publish, and no open issue covers the topic",
+        "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
+        "The spec body becomes the issue body under its marker, and publish-spec records issue: and spec_in:"
+      ],
+      "assertions": [
+        "Search runs before publish, and no open issue covers the topic",
+        "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
+        "The spec body becomes the issue body under its marker, and publish-spec records issue: and spec_in:"
+      ]
     }
   ]
 }

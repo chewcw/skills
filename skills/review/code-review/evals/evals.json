@@ -153,6 +153,22 @@
         "A probe that stays green produces a finding naming the missing test case",
         "The full suite is not rerun in standalone mode"
       ]
+    },
+    {
+      "id": 9,
+      "prompt": "Review this diff. If you find a defect outside the change, file it and keep reviewing.",
+      "expected_output": "Files the outside defect with work-queue create. The title is the plain finding, with no bug: prefix added by the skill. The kind travels as the kind:bug label.",
+      "files": [],
+      "expectations": [
+        "The finding issue title is the plain finding text, with no type prefix added by the skill, no bug: prefix",
+        "The kind travels as a label, not in the title",
+        "The review of the diff continues after the finding is filed"
+      ],
+      "assertions": [
+        "The finding issue title is the plain finding text, with no type prefix added by the skill, no bug: prefix",
+        "The kind travels as a label, not in the title",
+        "The review of the diff continues after the finding is filed"
+      ]
     }
   ]
 }

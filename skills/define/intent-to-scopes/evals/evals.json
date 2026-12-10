@@ -64,6 +64,22 @@
         "No file is written under .ai/intent/ and no gh or work-queue command is run",
         "No slice set is presented"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Break this intent into an epic and slices: let users tag files, then filter by tag.",
+      "expected_output": "Creates the epic and slice issues with work-queue create. Each title is the plain name, with no scope: or intent: prefix added by the skill. Kind and rung travel as labels.",
+      "files": [],
+      "expectations": [
+        "Each create call passes a plain name as the title, with no type prefix added by the skill, no scope: or intent: prefix",
+        "The kind travels as a label, not in the title",
+        "Blocking edges are written in a second pass, after the issues have numbers"
+      ],
+      "assertions": [
+        "Each create call passes a plain name as the title, with no type prefix added by the skill, no scope: or intent: prefix",
+        "The kind travels as a label, not in the title",
+        "Blocking edges are written in a second pass, after the issues have numbers"
+      ]
     }
   ]
 }

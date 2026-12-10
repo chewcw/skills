@@ -1,0 +1,21 @@
+{
+  "skill_name": "security-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Run the security lens on this diff. The query on line 40 concatenates user input. File the finding.",
+      "expected_output": "Files the finding with work-queue create. The title is the plain finding text, with no bug: or security: prefix added by the skill. The kind travels as the kind:bug label.",
+      "files": [],
+      "expectations": [
+        "The finding issue title is the plain finding text, with no type prefix added by the skill, no bug: or security: prefix",
+        "The kind travels as a label, not in the title",
+        "The finding names the trust boundary it crosses, in the body file"
+      ],
+      "assertions": [
+        "The finding issue title is the plain finding text, with no type prefix added by the skill, no bug: or security: prefix",
+        "The kind travels as a label, not in the title",
+        "The finding names the trust boundary it crosses, in the body file"
+      ]
+    }
+  ]
+}
