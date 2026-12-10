@@ -64,22 +64,21 @@ against a different head commit is not evidence for this code.
 ```
 Tests are green. Before the integration menu:
 
-  Capture a demo of this branch for the PR?
+  ❓ **Q4a** — Capture a demo of this branch for the PR?
 
-    1. Yes — run demo-evidence now (it will ask which surface)
-    2. No — skip, no evidence in the PR
-    3. Decide later — I will not capture; you can ask any time before the PR opens
-    [default: 2]
+    - **A.** Yes — run demo-evidence now (it will ask which surface)
+    - **B.** No — skip, no evidence in the PR [default]
+    - **C.** Decide later — I will not capture; you can ask any time before the PR opens
 
-  Reply with a number, or nothing to take the default.
+  Reply with the question id and a letter, for example `Q4a B`. Silence takes the default.
 ```
 
-- **No answer yet? Take option 2 and continue to Step 4.** The capture is never a gate. Do not
-  block the integration decision on this question.
-- **Option 1** runs the `demo-evidence` skill before the menu. That skill asks which surface
+- **No answer yet? Take Q4a option B and continue to Step 4 (`Q4`).** The capture is never a gate.
+  Do not block the integration decision on this question.
+- **Q4a option A** runs the `demo-evidence` skill before the menu. That skill asks which surface
   itself, so do not guess one here. A failed or partial capture is reported in one line, and the
   menu still appears.
-- **Options 2 and 3** capture nothing now. Option 3 changes one line of the final report: say that
+- **Q4a options B and C** capture nothing now. Q4a option C changes one line of the final report: say that
   no evidence was captured and that it can still be asked for before the PR opens.
 - **Not offered** when the human has already asked to discard the work, and not offered twice in
   a run.
@@ -97,11 +96,13 @@ branch and head commit.
 ```
 Implementation complete. What would you like to do?
 
-1. Merge back to <base-branch> locally
-2. Push and create a Pull Request
-3. Keep the branch as-is (I'll handle it later)
+❓ **Q4** — Integration choice
 
-Which option?
+- **A.** Merge back to <base-branch> locally
+- **B.** Push and create a Pull Request
+- **C.** Keep the branch as-is (I'll handle it later)
+
+Reply with the question id and a letter, for example `Q4 A`.
 ```
 
 **Detached HEAD — present exactly these 2 options:**
@@ -109,23 +110,27 @@ Which option?
 ```
 Implementation complete. You're on a detached HEAD (externally managed workspace).
 
-1. Push as new branch and create a Pull Request
-2. Keep as-is (I'll handle it later)
+❓ **Q4** — Integration choice
 
-Which option?
+- **A.** Push as new branch and create a Pull Request
+- **B.** Keep as-is (I'll handle it later)
+
+Reply with the question id and a letter, for example `Q4 A`.
 ```
 
 Present the menu exactly as written — concise, with every option coming
 from the list above. Discarding the work happens only in response to your
 human partner explicitly asking for it (see "If your human partner asks to
-discard the work" below). Wait for their answer; the integration decision
-is theirs.
+discard the work" below). A reply that names only a letter or a bare number
+answers neither question. Name the pending ids (`Q4a`, `Q4`) and ask again.
+Wait for their answer. The integration decision is theirs.
 
 ## Step 4b: Merge strategy, asked at the merge, not stored
 
 There is no repo-wide default and there should not be. The right strategy
 follows from the shape of this one branch. Ask these three questions only when
-the answer is Option 1 or Option 2, and only once per branch.
+`Q4` gets the merge choice or the push-and-PR choice, and only once per branch.
+In a normal repo that is `Q4` option A or B. On a detached HEAD it is `Q4` option A.
 
 | Question | If yes |
 |---|---|
