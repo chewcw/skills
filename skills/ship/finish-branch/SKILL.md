@@ -159,7 +159,7 @@ implements. State it while the human is choosing, not in the report afterwards.
 
 ## Step 5: Execute Choice
 
-### Option 1: Merge Locally
+### `Q4` option A: Merge Locally
 
 ```bash
 # Get main repo root for CWD safety
@@ -182,7 +182,7 @@ and recoverable.
 Once the merged result is green: run Step 6. Its `--delete-branch` removes the
 feature branch after the worktree is gone, which is the order git requires.
 
-### Option 2: Push and Create PR
+### Push and Create PR (`Q4` option B; `Q4` option A on a detached HEAD)
 
 ```bash
 git push -u origin <feature-branch>
@@ -198,7 +198,7 @@ If you think a flag is missing, run `gh pr create --help` and `gh --version` fir
 
 Keep the worktree — your human partner iterates on PR feedback there.
 
-### Option 3: Keep As-Is
+### Keep As-Is (`Q4` option C; `Q4` option B on a detached HEAD)
 
 Report: "Keeping branch <name>. Worktree preserved at <path>."
 
@@ -215,9 +215,10 @@ If this branch's work belongs to a work-queue issue (a non-zero `issue:` in
 the plan index, or a claim made this session), the label must not outlive
 the branch:
 
-- **Merged locally (option 1):** the item leaves the queue —
+- **Merged locally (`Q4` option A):** the item leaves the queue —
   `work-queue close --issue <n> --reason done`.
-- **PR created or branch kept (options 2/3):** the item stays at
+- **PR created or branch kept (`Q4` option B or C; on a detached HEAD,
+  `Q4` option A or B):** the item stays at
   `agent:build` until the PR merges. Leave the label; say in one line that
   the item is parked on the PR.
 
@@ -264,8 +265,10 @@ git branch -D <feature-branch>
 
 ## Step 6: Cleanup Workspace
 
-**Runs for Option 1, a confirmed discard, and a PR that has merged.** Option 2
-while the PR is open keeps the worktree, and option 3 keeps it outright.
+**Runs for `Q4` option A, a confirmed discard, and a PR that has merged.**
+Keep the worktree while a PR from `Q4` option B (`Q4` option A on a detached
+HEAD) is open. Keep the worktree outright after `Q4` option C (`Q4` option B
+on a detached HEAD).
 
 Removal is one script. It copies the ignored agent state out of the worktree into
 the main checkout, refuses when the worktree holds uncommitted branch content, and
@@ -329,14 +332,16 @@ Once per branch, after the merge or PR choice is done. Run the retrospective ski
 
 ## Quick Reference
 
-| Option | Merge | Push | Keep Worktree | Cleanup Branch |
+| Choice | Merge | Push | Keep Worktree | Cleanup Branch |
 |--------|-------|------|---------------|----------------|
-| 4a. Demo capture | - | - | yes | - |
-| 1. Merge locally | yes (strategy per Step 4b) | - | - | yes |
-| 2. Create PR | on the forge | yes | yes | - |
-| 2b. That PR merges later | on the forge | - | - | yes (squash included) |
-| 3. Keep as-is | - | - | yes | - |
+| Q4a. Demo capture | - | - | yes | - |
+| Q4 option A. Merge locally | yes (strategy per Step 4b) | - | - | yes |
+| Q4 option B. Create PR | on the forge | yes | yes | - |
+| Q4 option B merges later | on the forge | - | - | yes (squash included) |
+| Q4 option C. Keep as-is | - | - | yes | - |
 | Discard (explicit request only) | - | - | - | yes (force) |
+
+On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4` option B.
 
 ## Common Rationalizations
 
@@ -351,8 +356,8 @@ Once per branch, after the merge or PR choice is done. Run the retrospective ski
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
 | "The base branch is obviously main" | Confirm the fork point or ask. Merging into the wrong base is expensive to undo. |
-| "A demo would help here, I'll just capture it" | Ask at Step 4a, in the numbered block, once. An unasked capture spends a recording on a branch that may be about to be discarded. |
-| "They didn't answer the capture question, so they want one" | Silence takes the default, which is option 2, no capture. |
+| "A demo would help here, I'll just capture it" | Ask at Step 4a, in the `Q4a` block, once. An unasked capture spends a recording on a branch that may be about to be discarded. |
+| "They didn't answer the capture question, so they want one" | Silence takes the `Q4a` default, option B. No capture happens. |
 | "The PR is open now, I'll record the demo from the merged tree" | Too late: the bundle must carry this branch and this head commit, or `ship` will not attach it. |
 | "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate; force-push only on your human partner's explicit request. |
 | "I remember `gh` has no attach flag, so I will paste the path into the body" | Run `gh pr create --help` on this machine. `--attach` uploads the file and rewrites the body ref. A local path in the body is never evidence. |
