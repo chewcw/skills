@@ -5,7 +5,7 @@ description: Records decisions and documentation. Use when you need to document 
 
 # Documentation and ADRs
 
-This skill is the no-pipeline docs path. It never moves a queue label.
+This skill writes the ADR file and moves no queue label. Pipeline skills call it at the spec gate. Triage searches ADRs by concept. The spec rung reads them before design settles. The spec gate accepts a draft ADR with its explicit yes.
 
 ## Overview
 

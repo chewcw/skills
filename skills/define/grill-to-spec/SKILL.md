@@ -221,6 +221,8 @@ Fold corrections in and restate. Loop until an explicit yes.
 
 Map the work as a **design tree**: each decision branches into the decisions that hang off it. The **frontier** is every decision whose prerequisites are settled — the ones you can ask now without guessing at answers you have not heard.
 
+Before the frontier closes, read the ADRs in the directory `ai-path decisions` prints that touch this work. A settled ADR is not a frontier question. Do not put a choice an Accepted ADR already settles back on the frontier. If the skill that writes ADRs is not installed, write an ADR needed line in the spec and say that you did it inline.
+
 Ask the whole frontier, numbered, each with your recommended answer. One turn if it fits; consecutive turns if the list is hard to read:
 
 ````

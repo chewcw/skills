@@ -170,6 +170,7 @@ stage: plan
 **Tech Stack:** [key technologies]
 **Detail level:** tests-full | full | signatures
 **Test plan:** [`test-plan`] — [level per criterion, criteria no test can reach, mutation decision]
+**Decisions:** [ADR ids that govern this plan, or `none`]
 
 ## Global Constraints
 [Project-wide requirements from the spec, one line each, exact values verbatim. Every task includes these.]
@@ -279,6 +280,7 @@ After writing the complete plan, check it against the spec yourself. No subagent
 5. **Self-contained naming:** no approach letters ("Option A"), no project-reserved terms reused for sequencing, spec's exact terms throughout.
 6. **Comment and identifier context:** re-read every comment in every code block against the audit test, then scan the code blocks for plan or spec identifiers in titles, log lines, symbol names, and string literals.
 7. **Size and duplication:** `wc -l` every file against Size Limits. Search for any snippet that appears twice, in one file or across files, and keep one copy (later uses become a `diff` or an Interfaces signature). No pasted code that already exists in the repo. No task file that needs another task file to make sense.
+8. **Decisions coverage:** every large decision in the spec names an Accepted ADR id in the index header, or the settling citation is recorded in Global Constraints.
 
 Fix issues inline and move on. When clean, seal the plan.
 

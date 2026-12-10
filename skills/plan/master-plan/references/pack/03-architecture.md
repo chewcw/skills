@@ -135,6 +135,7 @@ is valid, and names the constraint.>
 ## Pinned decisions
 
 <Pinned means expensive to reverse. Every row cites a source or it is an assumption.>
+Cite the ADR id as the Source when an ADR governs the decision.
 
 | Decision | Source |
 |---|---|
