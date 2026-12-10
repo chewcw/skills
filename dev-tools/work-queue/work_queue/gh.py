@@ -117,8 +117,30 @@ def detect_harness():
 
 def get_issue(n):
     """One issue as a parsed record, or None when the read failed."""
-    issue = json_of(["issue", "view", str(n), "--json", "number,title,body,labels,assignees"])
+    issue = json_of(["issue", "view", str(n), "--json", "number,title,body,labels,assignees,comments"])
     return issue if isinstance(issue, dict) else None
+
+
+def get_issue_body(n):
+    """Body text for an issue, or None when the read failed."""
+    issue = get_issue(n)
+    if issue is None:
+        return None
+    return issue.get("body") or ""
+
+
+def get_issue_comments(n):
+    """Comment bodies for an issue, oldest first, or None when the read failed."""
+    issue = get_issue(n)
+    if issue is None:
+        return None
+    bodies = []
+    for comment in issue.get("comments", []) or []:
+        if isinstance(comment, dict):
+            bodies.append(comment.get("body") or "")
+        else:
+            bodies.append(str(comment))
+    return bodies
 
 
 def issue_path(n, suffix, repo):
@@ -126,15 +148,51 @@ def issue_path(n, suffix, repo):
     return f"repos/{repo}/issues/{n}{suffix}"
 
 
-def get_comments(n, repo):
-    """Comment records for an issue, or None when the read failed."""
-    comments = json_of(["api", "--paginate", issue_path(n, "/comments?per_page=100", repo)])
-    return comments if isinstance(comments, list) else None
+def get_comments(n, repo=None):
+    """Comment records for an issue, or None when the read failed.
+
+    Keeps the paginated API read the claim path always used, parsing the
+    one-JSON-per-line shape here instead of in the caller."""
+    r = run(["api", "--paginate", issue_path(n, "/comments?per_page=100", repo or QUEUE_REPO),
+             "-q", ".[] | {id: .id, body: .body, user: .user} | @json"])
+    if r.returncode != 0:
+        return None
+    comments = []
+    for line in r.stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            comment = json.loads(line)
+        except ValueError:
+            return None
+        if not isinstance(comment, dict):
+            return None
+        comments.append(comment)
+    return comments
+
+
+def get_issue_comment(cid, repo=None):
+    """Body of one comment, or None when the read failed."""
+    return out(["api", comment_path(cid, repo), "-q", ".body"])
 
 
 def get_login():
     """Login of the authenticated account, or None when the read failed."""
     return out(["api", "user", "--jq", ".login"])
+
+
+def get_label_names(limit=500):
+    """Label names in the repo, or None when the read failed."""
+    text = out(["label", "list", "--limit", str(limit), "--json", "name", "--jq", "[.[].name] | .[]"])
+    if text is None:
+        return None
+    return text.split("\n") if text else []
+
+
+def comment_path(cid, repo=None):
+    """Tracker path for one comment, built from an explicitly passed repo."""
+    return f"repos/{repo or QUEUE_REPO}/issues/comments/{cid}"
 
 
 def snapshot_all():
