@@ -21,6 +21,7 @@ Subagent (general-purpose):
     |----------|------------------|
     | Completeness | TODOs, placeholders, incomplete tasks, missing steps |
     | Spec Alignment | Plan covers spec requirements, no major scope creep |
+    | Upstream Pointers | Index frontmatter and header name the spec under review by topic, and the intent revision when the spec file carries one |
     | Task Decomposition | Tasks have clear boundaries, steps are actionable |
     | Buildability | Could an engineer follow this plan without getting stuck? Is each task file executable with only the index and that file? |
     | Size | Index over ~100 lines, or a task file over its cap (~80 signatures / ~150 tests-full / ~200 full), or more than 4 files touched in one task |
