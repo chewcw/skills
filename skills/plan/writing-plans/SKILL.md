@@ -102,6 +102,8 @@ Full code is allowed. Repeated code is not.
 
 A task is the smallest unit that carries its own test cycle and is worth a fresh reviewer's gate. Fold setup, configuration, scaffolding, and documentation into the task whose deliverable needs them. Split only where a reviewer could meaningfully reject one task while approving its neighbor, or where a Size Limit is exceeded. Each task ends with an independently testable deliverable.
 
+- **List the blast radius before editing a shared helper.** A task that changes a module or function imported by two or more other modules lists every affected call site as `path:line` in the task file, refreshed from disk at plan time. A reviewer rejects helper work whose sites are not enumerated.
+
 ## Queue
 
 The queue is the `work-queue` command. `claim` prints the artefact you are about to work from, and
