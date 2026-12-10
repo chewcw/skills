@@ -2,7 +2,7 @@
 name: triage
 description: Triage inbound work you did not create. Two entries. A human report pasted in chat with no issue yet, where the skill creates the GitHub issue itself after the human approves the route. And an issue already filed, where it routes that one. Verifies the claim, reads out-of-scope, recommends a route and waits, then moves it through work-queue. Use when a human hands over work with no route yet — a bug, a feature ask, or a question with no answer yet (whether something is feasible, possible, doable, already supported, or worth doing, said as a question or as a doubt), or when they say "triage this", "file this bug", "log this feature", or name an issue that needs a route. Human-started — invoke it as /skill:triage; no phrase here selects it on its own.
 disable-model-invocation: true
-compatibility: Requires work-queue on PATH. Install with uv tool install chewcw-work-queue@latest
+compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
 ---
 
 # Triage
@@ -35,25 +35,27 @@ The routing table, the moves, the marker shape and the needs-info format live in
 
 ## Finding the script
 
-`work-queue` owns the label writer. One command, one owner: install it once and call it by name.
-Do not vendor a copy, because two copies of the code that owns the label vocabulary is exactly the
-drift this repo exists to remove.
+`work-queue` owns the label writer. One command, one owner: run it through uvx and call
+it by name. Do not vendor a copy, because two copies of the code that owns the label
+vocabulary is exactly the drift this repo exists to remove.
 
-```bash
-work-queue --version || { echo "no work-queue command: install it before routing anything"; exit 2; }
-```
+    uvx --from chewcw-work-queue@latest work-queue --version
 
-If it is missing, stop with exit 2 and say how to install it. Do not write a label by hand to get
-around it.
+Use the bare `work-queue` if it is already on PATH. Install locally
+(`uv tool install chewcw-work-queue@latest`) only when uvx is missing or the tool will
+run many times in one job. If neither is available, stop with exit 2 and say how to
+install it. Do not write a label by hand to get around it.
 
-Install it once if the command is missing, then confirm with `work-queue --version`. Print that
-version in your report:
+Run it with uvx first — no local install needed. Confirm with
+`uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
+your report:
 
-    uv tool install chewcw-work-queue@latest
+    uvx --from chewcw-work-queue@latest work-queue docs
 
-Where nothing can be installed, `uvx --from chewcw-work-queue@latest work-queue` runs it once —
-`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`. The rules it enforces are its own: `work-queue docs` prints them, and that is the single
-copy.
+Commands in this skill show the bare name. Run each with the uvx prefix unless
+`work-queue` is already on PATH. The labels, gates and drift rules are printed by
+`work-queue docs`. The rules it enforces are its own: `work-queue docs` prints them,
+and that is the single copy.
 
 ## When to use
 
@@ -144,7 +146,7 @@ The route table, with what each route means and when it applies, is in `referenc
 
 ## The queue, for anything that outlives this conversation
 
-The queue is the `work-queue` command. If it is missing, install it with the line above; do not
+The queue is the `work-queue` command. If uvx and the bare name are both missing, install one first; do not
 fall back to `gh issue edit`, because a label applied by hand is the drift the queue exists to
 prevent. The labels, the gates and the drift rules are printed by `work-queue docs` — that is the
 only place they are described, and it ships with the tool.

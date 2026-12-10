@@ -1,7 +1,7 @@
 ---
 name: finish-branch
 description: Use when a feature branch holds finished work and you must decide what happens to it next — merge it into main, push it and open a PR, keep the branch, or get rid of it — and then tidy up the branch or worktree. Triggers include "the feature is done", "merge it into main", "get rid of it", "it didn't pan out", "clean up after yourself". Not for writing a commit message, a PR description or release notes, and not for reviewing a diff.
-compatibility: Requires work-queue on PATH. Install with uv tool install chewcw-work-queue@latest
+compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
 ---
 
 # Finish branch
@@ -220,13 +220,16 @@ the branch:
 work done outside that flow. Never write labels by hand — `work-queue` is the
 only writer, and `work-queue docs` prints the rules it enforces.
 
-Install it once if the command is missing, then confirm with `work-queue --version`. Print that
-version in your report:
+Run it with uvx first — no local install needed. Confirm with
+`uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
+your report:
 
-    uv tool install chewcw-work-queue@latest
+    uvx --from chewcw-work-queue@latest work-queue docs
 
-Where nothing can be installed, `uvx --from chewcw-work-queue@latest work-queue` runs it once —
-`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+Commands in this skill show the bare name. Run each with the uvx prefix unless
+`work-queue` is already on PATH. Install locally (`uv tool install
+chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
+one job. The labels, gates and drift rules are printed by `work-queue docs`.
 
 ### If your human partner asks to discard the work
 

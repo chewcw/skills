@@ -29,8 +29,8 @@
 # new path. A plan name that starts with a date is already unique, so the
 # destination is <sdd>/_done/<plan>/. Other plans go to <sdd>/_done/<YYYY-MM-DD-HHMMSS>-<plan>/.
 # packages are the evidence for what the branch did, so the finish step archives
-# them instead of deleting them. With `ai-path` installed the scratch dir is the
-# main checkout's, so `rm -rf` there would reach into the parent.
+# them instead of deleting them. With `ai-path` available, installed or through uvx,
+# the scratch dir is the main checkout's, so `rm -rf` there would reach into the parent.
 set -euo pipefail
 
 archive=0
@@ -65,10 +65,12 @@ slug=$(basename "$plan_dir")
 
 if command -v ai-path >/dev/null 2>&1; then
   dir=$(ai-path sdd --name "$slug")
+elif command -v uvx >/dev/null 2>&1; then
+  dir=$(uvx --from chewcw-ai-path@latest ai-path sdd --name "$slug")
 else
   root=$(git rev-parse --show-toplevel)
   dir="$root/.ai/sdd/$slug"
-  echo "ai-path is not installed; using $dir" >&2
+  echo "neither ai-path nor uvx is available; using $dir" >&2
 fi
 if [ "$archive" -eq 1 ]; then
   case "$slug" in

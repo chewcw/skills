@@ -1,7 +1,7 @@
 ---
 name: spec-to-issue
 description: Turn a spec file that already exists into a GitHub issue and move it to agent:plan. Use when the user says "make that spec a ticket", "raise a ticket for this", "publish the spec", "this spec has no issue", or asks why a finished spec has no ticket. Publishes to an existing issue as a marked comment when one already covers the topic. Refuses a spec whose gate failed, or one not marked ready, instead of creating a ticket for it. Not for writing a spec (grill-to-spec), writing one from a ticket (spec-from-issue), or writing a plan (writing-plans).
-compatibility: Requires work-queue and ai-path on PATH. Install with uv tool install chewcw-work-queue@latest && uv tool install chewcw-ai-path@latest
+compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Spec to issue
@@ -9,6 +9,10 @@ compatibility: Requires work-queue and ai-path on PATH. Install with uv tool ins
 The missing direction. `spec-from-issue` turns a ticket into a spec; `grill-to-spec` ends with a spec and an issue it publishes itself. This skill takes a spec that already exists on disk and gives it a ticket, so no one has to remember a command.
 
 **Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to agent:plan."
+
+**Running the tools.** This skill shows bare names (`work-queue …`). Run each command
+with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …` — unless the
+name is already on PATH. No local install is needed first.
 
 **Read first**
 

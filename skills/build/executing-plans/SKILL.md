@@ -1,7 +1,7 @@
 ---
 name: executing-plans
 description: Use when you have a written implementation plan to execute in a separate session with review checkpoints, working through its tasks one at a time in this same continuous session. The distinguishing signal against subagent-driven-development — one session does every task and pauses at checkpoints, rather than one fresh-context subagent per independent task. Also the trigger for "run the plan", "execute the plan at .ai/plans/...", and "run task 2 of the plan".
-compatibility: Requires work-queue on PATH. Install with uv tool install chewcw-work-queue@latest
+compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
 ---
 
 # Executing Plans
@@ -22,12 +22,15 @@ Load the plan's index and one task file at a time, choose a workspace, review cr
 The queue is the `work-queue` command. `claim` prints the artefact you are about to work from, and
 `next:` names the skill to run after this one. Never apply a label by hand.
 
-Install it once if the command is missing, then confirm with `work-queue --version`:
+Run it with uvx first — no local install needed. Confirm with
+`uvx --from chewcw-work-queue@latest work-queue --version`:
 
-    uv tool install chewcw-work-queue@latest
+    uvx --from chewcw-work-queue@latest work-queue docs
 
-Where nothing can be installed, `uvx --from chewcw-work-queue@latest work-queue` runs it once —
-`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+Commands in this skill show the bare name. Run each with the uvx prefix unless
+`work-queue` is already on PATH. Install locally (`uv tool install
+chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
+one job. The labels, gates and drift rules are printed by `work-queue docs`.
 
 The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.
 `claim` fails when the artefact is missing, so never start by checking the label by hand. A finding

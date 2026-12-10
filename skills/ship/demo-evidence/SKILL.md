@@ -1,7 +1,7 @@
 ---
 name: demo-evidence
 description: Capture what a change looks like when it runs, on whichever surface it lives, and hand the pull request a short summary plus the media. Use when an agent finishes a change and a reviewer would otherwise have to read a large diff to believe it works, when a change is visual so the diff shows a renamed class rather than the moved button, or when the user says "show me it working", "record a demo", "prove this runs", or "add evidence to the PR". Not for visual regression testing, not for a committed screenshot, and not for a run with no visible surface — that case records its absence in one line.
-compatibility: Requires ai-path on PATH. Install with uv tool install chewcw-ai-path@latest
+compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Demo Evidence
@@ -46,6 +46,10 @@ output. If that is right I will run `script -qec "<the command>" <file>`. If not
 The surfaces, and the capture method for each, are in `references/surfaces.md`. Read it before
 asking. Repeating the answer back with the command attached is the whole safety net: a wrong
 surface costs one line of correction, not a wasted session.
+
+**Running the tools.** This skill shows the bare name (`ai-path …`). Run each command
+with the uvx prefix — `uvx --from chewcw-ai-path@latest ai-path …` — unless the name is
+already on PATH. No local install is needed first.
 
 ## Steps
 
@@ -143,7 +147,7 @@ if it is installed.
 
 ## Failure cases
 
-- **No `ai-path` on the command line.** Use `.ai/evidence/` and say once that you fell back. If
+- **Neither `ai-path` nor `uvx` is available.** Use `.ai/evidence/` and say once that you fell back. If
   `.ai/` is not ignored in this repository, say that too and stop: media in git is the one thing
   this skill exists to prevent.
 - **The answer names a surface the table does not have.** Treat it as the nearest row and say

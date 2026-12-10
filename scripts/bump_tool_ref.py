@@ -41,8 +41,8 @@ PIN_RE = re.compile(r"chewcw-(?:work-queue|ai-path)==\d")
 def compat_line(tools):
     """The whole `compatibility:` value for the tools one skill references."""
     need = " and ".join(cmd for _, cmd in tools)
-    how = " && ".join(f"uv tool install {dist}@latest" for dist, _ in tools)
-    return f"Requires {need} on PATH. Install with {how}"
+    how = " && ".join(f"uvx --from {dist}@latest {cmd}" for dist, cmd in tools)
+    return f"Requires {need} on PATH or via uvx. Run with {how}"
 
 
 def rewrite(text, tools):

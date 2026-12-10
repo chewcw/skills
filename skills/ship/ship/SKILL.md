@@ -1,6 +1,7 @@
 ---
 name: ship
 description: Produce the shipping artifacts for finished work — PR description from the commit range, changelog entry, release notes — verify the merge landed green, and clean up the branch and worktree after it merges. Use when a PR is about to be created (finish-branch option 2), when the user says "open the PR", "write the release notes", "ship it", or when asked to add a changelog entry or write the changelog for a feature, or after a merge to confirm the result. Owns the changelog, the PR description and the release notes; the tag, publish and deploy belong to release.
+compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Ship
@@ -18,6 +19,11 @@ this session. A red suite stops everything here.
 Stop rule: this skill writes text. It never runs `git tag`, `npm publish`, or any deploy command. Those wait for an explicit human request in this session. Say the draft is ready and stop.
 
 **When the human then asks for the release itself**, that is the `release` skill, not this one: version, tag, publish, deploy, rollout, rollback plan. Say which one you are switching to. If `release` is not installed, do the same steps by hand from this file's stop rule and say so.
+
+**Running the tools.** This skill shows bare names (`work-queue …`, `ai-path …`). Run each
+command with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …`,
+`uvx --from chewcw-ai-path@latest ai-path …` — unless the name is already on PATH. No
+local install is needed first.
 
 ## 1. PR Description
 
@@ -86,7 +92,7 @@ A bundle for a different commit is not evidence for this code. Ignore it and say
 PR. `demo-evidence` writes a new directory every run, so the newest matching directory is the one
 to use.
 
-When `ai-path` is not installed, look under `.ai/evidence/` and say once that you fell back. When
+When neither `ai-path` nor `uvx` is available, look under `.ai/evidence/` and say once that you fell back. When
 `demo-evidence` was never run, there is nothing to attach and this section ends here.
 
 Do not ask the human about a capture in this section. The offer belongs to `finish-branch` Step 4a,

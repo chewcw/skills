@@ -1,6 +1,7 @@
 ---
 name: retrospective
 description: Extract lessons after work closes and write them where the pipeline reads them. Two modes — post-incident (after a bug is fixed via systematic-debugging) and cycle retrospective (after a plan or feature completes). Produces a dated retro file in the retros directory with concrete guardrail proposals; proposed process/spec changes become tickets only after the human approves. Use when the user says "retro", "postmortem", "what did we learn", or when a fix just closed a BLOCKED or multi-round fix loop. Also use when someone asks to write down the lesson, the guardrail, or the rule that came out of a bug class, so the next run cannot repeat it.
+compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Retrospective
@@ -8,6 +9,10 @@ description: Extract lessons after work closes and write them where the pipeline
 Work that closes without a written lesson repeats itself. This skill captures
 the lesson while the context is still loaded, files it where the pipeline can
 read it, and stops — routing happens through `triage`, by the human.
+
+**Running the tools.** This skill shows the bare name (`ai-path …`). Run each command
+with the uvx prefix — `uvx --from chewcw-ai-path@latest ai-path …` — unless the name is
+already on PATH. No local install is needed first.
 
 ## Entry gate
 

@@ -23,8 +23,8 @@ and the branch is kept.
 
 The sweep set comes from `ai-path docs`, so a repository that moves `.ai/` with
 `.ai-paths` is handled without editing this file. Absolute kinds (`scratch`) are
-skipped, and `.ai`/`.study` stay in the list so a run without `ai-path` behaves
-the same.
+skipped, and `.ai`/`.study` stay in the list so a run with neither `ai-path` nor
+`uvx` behaves the same.
 
 Exit codes: 0 done, 1 usage, 2 no such worktree, 3 unsafe target,
 4 uncommitted branch content, 5 conflict outside `.ai/`, 6 a git command failed.
@@ -144,8 +144,12 @@ def sweep_prefixes(main, worktree):
     """Relative dirs whose ignored files are agent state, not branch work."""
     dirs = set(FALLBACK_DIRS)
     exe = shutil.which("ai-path")
-    if exe:
-        r = subprocess.run([exe, "docs"], capture_output=True, text=True,
+    argv = [exe] if exe else (
+        ["uvx", "--from", "chewcw-ai-path@latest", "ai-path"]
+        if shutil.which("uvx") else None
+    )
+    if argv:
+        r = subprocess.run([*argv, "docs"], capture_output=True, text=True,
                            cwd=str(main))
         for line in r.stdout.splitlines():
             cells = line.split("\t")
