@@ -81,7 +81,7 @@ plain_plan="$repo/.ai/plans/plain"
 mkdir -p "$plain_plan" "$repo/.ai/sdd/plain"
 printf '# index\n' > "$plain_plan/00-index.md"
 out=$(cd "$repo" && bash "$sdd_workspace" --archive "$plain_plan" 2>/dev/null)
-plain_archived="$repo/.ai/sdd/_done/$(date +%Y-%m-%d)-plain"
+plain_archived="$repo/.ai/sdd/_done/$(date +%Y-%m-%d-%H%M%S)-plain"
 check "$([ "$out" = "$plain_archived" ] && echo 0 || echo 1)" \
   "a plan without a date still gets a dated archive" "$out"
 

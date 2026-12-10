@@ -83,7 +83,7 @@ working tree. Do not build a demo script that exists only to look good.
 One directory per run, under the directory `ai-path evidence` prints:
 
 ```bash
-ai-path evidence --name "$(date +%F)-$(date +%H%M)-<slug>"
+ai-path evidence --name "$(date +%F)-$(date +%H%M%S)-<slug>"
 ```
 
 Inside it, four things and no more:

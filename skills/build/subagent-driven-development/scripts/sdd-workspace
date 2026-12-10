@@ -27,7 +27,7 @@
 #
 # --archive moves the plan's scratch dir beside the live ones and prints the
 # new path. A plan name that starts with a date is already unique, so the
-# destination is <sdd>/_done/<plan>/. Other plans go to <sdd>/_done/<YYYY-MM-DD>-<plan>/.
+# destination is <sdd>/_done/<plan>/. Other plans go to <sdd>/_done/<YYYY-MM-DD-HHMMSS>-<plan>/.
 # packages are the evidence for what the branch did, so the finish step archives
 # them instead of deleting them. With `ai-path` installed the scratch dir is the
 # main checkout's, so `rm -rf` there would reach into the parent.
@@ -82,7 +82,7 @@ if [ "$archive" -eq 1 ]; then
   if [[ "$slug" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}- ]]; then
     dest="$sdd_root/_done/$slug"
   else
-    dest="$sdd_root/_done/$(date +%Y-%m-%d)-$slug"
+    dest="$sdd_root/_done/$(date +%Y-%m-%d-%H%M%S)-$slug"
   fi
   base=$dest
   n=2
