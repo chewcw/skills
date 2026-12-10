@@ -312,3 +312,49 @@ def first_heading(text: str) -> str:
         if re.match(r"^#{1,6} +\S", line):
             return line.strip()
     return ""
+
+
+def _git(args, stdin=None):
+    """One git read in the current checkout. The CompletedProcess, never raises."""
+    return subprocess.run(["git"] + [str(a) for a in args], capture_output=True, text=True, input=stdin)
+
+
+def _patch_id(diff_text):
+    """The stable patch-id token for a diff, or "" when the diff carries none."""
+    if not diff_text.strip():
+        return ""
+    r = _git(["patch-id", "--stable"], stdin=diff_text)
+    if r.returncode != 0:
+        return ""
+    token = r.stdout.split()
+    return token[0] if token and token[0].strip("0") else ""
+
+
+def branch_on_base(branch, base):
+    """(landed, proof) for a branch against a base branch in this checkout.
+    Landed: the branch head is an ancestor of the base, or one recent base commit
+    carries exactly the same whole-branch patch (a squash merge). Exact match only.
+    """
+    ref = ""
+    for candidate in (f"refs/heads/{branch}", f"refs/remotes/origin/{branch}"):
+        if _git(["rev-parse", "--verify", "--quiet", candidate]).returncode == 0:
+            ref = candidate
+            break
+    if not ref:
+        return False, f"no such branch '{branch}'"
+    if not base or _git(["rev-parse", "--verify", "--quiet", f"refs/heads/{base}"]).returncode != 0:
+        return False, f"no such base branch '{base}'"
+    if _git(["merge-base", "--is-ancestor", ref, base]).returncode == 0:
+        return True, "ancestor"
+    diff = _git(["diff", f"{base}...{ref}"])
+    wanted = _patch_id(diff.stdout if diff.returncode == 0 else "")
+    if not wanted:
+        return False, "empty diff"
+    log = _git(["log", "--format=%H", "-n", "50", base])
+    if log.returncode != 0:
+        return False, f"not on '{base}'"
+    for commit in log.stdout.split():
+        show = _git(["show", commit])
+        if show.returncode == 0 and _patch_id(show.stdout) == wanted:
+            return True, f"squashed as {commit[:12]}"
+    return False, f"not on '{base}'"

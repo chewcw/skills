@@ -75,6 +75,15 @@ for i in d["issues"]:
 json.dump(d, open(p, "w"), indent=1)
 PY
 }
+seed_pr() { # $1 number, $2 state, $3 head branch
+  python3 - "$FAKEGH_STATE" "$1" "$2" "$3" <<'PY'
+import json, sys
+p, num, state, head = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
+d = json.load(open(p)); d.setdefault("prs", []).append(
+    {"number": num, "state": state, "headRefName": head, "baseRefName": "main", "mergedAt": "2026-01-01T00:00:00Z" if state == "MERGED" else None})
+json.dump(d, open(p, "w"), indent=1)
+PY
+}
 last_comment() { jq -r --argjson n "$1" \
   '(.issues[] | select(.number==$n)) | .comments | last | .body // ""' "$FAKEGH_STATE"; }
 claim_clean() { # claim with every ambient coding-agent marker removed
@@ -1540,6 +1549,16 @@ before=$(md5sum < "$FAKEGH_STATE")
 "$queue" wait --pr 2 --timeout 600 --interval 15 --dry-run >/dev/null 2>&1
 check "dry run exits 0" "$?" "0"
 check "dry run writes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
+echo "read helpers return PR state, default branch, and branch landing proofs"
+newrepo; seed; "$queue" init >/dev/null
+seed_pr 7 OPEN feat/open
+seed_pr 9 MERGED feat/pr
+out=$(python3 -c "import sys; sys.path.insert(0, '$here/..'); from work_queue import gh; v = gh.pr_view(9); print(v['state'], v['headRefName']); print(gh.default_branch())")
+check "pr_view reads the merged PR record" "$out" "MERGED feat/pr
+main"
+out=$(python3 -c "import sys; sys.path.insert(0, '$here/..'); from work_queue import gh; print(gh.pr_view(99))")
+check "a missing PR reads as None, not as empty data" "$out" "None"
 
 echo "T40 the tracker boundary holds"
 # dev-tools/work-queue/work_queue/gh.py owns every gh shape; callers use helpers.

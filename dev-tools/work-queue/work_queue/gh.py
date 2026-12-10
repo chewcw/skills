@@ -108,6 +108,17 @@ def checks_json(pr):
     return json_of(["pr", "checks", str(pr), "--json", "bucket,name,link"])
 
 
+def pr_view(pr):
+    """One pull request as a parsed record, or None when the read failed."""
+    data = json_of(["pr", "view", str(pr), "--json", "number,state,headRefName,baseRefName,mergedAt"])
+    return data if isinstance(data, dict) else None
+
+
+def default_branch():
+    """The repo's default branch name, or "" when it cannot be read."""
+    return out(["repo", "view", "--json", "defaultBranchRef", "--jq", ".defaultBranchRef.name"]) or ""
+
+
 def detect_harness():
     """Coding-agent markers, first match wins. Lives in the CLI layer; kept here
     as a thin alias so callers move one at a time."""
