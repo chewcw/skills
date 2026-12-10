@@ -116,7 +116,7 @@ gets built.
 One short file, then the work happens here.
 
 ```bash
-ai-path ai-write inline --name <YYYY-MM-DD>-<slug>.md <<'MD'
+ai-path ai-write inline --name <YYYY-MM-DD-HHMMSS>-<slug>.md <<'MD'
 # <the change, one line>
 
 ## Objective
@@ -152,7 +152,7 @@ Rules for the file:
 - When the work is done and verified, flip the status:
 
 ```bash
-ai-path ai-write inline --name <YYYY-MM-DD>-<slug>.md --field status=done --force < <the same body>
+ai-path ai-write inline --name <YYYY-MM-DD-HHMMSS>-<slug>.md --field status=done --force < <the same body>
 ```
 
 Then run the cycle from `SKILL.md` for each task, in order.
@@ -176,7 +176,7 @@ repository), park nothing. Write the ask through `ai-path ai-write inbox`, say o
 you fell back, and stop:
 
 ```bash
-ai-path ai-write inbox --name <YYYY-MM-DD>-<slug>.md --field title="<name>" < /tmp/gate-<slug>.md
+ai-path ai-write inbox --name <YYYY-MM-DD-HHMMSS>-<slug>.md --field title="<name>" < /tmp/gate-<slug>.md
 ```
 
 ## 7. Routes, and what each one means
