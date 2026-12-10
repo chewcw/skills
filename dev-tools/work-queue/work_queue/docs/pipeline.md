@@ -95,11 +95,13 @@ Rules:
 | ticket | `agent:spec` | `intent-to-scopes`, triage router | body has `## Outcome` + `## Boundary`, or a triage marker; one `kind:` label; no **ready** spec file names the issue yet (a draft may return here) |
 | `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
 | `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, and its `issue:` matches |
-| `agent:build` | closed | `executing-plans` | `close --reason done` |
+| `agent:build` | closed | `executing-plans` | `close --reason done` with `--pr` or `--branch` evidence |
 | any | `human:triage` | any | a non-empty `--reason` |
 | any | `human:question` | any | a non-empty `--reason`; reached through `park` or `create --park` |
 | `human:question` | `agent:spec`, `agent:plan` | triage router | the body holds `## Outcome` + `## Boundary`, written from the answer, plus one `kind:` label; the label alone is not an answer |
 | `human:triage` | `agent:spec`, `agent:plan` | triage router | a `<!-- triage: … -->` marker comment on the issue |
+
+A `done` close on an item with a plan is gated. The caller names the landing proof: `--pr <n>` for a merged pull request, or `--branch <name> [--base <name>]` for a branch provably on the base (merged, rebased, or squashed with an exact patch match). Without proof the close exits 1 and changes nothing on the tracker. Closes with reason `wontfix`, `dup`, or `deferred` are not gated.
 
 `agent:build` is unreachable without a sealed plan. That is the requirement "an implementation plan must exist for each spec", expressed as a check rather than a promise.
 
@@ -153,7 +155,7 @@ The other side of the same coin: a spec that is `ready` and names no issue. Noth
 | Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK) or `/skill:grill-to-spec` (interview), then `move --to agent:plan --spec F` |
 | A finished spec with no issue | agent | `/skill:spec-to-issue` publishes it, records `issue:` and `spec_in:` in the file, then moves it. Without that skill: `publish-spec`, write `issue:` back by hand, then `move --spec F` |
 | Plan rung | agent | `/skill:writing-plans` → `move --to agent:build --plan F` |
-| Build rung | agent | `/skill:executing-plans` → `close --reason done` |
+| Build rung | agent | `/skill:executing-plans` → `close --reason done` with `--pr` or `--branch` evidence |
 | Later, or reconsidered | human | `close --reason deferred` → `icebox` lists it → `reopen --reason …` brings it back to `human:triage` |
 | Any drift | anyone | `verify`, then `reconcile` |
 
