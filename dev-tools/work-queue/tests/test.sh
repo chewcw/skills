@@ -1541,5 +1541,12 @@ before=$(md5sum < "$FAKEGH_STATE")
 check "dry run exits 0" "$?" "0"
 check "dry run writes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 
+echo "T40 the tracker boundary holds"
+# dev-tools/work-queue/work_queue/gh.py owns every gh shape; callers use helpers.
+check "no --jq outside gh.py" \
+  "$(grep -rn -- '--jq' "$here/../work_queue/"*.py | grep -v 'work_queue/gh.py' | wc -l | tr -d ' ')" "0"
+check "no repos/ path outside gh.py" \
+  "$(grep -rn 'repos/' "$here/../work_queue/"*.py | grep -v 'work_queue/gh.py' | wc -l | tr -d ' ')" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

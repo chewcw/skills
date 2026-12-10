@@ -245,29 +245,18 @@ def _with_artefact(body, path):
     return body + "\n" + ARTEFACT_LINE + path
 
 
-def _claim_comment(n, me):
+def _claim_comment(n, me, repo):
     """(id, body) of the newest claim comment by me on #n, or (0, "") when there is none."""
-    r = gh.run(
-        [
-            "api",
-            "--paginate",
-            f"repos/{gh.QUEUE_REPO}/issues/{n}/comments?per_page=100",
-            "-q",
-            ".[] | {id: .id, body: .body, user: .user} | @json",
-        ]
-    )
-    if r.returncode != 0:
+    comments = gh.get_comments(n, repo)
+    if comments is None:
         gh.envfail(f"could not read the comments on #{n}")
     mine = []
-    for line in r.stdout.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            c = json.loads(line)
-        except ValueError:
+    for c in comments:
+        if not isinstance(c, dict):
             gh.envfail(f"could not read the comments on #{n}")
-        if (c.get("user") or {}).get("login") != me:
+        user = c.get("user") or {}
+        login = user.get("login") if isinstance(user, dict) else user
+        if login != me:
             continue
         if str(c.get("body") or "").startswith("claim: "):
             mine.append(c)
@@ -282,8 +271,11 @@ def cmd_record(args, dry):
     _unknown(args, {"--issue", n, "--artefact", path})
     if not n or not path:
         gh.die("usage: work-queue record --issue N --artefact PATH")
-    gh.need_gh()
-    stage = next((x for x in labels.labels_of(n).split() if labels.is_queue(x)), "")
+    repo = gh.need_gh()
+    current = labels.labels_of(n)
+    if current is None:
+        gh.envfail(f"could not read the labels of #{n}")
+    stage = next((x for x in current.split() if labels.is_queue(x)), "")
     if not stage:
         gh.die(f"#{n} carries no queue label")
     if not Path(path).is_file():
@@ -291,10 +283,10 @@ def cmd_record(args, dry):
     owned = artefacts.frontmatter_field(path, "issue")
     if owned and owned != str(n):
         gh.die(f"{path} names issue {owned}, not #{n}")
-    me = gh.out(["api", "user", "--jq", ".login"])
+    me = gh.get_login()
     if not me:
         gh.envfail("cannot determine the logged-in account")
-    cid, body = _claim_comment(n, me)
+    cid, body = _claim_comment(n, me, repo)
     if not cid:
         gh.die(f"no claim comment by {me} on #{n}; run claim first")
     claimed = ""
@@ -308,13 +300,13 @@ def cmd_record(args, dry):
     stored = artefacts.display_artefact(path)
     new_body = _with_artefact(body, stored)
     gh.ghm(
-        ["api", "-X", "PATCH", f"repos/{gh.QUEUE_REPO}/issues/comments/{cid}", "-f", "body=" + new_body],
+        ["api", "-X", "PATCH", gh.comment_path(cid, repo), "-f", "body=" + new_body],
         dry,
     )
     if dry:
         print(f"would record {stored} on #{n}")
         return 0
-    again = gh.out(["api", f"repos/{gh.QUEUE_REPO}/issues/comments/{cid}", "-q", ".body"])
+    again = gh.get_issue_comment(cid, repo)
     if again is None or again.strip() != new_body.strip():
         gh.drift(f"the artefact line did not land on #{n}")
     print(f"recorded {stored} on #{n}")
@@ -333,7 +325,7 @@ def cmd_claim(args, dry):
     gh.need_gh()
     labels.ensure_labels(dry)
 
-    me = gh.out(["api", "user", "--jq", ".login"])
+    me = gh.get_login()
     if not me:
         gh.envfail("cannot determine the logged-in account")
     if not harness:
@@ -368,19 +360,13 @@ def cmd_claim(args, dry):
         return 0
 
     # The first line is the only part of the comment the race check parses.
-    newest = gh.out(
-        [
-            "issue",
-            "view",
-            str(target),
-            "--json",
-            "comments",
-            "--jq",
-            '[.comments[].body | select(startswith("claim:"))] | last // ""',
-        ]
-    )
-    if newest is None:
+    bodies = gh.get_issue_comments(target)
+    if bodies is None:
         gh.envfail(f"could not read back the claim on #{target}")
+    newest = ""
+    for text in bodies:
+        if text.startswith("claim:"):
+            newest = text
     first = newest.split("\n")[0]
     if not (first == f"claim: {me}" or first.startswith(f"claim: {me} ")):
         gh.run(["issue", "edit", str(target), "--remove-assignee", "@me"])
@@ -503,7 +489,13 @@ def cmd_close(args, dry):
     body = f"Closing: {folded}"
 
     if reason == "wontfix":
-        slug = concept or slug_of(gh.out(["issue", "view", str(n), "--json", "title", "--jq", ".title"]))
+        title = None
+        if not concept:
+            read = gh.get_issue(n)
+            if read is None:
+                gh.envfail(f"could not read the title of #{n}")
+            title = read.get("title")
+        slug = concept or slug_of(title)
         if not slug:
             gh.die(f"could not derive a concept name for #{n}, pass --concept SLUG")
         record_rejection(n, slug, note or "no reason given", dry)
@@ -653,18 +645,12 @@ def _post_comment(issue: str, body_text: str, marker_prefix: str, dry: bool) -> 
     if dry:
         return
 
-    posted = gh.out(
-        [
-            "issue",
-            "view",
-            str(issue),
-            "--json",
-            "comments",
-            "--jq",
-            ".comments[-1].body",
-        ]
-    )
-    if posted is None or posted.strip() != body_text.strip():
+    bodies = gh.get_issue_comments(issue)
+    if bodies is None or not bodies:
+        gh.drift(f"the comment did not land on #{issue}")
+        return
+    posted = bodies[-1]
+    if posted.strip() != body_text.strip():
         gh.drift(f"the comment did not land on #{issue}")
 
 
@@ -708,9 +694,7 @@ def cmd_edit_body(args, dry) -> int:
     Path(tmp).unlink()
     if dry:
         return 0
-    readback = gh.out(
-        ["issue", "view", str(issue), "--json", "body", "--jq", ".body"]
-    )
+    readback = gh.get_issue_body(issue)
     if readback is None or heading not in readback:
         gh.drift(f"the body of #{issue} does not carry: {heading}")
     print(f"edited #{issue}")
@@ -832,19 +816,13 @@ def cmd_publish_spec(args, dry) -> int:
     else:
         num = str(issue)
         gh.need_gh()
-        newest = gh.out(
-            [
-                "issue",
-                "view",
-                num,
-                "--json",
-                "comments",
-                "--jq",
-                '[.comments[].body | select(startswith("<!-- spec:"))] | last // ""',
-            ]
-        )
-        if newest is None:
+        bodies = gh.get_issue_comments(num)
+        if bodies is None:
             gh.envfail(f"could not read the comments of #{num}")
+        newest = ""
+        for text in bodies:
+            if text.startswith("<!-- spec:"):
+                newest = text
         if newest.strip() == marked.strip():
             if not dry:
                 print(f"#{num} already carries this spec comment; nothing posted")
@@ -868,24 +846,17 @@ def cmd_recover_spec(args, dry) -> int:
     if not issue:
         gh.die("usage: work-queue recover-spec --issue N")
     gh.need_gh()
-    text = gh.out(
-        [
-            "issue",
-            "view",
-            str(issue),
-            "--json",
-            "body,comments",
-            "--jq",
-            '(.comments | map(.body) | map(select(startswith("<!-- spec:"))) | last) // .body',
-        ]
-    )
-    if text is None:
+    read = gh.get_issue(issue)
+    if read is None:
         gh.envfail(f"could not read #{issue}")
+    marked = gh.get_issue_comments(issue)
+    if marked is None:
+        gh.envfail(f"could not read #{issue}")
+    spec_comments = [t for t in marked if t.startswith("<!-- spec:")]
+    text = spec_comments[-1] if spec_comments else (read.get("body") or "")
     if not text:
-        resolved = gh.run(
-            ["issue", "view", str(issue), "--json", "number", "--jq", ".number"]
-        )
-        if resolved.returncode != 0 or not resolved.stdout.strip():
+        resolved = gh.run(["issue", "view", str(issue), "--json", "number"])
+        if resolved.returncode != 0:
             gh.die(f"no such issue: #{issue}")
     print(text)
     return 0
@@ -995,23 +966,19 @@ def cmd_triage(args, dry):
     if not n:
         gh.die("usage: work-queue triage --issue N")
     gh.need_gh()
-    body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+    body = gh.get_issue_body(n)
     if body is None:
         gh.envfail(f"could not read the body of #{n}")
     current = labels.labels_of(n)
     if current is None:
         gh.envfail(f"could not read the labels of #{n}")
-    tri = gh.out(
-        [
-            "issue",
-            "view",
-            str(n),
-            "--json",
-            "comments",
-            "--jq",
-            '[.comments[].body | select(startswith("%s"))] | last // ""' % gates.TRIAGE_MARK,
-        ]
-    )
+    bodies = gh.get_issue_comments(n)
+    if bodies is None:
+        gh.envfail(f"could not read the comments of #{n}")
+    tri = ""
+    for text in bodies:
+        if text.startswith(gates.TRIAGE_MARK):
+            tri = text
     spec = artefacts.spec_path_for(n)
     plan = artefacts.plan_dir_for(n)
     headings = ",".join(m.strip("# ").strip() for m in re.findall(r"^#+ *[A-Za-z ]+", body, re.M))
@@ -1061,10 +1028,10 @@ def cmd_migrate(args, dry):
         if dry:
             print(f"label '{old}' would be deleted")
         else:
-            remaining = gh.out(["label", "list", "--limit", "500", "--json", "name", "--jq", ".[].name"])
+            remaining = gh.get_label_names()
             if remaining is None:
                 gh.warn(f"could not verify the deletion of label '{old}'")
-            elif old in remaining.split("\n"):
+            elif old in remaining:
                 gh.warn(f"could not delete label '{old}'")
             else:
                 print(f"label '{old}' gone")

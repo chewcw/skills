@@ -37,10 +37,10 @@ def _names(issue):
 def findings():
     """(rule, issue or '-', detail) for every drift, in a stable order."""
     out = []
-    repo_labels = gh.out(["label", "list", "--limit", "500", "--json", "name", "--jq", "[.[].name] | .[]"])
-    if repo_labels is None:
+    vocab = gh.get_label_names()
+    if vocab is None:
         return [("V7", "-", "could not read the repo vocabulary")]
-    present = set(repo_labels.split("\n")) if repo_labels else set()
+    present = set(vocab)
     for name in labels.vocab_names():
         if name not in present:
             out.append(("V7", "-", f"label '{name}' is missing from the repo"))
@@ -101,7 +101,7 @@ def findings():
             elif not artefacts.seal_ok(directory):
                 out.append(("V4", n, f"agent:build but the seal does not verify in {directory}"))
         if state == "OPEN" and labels.has_label(label_text, "agent:spec"):
-            body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+            body = gh.get_issue_body(n)
             if body is None:
                 gh.envfail(f"could not read the body of #{n}")
             if not gates._has_heading_text(body, ["Outcome", "Boundary"]):
@@ -223,7 +223,7 @@ def cmd_reconcile(args, dry):
             )
             labels.apply_queue_label(n, "human:triage", dry)
         elif labels.has_label(label_text, "agent:spec"):
-            body = gh.out(["issue", "view", str(n), "--json", "body", "--jq", ".body"])
+            body = gh.get_issue_body(n)
             if body is None:
                 gh.envfail(f"could not read the body of #{n}")
             if not gates._has_heading_text(body, ["Outcome", "Boundary"]):
