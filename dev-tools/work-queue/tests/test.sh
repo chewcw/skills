@@ -399,7 +399,7 @@ check "nothing was closed" "$(field 2 state)" "OPEN"
 echo "T22b a failed label read is refused, not empty"
 newrepo; seed; "$queue" init >/dev/null
 before=$(md5sum < "$FAKEGH_STATE")
-out=$(FAKEGH_FAIL_READS=labels "$queue" triage --issue 4 2>&1); check "failed label read exits 2" "$?" "2"
+out=$(FAKEGH_FAIL_READS=labels "$queue" kind --issue 4 --to kind:bug 2>&1); check "failed label read exits 2" "$?" "2"
 contains "could not read the labels of #4" "$out" "the refusal names the unreadable read"
 check "a failed read changes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 

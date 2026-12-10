@@ -184,17 +184,13 @@ def main():
         sub = a[1]
 
         if sub == "view":
-            j = jq_of(a) or ""
-            if "labels" in FAILS and ".labels" in j:
-                fail("fake gh: forced read failure (labels)")
-            if "body" in FAILS and ".body" in j:
-                fail("fake gh: forced read failure (body)")
-            if "comments" in FAILS and ".comments" in j:
-                fail("fake gh: forced read failure (comments)")
-            if "title" in FAILS and ".title" in j:
-                fail("fake gh: forced read failure (title)")
-            if "assignees" in FAILS and ".assignees" in j:
-                fail("fake gh: forced read failure (assignees)")
+            # get_issue fetches the whole record in one call, so a failure of
+            # the labels, body, title, or assignees shape fails the view.
+            # The comments shape fails only the comments API read, so a test
+            # can drive the comment-count branch with working issue views.
+            for shape in ("labels", "body", "title", "assignees"):
+                if shape in FAILS:
+                    fail(f"fake gh: forced read failure ({shape})")
             i = find(d, a[2])
             if not i:
                 fail("GraphQL: Could not resolve to an Issue with the number of %s." % a[2])
