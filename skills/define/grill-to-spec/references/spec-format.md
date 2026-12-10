@@ -14,9 +14,9 @@ topic: <topic>
 status: draft            # draft, ready, needs-triage, or local-only
 gate: passed             # or: failed — <the line that missed>: <what is missing>
 repo: <owner/name>
-issue: 0                 # issue number after publishing; 0 = not published; none = no ticket wanted
+issue: 0                 # scope ticket pointer: issue number after publishing; 0 = not published; none = no ticket wanted
 spec_in: comment         # or body, when the spec is the issue body
-intent: <slug>@<rev>     # omit when the work has no intent file
+intent: <slug>@<rev>     # fill from the intent file loaded or linked at spec start; omit only when no intent file exists
 ---
 ```
 
