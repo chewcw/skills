@@ -1,7 +1,7 @@
 ---
 name: writing-plans
 description: Use when you have a spec or requirements for a multi-step task, before touching code. Produces a split plan (short index plus one self-contained file per task) that fits small context windows. Also audits the comments in every code block it drafts or revises, so the plan never ships comments that only make sense to the author.
-compatibility: Requires work-queue and ai-path on PATH. Install with uv tool install chewcw-work-queue@latest && uv tool install chewcw-ai-path@latest
+compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Writing Plans
@@ -109,24 +109,30 @@ A task is the smallest unit that carries its own test cycle and is worth a fresh
 The queue is the `work-queue` command. `claim` prints the artefact you are about to work from, and
 `next:` names the skill to run after this one. Never apply a label by hand.
 
-Install it once if the command is missing, then confirm with `work-queue --version`:
+Run it with uvx first — no local install needed. Confirm with
+`uvx --from chewcw-work-queue@latest work-queue --version`:
 
-    uv tool install chewcw-work-queue@latest
+    uvx --from chewcw-work-queue@latest work-queue docs
 
-Where nothing can be installed, `uvx --from chewcw-work-queue@latest work-queue` runs it once —
-`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+Commands in this skill show the bare name. Run each with the uvx prefix unless
+`work-queue` is already on PATH. Install locally (`uv tool install
+chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
+one job. The labels, gates and drift rules are printed by `work-queue docs`.
 
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
 use what it prints:
 
-    ai-path plans
+    uvx --from chewcw-ai-path@latest ai-path plans
 
-Install it once if the command is missing, then confirm with `ai-path --version`:
+Run it with uvx first — no local install needed. Confirm with
+`uvx --from chewcw-ai-path@latest ai-path --version`:
 
-    uv tool install chewcw-ai-path@latest
+    uvx --from chewcw-ai-path@latest ai-path plans
 
-Where `ai-path` cannot be installed, use `.ai/plans/` and say once that you fell back to it. The
-kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
+Use the bare `ai-path` if it is already on PATH. Install locally (`uv tool install
+chewcw-ai-path@latest`) only when uvx is missing. Where neither `ai-path` nor `uvx`
+is available, use `.ai/plans/` and say once that you fell back to it. The kinds are
+`specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
 `ai-path docs` prints the whole map.
 
 A plan usually belongs to an issue at `agent:plan`. That label is what makes it findable, and `verify` traces the plan back to the issue by the `issue:` field below.

@@ -2,7 +2,7 @@
 name: grill-to-spec
 description: Interview the user, then write a spec. Grills in two phases (one-question-at-a-time intent first, then a design frontier in rounds) and turns the confirmed understanding into a dated design file in the specs directory plus a GitHub issue, which moves to `agent:plan` only if it passes the readiness gate. Use when the user says "grill me", "interview me", "stress-test this", "spec this out", or gives a vague feature ask with no plan yet.
 disable-model-invocation: true
-compatibility: Requires work-queue and ai-path on PATH. Install with uv tool install chewcw-work-queue@latest && uv tool install chewcw-ai-path@latest
+compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Grill to Spec
@@ -399,25 +399,31 @@ If `$asd-ste100` is available, read it first and apply Strict mode to requiremen
 
 The queue is the `work-queue` command on `PATH`.
 
-Install it once if the command is missing, then confirm with `work-queue --version`. Print that
-version in your report:
+Run it with uvx first — no local install needed. Confirm with
+`uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
+your report:
 
-    uv tool install chewcw-work-queue@latest
+    uvx --from chewcw-work-queue@latest work-queue docs
 
-Where nothing can be installed, `uvx --from chewcw-work-queue@latest work-queue` runs it once —
-`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+Commands in this skill show the bare name. Run each with the uvx prefix unless
+`work-queue` is already on PATH. Install locally (`uv tool install
+chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
+one job. The labels, gates and drift rules are printed by `work-queue docs`.
 
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
 use what it prints:
 
-    ai-path specs
+    uvx --from chewcw-ai-path@latest ai-path specs
 
-Install it once if the command is missing, then confirm with `ai-path --version`:
+Run it with uvx first — no local install needed. Confirm with
+`uvx --from chewcw-ai-path@latest ai-path --version`:
 
-    uv tool install chewcw-ai-path@latest
+    uvx --from chewcw-ai-path@latest ai-path specs
 
-Where `ai-path` cannot be installed, use `.ai/specs/` and say once that you fell back to it. The
-kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
+Use the bare `ai-path` if it is already on PATH. Install locally (`uv tool install
+chewcw-ai-path@latest`) only when uvx is missing. Where neither `ai-path` nor `uvx`
+is available, use `.ai/specs/` and say once that you fell back to it. The kinds are
+`specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
 `ai-path docs` prints the whole map.
 
 `references/spec-format.md` (a vendored copy lives in the `spec-from-issue` skill under the same relative path; keep both in sync). Read it rather than recalling it: the frontmatter fields are what `work-queue verify` reads.

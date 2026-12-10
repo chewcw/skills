@@ -49,10 +49,10 @@ check "inline reference rewritten" \
   "$(grep -v '^compatibility:' "$tmp/skills/b/SKILL.md" | grep -c 'chewcw-ai-path@latest')" "2"
 check "compatibility inserted" \
   "$(grep '^compatibility: ' "$tmp/skills/a/SKILL.md")" \
-  "compatibility: Requires work-queue on PATH. Install with uv tool install chewcw-work-queue@latest"
+  "compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue"
 check "compatibility replaced for both" \
   "$(grep '^compatibility: ' "$tmp/skills/b/SKILL.md")" \
-  "compatibility: Requires work-queue and ai-path on PATH. Install with uv tool install chewcw-work-queue@latest && uv tool install chewcw-ai-path@latest"
+  "compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path"
 check "uvx form rewritten" \
   "$(grep -c 'uvx --from chewcw-work-queue@latest work-queue docs' "$tmp/skills/b/SKILL.md")" "1"
 check "frontmatter still closed" "$(grep -c '^---$' "$tmp/skills/a/SKILL.md")" "2"

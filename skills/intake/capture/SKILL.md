@@ -1,7 +1,7 @@
 ---
 name: capture
 description: File a finding you are not going to fix now. Use when a build task, a review, or a debugging run turns up something outside its own boundary and the finding must not be lost or silently widen the task. It creates the issue and parks it at human:triage with no decision attached. Not for a report a human handed you, which goes to triage, and not for a bug that blocks the current task, which goes to systematic-debugging.
-compatibility: Requires work-queue and ai-path on PATH. Install with uv tool install chewcw-work-queue@latest && uv tool install chewcw-ai-path@latest
+compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Capture
@@ -47,27 +47,33 @@ changes the repository.
    back.
 6. **No paths as promises.** Name the task, the step, and the command. A path rots and a
    later reader will chase a line that moved.
-7. **Call the command by name.** The queue is `work-queue`, on `PATH`. Never substitute a path to
+7. **Call the command by name.** Run the queue with uvx (`uvx --from chewcw-work-queue@latest work-queue …`), or by the bare name if it is already on PATH. Never substitute a path to
    a copy: a copy drifts from the one place that writes labels.
 
-Install it once if the command is missing, then confirm with `work-queue --version`. Print that
-version in your report:
+Run it with uvx first — no local install needed. Confirm with
+`uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
+your report:
 
-    uv tool install chewcw-work-queue@latest
+    uvx --from chewcw-work-queue@latest work-queue docs
 
-Where nothing can be installed, `uvx --from chewcw-work-queue@latest work-queue` runs it once —
-`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+Commands in this skill show the bare name. Run each with the uvx prefix unless
+`work-queue` is already on PATH. Install locally (`uv tool install
+chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
+one job. The labels, gates and drift rules are printed by `work-queue docs`.
 
 **Where the file goes.** The directory and its frontmatter belong to the `ai-path` command, not
 to you: `ai-path ai-write inbox` writes the file and prints the path. `ai-path inbox` prints the
 directory alone, for the rare case where you need it.
 
-Install it once if the command is missing, then confirm with `ai-path --version`:
+Run it with uvx first — no local install needed. Confirm with
+`uvx --from chewcw-ai-path@latest ai-path --version`:
 
-    uv tool install chewcw-ai-path@latest
+    uvx --from chewcw-ai-path@latest ai-path inbox
 
-Where `ai-path` cannot be installed, use `.ai/inbox/` and say once that you fell back to it. The
-kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
+Use the bare `ai-path` if it is already on PATH. Install locally (`uv tool install
+chewcw-ai-path@latest`) only when uvx is missing. Where neither `ai-path` nor `uvx`
+is available, use `.ai/inbox/` and say once that you fell back to it. The kinds are
+`specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
 `ai-path docs` prints the whole map.
 
 ## Steps

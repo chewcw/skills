@@ -1,7 +1,7 @@
 ---
 name: security-review
 description: Review a diff, feature, or design for security defects before merge — threat-model the trust boundaries it touches, then check the changed code against OWASP categories, then check the dependencies it adds. Use when the diff touches auth, sessions, permissions, money, user input, file or SQL access, secrets, crypto, or an external integration; when a reviewer says "run the security lens"; or when the code-review loop needs its security finding to cite a CWE instead of an opinion. Not a penetration test and not a compliance audit.
-compatibility: Requires work-queue on PATH. Install with uv tool install chewcw-work-queue@latest
+compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
 ---
 
 # Security Review
@@ -150,13 +150,16 @@ work-queue park --issue N --to human:triage --reason "security finding outside t
 A **confirmed live exposure** is the exception and stops the loop. Rotate first,
 then fix, then file. Tell the human in the same message, not in a summary later.
 
-Install it once if the command is missing, then confirm with `work-queue --version`. Print that
-version in your report:
+Run it with uvx first — no local install needed. Confirm with
+`uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
+your report:
 
-    uv tool install chewcw-work-queue@latest
+    uvx --from chewcw-work-queue@latest work-queue docs
 
-Where nothing can be installed, `uvx --from chewcw-work-queue@latest work-queue` runs it once —
-`dev-tools/work-queue/README.md` carries both forms. The labels, gates and drift rules are printed by `work-queue docs`.
+Commands in this skill show the bare name. Run each with the uvx prefix unless
+`work-queue` is already on PATH. Install locally (`uv tool install
+chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
+one job. The labels, gates and drift rules are printed by `work-queue docs`.
 
 ## Security as a merge gate
 

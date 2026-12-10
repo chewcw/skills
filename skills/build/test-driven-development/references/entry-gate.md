@@ -3,6 +3,11 @@
 The trigger is in `SKILL.md`. This file is the procedure: the ask, the recommendation,
 the two branches, the routes copy, and the unattended rule.
 
+**Running the tools.** This file shows bare names (`work-queue …`, `ai-path …`). Run each
+command with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …`,
+`uvx --from chewcw-ai-path@latest ai-path …` — unless the name is already on PATH. No
+local install is needed first.
+
 ## 1. Read the receipt, or fire
 
 The gate has exactly one exemption, and it is a string you can print:
