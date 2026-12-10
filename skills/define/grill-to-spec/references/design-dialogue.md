@@ -37,7 +37,7 @@ for a truly small project, but it is presented and approved.
 5. **Present the design** — sections scaled to their complexity, approval after
    each.
 6. **Write the design doc** — resolve the directory with `ai-path specs`, save
-   `YYYY-MM-DD-<topic>-design.md`.
+   `YYYY-MM-DD-HHMMSS-<topic>-design.md`.
 7. **Self-review the file** — placeholders, contradictions, ambiguity, scope.
 8. **User reviews the written file** — before anything downstream.
 9. **Stop, or hand off.** A design with no issue is a local file, and that is a

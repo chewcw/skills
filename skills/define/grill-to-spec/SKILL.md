@@ -370,20 +370,20 @@ Write no implementation code in this phase.
 2. **Check the seams with the user** in one short round. Existing seam before new seam. Highest seam that works. Fewest seams wins; the ideal number is one. If this changes anything from Phase B, say so.
 3. **Write the spec** with the template in `references/spec-format.md`.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
-5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
+5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`.
 
    The spec file exists now, so name it in the claim before publishing:
 
    ```bash
-   work-queue record --issue <n> --artefact "$(ai-path specs)/<date>-<topic>-design.md"
+   work-queue record --issue <n> --artefact "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md"
    ```
 
 7. **Publish** with `work-queue publish-spec` once the frontmatter says `gate: passed`, then move the rung:
 
    ```bash
-   work-queue publish-spec --spec "$(ai-path specs)/<date>-<topic>-design.md" --topic <topic> --issue <n>
-   work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/<date>-<topic>-design.md"
+   work-queue publish-spec --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md" --topic <topic> --issue <n>
+   work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md"
    ```
 
    `move` applies the label, checks the file rules and releases the claim. Publishing never moves a label. `publish-spec` records the number and the shape in the file's own `issue:` and `spec_in:` fields; do not write them by hand afterwards.
@@ -439,8 +439,8 @@ Run `work-queue publish-spec` from the repo. Resolve the target first: an issue 
 
 ```bash
 work-queue search --query "group enable logging"
-work-queue publish-spec --spec "$(ai-path specs)/2026-01-01-x-design.md" --topic x --issue 12
-work-queue publish-spec --spec "$(ai-path specs)/2026-01-01-x-design.md" --topic x --new --kind kind:feature --label agent:plan --dry-run
+work-queue publish-spec --spec "$(ai-path specs)/2026-01-01-120000-x-design.md" --topic x --issue 12
+work-queue publish-spec --spec "$(ai-path specs)/2026-01-01-120000-x-design.md" --topic x --new --kind kind:feature --label agent:plan --dry-run
 ```
 
 `--label` only applies when creating the issue, and it exists so the fail-closed Action does not park a freshly created spec in `human:triage` for a second. `--new` also takes `--kind`, exactly one. For an existing issue, the label moves with `work-queue move`.
@@ -449,7 +449,7 @@ work-queue publish-spec --spec "$(ai-path specs)/2026-01-01-x-design.md" --topic
 
 ### Handoff
 
-Downstream is `writing-plans`, which reads the spec file and writes `YYYY-MM-DD-<feature-name>/` under `ai-path plans`.
+Downstream is `writing-plans`, which reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `ai-path plans`.
 
 ```bash
 work-queue list --stage agent:plan
