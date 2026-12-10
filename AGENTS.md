@@ -62,6 +62,7 @@
 - Update the `--version` assertion in `dev-tools/<tool>/tests/test.sh` in the same change.
 - No caller sync. Skills install `@latest` and name no version, so a release needs no skill edit.
   Do not pin a version in a skill: `python3 scripts/bump_tool_ref.py --audit` fails on a pin.
+- Before choosing the bump number, check upstream tags for the tool (`git fetch --tags`, then `git tag --list '<tool>-v*'`) and pick a number above them, so a bump never reuses a released number.
 - Then tag per tool so CI publishes to PyPI (one workflow per tag prefix: `release-ai-path.yml` on `ai-path-v*`, `release-work-queue.yml` on `work-queue-v*`):
   - `git tag ai-path-v0.2.2`, `git tag work-queue-v0.4.0` — tag only the tool you changed.
   - The gate (`bump_tool_ref.py --check`, `--audit`) fails on a hand-edited install reference or a pin.
