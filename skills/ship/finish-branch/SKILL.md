@@ -204,23 +204,17 @@ Report: "Keeping branch <name>. Worktree preserved at <path>."
 
 ## Close the Queue Loop
 
-Resolve the script from repo root each session:
-
-```bash
-ROOT=$(git rev-parse --show-toplevel)
-work-queue close --issue <n> --reason done
-```
-
 If this branch's work belongs to a work-queue issue (a non-zero `issue:` in
 the plan index, or a claim made this session), the label must not outlive
 the branch:
 
 - **Merged locally (`Q4` option A):** the item leaves the queue —
-  `work-queue close --issue <n> --reason done`.
+  `work-queue close --issue <n> --reason done --branch <feature-branch> --base <base-branch>`.
 - **PR created or branch kept (`Q4` option B or C; on a detached HEAD,
   `Q4` option A or B):** the item stays at
   `agent:build` until the PR merges. Leave the label; say in one line that
-  the item is parked on the PR.
+  the item is parked on the PR. Once that PR merges, close it with
+  `work-queue close --issue <n> --reason done --pr <n>`.
 
 `executing-plans` closes its own items; this section is the backstop for
 work done outside that flow. Never write labels by hand — `work-queue` is the

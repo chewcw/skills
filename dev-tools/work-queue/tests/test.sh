@@ -75,6 +75,15 @@ for i in d["issues"]:
 json.dump(d, open(p, "w"), indent=1)
 PY
 }
+seed_pr() { # $1 number, $2 state, $3 head branch
+  python3 - "$FAKEGH_STATE" "$1" "$2" "$3" <<'PY'
+import json, sys
+p, num, state, head = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
+d = json.load(open(p)); d.setdefault("prs", []).append(
+    {"number": num, "state": state, "headRefName": head, "baseRefName": "main", "mergedAt": "2026-01-01T00:00:00Z" if state == "MERGED" else None})
+json.dump(d, open(p, "w"), indent=1)
+PY
+}
 last_comment() { jq -r --argjson n "$1" \
   '(.issues[] | select(.number==$n)) | .comments | last | .body // ""' "$FAKEGH_STATE"; }
 claim_clean() { # claim with every ambient coding-agent marker removed
@@ -870,7 +879,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.12.1"
+check "the version moved with the new command" "$("$queue" --version)" "0.13.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1541,6 +1550,68 @@ before=$(md5sum < "$FAKEGH_STATE")
 "$queue" wait --pr 2 --timeout 600 --interval 15 --dry-run >/dev/null 2>&1
 check "dry run exits 0" "$?" "0"
 check "dry run writes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
+echo "read helpers return PR state, default branch, and branch landing proofs"
+newrepo; seed; "$queue" init >/dev/null
+seed_pr 7 OPEN feat/open
+seed_pr 9 MERGED feat/pr
+out=$(python3 -c "import sys; sys.path.insert(0, '$here/..'); from work_queue import gh; v = gh.pr_view(9); print(v['state'], v['headRefName']); print(gh.default_branch())")
+check "pr_view reads the merged PR record" "$out" "MERGED feat/pr
+main"
+out=$(python3 -c "import sys; sys.path.insert(0, '$here/..'); from work_queue import gh; print(gh.pr_view(99))")
+check "a missing PR reads as None, not as empty data" "$out" "None"
+
+echo "a planned done close needs landing evidence before anything changes"
+planned() { mkdir -p .ai/plans/2026-01-01-x; printf -- '---\nissue: %s\n---\n\n# plan\n' "$1" > .ai/plans/2026-01-01-x/00-index.md; }
+newrepo; seed; "$queue" init >/dev/null; planned 2
+seed_pr 7 OPEN feat/open; seed_pr 8 CLOSED feat/closed; seed_pr 9 MERGED feat/pr
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+before=$(md5sum < "$FAKEGH_STATE")
+out=$("$queue" close --issue 2 --reason done 2>&1); check "no evidence exits 1" "$?" "1"
+contains "needs landing evidence" "$out" "the refusal names the missing evidence"
+check "nothing changed without evidence" "$(md5sum < "$FAKEGH_STATE")" "$before"
+out=$("$queue" close --issue 2 --reason done --pr 7 2>&1); check "an open PR exits 1" "$?" "1"; contains "is OPEN" "$out" "the refusal names the PR state"
+out=$("$queue" close --issue 2 --reason done --pr 8 2>&1); check "a closed unmerged PR exits 1" "$?" "1"
+out=$("$queue" close --issue 2 --reason done --pr 9 --branch feat/wrong 2>&1); check "a branch that is not the PR head exits 1" "$?" "1"; contains "not 'feat/wrong'" "$out" "the refusal names the mismatch"
+out=$("$queue" close --issue 2 --reason done --pr 99 2>&1); check "an unreadable PR exits 2" "$?" "2"; contains "could not read pull request #99" "$out" "the refusal names the failed read"
+check "the planned issue stayed open through every refusal" "$(field 2 state)" "OPEN"
+before=$(md5sum < "$FAKEGH_STATE")
+"$queue" close --issue 2 --reason done --pr 9 --dry-run >/dev/null 2>&1; check "a merged PR dry run exits 0" "$?" "0"
+check "the dry run wrote nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+"$queue" close --issue 2 --reason done --pr 9 >/dev/null 2>&1; check "a merged PR closes the planned issue" "$?" "0"
+check "the state reason is completed" "$(field 2 state_reason)" "completed"
+check "the queue label is stripped" "$(labels_of_issue 2)" "kind:feature"
+
+echo "evidence flags on an ungated close are refused; triage closes stay ungated"
+newrepo; seed; "$queue" init >/dev/null; planned 4; seed_pr 9 MERGED feat/pr
+out=$("$queue" close --issue 4 --reason wontfix --pr 9 2>&1); check "evidence on wontfix exits 1" "$?" "1"
+contains "only apply" "$out" "the refusal says when the flags apply"
+"$queue" close --issue 4 --reason wontfix --note "by design" >/dev/null 2>&1; check "wontfix on a planned issue exits 0" "$?" "0"
+newrepo; seed; "$queue" init >/dev/null; planned 5
+"$queue" close --issue 5 --reason dup --of 2 >/dev/null 2>&1; check "dup on a planned issue exits 0" "$?" "0"
+
+echo "branch evidence closes after a local merge and after a squash, and refuses before either"
+gitrepo() {
+  newrepo; seed; "$queue" init >/dev/null; planned 2
+  printf '.ai/\n' > .gitignore; git init -q -b main; git config user.email t@example.com; git config user.name t
+  echo a > a.txt; git add -A; git commit -qm base
+  git checkout -qb feat/x; echo b > b.txt; git add -A; git commit -qm feature
+  git checkout -q main
+}
+gitrepo
+out=$("$queue" close --issue 2 --reason done --branch feat/x 2>&1); check "an unmerged branch exits 1" "$?" "1"
+contains "is not on 'main'" "$out" "the refusal names the base"
+check "the issue stayed open" "$(field 2 state)" "OPEN"
+git merge -q --no-ff feat/x -m merge >/dev/null 2>&1
+"$queue" close --issue 2 --reason done --branch feat/x >/dev/null 2>&1; check "a merged branch closes the issue" "$?" "0"
+gitrepo
+git merge -q --squash feat/x >/dev/null 2>&1; git commit -qm squash >/dev/null 2>&1
+"$queue" close --issue 2 --reason done --branch feat/x >/dev/null 2>&1; check "a squashed branch closes the issue" "$?" "0"
+gitrepo
+git merge -q --squash feat/x >/dev/null 2>&1; git commit -qm squash >/dev/null 2>&1
+git checkout -q feat/x; echo c > c.txt; git add -A; git commit -qm later; git checkout -q main
+out=$("$queue" close --issue 2 --reason done --branch feat/x 2>&1); check "a branch that grew after the squash exits 1" "$?" "1"
+check "the issue stayed open after the refused squash close" "$(field 2 state)" "OPEN"
 
 echo "T40 the tracker boundary holds"
 # dev-tools/work-queue/work_queue/gh.py owns every gh shape; callers use helpers.

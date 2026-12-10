@@ -468,6 +468,46 @@ def record_rejection(n, slug, note, dry):
     print(f"recorded in {path}")
 
 
+def _done_evidence(n, pr, branch, base):
+    """Prove the planned work landed, or refuse the close before any write.
+    A done close on a planned item says the work shipped, so the caller names the
+    merged pull request or the branch provably on the base. Failed read: exit 2.
+    Read that shows unlanded work: exit 1, naming the remedy.
+    """
+    if base and not branch:
+        gh.die("--base only applies together with --branch")
+    if pr:
+        view = gh.pr_view(pr)
+        if view is None:
+            gh.envfail(f"could not read pull request #{pr}")
+        if branch and view.get("headRefName") != branch:
+            gh.die(
+                f"pull request #{pr} is from '{view.get('headRefName')}', not '{branch}'; "
+                "pass the branch the PR actually carries"
+            )
+        if view.get("state") != "MERGED":
+            gh.die(
+                f"pull request #{pr} is {view.get('state')}; a done close needs a merged PR, "
+                "or a local merge named with --branch"
+            )
+        return
+    if branch:
+        target = base or gh.default_branch()
+        if not target:
+            gh.envfail("could not read the default branch; pass --base <name> explicitly")
+        landed, detail = artefacts.branch_on_base(branch, target)
+        if not landed:
+            gh.die(
+                f"branch '{branch}' is not on '{target}' ({detail}); merge locally or merge "
+                "the pull request first, then close with --branch or --pr"
+            )
+        return
+    gh.die(
+        f"#{n} has a plan; a done close needs landing evidence: "
+        "--pr <n> for a merged pull request, or --branch <name> for a local merge"
+    )
+
+
 def cmd_close(args, dry):
     states = {"done": "completed", "wontfix": "not planned", "dup": "duplicate", "deferred": "not planned"}
     n = _opt(args, "--issue")
@@ -480,6 +520,17 @@ def cmd_close(args, dry):
     if reason not in states:
         gh.die("--reason must be done, wontfix, dup or deferred")
     gh.need_gh()
+
+    pr = _opt(args, "--pr")
+    branch = _opt(args, "--branch")
+    base = _opt(args, "--base")
+    _unknown(args, {"--issue", n, "--reason", reason, "--note", note, "--of", of,
+                    "--concept", concept, "--pr", pr, "--branch", branch, "--base", base})
+    gated = reason == "done" and bool(artefacts.plan_dir_for(n))
+    if (pr or branch or base) and not gated:
+        gh.die("--pr, --branch, and --base only apply to a planned issue closing as done")
+    if gated:
+        _done_evidence(n, pr, branch, base)
 
     folded = reason
     if reason == "dup" and of:

@@ -109,7 +109,8 @@ def main():
     if a[:2] == ["repo", "view"]:
         if os.environ.get("FAKEGH_NO_REPO"):
             fail("no git remotes found")
-        out({"nameWithOwner": "o/r"}, jq_of(a))
+        out({"nameWithOwner": "o/r",
+             "defaultBranchRef": {"name": os.environ.get("FAKEGH_DEFAULT_BRANCH", "main")}}, jq_of(a))
 
     if a[:2] == ["api", "user"]:
         if "login" in FAILS:
@@ -296,6 +297,13 @@ def main():
             i["state_reason"] = ""
             save(d)
             sys.exit(0)
+
+    if a[:2] == ["pr", "view"]:
+        num = int(a[2])
+        for p in d.get("prs", []):
+            if p["number"] == num:
+                out(p, jq_of(a))
+        fail("GraphQL: Could not resolve to a PullRequest with the number of %s." % a[2])
 
     if a[:2] == ["pr", "checks"]:
         mode = os.environ.get("FAKEGH_CHECKS", "green")
