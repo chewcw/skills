@@ -57,7 +57,7 @@ later change:
 
 ## The pack
 
-Written to `docs/plan/<YYYY-MM-DD>-<initiative>/v1.0/` in the target project. Dated folder per initiative, version folder per approved state.
+Written to `docs/plan/<YYYY-MM-DD-HHMMSS>-<initiative>/v1.0/` in the target project. Dated folder per initiative, version folder per approved state.
 
 | File | Holds |
 |---|---|

@@ -37,7 +37,7 @@ Every section whose parts have arrows between them carries the pair, at a low ba
 ## Layout
 
 ```
-docs/plan/<YYYY-MM-DD>-<initiative>/
+docs/plan/<YYYY-MM-DD-HHMMSS>-<initiative>/
   CURRENT                      the live version, its seal hash, who approved it
   v1.0/                        00…06 + pack.json — sealed and read-only
   v1.0.sha256
