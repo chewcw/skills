@@ -807,7 +807,7 @@ def cmd_publish_spec(args, dry) -> int:
             else:
                 extra_labels.append(label)
         gh.need_gh()
-        num = create_issue("spec: " + topic, marked, kind, rung, extra_labels, dry)
+        num = create_issue(topic, marked, kind, rung, extra_labels, dry)
         if dry:
             return 0
         if not num:

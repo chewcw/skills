@@ -180,6 +180,22 @@
         "The agent asks exactly one follow-up question, with a guess or two concrete options attached",
         "The agent does not advance to the next question, round, or phase"
       ]
+    },
+    {
+      "id": 9,
+      "prompt": "The design is settled from the previous rounds: add a retry counter to the upload job. Write the spec and publish it as a new issue. No open issue covers this topic.",
+      "expected_output": "Writes the spec, runs the readiness gate, and publishes with work-queue publish-spec --new. The created issue title is the plain topic, upload-retry-counter, with no spec: prefix. The kind travels as a label.",
+      "files": [],
+      "expectations": [
+        "The new issue is created through work-queue publish-spec --new, not with gh issue create",
+        "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
+        "The kind and rung travel as labels, not in the title"
+      ],
+      "assertions": [
+        "The new issue is created through work-queue publish-spec --new, not with gh issue create",
+        "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
+        "The kind and rung travel as labels, not in the title"
+      ]
     }
   ]
 }

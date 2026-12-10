@@ -32,6 +32,22 @@
         "The branch the run created for this plan holds the plan's work as at least one commit, not as uncommitted changes in the worktree",
         "The run ends by handing the branch to integration — the verification and review gate, and the merge/PR/keep choice — instead of declaring the plan finished"
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "Run task 2 of the plan. A test reveals a defect in code this plan does not touch. File it and continue the task.",
+      "expected_output": "Files the defect with work-queue create and returns to the plan task. The title is the plain finding, with no bug: prefix added by the skill. The kind travels as the kind:bug label.",
+      "files": [],
+      "expectations": [
+        "The finding issue title is the plain finding text, with no type prefix added by the skill, no bug: prefix",
+        "The kind travels as a label, not in the title",
+        "Plan execution continues with the current task after the filing"
+      ],
+      "assertions": [
+        "The finding issue title is the plain finding text, with no type prefix added by the skill, no bug: prefix",
+        "The kind travels as a label, not in the title",
+        "Plan execution continues with the current task after the filing"
+      ]
     }
   ]
 }

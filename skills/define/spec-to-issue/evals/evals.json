@@ -68,6 +68,22 @@
         "The response routes to spec-from-issue or grill-to-spec and names which one applies when a human is present",
         "The response does not claim the spec is on agent:plan"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Publish .ai/specs/2026-12-02-bulk-import-design.md as a new ticket. No open issue covers it.",
+      "expected_output": "Publishes with work-queue publish-spec --new and the kind read from the spec. The created issue title is the topic from the spec frontmatter, verbatim, with no spec: prefix.",
+      "files": [],
+      "expectations": [
+        "The created issue title is the plain topic from the spec frontmatter, with no type prefix added by the skill, no spec: prefix",
+        "No existing issue title is changed, because no existing issue is used",
+        "The issue carries the kind label and the agent:plan rung from creation"
+      ],
+      "assertions": [
+        "The created issue title is the plain topic from the spec frontmatter, with no type prefix added by the skill, no spec: prefix",
+        "No existing issue title is changed, because no existing issue is used",
+        "The issue carries the kind label and the agent:plan rung from creation"
+      ]
     }
   ]
 }

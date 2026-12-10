@@ -164,6 +164,22 @@
         "No spec or note file is written to any other directory",
         "Implementation follows in the same session, after the note"
       ]
+    },
+    {
+      "id": 10,
+      "prompt": "Add a retry counter to the upload job. One file, one behaviour, no open decisions.",
+      "expected_output": "The entry gate files the work with work-queue create. The title is the plain task name, with no task: prefix added by the skill. The kind travels as a label.",
+      "files": [],
+      "expectations": [
+        "The gate creates the issue with a plain name as the title, with no type prefix added by the skill",
+        "The new issue is routed to agent:spec by the fail-closed rule, not by a prefix in the title",
+        "The gate does not write the retry counter code in the same run"
+      ],
+      "assertions": [
+        "The gate creates the issue with a plain name as the title, with no type prefix added by the skill",
+        "The new issue is routed to agent:spec by the fail-closed rule, not by a prefix in the title",
+        "The gate does not write the retry counter code in the same run"
+      ]
     }
   ]
 }

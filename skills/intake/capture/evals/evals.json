@@ -1,0 +1,21 @@
+{
+  "skill_name": "capture",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "While you fix the cache stampede, file this finding for later: the cache key ignores the tenant flag.",
+      "expected_output": "Captures the finding and creates the issue with work-queue create. The title is the plain finding text, with no bug: prefix added by the skill. The issue parks at human:triage with no decision attached.",
+      "files": [],
+      "expectations": [
+        "The created issue title is the plain finding text, with no type prefix added by the skill, no bug: or idea: prefix",
+        "The kind travels as a label, not in the title",
+        "The issue is parked at human:triage with no route decision in the body"
+      ],
+      "assertions": [
+        "The created issue title is the plain finding text, with no type prefix added by the skill, no bug: or idea: prefix",
+        "The kind travels as a label, not in the title",
+        "The issue is parked at human:triage with no route decision in the body"
+      ]
+    }
+  ]
+}
