@@ -6,7 +6,7 @@ Read here for the frontmatter fields `publish-spec` and `move` check. The templa
 
 ## File
 
-`.ai/specs/YYYY-MM-DD-<topic>-design.md`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
+`.ai/specs/YYYY-MM-DD-HHMMSS-<topic>-design.md`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
 
 ## Frontmatter
 
@@ -96,8 +96,8 @@ Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is 
 
 ```bash
 work-queue search --query "group enable logging"
-work-queue publish-spec --spec .ai/specs/2026-01-01-x-design.md --topic x --issue 12
-work-queue publish-spec --spec .ai/specs/2026-01-01-x-design.md --topic x --new --kind kind:feature --label agent:plan --dry-run
+work-queue publish-spec --spec .ai/specs/2026-01-01-120000-x-design.md --topic x --issue 12
+work-queue publish-spec --spec .ai/specs/2026-01-01-120000-x-design.md --topic x --new --kind kind:feature --label agent:plan --dry-run
 ```
 
 Publishing sets no labels on an existing issue. `publish-spec` records the number and the shape in the file's `issue:` and `spec_in:` fields, so there is nothing to write back by hand. The rung moves with `work-queue move --issue N --to agent:plan --spec <file>`, which also checks this spec against the gate's file rules.

@@ -86,14 +86,14 @@ kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, 
    The spec file exists now, so name it in the claim before publishing:
 
    ```bash
-   work-queue record --issue <n> --artefact "$(ai-path specs)/<date>-<topic>-design.md"
+   work-queue record --issue <n> --artefact "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md"
    ```
 
 7. **Publish and move**, only with `gate: passed` and `status: ready` on disk.
 
    ```bash
-   work-queue publish-spec --spec "$(ai-path specs)/<date>-<topic>-design.md" --topic <topic> --issue <n>
-   work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/<date>-<topic>-design.md"
+   work-queue publish-spec --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md" --topic <topic> --issue <n>
+   work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md"
    ```
 
    `move` re-checks the file rules and releases the claim. `publish-spec` records the number and the shape in the spec's own `issue:` and `spec_in:` fields, so there is nothing to write back by hand. Report the spec path, the issue URL, and the next skill: `writing-plans`.
