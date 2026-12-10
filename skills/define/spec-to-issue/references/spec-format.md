@@ -54,6 +54,7 @@ Cover every aspect, not the three obvious ones.
 
 Modules built or modified. Interfaces changed. Architectural decisions.
 Schema changes. API contracts. Specific interactions.
+Cite each architectural decision by its ADR id when one governs it. Add one line on what the decision means for this feature. Do not copy the ADR rationale into the spec.
 No file paths, no code snippets — they go stale.
 Exception: a prototype snippet that pins a decision better than prose can
 (state machine, reducer, schema, type shape). Inline it, trim to the decision.
