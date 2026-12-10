@@ -79,6 +79,11 @@ python3 scripts/validate_skills.py --skill triage   # one skill
 It checks, per skill: no file refs escape the skill folder (`../`, `skills/...`,
 `other-skill/...` prefixes), every referenced `references/`/`scripts/`/`assets/`/
 `examples/` file exists, scripts parse (`bash -n`, `node --check`, `py_compile`),
-and the skill still resolves after a solo copy to a temp dir. Exit 0 required.
+the skill still resolves after a solo copy to a temp dir, and — for `writing-plans`,
+`executing-plans`, and `subagent-driven-development` — the behaviour contracts in
+`CONTRACTS` (`scripts/validate_skills.py`): the `agent:build` claim gate, the
+`sdd` scratch-dir `progress.md` (never bare, never in the plan dir), and the
+implementer report/stream files. `bash scripts/test_validate_skills.sh` proves
+each contract check can fail; CI runs it. Exit 0 required.
 
 - Do not commit unless asked. Leave changes in the working tree for review.

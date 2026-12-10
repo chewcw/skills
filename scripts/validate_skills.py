@@ -13,6 +13,11 @@ A skill is one folder containing SKILL.md. Copying that folder alone to
   3. All scripts still parse (bash -n, node --check, py_compile).
   4. Solo-install simulation: each skill is copied alone to a temp dir and
      every reference is re-resolved there.
+  5. Behaviour contracts for the plan-execution skills: the claim, scratch
+     dir, and report-file instructions those skills exist to enforce. A
+     prose edit that drops one fails here instead of in a live session.
+     See CONTRACTS below; `scripts/test_validate_skills.sh` proves each
+     check can fail.
 
 Stdlib only: python3 scripts/validate_skills.py [--skill <name>]
 
@@ -347,6 +352,94 @@ def vendored_copies_check(repo_files: list[Path]) -> list[str]:
     return errors
 
 
+# Behaviour contracts (point 5). Each needle is a command, a path template,
+# or a file name — the load-bearing tokens, not whole sentences — so a prose
+# rewrite may reword around them but may not silently lose them. Source:
+# session 01a26077 (2026-12-10), where a plan template sent progress.md into
+# the sealed plan dir, a hand-rolled hc/pi dispatch dropped the implementer
+# report/stream files, and no agent:build claim was made before building.
+# `required`: skill name -> file (relative to the skill) -> substrings that
+# must be present. `qualified_progress_files`: every line naming
+# progress.md must also name the sdd scratch dir on the same line, so a bare
+# `progress.md` can never again resolve to the plan directory by default.
+CONTRACTS: dict[str, dict[str, list[str]]] = {
+    "writing-plans": {
+        "SKILL.md": [
+            "$(ai-path sdd --name <plan-name>)/progress.md",
+            "never in this plan directory",
+            "Never write execution state into the plan directory",
+        ],
+    },
+    "subagent-driven-development": {
+        "SKILL.md": [
+            "Claim gate (before any dispatch)",
+            "work-queue claim --stage agent:build --issue <n>",
+            "replaces only the part the user named",
+            "<scratch-dir>/progress.md",
+            "task-N-report.md",
+            "task-N-stream.md",
+            "does not replace the report file or the stream file",
+        ],
+        "implementer-prompt.md": [
+            "Write your full report to [REPORT_FILE] in the plan's scratch dir",
+        ],
+    },
+    "executing-plans": {
+        "SKILL.md": [
+            "work-queue claim --stage agent:build --issue <n>",
+            "$(ai-path sdd --name <plan-name>)/progress.md",
+            "Never create `progress.md` in the plan directory",
+        ],
+    },
+}
+
+QUALIFIED_PROGRESS_FILES: dict[str, list[str]] = {
+    "writing-plans": ["SKILL.md"],
+    "subagent-driven-development": ["SKILL.md"],
+    "executing-plans": ["SKILL.md"],
+}
+
+
+def contract_check(skill: Path) -> list[str]:
+    """Fail when a behaviour contract token disappears from a skill's prose."""
+    name = skill.name
+    specs = CONTRACTS.get(name)
+    qualified = QUALIFIED_PROGRESS_FILES.get(name, [])
+    if not specs and not qualified:
+        return []
+    errors: list[str] = []
+    texts: dict[str, str] = {}
+    for rel, needles in (specs or {}).items():
+        path = skill / rel
+        rel_path = path.relative_to(REPO).as_posix()
+        if not path.exists():
+            errors.append(f"{rel_path}: contract file missing")
+            continue
+        texts[rel] = path.read_text(encoding="utf-8")
+        for needle in needles:
+            if needle not in texts[rel]:
+                errors.append(
+                    f"{rel_path}: behaviour contract lost `{needle}`; "
+                    f"restore it or remove it from CONTRACTS in "
+                    f"scripts/validate_skills.py if the contract changed")
+    for rel in qualified:
+        text = texts.get(rel)
+        if text is None:
+            path = skill / rel
+            if not path.exists():
+                continue
+            text = path.read_text(encoding="utf-8")
+        rel_path = (skill / rel).relative_to(REPO).as_posix()
+        for i, line in enumerate(text.splitlines(), 1):
+            if "progress.md" in line and "sdd" not in line.lower() \
+                    and "scratch" not in line.lower():
+                errors.append(
+                    f"{rel_path}:{i}: bare `progress.md` with no sdd/scratch "
+                    f"qualifier on the line; name "
+                    f"`$(ai-path sdd --name <plan-name>)/progress.md` instead")
+    return errors
+
+
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--skill") + 1] if "--skill" in argv else None
     skills = find_skills()
@@ -362,6 +455,7 @@ def main(argv: list[str]) -> int:
         name = skill.relative_to(REPO).as_posix()
         errs = check_skill(skill)
         errs += frontmatter_check(skill)
+        errs += contract_check(skill)
         errs += solo_install_check(skill)
         if errs:
             failures += 1

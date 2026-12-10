@@ -44,6 +44,8 @@ work-queue claim --stage agent:build --issue <n>
 
 Exit 1 means another runner holds it. Stop. `claim` prints the plan directory; if it disagrees with the plan you were handed, stop and ask — two plans for one issue is drift, and `work-queue verify` will report it either way.
 
+Record each finished task in the plan's scratch ledger, `$(ai-path sdd --name <plan-name>)/progress.md` — where `<plan-name>` is the plan directory name, falling back to `.ai/sdd/<plan-name>/progress.md` where neither `ai-path` nor `uvx` is available. Never create `progress.md` in the plan directory; that directory is the sealed artefact.
+
 When every task is done and the work is merged or handed off, close the loop:
 
 ```bash

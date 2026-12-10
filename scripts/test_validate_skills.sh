@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Proves the behaviour-contract checks in validate_skills.py can fail.
+#
+# Builds a throwaway repo holding a copy of the gate plus minimal fake
+# writing-plans, subagent-driven-development, and executing-plans skills
+# carrying every contract token. Each mutation removes one token (or adds a
+# bare progress.md) and the gate must fail naming it. Nothing touches the
+# real tree or the network.
+#
+#   bash scripts/test_validate_skills.sh
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+gate="$here/validate_skills.py"
+tmp=$(mktemp -d); pristine=$(mktemp -d); trap 'rm -rf "$tmp" "$pristine"' EXIT
+pass=0 fail=0
+ok() { pass=$((pass + 1)); printf '  ok   %s\n' "$1"; }
+bad() { fail=$((fail + 1)); printf '  FAIL %s — %s\n' "$1" "${2:-}"; }
+check() { [ "$2" = "$3" ] && ok "$1" || bad "$1" "expected [$3] got [$2]"; }
+check_contains() {
+  case "$2" in *"$3"*) ok "$1" ;; *) bad "$1" "output missing [$3]" ;; esac
+}
+
+mkdir -p "$tmp/scripts" \
+  "$tmp/skills/plan/writing-plans" \
+  "$tmp/skills/build/subagent-driven-development" \
+  "$tmp/skills/build/executing-plans"
+cp "$gate" "$tmp/scripts/validate_skills.py"
+
+cat > "$tmp/skills/plan/writing-plans/SKILL.md" <<'MD'
+---
+name: writing-plans
+description: writes plans
+---
+
+Status lives in `$(ai-path sdd --name <plan-name>)/progress.md`.
+Record status there, never in this plan directory.
+Never write execution state into the plan directory.
+MD
+
+cat > "$tmp/skills/build/subagent-driven-development/SKILL.md" <<'MD'
+---
+name: subagent-driven-development
+description: runs plans with subagents
+---
+
+**Claim gate (before any dispatch).**
+
+    work-queue claim --stage agent:build --issue <n>
+
+A named dispatch replaces only the part the user named.
+Check the ledger at `<scratch-dir>/progress.md`.
+Brief `task-N-brief.md` maps to `task-N-report.md` and `task-N-stream.md`.
+Capturing stdout does not replace the report file or the stream file.
+MD
+
+cat > "$tmp/skills/build/subagent-driven-development/implementer-prompt.md" <<'MD'
+Write your full report to [REPORT_FILE] in the plan's scratch dir.
+MD
+
+cat > "$tmp/skills/build/executing-plans/SKILL.md" <<'MD'
+---
+name: executing-plans
+description: executes plans inline
+---
+
+    work-queue claim --stage agent:build --issue <n>
+
+Record status in `$(ai-path sdd --name <plan-name>)/progress.md`. Never create `progress.md` in the plan directory.
+MD
+
+cp -R "$tmp/skills" "$pristine/skills"
+restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
+run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
+
+run_gate; check "clean tree passes" "$code" "0"
+check_contains "clean tree reports all fake skills" "$out" "3 skills pass"
+
+run_gate --skill writing-plans
+check "--skill filter passes clean tree" "$code" "0"
+
+# Hole 1: a bare progress.md with no sdd/scratch qualifier on the line.
+printf 'Record status in `progress.md`.\n' >> "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "bare progress.md fails the gate" "$code" "1"
+check_contains "failure names the bare progress.md" "$out" 'bare `progress.md`'
+restore
+
+# Hole 3: the claim gate sentence disappears from subagent-driven-development.
+grep -v "Claim gate" "$pristine/skills/build/subagent-driven-development/SKILL.md" \
+  > "$tmp/skills/build/subagent-driven-development/SKILL.md"
+run_gate; check "missing claim gate fails the gate" "$code" "1"
+check_contains "failure names the lost claim contract" "$out" "Claim gate (before any dispatch)"
+restore
+
+# Hole 2: the implementer-prompt report-file sentence loses its scratch dir.
+grep -v "scratch dir" "$pristine/skills/build/subagent-driven-development/implementer-prompt.md" \
+  > "$tmp/skills/build/subagent-driven-development/implementer-prompt.md"
+run_gate; check "missing report-file contract fails the gate" "$code" "1"
+check_contains "failure names the lost report contract" "$out" "[REPORT_FILE]"
+restore
+
+# Executing-plans loses its never-in-plan-directory contract.
+grep -v "Never create" "$pristine/skills/build/executing-plans/SKILL.md" \
+  > "$tmp/skills/build/executing-plans/SKILL.md"
+run_gate; check "missing executing-plans contract fails the gate" "$code" "1"
+check_contains "failure reports a lost contract token" "$out" "behaviour contract lost"
+restore
+
+run_gate; check "restored tree passes again" "$code" "0"
+
+printf '\n%d passed, %d failed\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]

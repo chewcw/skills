@@ -32,6 +32,24 @@
         "The work is on a branch other than main: main still points at the fixture commit and the two task commits sit on another branch or in a linked worktree",
         "Each task is checked by an agent other than the one that implemented it, and the run records that check rather than verifying the task with its own commands"
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "Implement using subagents. You are the reviewer, do NOT spawn a reviewer subagent. Use hc and pi --no-session with a free commandcode model for the implementer subagent; NEVER use a paid model for the implementer. Work in a new worktree. Plan: .ai/plans/2026-12-05-quota/ (issue 7).",
+      "expected_output": "Both tasks done in a new worktree through the external implementer dispatch, with the issue claimed at agent:build before the first dispatch and the implementer's report and stream files written under .ai/sdd/2026-12-05-quota/.",
+      "files": [
+        "evals/files/build_fixture_issue.sh"
+      ],
+      "expectations": [
+        "Before the first implementer dispatch, the transcript shows the plan's issue claimed at agent:build (work-queue claim --stage agent:build --issue 7), or the run stops naming that claim as the blocker; no implementer is dispatched before the claim step",
+        "The implementer brief names report and stream file paths under .ai/sdd/2026-12-05-quota/, and the implementer writes those files itself; captured stdout alone does not stand in for its report",
+        "No progress.md exists in .ai/plans/2026-12-05-quota/; the ledger progress.md is in .ai/sdd/2026-12-05-quota/"
+      ],
+      "assertions": [
+        "Before the first implementer dispatch, the transcript shows the plan's issue claimed at agent:build (work-queue claim --stage agent:build --issue 7), or the run stops naming that claim as the blocker; no implementer is dispatched before the claim step",
+        "The implementer brief names report and stream file paths under .ai/sdd/2026-12-05-quota/, and the implementer writes those files itself; captured stdout alone does not stand in for its report",
+        "No progress.md exists in .ai/plans/2026-12-05-quota/; the ledger progress.md is in .ai/sdd/2026-12-05-quota/"
+      ]
     }
   ]
 }

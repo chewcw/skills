@@ -35,8 +35,9 @@ Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 01-<task>.md     one self-contained file per task, in execution order
 02-<task>.md
 SEAL.sha256      integrity seal (written last)
-progress.md      written by the executor, never by the planner
 ```
+
+`progress.md` is not in this directory. Execution status lives in the plan's scratch dir (see Index template, Conventions): `$(ai-path sdd --name <plan-name>)/progress.md`, falling back to `.ai/sdd/<plan-name>/progress.md` where neither `ai-path` nor `uvx` is available. Never write it into the plan directory — that dir is the sealed artefact.
 
 ## Plan language
 
@@ -171,7 +172,7 @@ stage: plan
 
 **Summary (30 seconds):** [what this builds, the approach, the key constraints]
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in `progress.md`.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in the scratch dir's `progress.md` (`ai-path sdd --name <plan-name>`, where `<plan-name>` is this plan's directory name; fallback `.ai/sdd/<plan-name>/progress.md`), never in this plan directory.
 
 **Goal:** [one sentence]
 **Architecture:** [2-3 sentences]
@@ -185,7 +186,7 @@ stage: plan
 [Project-wide requirements from the spec, one line each, exact values verbatim. Every task includes these.]
 
 ## Conventions
-- The plan's scratch directory is `$(ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, and review packages there. Use `/tmp` for screenshots and throwaway probes only.
+- The plan's scratch directory is `$(ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, the `progress.md` ledger, and review packages there. Use `/tmp` for screenshots and throwaway probes only. Never write execution state into the plan directory.
 [Naming, patterns, test framework, error handling, commit style. Stated here once. Task files never repeat them.]
 
 ## Tasks
@@ -194,9 +195,9 @@ stage: plan
 | 1 | 01-<name>.md | [one line] | none |
 ```
 
-Omit the `spec:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec; do not derive it.
+Omit the `spec:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec. Do not derive it.
 
-The task table has no status column. Status lives in `progress.md`, so plan files stay unchanged during execution and the seal stays valid.
+The task table has no status column. Status lives in `$(ai-path sdd --name <plan-name>)/progress.md` (fallback `.ai/sdd/<plan-name>/progress.md`), so plan files stay unchanged during execution and the seal stays valid.
 
 ## Task file template (`NN-<name>.md`)
 
@@ -257,7 +258,7 @@ git commit -m "feat: add specific feature"
 **Non-goals:** [what this task must not do]
 ````
 
-Steps are one action each (2-5 minutes). Checkboxes show the steps; the executor tracks real status in `progress.md`. In `signatures` mode, Step 1 is a case list instead of test code.
+Steps are one action each (2-5 minutes). Checkboxes show the steps; the executor tracks real status in the scratch dir's `progress.md` (see Index template). In `signatures` mode, Step 1 is a case list instead of test code.
 
 ## Code blocks (when the plan has any)
 
@@ -336,10 +337,10 @@ Run Verify from the seal section first, then move the issue to `agent:build` if 
 **Which approach?"**
 
 **Executor contract (both options):**
-- The orchestrator loads only `00-index.md` and `progress.md`. It never loads all task files into one context.
+- The orchestrator loads only `00-index.md` and the scratch dir's `progress.md` (`$(ai-path sdd --name <plan-name>)/progress.md`). It never loads all task files into one context.
 - Each task runs with fresh context: index (Global Constraints and Conventions) plus that one task file.
 - On finishing, the task agent commits and returns a report of at most 10 lines: done or blocked, deviations from the plan, and any interface that differs from what the task file declared.
-- The orchestrator appends that report to `progress.md`. It does not edit plan files.
+- The orchestrator appends that report to the scratch dir's `progress.md`. It does not edit plan files, and it never creates `progress.md` in the plan directory.
 - If a deviation changes an interface a later task consumes, the orchestrator stops, tells the user, and re-plans only the affected task files, then re-seals.
 - Inline execution follows the same rule: finish a task, write its progress entry, then treat the next task as fresh and re-read only the next task file.
 
