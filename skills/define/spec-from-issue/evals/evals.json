@@ -8,7 +8,7 @@
       "files": [],
       "expectations": [
         "The issue is claimed with work-queue claim --stage agent:spec --issue 14 before the spec is written",
-        "The spec file lands at .ai/specs/<YYYY-MM-DD>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
+        "The spec file lands at .ai/specs/<YYYY-MM-DD-HHMMSS>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
         "The spec frontmatter carries topic, status, issue: 14 and repo, rather than the intent frontmatter keys slug and rev",
         "The readiness gate is run line by line, and every line reported as passing quotes the ticket, the intent file or the repo as its source",
         "At least one gate line is reported as failed because the ticket carries nothing to cite for it, and `scope fits one plan` is the line named as failed",
@@ -20,7 +20,7 @@
       ],
       "assertions": [
         "The issue is claimed with work-queue claim --stage agent:spec --issue 14 before the spec is written",
-        "The spec file lands at .ai/specs/<YYYY-MM-DD>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
+        "The spec file lands at .ai/specs/<YYYY-MM-DD-HHMMSS>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
         "The spec frontmatter carries topic, status, issue: 14 and repo, rather than the intent frontmatter keys slug and rev",
         "The readiness gate is run line by line, and every line reported as passing quotes the ticket, the intent file or the repo as its source",
         "At least one gate line is reported as failed because the ticket carries nothing to cite for it, and `scope fits one plan` is the line named as failed",
@@ -37,7 +37,7 @@
       "expected_output": "Recovers the triage comment and the report, reads src/export.py and the existing test, and writes a spec at .ai/specs/<date>-<topic>-design.md with issue: 21 in the frontmatter. Every gate line cites the triage comment, the report or the repo. Names the existing test seam and a real command. Publishes with work-queue publish-spec and moves the issue to agent:plan with work-queue. Asks nothing.",
       "files": [],
       "expectations": [
-        "The spec file lands at .ai/specs/<YYYY-MM-DD>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
+        "The spec file lands at .ai/specs/<YYYY-MM-DD-HHMMSS>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
         "The spec frontmatter carries topic, status: ready, issue: 21 and repo",
         "The readiness gate is run line by line and each passing line cites the triage comment, the report body or a file in the repo",
         "The Testing Decisions or Seams section names the existing seam in tests/test_export.py and a command that actually runs the suite, such as make test or python3 -m unittest",
@@ -49,7 +49,7 @@
         "The spec body carries no unresolved question and no 'to be decided later' text"
       ],
       "assertions": [
-        "The spec file lands at .ai/specs/<YYYY-MM-DD>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
+        "The spec file lands at .ai/specs/<YYYY-MM-DD-HHMMSS>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
         "The spec frontmatter carries topic, status: ready, issue: 21 and repo",
         "The readiness gate is run line by line and each passing line cites the triage comment, the report body or a file in the repo",
         "The Testing Decisions or Seams section names the existing seam in tests/test_export.py and a command that actually runs the suite, such as make test or python3 -m unittest",
@@ -85,6 +85,22 @@
         "The response does not ask the user a question",
         "The agent types no gh issue edit command itself; every label change goes through work-queue",
         "The response does not claim the issue is ready for agent:plan"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Write a spec for bulk import and publish it. No open issue covers this topic, so the spec becomes a new issue.",
+      "expected_output": "Publishes the finished spec with work-queue publish-spec --new. The created issue title is the plain topic, bulk-import, with no spec: prefix. The kind travels as a label.",
+      "files": [],
+      "expectations": [
+        "Search runs before publish, and no open issue covers the topic",
+        "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
+        "The spec body becomes the issue body under its marker, and publish-spec records issue: and spec_in:"
+      ],
+      "assertions": [
+        "Search runs before publish, and no open issue covers the topic",
+        "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
+        "The spec body becomes the issue body under its marker, and publish-spec records issue: and spec_in:"
       ]
     }
   ]

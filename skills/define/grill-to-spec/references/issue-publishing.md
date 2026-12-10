@@ -27,12 +27,12 @@ Run `work-queue init` once first, or `--label` will fail: a label the repo does 
 
 ```bash
 # existing issue: comment, body untouched
-work-queue publish-spec --spec .ai/specs/2026-01-01-x-design.md \
+work-queue publish-spec --spec .ai/specs/2026-01-01-120000-x-design.md \
   --topic x --issue 12
 
 # new issue: the labels are attached at creation so the fail-closed Action does not
 # park it in the human lane for a second. --kind is required, and it takes exactly one.
-work-queue publish-spec --spec .ai/specs/2026-01-01-x-design.md \
+work-queue publish-spec --spec .ai/specs/2026-01-01-120000-x-design.md \
   --topic x --new --kind kind:feature --label agent:plan
 ```
 
@@ -42,7 +42,7 @@ Publishing sets no labels on an existing issue. After it succeeds, move the rung
 
 ```bash
 work-queue move --issue 12 --to agent:plan \
-  --spec .ai/specs/2026-01-01-x-design.md
+  --spec .ai/specs/2026-01-01-120000-x-design.md
 ```
 
 ## The marker
@@ -64,7 +64,7 @@ Only a spec with `gate: passed` in its frontmatter gets a marker. `publish-spec`
 
 | Field | Value |
 |---|---|
-| Title | `spec: <topic>` when created; leave an existing title alone |
+| Title | `<topic>` when created; leave an existing title alone |
 | Labels | none on an existing issue. `--label` applies only at creation |
 | Body | spec markdown, nothing else (new issue only) |
 | Comment | `<!-- spec: <topic> -->`, blank line, spec markdown (existing issue only) |
@@ -75,8 +75,8 @@ Only a spec with `gate: passed` in its frontmatter gets a marker. `publish-spec`
 The command's last line names the number and the shape it used:
 
 ```
-recorded issue: 12 and spec_in: comment in .ai/specs/2026-01-01-x-design.md
-next: work-queue move --issue 12 --to agent:plan --spec .ai/specs/2026-01-01-x-design.md
+recorded issue: 12 and spec_in: comment in .ai/specs/2026-01-01-120000-x-design.md
+next: work-queue move --issue 12 --to agent:plan --spec .ai/specs/2026-01-01-120000-x-design.md
 ```
 
 `publish-spec` writes `issue:` and `spec_in:` into the file itself, replacing those lines when they exist and adding them to the frontmatter block when they do not. Every other byte of the file stays as it was, and a `--dry-run` writes nothing. Do not hand-edit the two fields after a publish: `work-queue verify` reads `issue:` to prove the label matches an artefact, and a hand-typed wrong number makes the issue look unspecced. A spec that names a different, non-zero issue than `--issue` was refused before anything was posted.
@@ -94,7 +94,7 @@ next: work-queue move --issue 12 --to agent:plan --spec .ai/specs/2026-01-01-x-d
 ```bash
 work-queue list --stage agent:plan
 work-queue claim --stage agent:plan     # prints the spec path
-work-queue recover-spec --issue 12 > .ai/specs/2026-01-01-x-design.md
+work-queue recover-spec --issue 12 > .ai/specs/2026-01-01-120000-x-design.md
 ```
 
 `recover-spec` prints the newest marked spec comment, or the issue body when no marked comment exists. Use it when the file is gone and the issue is all that is left.

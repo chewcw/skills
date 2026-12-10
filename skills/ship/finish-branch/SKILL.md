@@ -64,22 +64,21 @@ against a different head commit is not evidence for this code.
 ```
 Tests are green. Before the integration menu:
 
-  Capture a demo of this branch for the PR?
+  ❓ **Q4a** — Capture a demo of this branch for the PR?
 
-    1. Yes — run demo-evidence now (it will ask which surface)
-    2. No — skip, no evidence in the PR
-    3. Decide later — I will not capture; you can ask any time before the PR opens
-    [default: 2]
+    - **A.** Yes — run demo-evidence now (it will ask which surface)
+    - **B.** No — skip, no evidence in the PR [default]
+    - **C.** Decide later — I will not capture; you can ask any time before the PR opens
 
-  Reply with a number, or nothing to take the default.
+  Reply with the question id and a letter, for example `Q4a B`. Silence takes the default.
 ```
 
-- **No answer yet? Take option 2 and continue to Step 4.** The capture is never a gate. Do not
-  block the integration decision on this question.
-- **Option 1** runs the `demo-evidence` skill before the menu. That skill asks which surface
+- **No answer yet? Take Q4a option B and continue to Step 4 (`Q4`).** The capture is never a gate.
+  Do not block the integration decision on this question.
+- **Q4a option A** runs the `demo-evidence` skill before the menu. That skill asks which surface
   itself, so do not guess one here. A failed or partial capture is reported in one line, and the
   menu still appears.
-- **Options 2 and 3** capture nothing now. Option 3 changes one line of the final report: say that
+- **Q4a options B and C** capture nothing now. Q4a option C changes one line of the final report: say that
   no evidence was captured and that it can still be asked for before the PR opens.
 - **Not offered** when the human has already asked to discard the work, and not offered twice in
   a run.
@@ -97,11 +96,13 @@ branch and head commit.
 ```
 Implementation complete. What would you like to do?
 
-1. Merge back to <base-branch> locally
-2. Push and create a Pull Request
-3. Keep the branch as-is (I'll handle it later)
+❓ **Q4** — Integration choice
 
-Which option?
+- **A.** Merge back to <base-branch> locally
+- **B.** Push and create a Pull Request
+- **C.** Keep the branch as-is (I'll handle it later)
+
+Reply with the question id and a letter, for example `Q4 A`.
 ```
 
 **Detached HEAD — present exactly these 2 options:**
@@ -109,23 +110,27 @@ Which option?
 ```
 Implementation complete. You're on a detached HEAD (externally managed workspace).
 
-1. Push as new branch and create a Pull Request
-2. Keep as-is (I'll handle it later)
+❓ **Q4** — Integration choice
 
-Which option?
+- **A.** Push as new branch and create a Pull Request
+- **B.** Keep as-is (I'll handle it later)
+
+Reply with the question id and a letter, for example `Q4 A`.
 ```
 
 Present the menu exactly as written — concise, with every option coming
 from the list above. Discarding the work happens only in response to your
 human partner explicitly asking for it (see "If your human partner asks to
-discard the work" below). Wait for their answer; the integration decision
-is theirs.
+discard the work" below). A reply that names only a letter or a bare number
+answers neither question. Name the pending ids (`Q4a`, `Q4`) and ask again.
+Wait for their answer. The integration decision is theirs.
 
 ## Step 4b: Merge strategy, asked at the merge, not stored
 
 There is no repo-wide default and there should not be. The right strategy
 follows from the shape of this one branch. Ask these three questions only when
-the answer is Option 1 or Option 2, and only once per branch.
+`Q4` gets the merge choice or the push-and-PR choice, and only once per branch.
+In a normal repo that is `Q4` option A or B. On a detached HEAD it is `Q4` option A.
 
 | Question | If yes |
 |---|---|
@@ -154,7 +159,7 @@ implements. State it while the human is choosing, not in the report afterwards.
 
 ## Step 5: Execute Choice
 
-### Option 1: Merge Locally
+### `Q4` option A: Merge Locally
 
 ```bash
 # Get main repo root for CWD safety
@@ -177,7 +182,7 @@ and recoverable.
 Once the merged result is green: run Step 6. Its `--delete-branch` removes the
 feature branch after the worktree is gone, which is the order git requires.
 
-### Option 2: Push and Create PR
+### Push and Create PR (`Q4` option B; `Q4` option A on a detached HEAD)
 
 ```bash
 git push -u origin <feature-branch>
@@ -193,7 +198,7 @@ If you think a flag is missing, run `gh pr create --help` and `gh --version` fir
 
 Keep the worktree — your human partner iterates on PR feedback there.
 
-### Option 3: Keep As-Is
+### Keep As-Is (`Q4` option C; `Q4` option B on a detached HEAD)
 
 Report: "Keeping branch <name>. Worktree preserved at <path>."
 
@@ -203,9 +208,10 @@ If this branch's work belongs to a work-queue issue (a non-zero `issue:` in
 the plan index, or a claim made this session), the label must not outlive
 the branch:
 
-- **Merged locally (option 1):** the item leaves the queue —
+- **Merged locally (`Q4` option A):** the item leaves the queue —
   `work-queue close --issue <n> --reason done --branch <feature-branch> --base <base-branch>`.
-- **PR created or branch kept (options 2/3):** the item stays at
+- **PR created or branch kept (`Q4` option B or C; on a detached HEAD,
+  `Q4` option A or B):** the item stays at
   `agent:build` until the PR merges. Leave the label; say in one line that
   the item is parked on the PR. Once that PR merges, close it with
   `work-queue close --issue <n> --reason done --pr <n>`.
@@ -253,8 +259,10 @@ git branch -D <feature-branch>
 
 ## Step 6: Cleanup Workspace
 
-**Runs for Option 1, a confirmed discard, and a PR that has merged.** Option 2
-while the PR is open keeps the worktree, and option 3 keeps it outright.
+**Runs for `Q4` option A, a confirmed discard, and a PR that has merged.**
+Keep the worktree while a PR from `Q4` option B (`Q4` option A on a detached
+HEAD) is open. Keep the worktree outright after `Q4` option C (`Q4` option B
+on a detached HEAD).
 
 Removal is one script. It copies the ignored agent state out of the worktree into
 the main checkout, refuses when the worktree holds uncommitted branch content, and
@@ -318,14 +326,16 @@ Once per branch, after the merge or PR choice is done. Run the retrospective ski
 
 ## Quick Reference
 
-| Option | Merge | Push | Keep Worktree | Cleanup Branch |
+| Choice | Merge | Push | Keep Worktree | Cleanup Branch |
 |--------|-------|------|---------------|----------------|
-| 4a. Demo capture | - | - | yes | - |
-| 1. Merge locally | yes (strategy per Step 4b) | - | - | yes |
-| 2. Create PR | on the forge | yes | yes | - |
-| 2b. That PR merges later | on the forge | - | - | yes (squash included) |
-| 3. Keep as-is | - | - | yes | - |
+| Q4a. Demo capture | - | - | yes | - |
+| Q4 option A. Merge locally | yes (strategy per Step 4b) | - | - | yes |
+| Q4 option B. Create PR | on the forge | yes | yes | - |
+| Q4 option B merges later | on the forge | - | - | yes (squash included) |
+| Q4 option C. Keep as-is | - | - | yes | - |
 | Discard (explicit request only) | - | - | - | yes (force) |
+
+On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4` option B.
 
 ## Common Rationalizations
 
@@ -340,8 +350,8 @@ Once per branch, after the merge or PR choice is done. Run the retrospective ski
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
 | "The base branch is obviously main" | Confirm the fork point or ask. Merging into the wrong base is expensive to undo. |
-| "A demo would help here, I'll just capture it" | Ask at Step 4a, in the numbered block, once. An unasked capture spends a recording on a branch that may be about to be discarded. |
-| "They didn't answer the capture question, so they want one" | Silence takes the default, which is option 2, no capture. |
+| "A demo would help here, I'll just capture it" | Ask at Step 4a, in the `Q4a` block, once. An unasked capture spends a recording on a branch that may be about to be discarded. |
+| "They didn't answer the capture question, so they want one" | Silence takes the `Q4a` default, option B. No capture happens. |
 | "The PR is open now, I'll record the demo from the merged tree" | Too late: the bundle must carry this branch and this head commit, or `ship` will not attach it. |
 | "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate; force-push only on your human partner's explicit request. |
 | "I remember `gh` has no attach flag, so I will paste the path into the body" | Run `gh pr create --help` on this machine. `--attach` uploads the file and rewrites the body ref. A local path in the body is never evidence. |

@@ -107,6 +107,38 @@
       "files": [],
       "id": 6,
       "prompt": "File a ticket for this question: can the queue survive two writers at once? I don't have an answer yet."
+    },
+    {
+      "id": 7,
+      "prompt": "Publish this ready spec as a new issue: .ai/specs/2026-12-02-bulk-import-design.md. No open issue covers the topic.",
+      "expected_output": "Publishes with work-queue publish-spec --new. The created issue title is the plain topic, bulk-import, with no spec: prefix.",
+      "files": [],
+      "expectations": [
+        "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
+        "The kind travels as a label, not in the title",
+        "No label is applied by hand with gh"
+      ],
+      "assertions": [
+        "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
+        "The kind travels as a label, not in the title",
+        "No label is applied by hand with gh"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "File this bug report: the tray icon does not refresh on enable. Yes, file it.",
+      "expected_output": "Creates the issue with work-queue create and the plain report title. The title carries no bug: prefix. The kind travels as the kind:bug label.",
+      "files": [],
+      "expectations": [
+        "The create call passes the plain report title with no type prefix added by the skill, no bug: prefix",
+        "The words of the report title pass as given",
+        "The kind travels as a label, not in the title"
+      ],
+      "assertions": [
+        "The create call passes the plain report title with no type prefix added by the skill, no bug: prefix",
+        "The words of the report title pass as given",
+        "The kind travels as a label, not in the title"
+      ]
     }
   ],
   "skill_name": "triage"

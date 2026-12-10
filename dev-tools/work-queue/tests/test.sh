@@ -1133,6 +1133,7 @@ printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## P
 "$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:feature --label agent:plan >/dev/null 2>&1
 check "new spec issue exits 0" "$?" "0"
 contains "<!-- spec: fresh -->" "$(field 20 body)" "the spec is the issue body, under its marker"
+check "the title is the plain topic, with no prefix" "$(field 20 title)" "fresh"
 contains "## Problem Statement" "$(field 20 body)" "the spec text is there"
 has "agent:plan" "$(labels_of_issue 20)" "the new issue carries the rung"
 has "kind:feature" "$(labels_of_issue 20)" "the new issue carries the kind"

@@ -15,20 +15,20 @@ Five artefacts, each in a file:
 |---|---|---|
 | intent | product intent, one copy | `.ai/intent/<slug>.md` |
 | scope | a slice, on the issue | issue body: `## Outcome`, `## Boundary`, `## Depends on` |
-| spec | the change, in full | `.ai/specs/<date>-<topic>-design.md` |
-| plan | the run, split into tasks | `.ai/plans/<date>-<name>/00-index.md` + `SEAL.sha256` |
+| spec | the change, in full | `.ai/specs/YYYY-MM-DD-HHMMSS-<topic>-design.md` |
+| plan | the run, split into tasks | `.ai/plans/YYYY-MM-DD-HHMMSS-<name>/00-index.md` + `SEAL.sha256` |
 | build | code and a PR | the repository |
 
 Other artefacts live outside the queue and never move a label:
 
 | Artefact | Path | Owner |
 |---|---|---|
-| retro lesson | `.ai/retros/<date>-<slug>.md` | `retrospective` writes, `intent-to-scopes` Phase D reads |
-| un-tracked capture, waiting for a tracker | `.ai/inbox/<date>-<slug>.md` | `capture` writes, `work-queue promote` drains |
+| retro lesson | `.ai/retros/YYYY-MM-DD-HHMMSS-<slug>.md` | `retrospective` writes, `intent-to-scopes` Phase D reads |
+| un-tracked capture, waiting for a tracker | `.ai/inbox/YYYY-MM-DD-HHMMSS-<slug>.md` | `capture` writes, `work-queue promote` drains |
 | rejected idea, one file per concept | `.ai/out-of-scope/<concept>.md` | `work-queue close --reason wontfix` writes |
 | shaped idea, no commitment | `.ai/ideas/<name>.md` | `idea-refine` |
-| handoff pack for another team | `docs/plan/<date>-<initiative>/` + `pack.json` + `SEAL.sha256` | `master-plan`, sealed and read-only |
-| inline spec-and-plan, no tracker | `.ai/inline/<date>-<slug>.md` | the entry gate in `test-driven-development` writes it; a later filed spec may absorb it |
+| handoff pack for another team | `docs/plan/YYYY-MM-DD-HHMMSS-<initiative>/` + `pack.json` + `SEAL.sha256` | `master-plan`, sealed and read-only |
+| inline spec-and-plan, no tracker | `.ai/inline/YYYY-MM-DD-HHMMSS-<slug>.md` | the entry gate in `test-driven-development` writes it; a later filed spec may absorb it |
 | ADR or decision note | `docs/decisions/` or project ADR folder | `documentation-and-adrs` |
 
 This file owns the rules. Entry routing lives in each skill description plus Route Instead blocks.

@@ -134,7 +134,7 @@ file instead. The `ai-path` command writes it, because the frontmatter keys are 
 reads, and keys typed by hand drift from it. Feed it the body file from step 3:
 
 ```bash
-ai-path ai-write inbox --name YYYY-MM-DD-<slug>.md \
+ai-path ai-write inbox --name YYYY-MM-DD-HHMMSS-<slug>.md \
   --field title="<name>" --field kind=bug < /tmp/capture-<slug>.md
 ```
 
@@ -162,7 +162,7 @@ until they do.
   path and stop: a file on the same slug means that finding is already captured, so read it
   before writing a second one.
 - **Exit 2 from `ai-write`.** Not a git checkout, so `ai-path` cannot resolve a directory.
-  Write `.ai/inbox/<YYYY-MM-DD>-<slug>.md` by hand with `status: local-only`,
+  Write `.ai/inbox/<YYYY-MM-DD-HHMMSS>-<slug>.md` by hand with `status: local-only`,
   `captured: <YYYY-MM-DD>`, `title: <name>`, `kind: bug`, and say once that you fell back.
 - **Exit 1 from `ai-write` on a flag.** An unknown `--field` key or a `--name` that is not one
   file name. Fix the flag and run it once more; still refused means stop and report the flag.
