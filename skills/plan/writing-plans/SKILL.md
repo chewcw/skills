@@ -162,6 +162,8 @@ The plan file exists by now, so the claim can name it. `record` writes the `- ar
 ```markdown
 ---
 issue: <n>
+spec: <topic>
+intent: <slug>@<rev>
 stage: plan
 ---
 
@@ -177,6 +179,7 @@ stage: plan
 **Detail level:** tests-full | full | signatures
 **Test plan:** [`test-plan`] — [level per criterion, criteria no test can reach, mutation decision]
 **Decisions:** [ADR ids that govern this plan, or `none`]
+**Spec:** [<spec topic>]
 
 ## Global Constraints
 [Project-wide requirements from the spec, one line each, exact values verbatim. Every task includes these.]
@@ -190,6 +193,8 @@ stage: plan
 |---|------|-------------|------------|
 | 1 | 01-<name>.md | [one line] | none |
 ```
+
+Omit the `spec:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec; do not derive it.
 
 The task table has no status column. Status lives in `progress.md`, so plan files stay unchanged during execution and the seal stays valid.
 
@@ -279,7 +284,7 @@ Duplicated code is also a plan failure. See "Write each piece of code once".
 
 After writing the complete plan, check it against the spec yourself. No subagent dispatch.
 
-1. **Spec coverage:** every requirement maps to a task. List gaps and add tasks.
+1. **Spec coverage:** every requirement maps to a task. List gaps and add tasks. Confirm the index frontmatter and header name the spec this plan was written from, and the intent revision when the spec carried one.
 2. **Placeholder scan:** apply "No Placeholders".
 3. **Type consistency:** names and signatures in later tasks match earlier ones (`clearLayers()` in Task 3 and `clearFullLayers()` in Task 7 is a bug). Check each task's Interfaces block.
 4. **Code-block labels:** labeled source blocks, `diff` views where possible, generic blocks unlabeled.
