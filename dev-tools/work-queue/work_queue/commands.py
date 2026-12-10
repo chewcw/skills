@@ -514,6 +514,8 @@ def cmd_close(args, dry):
     labels.clear_assignees(n, dry)
 
     current = labels.labels_of(n)
+    if current is None:
+        gh.envfail(f"could not read the labels of #{n}")
     for name in labels.vocab_names():
         if labels.is_queue(name) and labels.has_label(current, name):
             labels.remove_label(n, name, dry)
@@ -571,6 +573,8 @@ def cmd_kind(args, dry):
     gh.need_gh()
     labels.ensure_labels(dry)
     current = labels.labels_of(n)
+    if current is None:
+        gh.envfail(f"could not read the labels of #{n}")
     # The axis holds one value, so the previous answer is removed rather than stacked.
     for name in labels.ITEM_KINDS:
         if name != to and labels.has_label(current, name):
@@ -590,6 +594,8 @@ def cmd_priority(args, dry):
     gh.need_gh()
     labels.ensure_labels(dry)
     current = labels.labels_of(n)
+    if current is None:
+        gh.envfail(f"could not read the labels of #{n}")
     # Single value, so the previous answer is removed rather than stacked.
     for name in labels.PRIORITIES:
         if name != to and labels.has_label(current, name):
