@@ -40,7 +40,7 @@ each.
 | `PROJECT.md` | vision, users, what they do today, in and out of scope, success, refusals, binding constraints, `A-` assumptions, `O-` open questions | a release plan, a feature list, a schedule |
 | `REQUIREMENTS.md` | `RQ-` registry with source and acceptance criterion, `N-` non-functional targets, `C-` capability map | a design, an interface, a data model |
 | `ROADMAP.md` | `REL-` releases with objective, capabilities, dependencies, exit criteria, scope boundary, parallel tracks, `revision` and changelog | dates, effort, cost, headcount, technology |
-| `DECISIONS.md` | `D-` decisions deferred with owner and the release that must settle them; settled decisions with date and source | a decision this skill made on the user's behalf |
+| `DECISIONS.md` | `D-` decisions deferred with owner and the release that must settle them; settled decisions with date and source, pointing at their ADR | a decision this skill made on the user's behalf |
 | `history/rev-<NN>.md` | a verbatim copy of `ROADMAP.md` at each approved revision, zero-padded so file order is revision order | an edited copy, a diff, a hash |
 
 Identifiers: `RQ-01` requirement, `N-01` non-functional target, `C-01` capability, `F-01` foundation, `REL-1` release, `A-1` assumption, `O-1` open question, `D-1` deferred decision.
