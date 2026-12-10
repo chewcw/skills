@@ -106,7 +106,10 @@ def is_allowed(name):
 
 def labels_of(n):
     """Space-joined label names, or None when the read failed."""
-    return gh.out(["issue", "view", str(n), "--json", "labels", "--jq", '[.labels[].name] | join(" ")'])
+    issue = gh.get_issue(n)
+    if issue is None:
+        return None
+    return " ".join(l.get("name", "") for l in issue.get("labels", []))
 
 
 def ensure_labels(dry):
@@ -145,10 +148,13 @@ def remove_label(n, label, dry):
 
 def clear_assignees(n, dry):
     """The assignee is the claim token, so a transition has to release it."""
-    logins = gh.out(["issue", "view", str(n), "--json", "assignees", "--jq", ".assignees[].login"])
-    if logins is None:
+    issue = gh.get_issue(n)
+    if issue is None:
         gh.drift(f"could not read the assignees of #{n}")
-    for login in logins.split():
+    for assignee in issue.get("assignees", []):
+        login = assignee.get("login", "") if isinstance(assignee, dict) else assignee
+        if not login:
+            continue
         r = gh.ghm(["issue", "edit", str(n), "--remove-assignee", login], dry)
         if r is not None and r.returncode != 0:
             gh.drift(f"could not release #{n} from {login}")
