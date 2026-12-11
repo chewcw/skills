@@ -48,7 +48,7 @@ for a truly small project, but it is presented and approved.
    - **A ticket wanted.** Hand the confirmed design to `spec-to-issue`, which
      publishes it, records the number in the file, and moves the issue to
      `agent:plan`. If that skill is not installed, run
-     `work-queue publish-spec --spec <file> --new --kind <kind> --label agent:plan`
+     `work-queue publish-spec --spec <file> --new --kind <kind> --label agent:plan --priority priority:<value>`
      and then `work-queue move --issue <n> --to agent:plan --spec <file>`.
 
 ## Assessing scope first
