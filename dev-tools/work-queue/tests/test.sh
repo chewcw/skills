@@ -1667,5 +1667,21 @@ contains "base $side is not an ancestor of HEAD" "$("$queue" verify 2>&1)" "a di
 spec56 none
 case "$("$queue" verify 2>&1)" in *"V15 #2"*) bad "a spec with no base gives no line" "" ;; *) ok "a spec with no base gives no line" ;; esac
 
+# dev-tools/work-queue/tests/test.sh
+echo "T57 verify reports a plan written from an older spec revision"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: drift\nstatus: ready\ngate: passed\nissue: 2\nrevision: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/drift.md
+mkdir -p .ai/plans/2026-01-01-x
+plan57() {
+  printf -- '---\nissue: 2\nspec: .ai/specs/drift.md@%s\nbase: abc\n---\n\n# plan\n' "$1" > .ai/plans/2026-01-01-x/00-index.md
+}
+plan57 1
+contains "V16 #2 plan .ai/plans/2026-01-01-x was written from spec revision 1, spec is at revision 2" "$("$queue" verify 2>&1)" "V16 names the plan and both revisions"
+plan57 2
+case "$("$queue" verify 2>&1)" in *"V16 #2"*) bad "equal revisions give no line" "" ;; *) ok "equal revisions give no line" ;; esac
+printf -- '---\nissue: 2\nbase: abc\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+case "$("$queue" verify 2>&1)" in *"V16 #2"*) bad "a plan with no spec field gives no line" "" ;; *) ok "a plan with no spec field gives no line" ;; esac
+
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
