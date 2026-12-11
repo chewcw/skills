@@ -86,4 +86,14 @@ the skill still resolves after a solo copy to a temp dir, and — for `writing-p
 implementer report/stream files. `bash scripts/test_validate_skills.sh` proves
 each contract check can fail; CI runs it. Exit 0 required.
 
+Every skill's prose is also checked as a prompt, not as documentation: no
+semicolons, no sentence over 25 words, no rotating synonyms for one action.
+The check runs the vendored `scripts/ste_lint.py` (a copy of the `asd-ste100`
+skill's linter — keep both in sync) against `STE_BASELINE` in
+`scripts/validate_skills.py`. A file with no entry must score zero. An entry is
+a frozen count for a file not cleaned yet, and it may only go down. Cleaning a
+file means fixing its findings and deleting its baseline line. The same test
+script proves the ratchet: a baseline of N tolerates N findings, fails at N+1,
+and fails when the file drops below N, so slack has to be given back.
+
 - Do not commit unless asked. Leave changes in the working tree for review.

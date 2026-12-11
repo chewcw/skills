@@ -25,6 +25,7 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/build/subagent-driven-development" \
   "$tmp/skills/build/executing-plans"
 cp "$gate" "$tmp/scripts/validate_skills.py"
+cp "$here/ste_lint.py" "$tmp/scripts/ste_lint.py"
 
 cat > "$tmp/skills/plan/writing-plans/SKILL.md" <<'MD'
 ---
@@ -106,6 +107,42 @@ check_contains "failure reports a lost contract token" "$out" "behaviour contrac
 restore
 
 run_gate; check "restored tree passes again" "$code" "0"
+
+# STE prose ratchet: a semicolon in a skill file fails, and a baseline of N
+# tolerates exactly N.
+printf 'Use this; then wait.\n' >> "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "semicolon in prose fails the gate" "$code" "1"
+check_contains "failure names the STE rule" "$out" "hard STE violations"
+check_contains "failure names the semicolon" "$out" "semicolon"
+
+python3 - "$tmp/scripts/validate_skills.py" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1]); t = p.read_text()
+anchor = '"skills/writing/unslop/SKILL.md": 9,\n'
+assert anchor in t, 'baseline anchor missing'
+p.write_text(t.replace(anchor, anchor + '    "skills/plan/writing-plans/SKILL.md": 1,\n'))
+PY
+run_gate; check "baseline of 1 tolerates one violation" "$code" "0"
+printf 'Use that; then wait.\n' >> "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "a second violation exceeds the baseline" "$code" "1"
+check_contains "failure names the baseline" "$out" "baseline 1"
+cp "$gate" "$tmp/scripts/validate_skills.py"
+restore
+run_gate; check "restored tree passes after the STE cases" "$code" "0"
+
+# The ratchet is an equality, not a ceiling: slack must be given back.
+python3 - "$tmp/scripts/validate_skills.py" <<'PY2'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1]); t = p.read_text()
+anchor = '"skills/writing/unslop/SKILL.md": 9,\n'
+assert anchor in t, 'baseline anchor missing'
+p.write_text(t.replace(anchor, anchor + '    "skills/plan/writing-plans/SKILL.md": 2,\n'))
+PY2
+run_gate; check "a stale baseline fails the gate" "$code" "1"
+check_contains "failure names the stale baseline" "$out" "is stale"
+cp "$gate" "$tmp/scripts/validate_skills.py"
+restore
+run_gate; check "restored tree passes after the stale-baseline case" "$code" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

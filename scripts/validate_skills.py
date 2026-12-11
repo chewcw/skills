@@ -18,6 +18,10 @@ A skill is one folder containing SKILL.md. Copying that folder alone to
      prose edit that drops one fails here instead of in a live session.
      See CONTRACTS below; `scripts/test_validate_skills.sh` proves each
      check can fail.
+  6. STE prose check: a skill file is a prompt, so a semicolon or a 30-word
+     sentence is a parse hazard. Uses the vendored linter in
+     `scripts/ste_lint.py` and a per-file baseline that may only go down.
+     See STE_BASELINE below.
 
 Stdlib only: python3 scripts/validate_skills.py [--skill <name>]
 
@@ -440,6 +444,85 @@ def contract_check(skill: Path) -> list[str]:
     return errors
 
 
+# STE prose check (point 6). A skill file is a prompt: a semicolon or a 30-word
+# sentence is a parse hazard, not a style opinion. scripts/ste_lint.py is a
+# vendored copy of the asd-ste100 skill's linter (provenance in its header).
+# Baseline = the hard count a file may not exceed. Entries freeze today's debt
+# in the stages that are not cleaned yet, so a file can only improve. A cleaned
+# file has no entry, which means zero.
+STE_SKIP_PARTS = ("/evals/", "/examples/")
+STE_BASELINE: dict[str, int] = {
+    "skills/intake/capture/SKILL.md": 7,
+    "skills/intake/triage/SKILL.md": 13,
+    "skills/intake/triage/references/issue-publishing.md": 3,
+    "skills/intake/triage/references/routes.md": 6,
+    "skills/knowledge/documentation-and-adrs/SKILL.md": 6,
+    "skills/knowledge/research-and-report/SKILL.md": 2,
+    "skills/knowledge/study-codebase/SKILL.md": 80,
+    "skills/knowledge/study-codebase/references/citation-format.md": 4,
+    "skills/knowledge/study-codebase/references/recon-cheatsheet.md": 11,
+    "skills/knowledge/study-codebase/references/section-templates.md": 21,
+    "skills/meta/author-skill/SKILL.md": 6,
+    "skills/meta/author-skill/references/evals-format.md": 1,
+    "skills/meta/author-skill/references/loop-rules.md": 10,
+    "skills/meta/author-skill/references/subagent-briefs.md": 4,
+    "skills/meta/author-skill/scripts/README.md": 1,
+    "skills/output/design-mockups/SKILL.md": 16,
+    "skills/output/design-mockups/references/design-principles.md": 7,
+    "skills/output/markdown-report-reader/SKILL.md": 23,
+    "skills/output/prototype/SKILL.md": 16,
+    "skills/output/prototype/references/tokens.md": 4,
+    "skills/writing/asd-ste100/README.md": 21,
+    "skills/writing/asd-ste100/SKILL.md": 41,
+    "skills/writing/asd-ste100/references/writing-rules.md": 9,
+    "skills/writing/clear-writing/SKILL.md": 4,
+    "skills/writing/unslop/SKILL.md": 9,
+}
+
+
+def load_ste_linter():
+    """Import the vendored linter, or None when the helper is missing."""
+    import importlib.util
+    path = REPO / "scripts" / "ste_lint.py"
+    if not path.exists():
+        return None
+    spec = importlib.util.spec_from_file_location("ste_lint", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+STE_LINT = load_ste_linter()
+
+
+def ste_check(skill: Path) -> list[str]:
+    """Fail when a skill's prose exceeds its STE baseline."""
+    if STE_LINT is None:
+        return []
+    errors: list[str] = []
+    for path in sorted(scan_files(skill)):
+        if path.suffix != ".md":
+            continue
+        rel = path.relative_to(REPO).as_posix()
+        if any(part in rel for part in STE_SKIP_PARTS):
+            continue
+        findings, _ = STE_LINT.lint(path.read_text(encoding="utf-8"),
+                                    filename=rel)
+        hard = [f for f in findings if f["level"] == "advisory-free"]
+        allowed = STE_BASELINE.get(rel, 0)
+        if len(hard) > allowed:
+            first = hard[0]
+            errors.append(
+                f"{rel}:{first['line']}: {len(hard)} hard STE violations, "
+                f"baseline {allowed}; first is {first['rule']}: "
+                f"{first['message']}")
+        elif len(hard) < allowed:
+            errors.append(
+                f"{rel}: baseline {allowed} is stale, the file now has "
+                f"{len(hard)}; lower it to {len(hard)} or delete the line")
+    return errors
+
+
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--skill") + 1] if "--skill" in argv else None
     skills = find_skills()
@@ -456,6 +539,7 @@ def main(argv: list[str]) -> int:
         errs = check_skill(skill)
         errs += frontmatter_check(skill)
         errs += contract_check(skill)
+        errs += ste_check(skill)
         errs += solo_install_check(skill)
         if errs:
             failures += 1
@@ -464,6 +548,10 @@ def main(argv: list[str]) -> int:
                 print(f"  {e}")
         else:
             print(f"ok   {name}")
+
+    if STE_LINT is None:
+        failures += 1
+        print("FAIL scripts/ste_lint.py: missing; the STE prose check cannot run")
 
     print("--- syntax ---")
     repo_files = [p for s in skills for p in scan_files(s)
