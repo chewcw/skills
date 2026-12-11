@@ -287,7 +287,8 @@ If the final whole-branch check returns findings, dispatch ONE fix subagent with
 
 When the final whole-branch check is clean and you merged its fixes, run the `verify-completion` skill on the tree once. It runs the full suite, re-checks the plan Deliverables, and puts the evidence block in the transcript. If that skill is not installed, run the full suite and re-check every Deliverable manually with the same evidence block. Then archive this plan's scratch dir instead of deleting it. Run `scripts/sdd-workspace --archive PLAN_DIR`. It moves the dir beside the live ones and prints the new path. A plan name that starts with `YYYY-MM-DD-` keeps its name. Other plan names get the current date in front. The ledger, the briefs and the review packages are the evidence for what this branch did. `rm -rf` throws that away. With `ai-path` installed, the scratch dir is the main checkout's. So `rm -rf` reaches into the parent. Sibling directories under `ai-path sdd` belong to other plans. Leave them alone.
 
-Use finish-branch (if it is not installed, check the tests, present the merge/PR options, and clean up the branch worktree manually).
+- Announce: "I'm using the finish-branch skill to complete this work."
+- **REQUIRED SUB-SKILL:** Use finish-branch (if it is not installed, check tests, present the merge/PR options, and clean up manually)
 
 ## Common Rationalizations
 
@@ -371,5 +372,5 @@ Final reviewer: All requirements met. Deferred minors triaged: none block merge.
 
 [Archive this plan's scratch dir — sdd-workspace --archive]
 
-Done! Use finish-branch.
+I'm using the finish-branch skill to complete this work.
 ```
