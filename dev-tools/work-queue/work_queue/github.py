@@ -70,11 +70,7 @@ class GitHubTracker:
         ])
         if items is None:
             return None
-        if len(items) >= list_limit():
-            errors.warn(
-                f"hit the page limit ({list_limit()}); results are incomplete. "
-                "Raise QUEUE_MAX_ISSUES."
-            )
+        _warn_if_full(items)
         return [_issue(item) for item in items]
 
     def search_raw(self, query: str, state: str = "open", fields: str = "number,title") -> Optional[List[Dict[str, Any]]]:
@@ -84,11 +80,7 @@ class GitHubTracker:
         ])
         if items is None:
             return None
-        if len(items) >= list_limit():
-            errors.warn(
-                f"hit the page limit ({list_limit()}); results are incomplete. "
-                "Raise QUEUE_MAX_ISSUES."
-            )
+        _warn_if_full(items)
         return items
 
     def get_issue(self, n: int) -> Optional[Dict[str, Any]]:
@@ -274,6 +266,14 @@ def list_limit():
         return 800
 
 
+def _warn_if_full(items):
+    if items is not None and len(items) >= list_limit():
+        errors.warn(
+            f"hit the page limit ({list_limit()}); results are incomplete. "
+            "Raise QUEUE_MAX_ISSUES."
+        )
+
+
 def list_json(state="open", labels=None, fields="number"):
     """Every `gh issue list` goes through here, so the page size is one knob."""
     args = ["issue", "list", "--limit", str(list_limit()), "--state", state, "--json", fields]
@@ -282,11 +282,7 @@ def list_json(state="open", labels=None, fields="number"):
     items = json_of(args)
     if items is None:
         return None
-    if len(items) >= list_limit():
-        errors.warn(
-            f"hit the page limit ({list_limit()}); results are incomplete. "
-            "Raise QUEUE_MAX_ISSUES."
-        )
+    _warn_if_full(items)
     return items
 
 
@@ -313,55 +309,9 @@ def get_issue(n):
     return issue if isinstance(issue, dict) else None
 
 
-def get_issue_body(n):
-    """Body text for an issue, or None when the read failed."""
-    issue = get_issue(n)
-    if issue is None:
-        return None
-    return issue.get("body") or ""
-
-
-def get_issue_comments(n):
-    """Comment bodies for an issue, oldest first, or None when the read failed."""
-    issue = get_issue(n)
-    if issue is None:
-        return None
-    bodies = []
-    for comment in issue.get("comments", []) or []:
-        if isinstance(comment, dict):
-            bodies.append(comment.get("body") or "")
-        else:
-            bodies.append(str(comment))
-    return bodies
-
-
 def issue_path(n, suffix, repo):
     """Tracker path for an issue, built from an explicitly passed repo."""
     return f"repos/{repo}/issues/{n}{suffix}"
-
-
-def get_comments(n, repo=None):
-    """Comment records for an issue, or None when the read failed.
-
-    Keeps the paginated API read the claim path always used, parsing the
-    one-JSON-per-line shape here instead of in the caller."""
-    r = run(["api", "--paginate", issue_path(n, "/comments?per_page=100", repo or QUEUE_REPO),
-             "-q", ".[] | {id: .id, body: .body, user: .user} | @json"])
-    if r.returncode != 0:
-        return None
-    comments = []
-    for line in r.stdout.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            comment = json.loads(line)
-        except ValueError:
-            return None
-        if not isinstance(comment, dict):
-            return None
-        comments.append(comment)
-    return comments
 
 
 def get_issue_comment(cid, repo=None):
@@ -372,14 +322,6 @@ def get_issue_comment(cid, repo=None):
 def get_login():
     """Login of the authenticated account, or None when the read failed."""
     return out(["api", "user", "--jq", ".login"])
-
-
-def get_label_names(limit=500):
-    """Label names in the repo, or None when the read failed."""
-    text = out(["label", "list", "--limit", str(limit), "--json", "name", "--jq", "[.[].name] | .[]"])
-    if text is None:
-        return None
-    return text.split("\n") if text else []
 
 
 def comment_path(cid, repo=None):
