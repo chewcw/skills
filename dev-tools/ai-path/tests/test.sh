@@ -299,6 +299,94 @@ check "env names the root second" "$(sed -n '2p' <<<"$out")" "AI_PATH_ROOT=$proj
 contains "QUEUE_SPECS_DIR=$proj/.ai/specs" "$out" "env keeps the specs line"
 
 repo
+
+echo "T-store"
+repo
+printf 'store = fs\n' > .ai-paths
+run specs
+check "an explicit fs behaves like no setting" "$out" "$(pwd -P)/.ai/specs"
+
+repo
+printf 'store.specs = fs\n' > .ai-paths
+run specs
+check "a per-kind fs behaves like no setting" "$out" "$(pwd -P)/.ai/specs"
+
+repo
+printf 'store = s3\n' > .ai-paths
+run specs
+check "an unknown backend exits 1" "$code" "1"
+contains "known backends: fs" "$err" "the refusal lists the known backends"
+[ -d .ai/specs ] && bad "an unknown backend wrote nothing" || ok "an unknown backend wrote nothing"
+run env
+check "env refuses an unknown backend" "$code" "1"
+
+repo
+run_env AI_PATHS_STORE s3 specs
+check "AI_PATHS_STORE sets the store" "$code" "1"
+contains "known backends" "$err" "the store environment variable applies"
+
+repo
+python3 - "$tmp/r" "$here/../.." <<'PY'
+import io, os, sys
+sys.path.insert(0, os.path.join(sys.argv[2], "ai-path"))
+from ai_path import cli, project, store
+
+failures = []
+def check(name, got, want):
+    if got != want:
+        failures.append(f"{name}: expected {want!r}, got {got!r}")
+
+def run_cli(argv):
+    out, err = io.StringIO(), io.StringIO()
+    old_out, old_err = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = out, err
+    try:
+        code = cli.main(argv)
+    finally:
+        sys.stdout, sys.stderr = old_out, old_err
+    return code, out.getvalue(), err.getvalue()
+
+class Stub:
+    def __init__(self, project, kind):
+        self.kind = kind
+    def put(self, kind, name, body, force=False):
+        return f"stub:{name}"
+    def get(self, kind, name):
+        raise store.Missing(f"no such artefact: {kind}/{name}")
+    def list(self, kind):
+        return []
+    def address(self):
+        return "stub:stub"
+
+saved = store.BACKENDS
+store.BACKENDS = {"fs": store.FileBackend, "stub": Stub}
+try:
+    with open(".ai-paths", "w") as handle:
+        handle.write("store.specs = stub\nspecs = docs/x\n")
+    try:
+        store.backend_for(project.resolve(sys.argv[1]), "specs")
+        check("dead configuration refused", "no refusal", "Refused")
+    except store.Refused as refusal:
+        check("dead configuration names the kind", "kind specs names backend stub" in str(refusal), True)
+    with open(".ai-paths", "w") as handle:
+        handle.write("store.specs = stub\n")
+    code, _out, err = run_cli(["specs"])
+    check("the shim refuses a non-file kind", code, 1)
+    check("the shim names the backend", "kind specs is served by stub" in err, True)
+    check("the shim names the replacements", "ai-path get and ai-path list" in err, True)
+    code, out, _err = run_cli(["env"])
+    check("env skips a non-file kind", "QUEUE_SPECS_DIR" in out, False)
+    check("env keeps the file kinds", "QUEUE_PLANS_DIR" in out, True)
+    code, out, _err = run_cli(["address", "specs"])
+    check("address still answers", out.strip(), "stub:stub")
+finally:
+    store.BACKENDS = saved
+if failures:
+    print("\n".join(failures))
+    sys.exit(1)
+PY
+check "the store contract holds" "$?" "0"
+
 readme=$(cat "$here/../README.md" 2>/dev/null)
 [ -f "$here/../pyproject.toml" ] && ok "pyproject exists" || bad "pyproject exists"
 check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.6.0"

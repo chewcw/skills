@@ -15,6 +15,8 @@ ENV_KEYS = {
     "sdd": "AI_SDD_DIR",
     "out-of-scope": "AI_OUT_OF_SCOPE_DIR",
     "shared": "AI_PATHS_SHARED",
+    # store.<kind> is a file setting only; it has no environment variable.
+    "store": "AI_PATHS_STORE",
 }
 
 

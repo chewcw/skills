@@ -3,7 +3,7 @@
 import sys
 from pathlib import PurePath
 
-from . import __version__, config, paths, project, write
+from . import __version__, config, paths, project, store, write
 
 
 def usage():
@@ -101,7 +101,13 @@ def cmd_env(args):
     print(f"AI_PATH_ROOT={record.root}")
     for key, variable in config.ENV_KEYS.items():
         if key in paths.KINDS:
-            print(f"{variable}={paths.directory(record, key).as_posix()}")
+            try:
+                backend, _name = store.backend_for(record, key)
+            except store.Refused as refusal:
+                return die(str(refusal))
+            if not isinstance(backend, store.FileBackend):
+                continue
+            print(f"{variable}={backend.directory().as_posix()}")
         elif key == "plan_index":
             print(f"{variable}={config.settings(record).get(key, paths.PLAN_INDEX)}")
         elif key == "seal":
@@ -143,7 +149,7 @@ def cmd_write(rest):
     if not body.strip():
         return die("empty body on stdin")
     shared = config.settings(record).get("shared", "true").strip().lower() not in ("false", "no", "0")
-    target = paths.directory(record, kind, safe, shared)
+    target = store.directory(record, kind, safe, shared)
     if target.exists() and "--force" not in args:
         return die(f"{target.as_posix()} exists; pass --force")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -156,6 +162,31 @@ def cmd_docs():
     for kind in paths.kind_names():
         default, writer, reader = paths.KINDS[kind]
         print(f"{kind}\t{default}\t{writer}\t{reader}")
+    return 0
+
+
+def cmd_address(rest):
+    if not rest:
+        return die("usage: ai-path address <kind>")
+    kind, args = rest[0], rest[1:]
+    explicit = opt(args, "--project", "") or ""
+    given_root = opt(args, "--root", "") or ""
+    known = {"--project", explicit, "--root", given_root}
+    for a in args:
+        if a not in known:
+            return die(f"unknown option: {a}")
+    if kind not in paths.KINDS:
+        return die(f"unknown kind: {kind}. Run `ai-path docs` to see them.")
+    record = None
+    if kind != "scratch":
+        record, code = resolve_project(args)
+        if code:
+            return code
+    try:
+        backend, _name = store.backend_for(record, kind)
+    except store.Refused as refusal:
+        return die(str(refusal))
+    print(backend.address())
     return 0
 
 
@@ -179,8 +210,13 @@ def cmd_kind(kind, args):
         record, code = resolve_project(args)
         if code:
             return code
-    shared = config.settings(record).get("shared", "true").strip().lower() not in ("false", "no", "0")
-    directory = paths.directory(record, kind, safe, shared)
+    try:
+        backend, name = store.backend_for(record, kind)
+    except store.Refused as refusal:
+        return die(str(refusal))
+    if not isinstance(backend, store.FileBackend):
+        return die(f"kind {kind} is served by {name}; use ai-path get and ai-path list")
+    directory = backend.directory(safe)
     directory.mkdir(parents=True, exist_ok=True)
     print(directory.as_posix())
     return 0
@@ -207,4 +243,6 @@ def main(argv=None):
         return cmd_env(rest)
     if sub == "ai-write":
         return cmd_write(rest)
+    if sub == "address":
+        return cmd_address(rest)
     return cmd_kind(sub, rest)
