@@ -119,6 +119,8 @@ or `recover-spec`.
 - **One route, many revisions.** An issue carries at most one `<!-- triage: -->` marker. A
   spec may be revised, so a newer `<!-- spec: -->` replaces the effective spec and
   `recover-spec` prints the newest one. An identical repeat is not posted twice.
+  `recover-spec --issue N --write` writes the newest spec back into the specs directory. It
+  refuses when that issue already has a spec file, so one issue keeps one recovered file.
 - **Where the spec lives.** `publish-spec --issue` posts it as a marked comment;
   `publish-spec --new` puts the marked spec in the issue body. `move --to agent:plan`
   accepts either form.

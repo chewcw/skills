@@ -862,11 +862,39 @@ def cmd_publish_spec(args, dry) -> int:
     return 0
 
 
+def _recovered_file(issue, text, spec_comments, read):
+    """Where a recovered spec lands, and its text. One issue keeps one file."""
+    existing = artefacts.spec_path_for(issue)
+    if existing:
+        errors.die(
+            f"#{issue} already has a spec file at {existing}; "
+            "read it before recovering another"
+        )
+    marker = re.match(r"<!-- spec: (.+?) -->\n\n", text)
+    topic = marker.group(1).strip() if marker else slug_of(read["title"])
+    body = text[marker.end():] if marker else text
+    spec_in = "comment" if spec_comments else "body"
+    stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
+    path = Path(artefacts.specs_dir()) / f"{stamp}-{slug_of(topic)}-design.md"
+    front = (
+        "---\n"
+        f"topic: {topic}\n"
+        "status: ready\n"
+        "gate: passed\n"
+        f"issue: {issue}\n"
+        f"spec_in: {spec_in}\n"
+        "revision: 1\n"
+        "---\n\n"
+    )
+    return path, front + body
+
+
 def cmd_recover_spec(args, dry) -> int:
     issue = _opt(args, "--issue")
-    _unknown(args, {"--issue", issue})
+    write = "--write" in args
+    _unknown(args, {"--issue", issue, "--write"})
     if not issue:
-        errors.die("usage: work-queue recover-spec --issue N")
+        errors.die("usage: work-queue recover-spec --issue N [--write]")
     tracker.get().preflight()
     read = tracker.get().get_issue(issue)
     if read is None:
@@ -879,6 +907,17 @@ def cmd_recover_spec(args, dry) -> int:
     if not text:
         if tracker.get().get_issue(issue) is None:
             errors.die(f"no such issue: #{issue}")
+    if write:
+        path, content = _recovered_file(issue, text, spec_comments, read)
+        if dry:
+            print(f"would write {path}")
+            return 0
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+        print(f"wrote {path}")
+        print("no base: field; treat this file as unverified until re-planned")
+        print(f"next: work-queue move --issue {issue} --to agent:plan --spec {path}")
+        return 0
     print(text)
     return 0
 

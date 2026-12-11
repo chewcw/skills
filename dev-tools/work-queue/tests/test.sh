@@ -1416,6 +1416,48 @@ contains "vendor doc" "$out" "the reason is printed"
 check "the marker landed" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec: outside -->"))] | length' "$FAKEGH_STATE")" "1"
 check "the file records the issue" "$(grep -c '^issue: 2$' docs/outside.md)" "1"
 
+echo "T48a recover-spec --write puts a lost spec back and move accepts it"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
+"$queue" publish-spec --spec .ai/specs/two.md --issue 2 >/dev/null 2>&1
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/two.md >/dev/null 2>&1
+rm .ai/specs/two.md
+out=$("$queue" recover-spec --issue 2 --write 2>&1); check "write exits 0" "$?" "0"
+written=$(ls .ai/specs/*.md)
+contains "$written" "$out" "the command prints the path it wrote"
+check "the file carries the topic" "$(grep -c '^topic: two-transports$' "$written")" "1"
+check "the file is ready" "$(grep -c '^status: ready$' "$written")" "1"
+check "the file records the passed gate" "$(grep -c '^gate: passed$' "$written")" "1"
+check "the file names the issue" "$(grep -c '^issue: 2$' "$written")" "1"
+check "the file records the comment shape" "$(grep -c '^spec_in: comment$' "$written")" "1"
+check "no base is invented" "$(grep -c '^base:' "$written")" "0"
+check "no repo is invented" "$(grep -c '^repo:' "$written")" "0"
+check "the marker line is not in the file" "$(grep -c '<!-- spec:' "$written")" "0"
+contains "## Problem Statement" "$(cat "$written")" "the body came back"
+"$queue" move --issue 2 --to agent:plan --spec "$written" >/dev/null 2>&1
+check "move accepts the recovered file" "$?" "0"
+out=$("$queue" verify 2>&1)
+case "$out" in *"V3 #2 "*) bad "verify stops reporting the issue" "V3 #2 is still there" ;; *) ok "verify stops reporting the issue" ;; esac
+
+echo "T48b a body-published spec recovers once, with the body shape"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/fresh.md
+"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:feature --label agent:plan >/dev/null 2>&1
+rm .ai/specs/fresh.md
+"$queue" recover-spec --issue 20 --write >/dev/null 2>&1; check "write exits 0" "$?" "0"
+written=$(ls .ai/specs/*.md)
+check "the topic comes from the marker" "$(grep -c '^topic: fresh$' "$written")" "1"
+check "the shape is body" "$(grep -c '^spec_in: body$' "$written")" "1"
+out=$("$queue" recover-spec --issue 20 --write 2>&1); check "a second write exits 1" "$?" "1"
+contains "$written" "$out" "the refusal names the file"
+check "still one file" "$(ls .ai/specs/*.md | wc -l | tr -d ' ')" "1"
+
+echo "T48d recover without --write still prints and writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" recover-spec --issue 4 2>&1); check "print-only exits 0" "$?" "0"
+contains "no headings here" "$out" "the body is printed"
+check "no file was written" "$(ls .ai/specs | wc -l | tr -d ' ')" "0"
+
 echo "T51 priority sets one value and replaces the old one"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" priority --issue 2 --to priority:low >/dev/null 2>&1
