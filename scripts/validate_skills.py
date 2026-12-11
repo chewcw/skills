@@ -457,7 +457,7 @@ STE_BASELINE: dict[str, int] = {
     "skills/intake/triage/SKILL.md": 13,
     "skills/intake/triage/references/issue-publishing.md": 3,
     "skills/intake/triage/references/routes.md": 6,
-    "skills/knowledge/documentation-and-adrs/SKILL.md": 6,
+    "skills/knowledge/documentation-and-adrs/SKILL.md": 5,
     "skills/knowledge/research-and-report/SKILL.md": 2,
     "skills/knowledge/study-codebase/SKILL.md": 80,
     "skills/knowledge/study-codebase/references/citation-format.md": 4,

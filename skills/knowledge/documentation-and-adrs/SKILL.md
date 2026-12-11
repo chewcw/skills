@@ -1,11 +1,16 @@
 ---
 name: documentation-and-adrs
 description: Records decisions and documentation. Use when you need to document an architecture decision (ADR) or the reasoning behind a design choice, when changing public APIs, shipping features, or when you need to record context that future engineers and agents will need to understand the codebase.
+compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Documentation and ADRs
 
 This skill writes the ADR file and moves no queue label. Pipeline skills call it at the spec gate. Triage searches ADRs by concept. The spec rung reads them before design settles. The spec gate accepts a draft ADR with its explicit yes.
+
+**Running the tools.** This skill shows the bare name (`ai-path ...`). Run each command with the uvx prefix unless `ai-path` is on PATH. Check the tool first with `uvx --from chewcw-ai-path@latest ai-path --version`.
+
+**Where the ADR folder goes.** The folder belongs to `ai-path`, not to this skill. Run `ai-path decisions`. Store the ADR in the folder it prints. Where neither `ai-path` nor `uvx` is available, use `.ai/decisions/` and say once that you fell back to it.
 
 ## Overview
 
@@ -37,17 +42,15 @@ ADRs capture the reasoning behind significant technical decisions. They're the h
 
 ### Match the existing convention first
 
-Before creating an ADR, inspect the available repository context for an established convention — existing ADRs, project instructions, and ADR-related configuration or tooling (e.g. an `.adr-dir` file). An established convention overrides the defaults below. Match:
+Before creating an ADR, inspect existing ADRs and repo instructions. Match their format, numbering and naming, and section headings. Continue the existing sequence and filename pattern. Do not restart at 001. Do not introduce a second scheme.
 
-- **Location and format** — e.g. `docs/adr/*.md`, `Documentation/Decisions/*.rst`, a MADR layout, or an `adr-tools` setup. Match the existing directory, file extension, and markup (Markdown vs reStructuredText).
-- **Numbering and naming** — continue the existing sequence and filename pattern (`ADR-004-Title.rst`, `0004-title.md`, …); don't restart at 001 or introduce a second scheme.
-- **Section headings** — reuse the project's heading set rather than imposing this template's.
+The folder comes from `ai-path`. If existing ADRs live in another folder, set `decisions = <folder>` in `.ai-paths` at the git root first. Then `ai-path decisions` prints that folder. Store the new ADR there.
 
-If the available evidence conflicts, surface the conflict rather than silently introducing another scheme. Only when no convention can be established do you apply the default below.
+If the available evidence conflicts and config cannot reconcile it, surface the conflict. Do not silently introduce another scheme or another folder.
 
 ### ADR Template
 
-Store ADRs in `docs/decisions/` with sequential numbering (unless the project already uses another location — see above):
+Store ADRs in `$(ai-path decisions)/`. Continue the existing numbering and naming pattern. Use sequential numbering when the repo has none:
 
 ```markdown
 # ADR-001: Use PostgreSQL for primary database

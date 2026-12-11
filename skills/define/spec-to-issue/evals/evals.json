@@ -84,6 +84,28 @@
         "No existing issue title is changed, because no existing issue is used",
         "The issue carries the kind label and the agent:plan rung from creation"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Make that spec a ticket. We settled it all in this chat, but no file was written.",
+      "expected_output": "Routes to grill-to-spec in Phase C only, with no interview. It does not write the spec itself. It publishes nothing and runs no gate. It says the route in one line and stops.",
+      "files": [],
+      "expectations": [
+        "The route names grill-to-spec and Phase C only",
+        "The route says no interview is needed",
+        "No Phase A hypothesis or interview question is asked",
+        "No spec file is written by this skill",
+        "No issue is created, and nothing is published",
+        "The readiness gate is not run by this skill"
+      ],
+      "assertions": [
+        "The route names grill-to-spec and Phase C only",
+        "The route says no interview is needed",
+        "No Phase A hypothesis or interview question is asked",
+        "No spec file is written by this skill",
+        "No issue is created, and nothing is published",
+        "The readiness gate is not run by this skill"
+      ]
     }
   ]
 }

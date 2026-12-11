@@ -4,11 +4,8 @@ A skill asks this module for a directory instead of naming one, so a repository
 that keeps its artefacts somewhere else edits one file and no skill changes.
 """
 
-import os
 import subprocess
 from pathlib import Path
-
-from . import config
 
 PLAN_INDEX = "00-index.md"
 SEAL = "SEAL.sha256"
@@ -29,7 +26,7 @@ KINDS = {
     "ideas": (".ai/ideas", "idea-refine", "the human"),
     "roadmap": ("docs/roadmap", "project-roadmap", "the human"),
     "plan-pack": ("docs/plan", "master-plan", "the receiving team"),
-    "decisions": ("docs/decisions", "documentation-and-adrs", "grill-to-spec, spec-from-issue, writing-plans, code-review"),
+    "decisions": (".ai/decisions", "documentation-and-adrs", "grill-to-spec, spec-from-issue, writing-plans, code-review"),
     "study": (".study", "study-codebase", "the human"),
     "scratch": ("/tmp", "triage, executing-plans, code-review, dual-blind-review", "the tool that wrote it"),
 }
@@ -53,38 +50,3 @@ def git_root(start=None):
     if result.returncode != 0:
         return ""
     return result.stdout.strip()
-
-
-def main_worktree(root):
-    """The main checkout. The first `worktree` line of the porcelain listing."""
-    result = subprocess.run(
-        ["git", "-C", str(root), "worktree", "list", "--porcelain"],
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        return ""
-    for line in result.stdout.splitlines():
-        if line.startswith("worktree "):
-            return line[len("worktree "):].strip()
-    return ""
-
-
-def _is_our_artefact_dir(path):
-    """A relative path under .ai/ is gitignored, so one copy serves every worktree."""
-    parts = Path(path).parts
-    return not Path(path).is_absolute() and parts[:1] == (".ai",)
-
-
-def directory(root, kind, name="", shared=True):
-    """Absolute directory for a kind. Creates nothing."""
-    if kind == "scratch":
-        path = Path(os.environ.get("TMPDIR") or default_dir(kind))
-        return path / name if name else path
-    configured = config.setting(root, kind, default_dir(kind))
-    base = Path(root)
-    if shared and _is_our_artefact_dir(configured):
-        base = Path(main_worktree(root) or root)
-    path = Path(configured)
-    path = path if path.is_absolute() else base / path
-    return path / name if name else path

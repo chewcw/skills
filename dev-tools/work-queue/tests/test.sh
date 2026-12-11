@@ -879,7 +879,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.14.1"
+check "the version moved with the new command" "$("$queue" --version)" "0.16.1"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -900,10 +900,11 @@ mkdir -p docs/ai/specs
 printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' \
   > docs/ai/specs/2026-12-06-two-transports-design.md
 from_ai_path=$("$aipath" env 2>/dev/null | sed -n 's/^QUEUE_SPECS_DIR=//p')
-from_queue=$(PYTHONPATH="$here/.." python3 -c 'from pathlib import Path; from work_queue import artefacts; print(Path(artefacts.specs_dir()).resolve())')
+from_queue=$(PATH="$(dirname "$aipath"):$PATH" PYTHONPATH="$here/.." python3 -c 'from work_queue import artefacts; print(artefacts.resolved("specs", ".ai/specs"))')
 check "both agree on the specs directory" "$from_ai_path" "$from_queue"
 found=$(PYTHONPATH="$here/.." python3 -c 'from work_queue import artefacts; print(artefacts.spec_path_for(2))')
-check "the configured dir is where a spec is found" "$found" "docs/ai/specs/2026-12-06-two-transports-design.md"
+check "the configured dir is where a spec is found" "$found" \
+  "$tmp/work/docs/ai/specs/2026-12-06-two-transports-design.md"
 
 echo "T37 create files an issue with a kind and a rung in one call"
 newrepo; seed; "$queue" init >/dev/null
@@ -1639,7 +1640,109 @@ check "no subprocess outside github.py and artefacts.py" \
 check "no module named gh is left" \
   "$(ls "$here/../work_queue/gh.py" 2>/dev/null | wc -l | tr -d ' ')" "0"
 
-echo "T43 a gh timeout is a failed call"
+plan_label() { python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 2: i["labels"] = ["agent:plan"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+}
+
+echo "T43 a subdirectory run finds what the root wrote"
+newrepo; seed; "$queue" init >/dev/null
+git init -q .
+printf 'specs = .ai/specs\n' > .ai-paths
+printf -- '---\ntopic: subdir-fix\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > .ai/specs/2026-12-11-subdir.md
+plan_label
+mkdir -p "$tmp/fakebin"
+printf '#!/usr/bin/env bash\nexit 1\n' > "$tmp/fakebin/ai-path"
+cp "$tmp/fakebin/ai-path" "$tmp/fakebin/uvx"
+chmod +x "$tmp/fakebin/ai-path" "$tmp/fakebin/uvx"
+mkdir -p sub/deeper; cd sub/deeper
+out=$(PATH="$tmp/fakebin:$PATH" "$queue" verify 2>&1)
+case "$out" in *"V3 #2"*) bad "a subdirectory run finds the root spec" ;; *) ok "a subdirectory run finds the root spec" ;; esac
+
+echo "T44 a stub ai-path proves the delegation"
+newrepo; git init -q .
+mkdir -p "$tmp/stubbin" "$tmp/stubspecs" "$tmp/stubplans"
+cat > "$tmp/stubbin/ai-path" <<EOF
+#!/usr/bin/env bash
+echo "QUEUE_SPECS_DIR=$tmp/stubspecs"
+echo "QUEUE_PLANS_DIR=$tmp/stubplans"
+echo "AI_PATH_PROJECT=stubproj"
+echo "AI_PATH_ROOT=\$PWD"
+EOF
+chmod +x "$tmp/stubbin/ai-path"
+printf -- '---\ntopic: delegated\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > "$tmp/stubspecs/delegated.md"
+plan_label
+out=$(PATH="$tmp/stubbin:$PATH" "$queue" verify 2>&1)
+case "$out" in *"V3 #2"*) bad "the queue reads what the stub ai-path names" ;; *) ok "the queue reads what the stub ai-path names" ;; esac
+
+echo "T45 a run outside every checkout names its project"
+newrepo; seed; "$queue" init >/dev/null
+git init -q .
+proj=$(pwd -P)
+printf -- '---\ntopic: named-project\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > .ai/specs/named.md
+plan_label
+mkdir -p "$tmp/aihome"
+cat > "$tmp/aihome/projects.toml" <<EOF
+[projects.demo]
+root = "$proj"
+EOF
+cd "$tmp" || exit 1
+out=$(PATH="$here/../../ai-path/bin:$PATH" AI_PATH_HOME="$tmp/aihome" AI_PATH_PROJECT=demo \
+  "$queue" verify 2>&1)
+case "$out" in *"V3 #2"*) bad "AI_PATH_PROJECT resolves from outside" ;; *) ok "AI_PATH_PROJECT resolves from outside" ;; esac
+
+echo "T56 verify reports a spec whose base moved under its touches"
+newrepo; seed; "$queue" init >/dev/null
+git init -q -b main; git config user.email t@example.com; git config user.name t
+printf 'x\n' > a.py; printf 'x\n' > b.py; printf 'x\n' > c.py; printf 'x\n' > d.py
+git add -A; git commit -qm base
+base=$(git rev-parse HEAD)
+spec56() {
+  if [ "$1" = none ]; then
+    printf -- '---\ntopic: drift\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nx\n' > .ai/specs/drift.md
+  else
+    printf -- '---\ntopic: drift\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\nbase: %s\ntouches:\n  - d.py\n  - c.py\n  - b.py\n  - a.py\n---\n\n## Problem Statement\nx\n' "$1" > .ai/specs/drift.md
+  fi
+}
+spec56 "$base"
+case "$("$queue" verify 2>&1)" in *"V15 #2"*) bad "no V15 while base is HEAD" "" ;; *) ok "no V15 while base is HEAD" ;; esac
+printf 'y\n' > a.py; printf 'y\n' > b.py; printf 'y\n' > c.py; printf 'y\n' > d.py
+git add -A; git commit -qm move
+out=$("$queue" verify 2>&1)
+contains "V15 #2 spec .ai/specs/drift.md base moved in 1 commit(s): a.py, b.py, c.py" "$out" "V15 names the count and the first three paths"
+case "$out" in *"d.py"*) bad "the fourth path stays out of the detail" "$out" ;; *) ok "the fourth path stays out of the detail" ;; esac
+spec56 "$(git rev-parse HEAD)"
+case "$("$queue" verify 2>&1)" in *"V15 #2"*) bad "V15 clears when base is HEAD again" "" ;; *) ok "V15 clears when base is HEAD again" ;; esac
+side=$(git commit-tree HEAD^{tree} -m side)
+spec56 "$side"
+contains "base $side is not an ancestor of HEAD" "$("$queue" verify 2>&1)" "a diverged base gets the diverged line"
+spec56 none
+case "$("$queue" verify 2>&1)" in *"V15 #2"*) bad "a spec with no base gives no line" "" ;; *) ok "a spec with no base gives no line" ;; esac
+
+# dev-tools/work-queue/tests/test.sh
+echo "T57 verify reports a plan written from an older spec revision"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: drift\nstatus: ready\ngate: passed\nissue: 2\nrevision: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/drift.md
+mkdir -p .ai/plans/2026-01-01-x
+plan57() {
+  printf -- '---\nissue: 2\nspec: .ai/specs/drift.md@%s\nbase: abc\n---\n\n# plan\n' "$1" > .ai/plans/2026-01-01-x/00-index.md
+}
+plan57 1
+contains "V16 #2 plan .ai/plans/2026-01-01-x was written from spec revision 1, spec is at revision 2" "$("$queue" verify 2>&1)" "V16 names the plan and both revisions"
+plan57 2
+case "$("$queue" verify 2>&1)" in *"V16 #2"*) bad "equal revisions give no line" "" ;; *) ok "equal revisions give no line" ;; esac
+printf -- '---\nissue: 2\nbase: abc\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+case "$("$queue" verify 2>&1)" in *"V16 #2"*) bad "a plan with no spec field gives no line" "" ;; *) ok "a plan with no spec field gives no line" ;; esac
+
+
+echo "T58 a gh timeout is a failed call"
 out=$(PYTHONPATH="$here/.." python3 "$here/test_timeout.py" 2>&1)
 check "the timeout cases pass" "$?" "0"
 contains "0 failed (timeout)" "$out" "no failure on timeout"

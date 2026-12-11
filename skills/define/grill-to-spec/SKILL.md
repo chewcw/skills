@@ -41,6 +41,7 @@ The argument is a subject, not an order. A slash command does not raise the rung
 |---|---|---|
 | Feature | "add X", design decisions unmade | here, Phase A |
 | Design, no ticket | a design conversation with no issue and no rung wanted | here, then `references/design-dialogue.md`. A design that later needs a ticket goes to `spec-to-issue`, which publishes a finished file without re-interviewing |
+| Settled in chat, no file | every decision is in this conversation, and nothing is on disk | here, Phase C only. Write the file from the conversation, then run the gate. No Phase A. No Phase B |
 | Intent | product-level, no boundary agreed | `intent-to-scopes` |
 | Plan | a spec already exists | `writing-plans` |
 | Task | one file, obvious fix, no decisions left open | no interview. The entry gate still applies before code (`test-driven-development`) |
@@ -366,12 +367,16 @@ A yes here is the last cheap moment to catch a wrong reading. A no sends you bac
 
 Write no implementation code in this phase.
 
+**Two source modes.** *Written here* means Phase A and Phase B just ran. *Transcribed* means an earlier conversation settled the design. No file exists yet in that mode. Step 2 still runs. Write only decisions that conversation stated. Invent no decision. Leave a gate line unanswered when the conversation did not answer it.
+
 1. **Ground it in the repo.** Read the code the spec touches. Resolve real paths, build and test commands, existing patterns. The template omits file paths on purpose. *Seams* and *Testing Decisions* still need real names.
 2. **Check the seams with the user** in one short round. Existing seam before new seam. Highest seam that works. Fewest seams wins. The ideal number is one. If this changes anything from Phase B, say so.
 3. **Write the spec** with the template in `references/spec-format.md`.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
 5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`.
+
+   In transcribed mode, one missing line that only the user can answer gets one question. Then run the gate again. Two or more missing lines mean the conversation did not settle the spec. Write the draft with `gate: failed` and route to the full path. Do not publish it.
 
    The spec file exists now, so name it in the claim before publishing:
 
@@ -497,6 +502,8 @@ The `agent:plan → agent:build` move belongs to `writing-plans`, because it nee
 - A question that ended in a question mark from the user being counted as agreement with the guess it interrupted.
 - Calling a round answered when one answer was unclear, or carrying a guessed reading into the next question.
 - Re-opening what the intent file or the ticket already settled, or pulling a second scope into a one-ticket spec.
+- Re-interviewing a spec the conversation already settled.
+- Filling a gap in a transcribed spec with a decision nobody stated.
 - Speccing while the intent says `triage: open`, or against a revision older than the file's.
 - Splitting a spec to make it "fit" instead of telling the user the scope is too big.
 - Reporting done with no issue number, no file path, or no mention of the next skill.
@@ -520,6 +527,7 @@ The `agent:plan → agent:build` move belongs to `writing-plans`, because it nee
 - [ ] Each question parsed alone, in simple English, with an example where it helped
 - [ ] Every recommendation carried its evidence or was marked unverified, and none reversed without a new fact
 - [ ] The frontier emptied, and Gate B carried a confidence number and got an explicit go
+- [ ] A transcribed run skipped Phase A and Phase B, and invented no decision
 - [ ] Seams were checked with the user, and the spec self-review findings were fixed inline
 - [ ] The readiness gate ran, and its result is visible in the issue labels
 - [ ] The target was resolved before publishing, and an existing issue kept its body
