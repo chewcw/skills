@@ -879,7 +879,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.16.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.16.1"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1741,6 +1741,11 @@ case "$("$queue" verify 2>&1)" in *"V16 #2"*) bad "equal revisions give no line"
 printf -- '---\nissue: 2\nbase: abc\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 case "$("$queue" verify 2>&1)" in *"V16 #2"*) bad "a plan with no spec field gives no line" "" ;; *) ok "a plan with no spec field gives no line" ;; esac
 
+
+echo "T58 a gh timeout is a failed call"
+out=$(PYTHONPATH="$here/.." python3 "$here/test_timeout.py" 2>&1)
+check "the timeout cases pass" "$?" "0"
+contains "0 failed (timeout)" "$out" "no failure on timeout"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
