@@ -40,11 +40,46 @@ FIT: publish — <the spec file, and why it is ready>
 
 If the shape is not Publish, say the route in one line and stop. Do not fix a draft, and do not write a spec, from here.
 
+## The six checks
+
+A spec settled in chat is filed only when all six hold:
+
+1. The goal is in the user's own words.
+2. One out-of-scope item is stated.
+3. What "done" looks like is stated, and a test can tell.
+4. No open question survives, and no placeholder stands in for an answer.
+5. The scope fits one plan.
+6. Exactly one kind fits.
+
+A miss is a loose point. Name each miss in one line, then route:
+
+```
+LOOSE: <check> — <what the chat did not settle>
+ROUTE: grill-to-spec, because <n> of the six checks missed.
+```
+
+Three lines from `grill-to-spec`'s gate never apply here, because a conversation cannot answer them. They are the ADR line, the intent revision, and the base commit. Never send a spec back over one of those three.
+
 ## Steps
 
-### 1. Resolve the spec
+### 1. Resolve the spec, or write it from the chat
 
 One file, never a guess.
+
+**No file, and the chat settled it.** Run the six checks. Any miss: print the loose lines and the route line, then stop. All six hold: read the settlement back and ask one question.
+
+```
+READBACK: goal: <one line> | boundary: <one line> | done-when: <one line> | kind: <bug, feature, or task>
+FILE IT: <path> as kind:<kind> on agent:plan? yes, or name the loose point.
+```
+
+Wait for the yes. Then write the file, and go to step 2:
+
+- The directory is what `ai-path specs` prints. The name follows `references/spec-format.md`.
+- The frontmatter records `status: ready`, `gate: passed`, `revision: 1`, `base: $(git rev-parse HEAD)`, and `touches: []` unless the chat named real files.
+- The body holds the words the user already said. Add no decision of your own.
+
+Write nothing before the yes. Ask no second question. A no that names a loose point is a miss, and it gets the `LOOSE:` lines.
 
 - **A spec the user named wins.** A path, a file name, a topic. Read it.
 - **Otherwise** use the tool's own candidate reader, so the list and the drift rule cannot disagree:
@@ -63,6 +98,8 @@ One file, never a guess.
 - **None found.** Say so in one line and stop. There is nothing to publish, and this skill does not write one.
 
 ### 2. Check it can be published
+
+On the chat path the fields are already right, because step 1 wrote them from the six checks. The table below is the check for a file that came from somewhere else.
 
 Read the frontmatter and stop on the first miss. Each refusal names what is missing.
 
@@ -91,6 +128,8 @@ Two outcomes:
 Never create a second issue for a topic an open one already covers. When the search result is ambiguous, name the candidate issue and ask. That question is worth one turn. A duplicate issue costs a triage round.
 
 ### 4. Decide the kind, once
+
+The readback named the kind, so the chat path asks no kind question. The table below is for a file that arrived with no kind.
 
 `--new` requires exactly one `kind:`. It is a claim about what the work is, so read it from the spec rather than picking the first value that fits:
 
@@ -132,12 +171,23 @@ One refusal needs the right fix, because the spec is already published by then. 
 
 Publishing never moves a label on an existing issue. `move` is what applies the rung. On a new issue, `--label agent:plan` already did.
 
-### 7. Report
+### 7. Carry the close-out command
+
+Append one line to the spec's `## Further Notes` section, with the number from step 5:
+
+```
+Issue #<n>: once the plan is sealed, run work-queue move --issue <n> --to agent:build --plan <plan dir>/00-index.md
+```
+
+The published body or comment was copied before this line existed. Do not re-run `publish-spec` to sync it, because a second marked copy is worse than a stale one. `writing-plans` reads the file, not the thread.
+
+### 8. Report
 
 Four lines, then the next skill:
 
 - the spec path
 - the issue number and URL
+- the close-out line now in `## Further Notes`
 - `next: writing-plans`, which reads the spec file, not the issue thread
 - the output of `work-queue --version`
 
