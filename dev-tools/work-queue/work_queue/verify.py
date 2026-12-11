@@ -147,6 +147,41 @@ def findings():
                 continue
             out.append(("V10", "-", f"captured but not promoted: {path}"))
 
+    for issue, path, status in artefacts.spec_index():
+        if status != "ready":
+            continue
+        if int(issue) not in open_numbers:
+            continue
+        base = artefacts.frontmatter_field(path, "base")
+        touches = artefacts.frontmatter_list(path, "touches")
+        if not base or not touches:
+            continue
+        state, count, moved = artefacts.drift_over(base, touches)
+        if state == "diverged":
+            out.append(("V15", issue, f"spec {path} base {base} is not an ancestor of HEAD"))
+        elif state == "moved":
+            shown = ", ".join(moved[:3])
+            out.append(("V15", issue, f"spec {path} base moved in {count} commit(s): {shown}"))
+
+    for issue, directory in artefacts.plan_index():
+        if int(issue) not in open_numbers:
+            continue
+        index = os.path.join(directory, artefacts.plan_index_name())
+        recorded = artefacts.frontmatter_field(index, "spec")
+        if "@" not in recorded:
+            continue
+        plan_rev = recorded.rsplit("@", 1)[1].strip()
+        if not plan_rev.isdigit():
+            continue
+        spec_path = artefacts.spec_path_for(int(issue))
+        if not spec_path:
+            continue
+        spec_rev = artefacts.frontmatter_field(spec_path, "revision")
+        if not spec_rev.isdigit():
+            continue
+        if int(plan_rev) < int(spec_rev):
+            out.append(("V16", issue, f"plan {directory} was written from spec revision {plan_rev}, spec is at revision {spec_rev}"))
+
     return out
 
 

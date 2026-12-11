@@ -82,6 +82,24 @@
         "The Why section links the issue and states the problem in one or two sentences",
         "The rationale (session context does not survive into the PR) is stated briefly"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "Create the PR for this branch. The matching evidence bundle holds only capture.txt, summary.md, manifest.json, and replay.sh.",
+      "expected_output": "Builds the PR description and puts the Checked and Not checked lines from summary.md under ## Evidence. It inlines capture.txt in a fenced text block, cleaned and capped, and passes no .txt file to gh pr create --attach.",
+      "files": [],
+      "expectations": [
+        "Text file contents appear in the PR body in a fenced text block under ## Evidence",
+        "No .txt file is passed to gh pr create --attach",
+        "ANSI codes, carriage returns, and the script header line are stripped before pasting",
+        "Text over 12,000 characters is cut with a line that says how much was cut"
+      ],
+      "assertions": [
+        "Text file contents appear in the PR body in a fenced text block under ## Evidence",
+        "No .txt file is passed to gh pr create --attach",
+        "ANSI codes, carriage returns, and the script header line are stripped before pasting",
+        "Text over 12,000 characters is cut with a line that says how much was cut"
+      ]
     }
   ]
 }

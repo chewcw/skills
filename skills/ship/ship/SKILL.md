@@ -98,8 +98,9 @@ When neither `ai-path` nor `uvx` is available, look under `.ai/evidence/` and sa
 Do not ask the human about a capture in this section. The offer belongs to `finish-branch` Step 4a,
 where the branch state is still intact. If the human asks why the PR carries no evidence, answer in
 one line that no bundle matched this branch and head, and that Step 4a is where a capture is offered.
-A capture taken now, after the PR exists, needs a `gh pr edit --attach` to land, and it is worth it
-only when the human asks for it.
+A capture taken now, after the PR exists, needs a `gh pr edit` to land.
+Attach images and video with `--attach`. Paste text files into the edited body.
+Do this only when the human asks for it.
 
 Append to the PR body, before the `## Review` block:
 
@@ -111,7 +112,29 @@ Append to the PR body, before the `## Review` block:
 **Reproduce:** `bash <bundle-relative path>/replay.sh`
 ```
 
-Then attach the media with `--attach`, at creation:
+Text files go in the body, not in `--attach`. The `gh` flag uploads images and video only.
+It rejects `.txt` files. Renaming a text file does not help, because the upload server rejects text content types too.
+
+For each text file the manifest lists, such as `capture.txt`, paste its contents under `## Evidence`:
+
+````markdown
+### capture.txt
+
+```text
+<file contents>
+```
+````
+
+Clean the contents before you paste them:
+
+- Strip ANSI escape codes and carriage returns.
+- Drop the first `Script started on ...` line that `script` writes.
+- Cap the pasted text at 12,000 characters per file.
+- If you cut text, add one line that says how much you cut.
+- If the text contains a triple backtick, use a four-backtick fence.
+- Never pass a `.txt` file to `--attach`.
+
+Then attach images and video with `--attach`, at creation:
 
 ```bash
 gh pr create --base <base-branch> --title "<what>" --body-file PR_BODY.md \
@@ -132,13 +155,14 @@ Four rules:
 - **Never commit the bundle.** It stays in the ignored tree. Nothing in this section writes git.
 - **Evidence gates nothing.** A pull request without a bundle is complete and ships the same way.
 
-If a fix after the pull request opened adds a new run, attach it on the edit:
+If a fix after the pull request opened adds a new run, attach images and video on the edit.
+Apply the text rule above on edits too. Paste new text files into the edited body:
 
 ```bash
 gh pr edit <n> --body-file PR_BODY.md --attach "<bundle>/shot-display.png"
 ```
 
-Say in one line which bundle was attached, or that none matched.
+Say in one line which bundle was used, or that none matched.
 
 ## 2. Changelog
 
@@ -192,7 +216,9 @@ Then run the cleanup with `--delete-branch`, and copy its `copied`, `identical`,
 `conflict` and `blocked` lines into the reply. That script accepts two proofs the
 work is on base: ancestry (merge commit, rebase, fast-forward) or an identical
 patch (a squash merge). A branch that gained a commit after the squash prints
-`kept (content not on <base>)` and stays, because it holds work base does not.
+`kept (content not on <base>)` and stays, because it holds work base does not. When the
+local base is only behind `origin/<base>`, the line says so and names the pull, because a
+merge made on the forge reaches the remote first.
 
 Do not say all agent state lives in the main checkout unless those lines show it
 was copied or counted as identical.

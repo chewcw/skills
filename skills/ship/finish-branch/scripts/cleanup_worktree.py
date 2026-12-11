@@ -17,9 +17,12 @@ touch a worktree that holds uncommitted branch content, and only then removes it
 `--delete-branch` accepts two proofs that the work is on the base branch: the
 branch is an ancestor of it (a merge commit, a rebase, a fast-forward), or a
 commit on the base carries exactly the same patch (a squash merge, which is
-invisible to the ancestry test). It searches the last 50 commits. A partial
-squash, or a squash whose conflicts were resolved differently, does not match
-and the branch is kept.
+invisible to the ancestry test). It searches the last 50 commits, on the local
+base and then on `origin/<base>` when that ref exists, because a merge made on
+the forge reaches `origin` before the local branch. A partial squash, or a
+squash whose conflicts were resolved differently, does not match and the branch
+is kept. The script never fetches, so a stale remote-tracking ref gives the old
+answer rather than a wrong delete.
 
 The sweep set comes from `ai-path docs`, so a repository that moves `.ai/` with
 `.ai-paths` is handled without editing this file. Absolute kinds (`scratch`) are
@@ -287,7 +290,7 @@ def squash_on_base(main, branch, base):
     wanted = branch_patch_id(main, branch, base)
     if not wanted or wanted.strip("0") == "":
         return ""
-    head = git(["rev-parse", "refs/heads/" + base], main)
+    head = git(["rev-parse", "--verify", "--quiet", base], main)
     if head.returncode != 0:
         return ""
     log = git(["log", "--format=%H", "-n", str(SQUASH_SCAN), base], main)
@@ -304,6 +307,21 @@ def squash_on_base(main, branch, base):
         if token and token[0] == wanted:
             return commit[:12]
     return ""
+
+
+def ref_exists(main, ref):
+    return git(["rev-parse", "--verify", "--quiet", ref], main).returncode == 0
+
+
+def base_is_behind(main, base, remote):
+    """True when the remote-tracking ref holds commits the local base lacks."""
+    r = git(["rev-list", "--count", f"{base}..{remote}"], main)
+    if r.returncode != 0:
+        return False
+    try:
+        return int(r.stdout.strip()) > 0
+    except ValueError:
+        return False
 
 
 def delete_branch(main, branch, base):
@@ -326,12 +344,22 @@ def delete_branch(main, branch, base):
         if r.returncode != 0:
             return "failed", r.stderr.strip()
         return "deleted", branch
-    commit = squash_on_base(main, branch, base)
-    if commit:
-        r = git(["branch", "-D", branch], main)
-        if r.returncode != 0:
-            return "failed", r.stderr.strip()
-        return "deleted", f"squashed as {commit} on {base}"
+    # A merge made on the forge lands on origin/base first, so the local base can
+    # still be a merge behind. Searching both refs stops the "kept" line from
+    # sending the operator to `git branch -D`, which this safe delete exists to
+    # prevent.
+    remote = "origin/" + base
+    for ref in (base, remote):
+        if ref == remote and not ref_exists(main, ref):
+            continue
+        commit = squash_on_base(main, branch, ref)
+        if commit:
+            r = git(["branch", "-D", branch], main)
+            if r.returncode != 0:
+                return "failed", r.stderr.strip()
+            return "deleted", f"squashed as {commit} on {ref}"
+    if ref_exists(main, remote) and base_is_behind(main, base, remote):
+        return "kept", f"local {base} is behind {remote}; pull and re-run"
     return "kept", f"content not on {base}"
 
 

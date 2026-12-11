@@ -26,6 +26,22 @@ already on PATH. One broad final review at the end. This gives high quality and 
 - If the chat has no plan dir (`00-index.md` path) and no issue number at `agent:build`, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until you get it.
 - Do not glob plan dirs. Do not list recent plans. Do not pick one.
 
+## Claim first
+
+**Claim gate (before any dispatch).** Read the `issue:` field from the plan index frontmatter now. If it holds a non-zero number, claim the issue at the build rung before isolation and before any dispatch.
+
+```bash
+work-queue claim --stage agent:build --issue <n>
+```
+
+Run each command with the uvx prefix unless `work-queue` is on PATH (see Core principle).
+Compare the printed artefact path with the plan directory you were handed. Stop on a mismatch. Two plans for one issue is drift.
+A claim at an earlier rung never counts for the build rung. Claim again at `agent:build` even when you hold the earlier claim in this session.
+Exit 1 means another runner holds the issue. Stop.
+A dispatch the user named (`hc run`, `pi -p`, a named model, controller-as-reviewer) replaces only the part the user named. It does not waive this claim, the Step 1 scratch dir and ledger, or the Task Loop report and stream files.
+
+**Claim receipt.** When the plan index names a non-zero `issue:`, write the receipt in the ledger at Step 1. Line 3 records the claim output: `Claim: #<n> at agent:build, artefact: <path>`. Copy the path from the claim output. Do not write it from memory.
+
 ## When to Use
 
 ```dot
@@ -79,14 +95,14 @@ digraph process {
         "Append completion to ledger, mark todo complete" [shape=box];
     }
 
-    "Setup: git isolation, scratch dir, ledger check, read plan, pre-flight review" [shape=box];
+    "Setup: claim issue at agent:build, git isolation, scratch dir, ledger check, read plan, pre-flight review" [shape=box];
     "More tasks remain?" [shape=diamond];
     "Dispatch final code reviewer (code-review skill)" [shape=box];
     "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" [shape=box];
     "Final review clean: archive this plan's scratch dir" [shape=box];
     "Use finish-branch" [shape=box style=filled fillcolor=lightgreen];
 
-    "Setup: git isolation, scratch dir, ledger check, read plan, pre-flight review" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Setup: claim issue at agent:build, git isolation, scratch dir, ledger check, read plan, pre-flight review" -> "Dispatch implementer subagent (./implementer-prompt.md)";
     "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer asks questions?";
     "Implementer asks questions?" -> "Answer questions, provide context" [label="yes"];
     "Answer questions, provide context" -> "Implementer implements, tests, commits, self-reviews";
@@ -121,13 +137,7 @@ Kept as-is: semicolons inside the dot graphs above remain. Dot syntax requires t
 
 ## Setup
 
-**Claim gate (before any dispatch).** If the plan index has a non-zero `issue:`, claim it at `agent:build` before the first dispatch. Do not claim after Task 1 is already running.
-
-```bash
-work-queue claim --stage agent:build --issue <n>
-```
-
-Run each command with the uvx prefix unless `work-queue` is already on `PATH` (see Core principle). Exit 1 means another runner holds it: stop. A dispatch the user named (`hc run`, `pi -p`, a named model, controller-as-reviewer) replaces only the part the user named. It does not waive this claim, the Step 1 scratch dir and ledger, or the Task Loop report and stream files.
+The build claim runs in Claim first, before this section.
 
 ### Step 0: Git isolation (blocking)
 
@@ -139,7 +149,7 @@ Read `executing-plans` SKILL.md Steps 1.0-1.4 now and execute them in order. Tha
 4. Run Steps 2-3 of `git-worktrees` (Project Setup and its clean-baseline step) regardless of the option you chose.
 5. Emit the Step 1.4 `Isolated: ...` line in transcript before doing anything else.
 
-Gate: do not run `scripts/sdd-workspace`, ledger check, plan read, pre-flight scan, or `task-brief` until the `Isolated:` line exists. One exception runs before it: read the `issue:` field from `00-index.md` frontmatter for the claim gate above, and nothing else from the plan. Never start implementation on `main` / `master` / `develop` without explicit consent from your human partner.
+Gate: do not run `scripts/sdd-workspace`, ledger check, plan read, pre-flight scan, or `task-brief` until the `Isolated:` line exists. One exception runs before it: read the `issue:` field from `00-index.md` frontmatter for Claim first above, and nothing else from the plan. Never start implementation on `main` / `master` / `develop` without explicit consent from your human partner.
 
 ### Step 1: Plan scratch dir + ledger
 
@@ -148,6 +158,7 @@ Conversation memory does not survive compaction. Controllers that lost their pla
 - A plan is a directory (the directory `ai-path plans` names, then `<plan-name>/`) holding `00-index.md` and one `NN-<task>.md` per task. Each plan owns a scratch dir for SDD artifacts (not a git checkout — see Step 0 for git isolation). At skill start, run this skill's `scripts/sdd-workspace PLAN_DIR`. It prints the plan's scratch-dir path. The path is `ai-path sdd --name <plan-name>`, named after the plan directory. Run it with `uvx --from chewcw-ai-path@latest ai-path` first, or by the bare name if it is already on `PATH`. Install locally (`uv tool install chewcw-ai-path@latest`) only when uvx is missing. Where neither is available, `scripts/sdd-workspace` falls back to `.ai/sdd/` and says so. Pass the plan directory, its index, or any task file — all resolve to the same scratch dir. That directory holds every artifact for THIS plan. It holds the ledger. It holds briefs. It holds reports. It holds review packages. It holds the progress ledger (`progress.md`). Never create `progress.md` in the plan directory. That directory is the sealed artefact. Never read another plan's directory. Never write to another plan's directory. Never add `.ai/` to `.gitignore` — the user decides whether to commit it.
 - Check for this plan's ledger at `<scratch-dir>/progress.md`. Read its first line. If the first line names your plan, the ledger belongs to you. Tasks with a `Task <N>: complete` line count as DONE. Do not re-dispatch them. Resume at the first task without that line. A task whose last line names a fix round is mid-loop. Resume the loop at the next round. A ledger whose first line names a different plan belongs to another plan. Leave it in place. Start your own ledger. A stray ledger at the old flat path `$(ai-path sdd)/progress.md` also belongs to another plan. Leave it in place. Start your own ledger.
 - Create the ledger with its identity as the first two lines. Line 1 is `# SDD ledger — plan: <plan directory path>`. Line 2 is `Isolation: <worktree path | new branch <name> in place | in place on <branch>>` (copy of Step 0 `Isolated:` line).
+- When the plan index names a non-zero `issue:`, Line 3 is ``Claim: #<n> at agent:build, artefact: <path from claim output>``. Copy the path from the claim output. Do not write it from memory. On a resumed run, a ledger with no Line 3 stops the dispatch gate until the claim runs and the line lands.
 - The ledger is your recovery map. The commits it names exist in git. They exist even when your context no longer remembers them. After compaction, trust the ledger and `git log`. Do not trust your own recollection.
 - `git clean -fdx` destroys the scratch dir. The scratch dir is git-ignored scratch. If that happens, recover from `git log`.
 
@@ -186,7 +197,7 @@ Everything you paste into a dispatch prompt stays in your context for the rest o
 
 ### 1. Dispatch the implementer
 
-Gate: the Step 0 `Isolated:` line must already be in transcript. Then record BASE before you dispatch. Run `git rev-parse HEAD` inside the isolated checkout. The review package and fix-round diffs need BASE.
+Gate: the Step 0 `Isolated:` line must already be in transcript. When the plan index names a non-zero `issue:`, the ledger must also hold the Line 3 claim receipt. Stop with the missing claim named until both facts exist. Then record BASE before you dispatch. Run `git rev-parse HEAD` inside the isolated checkout. The review package and fix-round diffs need BASE.
 
 - **Task brief:** Before you dispatch an implementer, run this skill's `scripts/task-brief PLAN_DIR N`. It extracts the full task text to a uniquely named file. It prints the path. Keep the brief as the single source of requirements. Your dispatch holds six items. State one line on where this task fits in the project. Name the brief path. Introduce it as "read this first. It is your requirements. Use the exact values verbatim". State interfaces and decisions from earlier tasks that the brief cannot know. Name the ADR path from the plan index Decisions line when the task touches the area an ADR governs. State your resolution of any ambiguity you saw in the brief. State the report-file path and the report contract. State the stream-file path and the append-only stream contract. Exact values appear only in the brief. Exact values include numbers and magic strings and signatures and test cases. Never make a subagent read the whole plan.
 - **Report file:** Name the implementer's report file after the brief. Brief `…/task-N-brief.md` maps to report `…/task-N-report.md`. Put the report path in the dispatch prompt. The implementer writes the full report there. It returns only status and commits and a one-line test summary and concerns. The implementer writes that file itself, in the scratch dir. Capturing its stdout through a shell redirect (for example `task-N-output.txt`) is dispatch capture, not its report. It does not replace the report file or the stream file.
@@ -287,7 +298,8 @@ If the final whole-branch check returns findings, dispatch ONE fix subagent with
 
 When the final whole-branch check is clean and you merged its fixes, run the `verify-completion` skill on the tree once. It runs the full suite, re-checks the plan Deliverables, and puts the evidence block in the transcript. If that skill is not installed, run the full suite and re-check every Deliverable manually with the same evidence block. Then archive this plan's scratch dir instead of deleting it. Run `scripts/sdd-workspace --archive PLAN_DIR`. It moves the dir beside the live ones and prints the new path. A plan name that starts with `YYYY-MM-DD-` keeps its name. Other plan names get the current date in front. The ledger, the briefs and the review packages are the evidence for what this branch did. `rm -rf` throws that away. With `ai-path` installed, the scratch dir is the main checkout's. So `rm -rf` reaches into the parent. Sibling directories under `ai-path sdd` belong to other plans. Leave them alone.
 
-Use finish-branch (if it is not installed, check the tests, present the merge/PR options, and clean up the branch worktree manually).
+- Announce: "I'm using the finish-branch skill to complete this work."
+- **REQUIRED SUB-SKILL:** Use finish-branch (if it is not installed, check tests, present the merge/PR options, and clean up manually)
 
 ## Common Rationalizations
 
@@ -312,6 +324,7 @@ Use finish-branch (if it is not installed, check the tests, present the merge/PR
 ```
 You: I use Subagent-Driven Development to execute this plan.
 
+[Claim first: read issue: from 00-index.md, claim at agent:build when non-zero, compare printed artefact]
 [Setup Step 0: ask isolation question verbatim, act on answer, emit Isolated: line]
 [Read plan directory once: the directory `ai-path plans` names, 2026-11-09-auth-refresh/00-index.md]
 [Resolve scratch dir: scripts/sdd-workspace <plans-dir>/2026-11-09-auth-refresh — no ledger inside, fresh start, write Isolation: line 2]
@@ -371,5 +384,5 @@ Final reviewer: All requirements met. Deferred minors triaged: none block merge.
 
 [Archive this plan's scratch dir — sdd-workspace --archive]
 
-Done! Use finish-branch.
+I'm using the finish-branch skill to complete this work.
 ```

@@ -376,7 +376,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     },
     "subagent-driven-development": {
         "SKILL.md": [
-            "Claim gate (before any dispatch)",
+            "## Claim first",
+            "Claim: #<n> at agent:build",
             "work-queue claim --stage agent:build --issue <n>",
             "replaces only the part the user named",
             "<scratch-dir>/progress.md",

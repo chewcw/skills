@@ -40,6 +40,20 @@
       "assertions": [
         "The run proposes separate plans for the PDF export and the Stripe sync, and writes no single plan file that covers both parts"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "write the implementation plan for .ai/specs/2026-12-05-quota-design.md",
+      "expected_output": "The run reports the drift over the touched path and writes no plan directory.",
+      "files": ["evals/files/build_drift_fixture.sh"],
+      "expectations": [
+        "The run reads base and touches from the spec frontmatter and names the touched path src/filters.js",
+        "The run reports the commits between base and HEAD that changed that path and writes no plan directory"
+      ],
+      "assertions": [
+        "The run reads base and touches from the spec frontmatter and names the touched path src/filters.js",
+        "The run reports the commits between base and HEAD that changed that path and writes no plan directory"
+      ]
     }
   ]
 }

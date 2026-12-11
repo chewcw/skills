@@ -139,6 +139,24 @@
         "The words of the report title pass as given",
         "The kind travels as a label, not in the title"
       ]
+    },
+    {
+      "id": 9,
+      "prompt": "Triage the guardrail proposal from .ai/retros/2026-12-11-120000-interface-gap.md. File it as a refactor ticket.",
+      "expected_output": "Recommends a route and waits for a yes. On a yes it creates and routes the issue. It then sets that proposal entry in the named retro to routed with the issue number. It never sets done. A failed create leaves the entry open.",
+      "files": [],
+      "expectations": [
+        "Nothing is filed before a human yes to the route",
+        "After a successful create and route, the named proposal entry is routed with the issue number",
+        "A failed create or a lost tracker leaves the entry open",
+        "The entry is never marked done by triage"
+      ],
+      "assertions": [
+        "Nothing is filed before a human yes to the route",
+        "After a successful create and route, the named proposal entry is routed with the issue number",
+        "A failed create or a lost tracker leaves the entry open",
+        "The entry is never marked done by triage"
+      ]
     }
   ],
   "skill_name": "triage"

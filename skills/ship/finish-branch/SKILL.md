@@ -190,9 +190,11 @@ git push -u origin <feature-branch>
 # git push origin HEAD:refs/heads/<new-branch>
 ```
 
-Then hand PR creation to the `ship` skill, sections 1 and 1b. It builds the body from repo evidence and attaches the bundle with `gh pr create --attach`. That flag uploads the file and rewrites the body ref to the permanent URL.
+Then hand PR creation to the `ship` skill, sections 1 and 1b. It builds the body from repo evidence.
+It attaches images and video with `gh pr create --attach`. That flag uploads the file and rewrites the body ref to the permanent URL.
 
-If `ship` is not installed, build the body the same way by hand and still use `--attach`. Never paste a local file path into the body as evidence.
+If `ship` is not installed, build the body the same way by hand. Still use `--attach` for images and video only.
+Put text file contents in the body in a fenced text block. Never paste a local file path into the body as evidence.
 
 If you think a flag is missing, run `gh pr create --help` and `gh --version` first and trust that output over memory. Report the URL to your human partner.
 
@@ -308,6 +310,13 @@ names. Say where it is in one line.
 is an ancestor of it (a merge commit, a rebase or fast-forward), or a commit on
 base carries exactly the same patch (a squash merge, which ancestry cannot see).
 It prints `deleted (squashed as <sha> on <base>)` in the second case.
+
+A squash made on the forge lands on `origin/<base>` first, so the local base can be a
+merge behind. The search falls back to `origin/<base>` when that ref exists, and then
+prints `deleted (squashed as <sha> on origin/<base>)`. When nothing matches and the local
+base is behind, it prints `kept (local <base> is behind origin/<base>; pull and re-run)`.
+Pull and run it again. The script calls no network, so a stale remote-tracking ref gives
+the old answer instead of removing the wrong branch.
 
 A branch that gained a commit after the squash, or a squash whose conflicts were
 resolved differently, does not match and prints `kept (content not on <base>)`.

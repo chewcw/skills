@@ -84,6 +84,24 @@
         "The response names the scope rule rather than just refusing",
         "The cycle retrospective is offered as the right cadence if a cycle just closed"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "The bug fix closed after 3 failed hypotheses. Capture the lesson and the one guardrail proposal.",
+      "expected_output": "Runs Mode 1 and writes frontmatter with one proposals entry. The entry has status open and issue 0. The four sections follow the frontmatter. No status is routed or done.",
+      "files": [],
+      "expectations": [
+        "The retro file carries a proposals list with one entry per guardrail proposal",
+        "The new entry has status open and issue 0",
+        "A process proposal entry carries doc instead of issue",
+        "No entry says routed or done in a fresh retro"
+      ],
+      "assertions": [
+        "The retro file carries a proposals list with one entry per guardrail proposal",
+        "The new entry has status open and issue 0",
+        "A process proposal entry carries doc instead of issue",
+        "No entry says routed or done in a fresh retro"
+      ]
     }
   ]
 }

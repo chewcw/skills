@@ -24,8 +24,10 @@ already on PATH. No local install is needed first.
 Trigger: a bug was fixed (especially after `systematic-debugging` ran a
 multi-hypothesis investigation, or a fix needed 3+ rounds).
 
-Write `$(ai-path retros)/YYYY-MM-DD-HHMMSS-<slug>.md` with four sections, each one to three
-lines:
+Write `$(ai-path retros)/YYYY-MM-DD-HHMMSS-<slug>.md` with frontmatter, then four sections, each one to three lines.
+The frontmatter carries one proposals entry for the guardrail proposal.
+The entry has `status: open` and `issue: 0`.
+An entry for a process change carries `doc:` with the owning path instead of `issue:`.
 
 - **What broke** — the observable failure and its user-visible cost.
 - **Root cause** — the one sentence from Phase 3 of the investigation, plus
@@ -55,6 +57,10 @@ Gather evidence before opinions — from artifacts, not memory:
 
 Write `$(ai-path retros)/YYYY-MM-DD-HHMMSS-<slug>.md` with four sections:
 
+Precede the sections with frontmatter. Carry one proposals entry per proposal, in body order.
+Each entry starts with `status: open`.
+Zero proposals means `proposals: []` and no entries.
+
 - **Went well** — stages that produced no rework. Keep them as they are.
 - **Went wrong** — each friction with its evidence: "Task 3 capped at 5 fix
   rounds. The plan's Step 2 described the wrong interface."
@@ -73,7 +79,10 @@ After the lesson is filed, route it. This skill never changes process docs and n
   the owning skill or pipeline doc — never silently.
 - **Code work** (missing tests, a refactor the pattern exposed): propose a
   ticket body. The human runs `triage` to file and route it.
-- **Read path**: `intent-to-scopes` Phase D reads open `ai-path retros` files before re-triage. If no skill reads a retro in two cycles, archive it. No silent pile.
+- **Status**: Frontmatter carries each proposal status. `triage` sets `routed` after filing.
+The session that lands the work sets `done`. Phase D also sets `done` or reopens on its backstop check.
+- **Read path**: `intent-to-scopes` Phase D reads top level retros before re-triage.
+Archived files sit in `archive/` inside the retros directory. Phase D skips them.
 
 ## Anti-Patterns
 
