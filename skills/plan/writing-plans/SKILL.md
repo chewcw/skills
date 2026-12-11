@@ -21,6 +21,7 @@ Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 
 - If the chat has no spec file path and no pasted requirements, stop and ask: "Which spec should I plan from? Give me the spec path or paste the requirements." Do not move on until you get it.
 - Do not search the repo for specs. Do not list spec dirs. Do not guess a candidate.
+- Run the drift check in `spec-drift.md` before any planning work. A spec whose `base` is behind HEAD over its `touches` stops the run until it is revalidated. If that file is missing, say so once and treat the spec as unverified.
 
 **Context:** If you work in an isolated worktree, create it with the `git-worktrees` skill at execution time. That skill is the single source of truth for worktree placement. If that skill is not found, fallback to `.worktrees/<branch-name>` at the project root.
 
@@ -163,6 +164,8 @@ The plan file exists by now, so the claim can name it. `record` writes the `- ar
 ---
 issue: <n>
 stage: plan
+spec: <path>@<rev>
+base: <sha>
 ---
 
 # [Feature Name] Implementation Plan
@@ -336,6 +339,7 @@ Run Verify from the seal section first, then move the issue to `agent:build` if 
 - On finishing, the task agent commits and returns a report of at most 10 lines: done or blocked, deviations from the plan, and any interface that differs from what the task file declared.
 - The orchestrator appends that report to `progress.md`. It does not edit plan files.
 - If a deviation changes an interface a later task consumes, the orchestrator stops, tells the user, and re-plans only the affected task files, then re-seals.
+- If the spec's `revision` is higher than the one in the index, or its `base` moved under `touches`, treat the affected task files as stale: re-plan those, then re-seal. A task the spec did not touch keeps its file. Re-planning the whole plan is the fallback, not the default.
 - Inline execution follows the same rule: finish a task, write its progress entry, then treat the next task as fresh and re-read only the next task file.
 
 **If Subagent-Driven chosen:** REQUIRED SUB-SKILL: subagent-driven-development. Fresh subagent per task and two-stage review. If that skill is not installed, execute inline per the task file steps instead.

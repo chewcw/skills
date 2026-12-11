@@ -9,6 +9,7 @@ Every line must hold before the issue moves to `agent:plan`.
 - [ ] Gate A passed with an explicit yes. Not "sounds good", not "ok".
 - [ ] Nothing contradicts the linked intent: no refusal broken, no non-negotiable traded, no out-of-scope work pulled in. If the intent had to change, it changed first and the user saw it.
 - [ ] The spec records the intent revision it was written against, and that revision was current at the start of the run.
+- [ ] The spec records the base commit it was validated against, and `touches` is empty only when the work is greenfield.
 - [ ] No open question survives in the spec.
 - [ ] Every expensive-to-reverse decision in the spec has an Accepted ADR, or a ticket citation that settles it.
 - [ ] Every user story is testable. No "and it should feel nice".
@@ -32,7 +33,7 @@ The AFK rule is the whole safety of the left-hand column disappearing: a citatio
 
 ## Outcomes
 
-- **All pass** → `gate: passed` and `status: ready` in the frontmatter, written together, then publish and `move --to agent:plan`.
+- **All pass** → `gate: passed`, `status: ready`, `revision: 1` (or the next number after a direction change) and `base: $(git rev-parse HEAD)` in the frontmatter, written together, then publish and `move --to agent:plan`.
 - **Any miss** → `gate: failed — <line>: <what is missing>` and `status: needs-triage` in the frontmatter, then `park --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
 
 A spec still being questioned in the last round is a legitimate output. A green label on one is not.
