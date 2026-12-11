@@ -29,7 +29,7 @@ KINDS = {
     "ideas": (".ai/ideas", "idea-refine", "the human"),
     "roadmap": ("docs/roadmap", "project-roadmap", "the human"),
     "plan-pack": ("docs/plan", "master-plan", "the receiving team"),
-    "decisions": ("docs/decisions", "documentation-and-adrs", "grill-to-spec, spec-from-issue, writing-plans, code-review"),
+    "decisions": (".ai/decisions", "documentation-and-adrs", "grill-to-spec, spec-from-issue, writing-plans, code-review"),
     "study": (".study", "study-codebase", "the human"),
     "scratch": ("/tmp", "triage, executing-plans, code-review, dual-blind-review", "the tool that wrote it"),
 }
