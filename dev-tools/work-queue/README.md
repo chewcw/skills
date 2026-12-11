@@ -81,6 +81,7 @@ It is the fail-closed step: every issue opened without an `agent:` or `human:` l
 
 | Variable | Default | What it changes |
 |---|---|---|
+| `QUEUE_TRACKER` | `github` | which tracker backend the queue drives |
 | `GH_REPO` | the repo `gh` resolves | which repo is operated on |
 | `QUEUE_MAX_ISSUES` | `800` | page size, and when the truncation warning fires |
 | `QUEUE_SPECS_DIR` | `.ai/specs` | where spec files live |
