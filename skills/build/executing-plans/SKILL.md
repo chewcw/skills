@@ -36,6 +36,24 @@ The rung is the promise: `agent:plan` means a spec exists, `agent:build` means t
 `claim` fails when the artefact is missing, so never start by verifying the label by hand. A finding
 outside the plan is captured and parked, never fixed in this branch.
 
+Before you claim, make sure the plan still matches the code.
+
+- Read `spec:` and `base:` from `00-index.md`.
+- Run the `spec-revalidate` skill against the spec that `spec:` names.
+- Stop when the report needs an answer from the user.
+
+A plan with neither field is older than this step. Warn once and carry on.
+
+Without `spec-revalidate`, run the drift procedure by hand. Each command answers one question.
+
+```bash
+git merge-base --is-ancestor <base> HEAD && echo on-branch || echo diverged
+git log --oneline <base>..HEAD -- <path> [<path> ...]
+git grep -n '<symbol>' -- <path>
+```
+
+Stop on a non-empty log until the user answers.
+
 If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), claim it before touching code:
 
 ```bash

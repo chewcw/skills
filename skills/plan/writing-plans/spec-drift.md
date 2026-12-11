@@ -1,3 +1,5 @@
+<!-- Vendored from `spec-revalidate/references/drift-check.md`. Keep both copies in sync when the procedure changes. This copy keeps `writing-plans` installable on its own. -->
+
 # Spec drift check
 
 Run this before writing a plan, and before executing a sealed plan when the skill that
