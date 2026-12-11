@@ -387,6 +387,54 @@ if failures:
 PY
 check "the store contract holds" "$?" "0"
 
+echo "T-artefacts"
+repo
+run_stdin 'Stored body.
+' put specs --name 2026-12-11-note.md
+check "put prints the ref" "$out" "$(pwd -P)/.ai/specs/2026-12-11-note.md"
+check "put wrote the body alone" "$(cat .ai/specs/2026-12-11-note.md; printf x)" "Stored body.
+x"
+run get specs --name 2026-12-11-note.md
+check "get prints the body" "$out" "Stored body."
+run_stdin 'Second.
+' put specs --name 2026-12-11-note.md
+check "put on an existing name exits 1" "$code" "1"
+contains "exists; pass --force" "$err" "the conflict names the fix"
+run_stdin 'Second.
+' put specs --name 2026-12-11-note.md --force
+check "--force overwrites" "$(cat .ai/specs/2026-12-11-note.md; printf x)" "Second.
+x"
+run_stdin 'Other.
+' put specs --name 2026-12-11-other.md
+run list specs
+check "list is sorted, one per line" "$out" "2026-12-11-note.md
+2026-12-11-other.md"
+run get specs --name absent.md
+check "get on a missing name exits 1" "$code" "1"
+contains "no such artefact" "$err" "the miss names the artefact"
+run list inbox
+check "list of an empty kind prints nothing" "$out" ""
+[ -d .ai/inbox ] && bad "list created nothing" || ok "list created nothing"
+run address specs
+check "address prefixes the backend" "$out" "fs:$(pwd -P)/.ai/specs"
+run_stdin '' put specs --name empty.md
+check "an empty body exits 1" "$code" "1"
+run_stdin 'x
+' put specs --name ../escape
+check "an escaping name exits 1" "$code" "1"
+run_stdin 'x
+' put nonsense --name x.md
+check "put refuses an unknown kind" "$code" "1"
+rm -f "${TMPDIR:-/tmp}/t.md"
+run_stdin 'Scratch.
+' put scratch --name t.md
+check "put writes scratch" "$code" "0"
+run get scratch --name t.md
+check "get reads scratch" "$out" "Scratch."
+run_stdin 'x
+' put evidence --name 2026-12-11-e.md
+check "put writes a kind with no frontmatter contract" "$code" "0"
+
 readme=$(cat "$here/../README.md" 2>/dev/null)
 [ -f "$here/../pyproject.toml" ] && ok "pyproject exists" || bad "pyproject exists"
 check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.6.0"

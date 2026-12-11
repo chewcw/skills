@@ -13,6 +13,10 @@ def usage():
             "       ai-path project [--project NAME|PATH] [--root DIR]",
             "       ai-path env",
             "       ai-path docs",
+            "       ai-path put <kind> --name NAME [--force] [--project NAME|PATH] [--root DIR]",
+            "       ai-path get <kind> --name NAME [--project NAME|PATH] [--root DIR]",
+            "       ai-path list <kind> [--project NAME|PATH] [--root DIR]",
+            "       ai-path address <kind> [--project NAME|PATH] [--root DIR]",
             "       ai-path ai-write <kind> --name FILE [--field KEY=VALUE]... [--force]",
             "       ai-path --version",
             "",
@@ -148,13 +152,15 @@ def cmd_write(rest):
     body = sys.stdin.read()
     if not body.strip():
         return die("empty body on stdin")
-    shared = config.settings(record).get("shared", "true").strip().lower() not in ("false", "no", "0")
-    target = store.directory(record, kind, safe, shared)
-    if target.exists() and "--force" not in args:
-        return die(f"{target.as_posix()} exists; pass --force")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(write.frontmatter(kind, safe, body, record.root, fields) + "\n" + body)
-    print(target.as_posix())
+    try:
+        backend, _name = store.backend_for(record, kind)
+    except store.Refused as refusal:
+        return die(str(refusal))
+    content = write.frontmatter(kind, safe, body, record.root, fields) + "\n" + body
+    try:
+        print(backend.put(kind, safe, content, "--force" in args))
+    except store.Exists as conflict:
+        return die(str(conflict))
     return 0
 
 
@@ -165,27 +171,118 @@ def cmd_docs():
     return 0
 
 
-def cmd_address(rest):
-    if not rest:
-        return die("usage: ai-path address <kind>")
-    kind, args = rest[0], rest[1:]
-    explicit = opt(args, "--project", "") or ""
-    given_root = opt(args, "--root", "") or ""
-    known = {"--project", explicit, "--root", given_root}
-    for a in args:
-        if a not in known:
-            return die(f"unknown option: {a}")
-    if kind not in paths.KINDS:
-        return die(f"unknown kind: {kind}. Run `ai-path docs` to see them.")
+def _backend(record, kind):
+    """(backend, name), or (None, "") after printing the refusal."""
+    try:
+        return store.backend_for(record, kind)
+    except store.Refused as refusal:
+        die(str(refusal))
+        return None, ""
+
+
+def _named(kind, rest, allow_force=False):
+    """(safe name, project record), or None after printing the refusal."""
+    name = opt(rest, "--name", "") or ""
+    if not name:
+        die("usage: the command needs --name NAME")
+        return None
+    safe = safe_name(name)
+    if not safe:
+        die(f"--name must be one path segment: {name}")
+        return None
     record = None
     if kind != "scratch":
-        record, code = resolve_project(args)
+        explicit = opt(rest, "--project", "") or ""
+        given_root = opt(rest, "--root", "") or ""
+        allowed = {"--name", name, "--project", explicit, "--root", given_root}
+        if allow_force:
+            allowed.add("--force")
+        for a in rest:
+            if a not in allowed:
+                die(f"unknown option: {a}")
+                return None
+        record, code = resolve_project(rest)
         if code:
-            return code
+            return None
+    return safe, record
+
+
+def cmd_put(args):
+    kind, rest = args[0], args[1:]
+    if kind not in paths.KINDS:
+        return die(f"unknown kind: {kind}. Run `ai-path docs` to see them.")
+    parsed = _named(kind, rest, allow_force=True)
+    if parsed is None:
+        return 1
+    safe, record = parsed
+    body = sys.stdin.read()
+    if not body.strip():
+        return die("empty body on stdin")
+    backend, _name = _backend(record, kind)
+    if backend is None:
+        return 1
     try:
-        backend, _name = store.backend_for(record, kind)
-    except store.Refused as refusal:
-        return die(str(refusal))
+        print(backend.put(kind, safe, body, "--force" in rest))
+    except store.Exists as conflict:
+        return die(str(conflict))
+    return 0
+
+
+def cmd_get(args):
+    kind, rest = args[0], args[1:]
+    if kind not in paths.KINDS:
+        return die(f"unknown kind: {kind}. Run `ai-path docs` to see them.")
+    parsed = _named(kind, rest)
+    if parsed is None:
+        return 1
+    safe, record = parsed
+    backend, _name = _backend(record, kind)
+    if backend is None:
+        return 1
+    try:
+        body = backend.get(kind, safe)
+    except store.Missing as absent:
+        return die(str(absent))
+    sys.stdout.write(body)
+    return 0
+
+
+def _kind_project(args):
+    """(kind, project record) shared by list and address, or None after a refusal."""
+    kind = args[0]
+    if kind not in paths.KINDS:
+        die(f"unknown kind: {kind}. Run `ai-path docs` to see them.")
+        return None
+    record = None
+    if kind != "scratch":
+        record, code = resolve_project(args[1:])
+        if code:
+            return None
+    return kind, record
+
+
+def cmd_list(args):
+    parsed = _kind_project(args)
+    if parsed is None:
+        return 1
+    kind, record = parsed
+    backend, _name = _backend(record, kind)
+    if backend is None:
+        return 1
+    names = backend.list(kind)
+    if names:
+        print("\n".join(names))
+    return 0
+
+
+def cmd_address(args):
+    parsed = _kind_project(args)
+    if parsed is None:
+        return 1
+    kind, record = parsed
+    backend, _name = _backend(record, kind)
+    if backend is None:
+        return 1
     print(backend.address())
     return 0
 
@@ -243,6 +340,6 @@ def main(argv=None):
         return cmd_env(rest)
     if sub == "ai-write":
         return cmd_write(rest)
-    if sub == "address":
-        return cmd_address(rest)
+    if sub in ("put", "get", "list", "address") and rest:
+        return {"put": cmd_put, "get": cmd_get, "list": cmd_list, "address": cmd_address}[sub](rest)
     return cmd_kind(sub, rest)
