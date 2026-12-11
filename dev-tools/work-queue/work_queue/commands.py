@@ -8,12 +8,11 @@ import os
 import re
 import socket
 import sys
-import tempfile
 import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import artefacts, errors, gates, gh, labels, tracker
+from . import artefacts, errors, gates, labels, tracker
 
 # Where a human parks work. `park` and `create --park` share one list, so the two
 # cannot drift into accepting different labels.
@@ -459,22 +458,22 @@ def _done_evidence(n, pr, branch, base):
     if base and not branch:
         errors.die("--base only applies together with --branch")
     if pr:
-        view = gh.pr_view(pr)
+        view = tracker.get().pr_view(pr)
         if view is None:
             errors.envfail(f"could not read pull request #{pr}")
-        if branch and view.get("headRefName") != branch:
+        if branch and view["head"] != branch:
             errors.die(
-                f"pull request #{pr} is from '{view.get('headRefName')}', not '{branch}'; "
+                f"pull request #{pr} is from '{view['head']}', not '{branch}'; "
                 "pass the branch the PR actually carries"
             )
-        if view.get("state") != "MERGED":
+        if view["state"] != "merged":
             errors.die(
-                f"pull request #{pr} is {view.get('state')}; a done close needs a merged PR, "
+                f"pull request #{pr} is {view['state']}; a done close needs a merged PR, "
                 "or a local merge named with --branch"
             )
         return
     if branch:
-        target = base or gh.default_branch()
+        target = base or tracker.get().default_branch()
         if not target:
             errors.envfail("could not read the default branch; pass --base <name> explicitly")
         landed, detail = artefacts.branch_on_base(branch, target)
@@ -491,7 +490,6 @@ def _done_evidence(n, pr, branch, base):
 
 
 def cmd_close(args, dry):
-    states = {"done": "completed", "wontfix": "not planned", "dup": "duplicate", "deferred": "not planned"}
     n = _opt(args, "--issue")
     reason = _opt(args, "--reason")
     note = _opt(args, "--note")
@@ -499,9 +497,9 @@ def cmd_close(args, dry):
     concept = _opt(args, "--concept")
     if not n:
         errors.die("--issue N is required")
-    if reason not in states:
+    if reason not in ("done", "wontfix", "dup", "deferred"):
         errors.die("--reason must be done, wontfix, dup or deferred")
-    gh.need_gh()
+    tracker.get().preflight()
 
     pr = _opt(args, "--pr")
     branch = _opt(args, "--branch")
@@ -524,18 +522,18 @@ def cmd_close(args, dry):
     if reason == "wontfix":
         title = None
         if not concept:
-            read = gh.get_issue(n)
+            read = tracker.get().get_issue(n)
             if read is None:
                 errors.envfail(f"could not read the title of #{n}")
-            title = read.get("title")
+            title = read["title"]
         slug = concept or slug_of(title)
         if not slug:
             errors.die(f"could not derive a concept name for #{n}, pass --concept SLUG")
         record_rejection(n, slug, note or "no reason given", dry)
         body += f"\n- recorded in {Path(artefacts.out_of_scope_dir(), slug + '.md').as_posix()}"
 
-    gh.ghm(["issue", "comment", str(n), "--body", body], dry)
-    gh.ghm(["issue", "close", str(n), "--reason", states[reason]], dry)
+    tracker.get().post_comment(n, body, dry)
+    tracker.get().close_issue(n, reason, dry)
     labels.clear_assignees(n, dry)
 
     current = labels.labels_of(n)
@@ -560,13 +558,11 @@ def cmd_reopen(args, dry):
         errors.die("--issue N is required")
     if not reason:
         errors.die("--reason TEXT is required")
-    gh.need_gh()
-    r = gh.ghm(["issue", "reopen", str(n)], dry)
-    if r is not None and r.returncode != 0:
-        errors.drift(f"could not reopen #{n}")
+    tracker.get().preflight()
+    tracker.get().reopen_issue(n, dry)
     labels.remove_label(n, "deferred", dry)
     labels.apply_queue_label(n, "human:triage", dry)
-    gh.ghm(["issue", "comment", str(n), "--body", f"Reopened: {reason}"], dry)
+    tracker.get().post_comment(n, f"Reopened: {reason}", dry)
     labels.clear_assignees(n, dry)
     return 0
 
@@ -670,15 +666,11 @@ def _post_comment(issue: str, body_text: str, marker_prefix: str, dry: bool) -> 
         if marker_prefix == gates.TRIAGE_MARK and gates.comment_count(issue, marker_prefix) > 0:
             errors.die(f"#{issue} already carries a triage marker")
 
-    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
-        handle.write(body_text)
-        tmp = handle.name
-    gh.ghm(["issue", "comment", str(issue), "--body-file", tmp], dry)
-    Path(tmp).unlink()
+    tracker.get().post_comment(issue, body_text, dry)
     if dry:
         return
 
-    bodies = gh.get_issue_comments(issue)
+    bodies = tracker.get().comment_bodies(issue)
     if bodies is None or not bodies:
         errors.drift(f"the comment did not land on #{issue}")
         return
@@ -697,7 +689,7 @@ def cmd_comment(args, dry) -> int:
         errors.die("--marker takes spec or triage")
     if not issue or not path:
         errors.die("usage: work-queue comment --issue N --body-file F")
-    gh.need_gh()
+    tracker.get().preflight()
     text = _body_text(path)
     marker_prefix = {
         "spec": gates.SPEC_MARK,
@@ -719,15 +711,12 @@ def cmd_edit_body(args, dry) -> int:
     heading = artefacts.first_heading(text)
     if not heading:
         errors.die("body has no heading: " + path)
-    gh.need_gh()
-    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
-        handle.write(text)
-        tmp = handle.name
-    gh.ghm(["issue", "edit", str(issue), "--body-file", tmp], dry)
-    Path(tmp).unlink()
+    tracker.get().preflight()
+    tracker.get().set_body(issue, text, dry)
     if dry:
         return 0
-    readback = gh.get_issue_body(issue)
+    read = tracker.get().get_issue(issue)
+    readback = read["body"] if read is not None else None
     if readback is None or heading not in readback:
         errors.drift(f"the body of #{issue} does not carry: {heading}")
     print(f"edited #{issue}")
@@ -746,16 +735,9 @@ def create_issue(
     if dry:
         print(f"would: gh issue create --title {title} --body-file <tmp>", file=sys.stderr)
         return ""
-    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
-        handle.write(body_text)
-        tmp = handle.name
-    url = gh.out(["issue", "create", "--title", title, "--body-file", tmp])
-    Path(tmp).unlink()
-    if not url:
+    num = tracker.get().create_issue(title, body_text, dry)
+    if not num:
         return ""
-    num = url.rstrip("/").split("/")[-1]
-    if not num.isdigit():
-        errors.die("could not read an issue number from: " + url)
     if rung:
         labels.apply_queue_label(num, rung, dry)
     if kind_label:
@@ -839,7 +821,7 @@ def cmd_publish_spec(args, dry) -> int:
                 rung = label
             else:
                 extra_labels.append(label)
-        gh.need_gh()
+        tracker.get().preflight()
         num = create_issue(topic, marked, kind, rung, extra_labels, dry)
         if dry:
             return 0
@@ -848,8 +830,8 @@ def cmd_publish_spec(args, dry) -> int:
         spec_in = "body"
     else:
         num = str(issue)
-        gh.need_gh()
-        bodies = gh.get_issue_comments(num)
+        tracker.get().preflight()
+        bodies = tracker.get().comment_bodies(num)
         if bodies is None:
             errors.envfail(f"could not read the comments of #{num}")
         newest = ""
@@ -878,18 +860,17 @@ def cmd_recover_spec(args, dry) -> int:
     _unknown(args, {"--issue", issue})
     if not issue:
         errors.die("usage: work-queue recover-spec --issue N")
-    gh.need_gh()
-    read = gh.get_issue(issue)
+    tracker.get().preflight()
+    read = tracker.get().get_issue(issue)
     if read is None:
         errors.envfail(f"could not read #{issue}")
-    marked = gh.get_issue_comments(issue)
+    marked = tracker.get().comment_bodies(issue)
     if marked is None:
         errors.envfail(f"could not read #{issue}")
     spec_comments = [t for t in marked if t.startswith("<!-- spec:")]
-    text = spec_comments[-1] if spec_comments else (read.get("body") or "")
+    text = spec_comments[-1] if spec_comments else read["body"]
     if not text:
-        resolved = gh.run(["issue", "view", str(issue), "--json", "number"])
-        if resolved.returncode != 0:
+        if tracker.get().get_issue(issue) is None:
             errors.die(f"no such issue: #{issue}")
     print(text)
     return 0
@@ -933,7 +914,7 @@ def cmd_create(args, dry):
     )
     if queued and not kind:
         errors.die("--kind is required when the issue lands in the queue; human:question is the exception")
-    gh.need_gh()
+    tracker.get().preflight()
 
     num = create_issue(title, text, kind or "", park or "", extra_labels, dry, priority or "")
     if dry:
@@ -961,7 +942,7 @@ def cmd_promote(args, dry):
     kind = artefacts.frontmatter_field(path, "kind")
     if kind and not labels.is_item_kind("kind:" + kind):
         errors.die(f"{path} records 'kind: {kind}', which is not one of: " + " ".join(k.split(':', 1)[1] for k in labels.ITEM_KINDS))
-    gh.need_gh()
+    tracker.get().preflight()
     if dry:
         print(f"would: gh issue create --title {title} --body-file {path}")
         print(f"would: park the new issue at human:triage and write issue: into {path}")
