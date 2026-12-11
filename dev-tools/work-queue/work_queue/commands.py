@@ -396,7 +396,7 @@ def cmd_move(args, dry):
         errors.die("usage: work-queue move --issue N --to <label>")
     if not labels.is_vocab(to):
         errors.die(f"'{to}' is not in the vocabulary (see: work-queue init --help)")
-    gh.need_gh()
+    tracker.get().preflight()
 
     # One precondition for every rung, separate from the evidence each rung demands.
     if to.startswith("agent:"):
@@ -417,7 +417,7 @@ def cmd_move(args, dry):
         labels.apply_queue_label(n, to, dry)
         labels.clear_assignees(n, dry)
         if reason:
-            gh.ghm(["issue", "comment", str(n), "--body", f"Moved to {to}: {reason}"], dry)
+            tracker.get().post_comment(n, f"Moved to {to}: {reason}", dry)
     else:
         labels.ensure_labels(dry)
         labels.add_label(n, to, dry)
@@ -581,8 +581,8 @@ def cmd_park(args, dry):
         errors.die("--to must be one of: " + " ".join(PARK_TARGETS))
     if not reason:
         errors.die("--reason TEXT is required")
-    gh.need_gh()
-    gh.ghm(["issue", "comment", str(n), "--body", f"Parked at {to}: {reason}"], dry)
+    tracker.get().preflight()
+    tracker.get().post_comment(n, f"Parked at {to}: {reason}", dry)
     labels.apply_queue_label(n, to, dry)
     labels.clear_assignees(n, dry)
     return 0
@@ -595,7 +595,7 @@ def cmd_kind(args, dry):
         errors.die("--issue N is required")
     if not labels.is_item_kind(to):
         errors.die("--to must be one of: " + " ".join(labels.ITEM_KINDS))
-    gh.need_gh()
+    tracker.get().preflight()
     labels.ensure_labels(dry)
     current = labels.labels_of(n)
     if current is None:
@@ -616,7 +616,7 @@ def cmd_priority(args, dry):
         errors.die("--issue N is required")
     if not labels.is_priority(to):
         errors.die("--to must be one of: " + " ".join(labels.PRIORITIES))
-    gh.need_gh()
+    tracker.get().preflight()
     labels.ensure_labels(dry)
     current = labels.labels_of(n)
     if current is None:
@@ -1033,7 +1033,7 @@ def cmd_migrate(args, dry):
         errors.die("usage: work-queue migrate --map FILE   (lines: old->new, or old->- to drop)")
     if not Path(path).is_file():
         errors.die(f"no such map file: {path}")
-    gh.need_gh()
+    tracker.get().preflight()
     labels.ensure_labels(dry)
     for raw in Path(path).read_text().splitlines():
         line = raw.split("#", 1)[0].strip()
@@ -1045,24 +1045,20 @@ def cmd_migrate(args, dry):
         old, new = old.strip(), new.strip()
         if not old:
             continue
-        listed = gh.list_json(state="all", labels=old, fields="number")
+        listed = tracker.get().list_issues(state="all", label=old)
         if listed is None:
             errors.envfail("could not list the issues")
         numbers = [i["number"] for i in listed]
         for n in numbers:
             if new != "-":
-                r = gh.ghm(["issue", "edit", str(n), "--add-label", new], dry)
-                if r is not None and r.returncode != 0:
-                    errors.warn(f"could not add {new} to #{n}")
-            r = gh.ghm(["issue", "edit", str(n), "--remove-label", old], dry)
-            if r is not None and r.returncode != 0:
-                errors.warn(f"could not remove {old} from #{n}")
+                tracker.get().add_label(n, new, dry)
+            tracker.get().remove_label(n, old, dry)
             print(f"#{n}: {old} → {new}")
-        gh.ghm(["label", "delete", old, "--yes"], dry)
+        tracker.get().delete_label(old, dry)
         if dry:
             print(f"label '{old}' would be deleted")
         else:
-            remaining = gh.get_label_names()
+            remaining = tracker.get().label_names()
             if remaining is None:
                 errors.warn(f"could not verify the deletion of label '{old}'")
             elif old in remaining:
