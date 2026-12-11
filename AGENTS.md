@@ -95,5 +95,3 @@ a frozen count for a file not cleaned yet, and it may only go down. Cleaning a
 file means fixing its findings and deleting its baseline line. The same test
 script proves the ratchet: a baseline of N tolerates N findings, fails at N+1,
 and fails when the file drops below N, so slack has to be given back.
-
-- Do not commit unless asked. Leave changes in the working tree for review.
