@@ -254,6 +254,43 @@ def a_merged_branch_is_deleted(root, repo):
 
 
 @repo_case
+def a_squash_on_the_remote_with_a_stale_local_base_is_deleted(root, repo):
+    """The merge reached origin first, so the local base is a merge behind."""
+    wt = add_worktree(repo, "feat/remote")
+    write(wt / "src" / "r.js", "export const r = 1;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "r")
+    git(repo, "merge", "--squash", "-q", "feat/remote")
+    commit_on(repo, "squashed feat/remote")
+    git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    git(repo, "reset", "--hard", "-q", "HEAD~1")
+    result = run("--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("branch deleted", "branch    deleted (squashed as" in result.stdout,
+          result.stdout)
+    check("names the remote ref", "on origin/main" in result.stdout, result.stdout)
+
+
+@repo_case
+def a_branch_merged_nowhere_with_a_stale_base_is_told_to_pull(root, repo):
+    """Nothing matches and the base is behind, so say that instead of refusing."""
+    wt = add_worktree(repo, "feat/behind")
+    write(wt / "src" / "b.js", "export const b = 1;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "b")
+    write(repo / "src" / "other.js", "export const o = 2;\n")
+    git(repo, "add", ".")
+    commit_on(repo, "work that reached the remote only")
+    git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    git(repo, "reset", "--hard", "-q", "HEAD~1")
+    result = run("--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("kept with the pull instruction",
+          "branch    kept (local main is behind origin/main; pull and re-run)"
+          in result.stdout, result.stdout)
+
+
+@repo_case
 def an_unmerged_branch_is_kept(root, repo):
     wt = add_worktree(repo, "feat/u")
     write(wt / "src" / "u.js", "export const u = 3;\n")
@@ -420,6 +457,8 @@ def main():
                     a_partial_squash_is_kept,
                     a_branch_that_gained_a_commit_after_the_squash_is_kept,
                     an_empty_branch_does_not_crash_the_patch_id_lookup,
+                    a_squash_on_the_remote_with_a_stale_local_base_is_deleted,
+                    a_branch_merged_nowhere_with_a_stale_base_is_told_to_pull,
                     an_unmerged_branch_is_kept]:
         case_fn()
     print()

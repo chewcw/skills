@@ -309,6 +309,13 @@ is an ancestor of it (a merge commit, a rebase or fast-forward), or a commit on
 base carries exactly the same patch (a squash merge, which ancestry cannot see).
 It prints `deleted (squashed as <sha> on <base>)` in the second case.
 
+A squash made on the forge lands on `origin/<base>` first, so the local base can be a
+merge behind. The search falls back to `origin/<base>` when that ref exists, and then
+prints `deleted (squashed as <sha> on origin/<base>)`. When nothing matches and the local
+base is behind, it prints `kept (local <base> is behind origin/<base>; pull and re-run)`.
+Pull and run it again. The script calls no network, so a stale remote-tracking ref gives
+the old answer instead of removing the wrong branch.
+
 A branch that gained a commit after the squash, or a squash whose conflicts were
 resolved differently, does not match and prints `kept (content not on <base>)`.
 That is expected: the branch holds work base does not. Report the line as printed

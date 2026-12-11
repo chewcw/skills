@@ -192,7 +192,9 @@ Then run the cleanup with `--delete-branch`, and copy its `copied`, `identical`,
 `conflict` and `blocked` lines into the reply. That script accepts two proofs the
 work is on base: ancestry (merge commit, rebase, fast-forward) or an identical
 patch (a squash merge). A branch that gained a commit after the squash prints
-`kept (content not on <base>)` and stays, because it holds work base does not.
+`kept (content not on <base>)` and stays, because it holds work base does not. When the
+local base is only behind `origin/<base>`, the line says so and names the pull, because a
+merge made on the forge reaches the remote first.
 
 Do not say all agent state lives in the main checkout unless those lines show it
 was copied or counted as identical.
