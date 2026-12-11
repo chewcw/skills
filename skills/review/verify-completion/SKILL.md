@@ -1,6 +1,6 @@
 ---
 name: verify-completion
-description: Prove the work is done before claiming it is done. Use at the end of any task, plan execution, bug fix, or feature before reporting success to the human or moving to the next rung — and before calling finish-branch. Triggered by reporting "done", "complete", or "all tests pass", and by any pre-merge claim about the suite — "the tests passed", "we can merge", "the suite is green" — which is checked here before finish-branch is reached, not assumed.
+description: Prove the work is done before claiming it is done. Use it at the end of any task, plan execution, bug fix, or feature. Use it before reporting success to the human, before moving to the next rung, and before calling finish-branch. Trigger phrases are "done", "complete", or "all tests pass". It also answers any pre-merge claim about the suite, such as "the tests passed", "we can merge", or "the suite is green". The claim is verified here before finish-branch is reached. It is never assumed.
 ---
 
 # Verify completion
@@ -17,12 +17,12 @@ counts.
 
 ## Entry gate
 
-- If you were invoked manually with no finished work and no contract (task file, spec section, or pasted ask) in this chat, stop and ask: "What should I verify? Give me the work and the contract." Do not move on until you get them.
+- You may be invoked manually, with no finished work and no contract in this chat. A contract is a task file, a spec section, or a pasted ask. When that happens, stop and ask: "What should I verify? Give me the work and the contract." Do not move on until you get them.
 - Do not search the repo for finished work to verify.
 
 ## The Gate
 
-Three checks, in order. Do not skip any. Do not merge them into one
+Three steps, in order. Do not skip any. Do not merge them into one
 impression — run each and record what it returned.
 
 ### 1. Run the proof
@@ -38,7 +38,7 @@ Slow suite rule: during tasks run the files the task touched plus the nearest su
   success as done.
 - Skipped/xfail tests: name each one and why. A hidden skip is an open
   defect, not a green suite.
-- No test suite exists: run whatever executable check the change allows (the
+- No test suite exists: run whatever executable proof the change allows (the
   build, the script, the manual command from the plan). Name what was *not*
   verified.
 
@@ -46,7 +46,7 @@ Slow suite rule: during tasks run the files the task touched plus the nearest su
 
 Open the requirement source — the plan task's Deliverable and Acceptance
 statements, the spec's acceptance criteria, or the human's original ask —
-and check each line against evidence:
+and verify each line against evidence:
 
 | Contract line | Evidence |
 |---|---|
@@ -58,10 +58,10 @@ Any line with no evidence is a gap. Fix it or report it as not done. This is
 where "implemented everything except the acceptance criterion nobody wrote a
 test for" gets caught.
 
-### 3. Check the blast radius
+### 3. Verify the blast radius
 
-Confirm nothing outside the task broke: the full suite (step 1) covers it if
-the repo has one; otherwise run the checks nearest the changed files. State
+Verify that nothing outside the task broke. The full suite (step 1) covers it
+when the repo has one. Otherwise run the tests nearest the changed files. State
 in one line what was and was not covered.
 
 ## The Report
@@ -72,7 +72,7 @@ End every completion report with this block, filled in:
 Verified:
 - Command: <exact test/proof command>
 - Result: <N passed, 0 failed, <M> skipped (<names>)>   [paste tail if failures]
-- Contract: <source file>, all <K> criteria checked against tests
+- Contract: <source file>, all <K> criteria verified against tests
 - Not covered: <one line, or "nothing">
 ```
 
@@ -83,8 +83,8 @@ a finished costume.
 
 | Excuse | Reality |
 |--------|---------|
-| "Tests passed when I ran them a while ago" | Code changed since then, or it didn't. The run is cheap; rerun it. |
-| "The suite is slow, I'll run the changed file only" | Untested blast radius is how task N breaks task N+1. Run the full suite at the end; per-file runs are for mid-task iteration only. |
+| "Tests passed when I ran them a while ago" | Code changed since then, or it didn't. The run is cheap. Rerun it. |
+| "The suite is slow, I'll run the changed file only" | Untested blast radius is how task N breaks task N+1. Run the full suite at the end. Per-file runs are for mid-task iteration only. |
 | "The implementer subagent said tests pass" | Its report is a claim. Step 1 reruns the proof in the controller session before any verdict. |
-| "It's just a docs/config change" | Then step 2 is the whole gate: re-read the contract and check it. Say that explicitly instead of skipping silently. |
+| "It's just a docs/config change" | Then step 2 is the whole gate: re-read the contract and verify it. Say that explicitly instead of skipping silently. |
 | "I'm confident" | Confidence is not a run. The block above is. |

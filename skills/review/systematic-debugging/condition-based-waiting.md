@@ -92,7 +92,7 @@ See `condition-based-waiting-example.ts` in this directory for complete implemen
 **❌ Stale data:** Cache state before loop
 **✅ Fix:** Call getter inside loop for fresh data
 
-## When Arbitrary Timeout IS Correct
+## When an Arbitrary Timeout Is Right
 
 ```typescript
 // Tool ticks every 100ms - need 2 ticks to verify partial output

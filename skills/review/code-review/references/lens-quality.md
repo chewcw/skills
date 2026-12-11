@@ -1,6 +1,6 @@
 <!-- Lens for `code-review`. Condensed English rendering of
      awesome-skills/code-review-skill `reference/code-quality-universal.md` (MIT).
-     The upstream file is the fuller source; this copy is the review-sized version.
+     The upstream file is the fuller source. This copy is the review-sized version.
      `SKILL.md` supersedes this file where the two disagree. -->
 
 # Quality lens
