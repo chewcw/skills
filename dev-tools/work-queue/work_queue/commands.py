@@ -1037,6 +1037,16 @@ def cmd_create(args, dry):
     )
     if queued and not kind:
         errors.die("--kind is required when the issue lands in the queue; human:question is the exception")
+    agent_landing = any(label.startswith("agent:") for label in extra_labels)
+    priority_values = {priority} if priority else set()
+    priority_values.update(label for label in extra_labels if label.startswith("priority:"))
+    for label in extra_labels:
+        if label.startswith("priority:") and not labels.is_priority(label):
+            errors.die(f"{label} is not a valid priority: " + " ".join(labels.PRIORITIES))
+    if len(priority_values) > 1:
+        errors.die("--priority takes one value: " + " ".join(sorted(priority_values)))
+    if agent_landing and not priority:
+        errors.die("--priority is required when the issue lands on an agent lane: " + " ".join(labels.PRIORITIES))
     tracker.get().preflight()
 
     num = create_issue(title, text, kind or "", park or "", extra_labels, dry, priority or "")
