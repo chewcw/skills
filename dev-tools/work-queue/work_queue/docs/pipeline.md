@@ -122,6 +122,9 @@ or `recover-spec`.
 - **Where the spec lives.** `publish-spec --issue` posts it as a marked comment;
   `publish-spec --new` puts the marked spec in the issue body. `move --to agent:plan`
   accepts either form.
+- **The spec lives in one directory.** `publish-spec` and `move --spec` refuse a file outside
+  the directory `ai-path` owns. They also accept the main checkout's copy when a worktree
+  resolves to it. `--outside-reason TEXT` accepts a file where it is and prints the reason.
 
 ## Frontmatter contract
 

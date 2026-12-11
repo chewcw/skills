@@ -1395,6 +1395,27 @@ cd "$tmp/wt" || exit 1
 check "the main checkout's spec is accepted from the worktree" "$?" "0"
 cd "$tmp/work" || exit 1
 
+# dev-tools/work-queue/tests/test.sh
+echo "T47f publish-spec refuses an outside spec in both shapes"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p docs
+printf -- '---\ntopic: outside\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > docs/outside.md
+out=$("$queue" publish-spec --spec docs/outside.md --issue 2 2>&1); check "publish refuses an outside spec" "$?" "1"
+contains "docs/outside.md" "$out" "the message names the file"
+contains ".ai/specs" "$out" "the message names the specs directory"
+contains "--outside-reason" "$out" "the message names the escape hatch"
+check "nothing was posted" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+"$queue" publish-spec --spec docs/outside.md --new --kind kind:feature --label agent:plan >/dev/null 2>&1
+check "the new shape refuses it too" "$?" "1"
+check "no issue was created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
+
+echo "T47g the escape hatch publishes an outside spec and prints why"
+out=$("$queue" publish-spec --spec docs/outside.md --issue 2 --outside-reason "vendor doc" 2>&1)
+check "publish with a reason exits 0" "$?" "0"
+contains "vendor doc" "$out" "the reason is printed"
+check "the marker landed" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec: outside -->"))] | length' "$FAKEGH_STATE")" "1"
+check "the file records the issue" "$(grep -c '^issue: 2$' docs/outside.md)" "1"
+
 echo "T51 priority sets one value and replaces the old one"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" priority --issue 2 --to priority:low >/dev/null 2>&1

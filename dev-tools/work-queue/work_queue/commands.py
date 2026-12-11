@@ -758,6 +758,7 @@ def cmd_publish_spec(args, dry) -> int:
     issue = _opt(args, "--issue")
     topic = _opt(args, "--topic")
     kind = _opt(args, "--kind")
+    outside_reason = _opt(args, "--outside-reason")
     new = "--new" in args
     supplied_labels = []
     i = 0
@@ -778,6 +779,8 @@ def cmd_publish_spec(args, dry) -> int:
         "--kind",
         kind,
         "--label",
+        "--outside-reason",
+        outside_reason,
     }
     known.update(supplied_labels)
     _unknown(args, known)
@@ -786,6 +789,7 @@ def cmd_publish_spec(args, dry) -> int:
         errors.die("usage: work-queue publish-spec --spec F (--issue N | --new)")
     if not Path(path).is_file():
         errors.die("no such spec file: " + path)
+    gates.gate_spec_location(path, outside_reason)
     topic = topic or artefacts.frontmatter_field(path, "topic")
     if not topic:
         errors.die(f"spec has no 'topic': {path}")
