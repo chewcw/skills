@@ -59,5 +59,5 @@ flowchart LR
 - WP-3.1 depends on vendor sandbox access (`O2`).
 ````
 
-Deliverable wording, level count, and when to split a package are `../wbs-rules.md`'s subject;
+Deliverable wording, level count, and when to split a package are `../wbs-rules.md`'s subject.
 this page holds the format, not the rules.

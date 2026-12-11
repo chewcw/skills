@@ -1,10 +1,10 @@
 # Pack format
 
 Seven documents, one generated file (`pack.json`), one seal per approved version. Column **names** are the contract: the validator finds every table by its headers, so renaming one fails the gate. Adding a column passes, unless it is a sizing column. The column names live in the page files
-under `references/pack/`; keep them exactly.
+under `references/pack/`. Keep them exactly.
 
 **No sizing anywhere in the pack, and capacity is not sizing.** No estimate column, no dev-day
-total, no duration, no schedule, no budget, no headcount. The receiving team sizes the work; the
+total, no duration, no schedule, no budget, no headcount. The receiving team sizes the work. The
 pack gives them the scope, the acceptance checks, and the design sections they size it from. The
 validator reports `ESTIMATE_IN_PACK` on a sizing column, a sizing heading, or an effort written
 in days, weeks, or points, so this is checked rather than trusted.
@@ -16,10 +16,10 @@ of `ESTIMATE_IN_PACK` costs the receiver the one number they need.
 **Every list the pack cites from elsewhere carries ids.** `R#`, `WP-`, `P#`, `A#`, `O#`, `D#`,
 and `PROOF-` as before, and in `04` the flow headings (`F#`), state rows (`ST#`), screen rows
 (`SC#`), and edge-case bullets (`E#`). Allocation rules and the shapes live in
-`references/ids.md`; a token claimed twice anywhere in the seven documents is a finding, so a
+`references/ids.md`. A token claimed twice anywhere in the seven documents is a finding, so a
 citation always resolves to exactly one item.
 
-**The text is the record; a picture is a view of it.** A graph-shaped section carries a `mermaid`
+**The text is the record. A picture is a view of it.** A graph-shaped section carries a `mermaid`
 block for the human who reads shape rather than rows. Every node, participant, and state drawn
 in that block is named in the prose beside it, so a reader who cannot see the picture loses
 nothing, and the agent that reads only the text has the same facts. `DIAGRAM_MISSING` asks for
@@ -28,11 +28,21 @@ direction.
 
 Naming: `NN-<topic>.md`, numbered from `00`. One idea per document. A reader should be able to read only `00-index.md` plus the one document their role needs.
 
-A document may be `[N/A — reason]` when the initiative genuinely has no such content: `00`, `01`, `03`, and `04` can, and the validator only reports a document that is *absent*. `02`, `05`, and `06` never can — they are the handoff, and a pack without them hands over nothing.
+A document may be `[N/A — reason]` when the initiative genuinely has no such content. That holds for `00`, `01`, `03`, and `04`, and the validator only reports a document that is *absent*. `02`, `05`, and `06` never can. They are the handoff, and a pack without them hands over nothing.
 
-A section whose content is a graph carries a picture in the same document, as a fenced `mermaid` block. The picture is not a separate file: it is text inside the authoritative document, so the seal covers it, the changelog diff shows it, and no regeneration step can leave it behind. The table is the record; the picture is how a reader gets the shape without rebuilding it. Where both exist, the validator compares them.
+A section whose content is a graph carries a picture in the same document, as a fenced `mermaid` block. The picture is not a separate file. It is text inside the authoritative document, so the seal covers it and the changelog diff shows it. No regeneration step can leave it behind. The table is the record. The picture is how a reader gets the shape without rebuilding it. Where both exist, the validator compares them.
 
-Every section whose parts have arrows between them carries the pair, at a low bar: `03 § Context` at two or more components, `03 § Runtime` when a scenario crosses a component boundary, `03 § Deployment` at two or more environments, `03 § Auth` when more than one party is named, `04 § Flows` at two or more steps, `04 § States` at two or more states, and `05 § Sequence` when two or more packages depend on something. In every one of these the bullets come first and the block second, so the text reader and the picture reader finish with the same facts. The exception is stated, not silent: a section that holds a single part, or nothing to draw, writes one line saying so, and the validator accepts that line in place of the block.
+Every section whose parts have arrows between them carries the pair, at a low bar. The bar is:
+
+- two or more components in `03 § Context`
+- a scenario that crosses a component boundary in `03 § Runtime`
+- two or more environments in `03 § Deployment`
+- more than one named party in `03 § Auth`
+- two or more steps in `04 § Flows`
+- two or more states in `04 § States`
+- two or more packages that depend on something in `05 § Sequence`
+
+In every one of these, the bullets come first and the block second. The text reader and the picture reader then finish with the same facts. The exception is stated, not silent. A section with a single part, or nothing to draw, writes one line saying so. The validator accepts that line in place of the block.
 
 ## Layout
 
@@ -64,12 +74,12 @@ previous (audit / diffs):
   v1.0  sealed 2026-12-03  v1.0.sha256  see CHANGELOG.diff
 ```
 
-Copy a version with `cp v1.0/[0-9][0-9]-*.md v1.1/`, never `cp -r`. Folder names are not sorted; `CURRENT` is authoritative (`v1.9` sorts after `v1.10` as text). Keep the `version:` field in `00-index.md` equal to the folder name, and set it before sealing.
+Copy a version with `cp v1.0/[0-9][0-9]-*.md v1.1/`, never `cp -r`. Folder names are not sorted, and `CURRENT` is authoritative (`v1.9` sorts after `v1.10` as text). Keep the `version:` field in `00-index.md` equal to the folder name, and set it before sealing.
 
 ## The pages
 
 Each page format lives in its own file under `references/pack/`, named for the document it
-formats. The rules above apply to every page; the page files carry only what is specific to
+formats. The rules above apply to every page. The page files carry only what is specific to
 that page, and never restate a rule from here. Open the page you are writing.
 
 | File | Formats | What it settles |
@@ -79,6 +89,6 @@ that page, and never restate a rule from here. Open the page you are writing.
 | `pack/02-requirements.md` | `02-requirements.md` | the requirement table, the `Verification` kinds, and NFR coverage |
 | `pack/03-architecture.md` | `03-architecture.md` | context, components, contracts, data, auth, runtime, deployment, cross-cutting concepts, known limitations |
 | `pack/04-design.md` | `04-design.md` | flows, states, permissions, rules, interfaces, data shapes, migration, release, edge cases |
-| `pack/05-phases-wbs.md` | `05-phases-wbs.md` | phases, the dictionary, consumes and produces, sequence; the splitting rules are `wbs-rules.md`'s subject |
+| `pack/05-phases-wbs.md` | `05-phases-wbs.md` | phases, the dictionary, consumes and produces, sequence. The splitting rules are `wbs-rules.md`'s subject |
 | `pack/06-delegated-and-open.md` | `06-delegated-and-open.md` | delegated decisions, open questions, external dependencies, risks, change control, proof of handoff |
 | `pack/changelog.md` | `CHANGELOG.md` at the initiative root | the audit log each version transition rewrites |

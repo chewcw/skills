@@ -2,7 +2,7 @@
 
 The WBS is the part of the pack the receiving team sizes and builds from. A WBS of activities produces a task list nobody can accept. A WBS of deliverables produces work packages with an owner, a spec section, and an acceptance check.
 
-**The pack carries no estimate.** Not dev-days, not man-days, not story points, not a total at the bottom. The people who do the work produce the number, and a number written by the requester or the agent reads as agreed when it is not. What the pack owes them is the scope, the pinned contracts, the acceptance checks, the design sections, and the unknowns — everything a competent person needs to size the work, and nothing that pretends to be the answer.
+**The pack carries no estimate.** Not dev-days, not man-days, not story points, not a total at the bottom. The people who do the work produce the number. A number written by the requester or the agent reads as agreed when it is not. What the pack owes them is the scope, the pinned contracts, the acceptance checks, the design sections, and the unknowns. That is everything a competent person needs to size the work, and nothing that pretends to be the answer.
 
 ## Deliverable-oriented
 
@@ -10,10 +10,10 @@ Every node is a **thing that exists when the work is done**, named as a noun phr
 
 | Wrong | Right | Why |
 |---|---|---|
-| Write the API | Invoice API | A verb is an activity; the noun is what exists afterwards |
+| Write the API | Invoice API | A verb is an activity. The noun is what exists afterwards |
 | Testing | Invoice API test suite | "Testing" never ends and has no acceptance |
 | Phase 2 work | Payment reconciliation | Phase is an attribute of a work package, not a work package |
-| Backend team tasks | Payment provider client | Team names change; deliverables do not |
+| Backend team tasks | Payment provider client | Team names change. Deliverables do not |
 | Implement error handling | Payment failure runbook and retry policy | The artifact is what gets accepted |
 
 The verb test: if you cannot point at the thing at the end and check it, it is not a node.
@@ -42,7 +42,7 @@ Check by asking, for each parent: if every child is complete, is the parent comp
 Two corollaries that catch most real mistakes:
 
 - **A work package traced to no requirement is an orphan.** Either a requirement is missing from `02`, or the work is unnecessary. Both are findings.
-- **A requirement traced to no work package is a coverage hole.** The receiving team will not plan work they cannot see, and it surfaces later as a surprise at the worst moment.
+- **A requirement traced to no work package is a coverage hole.** The receiving team will not plan work they cannot see. It surfaces later as a surprise at the worst moment.
 
 ## Enablers
 
@@ -73,7 +73,7 @@ Never decompose by activity ("design, build, test"), by team, or by file. Those 
 - A work package belongs to **exactly one phase**.
 - Phase dependencies are stated as order, never as dates. The pack carries no calendar: not a milestone, not a target week, not a "by Q2".
 
-Phases are a build order, not a schedule. `P1` then `P2` says which capability has to exist before the other can be demonstrated; it says nothing about when either lands.
+Phases are a build order, not a schedule. `P1` then `P2` says which capability has to exist before the other can be demonstrated. It says nothing about when either lands.
 
 ## Dictionary fields
 

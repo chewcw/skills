@@ -20,4 +20,4 @@ One file at the root, rewritten at each version transition so it always describe
 **Phases affected:** P2 gains WP-3.1.1. **Files touched:** 00, 02, 03, 05.
 ```
 
-A withdrawn requirement keeps its `R#` and keeps its row, with priority set to `W`, so the next reader sees that it was considered and dropped rather than never asked for. A withdrawn work package is deleted from the dictionary and named in the changelog.
+A withdrawn requirement keeps its `R#` and keeps its row, with priority set to `W`. The next reader then sees that it was considered and dropped, rather than never asked for. A withdrawn work package is deleted from the dictionary and named in the changelog.
