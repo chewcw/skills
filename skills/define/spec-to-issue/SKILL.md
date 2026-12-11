@@ -175,7 +175,7 @@ The `--priority` flag is required with `--label agent:plan`. It is refused with 
 
 The command writes `issue:` and `spec_in:` into the spec's frontmatter itself. Do not hand-edit them, and do not re-run a publish that failed for a reason the file has to fix.
 
-### 6. Move the rung
+### 7. Move the rung
 
 ```bash
 work-queue move --issue <n> --to agent:plan --spec <file>
@@ -195,7 +195,7 @@ Then run the same `move` again. The skill never re-runs publish to fix a move.
 
 Publishing never moves a label on an existing issue. `move` is what applies the rung. On a new issue, `--label agent:plan` already did.
 
-### 7. Carry the close-out command
+### 8. Carry the close-out command
 
 Append one line to the spec's `## Further Notes` section, with the number from step 5:
 
@@ -205,7 +205,7 @@ Issue #<n>: once the plan is sealed, run work-queue move --issue <n> --to agent:
 
 The published body or comment was copied before this line existed. Do not re-run `publish-spec` to sync it, because a second marked copy is worse than a stale one. `writing-plans` reads the file, not the thread.
 
-### 8. Report
+### 9. Report
 
 Four lines, then the next skill:
 
