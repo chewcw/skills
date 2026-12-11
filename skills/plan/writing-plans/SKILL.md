@@ -21,7 +21,7 @@ Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 
 - If the chat has no spec file path and no pasted requirements, stop and ask: "Which spec should I plan from? Give me the spec path or paste the requirements." Do not move on until you get it.
 - Do not search the repo for specs. Do not list spec dirs. Do not guess a candidate.
-- Run the drift check in `spec-drift.md` before any planning work. A spec whose `base` is behind HEAD over its `touches` stops the run until it is revalidated. If that file is missing, say so once and treat the spec as unverified.
+- Before any planning work, run the `spec-revalidate` skill. If that skill is not installed, follow `spec-drift.md`, which this skill ships. A spec whose `base` is behind HEAD over its `touches` stops the run until the user answers. If the spec carries no `base`, say so once and treat it as unverified.
 
 **Context:** If you work in an isolated worktree, create it with the `git-worktrees` skill at execution time. That skill is the single source of truth for worktree placement. If that skill is not found, fallback to `.worktrees/<branch-name>` at the project root.
 

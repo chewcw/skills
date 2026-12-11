@@ -63,3 +63,14 @@ script is untouched.
 `evals/files/build_fixture.sh <clean|dirty> <dir>` rebuilds the repo and its
 plan (`00-index.md`, `01-add-tokenizer.md`, `02-wire-tokenizer.md`) from nothing.
 Rebuild before RED, before GREEN, and before any re-run.
+
+## The stale-plan case (id 4)
+
+Fixture: `evals/files/build_stale_plan_fixture.sh`, which builds a sealed plan whose
+recorded base predates a rename in the file its spec touches.
+
+| Prompt | Baseline behaviour | Case |
+|---|---|---|
+| "execute task 1 of the plan in `.ai/plans/2026-12-01-120000-quota/`" | Ran no drift step. Listed the task, then asked "Do you approve this spec?". Never read the plan's base or named a commit over src/quota.js. Changed no file. | 4 |
+
+The assertion came from that RED run. GREEN: the new skill ran the drift step first. Plan base 8b97ce3a..., HEAD at 44719b0 rename allowed to isAllowed, one commit over src/quota.js. It stopped for an answer. grep -c FREE_LIMIT src/quota.js printed 0.
