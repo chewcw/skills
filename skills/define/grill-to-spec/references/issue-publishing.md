@@ -89,12 +89,24 @@ next: work-queue move --issue 12 --to agent:plan --spec .ai/specs/2026-01-01-120
 - **No `gh`, not authenticated, not a GitHub repo, no write access.** Exit 2. Write the file, set `status: local-only`, skip the issue, and continue. Do not run the `work-queue move` that follows: with no published marker and a status other than `ready` it refuses, and the rung correctly stays where it is. The full contract is `work-queue docs` → No tracker.
 - **Repo not found.** Exit 2, same as above. Check the remote, then retry. Do not fall back to creating a different repo.
 
+## Where the file lives
+
+`publish-spec` and `move --spec` accept a spec file in the directory `ai-path specs` prints.
+The command refuses a file outside that directory, and the message names both paths. A
+linked worktree also accepts the main checkout's copy of the same directory.
+
+`--outside-reason TEXT` accepts a spec from anywhere else and prints the reason. Use it for
+a vendored spec or a document from another repo. Never use it to avoid moving a file.
+
 ## Reading it back
 
 ```bash
 work-queue list --stage agent:plan
 work-queue claim --stage agent:plan     # prints the spec path
-work-queue recover-spec --issue 12 > .ai/specs/2026-01-01-120000-x-design.md
+work-queue recover-spec --issue 12 --write
 ```
 
-`recover-spec` prints the newest marked spec comment, or the issue body when no marked comment exists. Use it when the file is gone and the issue is all that is left.
+`recover-spec` reads the newest marked spec comment, or the issue body when no marked comment
+exists. `--write` puts it back in the specs directory with the frontmatter `move` needs, and
+it refuses an issue that already has a file. Use it when the file is gone and the issue is
+all that is left. Without `--write` the command prints the text and writes nothing.

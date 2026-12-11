@@ -99,6 +99,21 @@ def gate_failed(path):
     return artefacts.frontmatter_field(path, "gate").startswith("failed")
 
 
+def gate_spec_location(path, reason=""):
+    """A spec belongs in the directory `ai-path` owns."""
+    target = Path(path).resolve()
+    specs = Path(artefacts.resolved("specs", ".ai/specs")).resolve()
+    if target.is_relative_to(specs):
+        return
+    if reason:
+        errors.warn(f"spec {path} is outside {specs}; accepted for: {reason}")
+        return
+    errors.die(
+        f"spec {path} is outside the specs directory {specs}; move it there, "
+        "or pass --outside-reason TEXT to accept it where it is"
+    )
+
+
 def gate_spec_file(path, n):
     if not Path(path).is_file():
         errors.die(f"no such spec file: {path}")
@@ -122,9 +137,10 @@ def gate_spec_file(path, n):
         errors.die(f"spec is owned by issue {owned}, not #{n}")
 
 
-def gate_spec(path, n):
+def gate_spec(path, n, outside_reason=""):
     if not path:
         errors.die("--spec FILE is required to move to agent:plan")
+    gate_spec_location(path, outside_reason)
     gate_spec_file(path, n)
     count = comment_count(n, SPEC_MARK)
     if count > 0:
