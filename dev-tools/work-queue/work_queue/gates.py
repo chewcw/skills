@@ -9,7 +9,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from . import artefacts, errors, gh, labels
+from . import artefacts, errors, labels, tracker
 
 SPEC_MARK = "<!-- spec:"
 TRIAGE_MARK = "<!-- triage:"
@@ -25,10 +25,10 @@ def _labels(n):
 
 def _body(n):
     """Body text for an issue, refusing loudly when the read failed."""
-    issue = gh.get_issue(n)
+    issue = tracker.get().get_issue(n)
     if issue is None:
         errors.envfail(f"could not read the body of #{n}")
-    return issue.get("body") or ""
+    return issue["body"]
 
 
 def gate_kind(n):
@@ -69,13 +69,12 @@ def gate_answered(n):
 
 
 def comment_count(n, prefix):
-    comments = gh.get_comments(n)
+    comments = tracker.get().list_comments(n)
     if comments is None:
         errors.envfail(f"could not read the comments of #{n}")
     count = 0
     for comment in comments:
-        body = comment.get("body", "") if isinstance(comment, dict) else comment
-        if str(body or "").startswith(prefix):
+        if str(comment["body"]).startswith(prefix):
             count += 1
     return count
 
