@@ -1,6 +1,6 @@
 ---
 name: idea-refine
-description: Refines raw ideas into sharp, actionable concepts through structured divergent and convergent thinking. Use when an idea is still vague, when you need to stress-test assumptions before committing to a plan, or when you want to expand options before converging on one. Triggers on "ideate", "refine this idea", or "stress-test my plan".
+description: Refines raw ideas into sharp, actionable concepts through structured divergent and convergent thinking. Use it when an idea is still vague. Use it when you need to stress-test assumptions before committing to a plan. Use it when you want to expand options before converging on one. Triggers on "ideate", "refine this idea", or "stress-test my plan".
 ---
 
 # Idea Refine
@@ -15,8 +15,8 @@ Refines raw ideas into sharp, actionable concepts worth building through structu
 - Use when you need to stress-test assumptions before committing to a direction
 - Use when you want to expand options before converging on one
 - Trigger phrases: "Help me refine this idea", "Ideate on [concept]", "Stress-test my plan"
-- Not for: a user who is unsure what they want at all (use the intent interview inside `grill-to-spec`), or a direction already chosen that needs a spec (use `grill-to-spec`). With no queue installed, the entry gate in `test-driven-development` writes a short note to `.ai/inline/` before code; if that skill is not installed, say so and stop.
-- Route instead: the refined concept still needs a destination — one feature into the pipeline → `grill-to-spec`; bigger than one feature → `intent-to-scopes`; a spec with no interview → `spec-from-issue`
+- Not for: a user who is unsure what they want at all (use the intent interview inside `grill-to-spec`). Not for a direction already chosen that needs a spec (use `grill-to-spec`). With no queue installed, the entry gate in `test-driven-development` writes a short note to `.ai/inline/` before code. If that skill is not installed, say so and stop.
+- Route instead: the refined concept still needs a destination. One feature into the pipeline goes to `grill-to-spec`. Bigger than one feature goes to `intent-to-scopes`. A spec with no interview goes to `spec-from-issue`.
 
 ## How It Works
 
@@ -105,7 +105,7 @@ After the user reacts to Phase 1 (indicates which ideas resonate, pushes back, a
    Read `refinement-criteria.md` in this skill directory for the full evaluation rubric.
 
 3. **Surface hidden assumptions.** For each direction, explicitly name:
-   - What you're betting is true (but haven't validated)
+   - What you're betting is true (but have not checked)
    - What could kill this idea
    - What you're choosing to ignore (and why that's okay for now)
 
@@ -145,7 +145,7 @@ Produce a concrete artifact — a markdown one-pager that moves work forward:
 
 **The "Not Doing" list is arguably the most valuable part.** Focus is about saying no to good ideas. Make the trade-offs explicit.
 
-Ask the user if they'd like to save this to `.ai/ideas/[idea-name].md` (or a location of their choosing). Only save if they confirm.
+Ask the user if they'd like to save this to `.ai/ideas/[idea-name].md` (or a location of their choosing). Only save if they say yes.
 
 ### Anti-patterns to Avoid
 
@@ -193,4 +193,4 @@ After completing an ideation session:
 - [ ] Hidden assumptions are explicitly listed with validation strategies
 - [ ] A "Not Doing" list makes trade-offs explicit
 - [ ] The output is a concrete artifact (markdown one-pager), not just conversation
-- [ ] The user confirmed the final direction before any implementation work
+- [ ] The user approved the final direction before any implementation work

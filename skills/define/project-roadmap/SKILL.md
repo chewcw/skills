@@ -1,13 +1,13 @@
 ---
 name: project-roadmap
-description: Turn a system concept into a project definition, a requirements registry, and a multi-release roadmap before any implementation planning. Use when the user arrives with a concept note, an idea for a whole system, or a system to replace, and asks what it is made of, what goes into the first version, what waits, or what to build first, second and third. Covers "where do we start", "plan the next year of development", "what do I show the board", and "we have a wish list, what is the order". Stops at what to build and in what order; one release at that point goes to master-plan.
+description: Turn a system concept into a project definition, a requirements registry, and a multi-release roadmap before any implementation planning. Use it when the user arrives with a concept note, an idea for a whole system, or a system to replace. Use it when they ask what it is made of, and what goes into the first version. Use it when they ask what waits, or what to build first, second, and third. It covers "where do we start", "plan the next year of development", and "what do I show the board". It also covers "we have a wish list, what is the order". It stops at what to build and in what order. One release at that point goes to master-plan.
 ---
 
 # Project Roadmap
 
 **Announce at start:** "I'm using the project-roadmap skill. Discovery first, then the definition, requirements, and release order. No stack, no dates."
 
-Settles what the system is, what it must do, what it is made of, and in what order it gets built. It stops where the technical plan begins.
+Settles what the system is, what it must do, what it is made of, and in what order it gets built. It stops where the technical plan starts.
 
 ```
 concept (note | email | inventory | pitch)
@@ -40,7 +40,7 @@ each.
 | `PROJECT.md` | vision, users, what they do today, in and out of scope, success, refusals, binding constraints, `A-` assumptions, `O-` open questions | a release plan, a feature list, a schedule |
 | `REQUIREMENTS.md` | `RQ-` registry with source and acceptance criterion, `N-` non-functional targets, `C-` capability map | a design, an interface, a data model |
 | `ROADMAP.md` | `REL-` releases with objective, capabilities, dependencies, exit criteria, scope boundary, parallel tracks, `revision` and changelog | dates, effort, cost, headcount, technology |
-| `DECISIONS.md` | `D-` decisions deferred with owner and the release that must settle them; settled decisions with date and source, pointing at their ADR | a decision this skill made on the user's behalf |
+| `DECISIONS.md` | `D-` decisions deferred with owner and the release that must settle them. Settled decisions with date and source, pointing at their ADR | a decision this skill made on the user's behalf |
 | `history/rev-<NN>.md` | a verbatim copy of `ROADMAP.md` at each approved revision, zero-padded so file order is revision order | an edited copy, a diff, a hash |
 
 Identifiers: `RQ-01` requirement, `N-01` non-functional target, `C-01` capability, `F-01` foundation, `REL-1` release, `A-1` assumption, `O-1` open question, `D-1` deferred decision.
@@ -51,23 +51,23 @@ An `Out of scope` entry may name the `RQ-` it retires: `RQ-07 — supplier quali
 
 **Phase 0 — Load.** Read what exists: the note, the repo, prior docs. Print one screen: *known · will ask · out of reach*. Ask nothing a file already answers. Write no artifact yet.
 
-**Phase 1 — Discovery.** One question at a time: the problem and what people do today; who uses it and who decides; observable success; what would make it a failure even if it worked; the binding constraint. Each question carries your guess, what changes depending on the answer, and a recommendation. Stop once those five can be stated, restate them, and wait for a plain yes. With no live user, record each unanswered question as an `A-` with your guess, and never call the set approved.
+**Phase 1 — Discovery.** Ask one question at a time. The questions are the problem and what people do today, and who uses it and who decides. They also cover observable success, what would make it a failure even if it worked, and the binding constraint. Each question carries your guess, what changes depending on the answer, and a recommendation. Stop once those five can be stated. Restate them, and wait for a plain yes. With no live user, record each unanswered question as an `A-` with your guess. Never call the set approved.
 
-**Phase 2 — Requirements.** Elicit what the system must do and the targets it must hit. Each `RQ-` carries a source and an acceptance criterion a stranger could check. Non-functional targets get a number in `N-` (volume, latency, availability, retention, recovery). Anything unconfirmed becomes `A-` or `O-` with an owner; nothing is silently invented.
+**Phase 2 — Requirements.** Elicit what the system must do and the targets it must hit. Each `RQ-` carries a source and an acceptance criterion a stranger could check. Non-functional targets get a number in `N-` (volume, latency, availability, retention, recovery). Anything unconfirmed becomes `A-` or `O-` with an owner. Nothing is silently invented.
 
 **Phase 3 — Capabilities.** Group requirements into `C-` capabilities. A capability is something a user can do or see, never a layer ("the API work"), a phase ("MVP"), or a component ("the database"). It has an outcome and a boundary. Six to fifteen for one system. Past twenty, this is two systems: say so.
 
-**Phase 4 — Foundations.** Name what must exist before capabilities work: identity, master data, integration, eventing, reporting. Each `F-` names the capabilities it unblocks. Never design one here; how it is built is a `D-`.
+**Phase 4 — Foundations.** Name what must exist before capabilities work: identity, master data, integration, eventing, reporting. Each `F-` names the capabilities it unblocks. Never design one here. How it is built is a `D-`.
 
-**Phase 5 — Sequence.** Each release gets one objective, the `C-` and `F-` it delivers, its dependencies, observable exit criteria, and what it leaves out. Order by value, dependency and risk: the release that proves the riskiest assumption goes early, even if it is not the most valuable. State where work can run in parallel. A deadline the user gives cuts scope; it never expands a release.
+**Phase 5 — Sequence.** Each release gets one objective, the `C-` and `F-` it delivers, its dependencies, observable exit criteria, and what it leaves out. Order by value, dependency, and risk. The release that proves the riskiest assumption goes early, even if it is not the most valuable. State where work can run in parallel. A deadline the user gives cuts scope. It never expands a release.
 
-**Phase 6 — Challenge, then approve.** Run the checks below, fix what fails, then present one screen: releases in order, objective and exit criteria each, and the boundary. Ask for a plain yes. Set `status: approved`, bump the revision, and copy `ROADMAP.md` to `history/rev-<NN>.md` only after it.
+**Phase 6 — Challenge, then approve.** Run the checks below and fix what fails. Then present one screen: releases in order, objective and exit criteria each, and the boundary. Ask for a plain yes. Set `status: approved` and bump the revision. Copy `ROADMAP.md` to `history/rev-<NN>.md` only after the plain yes.
 
-Then run the gate: `python3 scripts/validate_roadmap.py docs/roadmap/<slug>`. It exits 0 clean and 1 with one line per finding. Fix what it reports and run it again. A clean exit is not the approval; the plain yes was.
+Then run the gate: `python3 scripts/validate_roadmap.py docs/roadmap/<slug>`. It exits 0 clean and 1 with one line per finding. Fix what it reports and run it again. A clean exit is not the approval. The plain yes was.
 
 **Phase 7 — Change.** Two kinds, and they edit different things. Name which one you are doing before touching a file.
 
-*7a — Revise the plan.* An implementation finding, a new stakeholder, or a dead capability. Classify it as scope, order, or definition; touch only those sections. A shipped release is closed: new wants go to a later release.
+*7a — Revise the plan.* An implementation finding, a new stakeholder, or a dead capability. Classify it as scope, order, or definition. Touch only those sections. A shipped release is closed. New wants go to a later release.
 
 *7b — Record a shipped release.* Walk that release's exit criteria when it ships. A criterion that fails, or that was met by work the roadmap never named, is drift. Drift is recorded, never edited away: append to that `REL-` block and change nothing else in it.
 
@@ -78,7 +78,7 @@ Then run the gate: `python3 scripts/validate_roadmap.py docs/roadmap/<slug>`. It
 
 Every `RQ-` or `C-` that shipped short gets exactly one disposition. Leftover never inherits its old slot: a re-home is a new sequencing decision made now, and the line records which one it was. Then run the checks below again on every release that moved, because a re-home can break a dependency line that was fine before.
 
-Both kinds end the same way: bump `revision`, write the changelog entry naming the affected releases, take the plain yes, then copy `ROADMAP.md` to the next `history/rev-<NN>.md` and run the gate again.
+Both kinds end the same way. Bump `revision` and write the changelog entry that names the affected releases. Take the plain yes. Then copy `ROADMAP.md` to the next `history/rev-<NN>.md` and run the gate again.
 
 ## Checks before approval
 
@@ -92,14 +92,14 @@ Both kinds end the same way: bump `revision`, write the changelog entry naming t
 ## Hard rules
 
 1. **Discovery before requirements, requirements before capabilities, capabilities before releases.** A release list written before the capability map is a guess with headings.
-2. **No estimate, no date, no cost, no headcount.** A constraint the user states is a fact in `PROJECT.md`; it never becomes a schedule. The team that builds sizes the work.
+2. **No estimate, no date, no cost, no headcount.** A constraint the user states is a fact in `PROJECT.md`. It never becomes a schedule. The team that builds sizes the work.
 3. **No stack, no schema, no vendor, no interface.** Each leaves as a `D-` with an owner and the release that must settle it. This is the boundary that lets one release be planned properly later.
 4. **An unmarked guess is a defect.** Unknown is `O-` with an owner and a date. Assumed is `A-`. Deferred is `D-`. Empty is not allowed.
-5. **A capability with no requirement is scope creep**; a requirement in no release is a dropped requirement. Both are fixed before approval.
-6. **A foundation is never invisible.** Hiding it in a release it does not fit is how the first release becomes late and the second becomes impossible.
+5. **A capability with no requirement is scope creep. A requirement in no release is a dropped requirement.** Both are fixed before approval.
+6. **A foundation is never invisible.** Hiding it in a release it does not fit makes the first release late and the second impossible.
 7. **An approved roadmap changes by revision, not by edit.** Changelog names the releases that moved.
-8. **A promise stays recoverable; a shipped release stays closed.** Every approved revision of `ROADMAP.md` has a byte-for-byte copy in `history/`. A closed release accepts two appends and nothing else: an `**As built**` line, and one `**Disposition**` per item that shipped short. Rewriting it to match what happened destroys the only record that keeps the next release order honest.
-9. **This skill writes no code, no repo scaffold, no spec, no tasks.** One approved release goes to `master-plan`; this skill never runs it.
+8. **A promise stays recoverable. A shipped release stays closed.** Every approved revision of `ROADMAP.md` has a byte-for-byte copy in `history/`. A closed release accepts two appends and nothing else. The first is an `**As built**` line. The second is one `**Disposition**` per item that shipped short. Rewriting it to match what happened destroys the only record that keeps the next release order honest.
+9. **This skill writes no code, no repo scaffold, no spec, no tasks.** One approved release goes to `master-plan`. This skill never runs it.
 
 ## Red flags
 
@@ -116,7 +116,7 @@ Both kinds end the same way: bump `revision`, write the changelog entry naming t
 ## Verification
 
 - [ ] A fit line opened the run
-- [ ] Questions came first; the first artifact was written after at least one answer
+- [ ] Questions came first. The first artifact was written after at least one answer
 - [ ] All four documents exist under `docs/roadmap/<slug>/`
 - [ ] `PROJECT.md` states vision, users, today's process, in and out of scope, success, refusals and the binding constraint
 - [ ] Every `RQ-` has a source and an observable acceptance criterion, and maps to a `C-`

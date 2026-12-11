@@ -43,7 +43,7 @@ scripts/start-server.sh --project-dir /path/to/project --open
 #           "state_dir":"/path/to/project/.ai/brainstorm/12345-1706000000/state"}
 ```
 
-Save `screen_dir` and `state_dir` from the response. With `--open`, the browser opens itself when you push the first screen — you don't need to ask the user to open it, but still share the URL as a fallback (headless/remote setups won't auto-open).
+Save `screen_dir` and `state_dir` from the response. With `--open`, the browser opens itself when you push the first screen. You do not need to ask the user to open it. Still share the URL as a fallback, because headless and remote setups will not auto-open.
 
 **The URL contains a session key (`?key=…`).** The server rejects any request
 without it, so always give the user the **complete** URL from the `url` field —
@@ -53,11 +53,11 @@ the network can't read the screens or inject events. After the first load the
 browser remembers the key via a cookie, so reloads and `/files/*` assets work
 without repeating it.
 
-**Finding connection info:** The server writes its startup JSON to `$STATE_DIR/server-info`. If you launched the server in the background and didn't capture stdout, read that file to get the URL and port. When using `--project-dir`, check `<project>/.ai/brainstorm/` for the session directory.
+**Finding connection info:** The server writes its startup JSON to `$STATE_DIR/server-info`. If you started the server in the background and didn't capture stdout, read that file to get the URL and port. When using `--project-dir`, check `<project>/.ai/brainstorm/` for the session directory.
 
 **Note:** Pass the project root as `--project-dir` so mockups persist in `.ai/brainstorm/` and survive server restarts. Without it, files go to `/tmp` and get cleaned up. Do NOT add `.ai/` to `.gitignore` automatically — the user decides whether to commit it.
 
-**Launching the server by platform:**
+**Starting the server by platform:**
 
 **Claude Code:**
 ```bash
@@ -89,7 +89,7 @@ scripts/start-server.sh --project-dir /path/to/project --open --foreground
 scripts/start-server.sh --project-dir /path/to/project --open --foreground
 ```
 
-**Other environments:** The server must keep running in the background across conversation turns. If your environment reaps detached processes, use `--foreground` and launch the command with your platform's background execution mechanism.
+**Other environments:** The server must keep running in the background across conversation turns. If your environment reaps detached processes, use `--foreground` and start the command with your platform's background execution mechanism.
 
 If the URL is unreachable from your browser (common in remote/containerized setups), bind a non-loopback host:
 
@@ -105,7 +105,7 @@ Use `--url-host` to control what hostname is printed in the returned URL JSON.
 ## The Loop
 
 1. **Check server is alive**, then **write HTML** to a new file in `screen_dir`:
-   - **Required: confirm the server is alive before referring to the URL or pushing a screen.** Check that `$STATE_DIR/server-info` exists and `$STATE_DIR/server-stopped` does not. If it has shut down, restart it with `start-server.sh` using the **same `--project-dir`** — it reuses the same port, so the user's open tab reconnects on its own (it shows a "paused" overlay while the server is down) and you don't need to send a new URL. The server auto-exits after 4 hours idle (configurable with `--idle-timeout-minutes`).
+   - **Required: check the server is alive before referring to the URL or pushing a screen.** Check that `$STATE_DIR/server-info` exists and `$STATE_DIR/server-stopped` does not. If it has shut down, restart it with `start-server.sh` using the **same `--project-dir`**. It reuses the same port, so the user's open tab reconnects on its own. The tab shows a "paused" overlay while the server is down, so you do not need to send a new URL. The server auto-exits after 4 hours idle (configurable with `--idle-timeout-minutes`).
    - Use semantic filenames: `platform.html`, `visual-style.html`, `layout.html`
    - **Never reuse filenames** — each screen gets a fresh file
    - Use your file-creation tool — **never use cat/heredoc** (dumps noise into terminal)
@@ -114,16 +114,16 @@ Use `--url-host` to control what hostname is printed in the returned URL JSON.
 2. **Tell user what to expect and end your turn:**
    - Remind them of the URL (every step, not just first)
    - Give a brief text summary of what's on screen (e.g., "Showing 3 layout options for the homepage")
-   - Ask them to respond in the terminal: "Take a look, then answer the numbered question in the terminal — a letter, or click an option. 'ok' takes the default."
+   - Ask them to respond in the terminal: "Take a look, then answer the numbered question in the terminal. Give a letter, or click an option. 'ok' takes the default."
 
 3. **On your next turn** — after the user responds in the terminal:
    - Read `$STATE_DIR/events` if it exists — this contains the user's browser interactions (clicks, selections) as JSON lines
    - Merge with the user's terminal text to get the full picture
-   - The terminal message is the primary feedback; `state_dir/events` provides structured interaction data
+   - The terminal message is the primary feedback. `state_dir/events` provides structured interaction data
 
-4. **Iterate or advance** — if feedback changes current screen, write a new file (e.g., `layout-v2.html`). Only move to the next question when the current step is validated.
+4. **Iterate or advance** — if feedback changes current screen, write a new file (e.g., `layout-v2.html`). Only move to the next question when the current step is settled.
 
-5. **Unload when returning to terminal** — when the next step doesn't need the browser (e.g., a clarifying question, a tradeoff discussion), push a waiting screen to clear the stale content:
+5. **Unload when returning to terminal** — when the next step does not need the browser, push a waiting screen to clear the stale content. Examples are a clarifying question and a tradeoff discussion:
 
    ```html
    <!-- filename: waiting.html (or waiting-2.html, etc.) -->
@@ -272,7 +272,7 @@ If `$STATE_DIR/events` doesn't exist, the user didn't interact with the browser 
 
 - **Scale fidelity to the question** — wireframes for layout, polish for polish questions
 - **Explain the question on each page** — "Which layout feels more professional?" not just "Pick one". Add one line of why the answer matters, so the page reads on its own.
-- **Carry the question ID and default onto the page** — show the question's ID next to its text and mark which option is the default. The browser choice and the terminal reply are the same question, resolved the same way: an unclear reply takes the default.
+- **Carry the question ID and default onto the page.** Show the question's ID next to its text and mark which option is the default. The browser choice and the terminal reply are the same question, resolved the same way. An unclear reply takes the default.
 - **Iterate before advancing** — if feedback changes current screen, write a new version
 - **2-4 options max** per screen
 - **Use real content when it matters** — for a photography portfolio, use actual images (Unsplash). Placeholder content obscures design issues.

@@ -2,11 +2,11 @@
 
 <!-- Vendored from `grill-to-spec/references/spec-format.md`. Keep every copy in sync when the template changes: this one and the `spec-to-issue` copy. This copy keeps `spec-from-issue` installable on its own. -->
 
-Same template as `grill-to-spec` (interview); this skill (AFK) reads this local copy. If the template changes, update both files.
+Same template as `grill-to-spec` (interview). This skill (AFK) reads this local copy. If the template changes, update both files.
 
 ## File
 
-`.ai/specs/YYYY-MM-DD-HHMMSS-<topic>-design.md`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
+`.ai/specs/YYYY-MM-DD-HHMMSS-<topic>-design.md`. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 
 ## Frontmatter
 
@@ -16,9 +16,9 @@ topic: <topic>
 status: draft            # draft, ready, needs-triage, or local-only
 gate: passed             # or: failed — <the line that missed>: <what is missing>
 repo: <owner/name>
-issue: 0                 # issue number after publishing; 0 = not published; none = no ticket wanted
+issue: 0                 # scope ticket pointer: issue number after publishing; 0 = not published; none = no ticket wanted
 spec_in: comment         # or body, when the spec is the issue body
-intent: <slug>@<rev>     # omit when the work has no intent file
+intent: <slug>@<rev>     # fill from the intent file loaded or linked at spec start; omit only when no intent file exists
 revision: 1              # 1 at the gate; bump on a direction change, not on a rewording
 base: 3f2a1cd            # git rev-parse HEAD when the gate passed
 touches:                 # the existing code this spec assumes, as git pathspecs
@@ -28,7 +28,7 @@ touches:                 # the existing code this spec assumes, as git pathspecs
 
 `verify` in the work queue reads `issue:` and `status:`. A wrong value there makes the issue look unspecced, so write both even when the spec was not published.
 
-`issue: none` is the one value that means "this design will never have a ticket". It is written by hand, on a design file from the no-queue path, when the user does not want a ticket. `verify` skips it, so a deliberate standalone design stops being reported as a spec with no ticket. `publish-spec` writes `issue:` and `spec_in:` itself; do not edit them by hand after a publish.
+`issue: none` is the one value that means "this design will never have a ticket". It is written by hand, on a design file from the no-queue path, when the user does not want a ticket. `verify` skips it. So a deliberate standalone design stops being reported as a spec with no ticket. `publish-spec` writes `issue:` and `spec_in:` itself. Do not edit them by hand after a publish.
 
 `status` and `gate` are the file's own verdict, and they are what tells a failed draft from a finished spec:
 
@@ -40,11 +40,11 @@ Never leave `gate: failed` under `status: ready`. `work-queue move --to agent:pl
 
 ## Base and revision
 
-`base` is the commit the spec was last validated against, written once by the gate from `git rev-parse HEAD`. A planner compares it against the current HEAD before it writes anything. A spec with no `base` predates the check: say so once and treat it as unverified.
+`base` is the commit the spec was last checked against. The gate writes it once from `git rev-parse HEAD`. A planner compares it against the current HEAD before it writes anything. A spec with no `base` predates the check: say so once and treat it as unverified.
 
 `touches` lists the existing code the spec assumes, as git pathspecs. A directory, a bare filename, and a wildcard all work. `touches: []` means the spec assumes no existing code, and the path check is skipped.
 
-`revision` starts at 1 and moves only when a change contradicts a decision the spec made. A rename, a moved file, or a changed signature is mechanical: amend the line that named it, set `base` to the new HEAD, and add a `## Revisions` row without touching `revision`. A clarification is not a revision.
+`revision` starts at 1 and moves only when a change contradicts a decision the spec made. A rename, a moved file, or a changed signature is mechanical. Amend the line that named it, set `base` to the new HEAD, and add a `## Revisions` row. Do not change `revision`. A clarification is not a revision.
 
 The plan index records the pair it was planned from, so a later spec bump is a comparison and not a memory test: `spec: <path>@<rev>` and `base: <sha>`.
 
@@ -107,12 +107,12 @@ Newest first. One row per change to `base`, and one per `revision` bump.
 
 - **Ground it in the repo.** Read the code the spec touches. Resolve real paths, build and test commands, and existing patterns. The template omits file paths on purpose, but *Seams* and *Testing Decisions* still need real names.
 - **No placeholders.** No TBD, no "to be decided later", in any section.
-- **No conversation-only names.** Nothing that only parses for someone who sat in the interview: no "Option C", no reusing a repo word for your own sequencing.
+- **No conversation-only names.** Nothing that only parses for someone who sat in the interview. The forbidden shapes are "Option C" and a repo word reused for your own sequencing.
 - **Self-review before the gate.** Placeholders. Sections that contradict each other. Scope too wide for one plan. Any requirement a stranger could read two ways.
 
 ## Publishing
 
-Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is what makes the issue look specced; a draft that wears one is a failed draft that a later reader will mistake for a ready spec.
+Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is what makes the issue look specced. A draft that wears one is a failed draft. A later reader will mistake it for a ready spec.
 
 `work-queue publish-spec`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched. Contract: `issue-publishing.md`.
 

@@ -21,6 +21,8 @@ jobs:
         run: python3 scripts/bump_tool_ref.py --audit
       - name: the bump script still rewrites and still catches drift
         run: bash scripts/test_bump_tool_ref.sh
+      - name: the gate's behaviour-contract checks can fail
+        run: bash scripts/test_validate_skills.sh
 
   tools:
     strategy:

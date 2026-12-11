@@ -27,11 +27,11 @@ Every statement a receiving team might act on gets an ID. IDs are the reason a p
   `1` in its own namespace.
 - A number belongs to one row. Two rows with `R4` is `DUPLICATE_ID`: the second row is ignored,
   so the number would point at different text in `02` than in every document that cites it.
-- `WP-` numbering follows the WBS position: `WP-2.3.1` is the first child of `WP-2.3`. Splitting a work package creates `WP-2.3.1` and `WP-2.3.2`; it does not renumber its siblings.
+- `WP-` numbering follows the WBS position: `WP-2.3.1` is the first child of `WP-2.3`. Splitting a work package creates `WP-2.3.1` and `WP-2.3.2`. It does not renumber its siblings.
 - A changelog entry allocates new IDs from the next free number and cites the old one. A reserved block
   (`R20`–`R29` for non-functional targets, say) is allowed, provided no number is ever reused
   and the block is declared in `02`. Ascending allocation is not enforced by the gate.
-- Versions are `v<major>.<minor>` folder names. A withdrawn requirement is `W`, never deleted and never renumbered; the id must still resolve when an older changelog cites it.
+- Versions are `v<major>.<minor>` folder names. A withdrawn requirement is `W`, never deleted and never renumbered. The id must still resolve when an older changelog cites it.
 
 ## Namespaces
 
@@ -49,7 +49,7 @@ namespace that owns it.
   even when you would rather it were a pinned decision. Something nobody will answer before the
   phase it blocks is an `O#`, not an `A#`.
 - **A `D#` and an `A#` over the same choice is a pair, not a duplicate.** The `D#` says who
-  decides; the `A#` records what the pack assumes until they do, and what breaks if it is
+  decides. The `A#` records what the pack assumes until they do, and what breaks if it is
   wrong. Write the `A#` as the guess, not as a second copy of the delegation.
 - **The gate decides allocation, not meaning.** It reports a repeated id in one namespace
   (`DUPLICATE_ID`) and an id filed under the wrong table, such as `D9` in `§ Open` (`BAD_ID`).
@@ -65,7 +65,7 @@ namespace that owns it.
 - A work package may trace a design id next to its requirements: `R3,SC1` or `R3,E2`. The id
   must resolve to a flow, a state, a screen, or an edge case in `04` (`DANGLING_REF` when it
   does not). Coverage is still counted over `R#` only.
-- A pinned decision cites a source: a requirement id (`R20`), a document and section (`PRD §2.1`), a person and date (`call 2026-11-03, J. Wu`), or an assumption id (`A5`).
+- A pinned decision cites a source. The source can be a requirement id (`R20`), a document and section (`PRD §2.1`), a person and date (`call 2026-11-03, J. Wu`), or an assumption id (`A5`).
 - An open question names what it blocks: `WP-1.2.1` or `P2`.
 
 ## What traceability buys
@@ -73,12 +73,12 @@ namespace that owns it.
 Eight checks the validator runs, which are the whole reason for the ID discipline.
 The last five only apply inside a version folder, because they need history.
 
-1. **Coverage** — every `R#` appears in at least one work package's traces, unless its priority is `W`. A `W` requirement is one this delivery will not build, so it is exempt; anything else uncovered is scope the receiving team will not plan for.
+1. **Coverage** — every `R#` appears in at least one work package's traces, unless its priority is `W`. A `W` requirement is one this delivery will not build, so it is exempt. Anything else uncovered is scope the receiving team will not plan for.
 2. **No orphans** — every `WP-` traces to an `R#`, or declares `[ENABLER]`. An orphan is work nobody asked for.
 3. **No invented fact** — every pinned decision cites a source. What cannot be cited is an `A#`, visible in `01 § Assumptions` with what breaks if it is wrong.
-4. **No vanished id** — every `R#` in an earlier sealed version still exists (`REQ_DROPPED`). Prose may be rewritten; the number may not be deleted or handed to a different requirement.
+4. **No vanished id** — every `R#` in an earlier sealed version still exists (`REQ_DROPPED`). Prose may be rewritten. The number may not be deleted or handed to a different requirement.
 5. **A reason for every withdrawal** — an `R#` that becomes `W` must change its `Source` cell (`W_NO_REASON`). Marking it `W` and leaving the old source says "not building this" with no explanation.
-6. **No silent lost work** — a `WP-` that disappears while its `R#` is still live and now traced by nothing is `WP_DROPPED`, and so is an `F#`, `ST#`, `SC#`, or `E#` that a sealed version allocated and this version dropped (`ID_DROPPED`). Folding work into another item is fine; tombstone the old id so its citations still resolve. Letting it fall on the floor is not.
+6. **No silent lost work** — a `WP-` that disappears while its `R#` is still live and now traced by nothing is `WP_DROPPED`. The same holds for an `F#`, `ST#`, `SC#`, or `E#` that a sealed version allocated and this version dropped (`ID_DROPPED`). Folding work into another item is fine. Tombstone the old id so its citations still resolve. Letting it fall on the floor is not.
 7. **The changelog still resolves** — an id cited in `CHANGELOG.md` must exist in the newest version (`CHANGELOG_DANGLING`). This is what makes an old changelog readable years later.
 
 ## Writing a requirement

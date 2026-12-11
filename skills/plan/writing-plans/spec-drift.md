@@ -3,7 +3,7 @@
 Run this before writing a plan, and before executing a sealed plan when the skill that
 owns execution calls it.
 
-A spec records the commit it was validated against (`base`) and the existing code it
+A spec records the commit it was checked against (`base`) and the existing code it
 assumes (`touches`). This check compares both against the current tree and answers one
 question: does this spec still describe the code I am about to change?
 
@@ -18,7 +18,7 @@ failed expansion, turns the report clean when it is not.
 - No `base:` field means the spec predates this check. Say that once and treat the spec
   as unverified. Do not stop the run.
 
-## 2. Confirm the base is on this branch
+## 2. Check the base is on this branch
 
 ```bash
 git merge-base --is-ancestor <base> HEAD && echo on-branch || echo diverged
@@ -82,8 +82,8 @@ NEXT: <one command>
 
 Print the amendment as a unified diff of the spec lines that change. Ask once. On a yes:
 
-- apply those lines;
-- set `base` to `git rev-parse HEAD`;
+- apply those lines.
+- set `base` to `git rev-parse HEAD`.
 - add one row to `## Revisions` with the same `revision` number, today's date, the new
   base, and one line on what moved.
 

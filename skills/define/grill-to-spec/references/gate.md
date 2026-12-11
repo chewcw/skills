@@ -38,7 +38,7 @@ The AFK rule is the whole safety of the left-hand column disappearing: a citatio
 
 A spec still being questioned in the last round is a legitimate output. A green label on one is not.
 
-The verdict goes in the file, not only in the label. The label says where the issue is; the file says why it is there. Without the second, a later run sees a spec that exists and cannot tell a failed draft from a finished one, so it either redoes work that is settled or trusts work that was refused.
+The verdict goes in the file, not only in the label. The label says where the issue is. The file says why it is there. Without the second, a later run sees a spec that exists. It cannot tell a failed draft from a finished one. So it either redoes work that is settled, or it trusts work that was refused.
 
 ## The common real miss
 

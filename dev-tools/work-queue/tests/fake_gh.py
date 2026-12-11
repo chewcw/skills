@@ -213,6 +213,10 @@ def main():
                 if search and any(word not in text for word in search.lower().split()):
                     continue
                 items.append(issue_json(i))
+            json_fields = opt(a, "--json")
+            if json_fields:
+                keys = [k.strip() for k in json_fields.split(",") if k.strip()]
+                items = [{k: item.get(k) for k in keys} for item in items]
             limit = opt(a, "--limit")
             out(items[: int(limit)] if limit else items, jq_of(a))
 

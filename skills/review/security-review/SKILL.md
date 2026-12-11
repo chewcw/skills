@@ -1,18 +1,18 @@
 ---
 name: security-review
-description: Review a diff, feature, or design for security defects before merge — threat-model the trust boundaries it touches, then check the changed code against OWASP categories, then check the dependencies it adds. Use when the diff touches auth, sessions, permissions, money, user input, file or SQL access, secrets, crypto, or an external integration; when a reviewer says "run the security lens"; or when the code-review loop needs its security finding to cite a CWE instead of an opinion. Not a penetration test and not a compliance audit.
+description: Review a diff, feature, or design for security defects before merge. First threat-model the trust boundaries it touches. Then check the changed code against OWASP categories. Then check the dependencies it adds. Use it when the diff touches auth, sessions, permissions, money, user input, file or SQL access, secrets, crypto, or an external integration. Use it when a reviewer says "run the security lens". Use it when the code-review loop needs its security finding to cite a CWE instead of an opinion. Not a penetration test and not a compliance audit.
 compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
 ---
 
 # Security Review
 
 The security lens for the everyday review loop. `code-review` gives security
-one line in a five-item list; this skill expands that line into a pass with
+one line in a five-item list. This skill expands that line into a pass with
 evidence, and hands findings back to the same ledger.
 
 Three steps, in this order: **who can reach this**, **what the changed code does
-with it**, **what it pulled in**. A threat model with no code check is a story;
-a code check with no threat model misses the boundary the change created.
+with it**, **what it pulled in**. A threat model with no code check is a story.
+A code check with no threat model misses the boundary the change created.
 
 **Not this skill.** A full audit of a system you did not write, a pen test, or
 a compliance mapping. Those want a human specialist with the whole system in
@@ -44,7 +44,7 @@ or generated code. Say which of those applied — do not skip silently.
 |---|---|
 | `code-review` | the loop, the frozen diff, the ledger, the receiving discipline |
 | **`security-review`** | the security findings for that diff, with CWE ids |
-| `over-engineering-review` | complexity only; never security |
+| `over-engineering-review` | complexity only. Never security |
 | `dual-blind-review` | escalation when a security finding is contested or stakes are high |
 
 Do not re-derive the diff. Take the one `code-review` already froze. If you are
@@ -76,7 +76,7 @@ the reader's attention.
 ## Step 2 — Check the changed code
 
 Scope is the diff, plus the smallest call path needed to judge it. Never audit
-the whole repo from here; findings outside the diff get parked, not chased.
+the whole repo from here. Findings outside the diff get parked, not chased.
 
 The categories, with what each looks like in a diff rather than in a lecture, are
 in `references/owasp-diff-checks.md`. Read it before step 2 rather than recalling
@@ -101,7 +101,7 @@ For each added or upgraded dependency:
 
 - Does a known advisory apply to the version in the lockfile. Query the
   ecosystem's own database (GitHub Advisory, OSV, or the package manager's
-  audit command); do not guess from memory, and do not cite a CVE you did not
+  audit command). Do not guess from memory. Do not cite a CVE you did not
   look up.
 - Is it maintained, and is it the real package. A near-name typo of a popular
   package is a supply-chain finding, not a nit.
@@ -140,17 +140,17 @@ framework behaviour that makes the concern inapplicable. "The framework handles
 it" is a refutation only with the version and the setting that make it true.
 
 A security fix that is out of the diff's scope is parked, not fixed here.
-`/skill:capture` when it is installed; otherwise:
+`/skill:capture` when it is installed. Otherwise:
 
 ```bash
 work-queue create --title "<what>" --body-file /tmp/finding.md --kind kind:bug
 work-queue park --issue N --to human:triage --reason "security finding outside this diff"
 ```
 
-A **confirmed live exposure** is the exception and stops the loop. Rotate first,
+A **proven live exposure** is the exception and stops the loop. Rotate first,
 then fix, then file. Tell the human in the same message, not in a summary later.
 
-Run it with uvx first — no local install needed. Confirm with
+Run it with uvx first — no local install needed. Check it with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
 your report:
 

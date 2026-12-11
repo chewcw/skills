@@ -1,7 +1,7 @@
 import os
 import sys
 
-from . import __version__, gh, labels
+from . import __version__, errors, labels, tracker
 from . import commands, verify
 
 
@@ -65,7 +65,7 @@ def cmd_docs(args, dry):
 
 
 def cmd_init(args, dry):
-    gh.need_gh()
+    tracker.get().preflight()
     labels.ensure_labels(dry)
     print("vocabulary ready: " + " ".join(labels.vocab_names()) + " ")
     return 0

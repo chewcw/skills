@@ -1,6 +1,6 @@
 ---
 name: test-plan
-description: Decide what to test and at which level before code exists — the unit, integration and end-to-end mix for a spec or plan task, which criteria no test can reach, and whether the change earns mutation testing. Use when a spec or plan is about to be implemented, when a suite is green but nobody trusts it, when an agent wrote most of the tests, or when someone asks "are these tests any good" or "do we have enough coverage". Not for the red-green cycle itself, which is test-driven-development.
+description: Decide what to test and at which level before code exists. This covers the unit, integration, and end-to-end mix for a spec or plan task. It also covers which criteria no test can reach, and whether the change earns mutation testing. Use this skill when a spec or plan is about to be implemented. Use it when a suite is green but nobody trusts it. Use it when an agent wrote most of the tests, or when someone asks "are these tests any good" or "do we have enough coverage". Not for the red-green cycle itself, which is test-driven-development.
 compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
 ---
 
@@ -26,7 +26,7 @@ and one mutation decision. It fits in the plan task file, and it is the thing
   have no stated test level.
 - A suite is green and someone does not believe it.
 - **An agent wrote most of the tests.** This is the strongest trigger. An agent
-  raises coverage cheaply with shallow assertions; only mutation score drops when
+  raises coverage cheaply with shallow assertions. Only the mutation score drops when
   an assertion is deleted. See `references/mutation-testing.md`.
 - A bug reached production past a green suite. The post-mortem question is
   "which test should have caught it", and this skill answers it.
@@ -38,13 +38,13 @@ plan for a typo fix is the overhead this skill exists to prevent.
 ## Step 1 — One level per behaviour
 
 For each acceptance criterion, name the level and the reason. Not every criterion
-gets a test; the ones that do not are Step 2.
+gets a test. The ones that do not are Step 2.
 
 | Level | Use it when | Cost |
 |---|---|---|
 | **Unit** | one behaviour, one seam, no I/O, the failure modes are all in the arguments | cheapest, and the only level cheap enough to run on every save |
-| **Integration** | the risk is the seam itself — the query, the serializer, the wiring, the framework's behaviour | slow to write once, fast forever; catches the class of bug a mock hides |
-| **End-to-end** | the risk is the whole path: auth, the multi-step flow, a redirect, a payment | slow, flaky, expensive; keep the smallest number that proves the path |
+| **Integration** | the risk is the seam itself — the query, the serializer, the wiring, the framework's behaviour | slow to write once, fast forever. It catches the class of bug a mock hides |
+| **End-to-end** | the risk is the whole path: auth, the multi-step flow, a redirect, a payment | slow, flaky, expensive. Keep the smallest number that proves the path |
 | **None, checked by hand** | no automatable oracle — layout, copy, a visual state, a one-off data fix | record it as manual, with who checks and when |
 | **None, not worth testing** | the behaviour is trivial or already covered by the language | say which, do not leave it blank |
 
@@ -72,7 +72,7 @@ Each one gets a line: criterion, why no test, what checks it instead.
 
 Mutation testing asks the question coverage cannot: **would the suite notice if
 the behaviour were wrong?** Coverage counts lines that ran. Delete an assertion
-and coverage does not move; the mutation score drops. That property is why it
+and coverage does not move. The mutation score drops. That property is why it
 matters most here, in a repo where agents write both the code and the tests.
 
 Write one of these four, with the reason:
@@ -82,7 +82,7 @@ Write one of these four, with the reason:
 | **Required** | money, auth, permissions, a parser, a state machine, a security boundary |
 | **Recommended** | ordinary business logic with real branching |
 | **Off** | glue, config, generated code, UI layout, or a suite under 50% line coverage — a mutant run there measures nothing |
-| **Off, no tool** | no mutation runner for this stack; say so once rather than pretending |
+| **Off, no tool** | no mutation runner for this stack. Say so once rather than pretending |
 
 If it is on, scope it: **diff-aware only**, on the changed files, and treat a
 surviving mutant as a failure to triage rather than a warning to ignore.
@@ -117,8 +117,8 @@ baseline produces an argument instead of a number.
 - **One level per criterion, chosen for the risk.** Stacking a unit and an e2e
   test on the same behaviour buys the slower one and no new information.
 - **A test that cannot fail is worse than no test**, because it reports coverage.
-  `test-driven-development` already refuses a test that passes on its first run;
-  this skill refuses one that passes when the behaviour is broken.
+  `test-driven-development` already refuses a test that passes on its first run.
+  This skill refuses one that passes when the behaviour is broken.
 - **Every "none" is a decision with a reason**, never a gap discovered later.
 - **Do not plan tests for code that does not exist yet at a level you cannot
   reach.** If there is no harness for integration, that is Step 2's problem, not
@@ -142,7 +142,7 @@ behaviours catch the shallow-assertion pattern without a tool.
 - A criterion with no level, so the reader assumes it is tested.
 - An integration risk covered by a unit test that mocks the seam.
 - A coverage percentage offered as evidence the tests are good.
-- Every criterion at the e2e level, which is slow, flaky, and no more correct.
+- Every criterion at the e2e level, which is slow, flaky, and no better.
 - A mutation decision of "required" on a suite with no baseline or under 50%
   coverage.
 - A surviving mutant triaged as "probably equivalent" with nobody recording it.

@@ -1,10 +1,10 @@
 # Scoped Re-Review Prompt Template
 
 Use this template when dispatching a re-review after a fix round. The
-re-reviewer verifies the findings were addressed and checks the fix diff for
+re-reviewer checks the findings were addressed and looks at the fix diff for
 new breakage. It is not a fresh review — the full review already happened.
 
-**Purpose:** Verify each finding from the previous review was addressed, and
+**Purpose:** Check each finding from the previous review was addressed. Check
 that the fix itself broke nothing.
 
 ```
@@ -92,14 +92,14 @@ Subagent (general-purpose):
 ```
 
 **Placeholders:**
-- `[MODEL]` — REQUIRED: reviewer model per SKILL.md Model Selection; scoped
+- `[MODEL]` — REQUIRED: reviewer model per SKILL.md Model Selection. Scoped
   re-reviews of small fix diffs take a cheap-to-mid tier
 - `[BRIEF_FILE]` — the task brief file (same file the implementer worked from)
 - `[FINDINGS]` — the Critical/Important findings and spec gaps from the
   previous review, copied verbatim, one per bullet
 - `[REPORT_FILE]` — the implementer's report file (fix reports appended)
 - `[STREAM_FILE]` — OPTIONAL: append-only progress log for this task. Read
-  only to evaluate a named chronology risk; do not read by default.
+  only to evaluate a named chronology risk. Do not read it by default.
 - `[FIX_BASE_SHA]` — the head the previous review saw
 - `[HEAD_SHA]` — current commit
 - `[DIFF_FILE]` — the path `scripts/review-package PLAN_DIR FIX_BASE HEAD` printed

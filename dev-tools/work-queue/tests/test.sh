@@ -879,7 +879,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.13.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.14.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1555,10 +1555,10 @@ echo "read helpers return PR state, default branch, and branch landing proofs"
 newrepo; seed; "$queue" init >/dev/null
 seed_pr 7 OPEN feat/open
 seed_pr 9 MERGED feat/pr
-out=$(python3 -c "import sys; sys.path.insert(0, '$here/..'); from work_queue import gh; v = gh.pr_view(9); print(v['state'], v['headRefName']); print(gh.default_branch())")
-check "pr_view reads the merged PR record" "$out" "MERGED feat/pr
+out=$(python3 -c "import sys; sys.path.insert(0, '$here/..'); from work_queue import github; t = github.GitHubTracker(); v = t.pr_view(9); print(v['state'], v['head']); print(t.default_branch())")
+check "pr_view reads the merged PR record" "$out" "merged feat/pr
 main"
-out=$(python3 -c "import sys; sys.path.insert(0, '$here/..'); from work_queue import gh; print(gh.pr_view(99))")
+out=$(python3 -c "import sys; sys.path.insert(0, '$here/..'); from work_queue import github; print(github.GitHubTracker().pr_view(99))")
 check "a missing PR reads as None, not as empty data" "$out" "None"
 
 echo "a planned done close needs landing evidence before anything changes"
@@ -1570,7 +1570,7 @@ before=$(md5sum < "$FAKEGH_STATE")
 out=$("$queue" close --issue 2 --reason done 2>&1); check "no evidence exits 1" "$?" "1"
 contains "needs landing evidence" "$out" "the refusal names the missing evidence"
 check "nothing changed without evidence" "$(md5sum < "$FAKEGH_STATE")" "$before"
-out=$("$queue" close --issue 2 --reason done --pr 7 2>&1); check "an open PR exits 1" "$?" "1"; contains "is OPEN" "$out" "the refusal names the PR state"
+out=$("$queue" close --issue 2 --reason done --pr 7 2>&1); check "an open PR exits 1" "$?" "1"; contains "is open" "$out" "the refusal names the PR state"
 out=$("$queue" close --issue 2 --reason done --pr 8 2>&1); check "a closed unmerged PR exits 1" "$?" "1"
 out=$("$queue" close --issue 2 --reason done --pr 9 --branch feat/wrong 2>&1); check "a branch that is not the PR head exits 1" "$?" "1"; contains "not 'feat/wrong'" "$out" "the refusal names the mismatch"
 out=$("$queue" close --issue 2 --reason done --pr 99 2>&1); check "an unreadable PR exits 2" "$?" "2"; contains "could not read pull request #99" "$out" "the refusal names the failed read"
@@ -1614,11 +1614,30 @@ out=$("$queue" close --issue 2 --reason done --branch feat/x 2>&1); check "a bra
 check "the issue stayed open after the refused squash close" "$(field 2 state)" "OPEN"
 
 echo "T40 the tracker boundary holds"
-# dev-tools/work-queue/work_queue/gh.py owns every gh shape; callers use helpers.
-check "no --jq outside gh.py" \
-  "$(grep -rn -- '--jq' "$here/../work_queue/"*.py | grep -v 'work_queue/gh.py' | wc -l | tr -d ' ')" "0"
-check "no repos/ path outside gh.py" \
-  "$(grep -rn 'repos/' "$here/../work_queue/"*.py | grep -v 'work_queue/gh.py' | wc -l | tr -d ' ')" "0"
+# dev-tools/work-queue/work_queue/github.py owns every gh shape; callers use helpers.
+check "no --jq outside github.py" \
+  "$(grep -rn -- '--jq' "$here/../work_queue/"*.py | grep -v 'work_queue/github.py' | wc -l | tr -d ' ')" "0"
+check "no repos/ path outside github.py" \
+  "$(grep -rn 'repos/' "$here/../work_queue/"*.py | grep -v 'work_queue/github.py' | wc -l | tr -d ' ')" "0"
+
+echo "T41 the tracker contract holds for every backend"
+newrepo
+out=$(PYTHONPATH="$here/.." python3 "$here/test_contract.py" memory 2>&1)
+check "the memory backend satisfies the contract" "$?" "0"
+contains "0 failed (memory)" "$out" "no failure on the memory backend"
+
+newrepo; seed; seed_pr 9 MERGED feat/pr
+out=$(PYTHONPATH="$here/.." python3 "$here/test_contract.py" github 2>&1)
+check "the github backend satisfies the contract" "$?" "0"
+contains "0 failed (github)" "$out" "no failure on the github backend"
+
+echo "T42 no provider grammar outside github.py"
+check "no gh argument literal outside github.py" \
+  "$(grep -rn '\["issue"\|\["label"\|\["pr"\|\["api"\|"repos/"\|"--jq"\|"OPEN"\|"MERGED"' "$here/../work_queue/"*.py | grep -v 'work_queue/github.py' | wc -l | tr -d ' ')" "0"
+check "no subprocess outside github.py and artefacts.py" \
+  "$(grep -rln 'subprocess' "$here/../work_queue/"*.py | grep -v 'github.py\|artefacts.py' | wc -l | tr -d ' ')" "0"
+check "no module named gh is left" \
+  "$(ls "$here/../work_queue/gh.py" 2>/dev/null | wc -l | tr -d ' ')" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

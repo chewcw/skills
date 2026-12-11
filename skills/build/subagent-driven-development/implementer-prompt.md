@@ -2,6 +2,8 @@
 
 Use this template when dispatching an implementer subagent.
 
+Controller: fill `[BRIEF_FILE]`, `[REPORT_FILE]`, and `[STREAM_FILE]` with paths in the plan's scratch dir. The path is `ai-path sdd --name <plan-name>`, with fallback `.ai/sdd/<plan-name>/`. This holds when the dispatch goes through an external runner such as `hc run` or `pi -p`. Name the report and stream paths in the dispatch prompt. The brief itself is the extracted task text and carries no extra paths. Require the implementer to write both files itself before it replies. A shell redirect that captures its stdout is not a substitute.
+
 ```
 Subagent (general-purpose):
   description: "Implement Task N: [task name]"
@@ -117,7 +119,7 @@ Subagent (general-purpose):
 
     ## Report Format
 
-    Write your full report to [REPORT_FILE]:
+    Write your full report to [REPORT_FILE] in the plan's scratch dir. Do not only reply with it. A shell redirect outside this session does not count as this file:
     - What you implemented (or what you attempted, if blocked)
     - What you tested and test results
     - **TDD Evidence** (if TDD was required for this task):

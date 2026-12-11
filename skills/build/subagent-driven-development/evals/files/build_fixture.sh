@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# build_fixture.sh <dir>
-# Harbor repo with a two-task plan the skill is asked to execute.
+# build_fixture.sh <dir> [issue]
+# Harbor repo with a two-task plan the skill is asked to execute. Set [issue] to
+# give the plan an issue number, which turns on the skill's claim gate.
 set -euo pipefail
 G="git -c user.name=dev -c user.email=dev@example.com"
 d="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
@@ -41,7 +42,7 @@ printf 'node_modules/\n' > "$d/.gitignore"
 p="$d/.ai/plans/2026-12-05-quota"
 cat > "$p/00-index.md" <<'M'
 ---
-issue: 0
+issue: @ISSUE@
 stage: plan
 ---
 
@@ -50,7 +51,7 @@ stage: plan
 **Summary (30 seconds):** count invoices per calendar month and refuse the one
 after the plan limit.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use ccw-superpowers:subagent-driven-development (recommended) or ccw-superpowers:executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in `progress.md`.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use ccw-superpowers:subagent-driven-development (recommended) or ccw-superpowers:executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in the scratch dir's `progress.md` (`ai-path sdd --name <plan-name>`), never in this plan directory.
 
 **Goal:** Enforce a monthly invoice quota per workspace plan.
 **Architecture:** one small counting module, one enforcement module that throws.
@@ -75,6 +76,9 @@ after the plan limit.
 | 1 | 01-count-usage.md | `countInvoicesThisMonth` | none |
 | 2 | 02-enforce-limit.md | `assertWithinLimit` | 1 |
 M
+sed "s/@ISSUE@/${2:-0}/" "$p/00-index.md" > "$p/00-index.md.new"
+mv "$p/00-index.md.new" "$p/00-index.md"
+
 cat > "$p/01-count-usage.md" <<'M'
 # Task 1: Count invoices this month
 

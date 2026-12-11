@@ -13,6 +13,15 @@ A skill is one folder containing SKILL.md. Copying that folder alone to
   3. All scripts still parse (bash -n, node --check, py_compile).
   4. Solo-install simulation: each skill is copied alone to a temp dir and
      every reference is re-resolved there.
+  5. Behaviour contracts for the plan-execution skills: the claim, scratch
+     dir, and report-file instructions those skills exist to enforce. A
+     prose edit that drops one fails here instead of in a live session.
+     See CONTRACTS below; `scripts/test_validate_skills.sh` proves each
+     check can fail.
+  6. STE prose check: a skill file is a prompt, so a semicolon or a 30-word
+     sentence is a parse hazard. Uses the vendored linter in
+     `scripts/ste_lint.py` and a per-file baseline that may only go down.
+     See STE_BASELINE below.
 
 Stdlib only: python3 scripts/validate_skills.py [--skill <name>]
 
@@ -347,6 +356,173 @@ def vendored_copies_check(repo_files: list[Path]) -> list[str]:
     return errors
 
 
+# Behaviour contracts (point 5). Each needle is a command, a path template,
+# or a file name — the load-bearing tokens, not whole sentences — so a prose
+# rewrite may reword around them but may not silently lose them. Source:
+# session 01a26077 (2026-12-10), where a plan template sent progress.md into
+# the sealed plan dir, a hand-rolled hc/pi dispatch dropped the implementer
+# report/stream files, and no agent:build claim was made before building.
+# `required`: skill name -> file (relative to the skill) -> substrings that
+# must be present. `qualified_progress_files`: every line naming
+# progress.md must also name the sdd scratch dir on the same line, so a bare
+# `progress.md` can never again resolve to the plan directory by default.
+CONTRACTS: dict[str, dict[str, list[str]]] = {
+    "writing-plans": {
+        "SKILL.md": [
+            "$(ai-path sdd --name <plan-name>)/progress.md",
+            "never in this plan directory",
+            "Never write execution state into the plan directory",
+        ],
+    },
+    "subagent-driven-development": {
+        "SKILL.md": [
+            "Claim gate (before any dispatch)",
+            "work-queue claim --stage agent:build --issue <n>",
+            "replaces only the part the user named",
+            "<scratch-dir>/progress.md",
+            "task-N-report.md",
+            "task-N-stream.md",
+            "does not replace the report file or the stream file",
+        ],
+        "implementer-prompt.md": [
+            "Write your full report to [REPORT_FILE] in the plan's scratch dir",
+        ],
+    },
+    "executing-plans": {
+        "SKILL.md": [
+            "work-queue claim --stage agent:build --issue <n>",
+            "$(ai-path sdd --name <plan-name>)/progress.md",
+            "Never create `progress.md` in the plan directory",
+        ],
+    },
+}
+
+QUALIFIED_PROGRESS_FILES: dict[str, list[str]] = {
+    "writing-plans": ["SKILL.md"],
+    "subagent-driven-development": ["SKILL.md"],
+    "executing-plans": ["SKILL.md"],
+}
+
+
+def contract_check(skill: Path) -> list[str]:
+    """Fail when a behaviour contract token disappears from a skill's prose."""
+    name = skill.name
+    specs = CONTRACTS.get(name)
+    qualified = QUALIFIED_PROGRESS_FILES.get(name, [])
+    if not specs and not qualified:
+        return []
+    errors: list[str] = []
+    texts: dict[str, str] = {}
+    for rel, needles in (specs or {}).items():
+        path = skill / rel
+        rel_path = path.relative_to(REPO).as_posix()
+        if not path.exists():
+            errors.append(f"{rel_path}: contract file missing")
+            continue
+        texts[rel] = path.read_text(encoding="utf-8")
+        for needle in needles:
+            if needle not in texts[rel]:
+                errors.append(
+                    f"{rel_path}: behaviour contract lost `{needle}`; "
+                    f"restore it or remove it from CONTRACTS in "
+                    f"scripts/validate_skills.py if the contract changed")
+    for rel in qualified:
+        text = texts.get(rel)
+        if text is None:
+            path = skill / rel
+            if not path.exists():
+                continue
+            text = path.read_text(encoding="utf-8")
+        rel_path = (skill / rel).relative_to(REPO).as_posix()
+        for i, line in enumerate(text.splitlines(), 1):
+            if "progress.md" in line and "sdd" not in line.lower() \
+                    and "scratch" not in line.lower():
+                errors.append(
+                    f"{rel_path}:{i}: bare `progress.md` with no sdd/scratch "
+                    f"qualifier on the line; name "
+                    f"`$(ai-path sdd --name <plan-name>)/progress.md` instead")
+    return errors
+
+
+# STE prose check (point 6). A skill file is a prompt: a semicolon or a 30-word
+# sentence is a parse hazard, not a style opinion. scripts/ste_lint.py is a
+# vendored copy of the asd-ste100 skill's linter (provenance in its header).
+# Baseline = the hard count a file may not exceed. Entries freeze today's debt
+# in the stages that are not cleaned yet, so a file can only improve. A cleaned
+# file has no entry, which means zero.
+STE_SKIP_PARTS = ("/evals/", "/examples/")
+STE_BASELINE: dict[str, int] = {
+    "skills/intake/capture/SKILL.md": 7,
+    "skills/intake/triage/SKILL.md": 13,
+    "skills/intake/triage/references/issue-publishing.md": 3,
+    "skills/intake/triage/references/routes.md": 6,
+    "skills/knowledge/documentation-and-adrs/SKILL.md": 6,
+    "skills/knowledge/research-and-report/SKILL.md": 2,
+    "skills/knowledge/study-codebase/SKILL.md": 80,
+    "skills/knowledge/study-codebase/references/citation-format.md": 4,
+    "skills/knowledge/study-codebase/references/recon-cheatsheet.md": 11,
+    "skills/knowledge/study-codebase/references/section-templates.md": 21,
+    "skills/meta/author-skill/SKILL.md": 6,
+    "skills/meta/author-skill/references/evals-format.md": 1,
+    "skills/meta/author-skill/references/loop-rules.md": 10,
+    "skills/meta/author-skill/references/subagent-briefs.md": 4,
+    "skills/meta/author-skill/scripts/README.md": 1,
+    "skills/output/design-mockups/SKILL.md": 16,
+    "skills/output/design-mockups/references/design-principles.md": 7,
+    "skills/output/markdown-report-reader/SKILL.md": 23,
+    "skills/output/prototype/SKILL.md": 16,
+    "skills/output/prototype/references/tokens.md": 4,
+    "skills/writing/asd-ste100/README.md": 21,
+    "skills/writing/asd-ste100/SKILL.md": 41,
+    "skills/writing/asd-ste100/references/writing-rules.md": 9,
+    "skills/writing/clear-writing/SKILL.md": 4,
+    "skills/writing/unslop/SKILL.md": 9,
+}
+
+
+def load_ste_linter():
+    """Import the vendored linter, or None when the helper is missing."""
+    import importlib.util
+    path = REPO / "scripts" / "ste_lint.py"
+    if not path.exists():
+        return None
+    spec = importlib.util.spec_from_file_location("ste_lint", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+STE_LINT = load_ste_linter()
+
+
+def ste_check(skill: Path) -> list[str]:
+    """Fail when a skill's prose exceeds its STE baseline."""
+    if STE_LINT is None:
+        return []
+    errors: list[str] = []
+    for path in sorted(scan_files(skill)):
+        if path.suffix != ".md":
+            continue
+        rel = path.relative_to(REPO).as_posix()
+        if any(part in rel for part in STE_SKIP_PARTS):
+            continue
+        findings, _ = STE_LINT.lint(path.read_text(encoding="utf-8"),
+                                    filename=rel)
+        hard = [f for f in findings if f["level"] == "advisory-free"]
+        allowed = STE_BASELINE.get(rel, 0)
+        if len(hard) > allowed:
+            first = hard[0]
+            errors.append(
+                f"{rel}:{first['line']}: {len(hard)} hard STE violations, "
+                f"baseline {allowed}; first is {first['rule']}: "
+                f"{first['message']}")
+        elif len(hard) < allowed:
+            errors.append(
+                f"{rel}: baseline {allowed} is stale, the file now has "
+                f"{len(hard)}; lower it to {len(hard)} or delete the line")
+    return errors
+
+
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--skill") + 1] if "--skill" in argv else None
     skills = find_skills()
@@ -362,6 +538,8 @@ def main(argv: list[str]) -> int:
         name = skill.relative_to(REPO).as_posix()
         errs = check_skill(skill)
         errs += frontmatter_check(skill)
+        errs += contract_check(skill)
+        errs += ste_check(skill)
         errs += solo_install_check(skill)
         if errs:
             failures += 1
@@ -370,6 +548,10 @@ def main(argv: list[str]) -> int:
                 print(f"  {e}")
         else:
             print(f"ok   {name}")
+
+    if STE_LINT is None:
+        failures += 1
+        print("FAIL scripts/ste_lint.py: missing; the STE prose check cannot run")
 
     print("--- syntax ---")
     repo_files = [p for s in skills for p in scan_files(s)
