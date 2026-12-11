@@ -376,27 +376,18 @@ Write no implementation code in this phase.
 5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`.
 
-   In transcribed mode, one missing line that only the user can answer gets one question. Then run the gate again. Two or more missing lines mean the conversation did not settle the spec. Write the draft with `gate: failed` and route to the full path. Do not publish it.
+   In transcribed mode, one missing line that only the user can answer gets one question. Then run the gate again. Two or more missing lines mean the conversation did not settle the spec. Write the draft with `gate: failed` and route to the full path.
 
-   The spec file exists now, so name it in the claim before publishing:
+7. **Stop at the file.** This skill does not publish. It runs no `publish-spec` and no move to `agent:plan`. The file is the deliverable, and `spec-to-issue` files it.
 
-   ```bash
-   work-queue record --issue <n> --artefact "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md"
-   ```
-
-7. **Publish** with `work-queue publish-spec` once the frontmatter says `gate: passed`, then move the rung:
+   One move is allowed, and only on the miss path. When the run started from a ticket and a gate line missed, park the ticket so the claim is released:
 
    ```bash
-   work-queue publish-spec --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md" --topic <topic> --issue <n>
-   work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md"
+   work-queue move --issue <n> --to human:triage --reason "gate failed: <line>"
    ```
 
-   `move` applies the label, checks the file rules and releases the claim. Publishing never moves a label. `publish-spec` records the number and the shape in the file's own `issue:` and `spec_in:` fields. Do not write them by hand afterwards.
-8. **Write the close-out instruction into `## Further Notes`.** This skill cannot move the issue past `agent:plan`: the plan does not exist yet. The planner reads the spec, so carry the command there:
-
-   `Issue #<n>: once the plan is sealed, run work-queue move --issue <n> --to agent:build --plan <plan dir>/00-index.md`
-
-9. **Report** the file path and issue URL, one line each, the command from step 8, and the next skill: `writing-plans`.
+   On the all-pass path the claim stays on the ticket. `spec-to-issue` releases it when it moves the rung.
+8. **Report** the spec path, the gate verdict in one line, and the next step: `next: spec-to-issue, on <file>`. Name no issue number, because there is none yet.
 
 If `$asd-ste100` is available, read it first and apply Strict mode to requirements and procedures, STE-flavored mode to prose. Preserve facts, conditions, scope, certainty, and exact values. Keep code, commands, and paths unchanged.
 
@@ -437,8 +428,8 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
 
 The lines are in `references/gate.md`. Here you have a human to answer them. `spec-from-issue` has only a citation.
 
-- **All pass** → `status: ready` and `gate: passed`, written together, then publish and `work-queue move --to agent:plan`.
-- **Any miss** → `status: needs-triage` and `gate: failed — <line>: <what is missing>`, then `work-queue move --issue <n> --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
+- **All pass** → `status: ready` and `gate: passed`, written together. The file is then ready for `spec-to-issue`.
+- **Any miss** → `status: needs-triage` and `gate: failed — <line>: <what is missing>`, and name the failing line to the user in one sentence. When the run came from a ticket, park it with step 7's `move`.
 
 Never publish a spec whose gate missed, and never leave `gate: failed` under `status: ready`. A later run reads the marker and the status to decide whether the rung is done.
 
@@ -446,30 +437,15 @@ A spec still being questioned in the last round is a legitimate output. A green 
 
 ### Publishing
 
-Run `work-queue publish-spec` from the repo. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment with its body untouched.
+Not this skill's step. `spec-to-issue` runs the search, picks the shape, sets the kind, publishes, and moves the rung to `agent:plan`. Its own `SKILL.md` holds that contract.
 
-```bash
-work-queue search --query "group enable logging"
-work-queue publish-spec --spec "$(ai-path specs)/2026-01-01-120000-x-design.md" --topic x --issue 12
-work-queue publish-spec --spec "$(ai-path specs)/2026-01-01-120000-x-design.md" --topic x --new --kind kind:feature --label agent:plan --dry-run
-```
-
-`--label` only applies when creating the issue, and it exists so the fail-closed Action does not park a freshly created spec in `human:triage` for a second. `--new` also takes `--kind`, exactly one. For an existing issue, the label moves with `work-queue move`.
-
-`references/issue-publishing.md` covers the marker, the 65536-byte limit, and what to do when `gh` is missing or the repo is not GitHub. Read it before the first publish in a session.
+This skill's job ends when the file says `status: ready` and `gate: passed`. A file that stops there is a finished spec waiting for its ticket. It is not drift.
 
 ### Handoff
 
-Downstream is `writing-plans`, which reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `ai-path plans`.
+The next step is `spec-to-issue`, on the file just written. That skill publishes the file and moves the rung. After it, `writing-plans` reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `ai-path plans`.
 
-```bash
-work-queue list --stage agent:plan
-work-queue claim --stage agent:plan
-```
-
-`claim` prints the spec path. Read that, not the issue thread.
-
-The `agent:plan → agent:build` move belongs to `writing-plans`, because it needs the sealed plan. That is why step 8 writes the command into the spec, where the planner will read it. Drift is detected centrally by `work-queue verify`, not by a per-skill scan.
+The `## Further Notes` close-out command runs `move --to agent:build` with the sealed plan. Whichever skill publishes writes it. A spec this skill wrote gets it from `spec-to-issue`. Drift is detected centrally by `work-queue verify`, not by a per-skill scan.
 
 ## Red flags
 
