@@ -231,24 +231,22 @@ def _with_artefact(body, path):
     return body + "\n" + ARTEFACT_LINE + path
 
 
-def _claim_comment(n, me, repo):
+def _claim_comment(n, me):
     """(id, body) of the newest claim comment by me on #n, or (0, "") when there is none."""
-    comments = gh.get_comments(n, repo)
+    comments = tracker.get().list_comments(n)
     if comments is None:
         errors.envfail(f"could not read the comments on #{n}")
     mine = []
     for c in comments:
         if not isinstance(c, dict):
             errors.envfail(f"could not read the comments on #{n}")
-        user = c.get("user") or {}
-        login = user.get("login") if isinstance(user, dict) else user
-        if login != me:
+        if c["user"] != me:
             continue
-        if str(c.get("body") or "").startswith("claim: "):
+        if str(c["body"]).startswith("claim: "):
             mine.append(c)
     if not mine:
         return 0, ""
-    return mine[-1].get("id", 0), mine[-1].get("body", "")
+    return mine[-1]["id"], mine[-1]["body"]
 
 
 def cmd_record(args, dry):
@@ -257,7 +255,7 @@ def cmd_record(args, dry):
     _unknown(args, {"--issue", n, "--artefact", path})
     if not n or not path:
         errors.die("usage: work-queue record --issue N --artefact PATH")
-    repo = gh.need_gh()
+    tracker.get().preflight()
     current = labels.labels_of(n)
     if current is None:
         errors.envfail(f"could not read the labels of #{n}")
@@ -269,10 +267,10 @@ def cmd_record(args, dry):
     owned = artefacts.frontmatter_field(path, "issue")
     if owned and owned != str(n):
         errors.die(f"{path} names issue {owned}, not #{n}")
-    me = gh.get_login()
+    me = tracker.get().login()
     if not me:
         errors.envfail("cannot determine the logged-in account")
-    cid, body = _claim_comment(n, me, repo)
+    cid, body = _claim_comment(n, me)
     if not cid:
         errors.die(f"no claim comment by {me} on #{n}; run claim first")
     claimed = ""
@@ -285,14 +283,11 @@ def cmd_record(args, dry):
         errors.die(f"the claim on #{n} is for {claimed}, and the issue is at {stage}")
     stored = artefacts.display_artefact(path)
     new_body = _with_artefact(body, stored)
-    gh.ghm(
-        ["api", "-X", "PATCH", gh.comment_path(cid, repo), "-f", "body=" + new_body],
-        dry,
-    )
+    tracker.get().update_comment(cid, new_body, dry)
     if dry:
         print(f"would record {stored} on #{n}")
         return 0
-    again = gh.get_issue_comment(cid, repo)
+    again = tracker.get().get_comment_body(cid)
     if again is None or again.strip() != new_body.strip():
         errors.drift(f"the artefact line did not land on #{n}")
     print(f"recorded {stored} on #{n}")
@@ -308,14 +303,15 @@ def cmd_claim(args, dry):
         errors.die("usage: work-queue claim --stage <label> [--issue N] [--harness NAME] [--session NAME]")
     if not labels.is_queue(stage):
         errors.die(f"'{stage}' is not a queue label")
-    gh.need_gh()
+    tracker.get().preflight()
     labels.ensure_labels(dry)
 
-    me = gh.get_login()
+    me = tracker.get().login()
     if not me:
         errors.envfail("cannot determine the logged-in account")
     if not harness:
-        harness = gh.detect_harness()
+        from . import cli as _cli
+        harness = _cli.detect_harness()
     if not session:
         session = os.environ.get("PI_SESSION_ID") or ""
 
@@ -338,15 +334,15 @@ def cmd_claim(args, dry):
 
     body = _claim_body(stage, me, harness, session, _claim_artefact_path(stage, target))
 
-    gh.ghm(["issue", "edit", str(target), "--add-assignee", "@me"], dry)
-    gh.ghm(["issue", "comment", str(target), "--body", body], dry)
+    tracker.get().add_assignee(target, me, dry)
+    tracker.get().post_comment(target, body, dry)
 
     if dry:
         print(f"would claim #{target}")
         return 0
 
     # The first line is the only part of the comment the race check parses.
-    bodies = gh.get_issue_comments(target)
+    bodies = tracker.get().comment_bodies(target)
     if bodies is None:
         errors.envfail(f"could not read back the claim on #{target}")
     newest = ""
@@ -355,7 +351,7 @@ def cmd_claim(args, dry):
             newest = text
     first = newest.split("\n")[0]
     if not (first == f"claim: {me}" or first.startswith(f"claim: {me} ")):
-        gh.run(["issue", "edit", str(target), "--remove-assignee", "@me"])
+        tracker.get().remove_assignee(target, me, dry=False)
         errors.die(f"lost the claim on #{target} to: {newest or 'another runner'}")
 
     art, nxt = _claim_artefact(stage, target)
