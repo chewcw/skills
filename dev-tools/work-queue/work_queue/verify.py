@@ -137,7 +137,7 @@ def findings():
             continue
         out.append(("V13", "-", f"ready but unpublished ({path})"))
 
-    inbox = artefacts.inbox_dir()
+    inbox = artefacts.resolved("inbox", ".ai/inbox")
     if os.path.isdir(inbox):
         for name in sorted(os.listdir(inbox)):
             if not name.endswith(".md"):

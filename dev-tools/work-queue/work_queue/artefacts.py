@@ -98,43 +98,6 @@ def resolved(key, default):
     return value
 
 
-# Temporary delegates. Every caller moves onto resolved(); then these disappear.
-def specs_dir():
-    return resolved("specs", ".ai/specs")
-
-
-def plans_dir():
-    return resolved("plans", ".ai/plans")
-
-
-def plan_index_name():
-    return resolved("plan_index", "00-index.md")
-
-
-def seal_name():
-    return resolved("seal", "SEAL.sha256")
-
-
-def inbox_dir():
-    return resolved("inbox", ".ai/inbox")
-
-
-def sdd_dir():
-    return resolved("sdd", ".ai/sdd")
-
-
-def intent_dir():
-    return resolved("intent", ".ai/intent")
-
-
-def retros_dir():
-    return resolved("retros", ".ai/retros")
-
-
-def out_of_scope_dir():
-    return resolved("out-of-scope", ".ai/out-of-scope")
-
-
 def frontmatter_field(path, key):
     """Value of `key` in a leading --- block, trimmed. Empty when absent."""
     try:
@@ -205,7 +168,7 @@ def unpublished_specs():
     are both "not published yet".
     """
     out = []
-    for path in sorted(Path(specs_dir()).glob("*.md")):
+    for path in sorted(Path(resolved("specs", ".ai/specs")).glob("*.md")):
         if not path.is_file():
             continue
         if not frontmatter_field(path, "topic"):
@@ -232,17 +195,17 @@ def _numbered_files(base, pattern):
 def spec_index():
     """(issue, path, status) for every spec file that names an issue."""
     out = []
-    for issue, path in _numbered_files(Path(specs_dir()), "*.md"):
+    for issue, path in _numbered_files(Path(resolved("specs", ".ai/specs")), "*.md"):
         out.append((issue, str(path), frontmatter_field(path, "status") or "unknown"))
     return out
 
 
 def plan_index():
     """(issue, plan directory) for every plan index that names an issue."""
-    base = Path(plans_dir())
+    base = Path(resolved("plans", ".ai/plans"))
     return [
         (issue, str(path.parent))
-        for issue, path in _numbered_files(base, f"*/{plan_index_name()}")
+        for issue, path in _numbered_files(base, f"*/{resolved('plan_index', '00-index.md')}")
     ]
 
 
@@ -323,13 +286,14 @@ def seal_ok(plan_dir):
     if not plan_dir:
         return False
     directory = Path(plan_dir)
+    seal = resolved("seal", "SEAL.sha256")
     tool = seal_tool()
     if not tool or not shutil.which(tool[0]):
         return False
-    if not (directory / seal_name()).is_file():
+    if not (directory / seal).is_file():
         return False
     r = subprocess.run(
-        tool + ["-c", seal_name()],
+        tool + ["-c", seal],
         cwd=str(directory),
         capture_output=True,
         text=True,

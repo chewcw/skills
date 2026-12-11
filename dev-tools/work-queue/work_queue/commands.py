@@ -186,7 +186,7 @@ def _claim_artefact_path(stage, target):
         directory = artefacts.plan_dir_for(target)
         if not directory:
             return ""
-        return f"{artefacts.display_artefact(directory)}/{artefacts.plan_index_name()}"
+        return f"{artefacts.display_artefact(directory)}/{artefacts.resolved('plan_index', '00-index.md')}"
     path = artefacts.spec_path_for(target)
     return artefacts.display_artefact(path) if path else ""
 
@@ -439,7 +439,7 @@ def slug_of(title):
 
 
 def record_rejection(n, slug, note, dry):
-    path = Path(artefacts.out_of_scope_dir()) / f"{slug}.md"
+    path = Path(artefacts.resolved("out-of-scope", ".ai/out-of-scope")) / f"{slug}.md"
     if dry:
         print(f"would: write {path}")
         return
@@ -535,7 +535,7 @@ def cmd_close(args, dry):
         if not slug:
             errors.die(f"could not derive a concept name for #{n}, pass --concept SLUG")
         record_rejection(n, slug, note or "no reason given", dry)
-        body += f"\n- recorded in {Path(artefacts.out_of_scope_dir(), slug + '.md').as_posix()}"
+        body += f"\n- recorded in {Path(artefacts.resolved('out-of-scope', '.ai/out-of-scope'), slug + '.md').as_posix()}"
 
     tracker.get().post_comment(n, body, dry)
     tracker.get().close_issue(n, reason, dry)

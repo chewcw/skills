@@ -141,13 +141,13 @@ def gate_spec(path, n):
 def gate_plan(path, n):
     if not path:
         errors.die("--plan PATH is required to move to agent:build")
-    index_name = artefacts.plan_index_name()
+    index_name = artefacts.resolved("plan_index", "00-index.md")
     if not path.endswith("/" + index_name):
         errors.die(f"--plan must be <plan dir>/{index_name}, got: {path}")
     if not Path(path).is_file():
         errors.die(f"no such plan file: {path}")
     directory = str(Path(path).parent)
-    seal = artefacts.seal_name()
+    seal = artefacts.resolved("seal", "SEAL.sha256")
     if not (Path(directory) / seal).is_file():
         errors.die(f"no {seal} in {directory}; seal the plan before it can be built")
     tool = artefacts.seal_tool()
