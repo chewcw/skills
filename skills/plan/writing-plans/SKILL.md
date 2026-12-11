@@ -341,6 +341,7 @@ Run the seal check first, then move the issue to `agent:build` if it has one (se
 **Which approach?"**
 
 **Executor contract (both options):**
+- Claim the issue at `agent:build` before Task 1 when the plan index names a non-zero `issue:`. Both execution options claim. Each execution skill states its exact claim form.
 - The orchestrator loads only `00-index.md` and the scratch dir's `progress.md` (`$(ai-path sdd --name <plan-name>)/progress.md`). It never loads all task files into one context.
 - Each task runs with fresh context: index (Global Constraints and Conventions) plus that one task file.
 - On finishing, the task agent commits and returns a report of at most 10 lines. The report states done or blocked, deviations from the plan, and any interface that differs from what the task file declared.
