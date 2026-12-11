@@ -306,12 +306,6 @@ def default_branch():
     return out(["repo", "view", "--json", "defaultBranchRef", "--jq", ".defaultBranchRef.name"]) or ""
 
 
-def detect_harness():
-    """Coding-agent markers, first match wins. Lives in the CLI layer; kept here
-    as a thin alias so callers move one at a time."""
-    from . import cli
-    return cli.detect_harness()
-
 
 def get_issue(n):
     """One issue as a parsed record, or None when the read failed."""

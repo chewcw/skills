@@ -309,8 +309,9 @@ def cmd_claim(args, dry):
     if not me:
         errors.envfail("cannot determine the logged-in account")
     if not harness:
-        from . import cli as _cli
-        harness = _cli.detect_harness()
+        from . import cli  # local: cli imports this module at module level
+
+        harness = cli.detect_harness()
     if not session:
         session = os.environ.get("PI_SESSION_ID") or ""
 

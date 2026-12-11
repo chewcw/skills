@@ -6,7 +6,6 @@ reads the refusal and nothing else.
 
 import re
 import shutil
-import subprocess
 from pathlib import Path
 
 from . import artefacts, errors, labels, tracker

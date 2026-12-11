@@ -44,7 +44,7 @@ def build(which, drop_labels=False):
                            "labels": [], "assignees": [], "url": "https://example.test/2", "comments": []}
         return t
     os.environ["FAKEGH_DROP_LABELS"] = "probe:dropped" if drop_labels else ""
-    from work_queue.gh import GitHubTracker
+    from work_queue.github import GitHubTracker
 
     return GitHubTracker()
 
