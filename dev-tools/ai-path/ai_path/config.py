@@ -3,8 +3,6 @@
 import os
 from pathlib import Path
 
-FILE_NAME = ".ai-paths"
-
 ENV_KEYS = {
     "specs": "QUEUE_SPECS_DIR",
     "plans": "QUEUE_PLANS_DIR",
@@ -18,13 +16,6 @@ ENV_KEYS = {
     "out-of-scope": "AI_OUT_OF_SCOPE_DIR",
     "shared": "AI_PATHS_SHARED",
 }
-
-
-def file_for(root):
-    override = os.environ.get("AI_PATHS_FILE", "")
-    if override:
-        return Path(override).expanduser()
-    return Path(root) / FILE_NAME
 
 
 def read(path):
@@ -44,14 +35,23 @@ def read(path):
     return values
 
 
-def setting(root, key, default):
-    from_env = os.environ.get(ENV_KEYS.get(key, ""), "")
-    if from_env:
-        return from_env
-    return read(file_for(root)).get(key, "") or default
+class Settings:
+    """One project's resolved settings. The environment beats the file beats nothing."""
+
+    def __init__(self, project=None):
+        self._file = read(project.settings_file) if project is not None else {}
+
+    def get(self, key, default=""):
+        from_env = os.environ.get(ENV_KEYS.get(key, ""), "")
+        if from_env:
+            return from_env
+        return self._file.get(key, "") or default
+
+    def explicit(self, key):
+        """The configured value, or an empty string when nothing sets one."""
+        from_env = os.environ.get(ENV_KEYS.get(key, ""), "")
+        return from_env or self._file.get(key, "")
 
 
-def shared(root):
-    """Whether a gitignored artefact directory belongs to the main checkout."""
-    value = setting(root, "shared", "true").strip().lower()
-    return value not in ("false", "no", "0")
+def settings(project=None):
+    return Settings(project)

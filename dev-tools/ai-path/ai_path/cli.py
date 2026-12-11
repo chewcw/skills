@@ -1,16 +1,16 @@
 """The command line: one kind in, one absolute directory out."""
 
-import os
 import sys
 from pathlib import PurePath
 
-from . import __version__, config, paths, write
+from . import __version__, config, paths, project, write
 
 
 def usage():
     return "\n".join(
         [
-            "usage: ai-path <kind> [--name NAME] [--root DIR]",
+            "usage: ai-path <kind> [--name NAME] [--root DIR] [--project NAME|PATH]",
+            "       ai-path project [--project NAME|PATH] [--root DIR]",
             "       ai-path env",
             "       ai-path docs",
             "       ai-path ai-write <kind> --name FILE [--field KEY=VALUE]... [--force]",
@@ -61,20 +61,51 @@ def safe_name(name):
     return name
 
 
+def resolve_project(args):
+    """(project, code). --root is an alias for an absolute --project. Both is refused."""
+    explicit = opt(args, "--project", "") or ""
+    given_root = opt(args, "--root", "") or ""
+    if explicit and given_root:
+        return None, die("pass one of --project and --root", 1)
+    try:
+        return project.resolve(explicit or given_root), 0
+    except project.NotFound as failure:
+        return None, die(str(failure), 2)
+
+
+def cmd_project(args):
+    explicit = opt(args, "--project", "") or ""
+    given_root = opt(args, "--root", "") or ""
+    for a in args:
+        if a not in {"--project", explicit, "--root", given_root}:
+            return die(f"unknown option: {a}")
+    record, code = resolve_project(args)
+    if code:
+        return code
+    print(f"name={record.name}")
+    print(f"root={record.root}")
+    print(f"source={record.source}")
+    return 0
+
+
 def cmd_env(args):
-    if args:
-        return die(f"unknown option: {args[0]}")
-    found = paths.git_root()
-    if not found:
-        return die("not a git repository; run this inside a checkout", 2)
-    root = os.path.realpath(found)
+    explicit = opt(args, "--project", "") or ""
+    given_root = opt(args, "--root", "") or ""
+    for a in args:
+        if a not in {"--project", explicit, "--root", given_root}:
+            return die(f"unknown option: {a}")
+    record, code = resolve_project(args)
+    if code:
+        return code
+    print(f"AI_PATH_PROJECT={record.name}")
+    print(f"AI_PATH_ROOT={record.root}")
     for key, variable in config.ENV_KEYS.items():
         if key in paths.KINDS:
-            print(f"{variable}={paths.directory(root, key).as_posix()}")
+            print(f"{variable}={paths.directory(record, key).as_posix()}")
         elif key == "plan_index":
-            print(f"{variable}={config.setting(root, key, paths.PLAN_INDEX)}")
+            print(f"{variable}={config.settings(record).get(key, paths.PLAN_INDEX)}")
         elif key == "seal":
-            print(f"{variable}={config.setting(root, key, paths.SEAL)}")
+            print(f"{variable}={config.settings(record).get(key, paths.SEAL)}")
     return 0
 
 
@@ -86,8 +117,9 @@ def cmd_write(rest):
         return die(f"ai-write does not write {kind}; it writes: " + ", ".join(sorted(write.DEFAULTS)))
     name = opt(args, "--name", "") or ""
     given_root = opt(args, "--root", "") or ""
+    explicit = opt(args, "--project", "") or ""
     pairs = opts_all(args, "--field")
-    known = {"--force", "--name", name, "--root", given_root, "--field"} | set(pairs)
+    known = {"--force", "--name", name, "--root", given_root, "--project", explicit, "--field"} | set(pairs)
     for a in args:
         if a not in known:
             return die(f"unknown option: {a}")
@@ -104,18 +136,18 @@ def cmd_write(rest):
         if not sep or key not in allowed:
             return die(f"--field needs KEY=VALUE with one of {sorted(allowed)}: {pair}")
         fields[key] = value.strip()
-    found = given_root or paths.git_root()
-    if not found:
-        return die("not a git repository; run this inside a checkout", 2)
-    root = os.path.realpath(os.path.expanduser(found))
+    record, code = resolve_project(args)
+    if code:
+        return code
     body = sys.stdin.read()
     if not body.strip():
         return die("empty body on stdin")
-    target = paths.directory(root, kind, safe, config.shared(root))
+    shared = config.settings(record).get("shared", "true").strip().lower() not in ("false", "no", "0")
+    target = paths.directory(record, kind, safe, shared)
     if target.exists() and "--force" not in args:
         return die(f"{target.as_posix()} exists; pass --force")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(write.frontmatter(kind, safe, body, root, fields) + "\n" + body)
+    target.write_text(write.frontmatter(kind, safe, body, record.root, fields) + "\n" + body)
     print(target.as_posix())
     return 0
 
@@ -130,7 +162,8 @@ def cmd_docs():
 def cmd_kind(kind, args):
     name = opt(args, "--name", "") or ""
     given_root = opt(args, "--root", "") or ""
-    known = {"--name", name, "--root", given_root}
+    explicit = opt(args, "--project", "") or ""
+    known = {"--name", name, "--root", given_root, "--project", explicit}
     for a in args:
         if a not in known:
             return die(f"unknown option: {a}")
@@ -141,16 +174,13 @@ def cmd_kind(kind, args):
         safe = safe_name(name)
         if not safe:
             return die(f"--name must be one path segment: {name}")
-    root = ""
+    record = None
     if kind != "scratch":
-        if given_root:
-            root = os.path.realpath(os.path.expanduser(given_root))
-        else:
-            found = paths.git_root()
-            if not found:
-                return die("not a git repository; run this inside a checkout", 2)
-            root = os.path.realpath(found)
-    directory = paths.directory(root, kind, safe, config.shared(root) if root else True)
+        record, code = resolve_project(args)
+        if code:
+            return code
+    shared = config.settings(record).get("shared", "true").strip().lower() not in ("false", "no", "0")
+    directory = paths.directory(record, kind, safe, shared)
     directory.mkdir(parents=True, exist_ok=True)
     print(directory.as_posix())
     return 0
@@ -171,6 +201,8 @@ def main(argv=None):
     rest = args[1:]
     if sub == "docs":
         return cmd_docs()
+    if sub == "project":
+        return cmd_project(rest)
     if sub == "env":
         return cmd_env(rest)
     if sub == "ai-write":

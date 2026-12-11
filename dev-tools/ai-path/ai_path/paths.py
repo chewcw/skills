@@ -76,15 +76,15 @@ def _is_our_artefact_dir(path):
     return not Path(path).is_absolute() and parts[:1] == (".ai",)
 
 
-def directory(root, kind, name="", shared=True):
+def directory(project, kind, name="", shared=True):
     """Absolute directory for a kind. Creates nothing."""
     if kind == "scratch":
         path = Path(os.environ.get("TMPDIR") or default_dir(kind))
         return path / name if name else path
-    configured = config.setting(root, kind, default_dir(kind))
-    base = Path(root)
+    configured = config.settings(project).get(kind, default_dir(kind))
+    base = Path(project.root) if project is not None else Path.cwd()
     if shared and _is_our_artefact_dir(configured):
-        base = Path(main_worktree(root) or root)
+        base = Path(main_worktree(project.root) or project.root)
     path = Path(configured)
     path = path if path.is_absolute() else base / path
     return path / name if name else path

@@ -76,7 +76,13 @@ check "a blank value is not a value" "$out" "$(pwd -P)/.ai/specs"
 repo
 printf 'specs = other-file-dir\n' > "$tmp/elsewhere"
 run_env AI_PATHS_FILE "$tmp/elsewhere" specs
-check "AI_PATHS_FILE names the config" "$out" "$(pwd -P)/other-file-dir"
+check "a settings file outside a checkout decides the project" "$out" "$tmp/other-file-dir"
+[ -d "$tmp/other-file-dir" ] && ok "the file's directory is the root" || bad "the file's directory is the root"
+
+repo
+printf 'specs = docs/ai/specs\n' > custom-paths
+run_env AI_PATHS_FILE "$(pwd -P)/custom-paths" specs
+check "a settings file inside the checkout keeps the cwd root" "$out" "$(pwd -P)/docs/ai/specs"
 
 repo
 run_env TMPDIR "$tmp/tmpdir" scratch
@@ -246,6 +252,51 @@ run_stdin "$body" ai-write specs
 check "a missing --name exits 1" "$code" "1"
 run_stdin '' ai-write specs --name empty.md
 check "an empty body exits 1" "$code" "1"
+
+echo "T-identity"
+repo
+run project
+check "project prints the cwd name" "$(sed -n 's/^name=//p' <<<"$out")" "$(basename "$(pwd -P)")"
+check "project prints the root" "$(sed -n 's/^root=//p' <<<"$out")" "$(pwd -P)"
+check "project prints the source" "$(sed -n 's/^source=//p' <<<"$out")" "cwd"
+proj=$(pwd -P)
+
+mkdir -p "$tmp/plain"; cd "$tmp/plain" || exit 1
+run project
+check "project outside a repo exits 2" "$code" "2"
+contains "not a git repository" "$err" "the refusal names the reason"
+run project --project "$proj"
+check "the flag sets the name to the basename" "$(sed -n 's/^name=//p' <<<"$out")" "$(basename "$proj")"
+check "the flag sets the root" "$(sed -n 's/^root=//p' <<<"$out")" "$proj"
+check "the flag sets the source" "$(sed -n 's/^source=//p' <<<"$out")" "flag"
+run specs --project "$proj"
+check "a project path works outside the checkout" "$out" "$proj/.ai/specs"
+run project --project "$proj" --root "$proj"
+check "both selectors are refused" "$code" "1"
+
+mkdir -p "$tmp/aihome" "$tmp/democonf"
+printf 'specs = confdir\n' > "$tmp/democonf/custom"
+cat > "$tmp/aihome/projects.toml" <<EOF
+[projects.demo]
+root = "$proj"
+settings = "$tmp/democonf/custom"
+EOF
+out=$(env AI_PATH_HOME="$tmp/aihome" "$ap" project --project demo 2>"$tmp/err"); code=$?
+check "the registry names the root" "$(sed -n 's/^root=//p' <<<"$out")" "$proj"
+out=$(env AI_PATH_HOME="$tmp/aihome" "$ap" specs --project demo 2>"$tmp/err"); code=$?
+check "registry settings decide the location" "$out" "$proj/confdir"
+out=$(env AI_PATH_HOME="$tmp/aihome" AI_PATH_PROJECT=demo "$ap" project 2>"$tmp/err"); code=$?
+check "the environment names the project" "$(sed -n 's/^source=//p' <<<"$out")" "env"
+out=$(env AI_PATH_HOME="$tmp/aihome" AI_PATH_PROJECT=demo "$ap" specs 2>"$tmp/err"); code=$?
+check "the environment resolves the specs directory" "$out" "$proj/confdir"
+out=$(env AI_PATH_HOME="$tmp/aihome" AI_PATH_PROJECT=no-such-project "$ap" project 2>"$tmp/err"); code=$?
+check "an unknown environment project exits 2" "$code" "2"
+
+cd "$proj" || exit 1
+run env
+check "env names the project first" "$(sed -n '1p' <<<"$out")" "AI_PATH_PROJECT=$(basename "$proj")"
+check "env names the root second" "$(sed -n '2p' <<<"$out")" "AI_PATH_ROOT=$proj"
+contains "QUEUE_SPECS_DIR=$proj/.ai/specs" "$out" "env keeps the specs line"
 
 repo
 readme=$(cat "$here/../README.md" 2>/dev/null)
