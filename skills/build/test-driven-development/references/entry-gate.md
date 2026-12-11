@@ -92,9 +92,12 @@ grep -qiE '^#+ *(Outcome)' /tmp/gate-<slug>.md || { echo "no Outcome, stop"; exi
 
 4. Create it, record the kind, post the marker, then route:
 
+The priority value comes from a settled source or from one human answer in this interactive branch. Without one, the run asks one question for the value and does not move without an answer.
+
 ```bash
 work-queue create --title "<name>" --body-file /tmp/gate-<slug>.md
 work-queue kind --issue <N> --to kind:feature
+work-queue priority --issue <N> --to priority:<value>
 work-queue comment --issue <N> --body-file /tmp/gate-route-<slug>.md --marker triage
 work-queue move --issue <N> --to agent:spec
 ```

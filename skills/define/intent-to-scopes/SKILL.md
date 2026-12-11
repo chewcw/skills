@@ -503,8 +503,7 @@ that stops everything else, which an intent cut does not normally contain.
 
 This is a transcription, not a decision. The order was settled in Phase A. The label records it.
 Write it on the same `create` call that writes the kind, because the next command moves the ticket
-to `agent:spec` in the same run and no triage step ever sees it. A ticket cut without a priority
-reaches a rung unprioritised, and `verify` reports every one of them on the next run.
+to `agent:spec` in the same run and no triage step ever sees it. The move to `agent:spec` refuses a slice that carries no priority.
 
 The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, removes any other queue label, and reads it back. Never add the label any other way — a label that quietly misses leaves the slice invisible for days.
 

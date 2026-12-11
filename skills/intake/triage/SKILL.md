@@ -225,8 +225,7 @@ work-queue kind --issue <N> --to kind:bug
 upkeep with no new behaviour. Do not skip this on a route to a rung: `move` refuses an
 `agent:` label on an issue with no kind, and that refusal is the point.
 
-The priority is the sibling call. **Only when the create call above did not already carry it** —
-that is, entry B, or a route that skipped `--priority` because it parked. A rung route sets both,
+The priority is the sibling call. **Entry A carries it on the create call. Entry B runs it after kind.** A rung route sets both,
 because a rung without a priority is a frontier with no order:
 
 ```bash
@@ -258,9 +257,7 @@ Use the moves in `references/routes.md`, one per route. Four things that file do
 - **A rung needs a kind.** When the issue carries no `kind:` label, set one first with
   `work-queue kind --issue <N> --to <kind>`, using the `Category` line. A route to `agent:spec` or
   `agent:plan` is refused without it.
-- **A rung needs a priority too.** Set it with `work-queue priority --issue <N> --to priority:<value>`
-  before the move, from the `Priority:` line of the brief. `move` does not refuse without one;
-  `verify` reports it as drift, and a claim in the wrong order is the cost.
+- **A rung needs a priority too.** `move` refuses a rung that carries no priority. Set it first with `work-queue priority --issue <N> --to priority:<value>`, from the `Priority:` line of the brief.
 
 - **`intent` is not a label.** Park it: `park --issue <N> --to human:triage --reason "<why it needs slicing>"`, then ask a human to run `/skill:intent-to-scopes` with the issue as input. Do not spec it yourself.
 - **A marker alone renders as a blank bubble.** GitHub hides HTML comments, so a marker posted by itself shows as an empty comment. Post it with two visible lines under it, always:
