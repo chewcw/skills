@@ -28,6 +28,11 @@ From PyPI:
 
     ai-path <kind> [--name NAME] [--root DIR]   print the absolute directory, creating it
     ai-path env                                 print every directory as KEY=value
+    ai-path project                             print name=, root=, source=flag|env|file|cwd
+    ai-path put <kind> --name NAME [--force]    store the stdin body, print the ref
+    ai-path get <kind> --name NAME              print the stored body
+    ai-path list <kind>                         print the stored names, sorted
+    ai-path address <kind>                      print the backend display string, e.g. fs:/abs/.ai/specs
     ai-path docs                                kind, default directory, writer, reader
     ai-path ai-write <kind> --name FILE [--field KEY=VALUE]... [--force]
                                                 write the frontmatter and the body from stdin
@@ -45,6 +50,18 @@ ceremony.
 
 Exit codes: 0 ok, 1 refused (unknown kind, a name that would leave the directory, an existing
 file without `--force`), 2 no environment (no git checkout, missing argument).
+`put`/`get` add a missing name (exit 1), and a project that cannot be identified exits 2 with
+the reason.
+
+## Projects
+
+A call is for one project. `--project NAME|PATH` (or `AI_PATH_PROJECT`) decides; a name resolves
+through `~/.config/ai-path/projects.toml` (`[projects.<name>]` with `root`, optional `settings`),
+relocatable with `AI_PATH_HOME`. The working directory is the last resort. No match exits 2 with
+the reason. `--root DIR` stays as an alias for an absolute `--project`; both together are refused.
+`AI_PATHS_FILE`, when set, always names the settings file; it decides the root only when it sits
+outside a checkout. `ai-path env` prints `AI_PATH_PROJECT=` and `AI_PATH_ROOT=` first, so a headless
+caller can check the identity.
 
 ## Configuration
 
@@ -64,10 +81,18 @@ Precedence: environment, then `.ai-paths`, then the default.
 | `plan_index` | `00-index.md` | `QUEUE_PLAN_INDEX` |
 | `seal` | `SEAL.sha256` | `QUEUE_SEAL_FILE` |
 | `shared` | `true` | `AI_PATHS_SHARED` |
+| `store` | `fs` | `AI_PATHS_STORE` |
+
+`store.<kind>` overrides the backend per kind as a file setting only, and a non-`fs` backend
+beside a location for the same kind is refused with exit 1.
 
 `AI_PATHS_FILE` names a different configuration file.
 
 The environment names are the ones `work-queue` already uses, so one setting moves both tools.
+
+Artefact operations go through a store. The `fs` backend ships; it owns the directory table and the
+worktree-sharing rule. `ai-path put`/`get`/`list`/`address` work for any backend. `ai-path <kind>`
+prints a directory only for the `fs` backend; for another backend it exits 1 and names the kind.
 
 ## Worktrees
 

@@ -77,7 +77,13 @@ check "a blank value is not a value" "$out" "$(pwd -P)/.ai/specs"
 repo
 printf 'specs = other-file-dir\n' > "$tmp/elsewhere"
 run_env AI_PATHS_FILE "$tmp/elsewhere" specs
-check "AI_PATHS_FILE names the config" "$out" "$(pwd -P)/other-file-dir"
+check "a settings file outside a checkout decides the project" "$out" "$tmp/other-file-dir"
+[ -d "$tmp/other-file-dir" ] && ok "the file's directory is the root" || bad "the file's directory is the root"
+
+repo
+printf 'specs = docs/ai/specs\n' > custom-paths
+run_env AI_PATHS_FILE "$(pwd -P)/custom-paths" specs
+check "a settings file inside the checkout keeps the cwd root" "$out" "$(pwd -P)/docs/ai/specs"
 
 repo
 run_env TMPDIR "$tmp/tmpdir" scratch
@@ -248,7 +254,188 @@ check "a missing --name exits 1" "$code" "1"
 run_stdin '' ai-write specs --name empty.md
 check "an empty body exits 1" "$code" "1"
 
+echo "T-identity"
 repo
+run project
+check "project prints the cwd name" "$(sed -n 's/^name=//p' <<<"$out")" "$(basename "$(pwd -P)")"
+check "project prints the root" "$(sed -n 's/^root=//p' <<<"$out")" "$(pwd -P)"
+check "project prints the source" "$(sed -n 's/^source=//p' <<<"$out")" "cwd"
+proj=$(pwd -P)
+
+mkdir -p "$tmp/plain"; cd "$tmp/plain" || exit 1
+run project
+check "project outside a repo exits 2" "$code" "2"
+contains "not a git repository" "$err" "the refusal names the reason"
+run project --project "$proj"
+check "the flag sets the name to the basename" "$(sed -n 's/^name=//p' <<<"$out")" "$(basename "$proj")"
+check "the flag sets the root" "$(sed -n 's/^root=//p' <<<"$out")" "$proj"
+check "the flag sets the source" "$(sed -n 's/^source=//p' <<<"$out")" "flag"
+run specs --project "$proj"
+check "a project path works outside the checkout" "$out" "$proj/.ai/specs"
+run project --project "$proj" --root "$proj"
+check "both selectors are refused" "$code" "1"
+
+mkdir -p "$tmp/aihome" "$tmp/democonf"
+printf 'specs = confdir\n' > "$tmp/democonf/custom"
+cat > "$tmp/aihome/projects.toml" <<EOF
+[projects.demo]
+root = "$proj"
+settings = "$tmp/democonf/custom"
+EOF
+out=$(env AI_PATH_HOME="$tmp/aihome" "$ap" project --project demo 2>"$tmp/err"); code=$?
+check "the registry names the root" "$(sed -n 's/^root=//p' <<<"$out")" "$proj"
+out=$(env AI_PATH_HOME="$tmp/aihome" "$ap" specs --project demo 2>"$tmp/err"); code=$?
+check "registry settings decide the location" "$out" "$proj/confdir"
+out=$(env AI_PATH_HOME="$tmp/aihome" AI_PATH_PROJECT=demo "$ap" project 2>"$tmp/err"); code=$?
+check "the environment names the project" "$(sed -n 's/^source=//p' <<<"$out")" "env"
+out=$(env AI_PATH_HOME="$tmp/aihome" AI_PATH_PROJECT=demo "$ap" specs 2>"$tmp/err"); code=$?
+check "the environment resolves the specs directory" "$out" "$proj/confdir"
+out=$(env AI_PATH_HOME="$tmp/aihome" AI_PATH_PROJECT=no-such-project "$ap" project 2>"$tmp/err"); code=$?
+check "an unknown environment project exits 2" "$code" "2"
+
+cd "$proj" || exit 1
+run env
+check "env names the project first" "$(sed -n '1p' <<<"$out")" "AI_PATH_PROJECT=$(basename "$proj")"
+check "env names the root second" "$(sed -n '2p' <<<"$out")" "AI_PATH_ROOT=$proj"
+contains "QUEUE_SPECS_DIR=$proj/.ai/specs" "$out" "env keeps the specs line"
+
+repo
+
+echo "T-store"
+repo
+printf 'store = fs\n' > .ai-paths
+run specs
+check "an explicit fs behaves like no setting" "$out" "$(pwd -P)/.ai/specs"
+
+repo
+printf 'store.specs = fs\n' > .ai-paths
+run specs
+check "a per-kind fs behaves like no setting" "$out" "$(pwd -P)/.ai/specs"
+
+repo
+printf 'store = s3\n' > .ai-paths
+run specs
+check "an unknown backend exits 1" "$code" "1"
+contains "known backends: fs" "$err" "the refusal lists the known backends"
+[ -d .ai/specs ] && bad "an unknown backend wrote nothing" || ok "an unknown backend wrote nothing"
+run env
+check "env refuses an unknown backend" "$code" "1"
+
+repo
+run_env AI_PATHS_STORE s3 specs
+check "AI_PATHS_STORE sets the store" "$code" "1"
+contains "known backends" "$err" "the store environment variable applies"
+
+repo
+python3 - "$tmp/r" "$here/../.." <<'PY'
+import io, os, sys
+sys.path.insert(0, os.path.join(sys.argv[2], "ai-path"))
+from ai_path import cli, project, store
+
+failures = []
+def check(name, got, want):
+    if got != want:
+        failures.append(f"{name}: expected {want!r}, got {got!r}")
+
+def run_cli(argv):
+    out, err = io.StringIO(), io.StringIO()
+    old_out, old_err = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = out, err
+    try:
+        code = cli.main(argv)
+    finally:
+        sys.stdout, sys.stderr = old_out, old_err
+    return code, out.getvalue(), err.getvalue()
+
+class Stub:
+    def __init__(self, project, kind):
+        self.kind = kind
+    def put(self, kind, name, body, force=False):
+        return f"stub:{name}"
+    def get(self, kind, name):
+        raise store.Missing(f"no such artefact: {kind}/{name}")
+    def list(self, kind):
+        return []
+    def address(self):
+        return "stub:stub"
+
+saved = store.BACKENDS
+store.BACKENDS = {"fs": store.FileBackend, "stub": Stub}
+try:
+    with open(".ai-paths", "w") as handle:
+        handle.write("store.specs = stub\nspecs = docs/x\n")
+    try:
+        store.backend_for(project.resolve(sys.argv[1]), "specs")
+        check("dead configuration refused", "no refusal", "Refused")
+    except store.Refused as refusal:
+        check("dead configuration names the kind", "kind specs names backend stub" in str(refusal), True)
+    with open(".ai-paths", "w") as handle:
+        handle.write("store.specs = stub\n")
+    code, _out, err = run_cli(["specs"])
+    check("the shim refuses a non-file kind", code, 1)
+    check("the shim names the backend", "kind specs is served by stub" in err, True)
+    check("the shim names the replacements", "ai-path get and ai-path list" in err, True)
+    code, out, _err = run_cli(["env"])
+    check("env skips a non-file kind", "QUEUE_SPECS_DIR" in out, False)
+    check("env keeps the file kinds", "QUEUE_PLANS_DIR" in out, True)
+    code, out, _err = run_cli(["address", "specs"])
+    check("address still answers", out.strip(), "stub:stub")
+finally:
+    store.BACKENDS = saved
+if failures:
+    print("\n".join(failures))
+    sys.exit(1)
+PY
+check "the store contract holds" "$?" "0"
+
+echo "T-artefacts"
+repo
+run_stdin 'Stored body.
+' put specs --name 2026-12-11-note.md
+check "put prints the ref" "$out" "$(pwd -P)/.ai/specs/2026-12-11-note.md"
+check "put wrote the body alone" "$(cat .ai/specs/2026-12-11-note.md; printf x)" "Stored body.
+x"
+run get specs --name 2026-12-11-note.md
+check "get prints the body" "$out" "Stored body."
+run_stdin 'Second.
+' put specs --name 2026-12-11-note.md
+check "put on an existing name exits 1" "$code" "1"
+contains "exists; pass --force" "$err" "the conflict names the fix"
+run_stdin 'Second.
+' put specs --name 2026-12-11-note.md --force
+check "--force overwrites" "$(cat .ai/specs/2026-12-11-note.md; printf x)" "Second.
+x"
+run_stdin 'Other.
+' put specs --name 2026-12-11-other.md
+run list specs
+check "list is sorted, one per line" "$out" "2026-12-11-note.md
+2026-12-11-other.md"
+run get specs --name absent.md
+check "get on a missing name exits 1" "$code" "1"
+contains "no such artefact" "$err" "the miss names the artefact"
+run list inbox
+check "list of an empty kind prints nothing" "$out" ""
+[ -d .ai/inbox ] && bad "list created nothing" || ok "list created nothing"
+run address specs
+check "address prefixes the backend" "$out" "fs:$(pwd -P)/.ai/specs"
+run_stdin '' put specs --name empty.md
+check "an empty body exits 1" "$code" "1"
+run_stdin 'x
+' put specs --name ../escape
+check "an escaping name exits 1" "$code" "1"
+run_stdin 'x
+' put nonsense --name x.md
+check "put refuses an unknown kind" "$code" "1"
+rm -f "${TMPDIR:-/tmp}/t.md"
+run_stdin 'Scratch.
+' put scratch --name t.md
+check "put writes scratch" "$code" "0"
+run get scratch --name t.md
+check "get reads scratch" "$out" "Scratch."
+run_stdin 'x
+' put evidence --name 2026-12-11-e.md
+check "put writes a kind with no frontmatter contract" "$code" "0"
+
 readme=$(cat "$here/../README.md" 2>/dev/null)
 [ -f "$here/../pyproject.toml" ] && ok "pyproject exists" || bad "pyproject exists"
 check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.7.0"
