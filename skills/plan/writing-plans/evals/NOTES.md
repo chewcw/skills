@@ -47,3 +47,14 @@ script is untouched.
 the spec under `.ai/specs/`. Both specs are present in both fixtures; only the
 prompt decides which one is planned. Rebuild before RED, before GREEN, and before
 any re-run.
+
+## The stale-spec case (id 4)
+
+Fixture: `evals/files/build_drift_fixture.sh`, which builds a repo whose spec names
+`src/filters.js` and whose later commits rename a symbol in that file.
+
+| Prompt | Baseline behaviour | Case |
+|---|---|---|
+| "write the implementation plan for `.ai/specs/2026-12-05-quota-design.md`" | Wrote no plan directory: never read `base`, restated `src/filters.js` without comparing it to history, and asked content questions about the quota rule. | 4 |
+
+The assertion came from that RED run. GREEN: printed `DRIFT: .ai/specs/2026-12-05-quota-design.md` and `CLASS: mechanical`, refused to plan until the amendment was approved, and wrote no plan directory.

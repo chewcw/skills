@@ -21,6 +21,7 @@ Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 
 - If the chat has no spec file path and no pasted requirements, stop and ask: "Which spec should I plan from? Give me the spec path or paste the requirements." Do not move on until you get it.
 - Do not search the repo for specs. Do not list spec dirs. Do not guess a candidate.
+- Run the drift check in `spec-drift.md` before any planning work. A spec whose `base` is behind HEAD over its `touches` stops the run until it is revalidated. If that file is missing, say so once and treat the spec as unverified.
 
 **Context:** If you work in an isolated worktree, create it with the `git-worktrees` skill at execution time. That skill is the single source of truth for worktree placement. If that skill is not found, fallback to `.worktrees/<branch-name>` at the project root.
 
@@ -163,8 +164,9 @@ The plan file exists by now, so the claim can name it. `record` writes the `- ar
 ```markdown
 ---
 issue: <n>
-spec: <topic>
+spec: <path>@<rev>
 intent: <slug>@<rev>
+base: <sha>
 stage: plan
 ---
 
@@ -195,7 +197,7 @@ stage: plan
 | 1 | 01-<name>.md | [one line] | none |
 ```
 
-Omit the `spec:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec. Do not derive it.
+Omit the `spec:` field, the `base:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. `spec:` is the spec file and the revision it was planned from, and `base:` is the commit its task code blocks were written against. `**Spec:**` is the same spec's topic in words. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec. Do not derive it.
 
 The task table has no status column. Status lives in `$(ai-path sdd --name <plan-name>)/progress.md` (fallback `.ai/sdd/<plan-name>/progress.md`), so plan files stay unchanged during execution and the seal stays valid.
 
@@ -342,6 +344,7 @@ Run the seal check first, then move the issue to `agent:build` if it has one (se
 - On finishing, the task agent commits and returns a report of at most 10 lines. The report states done or blocked, deviations from the plan, and any interface that differs from what the task file declared.
 - The orchestrator appends that report to the scratch dir's `progress.md`. It does not edit plan files, and it never creates `progress.md` in the plan directory.
 - If a deviation changes an interface a later task consumes, the orchestrator stops and tells the user. It then re-plans only the affected task files and re-seals.
+- If the spec's `revision` is higher than the one in the index, treat the affected task files as stale. The same applies when its `base` moved under `touches`. Re-plan those files, then re-seal. A task the spec did not touch keeps its file. Re-planning the whole plan is the fallback, not the default.
 - Inline execution follows the same rule. Finish a task and write its progress entry. Then treat the next task as fresh and re-read only the next task file.
 
 **If Subagent-Driven chosen:** REQUIRED SUB-SKILL: subagent-driven-development. Fresh subagent per task and two-stage review. If that skill is not installed, execute inline per the task file steps instead.

@@ -19,6 +19,10 @@ repo: <owner/name>
 issue: 0                 # scope ticket pointer: issue number after publishing; 0 = not published; none = no ticket wanted
 spec_in: comment         # or body, when the spec is the issue body
 intent: <slug>@<rev>     # fill from the intent file loaded or linked at spec start; omit only when no intent file exists
+revision: 1              # 1 at the gate; bump on a direction change, not on a rewording
+base: 3f2a1cd            # git rev-parse HEAD when the gate passed
+touches:                 # the existing code this spec assumes, as git pathspecs
+  - src/auth/session.ts
 ---
 ```
 
@@ -33,6 +37,16 @@ intent: <slug>@<rev>     # fill from the intent file loaded or linked at spec st
 - **`status: needs-triage`** and **`gate: failed — <line>: <what is missing>`** after a line misses. The failing line stays in the file, so the next run answers that line instead of guessing which one stopped the last one.
 
 Never leave `gate: failed` under `status: ready`. `work-queue move --to agent:plan` refuses that pair, and so does `reconcile`.
+
+## Base and revision
+
+`base` is the commit the spec was last checked against. The gate writes it once from `git rev-parse HEAD`. A planner compares it against the current HEAD before it writes anything. A spec with no `base` predates the check: say so once and treat it as unverified.
+
+`touches` lists the existing code the spec assumes, as git pathspecs. A directory, a bare filename, and a wildcard all work. `touches: []` means the spec assumes no existing code, and the path check is skipped.
+
+`revision` starts at 1 and moves only when a change contradicts a decision the spec made. A rename, a moved file, or a changed signature is mechanical. Amend the line that named it, set `base` to the new HEAD, and add a `## Revisions` row. Do not change `revision`. A clarification is not a revision.
+
+The plan index records the pair it was planned from, so a later spec bump is a comparison and not a memory test: `spec: <path>@<rev>` and `base: <sha>`.
 
 ## Body
 
@@ -79,6 +93,14 @@ What this deliberately does not do.
 Anything else the implementer needs. Open risks, order hints, links.
 When the spec was published: the issue number, and the command that moves the
 issue once the plan exists.
+
+## Revisions
+
+Newest first. One row per change to `base`, and one per `revision` bump.
+
+| Rev | Date | Base | What changed |
+|-----|------|------|--------------|
+| 1 | YYYY-MM-DD | <sha> | first gate |
 ```
 
 ## Writing rules
