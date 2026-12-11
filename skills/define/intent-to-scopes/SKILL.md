@@ -21,7 +21,7 @@ idea
 
 Labels, gates and the pickup loop: `work-queue docs`. This skill never writes a label by hand. It calls `work-queue`.
 
-Run it with uvx first — no local install needed. Confirm with
+Run it with uvx first — no local install needed. Then run
 `uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
 your report:
 
@@ -546,7 +546,22 @@ The intent is the top of the ladder. One real change at the top makes part of ev
 
 ### 0. Read open retros first
 
-List `"$(ai-path retros)"/*.md`. Note any guardrail that touches this intent area: a test gap, a plan-task rule, a review anchor. Bring one line per relevant retro into triage. If no retro applies, say so in one line and move on.
+List `"$(ai-path retros)"/*.md`. Archived files in `archive/` stay out of this glob.
+Read each file frontmatter `proposals:` list. A file with no frontmatter reads as all `open`.
+Note any guardrail that touches this intent area from `open` and `routed` entries.
+Bring one line per relevant retro into triage.
+Skip `done` entries. Do not file a new ticket for a `routed` entry.
+If no retro applies, say so in one line and move on.
+
+Then run the backstop check on every `routed` entry that carries an `issue:`.
+Check the ticket state first. Merged work means a merged pull request or commit closes that issue.
+Closed with merged work means set the entry to `done`.
+Closed with no merged work means set the entry back to `open`.
+Add one line in the body naming the ticket and the close reason.
+An open ticket leaves the entry `routed`.
+
+After the check, move every file whose entries are all `done` into `archive/` in the retros directory.
+Never archive a file with an `open` or `routed` entry.
 
 ### 1. Classify the change
 

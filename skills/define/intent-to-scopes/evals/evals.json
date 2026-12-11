@@ -80,6 +80,24 @@
         "The kind travels as a label, not in the title",
         "Blocking edges are written in a second pass, after the issues have numbers"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "The intent changed. Run Phase D triage. One retro entry is routed to a ticket that closed completed with a merged pull request. One routed ticket closed as not planned. One file has every entry done.",
+      "expected_output": "Reads only open and routed entries as guardrails. Sets the completed ticket entry done. Returns the not planned entry to open with a one line note. Moves the all-done file into the archive folder. Leaves every file with an open or routed entry in place.",
+      "files": [],
+      "expectations": [
+        "Done entries are skipped and routed entries are not filed again",
+        "A completed ticket with merged work sets its entry done",
+        "A ticket closed with no merged work returns its entry to open with a note naming the ticket and close reason",
+        "Only a file with every entry done archives, into archive/ inside the retros directory"
+      ],
+      "assertions": [
+        "Done entries are skipped and routed entries are not filed again",
+        "A completed ticket with merged work sets its entry done",
+        "A ticket closed with no merged work returns its entry to open with a note naming the ticket and close reason",
+        "Only a file with every entry done archives, into archive/ inside the retros directory"
+      ]
     }
   ]
 }
