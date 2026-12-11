@@ -879,7 +879,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.15.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.16.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1349,6 +1349,51 @@ check "move refuses an outside spec" "$?" "1"
 contains "docs/outside.md" "$out" "the message names the file"
 contains ".ai/specs" "$out" "the message names the specs directory"
 hasnt "agent:plan" "$(labels_of_issue 2)" "the rung did not move"
+
+# dev-tools/work-queue/tests/test.sh
+echo "T47b the escape hatch accepts an outside spec and prints why"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p docs
+printf -- '---\ntopic: outside\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/outside.md
+marker_on 2 '<!-- spec: outside -->
+
+## Problem Statement
+x'
+out=$("$queue" move --issue 2 --to agent:plan --spec docs/outside.md --outside-reason "vendor doc" 2>&1)
+check "move with a reason exits 0" "$?" "0"
+contains "vendor doc" "$out" "the reason is printed"
+contains "docs/outside.md" "$out" "the file is named"
+has "agent:plan" "$(labels_of_issue 2)" "the rung moved"
+
+echo "T47d the configured specs directory is the one that counts"
+newrepo; seed; "$queue" init >/dev/null
+printf 'specs = docs/ai/specs\n' > .ai-paths
+mkdir -p docs/ai/specs
+printf -- '---\ntopic: configured\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/ai/specs/configured.md
+printf -- '---\ntopic: stale\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/stale.md
+marker_on 2 '<!-- spec: configured -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/stale.md >/dev/null 2>&1
+check "the default dir is refused once .ai-paths moved it" "$?" "1"
+"$queue" move --issue 2 --to agent:plan --spec docs/ai/specs/configured.md >/dev/null 2>&1
+check "the configured dir is accepted" "$?" "0"
+
+echo "T47e a linked worktree accepts the main checkout's specs directory"
+newrepo; seed; "$queue" init >/dev/null
+git init -q .
+git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base
+git worktree add -q "$tmp/wt"
+printf -- '---\ntopic: shared\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/shared.md
+marker_on 2 '<!-- spec: shared -->
+
+## Problem Statement
+x'
+cd "$tmp/wt" || exit 1
+"$queue" move --issue 2 --to agent:plan --spec "$tmp/work/.ai/specs/shared.md" >/dev/null 2>&1
+check "the main checkout's spec is accepted from the worktree" "$?" "0"
+cd "$tmp/work" || exit 1
 
 echo "T51 priority sets one value and replaces the old one"
 newrepo; seed; "$queue" init >/dev/null

@@ -30,7 +30,7 @@ USAGE = {
     "publish-spec": "publish-spec --spec F (--issue N | --new) [--topic T] [--kind K] [--label L]",
     "recover-spec": "recover-spec --issue N",
     "icebox": "icebox",
-    "move": "move --issue N --to LABEL [gates]",
+    "move": "move --issue N --to LABEL [--spec F] [--plan F] [--reason TEXT] [--outside-reason TEXT]",
     "park": "park --issue N --to human:triage|human:info|human:question --reason TEXT",
     "kind": "kind --issue N --to kind:bug|kind:feature|kind:task",
     "priority": "priority --issue N --to priority:urgent|high|normal|low",

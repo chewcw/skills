@@ -391,7 +391,9 @@ def cmd_move(args, dry):
     spec = _opt(args, "--spec")
     plan = _opt(args, "--plan")
     reason = _opt(args, "--reason")
-    _unknown(args, {"--issue", n, "--to", to, "--spec", spec, "--plan", plan, "--reason", reason})
+    outside_reason = _opt(args, "--outside-reason")
+    _unknown(args, {"--issue", n, "--to", to, "--spec", spec, "--plan", plan,
+                    "--reason", reason, "--outside-reason", outside_reason})
     if not n or not to:
         errors.die("usage: work-queue move --issue N --to <label>")
     if not labels.is_vocab(to):
@@ -406,7 +408,7 @@ def cmd_move(args, dry):
     if to == "agent:spec":
         gates.gate_scope(n)
     elif to == "agent:plan":
-        gates.gate_spec(spec, n)
+        gates.gate_spec(spec, n, outside_reason)
     elif to == "agent:build":
         gates.gate_plan(plan, n)
     elif to.startswith("human:"):
