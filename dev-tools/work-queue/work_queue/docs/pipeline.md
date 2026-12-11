@@ -129,8 +129,8 @@ The label is a cache of the artefacts. `verify` reads these fields, so both skil
 
 | File | Fields |
 |---|---|
-| `.ai/specs/*.md` | `topic`, `status: ready`, `gate: passed`, `issue: <n>` |
-| `.ai/plans/*/00-index.md` | `issue: <n>` |
+| `.ai/specs/*.md` | `topic`, `status: ready`, `gate: passed`, `issue: <n>`, `intent: <slug>@<rev>` when an intent file exists |
+| `.ai/plans/*/00-index.md` | `issue: <n>`, `spec: <topic>` and `intent: <slug>@<rev>` when the upstream artefacts exist |
 
 Missing or wrong frontmatter is not a style issue: `verify` reports V3/V4 and `reconcile` demotes the issue to `human:triage`, naming what it could not find.
 

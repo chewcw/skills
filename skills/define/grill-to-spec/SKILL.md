@@ -370,7 +370,7 @@ Write no implementation code in this phase.
 2. **Check the seams with the user** in one short round. Existing seam before new seam. Highest seam that works. Fewest seams wins; the ideal number is one. If this changes anything from Phase B, say so.
 3. **Write the spec** with the template in `references/spec-format.md`.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
-5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
+5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one; omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`.
 
    The spec file exists now, so name it in the claim before publishing:
@@ -507,6 +507,7 @@ The `agent:plan → agent:build` move belongs to `writing-plans`, because it nee
 - [ ] A FIT line (or an answer to the fit question) opened the run, before any tool call that writes
 - [ ] A shape other than Feature was routed in one line and the turn ended there
 - [ ] The intent file and any ticket were loaded before Phase A, with no settled decision re-asked
+- [ ] Spec frontmatter records `intent:` when an intent file exists, and omits it only when none exists
 - [ ] Phase A opened with a hypothesis and confidence number, then one question at a time with a guess
 - [ ] Every question carried what its answer depends on, written for someone who has never seen the repo, and fit on one screen
 - [ ] A want-vs-should-want probe ran against a convention-signaling answer
