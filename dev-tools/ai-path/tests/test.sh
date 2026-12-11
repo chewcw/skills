@@ -35,6 +35,7 @@ out-of-scope|.ai/out-of-scope
 mockups|.ai/mockups
 inline|.ai/inline
 evidence|.ai/evidence
+decisions|.ai/decisions
 study|.study
 roadmap|docs/roadmap
 PAIRS
