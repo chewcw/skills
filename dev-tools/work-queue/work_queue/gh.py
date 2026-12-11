@@ -9,10 +9,200 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
+from typing import Any, Dict, List, Optional
 
 from . import errors
 
 QUEUE_REPO = os.environ.get("GH_REPO", "")
+
+
+STATES = {"OPEN": "open", "CLOSED": "closed", "MERGED": "merged"}
+CLOSE_REASONS = {"done": "completed", "wontfix": "not planned", "dup": "duplicate", "deferred": "not planned"}
+
+
+def _issue(raw):
+    """A gh issue record as the queue's Issue: names and logins flattened, state lowercase."""
+    return {
+        "number": raw["number"],
+        "state": STATES.get(raw.get("state", ""), "open"),
+        "title": raw.get("title") or "",
+        "body": raw.get("body") or "",
+        "labels": [l["name"] for l in raw.get("labels") or []],
+        "assignees": [a["login"] for a in raw.get("assignees") or []],
+        "url": raw.get("url") or "",
+    }
+
+
+def _pr(raw):
+    return {
+        "number": raw.get("number", 0),
+        "state": STATES.get(raw.get("state", ""), "open"),
+        "head": raw.get("headRefName") or "",
+        "base": raw.get("baseRefName") or "",
+    }
+
+
+def _comment(raw):
+    return {
+        "id": raw["id"],
+        "body": raw.get("body") or "",
+        "user": raw["user"]["login"],
+    }
+
+
+class GitHubTracker:
+    """GitHub CLI backend for the tracker protocol."""
+
+    def preflight(self) -> None:
+        need_gh()
+
+    def list_issues(self, state: str = "open", label: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
+        items = list_json(state=state, labels=label, fields="number,title,body,labels,assignees,url")
+        if items is None:
+            return None
+        return [_issue(item) for item in items]
+
+    def search_issues(self, query: str, state: str = "open") -> Optional[List[Dict[str, Any]]]:
+        items = json_of([
+            "issue", "list", "--limit", str(list_limit()), "--state", state, "--search", query,
+            "--json", "number,title,body,labels,assignees,url"
+        ])
+        if items is None:
+            return None
+        return [_issue(item) for item in items]
+
+    def search_raw(self, query: str, state: str = "open", fields: str = "number,title") -> Optional[List[Dict[str, Any]]]:
+        return json_of([
+            "issue", "list", "--limit", str(list_limit()), "--state", state, "--search", query,
+            "--json", fields
+        ])
+
+    def get_issue(self, n: int) -> Optional[Dict[str, Any]]:
+        raw = get_issue(n)
+        if raw is None:
+            return None
+        return _issue(raw)
+
+    def create_issue(self, title: str, body: str, dry: bool) -> Optional[str]:
+        if dry:
+            print("would: gh issue create --title " + title + " --body-file <tmp>", file=sys.stderr)
+            return ""
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
+            handle.write(body)
+            tmp = handle.name
+        url = out(["issue", "create", "--title", title, "--body-file", tmp])
+        os.unlink(tmp)
+        if not url:
+            return None
+        num = url.rstrip("/").split("/")[-1]
+        if not num.isdigit():
+            errors.die("could not read an issue number from: " + url)
+        return num
+
+    def close_issue(self, n: int, reason: str, dry: bool) -> None:
+        ghm(["issue", "close", str(n), "--reason", CLOSE_REASONS[reason]], dry)
+
+    def reopen_issue(self, n: int, dry: bool) -> None:
+        r = ghm(["issue", "reopen", str(n)], dry)
+        if r is not None and r.returncode != 0:
+            errors.drift(f"could not reopen #{n}")
+
+    def set_body(self, n: int, body: str, dry: bool) -> None:
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
+            handle.write(body)
+            tmp = handle.name
+        ghm(["issue", "edit", str(n), "--body-file", tmp], dry)
+        os.unlink(tmp)
+
+    def label_names(self) -> Optional[List[str]]:
+        text = out(["label", "list", "--json", "name", "--jq", "[.[].name] | .[]"])
+        if text is None:
+            return None
+        return text.split("\n") if text else []
+
+    def ensure_label(self, name: str, color: str, desc: str, dry: bool) -> None:
+        r = ghm(["label", "create", name, "--color", color, "--description", desc, "--force"], dry)
+        if r is not None and r.returncode != 0:
+            errors.envfail("could not create or update label '" + name + "'")
+
+    def delete_label(self, name: str, dry: bool) -> None:
+        ghm(["label", "delete", name, "--yes"], dry)
+
+    def add_label(self, n: int, label: str, dry: bool) -> None:
+        ghm(["issue", "edit", str(n), "--add-label", label], dry)
+
+    def remove_label(self, n: int, label: str, dry: bool) -> None:
+        ghm(["issue", "edit", str(n), "--remove-label", label], dry)
+
+    def add_assignee(self, n: int, login: str, dry: bool) -> None:
+        ghm(["issue", "edit", str(n), "--add-assignee", login], dry)
+
+    def remove_assignee(self, n: int, login: str, dry: bool) -> None:
+        ghm(["issue", "edit", str(n), "--remove-assignee", login], dry)
+
+    def list_comments(self, n: int) -> Optional[List[Dict[str, Any]]]:
+        r = run(["api", "--paginate", issue_path(n, "/comments?per_page=100", QUEUE_REPO),
+                 "-q", ".[] | {id: .id, body: .body, user: .user} | @json"])
+        if r.returncode != 0:
+            return None
+        comments = []
+        for line in r.stdout.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                comment = json.loads(line)
+            except ValueError:
+                return None
+            if not isinstance(comment, dict):
+                return None
+            comments.append(_comment(comment))
+        return comments
+
+    def comment_bodies(self, n: int) -> Optional[List[str]]:
+        raw = get_issue(n)
+        if raw is None:
+            return None
+        bodies = []
+        for comment in raw.get("comments", []) or []:
+            if isinstance(comment, dict):
+                bodies.append(comment.get("body") or "")
+            else:
+                bodies.append(str(comment))
+        return bodies
+
+    def post_comment(self, n: int, body: str, dry: bool) -> None:
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
+            handle.write(body)
+            tmp = handle.name
+        ghm(["issue", "comment", str(n), "--body-file", tmp], dry)
+        os.unlink(tmp)
+
+    def update_comment(self, cid: int, body: str, dry: bool) -> None:
+        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
+            handle.write(body)
+            tmp = handle.name
+        ghm(["api", "-X", "PATCH", comment_path(cid), "-f", "body=@" + tmp], dry)
+        os.unlink(tmp)
+
+    def get_comment_body(self, cid: int) -> Optional[str]:
+        return get_issue_comment(cid)
+
+    def login(self) -> Optional[str]:
+        return get_login()
+
+    def pr_view(self, n: int) -> Optional[Dict[str, Any]]:
+        raw = pr_view(n)
+        if raw is None:
+            return None
+        return _pr(raw)
+
+    def pr_checks(self, n: int) -> Optional[List[Dict[str, Any]]]:
+        return checks_json(n)
+
+    def default_branch(self) -> str:
+        return default_branch()
 
 
 def run(args):
