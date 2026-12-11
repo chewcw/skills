@@ -190,9 +190,11 @@ git push -u origin <feature-branch>
 # git push origin HEAD:refs/heads/<new-branch>
 ```
 
-Then hand PR creation to the `ship` skill, sections 1 and 1b. It builds the body from repo evidence and attaches the bundle with `gh pr create --attach`. That flag uploads the file and rewrites the body ref to the permanent URL.
+Then hand PR creation to the `ship` skill, sections 1 and 1b. It builds the body from repo evidence.
+It attaches images and video with `gh pr create --attach`. That flag uploads the file and rewrites the body ref to the permanent URL.
 
-If `ship` is not installed, build the body the same way by hand and still use `--attach`. Never paste a local file path into the body as evidence.
+If `ship` is not installed, build the body the same way by hand. Still use `--attach` for images and video only.
+Put text file contents in the body in a fenced text block. Never paste a local file path into the body as evidence.
 
 If you think a flag is missing, run `gh pr create --help` and `gh --version` first and trust that output over memory. Report the URL to your human partner.
 
