@@ -1340,6 +1340,16 @@ out=$("$queue" publish-spec --spec .ai/specs/owned.md --issue 2 2>&1)
 check "publishing it onto its own issue still works" "$?" "0"
 check "the number is unchanged" "$(grep -c '^issue: 2$' .ai/specs/owned.md)" "1"
 
+echo "T47a a spec outside the specs directory is refused"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p docs
+printf -- '---\ntopic: outside\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/outside.md
+out=$("$queue" move --issue 2 --to agent:plan --spec docs/outside.md 2>&1)
+check "move refuses an outside spec" "$?" "1"
+contains "docs/outside.md" "$out" "the message names the file"
+contains ".ai/specs" "$out" "the message names the specs directory"
+hasnt "agent:plan" "$(labels_of_issue 2)" "the rung did not move"
+
 echo "T51 priority sets one value and replaces the old one"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" priority --issue 2 --to priority:low >/dev/null 2>&1

@@ -59,6 +59,35 @@ def specs_dir():
     return _setting("specs", ".ai/specs")
 
 
+def main_worktree_root():
+    """The main checkout of a linked worktree, or "" when there is none."""
+    result = subprocess.run(
+        ["git", "worktree", "list", "--porcelain"],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        return ""
+    for line in result.stdout.splitlines():
+        if line.startswith("worktree "):
+            return line[len("worktree "):].strip()
+    return ""
+
+
+def specs_dirs():
+    """Every directory a spec may live in, resolved. The main checkout counts."""
+    configured = specs_dir()
+    first = Path(configured).resolve()
+    dirs = [first]
+    if not Path(configured).is_absolute() and Path(configured).parts[:1] == (".ai",):
+        main = main_worktree_root()
+        if main:
+            second = (Path(main) / configured).resolve()
+            if second != first:
+                dirs.append(second)
+    return dirs
+
+
 def plans_dir():
     return _setting("plans", ".ai/plans")
 
