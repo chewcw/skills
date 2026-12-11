@@ -92,6 +92,9 @@ It is the fail-closed step: every issue opened without an `agent:` or `human:` l
 | `QUEUE_INBOX_DIR` | `.ai/inbox` | where un-tracked captures wait |
 | `QUEUE_EXTRA_LABELS` | empty | comma-separated labels the repo already uses |
 
+Artefact locations are resolved by `ai-path env` when `ai-path` runs; without it, the local table,
+the `QUEUE_*` environment variables and `.ai-paths` at the cwd apply.
+
 The seal check uses `sha256sum` when it exists and `shasum -a 256` otherwise, so a macOS machine
 can verify a plan.
 
