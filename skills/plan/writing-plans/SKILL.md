@@ -285,7 +285,7 @@ Duplicated code is also a plan failure. See "Write each piece of code once".
 
 After writing the complete plan, check it against the spec yourself. No subagent dispatch.
 
-1. **Spec coverage:** every requirement maps to a task. List gaps and add tasks. Confirm the index frontmatter and header name the spec this plan was written from, and the intent revision when the spec carried one.
+1. **Spec coverage:** every requirement maps to a task. List gaps and add tasks. Check that the index frontmatter and header name the spec this plan was written from, and the intent revision when the spec carried one.
 2. **Placeholder scan:** apply "No Placeholders".
 3. **Type consistency:** names and signatures in later tasks match earlier ones (`clearLayers()` in Task 3 and `clearFullLayers()` in Task 7 is a bug). Check each task's Interfaces block.
 4. **Code-block labels:** labeled source blocks, `diff` views where possible, generic blocks unlabeled.
