@@ -903,7 +903,8 @@ from_ai_path=$("$aipath" env 2>/dev/null | sed -n 's/^QUEUE_SPECS_DIR=//p')
 from_queue=$(PYTHONPATH="$here/.." python3 -c 'from pathlib import Path; from work_queue import artefacts; print(Path(artefacts.specs_dir()).resolve())')
 check "both agree on the specs directory" "$from_ai_path" "$from_queue"
 found=$(PYTHONPATH="$here/.." python3 -c 'from work_queue import artefacts; print(artefacts.spec_path_for(2))')
-check "the configured dir is where a spec is found" "$found" "docs/ai/specs/2026-12-06-two-transports-design.md"
+check "the configured dir is where a spec is found" "$found" \
+  "$tmp/work/docs/ai/specs/2026-12-06-two-transports-design.md"
 
 echo "T37 create files an issue with a kind and a rung in one call"
 newrepo; seed; "$queue" init >/dev/null

@@ -186,8 +186,9 @@ def _claim_artefact_path(stage, target):
         directory = artefacts.plan_dir_for(target)
         if not directory:
             return ""
-        return f"{directory}/{artefacts.plan_index_name()}"
-    return artefacts.spec_path_for(target)
+        return f"{artefacts.display_artefact(directory)}/{artefacts.plan_index_name()}"
+    path = artefacts.spec_path_for(target)
+    return artefacts.display_artefact(path) if path else ""
 
 
 def _claim_artefact(stage, target):
@@ -199,13 +200,16 @@ def _claim_artefact(stage, target):
         else:
             status = artefacts.frontmatter_field(path, "status") or "missing"
             gate = artefacts.frontmatter_field(path, "gate")
-            art = f"spec {path} (status: {status}" + (f", gate: {gate})" if gate else ")")
+            shown = artefacts.display_artefact(path)
+            art = f"spec {shown} (status: {status}" + (f", gate: {gate})" if gate else ")")
         nxt = "grill-to-spec (ask the human to run /skill:grill-to-spec) or spec-from-issue"
     elif stage == "agent:plan":
-        art = artefacts.spec_path_for(target)
+        path = artefacts.spec_path_for(target)
+        art = artefacts.display_artefact(path) if path else ""
         nxt = "writing-plans"
     elif stage == "agent:build":
-        art = artefacts.plan_dir_for(target)
+        directory = artefacts.plan_dir_for(target)
+        art = artefacts.display_artefact(directory) if directory else ""
         nxt = "executing-plans"
     else:
         art = f"issue #{target}"

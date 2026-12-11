@@ -233,7 +233,7 @@ def spec_index():
     """(issue, path, status) for every spec file that names an issue."""
     out = []
     for issue, path in _numbered_files(Path(specs_dir()), "*.md"):
-        out.append((issue, display_artefact(path), frontmatter_field(path, "status") or "unknown"))
+        out.append((issue, str(path), frontmatter_field(path, "status") or "unknown"))
     return out
 
 
@@ -241,7 +241,7 @@ def plan_index():
     """(issue, plan directory) for every plan index that names an issue."""
     base = Path(plans_dir())
     return [
-        (issue, display_artefact(path.parent))
+        (issue, str(path.parent))
         for issue, path in _numbered_files(base, f"*/{plan_index_name()}")
     ]
 
