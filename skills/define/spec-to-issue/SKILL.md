@@ -1,12 +1,12 @@
 ---
 name: spec-to-issue
-description: Turn a spec file that already exists into a GitHub issue and move it to agent:plan. Use it when the user says "make that spec a ticket", "raise a ticket for this", or "publish the spec". Use it also for "this spec has no issue", or when someone asks why a finished spec has no ticket. Publishes to an existing issue as a marked comment when one already covers the topic. Refuses a spec whose gate failed, or one not marked ready, instead of creating a ticket for it. Not for writing a spec (grill-to-spec), writing one from a ticket (spec-from-issue), or writing a plan (writing-plans).
+description: Turn a spec into a GitHub issue and move it to agent:plan. Use it when the user says "make that spec a ticket", "raise a ticket for this", or "publish the spec". Use it also when a spec was settled in chat and the user says "file this". It reads a settled conversation back in five lines, then writes the file and files it. Refuses a spec whose gate failed, or one not marked ready. Not for the interview itself (grill-to-spec), writing a spec from a ticket (spec-from-issue), or writing a plan (writing-plans).
 compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Spec to issue
 
-The missing direction. `spec-from-issue` turns a ticket into a spec. `grill-to-spec` ends with a spec and an issue it publishes itself. This skill takes a spec that already exists on disk and gives it a ticket, so no one has to remember a command.
+The last step of the spec rung. `spec-from-issue` turns a ticket into a spec. `grill-to-spec` ends at a spec file. This skill gives that file a ticket. When the spec was settled in chat and no file exists, it writes the file too, after one readback and one yes.
 
 **Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to agent:plan."
 
@@ -25,10 +25,10 @@ name is already on PATH. No local install is needed first.
 
 | Shape | Tell | Route |
 |---|---|---|
-| Publish a finished spec | a spec file exists, `status: ready`, no issue | here |
-| Fix an unfinished spec | `status: draft` or `gate: failed` | `spec-from-issue`, or `grill-to-spec` if a human is present. Say which in one line and stop |
-| Settled in this chat, no file | the conversation holds the decisions | `grill-to-spec`, Phase C only. Say "no interview" in the route line |
-| Write a spec | no spec file anywhere, and nothing settled yet | `grill-to-spec`, or `spec-from-issue` for a ticket that already exists |
+| Publish a finished spec | a spec file exists, `status: ready`, no issue | here, from step 1 |
+| Fix an unfinished spec | a file on disk with `status: draft` or `gate: failed` | `spec-from-issue`, or `grill-to-spec` if a human is present. Say which in one line and stop |
+| Settled in this chat, no file | the conversation holds the decisions | here, from step 1. Six checks, one readback, one yes, then the file and the ticket |
+| Write a spec | no spec file, no issue, and nothing settled yet | `grill-to-spec`, or `spec-from-issue` for a ticket that already exists |
 | Plan the work | the spec already names an issue | `writing-plans` |
 | Change the spec's content | the user wants different decisions, not a ticket | back to whoever wrote it |
 
@@ -203,13 +203,15 @@ Say which of the four is missing. Write nothing that pretends otherwise. The spe
 
 ## What this skill must not do
 
-- **Write or revise the spec body.** It publishes what exists. A missing section is a route back to the skill that owns it.
+- **Write or revise a spec body, except in the chat-settled case**. There the body holds only words the user already said, and only after the yes. A missing section on a file from elsewhere is a route back to the skill that owns it.
 - **Run the readiness gate.** A spec that is not `ready` is not this skill's input. The gate belongs to `grill-to-spec` and `spec-from-issue`.
-- **Interview.** There is nothing to ask about a spec that is already written, apart from which file and which kind.
+- **Interview.** One readback and one yes is the whole conversation. No Phase A question, and no second question after the yes.
 - **Create a second issue for a covered topic.** Search first, every time.
 - **Publish a spec with `gate: failed`.** The `<!-- spec: -->` marker is what makes an issue look specced. A refused draft that wears one is a failed run pretending to be a finished one.
 - **Edit the issue body of an existing issue.** The spec is an addition, so it is a comment.
 - **Move the rung before publishing.** `agent:plan` with no published marker is drift, and `move` refuses it.
+- **Send a settled spec back because no file exists.** Writing that file is step 1's job.
+- **Ask the kind again after the readback named it.** A second question costs a turn and buys nothing.
 - **Use `gh issue edit` or `gh issue create` directly.** Every label and every issue goes through `work-queue`. A hand-applied label is the drift the tool exists to catch.
 
 ## Red flags
@@ -222,3 +224,6 @@ Say which of the four is missing. Write nothing that pretends otherwise. The spe
 - Passed `--kind` with `--issue`.
 - Rewrote a section of the spec to make it publishable.
 - Reported done without the issue number, the spec path, and the next skill.
+- Sent a chat to `grill-to-spec` when all six checks held.
+- Wrote the file, or filed it, before the yes arrived.
+- Bounced over the ADR line, the intent revision, or the base commit, which a chat cannot answer.
