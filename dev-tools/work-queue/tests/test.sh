@@ -879,7 +879,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.16.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.17.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -900,10 +900,11 @@ mkdir -p docs/ai/specs
 printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' \
   > docs/ai/specs/2026-12-06-two-transports-design.md
 from_ai_path=$("$aipath" env 2>/dev/null | sed -n 's/^QUEUE_SPECS_DIR=//p')
-from_queue=$(PYTHONPATH="$here/.." python3 -c 'from pathlib import Path; from work_queue import artefacts; print(Path(artefacts.specs_dir()).resolve())')
+from_queue=$(PATH="$(dirname "$aipath"):$PATH" PYTHONPATH="$here/.." python3 -c 'from work_queue import artefacts; print(artefacts.resolved("specs", ".ai/specs"))')
 check "both agree on the specs directory" "$from_ai_path" "$from_queue"
 found=$(PYTHONPATH="$here/.." python3 -c 'from work_queue import artefacts; print(artefacts.spec_path_for(2))')
-check "the configured dir is where a spec is found" "$found" "docs/ai/specs/2026-12-06-two-transports-design.md"
+check "the configured dir is where a spec is found" "$found" \
+  "$tmp/work/docs/ai/specs/2026-12-06-two-transports-design.md"
 
 echo "T37 create files an issue with a kind and a rung in one call"
 newrepo; seed; "$queue" init >/dev/null
@@ -1340,7 +1341,7 @@ out=$("$queue" publish-spec --spec .ai/specs/owned.md --issue 2 2>&1)
 check "publishing it onto its own issue still works" "$?" "0"
 check "the number is unchanged" "$(grep -c '^issue: 2$' .ai/specs/owned.md)" "1"
 
-echo "T47a a spec outside the specs directory is refused"
+echo "T59a a spec outside the specs directory is refused"
 newrepo; seed; "$queue" init >/dev/null
 mkdir -p docs
 printf -- '---\ntopic: outside\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/outside.md
@@ -1351,7 +1352,7 @@ contains ".ai/specs" "$out" "the message names the specs directory"
 hasnt "agent:plan" "$(labels_of_issue 2)" "the rung did not move"
 
 # dev-tools/work-queue/tests/test.sh
-echo "T47b the escape hatch accepts an outside spec and prints why"
+echo "T59b the escape hatch accepts an outside spec and prints why"
 newrepo; seed; "$queue" init >/dev/null
 mkdir -p docs
 printf -- '---\ntopic: outside\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/outside.md
@@ -1365,7 +1366,7 @@ contains "vendor doc" "$out" "the reason is printed"
 contains "docs/outside.md" "$out" "the file is named"
 has "agent:plan" "$(labels_of_issue 2)" "the rung moved"
 
-echo "T47d the configured specs directory is the one that counts"
+echo "T59c the configured specs directory is the one that counts"
 newrepo; seed; "$queue" init >/dev/null
 printf 'specs = docs/ai/specs\n' > .ai-paths
 mkdir -p docs/ai/specs
@@ -1380,7 +1381,7 @@ check "the default dir is refused once .ai-paths moved it" "$?" "1"
 "$queue" move --issue 2 --to agent:plan --spec docs/ai/specs/configured.md >/dev/null 2>&1
 check "the configured dir is accepted" "$?" "0"
 
-echo "T47e a linked worktree accepts the main checkout's specs directory"
+echo "T59d a linked worktree accepts the main checkout's specs directory"
 newrepo; seed; "$queue" init >/dev/null
 git init -q .
 git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base
@@ -1396,7 +1397,7 @@ check "the main checkout's spec is accepted from the worktree" "$?" "0"
 cd "$tmp/work" || exit 1
 
 # dev-tools/work-queue/tests/test.sh
-echo "T47f publish-spec refuses an outside spec in both shapes"
+echo "T59e publish-spec refuses an outside spec in both shapes"
 newrepo; seed; "$queue" init >/dev/null
 mkdir -p docs
 printf -- '---\ntopic: outside\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > docs/outside.md
@@ -1409,14 +1410,14 @@ check "nothing was posted" "$(jq -r '.issues[] | select(.number==2) | .comments 
 check "the new shape refuses it too" "$?" "1"
 check "no issue was created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
 
-echo "T47g the escape hatch publishes an outside spec and prints why"
+echo "T59f the escape hatch publishes an outside spec and prints why"
 out=$("$queue" publish-spec --spec docs/outside.md --issue 2 --outside-reason "vendor doc" 2>&1)
 check "publish with a reason exits 0" "$?" "0"
 contains "vendor doc" "$out" "the reason is printed"
 check "the marker landed" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec: outside -->"))] | length' "$FAKEGH_STATE")" "1"
 check "the file records the issue" "$(grep -c '^issue: 2$' docs/outside.md)" "1"
 
-echo "T48a recover-spec --write puts a lost spec back and move accepts it"
+echo "T60a recover-spec --write puts a lost spec back and move accepts it"
 newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
 "$queue" publish-spec --spec .ai/specs/two.md --issue 2 >/dev/null 2>&1
@@ -1439,7 +1440,7 @@ check "move accepts the recovered file" "$?" "0"
 out=$("$queue" verify 2>&1)
 case "$out" in *"V3 #2 "*) bad "verify stops reporting the issue" "V3 #2 is still there" ;; *) ok "verify stops reporting the issue" ;; esac
 
-echo "T48b a body-published spec recovers once, with the body shape"
+echo "T60b a body-published spec recovers once, with the body shape"
 newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/fresh.md
 "$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:feature --label agent:plan >/dev/null 2>&1
@@ -1452,7 +1453,7 @@ out=$("$queue" recover-spec --issue 20 --write 2>&1); check "a second write exit
 contains "$written" "$out" "the refusal names the file"
 check "still one file" "$(ls .ai/specs/*.md | wc -l | tr -d ' ')" "1"
 
-echo "T48d recover without --write still prints and writes nothing"
+echo "T60c recover without --write still prints and writes nothing"
 newrepo; seed; "$queue" init >/dev/null
 out=$("$queue" recover-spec --issue 4 2>&1); check "print-only exits 0" "$?" "0"
 contains "no headings here" "$out" "the body is printed"
@@ -1757,6 +1758,64 @@ check "no subprocess outside github.py and artefacts.py" \
 check "no module named gh is left" \
   "$(ls "$here/../work_queue/gh.py" 2>/dev/null | wc -l | tr -d ' ')" "0"
 
+plan_label() { python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 2: i["labels"] = ["agent:plan"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+}
+
+echo "T43 a subdirectory run finds what the root wrote"
+newrepo; seed; "$queue" init >/dev/null
+git init -q .
+printf 'specs = .ai/specs\n' > .ai-paths
+printf -- '---\ntopic: subdir-fix\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > .ai/specs/2026-12-11-subdir.md
+plan_label
+mkdir -p "$tmp/fakebin"
+printf '#!/usr/bin/env bash\nexit 1\n' > "$tmp/fakebin/ai-path"
+cp "$tmp/fakebin/ai-path" "$tmp/fakebin/uvx"
+chmod +x "$tmp/fakebin/ai-path" "$tmp/fakebin/uvx"
+mkdir -p sub/deeper; cd sub/deeper
+out=$(PATH="$tmp/fakebin:$PATH" "$queue" verify 2>&1)
+case "$out" in *"V3 #2"*) bad "a subdirectory run finds the root spec" ;; *) ok "a subdirectory run finds the root spec" ;; esac
+
+echo "T44 a stub ai-path proves the delegation"
+newrepo; git init -q .
+mkdir -p "$tmp/stubbin" "$tmp/stubspecs" "$tmp/stubplans"
+cat > "$tmp/stubbin/ai-path" <<EOF
+#!/usr/bin/env bash
+echo "QUEUE_SPECS_DIR=$tmp/stubspecs"
+echo "QUEUE_PLANS_DIR=$tmp/stubplans"
+echo "AI_PATH_PROJECT=stubproj"
+echo "AI_PATH_ROOT=\$PWD"
+EOF
+chmod +x "$tmp/stubbin/ai-path"
+printf -- '---\ntopic: delegated\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > "$tmp/stubspecs/delegated.md"
+plan_label
+out=$(PATH="$tmp/stubbin:$PATH" "$queue" verify 2>&1)
+case "$out" in *"V3 #2"*) bad "the queue reads what the stub ai-path names" ;; *) ok "the queue reads what the stub ai-path names" ;; esac
+
+echo "T45 a run outside every checkout names its project"
+newrepo; seed; "$queue" init >/dev/null
+git init -q .
+proj=$(pwd -P)
+printf -- '---\ntopic: named-project\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > .ai/specs/named.md
+plan_label
+mkdir -p "$tmp/aihome"
+cat > "$tmp/aihome/projects.toml" <<EOF
+[projects.demo]
+root = "$proj"
+EOF
+cd "$tmp" || exit 1
+out=$(PATH="$here/../../ai-path/bin:$PATH" AI_PATH_HOME="$tmp/aihome" AI_PATH_PROJECT=demo \
+  "$queue" verify 2>&1)
+case "$out" in *"V3 #2"*) bad "AI_PATH_PROJECT resolves from outside" ;; *) ok "AI_PATH_PROJECT resolves from outside" ;; esac
+
 echo "T56 verify reports a spec whose base moved under its touches"
 newrepo; seed; "$queue" init >/dev/null
 git init -q -b main; git config user.email t@example.com; git config user.name t
@@ -1800,6 +1859,11 @@ case "$("$queue" verify 2>&1)" in *"V16 #2"*) bad "equal revisions give no line"
 printf -- '---\nissue: 2\nbase: abc\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 case "$("$queue" verify 2>&1)" in *"V16 #2"*) bad "a plan with no spec field gives no line" "" ;; *) ok "a plan with no spec field gives no line" ;; esac
 
+
+echo "T58 a gh timeout is a failed call"
+out=$(PYTHONPATH="$here/.." python3 "$here/test_timeout.py" 2>&1)
+check "the timeout cases pass" "$?" "0"
+contains "0 failed (timeout)" "$out" "no failure on timeout"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

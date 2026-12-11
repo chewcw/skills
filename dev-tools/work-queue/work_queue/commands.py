@@ -186,8 +186,9 @@ def _claim_artefact_path(stage, target):
         directory = artefacts.plan_dir_for(target)
         if not directory:
             return ""
-        return f"{directory}/{artefacts.plan_index_name()}"
-    return artefacts.spec_path_for(target)
+        return f"{artefacts.display_artefact(directory)}/{artefacts.resolved('plan_index', '00-index.md')}"
+    path = artefacts.spec_path_for(target)
+    return artefacts.display_artefact(path) if path else ""
 
 
 def _claim_artefact(stage, target):
@@ -199,13 +200,16 @@ def _claim_artefact(stage, target):
         else:
             status = artefacts.frontmatter_field(path, "status") or "missing"
             gate = artefacts.frontmatter_field(path, "gate")
-            art = f"spec {path} (status: {status}" + (f", gate: {gate})" if gate else ")")
+            shown = artefacts.display_artefact(path)
+            art = f"spec {shown} (status: {status}" + (f", gate: {gate})" if gate else ")")
         nxt = "grill-to-spec (ask the human to run /skill:grill-to-spec) or spec-from-issue"
     elif stage == "agent:plan":
-        art = artefacts.spec_path_for(target)
+        path = artefacts.spec_path_for(target)
+        art = artefacts.display_artefact(path) if path else ""
         nxt = "writing-plans"
     elif stage == "agent:build":
-        art = artefacts.plan_dir_for(target)
+        directory = artefacts.plan_dir_for(target)
+        art = artefacts.display_artefact(directory) if directory else ""
         nxt = "executing-plans"
     else:
         art = f"issue #{target}"
@@ -437,7 +441,7 @@ def slug_of(title):
 
 
 def record_rejection(n, slug, note, dry):
-    path = Path(artefacts.out_of_scope_dir()) / f"{slug}.md"
+    path = Path(artefacts.resolved("out-of-scope", ".ai/out-of-scope")) / f"{slug}.md"
     if dry:
         print(f"would: write {path}")
         return
@@ -533,7 +537,7 @@ def cmd_close(args, dry):
         if not slug:
             errors.die(f"could not derive a concept name for #{n}, pass --concept SLUG")
         record_rejection(n, slug, note or "no reason given", dry)
-        body += f"\n- recorded in {Path(artefacts.out_of_scope_dir(), slug + '.md').as_posix()}"
+        body += f"\n- recorded in {Path(artefacts.resolved('out-of-scope', '.ai/out-of-scope'), slug + '.md').as_posix()}"
 
     tracker.get().post_comment(n, body, dry)
     tracker.get().close_issue(n, reason, dry)
@@ -875,7 +879,9 @@ def _recovered_file(issue, text, spec_comments, read):
     body = text[marker.end():] if marker else text
     spec_in = "comment" if spec_comments else "body"
     stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
-    path = Path(artefacts.specs_dir()) / f"{stamp}-{slug_of(topic)}-design.md"
+    path = Path(artefacts.resolved("specs", ".ai/specs")) / (
+        f"{stamp}-{slug_of(topic)}-design.md"
+    )
     front = (
         "---\n"
         f"topic: {topic}\n"

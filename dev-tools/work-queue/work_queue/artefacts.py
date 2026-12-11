@@ -1,6 +1,9 @@
 """Readers for the files the queue keeps: specs, plans, seals, inbox captures.
 
-The label is a cache of these files, so every path they live in is one knob.
+Locations come from `ai-path env` when it runs, so ai-path stays the one owner
+of the map. The table below is the fallback for a run with neither `ai-path`
+nor `uvx`; there, and only there, the queue resolves locations itself, and a
+relative directory is anchored at the git root.
 """
 
 import os
@@ -10,32 +13,51 @@ import subprocess
 from pathlib import Path
 
 
-PATHS_FILE = ".ai-paths"
-
-# config key -> environment variable. The names `ai-path env` prints.
-_ENV = {
-    "specs": "QUEUE_SPECS_DIR",
-    "plans": "QUEUE_PLANS_DIR",
-    "plan_index": "QUEUE_PLAN_INDEX",
-    "seal": "QUEUE_SEAL_FILE",
-    "inbox": "QUEUE_INBOX_DIR",
-    "intent": "AI_INTENT_DIR",
-    "retros": "AI_RETROS_DIR",
-    "sdd": "AI_SDD_DIR",
-    "out-of-scope": "AI_OUT_OF_SCOPE_DIR",
+# config key -> (environment variable, default). Fallback for a run with
+# neither ai-path nor uvx on PATH.
+_TABLE = {
+    "specs": ("QUEUE_SPECS_DIR", ".ai/specs"),
+    "plans": ("QUEUE_PLANS_DIR", ".ai/plans"),
+    "plan_index": ("QUEUE_PLAN_INDEX", "00-index.md"),
+    "seal": ("QUEUE_SEAL_FILE", "SEAL.sha256"),
+    "inbox": ("QUEUE_INBOX_DIR", ".ai/inbox"),
+    "sdd": ("AI_SDD_DIR", ".ai/sdd"),
+    "intent": ("AI_INTENT_DIR", ".ai/intent"),
+    "retros": ("AI_RETROS_DIR", ".ai/retros"),
+    "out-of-scope": ("AI_OUT_OF_SCOPE_DIR", ".ai/out-of-scope"),
 }
 
+_DIR_KEYS = {"specs", "plans", "inbox", "sdd", "intent", "retros", "out-of-scope"}
 
-def _paths_file():
-    override = os.environ.get("AI_PATHS_FILE", "")
-    return Path(override).expanduser() if override else Path(PATHS_FILE)
+_ENV_MAP = None
+
+
+def _ai_path_env():
+    """The KEY=value map from `ai-path env`, cached once per process. Empty when
+    no `ai-path` runs: bare name first, then uvx, then the fallback."""
+    global _ENV_MAP
+    if _ENV_MAP is not None:
+        return _ENV_MAP
+    for prefix in ([], ["uvx", "--from", "chewcw-ai-path@latest"]):
+        try:
+            result = subprocess.run(prefix + ["ai-path", "env"], capture_output=True, text=True)
+        except OSError:
+            continue
+        if result.returncode == 0:
+            _ENV_MAP = dict(
+                line.split("=", 1) for line in result.stdout.splitlines() if "=" in line
+            )
+            break
+    else:
+        _ENV_MAP = {}
+    return _ENV_MAP
 
 
 def _file_values():
-    """`key = value` lines. A blank value is not a value."""
+    """`key = value` lines from .ai-paths at the cwd, for the fallback only."""
     values = {}
     try:
-        text = _paths_file().read_text()
+        text = Path(os.environ.get("AI_PATHS_FILE", ".ai-paths")).expanduser().read_text()
     except OSError:
         return values
     for line in text.splitlines():
@@ -48,76 +70,32 @@ def _file_values():
     return values
 
 
-def _setting(key, default):
-    from_env = os.environ.get(_ENV.get(key, ""), "")
-    if from_env:
-        return from_env
-    return _file_values().get(key, "") or default
+def _anchor(value):
+    """Absolute path for a relative fallback value. Main worktree first, cwd when
+    not in a repo — the same place the writer puts a shared .ai directory."""
+    roots = _git_roots()
+    base = Path(roots[0]) if roots else Path.cwd()
+    return (base / value).as_posix()
 
 
-def specs_dir():
-    return _setting("specs", ".ai/specs")
+def resolved(key, default):
+    """The location for a config key. Directory keys come back absolute.
 
-
-def main_worktree_root():
-    """The main checkout of a linked worktree, or "" when there is none."""
-    result = subprocess.run(
-        ["git", "worktree", "list", "--porcelain"],
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        return ""
-    for line in result.stdout.splitlines():
-        if line.startswith("worktree "):
-            return line[len("worktree "):].strip()
-    return ""
-
-
-def specs_dirs():
-    """Every directory a spec may live in, resolved. The main checkout counts."""
-    configured = specs_dir()
-    first = Path(configured).resolve()
-    dirs = [first]
-    if not Path(configured).is_absolute() and Path(configured).parts[:1] == (".ai",):
-        main = main_worktree_root()
-        if main:
-            second = (Path(main) / configured).resolve()
-            if second != first:
-                dirs.append(second)
-    return dirs
-
-
-def plans_dir():
-    return _setting("plans", ".ai/plans")
-
-
-def plan_index_name():
-    return _setting("plan_index", "00-index.md")
-
-
-def seal_name():
-    return _setting("seal", "SEAL.sha256")
-
-
-def inbox_dir():
-    return _setting("inbox", ".ai/inbox")
-
-
-def sdd_dir():
-    return _setting("sdd", ".ai/sdd")
-
-
-def intent_dir():
-    return _setting("intent", ".ai/intent")
-
-
-def retros_dir():
-    return _setting("retros", ".ai/retros")
-
-
-def out_of_scope_dir():
-    return _setting("out-of-scope", ".ai/out-of-scope")
+    Delegates to `ai-path env` when it runs. Otherwise the environment variable,
+    then .ai-paths at the cwd, then the default apply, and a relative directory
+    is anchored at the git root.
+    """
+    variable, fallback = _TABLE.get(key, ("", default))
+    env_map = _ai_path_env()
+    if env_map:
+        value = env_map.get(variable, "") or default
+    else:
+        value = os.environ.get(variable, "") if variable else ""
+        if not value:
+            value = _file_values().get(key, "") or default
+    if key in _DIR_KEYS and not Path(value).is_absolute():
+        value = _anchor(value)
+    return value
 
 
 def frontmatter_field(path, key):
@@ -243,8 +221,7 @@ def unpublished_specs():
     are both "not published yet".
     """
     out = []
-    pattern = f"{specs_dir()}/*.md"
-    for path in sorted(Path().glob(pattern)):
+    for path in sorted(Path(resolved("specs", ".ai/specs")).glob("*.md")):
         if not path.is_file():
             continue
         if not frontmatter_field(path, "topic"):
@@ -258,8 +235,8 @@ def unpublished_specs():
     return out
 
 
-def _numbered_files(pattern):
-    for path in sorted(Path().glob(pattern)):
+def _numbered_files(base, pattern):
+    for path in sorted(base.glob(pattern)):
         if not path.is_file():
             continue
         issue = frontmatter_field(path, "issue")
@@ -271,16 +248,18 @@ def _numbered_files(pattern):
 def spec_index():
     """(issue, path, status) for every spec file that names an issue."""
     out = []
-    pattern = f"{specs_dir()}/*.md"
-    for issue, path in _numbered_files(pattern):
+    for issue, path in _numbered_files(Path(resolved("specs", ".ai/specs")), "*.md"):
         out.append((issue, str(path), frontmatter_field(path, "status") or "unknown"))
     return out
 
 
 def plan_index():
     """(issue, plan directory) for every plan index that names an issue."""
-    pattern = f"{plans_dir()}/*/{plan_index_name()}"
-    return [(issue, str(path.parent)) for issue, path in _numbered_files(pattern)]
+    base = Path(resolved("plans", ".ai/plans"))
+    return [
+        (issue, str(path.parent))
+        for issue, path in _numbered_files(base, f"*/{resolved('plan_index', '00-index.md')}")
+    ]
 
 
 def spec_path_for(n):
@@ -360,13 +339,14 @@ def seal_ok(plan_dir):
     if not plan_dir:
         return False
     directory = Path(plan_dir)
+    seal = resolved("seal", "SEAL.sha256")
     tool = seal_tool()
     if not tool or not shutil.which(tool[0]):
         return False
-    if not (directory / seal_name()).is_file():
+    if not (directory / seal).is_file():
         return False
     r = subprocess.run(
-        tool + ["-c", seal_name()],
+        tool + ["-c", seal],
         cwd=str(directory),
         capture_output=True,
         text=True,

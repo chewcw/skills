@@ -102,14 +102,14 @@ def gate_failed(path):
 def gate_spec_location(path, reason=""):
     """A spec belongs in the directory `ai-path` owns."""
     target = Path(path).resolve()
-    dirs = artefacts.specs_dirs()
-    if any(target.is_relative_to(d) for d in dirs):
+    specs = Path(artefacts.resolved("specs", ".ai/specs")).resolve()
+    if target.is_relative_to(specs):
         return
     if reason:
-        errors.warn(f"spec {path} is outside {dirs[0]}; accepted for: {reason}")
+        errors.warn(f"spec {path} is outside {specs}; accepted for: {reason}")
         return
     errors.die(
-        f"spec {path} is outside the specs directory {dirs[0]}; move it there, "
+        f"spec {path} is outside the specs directory {specs}; move it there, "
         "or pass --outside-reason TEXT to accept it where it is"
     )
 
@@ -157,13 +157,13 @@ def gate_spec(path, n, outside_reason=""):
 def gate_plan(path, n):
     if not path:
         errors.die("--plan PATH is required to move to agent:build")
-    index_name = artefacts.plan_index_name()
+    index_name = artefacts.resolved("plan_index", "00-index.md")
     if not path.endswith("/" + index_name):
         errors.die(f"--plan must be <plan dir>/{index_name}, got: {path}")
     if not Path(path).is_file():
         errors.die(f"no such plan file: {path}")
     directory = str(Path(path).parent)
-    seal = artefacts.seal_name()
+    seal = artefacts.resolved("seal", "SEAL.sha256")
     if not (Path(directory) / seal).is_file():
         errors.die(f"no {seal} in {directory}; seal the plan before it can be built")
     tool = artefacts.seal_tool()

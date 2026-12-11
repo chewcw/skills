@@ -212,16 +212,17 @@ class GitHubTracker:
 
 
 def run(args):
-    """Run gh and capture it. Never raises on a non-zero exit; the caller decides."""
-    return subprocess.run(["gh"] + [str(a) for a in args], capture_output=True, text=True, timeout=30)
+    """Run gh and capture it. Never raises on a non-zero exit or a timeout; the caller decides."""
+    argv = ["gh"] + [str(a) for a in args]
+    try:
+        return subprocess.run(argv, capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(argv, 124, stdout="", stderr="")
 
 
 def out(args):
     """Stdout of a successful call, without the trailing newline. None on failure."""
-    try:
-        r = run(args)
-    except subprocess.TimeoutExpired:
-        return None
+    r = run(args)
     if r.returncode != 0:
         return None
     return r.stdout.rstrip("\n")
