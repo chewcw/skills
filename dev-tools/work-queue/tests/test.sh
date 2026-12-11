@@ -44,15 +44,15 @@ issues = [
        body="## Intent\nindex only\n", labels=[], assignees=[], comments=[]),
   dict(number=2, state="OPEN", title="scope: two transports",
        body="## Outcome\ntwo transports work\n\n## Boundary\nno media yet\n\n## Depends on\nNone\n",
-       labels=["kind:feature"], assignees=[], comments=[]),
+       labels=["kind:feature", "priority:normal"], assignees=[], comments=[]),
   dict(number=3, state="OPEN", title="scope: blocked slice",
        body="## Outcome\nx\n\n## Boundary\ny\n\n## Depends on\n- #2\n",
-       labels=["kind:feature"], assignees=[], comments=[]),
+       labels=["kind:feature", "priority:normal"], assignees=[], comments=[]),
   dict(number=4, state="OPEN", title="bug: missing label",
        body="no headings here\n", labels=[], assignees=[], comments=[]),
   dict(number=5, state="OPEN", title="already built",
        body="## Outcome\nz\n\n## Boundary\nz\n",
-       labels=["kind:task"], assignees=[], comments=[]),
+       labels=["kind:task", "priority:normal"], assignees=[], comments=[]),
   dict(number=6, state="CLOSED", title="closed but queued",
        body="x\n", labels=[], assignees=[], comments=[]),
 ]
@@ -174,6 +174,7 @@ case "$c" in *"
 probe_marker() { # $1 "VAR=value", $2 expected harness name, $3 issue number
   marker_on "$3" '<!-- triage: probe -->'
   "$queue" kind --issue "$3" --to kind:task >/dev/null 2>&1
+  "$queue" priority --issue "$3" --to priority:normal >/dev/null 2>&1
   "$queue" move --issue "$3" --to agent:spec >/dev/null 2>&1
   claim_clean "$1" "$queue" claim --stage agent:spec --issue "$3" >/dev/null 2>&1
   case "$(last_comment "$3")" in
@@ -191,6 +192,7 @@ echo "T9c flags win and the session falls back to PI_SESSION_ID"
 newrepo; seed; "$queue" init >/dev/null
 marker_on 1 '<!-- triage: probe -->'
 "$queue" kind --issue 1 --to kind:feature >/dev/null 2>&1
+"$queue" priority --issue 1 --to priority:normal >/dev/null 2>&1
 "$queue" move --issue 1 --to agent:spec >/dev/null 2>&1
 claim_clean PI_CODING_AGENT=1 "$queue" claim --stage agent:spec --issue 1 \
   --harness opencode --session mysess >/dev/null 2>&1
@@ -415,6 +417,7 @@ check "a failed read changes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 echo "T22c a failed comment count is refused, not zero"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" kind --issue 4 --to kind:bug >/dev/null 2>&1
+"$queue" priority --issue 4 --to priority:normal >/dev/null 2>&1
 out=$(FAKEGH_FAIL_READS=comments "$queue" move --issue 4 --to agent:spec 2>&1); check "failed comment count exits 2" "$?" "2"
 contains "could not read the comments of #4" "$out" "the refusal names the unreadable read"
 hasnt "agent:spec" "$(labels_of_issue 4)" "no label landed on an unreadable issue"
@@ -428,11 +431,11 @@ case "$out" in *"is missing from the repo"*) bad "no false missing-label rows" "
 echo "T17 close records the GitHub state reason"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
-check "the seed ticket took a queue label" "$(labels_of_issue 2)" "kind:feature agent:spec"
+check "the seed ticket took a queue label" "$(labels_of_issue 2)" "kind:feature priority:normal agent:spec"
 "$queue" close --issue 2 --reason done >/dev/null 2>&1
 check "done exits 0" "$?" "0"
 check "done records completed" "$(field 2 state_reason)" "completed"
-check "done strips the queue label" "$(labels_of_issue 2)" "kind:feature"
+check "done strips the queue label" "$(labels_of_issue 2)" "kind:feature priority:normal"
 "$queue" close --issue 4 --reason wontfix --note "by design" >/dev/null 2>&1
 check "wontfix exits 0" "$?" "0"
 check "wontfix records not planned" "$(field 4 state_reason)" "not planned"
@@ -579,18 +582,18 @@ out=$("$queue" verify 2>&1); check "verify exits 3" "$?" "3"
 contains "V11 #2" "$out" "the contradictory pair is drift"
 out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
 contains "records a failed gate" "$out" "reconcile says why it skipped the spec"
-check "the label did not move" "$(labels_of_issue 2)" "kind:feature agent:spec"
+check "the label did not move" "$(labels_of_issue 2)" "kind:feature priority:normal agent:spec"
 
 echo "T25 the kind axis records what the work is, and replaces the previous answer"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" kind --issue 2 --to kind:bug >/dev/null 2>&1
 check "kind exits 0" "$?" "0"
-check "the bug kind is on the issue" "$(labels_of_issue 2)" "kind:bug"
+check "the bug kind is on the issue" "$(labels_of_issue 2)" "priority:normal kind:bug"
 "$queue" kind --issue 2 --to kind:feature >/dev/null 2>&1
-check "a second kind replaces the first" "$(labels_of_issue 2)" "kind:feature"
+check "a second kind replaces the first" "$(labels_of_issue 2)" "priority:normal kind:feature"
 "$queue" kind --issue 2 --to kind:intent >/dev/null 2>&1
 check "the epic marker is not a queue kind" "$?" "1"
-check "the refusal changed nothing" "$(labels_of_issue 2)" "kind:feature"
+check "the refusal changed nothing" "$(labels_of_issue 2)" "priority:normal kind:feature"
 "$queue" kind --issue 2 --to agent:spec >/dev/null 2>&1
 check "a rung label is not a kind" "$?" "1"
 out=$("$queue" kind --issue 2 --to kind:task 2>&1)
@@ -612,12 +615,13 @@ check "an untyped ticket cannot enter a rung" "$?" "1"
 contains "work-queue kind --issue 2 --to kind:bug" "$out" "the refusal names the fix"
 check "no queue label landed" "$(labels_of_issue 2)" ""
 "$queue" kind --issue 2 --to kind:bug >/dev/null 2>&1
+"$queue" priority --issue 2 --to priority:normal >/dev/null 2>&1
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
 check "the typed ticket moves" "$?" "0"
 has "agent:spec" "$(labels_of_issue 2)" "the rung label landed"
 has "kind:bug" "$(labels_of_issue 2)" "the kind survives the move"
 "$queue" park --issue 2 --to human:triage --reason "back to the human lane" >/dev/null 2>&1
-check "a parked item keeps its kind" "$(labels_of_issue 2)" "kind:bug human:triage"
+check "a parked item keeps its kind" "$(labels_of_issue 2)" "kind:bug priority:normal human:triage"
 "$queue" move --issue 4 --to human:info --reason "waiting on the reporter" >/dev/null 2>&1
 check "the human lane needs no kind" "$?" "0"
 
@@ -1137,6 +1141,7 @@ check "the title is the plain topic, with no prefix" "$(field 20 title)" "fresh"
 contains "## Problem Statement" "$(field 20 body)" "the spec text is there"
 has "agent:plan" "$(labels_of_issue 20)" "the new issue carries the rung"
 has "kind:feature" "$(labels_of_issue 20)" "the new issue carries the kind"
+"$queue" priority --issue 20 --to priority:normal >/dev/null 2>&1
 check "no separate comment was posted" "$(jq -r '.issues[] | select(.number==20) | .comments | length' "$FAKEGH_STATE")" "0"
 check "the file now names the new issue" "$(grep -c '^issue: 20$' .ai/specs/fresh.md)" "1"
 check "and records the body shape" "$(grep -c '^spec_in: body$' .ai/specs/fresh.md)" "1"
@@ -1182,7 +1187,7 @@ out=$(FAKEGH_LOG="$tmp/gh.log" "$queue" search --query "transports" --json numbe
 check "a field list is passed through to gh" \
   "$(grep -c -- '--json number,title,labels$' "$tmp/gh.log")" "1"
 check "the field list reaches the json output" \
-  "$(printf '%s' "$out" | jq -r '.[0] | .labels | map(.name) | join(",")')" "kind:feature"
+  "$(printf '%s' "$out" | jq -r '.[0] | .labels | map(.name) | join(",")')" "kind:feature,priority:normal"
 
 out=$("$queue" search --query "transports" --json number,sausage 2>&1)
 check "an unknown field exits 1" "$?" "1"
@@ -1251,16 +1256,17 @@ newrepo; seed; "$queue" init >/dev/null
 printf -- '## Question\n\nis X feasible?\n\n## Why it matters\nit decides the plan\n' > q.md
 "$queue" create --title "question: is X feasible" --body-file q.md --park human:question >/dev/null 2>&1
 "$queue" kind --issue 20 --to kind:feature >/dev/null 2>&1
+"$queue" priority --issue 20 --to priority:normal >/dev/null 2>&1
 out=$("$queue" move --issue 20 --to agent:spec 2>&1)
 check "the unanswered question is refused" "$?" "1"
 contains "holds no answer" "$out" "the refusal names the missing answer"
-check "the label did not move" "$(labels_of_issue 20)" "human:question kind:feature"
+check "the label did not move" "$(labels_of_issue 20)" "human:question kind:feature priority:normal"
 
 printf -- '## Outcome\nX is feasible via the queue lock\n\n## Boundary\n- Does: reuse the lock\n- Does not: retry policy\n' > answered.md
 "$queue" edit-body --issue 20 --body-file answered.md >/dev/null 2>&1
 "$queue" move --issue 20 --to agent:spec >/dev/null 2>&1
 check "the answered question reaches agent:spec" "$?" "0"
-check "the label moved" "$(labels_of_issue 20)" "kind:feature agent:spec"
+check "the label moved" "$(labels_of_issue 20)" "kind:feature priority:normal agent:spec"
 
 echo "T46 verify reports a ready spec that no issue names, and reconcile only points at it"
 newrepo; seed; "$queue" init >/dev/null
@@ -1399,7 +1405,7 @@ newrepo; seed; "$queue" init >/dev/null
 for n in 2 5; do "$queue" move --issue $n --to agent:spec >/dev/null 2>&1; done
 "$queue" priority --issue 5 --to priority:low >/dev/null 2>&1
 check "the unprioritised one is last, not hidden" \
-  "$("$queue" list --stage agent:spec 2>/dev/null | cut -f1 | paste -sd, -)" "5,2"
+  "$("$queue" list --stage agent:spec 2>/dev/null | cut -f1 | paste -sd, -)" "2,5"
 
 echo "T47d priority never promotes a blocked issue into view"
 newrepo; seed; "$queue" init >/dev/null
@@ -1421,6 +1427,14 @@ contains '"priority":"priority:high"' "$("$queue" list --stage agent:spec --json
 echo "T48 verify reports a queued issue with no priority"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 2:
+        i["labels"] = [x for x in i["labels"] if not x.startswith("priority:")]
+json.dump(d, open(p, "w"), indent=1)
+PY
 out=$("$queue" verify 2>&1)
 contains "V14 #2" "$out" "the queued issue is named"
 "$queue" priority --issue 2 --to priority:normal >/dev/null 2>&1
@@ -1461,7 +1475,7 @@ echo "T48e reconcile does not invent a priority"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
 "$queue" reconcile >/dev/null 2>&1
-check "no priority was guessed" "$(labels_of_issue 2)" "kind:feature agent:spec"
+check "no priority was guessed" "$(labels_of_issue 2)" "kind:feature priority:normal agent:spec"
 
 echo "T49 create lands the kind and the priority in one call"
 newrepo; seed; "$queue" init >/dev/null
@@ -1580,7 +1594,7 @@ before=$(md5sum < "$FAKEGH_STATE")
 check "the dry run wrote nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 "$queue" close --issue 2 --reason done --pr 9 >/dev/null 2>&1; check "a merged PR closes the planned issue" "$?" "0"
 check "the state reason is completed" "$(field 2 state_reason)" "completed"
-check "the queue label is stripped" "$(labels_of_issue 2)" "kind:feature"
+check "the queue label is stripped" "$(labels_of_issue 2)" "kind:feature priority:normal"
 
 echo "evidence flags on an ungated close are refused; triage closes stay ungated"
 newrepo; seed; "$queue" init >/dev/null; planned 4; seed_pr 9 MERGED feat/pr
@@ -1682,6 +1696,29 @@ case "$("$queue" verify 2>&1)" in *"V16 #2"*) bad "equal revisions give no line"
 printf -- '---\nissue: 2\nbase: abc\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 case "$("$queue" verify 2>&1)" in *"V16 #2"*) bad "a plan with no spec field gives no line" "" ;; *) ok "a plan with no spec field gives no line" ;; esac
 
+
+# dev-tools/work-queue/tests/test.sh
+echo "T58 move refuses an agent rung with no priority"
+newrepo; seed; "$queue" init >/dev/null
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 2:
+        i["labels"] = [x for x in i["labels"] if not x.startswith("priority:")]
+json.dump(d, open(p, "w"), indent=1)
+PY
+out=$("$queue" move --issue 2 --to agent:spec 2>&1); check "exit 1" "$?" "1"
+contains "has no priority label" "$out" "the refusal names the missing priority"
+contains "work-queue priority --issue 2" "$out" "the refusal names the fix"
+check "labels unchanged" "$(labels_of_issue 2)" "kind:feature"
+"$queue" move --issue 2 --to agent:plan >/dev/null 2>&1; check "plan rung exit 1" "$?" "1"
+"$queue" priority --issue 2 --to priority:low >/dev/null 2>&1
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1; check "exit 0 once set" "$?" "0"
+has "priority:low" "$(labels_of_issue 2)" "the priority survives the move"
+has "agent:spec" "$(labels_of_issue 2)" "the rung landed"
+"$queue" park --issue 2 --to human:triage --reason "needs a person" >/dev/null 2>&1
+check "park exit 0" "$?" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -402,6 +402,7 @@ def cmd_move(args, dry):
     if to.startswith("agent:"):
         gates.gate_answered(n)
         gates.gate_kind(n)
+        gates.gate_priority(n)
 
     if to == "agent:spec":
         gates.gate_scope(n)
