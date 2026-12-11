@@ -1,7 +1,7 @@
 <!-- Lens for `code-review`. Condensed English rendering of two cross-cutting guides in
      awesome-skills/code-review-skill (MIT), the cross-cutting error-handling and
      async-concurrency guides, merged because one review pass covers both.
-     The upstream files are the fuller sources; this copy is the review-sized version.
+     The upstream files are the fuller sources. This copy is the review-sized version.
      `SKILL.md` supersedes this file where the two disagree. -->
 
 # Error handling and concurrency lens
@@ -11,7 +11,7 @@ baseline runs, and always when the diff adds a `try`, a `catch`, an `await`, a b
 task, a queue consumer, a lock, or a retry.
 
 The two halves share one question: **what happens when this does not go as planned?** The
-error half asks it about a call that fails; the concurrency half asks it about two calls
+error half asks it about a call that fails. The concurrency half asks it about two calls
 that overlap.
 
 ## Five principles
@@ -33,7 +33,7 @@ that overlap.
   irrelevant, and even then it usually wants a log line.
 - **Over-broad catch.** Catching a base type or a bare `catch (e)` swallows errors nobody
   intended to catch, including the ones that mean the process should stop. Name what is
-  expected; let the rest escape.
+  expected. Let the rest escape.
 - **Lost original.** Wrapping without chaining (`throw new Error(e.message)`) discards the
   stack. Keep the cause.
 - **Exceptions as flow control.** A thrown error for a normal branch, per item in a loop,
@@ -78,7 +78,7 @@ that overlap.
 
 - The parent owns the children. Every spawned task is awaited, cancelled, or explicitly
   detached with a reason.
-- Cancellation propagates. A cancelled parent must stop children and release resources;
+- Cancellation propagates. A cancelled parent must stop children and release resources.
   a leaked `finally` or a swallowed cancellation signal is a finding.
 - Cleanup runs on every path, including cancellation and timeout. A `finally` that only
   runs on success is not cleanup.
@@ -107,7 +107,7 @@ backlog spawns 10k concurrent requests, add a semaphore sized to the pool
 - [ ] Every error is propagated, logged with context, or mapped — one of the three
 - [ ] Wrapped errors keep their cause
 - [ ] No transport detail in a domain error type
-- [ ] One layer handles; the rest propagate
+- [ ] One layer handles. The rest propagate
 - [ ] No secret, token, or personal data in a log line
 - [ ] No read-decide-write window across an await, lock, or transaction
 - [ ] Every spawned task is joined, cancelled, or bounded

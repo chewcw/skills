@@ -1,6 +1,6 @@
 # Gate, seal, freeze
 
-The gate is mechanical. Meaning is the human's job; presence and consistency are the script's.
+The gate is mechanical. Meaning is the human's job. Presence and consistency are the script's.
 
 The pack is a technical handoff. It states what must exist, how it is checked, and where the
 design lives. It never states how long the work takes, what it costs, or who is available:
@@ -19,7 +19,7 @@ python3 scripts/test_validate.py                                          # 141 
 Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to re-seal.
 
 The test suite doubles as a bug ledger. A case marked `xfail` states the behaviour this table
-asks for and the validator does not deliver yet; the runner prints the reason in brackets. When
+asks for and the validator does not deliver yet. The runner prints the reason in brackets. When
 such a case starts passing the suite fails and tells you to drop the mark, so a fixed bug cannot
 stay marked as broken. Every code in the table below must be asserted by a passing case, and
 every code the validator emits must appear in the table below.
@@ -44,18 +44,18 @@ and a token claimed twice in the seven documents is `DUPLICATE_ID`.
 |---|---|---|
 | `MISSING_DOC` | one of the seven documents is absent | write it, or record why it does not apply (`[N/A — reason]` is a valid document body) |
 | `BAD_ID` | an id in an allocating table does not match its pattern, or a row carries content with no id | `R1`, `WP-1.2`, `A3`, `O2`, `D1`, `P1`, `F1`, `ST1`, `SC1`, `E1` — no dash, no leading zero |
-| `DUPLICATE_ID` | two rows allocate one id | an id is allocated once: keep the first row, give the second the next free number |
+| `DUPLICATE_ID` | two rows allocate one id | an id is allocated once. Keep the first row, give the second the next free number |
 | `UNCOVERED_REQ` | an `R#` is in no work package's `Traces` | add a work package, or mark the requirement `W` and say why in `Source` |
 | `REQ_MISSING_FIELD` | an `R#` lacks a priority, an acceptance criterion, or a source | fill the three cells |
-| `NO_VERIFICATION` | an `R#` names no `Verification` | say test, inspection, analysis, or demo; a requirement nobody can check is a wish |
+| `NO_VERIFICATION` | an `R#` names no `Verification` | say test, inspection, analysis, or demo. A requirement nobody can check is a wish |
 | `BASELINE_MISSING` | `01 § Current state` is absent | three bullets: who uses it now, what exists now, what must keep working |
 | `LIMITATION_MISSING` | `03 § Known limitations` is absent | list the existing defects and debt in the changed area, or write `[N/A — reason]` |
-| `DEP_MISSING_FIELD` | an `06 § External dependencies` row has no owner or no `Needed by phase` | name both; a dependency nobody chases is a phase that cannot exit |
-| `NFR_GAP` | a quality category has neither a target nor a stated reason in `02 § Non-functional targets` | add a row, or write `[no target — reason]`; silence reads as never considered |
+| `DEP_MISSING_FIELD` | an `06 § External dependencies` row has no owner or no `Needed by phase` | name both. A dependency nobody chases is a phase that cannot exit |
+| `NFR_GAP` | a quality category has neither a target nor a stated reason in `02 § Non-functional targets` | add a row, or write `[no target — reason]`. Silence reads as never considered |
 | `REQ_DROPPED` | an `R#` in an earlier sealed version is absent here | restore the row, mark it `W`, write the reason in `Source` |
 | `W_NO_REASON` | an `R#` became `W` and its `Source` cell did not change | say why it is not being built |
 | `ORPHAN_WP` | a `WP-` traces to nothing and is not `[ENABLER]` | delete it, or find the requirement it serves |
-| `ESTIMATE_IN_PACK` | the pack carries an effort: a dev-day, man-day, or story-point figure, a sizing or effort column, or a section promising one | delete it; the receiving team sizes the work, and the pack gives them scope, acceptance checks, and spec sections instead |
+| `ESTIMATE_IN_PACK` | the pack carries an effort: a dev-day, man-day, or story-point figure, a sizing or effort column, or a section promising one | delete it. The receiving team sizes the work, and the pack gives them scope, acceptance checks, and spec sections instead |
 | `WP_MISSING_FIELD` | an empty cell in the dictionary | fill it, or make it an `O#` and accept the finding is not cleared until answered |
 | `WP_NO_PHASE` | `Phase` is not a `P#` in the phase table | add the phase or fix the cell |
 | `WP_BAD_DEP` | `Depends on` names an unknown `WP-` | fix the id |
@@ -68,31 +68,31 @@ and a token claimed twice in the seven documents is `DUPLICATE_ID`.
 | `PIN_NO_SOURCE` | a pinned decision row has no source | cite `R#`, document section, person and date, or make it `A#` |
 | `EMPTY_OUT_OF_SCOPE` | `01 § Out of scope` has no rows | name what is excluded, or state "nothing excluded" and why |
 | `NO_DELEGATED` | zero `D#` rows on a pack marked `ready` | a pack that delegates nothing is doing the receiving team's job |
-| `RISK_MISSING_FIELD` | a `06 § Risks` row has no trigger, no mitigation, or no phase | fill the three; a risk with no mitigation is a worry, and belongs in `O#` |
+| `RISK_MISSING_FIELD` | a `06 § Risks` row has no trigger, no mitigation, or no phase | fill the three. A risk with no mitigation is a worry, and belongs in `O#` |
 | `RISK_NO_PHASE` | a risk's mitigation lands in a phase the phase table does not hold | fix it, or write `—` when the mitigation is not phase-bound |
 | `NO_PROOF` | `06 § Proof of handoff` holds no exercise on a pack marked `ready` or `handed-off` | name the exercises the receiver runs before they accept |
 | `PROOF_NO_EVIDENCE` | a proof row names no pass condition | say what the receiver shows when it passes |
 | `TBD_WITHOUT_OPEN` | `TBD` or `TODO` appears in a document with no `O#` referencing it | convert it to an `O#` |
-| `SEAL_STALE` | a sealed document changed | someone edited a sealed folder; open the next version |
-| `SEAL_MISMATCH` | a seal attests documents that are not in this version | a seal was copied from another version; delete it and seal this one |
+| `SEAL_STALE` | a sealed document changed | someone edited a sealed folder. Open the next version |
+| `SEAL_MISMATCH` | a seal attests documents that are not in this version | a seal was copied from another version. Delete it and seal this one |
 | `FROZEN` | an edit was attempted on a sealed pack | copy to the next version folder and seal that |
-| `VERSION_NO_DIFF` | this version is byte-identical to its sealed predecessor | you copied instead of changing something; delete the folder or make the change |
+| `VERSION_NO_DIFF` | this version is byte-identical to its sealed predecessor | you copied instead of changing something. Delete the folder or make the change |
 | `CHANGELOG_DANGLING` | a `CHANGELOG*.md` cites an id that resolves in no document of this version | fix the citation, or restore the id |
 | `NO_DECISIONS` | `00 § Decisions` has no rows on a pack marked `ready` | name what the receiver decides or accepts, with a default and a pointer |
 | `INDEX_DANGLING` | `00-index.md` names an `R#`, `A#`, `O#`, `D#`, `P#`, or `WP-` that resolves in no document of this version | point at an id that exists, or create it |
 | `WP_NO_SPEC` | the dictionary has no `Spec` column, or a package names no design section | point the package at the `04` or `03` section that specifies it |
 | `SHAPE_MISSING` | `03 § Data` marks an entity `new`, and `04 § Data shapes` is absent or never names it | shape the entity: field, type, null, unique or indexed, and the note that saves a wrong guess |
-| `MIGRATION_NO_CUTOVER` | `04 § Migration` is filled and names no cutover: no go signal, no caller | add the cutover bullet: what must be true first, who calls go, and what happens between the last batch and the switch |
-| `RELEASE_NO_TRIGGER` | `04 § Release and rollback` names a reversal but no trigger | say the signal that calls the reversal and who calls it; a mechanism with no trigger fires only in a document |
+| `MIGRATION_NO_CUTOVER` | `04 § Migration` is filled and names no cutover: no go signal, no caller | add the cutover bullet. It names what must be true first, who calls go, and what happens between the last batch and the switch |
+| `RELEASE_NO_TRIGGER` | `04 § Release and rollback` names a reversal but no trigger | say the signal that calls the reversal and who calls it. A mechanism with no trigger fires only in a document |
 | `DANGLING_ARTIFACT` | a `Consumes` cell names an artifact no row `Produces`, no contract in `03 § External contracts`, no entity in `03 § Data`, and no dependency in `06 § External dependencies` supplies | point the consume at its real source, or produce it in the row that should supply it |
-| `NO_METRICS` | `03 § Cross-cutting concepts` has no metrics and alerts bullet, and no `[N/A — reason]` covering it | say what is measured and what pages a human, or state why this delivery is unmeasured |
-| `ALT_MISSING` | two or more decisions are pinned and `03 § Alternatives considered` holds fewer than two options | name what lost and what it would have cost, or say that every technical choice here is a constraint from `01` |
+| `NO_METRICS` | `03 § Cross-cutting concepts` has no metrics and alerts bullet, and no `[N/A — reason]` covering it | say what is measured and what pages a human. Otherwise state why this delivery is unmeasured |
+| `ALT_MISSING` | two or more decisions are pinned and `03 § Alternatives considered` holds fewer than two options | name what lost and what it would have cost. Otherwise say that every technical choice here is a constraint from `01` |
 | `MIGRATION_UNDECLARED` | `03 § Data` marks two or more entities existing and `04 § Migration` is absent | say what moves, or write `[N/A — nothing stored changes shape or owner]` |
 | `ROLLBACK_UNDECLARED` | `04 § Release and rollback` names no reversal | say how the change is taken out, even when the answer is that it cannot be |
-| `DIAGRAM_MISSING` | a section whose parts have arrows has no picture: two or more components in `03 § Context`, a scenario that crosses a boundary in `03 § Runtime`, two or more environments in `03 § Deployment`, two or more named parties in `03 § Auth`, two or more steps in `04 § Flows`, two or more states in `04 § States`, two or more dependent packages in `05 § Sequence` | add a mermaid block, or state in one line that the shape carries nothing a picture adds |
-| `DIAGRAM_DRIFT` | the picture and the prose disagree, in either direction: a component or package missing from the block, a `WP-` in the block that no row holds, or a box, participant, or state the document's prose never names | redraw from the record, and name every drawn thing in the text |
+| `DIAGRAM_MISSING` | a section whose parts have arrows has no picture. The bar is two or more components in `03 § Context`, or a scenario that crosses a boundary in `03 § Runtime`. It also covers two or more environments in `03 § Deployment`, two or more named parties in `03 § Auth`, and two or more steps in `04 § Flows`. It also covers two or more states in `04 § States`, and two or more dependent packages in `05 § Sequence` | add a mermaid block, or state in one line that the shape carries nothing a picture adds |
+| `DIAGRAM_DRIFT` | the picture and the prose disagree, in either direction. Examples are a component or package missing from the block, and a `WP-` in the block that no row holds. Another is a box, participant, or state the document's prose never names | redraw from the record, and name every drawn thing in the text |
 
-`WP_MISSING_FIELD` on `Acceptance` is the one most often waived and the one that costs most: a work package nobody can accept is a work package that never finishes.
+`WP_MISSING_FIELD` on `Acceptance` is the one most often waived and the one that costs most. A work package nobody can accept never finishes.
 
 ## Pictures are checked in both directions
 
@@ -101,7 +101,7 @@ and the skimming reader, the mermaid block for the reader who reads shape. The b
 purpose. Two components, two steps, two states, or two dependent packages is already an arrow,
 and an arrow is what a table reads badly. The stated exception is a single part with no arrow:
 one component, one step, one state, one environment, one party. The validator counts what it can
-count, rows and named names, and accepts an exception line it cannot verify; the author who
+count, rows and named names, and accepts an exception line it cannot check. The author who
 writes the line owns the judgement.
 
 The table-inside-the-picture direction catches a block drawn from memory. The other direction is
@@ -118,7 +118,7 @@ not a label: the participants are what a reader has to be able to resolve.
 `ESTIMATE_IN_PACK` catches an effort in days, weeks, or points, a sizing column, and a section
 whose heading promises one. It does not catch a capacity number, and must not: `2.1M rows`,
 `50 rps`, `400 ms p95`, a 90-day window, and a retention period are design inputs. They are what
-the receiving team sizes from. A pack that deletes them to look safe has removed the receiver's
+the receiving team sizes from. A pack that deletes them to look safe has destroyed the receiver's
 only basis for a number.
 
 ## Two things the receiver reconstructs when they are missing
@@ -140,7 +140,7 @@ without the column reports nothing here, which is why the fixture carries it and
 to.
 
 `02` gained `Verification` for the same reason. `Acceptance criterion` says what is true when the
-requirement holds; `Verification` says how a person finds out. Without the second, a requirement
+requirement holds. `Verification` says how a person finds out. Without the second, a requirement
 and a wish read alike.
 
 ## Ids across versions
@@ -150,16 +150,16 @@ An id is allocated once. The three version checks (`REQ_DROPPED`, `W_NO_REASON`,
 predecessor: a changelog written against `v1.0` must still resolve in `v1.4`. An unsealed
 sibling is a draft and is ignored, which also keeps the birth of `v1.0` silent.
 
-Prose is never compared. Rewording a requirement under the same number is allowed; deleting the
+Prose is never compared. Rewording a requirement under the same number is allowed. Deleting the
 number, or handing it to a different requirement, is what the gate catches. Adding a requirement
 is always allowed and needs no finding — but see `UNCOVERED_REQ`, which the new id will trip
 until a work package traces it.
 
-`CHANGELOG_DANGLING` runs only when the folder being validated is the newest version, so a
+`CHANGELOG_DANGLING` runs only when the folder being checked is the newest version, so a
 frozen `v1.0` stays green after a changelog is written for `v1.1`.
 
 A finding code is a function of the document, never of when the folder was sealed. When the gate
-gains a stricter check, re-validating an older sealed folder can therefore report something it
+gains a stricter check, re-checking an older sealed folder can therefore report something it
 did not report at seal time. The seal still holds: it attests bytes, and no byte changed.
 
 ## Readiness
@@ -180,7 +180,7 @@ questions remain, none blocking a phase-1 work package. The change since v1.0 to
 Default: A.
 ```
 
-A gap the read-back found is closed by an edit, or it becomes an `O#` with an owner and a date. It is never closed by asking the human to read more carefully: the reader hit a defect in the pack, and the pack is what changes.
+A gap the read-back found is closed by an edit, or it becomes an `O#` with an owner and a date. It is never closed by asking the human to read more carefully. The reader hit a defect in the pack, and the pack is what changes.
 
 If any `O#` blocks a phase-1 work package, the readiness question is not asked. The blocking item is named, with its owner, first.
 
@@ -197,11 +197,11 @@ The seal covers the numbered documents of one version folder, and it is written 
 cd docs/plan/<dir> && sha256sum -c v1.1.sha256 --quiet && echo verified
 ```
 
-`pack.json` is generated from the documents, so it is not sealed; regenerate it instead of trusting it.
+`pack.json` is generated from the documents, so it is not sealed. Regenerate it instead of trusting it.
 
-**Why the seal sits at the root.** A sealed folder that is copied to start the next version carries its own seal with it, and every hash still matches — so a folder that was never approved validates as validly sealed. With the seal one level up, a copy has no seal by construction.
+**Why the seal sits at the root.** A sealed folder that is copied to start the next version carries its own seal with it. Every hash still matches. So a folder that was never approved reads as validly sealed. With the seal one level up, a copy has no seal by construction.
 
-**Why there is no path argument.** The only two places a seal can live and still be verified are beside the folder or inside it, so `--seal-root` picks between them and nothing else is configurable. A seal at the root names its version (`v1.1/00-index.md`); a seal inside the folder uses bare names. Copying `v1.0.sha256` to `v1.1.sha256` therefore fails as `SEAL_MISMATCH` instead of silently attesting the wrong files.
+**Why there is no path argument.** A seal can live beside the folder or inside it, and both places can be verified. `--seal-root` picks between them, and nothing else is configurable. A seal at the root names its version (`v1.1/00-index.md`). A seal inside the folder uses bare names. Copying `v1.0.sha256` to `v1.1.sha256` therefore fails as `SEAL_MISMATCH` instead of silently attesting the wrong files.
 
 Set `version` and `status: handed-off` in `00-index.md` **before** sealing, or the seal covers a stale header.
 
@@ -216,9 +216,9 @@ After the seal, the version folder is read-only:
 - The diff is mandatory. It is the only thing that shows the changelog listed every change: `diff -ruN -x pack.json v1.0 v1.1`.
 - `VERSION_NO_DIFF` catches the copy-and-forget mistake, and the case where a version was opened for nothing.
 
-Every version folder stays. Deleting a superseded version destroys the only record of what was delivered, and the whole point is that the receiving team can check that record without your git history.
+Every version folder stays. Deleting a superseded version destroys the only record of what was delivered. The whole point is that the receiving team can check that record without your git history.
 
-If the validator reports `SEAL_STALE` on a version, someone edited it. Open the next version; never re-seal the edit.
+If the validator reports `SEAL_STALE` on a version, someone edited it. Open the next version. Never re-seal the edit.
 
 ## Repo-level consistency families (optional)
 
@@ -230,9 +230,9 @@ The families worth copying, each as one named check that exits 1 on failure:
 - **Route parity.** The route set enumerated in `04 § Interfaces` equals the set `04 § Route
   coverage` covers, and every coverage row names screens and sequences that exist.
 - **Error-code closure.** Every code the pack prose uses as an error code (`409
-  `duplicate_report_code``) appears in `04 § Errors`; payload keys are field names, not codes.
+  `duplicate_report_code``) appears in `04 § Errors`. Payload keys are field names, not codes.
 - **Schema and fixture validation.** The `json` block under `### Template payload schema`
-  parses, and the seed fixture under `### Seed template fixture` validates against it with
+  parses, and the seed fixture under `### Seed template fixture` checks against it with
   `jsonschema`, which is required rather than skipped. Fixture evidence paths match the
   pack's own naming rule.
 - **Trace columns.** Every requirement row names work packages in its own `Work packages`
@@ -242,7 +242,7 @@ The families worth copying, each as one named check that exits 1 on failure:
 - **Reference resolution and ID mentions.** Every path-like code span and link target in the
   pack resolves, and every `R#`/`WP-`/`D#`/`O#`/`A#`/`S#`/`P#`/`SC#` mention resolves in its
   registry (ranges such as `R1–R5` are skipped whole).
-- **Retired terms and git hygiene.** A term a decision retired stays banned; no tracked file
+- **Retired terms and git hygiene.** A term a decision retired stays banned. No tracked file
   is one the ignore rules exclude, and no receipt (`.working/`, `*.delivery.json`) or harness
   state (`.pi/`, `.ai/`) is tracked.
 
@@ -250,7 +250,7 @@ Keep the passes beside the pack checks in one script and one run, so the gate st
 command and a half-done update still fails it. A separate `validate_repo.py` is how a second
 truth starts.
 
-## What the receiving team can verify alone
+## What the receiving team can check alone
 
 They need no access to your git history, your tracker, or you:
 

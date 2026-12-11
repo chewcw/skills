@@ -1,6 +1,6 @@
 <!-- Vendored from the `interview-me` skill (addyosmani), which this repo no longer
      ships as a standalone skill. Its Phase A in `SKILL.md` supersedes this file
-     where the two disagree; this file is the full reasoning behind the method.
+     where the two disagree. This file is the full reasoning behind the method.
      Source of truth for the gates is `SKILL.md` Phase A and `references/gate.md`.
      Keep both in sync when either changes. -->
 
@@ -46,7 +46,7 @@ Phase A in `SKILL.md` gives the four-line shape. The reasoning behind it:
 **Why one at a time.** The user cannot react to a hypothesis buried in a list.
 Batches encourage skim-reading and surface answers. The third question often
 depends on the first, so asking all three locks in the wrong framing. The user's
-patience for careful thinking is finite; spend it one question at a time.
+patience for careful thinking is finite. Spend it one question at a time.
 
 **Why attach a guess.** The user reacts to a wrong guess faster than they
 generate an answer from nothing. It commits you to something you can be visibly
@@ -86,7 +86,7 @@ than what the user wants:
 - best-practice talk with no specifics ("scalable", "clean architecture")
 - deference to convention ("the way most apps do it")
 - "I should probably…", "I think I am supposed to…"
-- buzzwords standing in for an outcome ("modern", "robust")
+- buzzwords standing in for an outcome, such as "modern" or "enterprise-grade"
 
 Ask this:
 

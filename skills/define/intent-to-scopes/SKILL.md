@@ -1,6 +1,6 @@
 ---
 name: intent-to-scopes
-description: Interview the user about a vague, product-level idea, then write one intent file and cut the idea into a small set of bounded slices, published as scope tickets at `agent:spec`. Upstream of grill-to-spec, which turns one scope ticket into a spec. Also re-triages the artifacts already built from an intent that has since changed. Use when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"), when the user has a vision but no agreed boundary, or when the intent changed and the specs below it may be stale.
+description: Interview the user about a vague, product-level idea. Then write one intent file and cut the idea into a small set of bounded slices, published as scope tickets at `agent:spec`. This skill is upstream of grill-to-spec, which turns one scope ticket into a spec. It also re-triages the artifacts already built from an intent that has since changed. Use it when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"). Use it when the user has a vision but no agreed boundary. Use it when the intent changed and the specs below it may be stale.
 disable-model-invocation: true
 compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
 ---
@@ -19,7 +19,7 @@ idea
   └── plan                 ← writing-plans      agent:build
 ```
 
-Labels, gates and the pickup loop: `work-queue docs`. This skill never writes a label by hand; it calls `work-queue`.
+Labels, gates and the pickup loop: `work-queue docs`. This skill never writes a label by hand. It calls `work-queue`.
 
 Run it with uvx first — no local install needed. Confirm with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
@@ -34,14 +34,14 @@ one job. The labels, gates and drift rules are printed by `work-queue docs`.
 
 One artifact per rung. A rung that repeats the rung above it is a bug.
 
-## Fit check — your first output
+## Fit test — your first output
 
 The argument is a subject, not an order. A slash command does not raise the rung of the request inside it.
 
 | Shape | Tell | Rung |
 |---|---|---|
 | Intent | something to be, no boundary, no tool named | here, Phase A |
-| Scope | one visible outcome, boundary still open | here only if it is one of 3–7 slices of a bigger intent; else `grill-to-spec` |
+| Scope | one visible outcome, boundary still open | here only if it is one of 3–7 slices of a bigger intent. Otherwise `grill-to-spec` |
 | Feature | "add X", design decisions unmade | `grill-to-spec` |
 | Task | one file, one fix, or a tool already chosen | not an interview |
 
@@ -56,11 +56,11 @@ FIT: <shape> — <one clause of evidence>
 ROUTE: <skill or action>, because <one clause>
 ```
 
-If the shape is ambiguous, one fit question replaces the first interview question: "Is this the whole job, or one slice of a bigger effort?" Then stop and wait.
+If the shape is ambiguous, one fit question replaces the first interview question. The question is: "Is this the whole job, or one slice of a bigger effort?" Then stop and wait.
 
 | Phase | Shape | What it produces |
 |---|---|---|
-| A. Intent | One question at a time | A confirmed product statement |
+| A. Intent | One question at a time | A settled product statement |
 | B. Slices | Breadth-first, then a round of numbered questions, each with its own body | 3–7 bounded slices, with edges |
 | C. Publish | No interview | intent file from `ai-path intent` + epic issue + `agent:spec` tickets |
 | D. Triage | No interview, cheapest rung first | a verdict on every artifact built against an old revision |
@@ -82,7 +82,7 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 
 ## Rules that override everything
 
-0. **This skill never writes code, a spec, or a plan, and never runs the skill that does.** Its only writes are `$(ai-path intent)/<slug>.md` and the tracker writes in Phase C. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
+0. **This skill never writes code, a spec, or a plan. It also never runs the skill that does.** Its only writes are `$(ai-path intent)/<slug>.md` and the tracker writes in Phase C. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
 
 1. **Intent is settled before any slice is cut.** A slice inherits its boundary from the intent. Cut first and every slice argues for a different product.
 2. **One editable copy, one frozen archive.** The file is the copy people edit. The epic issue holds no intent text in its body, only an index. Every revision is posted to the epic thread as its own comment, full text, and that comment is never edited again. Each copy has one writer and one lifetime, so neither can drift from the other.
@@ -92,8 +92,8 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 6. **Slices are capability, not layer or phase.** "Search by tag", not "the database work", not "phase 1".
 7. **Facts are yours. Decisions are theirs.** Read the repo, the docs, the tracker. Never ask what you can find. Never decide what is the user's call.
 8. **Two gates, both explicit.** No slices before an intent yes. No publishing before a slice-set yes.
-9. **The intent has a revision, and every artifact records it.** A direction change bumps the number; a reworded sentence does not. Stale is a comparison, never a feeling.
-10. **One idea per line, air between blocks.** Nothing you write to the user is a single dense line. Each field gets its own line, each block gets a blank line before it, and no line holds two facts behind a semicolon or a comma. If a line needs a comma to carry three things, it is three lines. A restate, a question, or a slice set that reads as a wall gets skimmed, and skimmed answers are guessed answers.
+9. **The intent has a revision. Every artifact records it.** A direction change bumps the number. A reworded sentence does not. Stale is a comparison, never a feeling.
+10. **One idea per line, air between blocks.** Nothing you write to the user is a single dense line. Each field gets its own line, and each block gets a blank line before it. No line holds two facts behind a semicolon or a comma. If a line needs a comma to carry three things, it is three lines. A restate, a question, or a slice set that reads as a wall gets skimmed. Skimmed answers are guessed answers.
 
 ## Asking So the User Can Decide
 
@@ -102,24 +102,24 @@ Every question here exists for one reason: the user has to make a call that is t
 A question with room for it carries these, as short blocks:
 
 - **What changes depending on the answer.** At this rung that is the intent or a slice boundary. Without it, the question is curiosity.
-- **The fact it turns on.** Something from the repo, from the intent file, or from an earlier answer — restated in the question, never cited by letter or number.
+- **The fact it turns on.** Something from the repo, from the intent file, or from an earlier answer. Restate it in the question, and never cite it by letter or number.
 - **Each option's consequence.** At this rung, what it makes the slice set look like and what it gives up. An option with an upside and no cost is a sales pitch, not a choice.
-- **Your guess, and the alternative.** A claim they can correct in three words.
+- **Your guess, and the alternative.** A claim they can fix in three words.
 - **A recommendation**, so they can answer in a word instead of writing a paragraph.
 
-Enough to decide, no more. A question that needs two screens is either two questions or a decision you should have made and told them about. Phase A uses the short form; Phase B uses the long form, because a boundary read wrong costs a whole spec.
+Enough to decide, no more. A question that needs two screens is either two questions or a decision you should have made and told them about. Phase A uses the short form. Phase B uses the long form, because a boundary read wrong costs a whole spec.
 
 ## Phase A — Intent, one question at a time
 
 **Step 0. Load what is already settled.** Read the repo, existing docs, `AGENTS.md` / `CLAUDE.md`, prior `ai-path intent` files, and open issues. If an intent file already covers this idea, say so and ask whether to revise it or start a second one. Two intents for one product is usually a mistake.
 
-If that intent file has `triage: open` in its frontmatter, stop. A revision landed and its downstream artifacts have not been triaged yet. Run Phase D first; do not slice against a revision whose effects are still unresolved.
+If that intent file has `triage: open` in its frontmatter, stop. A revision landed and its downstream artifacts have not been triaged yet. Run Phase D first. Do not slice against a revision whose effects are still unresolved.
 
-Then check the archive. Compare the newest revision comment on the epic with the file's `revision:` frontmatter. Equal: say nothing. File higher: revisions were bumped and never posted. Post the file as one comment for its current revision, and say in one line which numbers have no copy at all. Never edit or backfill an older comment: a renumbered archive is worse than a gap.
+Then inspect the archive. Compare the newest revision comment on the epic with the file's `revision:` frontmatter. Equal: say nothing. File higher: revisions were bumped and never posted. Post the file as one comment for its current revision, and say in one line which numbers have no copy at all. Never edit or backfill an older comment: a renumbered archive is worse than a gap.
 
 **Step 1. Hypothesize with a number, before asking anything.**
 
-The fit line comes first. If the fit check said SCOPE, FEATURE, or TASK, or the user has not answered the fit question, do not open with a hypothesis: there is nothing here to settle at intent level. Route, or ask the fit question, and stop.
+The fit line comes first. The fit test may have said SCOPE, FEATURE, or TASK. The user may not have answered the fit question. In either case, do not open with a hypothesis, because there is nothing here to settle at intent level. Route, or ask the fit question, and stop.
 
 ```
 HYPOTHESIS: <your best read of the product, two sentences>
@@ -159,7 +159,7 @@ Questions worth asking, in rough order:
 
 The last two are the valuable ones and the ones people skip. **Refusals are intent.** A product with no stated refusals has no boundary, and every later slice will argue for scope you never wanted.
 
-**Step 3. Watch for want vs should-want.** Probe when an answer is best-practice talk, convention, or a buzzword used as a goal ("scalable", "modern", "robust", "properly"):
+**Step 3. Watch for want vs should-want.** Probe when an answer is best-practice talk, convention, or a buzzword used as a goal. Examples are "scalable", "modern", "enterprise-grade", and "properly":
 
 > "If you didn't have to justify this to anyone, what would you actually want?"
 
@@ -246,13 +246,13 @@ Loop until an explicit yes. Do not cut slices on a maybe.
 
 Rules for the body:
 
-- **Intent level, not design level.** Options are different slice shapes, not implementation choices. "`BEGIN IMMEDIATE` or a retry loop" belongs in `grill-to-spec`; "one migration slice or two" belongs here.
+- **Intent level, not design level.** Options are different slice shapes, not implementation choices. "`BEGIN IMMEDIATE` or a retry loop" belongs in `grill-to-spec`. "One migration slice or two" belongs here.
 - **Written for someone who has not opened the repo.** Every fact the answer depends on sits in the body. If they would have to read code to choose, the body is not finished.
 - **Restate, never cite.** Every fact from Phase A, from the repo, or from the last turn is written out again in a clause. Letters and numbers from earlier turns are addresses into a message the reader no longer has.
 - **Plain words over shorthand.** Expand the term the first time: "the refusal you gave — no second driver key" beats "refusal (c)". If the reader needs a glossary to answer, rewrite the question.
-- **A plain yes accepts your recommendation.** Word it that way, and put the cost of the rejected option in the body so the user sees what they turned down.
+- **A plain yes accepts your recommendation.** Word it that way. Put the cost of the rejected option in the body, so the user sees what they turned down.
 - **Keep a round to about six questions.** Past that, group them under short headings by branch. Past about eight, the idea is more than one effort: say so and ask which part is the real product.
-- **Self-check before sending.** Cover the previous message and read each question alone. If it cannot be answered from itself, or you cannot picture the answer's effect on the slice set, it is not finished.
+- **Read it back before sending.** Cover the previous message and read each question alone. If it cannot be answered from itself, or you cannot picture the answer's effect on the slice set, it is not finished.
 
 **Step 3. Draft candidate slices, then test each one.**
 
@@ -316,7 +316,7 @@ Write no implementation code, and no spec, in this phase.
 
 1. **Write the intent file** to `$(ai-path intent)/<slug>.md` using the template below. Keep the whole file under about 150 lines: every later slice session loads it in one read.
 2. **Write the epic body** as an index only, and the revision comment as the whole file. See the issue contract.
-3. **Create the epic issue**, post revision 1 as a comment on it, then create the child `agent:spec` tickets, then the blocking edges in a second pass (issues need numbers before they can reference each other).
+3. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Then add the blocking edges in a second pass, because issues need numbers before they can reference each other.
 4. **Report** in this shape, one item per line:
 
 ```markdown
@@ -455,7 +455,7 @@ Four artifacts, four jobs. The file is the source of truth. The tracker is the w
 
 Do not paste the intent into the epic body. That body is rewritten on every publish, so a pasted copy is replaced without a trace. The revision comments are the archive, and nothing rewrites one.
 
-**Every artifact records the revision it was built against.** One file with many readers needs a pointer, or drift is invisible until it costs a re-spec.
+**Every artifact records the revision it was built against.** One file with many readers needs a pointer. Without one, drift is invisible until it costs a re-spec.
 
 ```
 slice ticket   ## Intent section   `$(ai-path intent)/<slug>.md` @ revision 3
@@ -463,7 +463,7 @@ spec file      frontmatter         intent: <slug>@3
 plan index     frontmatter         intent: <slug>@3
 ```
 
-Nothing else carries a revision. No copies and no versions folder. Whether git holds the history depends on `.ai/` being committed; where it is not, the epic's revision comments are the only archive, and a revision nobody posted exists nowhere else.
+Nothing else carries a revision. No copies and no versions folder. Whether git holds the history depends on `.ai/` being committed. Where it is not committed, the epic's revision comments are the only archive. A revision nobody posted exists nowhere else.
 
 | Field | Epic | Slice |
 |---|---|---|
@@ -472,7 +472,7 @@ Nothing else carries a revision. No copies and no versions folder. Whether git h
 | Body | index: file link, slice list, fog count, revision index | slice template |
 | Thread | one comment per revision, newest last | claim and verdict comments only |
 
-Commands. Native sub-issue and blocking links render better in the tracker UI, but the CLI support is uneven. Use them if this repo already does; otherwise the body text is the contract, so the edges stay readable everywhere.
+Commands. Native sub-issue and blocking links render better in the tracker UI, but the CLI support is uneven. Use them if this repo already does. Otherwise the body text is the contract, so the edges stay readable everywhere.
 
 ```bash
 work-queue init          # creates kind:intent and the queue labels
@@ -501,7 +501,7 @@ the slice that must land first is `priority:high`, the ones that follow are `pri
 anything the intent marked as possibly later is `priority:low`. `priority:urgent` belongs to work
 that stops everything else, which an intent cut does not normally contain.
 
-This is a transcription, not a decision. The order was settled in Phase A; the label records it.
+This is a transcription, not a decision. The order was settled in Phase A. The label records it.
 Write it on the same `create` call that writes the kind, because the next command moves the ticket
 to `agent:spec` in the same run and no triage step ever sees it. A ticket cut without a priority
 reaches a rung unprioritised, and `verify` reports every one of them on the next run.
@@ -510,7 +510,7 @@ The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome`
 
 Write the epic number into the intent file's frontmatter. A partial publish (file written, issue failed) is fine: set `epic: 0`, say so in one line, and continue.
 
-**No `gh`, not authed, not GitHub, or no write access:** write the file, set `status: local-only`, keep the slice set in the file's **Slices** section as plain text, and say so. Nothing enters the queue, so the epic does not exist for other skills. The contract is `work-queue docs` → No tracker.
+**No `gh`, not authed, not GitHub, or no write access:** write the file and set `status: local-only`. Keep the slice set in the file's **Slices** section as plain text. Say so. Nothing enters the queue, so the epic does not exist for other skills. The contract is `work-queue docs` → No tracker.
 
 ### The pickup loop
 
@@ -528,9 +528,9 @@ work-queue claim --stage agent:spec
 cat "$(ai-path intent)/<slug>.md"
 ```
 
-One slice per spec run. The rung above moves it with `work-queue move --to agent:plan`; this skill never touches a ticket again after handing it off.
+One slice per spec run. The rung above moves it with `work-queue move --to agent:plan`. This skill never touches a ticket again after handing it off.
 
-**Picking a slice:** the frontier is whatever `list` prints. A slice whose **Depends on** still has an open issue is hidden, not merely discouraged. Parallel runs on two slices share no context, so they can answer the same intent question two ways; when that risk matters, take one at a time.
+**Picking a slice:** the frontier is whatever `list` prints. A slice whose **Depends on** still has an open issue is hidden, not merely discouraged. Parallel runs on two slices share no context, so they can answer the same intent question two ways. When that risk matters, take one at a time.
 
 ### Handing off
 
@@ -538,11 +538,11 @@ The next rung is a **human-started** interview, so you cannot invoke it:
 
 > Ask the human to run `/skill:grill-to-spec` on this ticket, or leave it in the queue for `/skill:spec-from-issue` in an unattended run.
 
-Say which one fits: a vague boundary needs the interview; a settled Outcome and Boundary is ready for the AFK path. Do not start either yourself.
+Say which one fits. A vague boundary needs the interview. A settled Outcome and Boundary is ready for the AFK path. Do not start either yourself.
 
 ## Phase D — Triage after an intent change
 
-The intent is the top of the ladder. One real change at the top makes part of everything below it stale, and the bulk fix ("update all the specs to match") is the expensive, shallow, wrong one. Triage instead: a verdict per artifact, cheapest rung first.
+The intent is the top of the ladder. One real change at the top makes part of everything below it stale. The bulk fix ("update all the specs to match") is the expensive, shallow, wrong one. Triage instead: a verdict per artifact, cheapest rung first.
 
 ### 0. Read open retros first
 
@@ -575,7 +575,7 @@ Affected: <slices and sections, by name>
 
 Set `triage: open` in the intent frontmatter before touching anything else. From that moment no `agent:spec` ticket is picked up, and any session that loads the intent stops and says so.
 
-The freeze covers the **ticket** frontier only. A spec or plan built against an older revision is stopped by its own revision pointer, so work already past the ticket rung is not blocked globally.
+The freeze covers the **ticket** frontier only. A spec or plan built against an older revision is stopped by its own revision pointer. So work already past the ticket rung is not blocked globally.
 
 ### 4. Find the stale set
 
@@ -587,7 +587,7 @@ rg -n "intent: <slug>@" "$(ai-path specs)" "$(ai-path plans)"
 work-queue search --query '"<slug>@<old revision>"' --json number,title,labels
 ```
 
-If an artifact carries no pointer (written before this rule, or by another tool), fall back to the changelog's **Affected** list and read only what it names. Nothing else.
+An artifact may carry no pointer, because it was written before this rule or by another tool. Then fall back to the changelog's **Affected** list. Read only what it names. Nothing else.
 
 ### 5. Verdict each artifact, cheapest first
 
@@ -636,13 +636,13 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 
 - **Never rewrite a spec that has code behind it.** A spec is the decision record at its revision. Divergence gets a note and a new scope ticket, never a retrofit. Retrofitting destroys the audit trail and teaches the next agent that specs are fiction.
 - **An intent change does not mean re-grill everything.** Re-grill only the affected slices, and skip Phase A for what the intent already settles.
-- **Unfreeze the ticket rung as soon as the tickets are done.** Specs and plans gate themselves by their own pointers, so they do not have to hold the frontier.
+- **Unfreeze the ticket rung as soon as the tickets are done.** Specs and plans gate themselves by their own pointers. So they do not have to hold the frontier.
 
 ## Keeping the loop honest
 
 - **Intent changed?** That is Phase D. Classify, freeze, verdict, record. Do not re-read every open ticket by hand and hope you catch them all.
 - **A slice turned out too big?** Split it into two slices, with the same boundary discipline. Do not quietly raise its size and let the spec rung cope.
-- **A slice turned out wrong?** Close it with a one-line reason, and move it to the intent's **Out of scope** if the reason is scope. Delete it if it was a mistake.
+- **A slice turned out wrong?** Close it with a one-line reason. Move it to the intent's **Out of scope** if the reason is scope. Remove it if it was a mistake.
 - **An intent question reopened in a slice session?** That is a bug in the intent, not in the slice. Fix the file, then continue.
 - **Fog graduated?** Move it out of **Fog** into a ticket or into **Out of scope**. It must not live in both.
 
@@ -687,8 +687,8 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - [ ] The intent restate covered what it is, who it is for, why now, success, non-negotiables, never, and hard limit
 - [ ] The user gave an explicit yes before slicing (not "sounds good", not "ok")
 - [ ] Phase B ran breadth-first before any depth
-- [ ] Every Phase B question carried a body: what we already know, the decision, the options with costs, and the effect on the slice set
-- [ ] No question pointed outside its own message; every prior fact was restated in a clause
+- [ ] Every Phase B question carried a body. It had what we already know, the decision, the options with costs, and the effect on the slice set
+- [ ] No question pointed outside its own message. Every prior fact was restated in a clause
 - [ ] Each question, read alone, could be answered by someone who missed the earlier turns
 - [ ] Every block sent to the user used one idea per line, blank lines between blocks, and no column-aligned field list
 - [ ] Every slice passed all five boxes: outcome, boundary, standalone, one spec, no hidden dependency
@@ -710,12 +710,12 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 ### Phase D only
 
 - [ ] The change was classified as clarification, direction change, or replacement, and the user agreed
-- [ ] A direction change bumped `revision`, wrote a changelog entry naming the affected slices, and posted the new revision as one comment on the epic
+- [ ] A direction change bumped `revision` and wrote a changelog entry naming the affected slices. The new revision was posted as one comment on the epic
 - [ ] `triage: open` was set before any artifact was touched
 - [ ] The stale set came from revision pointers, or from the changelog's affected list, not from guesswork
 - [ ] Tickets were verdicted before specs, and specs before plans
 - [ ] Every artifact got one of the four verdicts, and its action was taken
-- [ ] No spec with code behind it was rewritten; divergence was noted instead
+- [ ] No spec with code behind it was rewritten. Divergence was noted instead
 - [ ] Every out-of-scope verdict added its reason to the intent's **Out of scope**
-- [ ] The verdict table is posted as one comment on the epic issue, with a readable block under it for every artifact that changed
+- [ ] The verdict table is posted as one comment on the epic issue. A readable block sits under it for every artifact that changed
 - [ ] `triage: done` is set and the frontier is unfrozen

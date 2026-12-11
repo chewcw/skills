@@ -1,71 +1,155 @@
 ---
 name: dual-blind-review
-description: Runs an explicit blind dual adversarial review on a concrete review target (a diff, a PR, a feature, a file, an architecture or config change) using two independent judges who don't see each other's findings, then applies at most two scoped fix-and-rejudge rounds before returning one final verdict. Trigger this when the user is asking to start this review right now on a specific target, using a phrase like "judgment day," "dual review," "adversarial review," "blind review," or "double-blind review" — or clearly describing the same mechanism (two blind reviewers, only fixing what both confirm) without the exact words. Don't trigger for ordinary single-reviewer requests, questions about what adversarial/dual review means, requests to recall a past dual-blind-review run, or a trigger phrase used in an unrelated context (e.g. a scheduling "judgment day" unrelated to code).
+description: Runs an explicit blind dual adversarial review on a concrete target. Examples are a diff, a PR, a feature, a file, an architecture change, or a config change. Two independent judges work without seeing each other's findings. The skill applies at most two scoped fix-and-rejudge rounds, then returns one final verdict. Trigger it when the user asks to start this review now on a specific target. Trigger phrases include "judgment day," "dual review," "adversarial review," "blind review," and "double-blind review". Trigger it also when the user clearly describes the same mechanism, which is two blind reviewers and only fixing what both confirm. Do not trigger it for an ordinary single-reviewer request. Do not trigger it for a question about what adversarial or dual review means. Do not trigger it for a request to recall a past run. Do not trigger it when the phrase appears in an unrelated context, such as a scheduling "judgment day" unrelated to code.
 ---
 
 # Dual blind review
 
 The skill was called `judgment-day` before this rename. The phrase still
-triggers it, and the protocol is unchanged.
+triggers it. The protocol is unchanged.
 
-A parallel adversarial review protocol. Two independent judges review the same frozen target without seeing each other's work, their findings get merged into one ledger, and only issues *both* judges independently flag get fixed — capped at two fix/re-judge rounds before the process ends in an explicit verdict.
+A parallel adversarial review protocol. Two independent judges review the same
+frozen target. Neither judge sees the other's work. Their findings merge into one
+ledger. Only issues that both judges independently flag get fixed. The process
+runs at most two fix-and-rejudge rounds, then ends in an explicit verdict.
 
 ## Why this exists
 
-A single reviewer (human or agent) has blind spots — it tends to notice what it was primed to look for and miss what it wasn't. Two reviewers who work *blind* (neither sees the other's output while forming their own) and *independently* (same target, same criteria, no coordination) surface a wider net of issues, and agreement between them is a much stronger signal than either one alone. This is expensive — it costs roughly 2x the review effort — so it's reserved for moments where that cost is worth it: before merging something significant, or when the user explicitly asks for it. It is not a replacement for your normal review habits; use it when the stakes call for it.
+A single reviewer, human or agent, has blind spots. It tends to notice what it
+was primed to look for, and it misses what it was not primed for. Two reviewers
+work blind and independent. Blind means neither sees the other's output while
+forming its own view. Independent means the same target and the same criteria,
+with no coordination. Two such reviewers surface a wider net of issues.
+Agreement between them is a much stronger signal than either one alone. This is
+expensive, at roughly twice the review effort. Reserve it for moments where
+that cost pays off: before you merge something significant, or when the user
+asks for it. It does not replace your normal review habits.
 
 ## Activation contract
 
-Only start this protocol when the user is asking to run it *now* on a specific target — they say "judgment day" or a clear equivalent ("dual review," "adversarial review," "blind review," "double-blind review," etc.) **and** there's a concrete target to point it at (a diff, a PR, a set of changed files, a design doc, a specific feature). If the user says the trigger phrase but the target is ambiguous — "judgment day on this" with multiple candidate targets in view, or no target at all — ask one scope question and stop there. Don't guess at scope for something this deliberate.
+Start this protocol only when the user asks to run it now on a specific target.
+The target is a diff, a PR, a set of changed files, a design doc, or a specific
+feature. The user says "judgment day" or a clear equivalent, such as "dual
+review," "adversarial review," "blind review," or "double-blind review". If the
+user says the trigger phrase but the target is ambiguous, ask one scope question
+and stop there. The ambiguous case is "judgment day on this" with several
+candidate targets in view, or with no target at all. Do not guess at scope for
+something this deliberate.
 
-Watch for two false-positive traps: a trigger phrase used in an unrelated context (a "judgment day" meeting that has nothing to do with code), and a reference to a *past* run ("what came out of yesterday's judgment day?") rather than a request to start a new one. Neither of those should launch the protocol.
+Two false-positive traps apply. The first is a trigger phrase in an unrelated
+context, such as a "judgment day" meeting that has nothing to do with code. The
+second is a reference to a past run, such as "what came out of yesterday's
+judgment day". Neither one starts the protocol.
 
 ## Entry gate
 
-- If the chat names no concrete target (diff, PR, file set, design doc, feature), stop after the one scope question and wait. Do not search the repo for review candidates.
+- If the chat names no concrete target, stop after the one scope question and
+  wait. A target is a diff, a PR, a file set, a design doc, or a feature. Do not
+  search the repo for review candidates.
 
-This protocol replaces your normal review process for that target — don't also run an ordinary single-pass review alongside it, and don't fall back to a normal review if this protocol stalls. If it can't proceed, escalate (see Decision Gates) rather than quietly downgrading to something lighter.
+This protocol replaces your normal review process for that target. Do not run
+an ordinary single-pass review alongside it. Do not fall back to a normal review
+if this protocol stalls. If it cannot proceed, escalate (see Decision Gates).
+Never downgrade quietly to something lighter.
 
 ## Hard rules
 
-These aren't stylistic preferences — each one closes off a specific way this protocol degrades into "just review it twice" or "review it once and pretend you reviewed it twice."
+These are not stylistic preferences. Each rule closes off a way this protocol
+degrades into "just review it twice" or "review it once and pretend you reviewed
+it twice."
 
-- **Freeze the target before judging.** Snapshot exactly what's being reviewed (the diff, the file contents, the spec) before launching either judge. If the target can change mid-review (e.g. someone keeps editing the file), the two judges may end up reviewing different things without anyone noticing — freeze it explicitly instead.
-- **Judges must be blind to each other.** Launch both judges against the identical frozen target and identical review criteria, but neither judge should see the other's findings, prompt, or existence while forming its own judgment. If your environment supports running agents in parallel (subagents, background tasks, multiple concurrent calls), use that. If it only supports one agent at a time, run them sequentially but keep the first judge's output completely out of the second judge's context — sequential-but-blind still satisfies this rule; sequential-and-informed does not.
-- **Each judge returns one complete, neutral findings report and stops.** A judge's job is to find and report issues, not to fix them, not to argue for its own importance, and not to soften findings to seem agreeable. Wait for both reports in full before doing anything else — never act on a partial or single judgment.
-- **Only merge and act at the orchestrator level.** The two judges don't talk to each other and don't see the merged ledger. You (or whoever is running the overall process) are the only one who reads both reports, merges them, and decides what happens next.
-- **Only fix what both judges independently confirm as severe.** If both judges flag the same real problem, that's corroborated — worth fixing. If only one judge flags something, log it as a *suspect* finding, don't touch it. Two blind judges agreeing is the whole point; skip that and you've just paid double for a single opinion. Findings either judge marks as a minor suggestion or stylistic nitpick stay informational regardless of agreement — this protocol is for things that matter enough to block a merge, not a style pass.
-- **Ask before the first fix round.** Even for confirmed severe findings, check with the user before applying fixes — they may want to fix it differently than you would, or may disagree that it's actually severe.
-- **Cap it at two fix rounds and two re-judgments.** Round one: judges review, confirmed findings get fixed (with the user's go-ahead), then both judges re-review — but only the frozen ledger plus the fix delta, not the whole target again from scratch. If issues remain, you get one more fix-and-rejudge round. After that, whatever's left gets escalated, full stop — this protocol is not allowed to loop indefinitely chasing a clean pass.
-- **End in exactly one of two states.** Every run of this protocol terminates in either `JUDGMENT: APPROVED ✅` or `JUDGMENT: ESCALATED ⚠️`. There's no quiet third option where you just stop talking about it.
+- **Freeze the target before judging.** Snapshot exactly what you review: the
+  diff, the file contents, the spec. Do that before you run either judge.
+  Sometimes the target changes mid-review, for example when someone keeps
+  editing the file. Then the two judges review different things, and nobody
+  notices. Freeze the target explicitly instead.
+- **Judges must be blind to each other.** Run both judges against the
+  identical frozen target and the identical review criteria. Neither judge may
+  see the other's findings, prompt, or existence while it forms its own
+  judgment. If your environment runs agents in parallel, use that. Examples are
+  subagents, background tasks, and multiple concurrent calls. If it runs one
+  agent at a time, run them in sequence. Keep the first judge's output completely
+  out of the second judge's context. Sequential with blindness satisfies this
+  rule. Sequential with knowledge does not.
+- **Each judge returns one complete, neutral findings report and stops.** A
+  judge finds and reports issues. It does not fix them. It does not argue for
+  its own importance. It does not soften findings to seem agreeable. Wait for
+  both reports in full before you do anything else. Never act on a partial
+  judgment or a single one.
+- **Only the orchestrator merges and acts.** The two judges do not talk to each
+  other, and they do not see the merged ledger. You, or whoever runs the overall
+  process, are the only reader of both reports. You merge them and decide what
+  happens next.
+- **Only fix what both judges independently confirm as severe.** A problem both
+  judges flag is corroborated, so it is worth fixing. A problem only one judge
+  flags is a *suspect* finding. Log it and leave it. Two blind judges agreeing is
+  the whole point. Skip that, and you pay double for a single opinion. Findings
+  that either judge marks as a minor suggestion or a stylistic nitpick stay
+  informational, whatever the agreement. This protocol covers things that matter
+  enough to block a merge, not a style pass.
+- **Ask before the first fix round.** Ask the user before you apply fixes,
+  even for confirmed severe findings. The user may want a different fix, or may
+  disagree that the finding is severe.
+- **Cap it at two fix rounds and two re-judgments.** Round one works like this.
+  The judges review. Confirmed findings get fixed, with the user's go-ahead. Both
+  judges then re-review, but only over the frozen ledger plus the fix delta, not
+  the whole target again. If issues remain, you get one more fix-and-rejudge
+  round. After that, whatever is left gets escalated. This protocol may not loop
+  indefinitely chasing a clean pass.
+- **End in exactly one of two states.** Every run ends in either
+  `JUDGMENT: APPROVED ✅` or `JUDGMENT: ESCALATED ⚠️`. There is no quiet third
+  option where you stop talking about it.
 
 ## Decision gates
 
-Work through these as they come up — don't wait until the end to notice one applies.
+Work through these as they come up. Do not wait until the end to notice that one
+applies.
 
 | Situation | What to do |
 |---|---|
 | Target is unclear or ambiguous | Ask one scope-clarifying question, then stop and wait for the answer. |
-| Both judges independently confirm the same severe finding | Tell the user what was found and by whom, and ask before fixing it. |
-| Only one judge reports a finding | Record it as a suspect finding in the ledger. Do not fix it unilaterally — you can mention it to the user as a lower-confidence note, but it doesn't go through the fix pipeline. |
-| The two judges flatly contradict each other on the same point | Don't try to adjudicate between them yourself — present both positions to the user and let them decide. |
-| A scoped re-judgment still finds the same confirmed issue after round one's fix | You may run the final (second) fix round, using the same ask-first rule. |
-| Anything is still unresolved after two fix/re-judge rounds | Stop. Emit `JUDGMENT: ESCALATED ⚠️` with the outstanding items — don't attempt a third round. |
+| Both judges independently confirm the same severe finding | Tell the user what was found and by whom. Ask before fixing it. |
+| Only one judge reports a finding | Record it as a suspect finding in the ledger. Do not fix it unilaterally. You can mention it to the user as a lower-confidence note, but it does not go through the fix pipeline. |
+| The two judges flatly contradict each other on the same point | Do not adjudicate between them yourself. Present both positions to the user and let them decide. |
+| A scoped re-judgment still finds the same confirmed issue after round one's fix | You may run the final fix round, under the same ask-first rule. |
+| Anything is still unresolved after two fix/re-judge rounds | Stop. Emit `JUDGMENT: ESCALATED ⚠️` with the outstanding items. Do not attempt a third round. |
 
 ## Execution steps
 
-1. **Confirm the target and freeze it.** State exactly what you're reviewing (files, diff range, spec version) so it's unambiguous, and treat that snapshot as fixed for the rest of the process.
-2. **Define shared review criteria once.** Both judges need the same brief — what to look for (correctness, security, architecture, whatever's relevant to this target), and what counts as severe vs. suggestion. Write this once and hand it identically to both judges.
-3. **Launch both judges blind and in parallel** (or sequential-but-isolated if your environment can't run two agents at once — see Hard Rules). Each judge gets: the frozen target, the shared criteria, and nothing about the other judge. Each judge returns a structured findings report (see Judge Report Format below) and nothing more.
-4. **Merge into one ledger.** Once both reports are in, combine them yourself. For each finding, mark it `confirmed` (both judges independently raised substantially the same issue), `suspect` (only one judge raised it), or `contradiction` (judges disagree about the same point). Route each per the Decision Gates table above.
-5. **Round one fix, if needed.** For confirmed severe findings, ask the user before fixing. Apply only what's confirmed and severe — leave suspects and suggestions alone.
-6. **Scoped re-judgment.** Send both judges back, but only over the frozen ledger plus the fix delta (what changed and why) — not the entire target again. This keeps the second pass focused on "did the fix work, did it break anything" rather than re-litigating everything from zero.
-7. **Round two, if still needed.** If confirmed issues remain, run one more fix round (ask first) and one more scoped re-judgment. This is the last one — no further rounds.
-8. **Emit the verdict.** Produce the Output Contract below, ending in exactly one of the two terminal states.
+1. **Confirm the target and freeze it.** State exactly what you review: files,
+   diff range, spec version. Treat that snapshot as fixed for the rest of the
+   process.
+2. **Define shared review criteria once.** Both judges need the same brief. The
+   brief says what to look for, such as correctness, security, or architecture,
+   as relevant to this target. It also says what counts as severe and what
+   counts as a suggestion. Write it once and hand it identically to both judges.
+3. **Run both judges blind and in parallel.** Use sequential-but-isolated
+   when your environment cannot run two agents at once (see Hard Rules). Each
+   judge gets the frozen target and the shared criteria. Each judge gets nothing
+   about the other judge. Each judge returns a structured findings report (see
+   Judge Report Format below) and nothing more.
+4. **Merge into one ledger.** Combine the two reports yourself once both are in.
+   Mark each finding in one of three ways. `confirmed` means both judges
+   independently raised substantially the same issue. `suspect` means only one
+   judge raised it. `contradiction` means the judges disagree about the same
+   point. Route each per the Decision Gates table above.
+5. **Round one fix, if needed.** Ask the user before you fix. Apply only what is
+   confirmed and severe. Leave suspects and suggestions alone.
+6. **Scoped re-judgment.** Send both judges back over the frozen ledger plus the
+   fix delta. The fix delta states what changed and why. Do not send the entire
+   target again. This keeps the second pass focused on two questions. Did the
+   fix work? Did it break anything? The pass does not re-litigate everything
+   from zero.
+7. **Round two, if still needed.** If confirmed issues remain, run one more fix
+   round (ask first) and one more scoped re-judgment. This is the last one. No
+   further rounds run.
+8. **Emit the verdict.** Produce the Output Contract below. End in exactly one of
+   the two terminal states.
 
 ## Judge report format
 
-Each judge should return something like this — keep it structured so merging is mechanical, not interpretive:
+Each judge should return something like this. Keep it structured, so merging is
+mechanical and not interpretive:
 
 ```
 ## Judge [A/B] Findings — [target identity]
@@ -82,12 +166,12 @@ Each judge should return something like this — keep it structured so merging i
 
 ## Output contract
 
-At the end of the run (or when escalating early per a decision gate), report:
+At the end of the run, or when escalating early per a decision gate, report:
 
 - **Target identity** — what was reviewed
 - **Round reached** — 1 or 2
 - **Counts** — confirmed / suspect / contradiction / suggestion findings
-- **What was fixed** — the correction(s) applied, if any, and in which round
+- **What was fixed** — the corrections applied, if any, and in which round
 - **Outstanding items** — anything unresolved, if escalating
 - **Final line** — exactly one of:
   - `JUDGMENT: APPROVED ✅`

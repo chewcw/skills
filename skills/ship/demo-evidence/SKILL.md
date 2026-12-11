@@ -1,6 +1,6 @@
 ---
 name: demo-evidence
-description: Capture what a change looks like when it runs, on whichever surface it lives, and hand the pull request a short summary plus the media. Use when an agent finishes a change and a reviewer would otherwise have to read a large diff to believe it works, when a change is visual so the diff shows a renamed class rather than the moved button, or when the user says "show me it working", "record a demo", "prove this runs", or "add evidence to the PR". Not for visual regression testing, not for a committed screenshot, and not for a run with no visible surface — that case records its absence in one line.
+description: Capture what a change looks like when it runs, on whichever surface it lives. Hand the pull request a short summary plus the media. Use it when an agent finishes a change and a reviewer would otherwise read a large diff to believe it works. Use it when a change is visual, so the diff shows a renamed class rather than the moved button. Use it when the user says "show me it working", "record a demo", "prove this runs", or "add evidence to the PR". Not for visual regression testing. Not for a committed screenshot. Not for a run with no visible surface, where the run records its absence in one line.
 compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
@@ -122,7 +122,7 @@ other file at twenty-five. A WebM does not play inline in a description.
 - Convert a clip to H.264 in an MP4 container.
 - Shorten and speed up a clip rather than ship it long. A raw multi-minute recording is never the
   answer: a reviewer skips it, which defeats the purpose.
-- Keep the full-size original in the bundle and write a downscaled copy for display.
+- Keep the full-size original in the bundle. Write a downscaled copy for the reader.
 - A file over budget is reported with its size, and the run falls back to a link or a still.
 
 Check the size before you finish:
@@ -141,7 +141,7 @@ Medium: terminal transcript, 4 KB
 Not captured: the page-limit warning, which needs a repository with 800 issues.
 ```
 
-Do not commit anything. Do not add the bundle to `.gitignore`; the artefact tree is already
+Do not commit anything. Do not add the bundle to `.gitignore`. The artefact tree is already
 ignored by the `ai-path` convention. Say once that `ship` will attach it, and name the skill only
 if it is installed.
 

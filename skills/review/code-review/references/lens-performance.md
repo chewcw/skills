@@ -2,7 +2,7 @@
      awesome-skills/code-review-skill `reference/performance-review-guide.md` (MIT),
      plus the Core Web Vitals thresholds carried by the addyosmani/agent-skills
      shared performance checklist (MIT).
-     The upstream files are the fuller sources; this copy is the review-sized version.
+     The upstream files are the fuller sources. This copy is the review-sized version.
      `SKILL.md` supersedes this file where the two disagree. -->
 
 # Performance lens

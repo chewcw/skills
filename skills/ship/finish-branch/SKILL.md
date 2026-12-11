@@ -1,6 +1,6 @@
 ---
 name: finish-branch
-description: Use when a feature branch holds finished work and you must decide what happens to it next — merge it into main, push it and open a PR, keep the branch, or get rid of it — and then tidy up the branch or worktree. Triggers include "the feature is done", "merge it into main", "get rid of it", "it didn't pan out", "clean up after yourself". Not for writing a commit message, a PR description or release notes, and not for reviewing a diff.
+description: Use this skill when a feature branch holds finished work and you must decide what happens to it next. The choices are merge it into main, push it and open a PR, keep the branch, or get rid of it. Then tidy up the branch or worktree. Triggers include "the feature is done", "merge it into main", "get rid of it", "it didn't pan out", and "clean up after yourself". Not for writing a commit message, a PR description, or release notes. Not for reviewing a diff.
 compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
 ---
 
@@ -52,8 +52,8 @@ This determines which menu to show and how cleanup works:
 
 The base branch is whatever this work forked from — usually named in the
 plan, the conversation, or the branch's upstream. If it is not already
-known, ask: "This branch split from <your best guess> - is that correct?"
-Confirm before merging: merging into the wrong base is expensive to undo.
+known, ask: "This branch split from <your best guess> - is that right?"
+Verify before merging. Merging into the wrong base is expensive to undo.
 
 ## Step 4a: Offer a demo capture
 
@@ -141,10 +141,10 @@ In a normal repo that is `Q4` option A or B. On a detached HEAD it is `Q4` optio
 If more than one is yes, the later row wins: branch shape beats commit shape.
 Say which you picked and the one-line reason.
 
-**Check the forge allows it before the PR is opened.** Many repositories disable
-rebase merge or squash merge; discovering that after the PR exists wastes a
+**Verify that the forge allows it before the PR is opened.** Many repositories disable
+rebase merge or squash merge. Discovering that after the PR exists wastes a
 round trip. Read the repo settings (`gh repo view --json` fields where the forge
-offers them) or just say the strategy you will choose and let the human confirm.
+offers them) or just say the strategy you will choose and let the human verify.
 
 **What follows the merge depends on the choice, so say it up front:**
 
@@ -182,7 +182,7 @@ and recoverable.
 Once the merged result is green: run Step 6. Its `--delete-branch` removes the
 feature branch after the worktree is gone, which is the order git requires.
 
-### Push and Create PR (`Q4` option B; `Q4` option A on a detached HEAD)
+### Push and Create PR (`Q4` option B, or `Q4` option A on a detached HEAD)
 
 ```bash
 git push -u origin <feature-branch>
@@ -190,7 +190,7 @@ git push -u origin <feature-branch>
 # git push origin HEAD:refs/heads/<new-branch>
 ```
 
-Then hand PR creation to the `ship` skill, sections 1 and 1b. It builds the body from repo evidence and attaches the bundle with `gh pr create --attach`, which uploads the file and rewrites the body ref to the permanent URL.
+Then hand PR creation to the `ship` skill, sections 1 and 1b. It builds the body from repo evidence and attaches the bundle with `gh pr create --attach`. That flag uploads the file and rewrites the body ref to the permanent URL.
 
 If `ship` is not installed, build the body the same way by hand and still use `--attach`. Never paste a local file path into the body as evidence.
 
@@ -198,7 +198,7 @@ If you think a flag is missing, run `gh pr create --help` and `gh --version` fir
 
 Keep the worktree — your human partner iterates on PR feedback there.
 
-### Keep As-Is (`Q4` option C; `Q4` option B on a detached HEAD)
+### Keep As-Is (`Q4` option C, or `Q4` option B on a detached HEAD)
 
 Report: "Keeping branch <name>. Worktree preserved at <path>."
 
@@ -210,17 +210,17 @@ the branch:
 
 - **Merged locally (`Q4` option A):** the item leaves the queue —
   `work-queue close --issue <n> --reason done --branch <feature-branch> --base <base-branch>`.
-- **PR created or branch kept (`Q4` option B or C; on a detached HEAD,
-  `Q4` option A or B):** the item stays at
-  `agent:build` until the PR merges. Leave the label; say in one line that
+- **PR created or branch kept (`Q4` option B or C, or `Q4` option A or B on a
+  detached HEAD):** the item stays at
+  `agent:build` until the PR merges. Leave the label. Say in one line that
   the item is parked on the PR. Once that PR merges, close it with
   `work-queue close --issue <n> --reason done --pr <n>`.
 
-`executing-plans` closes its own items; this section is the backstop for
+`executing-plans` closes its own items. This section is the backstop for
 work done outside that flow. Never write labels by hand — `work-queue` is the
 only writer, and `work-queue docs` prints the rules it enforces.
 
-Run it with uvx first — no local install needed. Confirm with
+Run it with uvx first — no local install needed. Verify with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
 your report:
 
@@ -234,7 +234,7 @@ one job. The labels, gates and drift rules are printed by `work-queue docs`.
 ### If your human partner asks to discard the work
 
 This path exists only as a response to an explicit request to throw the
-work away. Confirm first:
+work away. Verify first:
 
 ```
 This will permanently delete:
@@ -253,8 +253,8 @@ cd "$MAIN_ROOT"
 ```
 
 Then clean up the worktree with Step 6, leaving the branch out of it, and
-force-delete the branch: the work is being thrown away on purpose, so no merge
-proof exists to check.
+drop the branch with force: the work is being thrown away on purpose, so no merge
+proof exists to verify.
 
 ```bash
 git branch -D <feature-branch>
@@ -262,7 +262,7 @@ git branch -D <feature-branch>
 
 ## Step 6: Cleanup Workspace
 
-**Runs for `Q4` option A, a confirmed discard, and a PR that has merged.**
+**Runs for `Q4` option A, a verified discard, and a PR that has merged.**
 Keep the worktree while a PR from `Q4` option B (`Q4` option A on a detached
 HEAD) is open. Keep the worktree outright after `Q4` option C (`Q4` option B
 on a detached HEAD).
@@ -270,7 +270,7 @@ on a detached HEAD).
 Removal is one script. It copies the ignored agent state out of the worktree into
 the main checkout, refuses when the worktree holds uncommitted branch content, and
 removes the worktree only when it sits under `.worktrees/` or `worktrees/`. Never
-run `git worktree remove` by hand here: it deletes `.ai/` and `.study/` without a
+run `git worktree remove` by hand here: it removes `.ai/` and `.study/` without a
 word.
 
 **If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Skip to the
@@ -297,8 +297,8 @@ Read the exit code before going on:
 | Exit | Meaning | Do |
 |------|---------|-----|
 | 0 | swept, then removed or left to the host | report how many files moved |
-| 4 | uncommitted branch content | stop; the worktree stays; show the blocked paths |
-| 5 | a conflict outside `.ai/` | stop; the worktree stays; a human picks a version |
+| 4 | uncommitted branch content | stop. The worktree stays. Show the blocked paths |
+| 5 | a conflict outside `.ai/` | stop. The worktree stays. A human picks a version |
 
 A conflict inside `.ai/` never stops the run. The main copy is left untouched and
 the branch's version is filed under `.ai/_incoming/<branch>/`, which the report
@@ -311,8 +311,8 @@ It prints `deleted (squashed as <sha> on <base>)` in the second case.
 
 A branch that gained a commit after the squash, or a squash whose conflicts were
 resolved differently, does not match and prints `kept (content not on <base>)`.
-That is correct: the branch holds work base does not. Report the line as printed
-and decide with your human partner; do not reach for `git branch -D` here.
+That is expected: the branch holds work base does not. Report the line as printed
+and decide with your human partner. Do not reach for `git branch -D` here.
 
 **A PR that merges later:** the session that opened it is usually gone by then.
 The post-merge cleanup is `ship` section 4 when that skill runs, or this Step 6 if
@@ -320,8 +320,8 @@ this session is resumed. Either way the command is the same one.
 
 | File | Role |
 |------|------|
-| `scripts/cleanup_worktree.py` | salvage ignored state, guard branch content, remove the worktree, optionally delete the merged branch |
-| `scripts/test_cleanup_worktree.py` | its behaviour tests against throwaway repositories; run after any change to the script |
+| `scripts/cleanup_worktree.py` | salvage ignored state, guard branch content, remove the worktree, optionally remove the merged branch |
+| `scripts/test_cleanup_worktree.py` | its behaviour tests against throwaway repositories. Run it after any change to the script |
 
 ## Retrospective hook
 
@@ -349,12 +349,12 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 | "They seem done with this feature — I'll offer to discard it" | The menu is complete as written. Discard happens only when your human partner asks for it in so many words. |
 | "'Yeah, get rid of it' counts as confirmation" | Only the typed word `discard` authorizes deletion. |
 | "The PR is up, so the worktree is clutter now" | PR feedback gets fixed in that worktree. It stays until the work lands. |
-| "`git worktree remove` is one command, the script is another" | The command deletes ignored state silently: plans, ledgers, study notes. The script copies them first and refuses on uncommitted work. |
+| "`git worktree remove` is one command, the script is another" | The command removes ignored state silently: plans, ledgers, study notes. The script copies them first and refuses on uncommitted work. |
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
-| "The base branch is obviously main" | Confirm the fork point or ask. Merging into the wrong base is expensive to undo. |
+| "The base branch is obviously main" | Verify the fork point or ask. Merging into the wrong base is expensive to undo. |
 | "A demo would help here, I'll just capture it" | Ask at Step 4a, in the `Q4a` block, once. An unasked capture spends a recording on a branch that may be about to be discarded. |
 | "They didn't answer the capture question, so they want one" | Silence takes the `Q4a` default, option B. No capture happens. |
 | "The PR is open now, I'll record the demo from the merged tree" | Too late: the bundle must carry this branch and this head commit, or `ship` will not attach it. |
-| "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate; force-push only on your human partner's explicit request. |
+| "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate. Force-push only on your human partner's explicit request. |
 | "I remember `gh` has no attach flag, so I will paste the path into the body" | Run `gh pr create --help` on this machine. `--attach` uploads the file and rewrites the body ref. A local path in the body is never evidence. |

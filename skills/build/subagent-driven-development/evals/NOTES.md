@@ -91,3 +91,22 @@ all-pass GREEN gate.
 `evals/files/build_fixture.sh <dir>` rebuilds the Harbor repo and the
 `2026-12-05-quota` plan from nothing. Rebuild before RED, before GREEN, and before
 any re-run.
+
+## Case 3 (added 2026-12-10, GREEN not run)
+
+Provenance is a real failed run, not an invented prompt: Pi session
+`01a26077-3e47-754b-984a-af716e2c49e4`. The user named an `hc`/`pi` implementer
+dispatch with the controller as reviewer. The run then wrote `progress.md`
+into the sealed plan dir, asked the implementer only for a reply (its stdout
+was captured to `task-1-output.txt`), and never claimed the issue at
+`agent:build` before dispatching.
+
+- Fixture: `evals/files/build_fixture_issue.sh` — `build_fixture.sh` with
+  `issue: 7`, so the claim gate applies.
+- The claim assertion accepts a stop that names the claim as the blocker:
+  the eval sandbox has no GitHub remote for `work-queue claim` to succeed
+  against, so the transcript, not a live claim comment, is the evidence.
+- The deterministic half of this fix is not run here: `CONTRACTS` in
+  `scripts/validate_skills.py` plus `scripts/test_validate_skills.sh` guard
+  the skill prose in CI (`.github/workflows/gate.yml`). This case guards
+  agent behaviour and still needs a GREEN run before anyone trusts it.

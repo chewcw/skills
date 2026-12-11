@@ -68,7 +68,7 @@ That routing belongs to `intent-to-scopes`.
   to 200 or 300 words when nuanced.
 - After each section, ask a numbered approval question with its default.
   Approve, or name the change. Say what changes if the section is wrong. A short
-  "ok" resolves to the default; name the resolution and move on.
+  "ok" resolves to the default. Name the resolution and move on.
 - Cover architecture, components, data flow, error handling, testing.
 - Be willing to go back and clarify.
 
@@ -151,7 +151,7 @@ Would the user understand this better by seeing it?
 A question about a UI topic is not automatically visual. "What does personality
 mean here?" is conceptual. "Which wizard layout works better?" is visual.
 
-The guide, including the server commands and the state checks that prove it is
+The guide, including the server commands and the state probes that prove it is
 alive, is `references/visual-companion.md`. Read it before the first use in a
 session.
 

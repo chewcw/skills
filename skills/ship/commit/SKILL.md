@@ -19,7 +19,7 @@ Run these before writing the message — do not ask the user for what git alread
 
 - `git log -5 --oneline` — match the recent title style/format.
 - `git diff --cached --stat` — scope of the change.
-- `git diff --cached` — the actual staged content. Never use `git diff` or `git diff HEAD` for this; those can show unstaged work.
+- `git diff --cached` — the actual staged content. Never use `git diff` or `git diff HEAD` for this. Those can show unstaged work.
 
 ## Write the message
 

@@ -1,6 +1,6 @@
 <!-- Lens for `code-review`. Condensed English rendering of the architecture guide in
      awesome-skills/code-review-skill `reference/architecture-review-guide.md` (MIT).
-     The upstream file is the fuller source; this copy is the review-sized version.
+     The upstream file is the fuller source. This copy is the review-sized version.
      `SKILL.md` supersedes this file where the two disagree. -->
 
 # Architecture lens
@@ -38,7 +38,7 @@ diff itself?
 ## Abstraction level
 
 - Every abstraction is a tax on the next reader. An interface with one implementation and
-  no test seam is over-engineering; report it and let `over-engineering-review` confirm.
+  no test seam is over-engineering. Report it and let `over-engineering-review` say so.
 - Do not generalize until the third use case. A helper with two call sites is premature.
 - The opposite failure is as real: the same twenty lines pasted three times is a missing
   abstraction. Report whichever one the diff shows.
@@ -59,7 +59,7 @@ diff itself?
 - Is there a layer list in the repo conventions, `AGENTS.md`, or an ADR? If yes, a
   violation is Important. If no, judge on dependency direction alone and say so.
 - A diff that contradicts an Accepted ADR is a blocking finding. Name the ADR id and the contradicting lines. The fix is a new ADR that supersedes the old one, agreed before merge. A silent deviation is not a fix.
-- Orchestration and business logic read separately or they tangle. A handler that validates,
+- Orchestration and business logic read separately or they tangle. A handler that validates input,
   computes, and writes in one body is three layers in one function.
 - A refactor that relocates complexity has fixed nothing. Count the concepts a reader must
   hold. If the "cleaner" version leaves that count unchanged, the change did not simplify,
@@ -76,7 +76,7 @@ diff itself?
 
 - Does the diff follow an existing pattern in this repo? Cite the file that establishes it.
 - Does it introduce a new pattern? Ask what the existing pattern could not do. "Cleaner"
-  is not an answer; the codebase consistency it breaks is a real cost.
+  is not an answer. The codebase consistency it breaks is a real cost.
 - Pattern name dropped into a comment or a name (`Factory`, `Repository`, `Adapter`)
   without the shape behind it is a finding. The name is documentation, not design.
 

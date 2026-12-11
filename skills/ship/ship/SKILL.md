@@ -1,13 +1,13 @@
 ---
 name: ship
-description: Produce the shipping artifacts for finished work — PR description from the commit range, changelog entry, release notes — verify the merge landed green, and clean up the branch and worktree after it merges. Use when a PR is about to be created (finish-branch option 2), when the user says "open the PR", "write the release notes", "ship it", or when asked to add a changelog entry or write the changelog for a feature, or after a merge to confirm the result. Owns the changelog, the PR description and the release notes; the tag, publish and deploy belong to release.
+description: Produce the shipping artifacts for finished work. These are the PR description from the commit range, the changelog entry, and the release notes. Verify the merge landed green. Clean up the branch and worktree after it merges. Use it when a PR is about to be created (finish-branch option 2). Use it when the user says "open the PR", "write the release notes", or "ship it". Use it when someone asks for a changelog entry or the changelog for a feature, or after a merge to verify the result. It owns the changelog, the PR description, and the release notes. The tag, publish, and deploy belong to release.
 compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Ship
 
-The work is verified and reviewed; this skill makes it legible to everyone
-outside the session. Mechanics only — tagging, publishing, and deploying
+The work is verified and reviewed. This skill makes it legible to everyone
+outside the session. It is mechanics only. Tagging, publishing, and deploying
 always wait for an explicit human request in this session.
 
 ## Preconditions
@@ -73,7 +73,7 @@ must trace to an artifact — no "improves performance" without the number.
 ## 1b. Demo Evidence (only when a bundle matches)
 
 Some changes were captured running. When a bundle matches **this branch and this head commit**,
-the pull request carries what was checked and what was not, plus the media. When nothing matches,
+the pull request carries what was verified and what was not, plus the media. When nothing matches,
 this section is absent: no heading, no empty paragraph.
 
 Find it:
@@ -154,19 +154,19 @@ Only if the repo keeps one (`CHANGELOG.md` or `changelog/`):
 
 When the human asks for a release: draft the notes from the changelog range
 and the merged PRs since the last tag (`git tag` + `git log <last-tag>..HEAD
---oneline`). Show the draft. The human cuts the tag and publishes; this
+--oneline`). Show the draft. The human cuts the tag and publishes. This
 skill never runs `git tag`, `npm publish`, or any deploy command itself.
 
 ## Secrets pass
 
-Run before push or PR create. Check the diff for keys, tokens, and passwords:
+Run before push or PR create. Scan the diff for keys, tokens, and passwords:
 
 ```bash
 git diff --stat <base>..HEAD
 git diff <base>..HEAD | grep -iE "api[_-]?key|secret|token|password" || true
 ```
 
-A hit stops the push. Remove the secret, clean history for that file, re-check.
+A hit stops the push. Remove the secret, clean history for that file, and scan again.
 
 ## 4. Post-Merge: hand it to finish-branch
 
@@ -175,7 +175,7 @@ both belong to `finish-branch` step 6, which owns branch state so that one
 decision has one owner. Do not run the cleanup script from here.
 
 Say one line: "Merge reported. Run `finish-branch` step 6 for the post-merge
-check and the worktree cleanup." Then stop.
+verification and the worktree cleanup." Then stop.
 
 **If `finish-branch` is not installed**, do it by hand:
 
@@ -183,7 +183,7 @@ check and the worktree cleanup." Then stop.
 work-queue wait --pr <n> --timeout 600 --interval 60
 ```
 
-Green exits 0. Red names the failing check: investigate. Timeout names the
+Green exits 0. Red names the failing test: investigate. Timeout names the
 recheck: report and stop, do not loop. Anything but a merged PR stops before
 the wait runs. Set the tool timeout above the wait timeout plus margin, and
 treat a killed tool call the same as a timeout.
@@ -202,9 +202,9 @@ was copied or counted as identical.
 | Excuse | Reality |
 |--------|---------|
 | "The commits speak for themselves" | Reviewers and release readers do not read 14 commits. The description is the diff's contract with strangers. |
-| "I remember what this feature is for" | You have session context; the PR reader does not. Write from the plan/spec/issue, the same rule as comment-context-audit. |
+| "I remember what this feature is for" | You have session context. The PR reader does not. Write from the plan/spec/issue, the same rule as comment-context-audit. |
 | "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it now or not at all. |
-| "It merged, we're done" | A red merge commit poisons every branch that forks from it. Check once. |
+| "It merged, we're done" | A red merge commit poisons every branch that forks from it. Verify once. |
 | "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch still holds the commit. |
-| "Merged means released" | Merging changes a branch; releasing changes an environment. The `release` skill owns the second. |
+| "Merged means released" | Merging changes a branch. Releasing changes an environment. The `release` skill owns the second. |
 | "The branch is merged, so deleting it is safe" | Only when the merge is proved. Use the script's `--delete-branch`, not `git branch -D`. |

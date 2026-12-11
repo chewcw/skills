@@ -17,7 +17,7 @@ correct on its own line.
 | A new route, handler, controller, or RPC method | The authz line for it, named. Middleware counts only if you can point at where it runs for this path |
 | A new object lookup by an id from the request | Whether the id is scoped to the caller (tenant, owner), not just fetched |
 | A role or permission check | Whether it is on the server, and whether it fails closed on an unknown role |
-| An admin or internal endpoint | Whether "internal" is enforced by network position or by a check; only one of those is a control |
+| An admin or internal endpoint | Whether "internal" comes from network position or from a check. Only one of those is a control |
 | A mass-assignment or a request body bound to a model | Which fields are settable, and whether `role`, `owner`, `tenant` are among them |
 
 The specific failure to look for: **fetch by id without a scope predicate**. A
@@ -40,12 +40,12 @@ sink and the input reaches it without parameterisation or encoding.
 
 | Sink | Safe form |
 |---|---|
-| SQL | a bound parameter, not string concatenation; an ORM counts only for the literal query it builds |
-| Shell | an argv array, not a command string; a library call instead of a shell at all |
+| SQL | a bound parameter, not string concatenation. An ORM counts only for the literal query it builds |
+| Shell | an argv array, not a command string. A library call beats a shell |
 | HTML or template | context-appropriate escaping, and a raw or safe filter only with a named source |
 | File path | a resolved path proven to stay inside an allowed root, after normalisation |
-| URL fetch | an allowlist of hosts or schemes; an open fetch by user URL is SSRF |
-| Deserialiser | a schema-validated structure, not a native object format from input |
+| URL fetch | an allowlist of hosts or schemes. An open fetch by user URL is SSRF |
+| Deserialiser | a schema-checked structure, not a native object format from input |
 | Log line | no unescaped input, or a log-injection and forged-entry risk |
 
 The specific failure: **the sanitiser is present but not on this path**. A helper
@@ -53,7 +53,7 @@ that exists and is called elsewhere does not make a new route safe.
 
 ## A04 Insecure design
 
-Not a line to fix, a shape to name. Findings here are `Important` at least, and
+Not a code line. A shape to name. Findings here are `Important` at least, and
 they belong in the review as a question when you cannot prove the intent.
 
 | Tell | What to ask |
@@ -87,7 +87,7 @@ and a runtime dependency that now parses untrusted input.
 | Tell | What to check |
 |---|---|
 | A session or token change | Expiry, rotation, revocation, and whether it is bound to the user |
-| A login, reset, or verify path | Whether the failure message or the timing differs between "no such user" and "wrong password" |
+| A login, reset, or check path | Whether the failure message or the timing differs between "no such user" and "wrong password" |
 | A new credential store | Whether it holds a hash, and which KDF |
 | A "remember me" or a long-lived token | Who can revoke it, and how |
 
@@ -123,7 +123,7 @@ read only those tables. A change with no network edge has nothing in A10. A chan
 with no dependency movement has nothing in A06.
 
 For each hit, the finding cites the CWE for that category, not the A-number. The
-A-number orders the report; the CWE is what a later reader and a scanner can act
+The A-number orders the report. The CWE is what a later reader and a scanner can act
 on.
 
 | Category | Typical CWEs |

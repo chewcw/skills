@@ -1,12 +1,12 @@
 ---
 name: spec-from-issue
-description: Write a spec from what the issue already carries, with no interview. Use when an item is labeled agent:spec, when picking up spec work unattended or in an AFK run, or when a scope ticket or triaged report needs to become a spec file another agent can plan from. Parks to human:triage instead of guessing when a readiness criterion cannot be answered from the material.
+description: Write a spec from what the issue already carries, with no interview. Use it when an item is labeled agent:spec. Use it when you pick up spec work unattended or in an AFK run. Use it when a scope ticket or a triaged report needs to become a spec file another agent can plan from. Parks to human:triage instead of guessing when a readiness criterion cannot be answered from the material.
 compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Spec from an issue
 
-The AFK half of the spec rung. `grill-to-spec` interviews a human; this skill reads the ticket. Same spec format, same readiness gate, different input.
+The AFK half of the spec rung. `grill-to-spec` interviews a human. This skill reads the ticket. Same spec format, same readiness gate, different input.
 
 Nobody is available to answer a question here. That is the whole design constraint: **cite it or park it.**
 
@@ -47,7 +47,7 @@ Run it with uvx first — no local install needed. Confirm with
 Use the bare `ai-path` if it is already on PATH. Install locally (`uv tool install
 chewcw-ai-path@latest`) only when uvx is missing. Where neither `ai-path` nor `uvx`
 is available, use `.ai/specs/` and say once that you fell back to it. The kinds are
-`specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
+`specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`.
 `ai-path docs` prints the whole map.
 
 ## Steps
@@ -58,11 +58,11 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
    work-queue claim --stage agent:spec --issue <n>
    ```
 
-   Exit 1 means another runner holds it. Stop; do not work it anyway.
+   Exit 1 means another runner holds it. Stop. Do not work it anyway.
 
 2. **Recover the material.** Whichever is present:
    - **Scope ticket** — `## Outcome`, `## Boundary`, `## Depends on`, plus the intent file it links.
-   - **Triaged report** — the `<!-- triage: … -->` comment and the original body. The triage comment is the settled part; the report is context.
+   - **Triaged report** — the `<!-- triage: … -->` comment and the original body. The triage comment is the settled part. The report is context.
    - **An existing spec file** naming this issue, in `ai-path specs` or in the thread. Read its `status:` and `gate:` before the body:
      - `status: ready` with `gate: passed`, or with no `gate:` at all (a spec written before the field existed) — the rung is done. Report the path and stop.
      - anything else — a draft or a failed run. It is input, not a settled spec. Go to *Re-entering a draft* before anything else.
@@ -85,9 +85,9 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
    ❌ scope fits one plan — nothing in the ticket says how large this is
    ```
 
-   A line with no citation is a failed line. Do not reason your way to a pass: the point of the citation is that a second reader can check it.
+   A line with no citation is a failed line. Do not reason your way to a pass: the point of the citation is that a second reader can confirm it.
 
-   Write the verdict into the file in the same pass: every line passes → `gate: passed` and `status: ready`; any line misses → `gate: failed — <line>: <what is missing>` and `status: needs-triage`.
+   Write the verdict into the file in the same pass. When every line passes, write `gate: passed` and `status: ready`. When any line misses, write `gate: failed — <line>: <what is missing>` and `status: needs-triage`.
 
    The spec file exists now, so name it in the claim before publishing:
 
@@ -102,15 +102,15 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
    work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md"
    ```
 
-   `move` re-checks the file rules and releases the claim. `publish-spec` records the number and the shape in the spec's own `issue:` and `spec_in:` fields, so there is nothing to write back by hand. Report the spec path, the issue URL, and the next skill: `writing-plans`.
+   `move` applies the file rules again and releases the claim. `publish-spec` records the number and the shape in the spec's own `issue:` and `spec_in:` fields, so there is nothing to write back by hand. Report the spec path, the issue URL, and the next skill: `writing-plans`.
 
 ## Re-entering a draft
 
 The most likely input on a second run is a draft the first run left behind. A parked issue comes back here, and so does a run that was interrupted. The file's `gate:` line is the reason it stopped, and it is the first thing this run must answer.
 
-1. **The body is the previous run's best work, not a settled spec.** Read it, reuse it, and treat none of it as evidence that a gate line passes. Only the material is evidence.
+1. **The body is the previous run's best work, not a settled spec.** Read it and reuse it. Treat none of it as evidence that a gate line passes. Only the material is evidence.
 2. **Answer the recorded line first.** The triage comment that returned the issue has to answer *that* line, not a neighbouring one. If it does not, park again with the same reason: the line did not move, and a second run does not get to lower it.
-3. **Re-run every line, not only that one.** A triage round that unblocks one line can break another: a new requirement can push the scope past one plan.
+3. **Re-run every line, not only that one.** A triage round that unblocks one line can break another. A new requirement can push the scope past one plan.
 4. **Fix the body against the new material.** Change what the triage comment contradicts. Leave what it confirms. Do not rewrite settled sections to look busy.
 5. **Write one verdict.** `gate: passed` and `status: ready` together, or `gate: failed — …` and `status: needs-triage` together. A `failed` gate under a `ready` status is refused by `work-queue move` and by `reconcile`, and it is the exact pair that makes a failed draft look finished.
 
@@ -130,7 +130,7 @@ Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in t
 - **Ask the user a question.** If the answer is not in the material, that is a park.
 - **Infer a gate line from plausibility.** "It is probably small enough" is not a citation.
 - **Redesign.** The scope ticket settled the boundary and the intent settled the shape. A better idea is a note in `## Further Notes` and, if it matters, a new ticket.
-- **Treat a spec file's presence as proof the rung is done.** A `ready` spec that names this issue is done: report it and move on. A `draft` or `needs-triage` one is a failed or unfinished run: re-enter it per *Re-entering a draft*, and never move it to `agent:plan` on the strength of its body alone.
+- **Treat a spec file's presence as proof the rung is done.** A `ready` spec that names this issue is done. Report it and move on. A `draft` or `needs-triage` spec is a failed or unfinished run. Re-enter it per *Re-entering a draft*, and never move it to `agent:plan` on the strength of its body alone.
 - **Publish a failed draft.** The `<!-- spec: -->` marker is what makes an issue look specced and what `move --to agent:plan` looks for. A failed draft stays a local file that records its failing line.
 - **Flip `status: ready` to get past a refusal.** If `move` refuses the file, the file is wrong. Fix the line, or park with it.
 - **Work the queue with no tracker.** `claim` and `move` exit 2 when there is no `gh` or no GitHub. Write the spec, set `status: local-only`, report the path, say the rung stays put, and stop. See `work-queue docs` → No tracker.

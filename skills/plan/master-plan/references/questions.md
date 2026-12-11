@@ -4,7 +4,7 @@ Five facts cannot be inferred from any artifact. Everything else is read from th
 
 **Cap: twelve questions for the whole run, all phases.** Question thirteen does not get asked, it becomes an `A#` with the impact written down. The cap is what stops a master plan from turning into a form the human abandons halfway.
 
-**There is no question about effort.** Not a delivery date, not a budget, not a headcount, not "how long did something like this take". Those answers belong to the people who will do the work, and asking for them would put a number in the pack that the person who owns it did not produce. When the requester volunteers one, do not record it in the pack: say plainly that sizing is the receiving team's, and put the technical facts they need in `01`, `03`, `04`, and `05` instead. If they insist on a boundary date, that is a scope conversation: narrow the scope, not the number.
+**There is no question about effort.** Not a delivery date, not a budget, not a headcount, not "how long did something like this take". Those answers belong to the people who will do the work. Asking for them would put a number in the pack that the person who owns it did not produce. When the requester volunteers one, do not record it in the pack. Say plainly that sizing is the receiving team's, and put the technical facts they need in `01`, `03`, `04`, and `05` instead. If they insist on a boundary date, that is a scope conversation. Narrow the scope, not the number.
 
 **Order matters.** Boundary first, because a change of boundary invalidates every later answer. Constraints next, because a fixed platform or contract removes options before the design exists. Gates before phasing, because a review that rejects the shape moves the phases. Authority last, because it is the only answer that decides whether the pack can be sealed at all.
 
@@ -46,7 +46,7 @@ My guess: <the 1-3 things the artifacts suggest they will expect, named>
 Default: <the option the artifacts support>.
 ```
 
-Every answer here becomes a row in `01 § Out of scope` with a reason. A reason of "not now" is not a reason; ask, or write `A#`.
+Every answer here becomes a row in `01 § Out of scope` with a reason. A reason of "not now" is not a reason. Ask, or write `A#`.
 
 ## Q2 — Constraints
 
@@ -72,7 +72,7 @@ My guess: <constraints already visible in the material: an existing store, a sig
 Default: <the reading that matches the artifacts>.
 ```
 
-Each answer becomes a row in `01 § Constraints`, with `hard` or `soft`. Constraints describe the solution: a platform, a standard, a signed contract, a data-residency rule. A delivery date, a budget, or a team headcount is not a constraint on the design — do not ask for one, and do not record one.
+Each answer becomes a row in `01 § Constraints`, with `hard` or `soft`. Constraints describe the solution: a platform, a standard, a signed contract, a data-residency rule. A delivery date, a budget, or a team headcount is not a constraint on the design. Do not ask for one, and do not record one.
 
 ## Q3 — Gates
 
@@ -153,12 +153,12 @@ These are never asked as one of the five. They come after the draft, from whoeve
 
 The last one is the honest way to ask about size. The answer is a split — into two deliverables, two acceptance checks, two owners — never a number of days.
 
-If no technical owner is reachable: write `03` from the repo and the material, mark every claim with its source, and put the rest in `06` as `D#`. A delegated architecture is honest. A guessed one gets built.
+If no technical owner is reachable: write `03` from the repo and the material. Mark every claim with its source, and put the rest in `06` as `D#`. A delegated architecture is honest. A guessed one gets built.
 
 ## When there is no human
 
-AFK runs do not use this skill. The `O#`-everything path exists only so a human can review a draft later: mark the five facts as `O#` with the requester as owner, produce the pack as `status: draft`, run the validator, and never seal it. A sealed pack with the boundary unknown is the worst artifact this skill can make.
+AFK runs do not use this skill. The `O#`-everything path exists only so a human can review a draft later. Mark the five facts as `O#` with the requester as owner. Produce the pack as `status: draft`, run the validator, and never seal it. A sealed pack with the boundary unknown is the worst artifact this skill can make.
 
 ## Question log
 
-Record each question, the answer, and whether the answer was explicit or defaulted, in the `00-index.md` frontmatter counters. A defaulted answer is legitimate; a defaulted answer nobody notices is not.
+Record each question, the answer, and whether the answer was explicit or defaulted, in the `00-index.md` frontmatter counters. A defaulted answer is legitimate. A defaulted answer nobody notices is not.

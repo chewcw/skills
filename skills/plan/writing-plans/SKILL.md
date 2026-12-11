@@ -24,7 +24,7 @@ Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 
 **Context:** If you work in an isolated worktree, create it with the `git-worktrees` skill at execution time. That skill is the single source of truth for worktree placement. If that skill is not found, fallback to `.worktrees/<branch-name>` at the project root.
 
-**Test scope:** this file decides what each test *says*. It does not decide which behaviours get a test, at what level, or whether the suite would notice a bug. That is `test-plan`, and it runs before the task files are drafted. If it is not installed, answer the same three questions by hand in the index header — level per criterion, criteria no test can reach, mutation decision — and say once that you did it inline.
+**Test scope:** this file decides what each test *says*. It does not decide which behaviours get a test, at what level, or whether the suite would notice a bug. That is `test-plan`, and it runs before the task files are drafted. If it is not installed, answer the same three questions by hand in the index header. The questions are the level per criterion, the criteria no test can reach, and the mutation decision. Say once that you did it inline.
 
 **Save plans to a directory:** `$(ai-path plans)/YYYY-MM-DD-HHMMSS-<feature-name>/`
 (Do NOT add `.ai/` to `.gitignore` — the user decides whether to commit it.)
@@ -35,8 +35,9 @@ Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 01-<task>.md     one self-contained file per task, in execution order
 02-<task>.md
 SEAL.sha256      integrity seal (written last)
-progress.md      written by the executor, never by the planner
 ```
+
+`progress.md` is not in this directory. Execution status lives in the plan's scratch dir (see Index template, Conventions): `$(ai-path sdd --name <plan-name>)/progress.md`, falling back to `.ai/sdd/<plan-name>/progress.md` where neither `ai-path` nor `uvx` is available. Never write it into the plan directory — that dir is the sealed artefact.
 
 ## Plan language
 
@@ -58,9 +59,9 @@ Before defining tasks, map which files are created or modified and what each is 
 
 - Design units with clear boundaries and well-defined interfaces. One responsibility per file.
 - Prefer smaller, focused files. Files that change together live together. Split by responsibility, not technical layer.
-- In existing codebases, follow established patterns. Do not restructure unilaterally, but a split of an unwieldy file you must modify is reasonable.
+- In existing codebases, follow established patterns. Do not restructure unilaterally, but a split of an unwieldy file you must change is reasonable.
 
-## Size Limits (hard caps; they override Task Right-Sizing)
+## Size Limits (hard caps, overriding Task Right-Sizing)
 
 | File | Cap |
 |------|-----|
@@ -73,7 +74,7 @@ The split is what keeps each file small, so never meet a cap by removing detail 
 
 ## Detail level
 
-Choose one level per plan and record it in the index header. Default: `tests-full`. A task may override the plan level in its header (`**Detail:** full`) when the executor has drifted on that kind of work or the logic is risky.
+Choose one level per plan and record it in the index header. Default: `tests-full`. A task may override the plan level in its header (`**Detail:** full`). Do that when the executor has drifted on that kind of work, or when the logic is risky.
 
 | Level | Tests | Implementation | Use when |
 |-------|-------|----------------|----------|
@@ -102,14 +103,14 @@ Full code is allowed. Repeated code is not.
 
 A task is the smallest unit that carries its own test cycle and is worth a fresh reviewer's gate. Fold setup, configuration, scaffolding, and documentation into the task whose deliverable needs them. Split only where a reviewer could meaningfully reject one task while approving its neighbor, or where a Size Limit is exceeded. Each task ends with an independently testable deliverable.
 
-- **List the blast radius before editing a shared helper.** A task that changes a module or function imported by two or more other modules lists every affected call site as `path:line` in the task file, refreshed from disk at plan time. A reviewer rejects helper work whose sites are not enumerated.
+- **List the blast radius before editing a shared helper.** A task changes a module or function that two or more other modules import. That task lists every affected call site as `path:line` in the task file, refreshed from disk at plan time. A reviewer rejects helper work whose sites are not enumerated.
 
 ## Queue
 
 The queue is the `work-queue` command. `claim` prints the artefact you are about to work from, and
 `next:` names the skill to run after this one. Never apply a label by hand.
 
-Run it with uvx first — no local install needed. Confirm with
+Run it with uvx first — no local install needed. Check it with
 `uvx --from chewcw-work-queue@latest work-queue --version`:
 
     uvx --from chewcw-work-queue@latest work-queue docs
@@ -124,7 +125,7 @@ use what it prints:
 
     uvx --from chewcw-ai-path@latest ai-path plans
 
-Run it with uvx first — no local install needed. Confirm with
+Run it with uvx first — no local install needed. Check it with
 `uvx --from chewcw-ai-path@latest ai-path --version`:
 
     uvx --from chewcw-ai-path@latest ai-path plans
@@ -132,7 +133,7 @@ Run it with uvx first — no local install needed. Confirm with
 Use the bare `ai-path` if it is already on PATH. Install locally (`uv tool install
 chewcw-ai-path@latest`) only when uvx is missing. Where neither `ai-path` nor `uvx`
 is available, use `.ai/plans/` and say once that you fell back to it. The kinds are
-`specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
+`specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`.
 `ai-path docs` prints the whole map.
 
 A plan usually belongs to an issue at `agent:plan`. That label is what makes it findable, and `verify` traces the plan back to the issue by the `issue:` field below.
@@ -171,7 +172,7 @@ stage: plan
 
 **Summary (30 seconds):** [what this builds, the approach, the key constraints]
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in `progress.md`.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in the scratch dir's `progress.md` (`ai-path sdd --name <plan-name>`, where `<plan-name>` is this plan's directory name; fallback `.ai/sdd/<plan-name>/progress.md`), never in this plan directory.
 
 **Goal:** [one sentence]
 **Architecture:** [2-3 sentences]
@@ -185,7 +186,7 @@ stage: plan
 [Project-wide requirements from the spec, one line each, exact values verbatim. Every task includes these.]
 
 ## Conventions
-- The plan's scratch directory is `$(ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, and review packages there. Use `/tmp` for screenshots and throwaway probes only.
+- The plan's scratch directory is `$(ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, the `progress.md` ledger, and review packages there. Use `/tmp` for screenshots and throwaway probes only. Never write execution state into the plan directory.
 [Naming, patterns, test framework, error handling, commit style. Stated here once. Task files never repeat them.]
 
 ## Tasks
@@ -194,9 +195,9 @@ stage: plan
 | 1 | 01-<name>.md | [one line] | none |
 ```
 
-Omit the `spec:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec; do not derive it.
+Omit the `spec:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec. Do not derive it.
 
-The task table has no status column. Status lives in `progress.md`, so plan files stay unchanged during execution and the seal stays valid.
+The task table has no status column. Status lives in `$(ai-path sdd --name <plan-name>)/progress.md` (fallback `.ai/sdd/<plan-name>/progress.md`), so plan files stay unchanged during execution and the seal stays valid.
 
 ## Task file template (`NN-<name>.md`)
 
@@ -257,16 +258,16 @@ git commit -m "feat: add specific feature"
 **Non-goals:** [what this task must not do]
 ````
 
-Steps are one action each (2-5 minutes). Checkboxes show the steps; the executor tracks real status in `progress.md`. In `signatures` mode, Step 1 is a case list instead of test code.
+Steps are one action each (2-5 minutes). Checkboxes show the steps. The executor tracks real status in the scratch dir's `progress.md` (see Index template). In `signatures` mode, Step 1 is a case list instead of test code.
 
 ## Code blocks (when the plan has any)
 
 - Every code block that represents source from a target-project file starts with the file path in a language-native comment (`# path/to/file.ext`, `-- path/to/file.sql`, `<!-- path -->`). Do not add a fabricated path to generic commands, diagrams, logs, output, JSON payloads, or documentation examples.
-- When changing existing source, use a fenced `diff` block (file label first, then `-`, `+`, and a leading space for context) whenever a clear before/after view is possible. Use a normal block for new files or changes too large to diff.
-- Run the comment audit in `comment-audit.md` on every code block as you write or revise it, never in a batch at the end. Short form of the test: could a human with only this repository, no chat history and no external docs, fully understand each comment and each `git commit -m` line? If no, fix it now.
-- Never put a plan or spec identifier into a code block. Assertion numbers (`A5`), requirement IDs (`R3`), and task numbers mean something only to a reader holding the document that defines them, and that document is not in the repository. Test titles, log lines, symbol names, and string literals state the behaviour instead: `it('keeps group detection in step with the declared flag')`, not `it('A5 keeps group detection in step with the declared flag')`. The number stays in the plan, where its table is.
+- When you change existing source, use a fenced `diff` block whenever a clear before/after view is possible. Put the file label first, then `-`, `+`, and a leading space for context. Use a normal block for new files, or for changes too large to diff.
+- Run the comment audit in `comment-audit.md` on every code block as you write or revise it, never in a batch at the end. Short form of the test: could a human understand each comment and each `git commit -m` line? Assume that human has only this repository checked out. They have no chat history and no external docs. If no, fix it now.
+- Never put a plan or spec identifier into a code block. Assertion numbers (`A5`), requirement IDs (`R3`), and task numbers mean something only to a reader holding the document that defines them. That document is not in the repository. Test titles, log lines, symbol names, and string literals state the behaviour instead: `it('keeps group detection in step with the declared flag')`, not `it('A5 keeps group detection in step with the declared flag')`. The number stays in the plan, where its table is.
 
-This is the same failure as an unresolvable comment, and it is worse: the executor copies the identifier into shipped code, and it outlives the plan.
+This is the same failure as an unresolvable comment, and it is worse. The executor copies the identifier into shipped code. The identifier outlives the plan.
 
 ## No Placeholders
 
@@ -284,30 +285,30 @@ Duplicated code is also a plan failure. See "Write each piece of code once".
 
 After writing the complete plan, check it against the spec yourself. No subagent dispatch.
 
-1. **Spec coverage:** every requirement maps to a task. List gaps and add tasks. Confirm the index frontmatter and header name the spec this plan was written from, and the intent revision when the spec carried one.
+1. **Spec coverage:** every requirement maps to a task. List gaps and add tasks. Check that the index frontmatter and header name the spec this plan was written from, and the intent revision when the spec carried one.
 2. **Placeholder scan:** apply "No Placeholders".
 3. **Type consistency:** names and signatures in later tasks match earlier ones (`clearLayers()` in Task 3 and `clearFullLayers()` in Task 7 is a bug). Check each task's Interfaces block.
 4. **Code-block labels:** labeled source blocks, `diff` views where possible, generic blocks unlabeled.
 5. **Self-contained naming:** no approach letters ("Option A"), no project-reserved terms reused for sequencing, spec's exact terms throughout.
-6. **Comment and identifier context:** re-read every comment in every code block against the audit test, then scan the code blocks for plan or spec identifiers in titles, log lines, symbol names, and string literals.
+6. **Comment and identifier context:** re-read every comment in every code block against the audit test. Then scan the code blocks for plan or spec identifiers in titles, log lines, symbol names, and string literals.
 7. **Size and duplication:** `wc -l` every file against Size Limits. Search for any snippet that appears twice, in one file or across files, and keep one copy (later uses become a `diff` or an Interfaces signature). No pasted code that already exists in the repo. No task file that needs another task file to make sense.
-8. **Decisions coverage:** every large decision in the spec names an Accepted ADR id in the index header, or the settling citation is recorded in Global Constraints.
+8. **Decisions coverage:** every large decision in the spec names an Accepted ADR id in the index header. Otherwise the settling citation is recorded in Global Constraints.
 
 Fix issues inline and move on. When clean, seal the plan.
 
 ## Plan Integrity Seal (stale-context guard)
 
-Blocks this failure: the user edits plan files on disk after you save them, your session still holds the old copy, and you or an executor overwrite or run the old version. The disk is the source of truth.
+**Blocks this failure:** the user edits plan files on disk after you save them. Your session still holds the old copy. You or an executor then overwrite or run the old version. The disk is the source of truth.
 
 **Seal (after Self-Review passes, before presenting):**
 ```bash
 cd "$(ai-path plans)/<dir>" && sha256sum [0-9][0-9]-*.md > SEAL.sha256
 ```
-(macOS: `shasum -a 256`.) Tell the user: "Review and edit the files directly; I will verify them from disk before executing." Any later edit to a plan file requires re-sealing with the same command.
+(macOS: `shasum -a 256`.) Tell the user: "Review and edit the files directly. I will check them from disk before executing." Any later edit to a plan file requires re-sealing with the same command.
 
 `issue:` is how the queue traces this plan back to the issue: `0` when the plan has no issue, the number otherwise. A missing or wrong value makes `work-queue verify` report the issue as having no plan.
 
-**Verify (before any execution):**
+**Check (before any execution):**
 ```bash
 cd "$(ai-path plans)/<dir>" && sha256sum -c SEAL.sha256
 ```
@@ -325,7 +326,7 @@ Follow `output-clarity.md`. The index is the 30-second summary. Each task file r
 
 ## Execution Handoff
 
-Run Verify from the seal section first, then move the issue to `agent:build` if it has one (see Queue). Then offer:
+Run the seal check first, then move the issue to `agent:build` if it has one (see Queue). Then offer:
 
 **"Plan complete and saved to `$(ai-path plans)/<dir>/`. Two execution options:**
 
@@ -336,12 +337,12 @@ Run Verify from the seal section first, then move the issue to `agent:build` if 
 **Which approach?"**
 
 **Executor contract (both options):**
-- The orchestrator loads only `00-index.md` and `progress.md`. It never loads all task files into one context.
+- The orchestrator loads only `00-index.md` and the scratch dir's `progress.md` (`$(ai-path sdd --name <plan-name>)/progress.md`). It never loads all task files into one context.
 - Each task runs with fresh context: index (Global Constraints and Conventions) plus that one task file.
-- On finishing, the task agent commits and returns a report of at most 10 lines: done or blocked, deviations from the plan, and any interface that differs from what the task file declared.
-- The orchestrator appends that report to `progress.md`. It does not edit plan files.
-- If a deviation changes an interface a later task consumes, the orchestrator stops, tells the user, and re-plans only the affected task files, then re-seals.
-- Inline execution follows the same rule: finish a task, write its progress entry, then treat the next task as fresh and re-read only the next task file.
+- On finishing, the task agent commits and returns a report of at most 10 lines. The report states done or blocked, deviations from the plan, and any interface that differs from what the task file declared.
+- The orchestrator appends that report to the scratch dir's `progress.md`. It does not edit plan files, and it never creates `progress.md` in the plan directory.
+- If a deviation changes an interface a later task consumes, the orchestrator stops and tells the user. It then re-plans only the affected task files and re-seals.
+- Inline execution follows the same rule. Finish a task and write its progress entry. Then treat the next task as fresh and re-read only the next task file.
 
 **If Subagent-Driven chosen:** REQUIRED SUB-SKILL: subagent-driven-development. Fresh subagent per task and two-stage review. If that skill is not installed, execute inline per the task file steps instead.
 
