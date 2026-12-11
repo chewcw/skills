@@ -64,7 +64,7 @@ Three lines from `grill-to-spec`'s gate never apply here, because a conversation
 
 ### 1. Resolve the spec, or write it from the chat
 
-One file, never a guess.
+One file the user resolved, or one this skill writes from a settled chat — never a guess.
 
 **No file, and the chat settled it.** Run the six checks. Any miss: print the loose lines and the route line, then stop. All six hold: read the settlement back and ask one question.
 
@@ -95,7 +95,7 @@ Write nothing before the yes. Ask no second question. A no that names a loose po
   Do not re-derive the list by reading frontmatter yourself. `V13` is the same rule
   `verify` enforces, so a spec that does not appear there is not a candidate.
 
-- **None found.** Say so in one line and stop. There is nothing to publish, and this skill does not write one.
+- **None found.** Say so in one line and stop. There is nothing to publish. The chat path above is the only case where this skill writes a spec. Otherwise the run stops.
 
 ### 2. Check it can be published
 
