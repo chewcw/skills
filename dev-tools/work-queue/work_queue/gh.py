@@ -122,6 +122,9 @@ class GitHubTracker:
         return text.split("\n") if text else []
 
     def ensure_label(self, name: str, color: str, desc: str, dry: bool) -> None:
+        if dry:
+            print(f"would: gh label create {name}", file=sys.stderr)
+            return
         r = ghm(["label", "create", name, "--color", color, "--description", desc, "--force"], dry)
         if r is not None and r.returncode != 0:
             errors.envfail("could not create or update label '" + name + "'")
@@ -139,7 +142,9 @@ class GitHubTracker:
         ghm(["issue", "edit", str(n), "--add-assignee", login], dry)
 
     def remove_assignee(self, n: int, login: str, dry: bool) -> None:
-        ghm(["issue", "edit", str(n), "--remove-assignee", login], dry)
+        r = ghm(["issue", "edit", str(n), "--remove-assignee", login], dry)
+        if r is not None and r.returncode != 0:
+            errors.drift(f"could not release #{n} from {login}")
 
     def list_comments(self, n: int) -> Optional[List[Dict[str, Any]]]:
         r = run(["api", "--paginate", issue_path(n, "/comments?per_page=100", QUEUE_REPO),
