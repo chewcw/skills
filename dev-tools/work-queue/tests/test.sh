@@ -153,8 +153,27 @@ has "chew-test" "$(field 2 assignees)" "assigned to the runner"
 out=$("$queue" claim --stage agent:spec 2>&1)
 contains "nothing claimable" "$out" "second claim finds nothing"
 FAKEGH_INJECT_CLAIM=other-agent "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
-check "lost race exits 1" "$?" "1"
-hasnt "chew-test" "$(field 2 assignees)" "assignee released after losing"
+check "a repeat claim is idempotent" "$?" "0"
+has "chew-test" "$(field 2 assignees)" "assignee stays with the runner"
+
+# dev-tools/work-queue/tests/test.sh
+echo "T9c a repeat claim at the same rung posts no second comment"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+out=$(claim_clean "$queue" claim --stage agent:spec --issue 2 2>&1)
+check "repeat claim exit" "$?" "0"
+contains "claimed #2" "$out" "repeat claim names the issue"
+check "one claim comment stays" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("claim:"))] | length' "$FAKEGH_STATE")" "1"
+has "chew-test" "$(field 2 assignees)" "still assigned to the runner"
+printf -- '---\ntopic: two-transports\nstatus: draft\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+  > .ai/specs/repeat.md
+out=$(claim_clean "$queue" record --issue 2 --artefact .ai/specs/repeat.md 2>&1)
+check "record after a repeat claim exit" "$?" "0"
+out=$(claim_clean "$queue" claim --stage agent:spec --issue 2 --dry-run 2>&1)
+check "dry repeat claim exit" "$?" "0"
+contains "would claim #2" "$out" "dry repeat keeps the dry-run wording"
+check "dry repeat posts nothing" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("claim:"))] | length' "$FAKEGH_STATE")" "1"
 
 echo "T9b the claim comment carries harness and session"
 newrepo; seed; "$queue" init >/dev/null

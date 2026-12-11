@@ -252,6 +252,22 @@ def _claim_comment(n, me):
     return mine[-1]["id"], mine[-1]["body"]
 
 
+def _already_claimed(n, me, rung):
+    """True when login `me` already holds issue `n` at `rung`."""
+    issue = tracker.get().get_issue(n)
+    if issue is None:
+        errors.envfail(f"could not read issue #{n}")
+    if me not in issue["assignees"]:
+        return False
+    cid, body = _claim_comment(n, me)
+    if not cid:
+        return False
+    for line in body.split("\n"):
+        if line.startswith("- work: "):
+            return line[len("- work: "):].strip() == rung
+    return False
+
+
 def cmd_record(args, dry):
     n = _opt(args, "--issue")
     path = _opt(args, "--artefact")
@@ -334,6 +350,14 @@ def cmd_claim(args, dry):
                 break
     if not target:
         print(f"nothing claimable at {stage}")
+        return 0
+
+    rung = stage.split(":", 1)[1]
+    if not dry and _already_claimed(target, me, rung):
+        art, nxt = _claim_artefact(stage, target)
+        print(f"claimed #{target}")
+        print(f"artefact: {art}")
+        print(f"next:     {nxt}")
         return 0
 
     body = _claim_body(stage, me, harness, session, _claim_artefact_path(stage, target))
