@@ -190,6 +190,17 @@ out=$("$queue" claim --stage agent:spec --issue 2 2>&1)
 check "foreign claim above ours loses the repeat" "$?" "1"
 hasnt "chew-test" "$(field 2 assignees)" "foreign claim above releases the assignee"
 
+# A legacy claim line (claim: <login> <ts> <host>) is still ours: a repeat claim
+# over it returns 0, posts no second comment, and keeps the assignee.
+jq --argjson n 2 --argjson cid 5 --arg body $'claim: chew-test 2026-01-01T00:00:00Z otherhost\n\n- work: spec\n- harness: unknown\n- session: \n- started: 2026-01-01T00:00:00Z\n- host: otherhost' '
+  (.issues[] | select(.number==$n)).comments = [{"id": $cid, "body": $body, "author": "chew-test"}]
+  | (.issues[] | select(.number==$n)).assignees = ["chew-test"]
+  | .next_comment = 5
+' "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
+out=$("$queue" claim --stage agent:spec --issue 2 2>&1)
+check "legacy claim line is still ours" "$?" "0"
+check "no second claim comment for legacy" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("claim:"))] | length' "$FAKEGH_STATE")" "1"
+has "chew-test" "$(field 2 assignees)" "legacy claim keeps the assignee"
 echo "T9b the claim comment carries harness and session"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1

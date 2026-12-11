@@ -252,6 +252,27 @@ def _claim_comment(n, me):
     return mine[-1]["id"], mine[-1]["body"]
 
 
+def _newest_claim_body(bodies):
+    """Return the body of the newest claim comment, or "" when there is none."""
+    newest = ""
+    for text in bodies:
+        if text.startswith("claim:"):
+            newest = text
+    return newest
+
+
+def _is_our_claim(first_line, me):
+    """True when the claim line is ours, accepting the legacy "claim: <me> <ts> <host>" form."""
+    want = f"claim: {me}"
+    return first_line == want or first_line.startswith(want + " ")
+
+
+def _refuse_lost_claim(target, me, newest):
+    """Release our assignee and die with the lost-claim refusal."""
+    tracker.get().remove_assignee(target, me, dry=False)
+    errors.die(f"lost the claim on #{target} to: {newest or 'another runner'}")
+
+
 def _already_claimed(n, me, rung):
     """True when login `me` already holds issue `n` at `rung`."""
     issue = tracker.get().get_issue(n)
@@ -361,13 +382,9 @@ def cmd_claim(args, dry):
         bodies = tracker.get().comment_bodies(target)
         if bodies is None:
             errors.envfail(f"could not read back the claim on #{target}")
-        newest = ""
-        for text in bodies:
-            if text.startswith("claim:"):
-                newest = text
-        if newest.split("\n")[0] != f"claim: {me}":
-            tracker.get().remove_assignee(target, me, dry=False)
-            errors.die(f"lost the claim on #{target} to: {newest or 'another runner'}")
+        newest = _newest_claim_body(bodies)
+        if not _is_our_claim(newest.split("\n")[0], me):
+            _refuse_lost_claim(target, me, newest)
         art, nxt = _claim_artefact(stage, target)
         print(f"claimed #{target}")
         print(f"artefact: {art}")
@@ -387,14 +404,10 @@ def cmd_claim(args, dry):
     bodies = tracker.get().comment_bodies(target)
     if bodies is None:
         errors.envfail(f"could not read back the claim on #{target}")
-    newest = ""
-    for text in bodies:
-        if text.startswith("claim:"):
-            newest = text
+    newest = _newest_claim_body(bodies)
     first = newest.split("\n")[0]
-    if not (first == f"claim: {me}" or first.startswith(f"claim: {me} ")):
-        tracker.get().remove_assignee(target, me, dry=False)
-        errors.die(f"lost the claim on #{target} to: {newest or 'another runner'}")
+    if not _is_our_claim(first, me):
+        _refuse_lost_claim(target, me, newest)
 
     art, nxt = _claim_artefact(stage, target)
     print(f"claimed #{target}")
