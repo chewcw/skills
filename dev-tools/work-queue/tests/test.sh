@@ -883,7 +883,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.15.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.18.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1513,6 +1513,8 @@ done
 contains "At most one \`priority:\`" "$ref" "the single-value rule is stated"
 contains "V14" "$ref" "the drift rule is named"
 contains "by priority" "$ref" "the order is stated"
+contains "A missing priority stops an agent landing" "$ref" "the gate rule is stated"
+hasnt "No gate refuses a move on it" "$ref" "the old report-only rule is gone"
 
 echo "T51e kind and priority stay independent, one value each"
 newrepo; seed; "$queue" init >/dev/null
