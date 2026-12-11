@@ -121,4 +121,3 @@ the loop is worse than a stale one, because the next reader trusts it.
 - Never plans from a spec whose class is semantic.
 - Never compares against `origin/main`. A skill cannot assume a remote exists.
 - Never writes to the repo beyond the amendment in 6a.
-```
