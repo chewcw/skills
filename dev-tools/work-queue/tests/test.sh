@@ -1720,5 +1720,31 @@ has "agent:spec" "$(labels_of_issue 2)" "the rung landed"
 "$queue" park --issue 2 --to human:triage --reason "needs a person" >/dev/null 2>&1
 check "park exit 0" "$?" "0"
 
+echo "T59 create requires a priority on an agent landing"
+newrepo; seed; "$queue" init >/dev/null
+printf '## Outcome\nx\n\n## Boundary\ny\n' > /tmp/priority-lane.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$("$queue" create --title "slice: no priority" --body-file /tmp/priority-lane.md --kind kind:feature --label agent:spec 2>&1); check "exit 1" "$?" "1"
+contains "is required when the issue lands on an agent lane" "$out" "the refusal names the rule"
+check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+out=$("$queue" create --title "slice: generic only" --body-file /tmp/priority-lane.md --kind kind:feature --label agent:spec --label priority:high 2>&1); check "generic label exit 1" "$?" "1"
+check "generic label created nothing" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+out=$("$queue" create --title "slice: two values" --body-file /tmp/priority-lane.md --kind kind:feature --label agent:spec --priority priority:high --label priority:low 2>&1); check "two values exit 1" "$?" "1"
+contains "takes one value" "$out" "the refusal names the single value rule"
+check "two values created nothing" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+n=$("$queue" create --title "slice: judged" --body-file /tmp/priority-lane.md --kind kind:feature --label agent:spec --priority priority:high 2>/dev/null | tr -dc '0-9')
+check "a number came back" "$n" "20"
+has "agent:spec" "$(labels_of_issue 20)" "the agent label landed"
+has "priority:high" "$(labels_of_issue 20)" "the priority rode the create"
+n=$("$queue" create --title "bug: parked" --body-file /tmp/priority-lane.md --kind kind:bug --park human:triage 2>/dev/null | tail -1 | tr -dc '0-9')
+check "the parked number came back" "$n" "21"
+has "human:triage" "$(labels_of_issue 21)" "the park landed"
+check "no priority on the parked issue" "$(jq -r '.issues[] | select(.number==21) | [.labels[] | select(startswith("priority:"))] | length' "$FAKEGH_STATE")" "0"
+out=$("$queue" create --title "bug: invalid generic" --body-file /tmp/priority-lane.md --kind kind:bug --park human:triage --label priority:nope 2>&1); check "invalid generic exit 1" "$?" "1"
+contains "is not a valid priority" "$out" "the refusal names the valid values"
+n=$("$queue" create --title "bug: judged" --body-file /tmp/priority-lane.md --kind kind:bug --park human:triage --priority priority:low 2>/dev/null | tail -1 | tr -dc '0-9')
+check "the judged number came back" "$n" "22"
+has "priority:low" "$(labels_of_issue 22)" "a judged priority rides along"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
