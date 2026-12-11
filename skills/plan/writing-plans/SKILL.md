@@ -98,10 +98,10 @@ In every level:
 Full code is allowed. Repeated code is not.
 
 - **One home per piece of code.** Code lives in the task that creates it. No other step or task file reprints it.
-- **Later tasks that change it show a `diff`**, not the whole file again.
+- **Later tasks that change it display a `diff`**, not the whole file again.
 - **Later tasks that use it get the signature**, not the body. Put it in the Interfaces block (Consumes), copied from the producing task so the file stays self-contained.
-- **Existing repository code is never pasted.** Reference it by path and symbol, and show only the lines you change as a `diff`.
-- **Within one task file**, do not show the same snippet in the test step, the implementation step, and again in a summary. Show each once.
+- **Existing repository code is never pasted.** Reference it by path and symbol, and display only the lines you change as a diff.
+- **Within one task file**, do not display the same snippet in the test step, the implementation step, and again in a summary. Display each once.
 - **Shared fixtures, helpers, and types** are created in the first task that needs them. Later tasks name them in Interfaces.
 
 ## Task Right-Sizing
@@ -109,6 +109,7 @@ Full code is allowed. Repeated code is not.
 A task is the smallest unit that carries its own test cycle and is worth a fresh reviewer's gate. Fold setup, configuration, scaffolding, and documentation into the task whose deliverable needs them. Split only where a reviewer could meaningfully reject one task while approving its neighbor, or where a Size Limit is exceeded. Each task ends with an independently testable deliverable.
 
 - **List the blast radius before editing a shared helper.** A task changes a module or function that two or more other modules import. That task lists every affected call site as `path:line` in the task file, refreshed from disk at plan time. A reviewer rejects helper work whose sites are not enumerated.
+- **Name consuming and display-only sites for a value-shape change.** A task changes the shape of a value that crosses a module boundary. Shape means type, unit, reference form, or path form. Absolute path versus repo-relative path is the settling example. The task Interfaces block lists every consuming site and every display-only site as `path:line`, refreshed from disk at plan time. A display-only site receives the value only to present it, such as printing, logging, relativizing, or formatting. The producer keeps the canonical shape. Each display-only site owns its presentation transform. A reviewer rejects a value-shape task whose site list is missing. Where the blast-radius rule also applies, one list satisfies both rules.
 
 ## Queue
 
@@ -120,7 +121,7 @@ Run it with uvx first — no local install needed. Check it with
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
-Commands in this skill show the bare name. Run each with the uvx prefix unless
+Commands in this skill display the bare name. Run each with the uvx prefix unless
 `work-queue` is already on PATH. Install locally (`uv tool install
 chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
 one job. The labels, gates and drift rules are printed by `work-queue docs`.
@@ -265,7 +266,7 @@ git commit -m "feat: add specific feature"
 **Non-goals:** [what this task must not do]
 ````
 
-Steps are one action each (2-5 minutes). Checkboxes show the steps. The executor tracks real status in the scratch dir's `progress.md` (see Index template). In `signatures` mode, Step 1 is a case list instead of test code.
+Steps are one action each (2-5 minutes). Checkboxes display the steps. The executor tracks real status in the scratch dir's `progress.md` (see Index template). In `signatures` mode, Step 1 is a case list instead of test code.
 
 ## Code blocks (when the plan has any)
 
@@ -281,9 +282,9 @@ This is the same failure as an unresolvable comment, and it is worse. The execut
 
 These are plan failures:
 - "TBD", "TODO", "implement later", "fill in details".
-- "Add appropriate error handling", "add validation", "handle edge cases" (name the cases and show the code).
+- "Add appropriate error handling", "add validation", "handle edge cases" (name the cases and display the code).
 - "Write tests for the above" without the test code (`tests-full` and `full`) or without a case list (`signatures`).
-- "Similar to Task N". The implementer may read task files out of order. Show the code this task needs, or in a later task that only changes earlier code, show a `diff`.
+- "Similar to Task N". The implementer may read task files out of order. Display the code this task needs, or in a later task that only changes earlier code, display a diff.
 - Steps with no signature, behavior, or command. In `full` mode, steps with no code.
 - References to types, functions, or methods not defined in any task.
 
