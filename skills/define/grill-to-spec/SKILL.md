@@ -1,13 +1,13 @@
 ---
 name: grill-to-spec
-description: Interview the user, then write a spec. It grills in two phases. The first phase settles the intent, one question at a time. The second runs a design frontier in rounds. It turns the settled understanding into a dated design file in the specs directory, plus a GitHub issue. The issue moves to `agent:plan` only if it passes the readiness gate. Use it when the user says "grill me", "interview me", "stress-test this", or "spec this out". Use it also when the user gives a vague feature ask with no plan yet.
+description: Interview the user, then write a spec. It grills in two phases. The first phase settles the intent, one question at a time. The second runs a design frontier in rounds. It turns the settled understanding into a dated design file in the specs directory, and stops there. The `spec-to-issue` skill files that file and moves the issue to `agent:plan`. Use it when the user says "grill me", "interview me", "stress-test this", or "spec this out". Use it also when the user gives a vague feature ask with no plan yet.
 disable-model-invocation: true
 compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Grill to Spec
 
-**Announce at start:** "I'm using the grill-to-spec skill. Intent interview, then design frontier, then a spec file and a GitHub issue."
+**Announce at start:** "I'm using the grill-to-spec skill. Intent interview, then design frontier, then a spec file. The spec-to-issue skill files it."
 
 Three skills in one pipeline. This file is the pipeline. It overrides the parts of each source skill it contradicts.
 
@@ -15,7 +15,7 @@ Three skills in one pipeline. This file is the pipeline. It overrides the parts 
 |---|---|---|
 | A. Intent | `interview-me` (now `references/interview.md`) | A settled statement of intent |
 | B. Design | `grilling` | A settled design tree, no open branches |
-| C. Spec | `to-spec` | spec file from `ai-path specs` + GitHub issue |
+| C. Spec | `to-spec` | spec file from `ai-path specs`, and nothing else |
 
 Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview is the point. `grilling`'s rule to get approval before acting becomes the Phase C gate.
 
@@ -25,7 +25,6 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 
 - `references/spec-format.md` — the spec file, frontmatter and template. A vendored copy lives in the `spec-from-issue` skill under the same relative path. Keep both in sync.
 - `references/gate.md` — the readiness lines, and the difference between a human answer and an AFK citation.
-- `references/issue-publishing.md` — the issue contract, markers, commands, failure cases.
 - `references/interview.md` — the long form of Phase A. It covers why one question at a time, how to sort a reply that is not an answer, want-versus-should-want, and the stop condition. Read it when a reply keeps failing to close a question.
 - `references/design-dialogue.md` — the no-queue path: a design conversation that writes a design file and never touches an issue or a label. Also the visual companion's entry point.
 - `references/visual-companion.md`, `references/output-clarity.md`, `references/spec-document-reviewer-prompt.md`, `scripts/` — the visual companion and the writing contract, vendored from the retired `brainstorming` skill.
@@ -78,7 +77,7 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 
 ## Rules that override everything
 
-0. **This skill never writes code or a plan. It also never runs the skill that does.** Its write is the spec file and its issue, in Phase C. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
+0. **This skill never writes code or a plan. It also never runs the skill that does.** Its writes are the spec file in Phase C, and one park when a gate line misses. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
 
 1. **Phase A asks one question at a time. Phase B asks a numbered frontier.** Never mix the shapes. Batching early invites skim-reading. One-at-a-time late wastes rounds on already-unblocked questions.
 2. **Facts are yours. Decisions are theirs.** Filesystem, tools, docs, repo state: look it up or dispatch a sub-agent. Never ask the user for something you can find. Never decide something that is their call.
@@ -469,10 +468,10 @@ The `## Further Notes` close-out command runs `move --to agent:build` with the s
 - A recommendation with no evidence line, or one reversed on the first follow-up before any new fact arrived.
 - Accepting "scalable", "clean", "modern", or "the standard way" as a goal.
 - A spec with no Out of Scope section, or one whose file paths crept into Implementation Decisions.
-- Publishing before Gate B, creating a new issue when an open one covers the topic, or overwriting an issue body.
-- A spec comment with no marker, or a re-run that stacks a second identical spec.
-- `agent:plan` without the readiness gate. `work-queue move` refuses a spec that fails its file rules, but it cannot judge the content: that is yours.
-- A `ready` status under a `gate: failed` line, or a published marker on a spec that never passed. That pair is a failed draft wearing the label of a finished one.
+- Publishing from this skill. Creating an issue here belongs to `spec-to-issue`, on a finished file.
+- Handing off a file that does not carry `status: ready` and `gate: passed` together.
+- A park that is not a park. The only move this skill runs is `--to human:triage`, on a missed line.
+- A `ready` status under a `gate: failed` line. That pair is a failed draft wearing the label of a finished one.
 - Advancing with a confidence under 0.8, or with no number stated at all.
 - Advancing because the user replied rather than because they answered, including after a question-back, a restatement of your question, or a bare "ok".
 - A question that ended in a question mark from the user being counted as agreement with the guess it interrupted.
@@ -482,8 +481,7 @@ The `## Further Notes` close-out command runs `move --to agent:build` with the s
 - Filling a gap in a transcribed spec with a decision nobody stated.
 - Speccing while the intent says `triage: open`, or against a revision older than the file's.
 - Splitting a spec to make it "fit" instead of telling the user the scope is too big.
-- Reporting done with no issue number, no file path, or no mention of the next skill.
-- Handing off with the issue left at `agent:plan` and no `agent:build` command carried in the spec.
+- Reporting done with no file path, no gate verdict, or no mention of `spec-to-issue`.
 
 ## Verification
 
@@ -505,8 +503,7 @@ The `## Further Notes` close-out command runs `move --to agent:build` with the s
 - [ ] The frontier emptied, and Gate B carried a confidence number and got an explicit go
 - [ ] A transcribed run skipped Phase A and Phase B, and invented no decision
 - [ ] Seams were checked with the user, and the spec self-review findings were fixed inline
-- [ ] The readiness gate ran, and its result is visible in the issue labels
-- [ ] The target was resolved before publishing, and an existing issue kept its body
-- [ ] The spec came back out of the issue with one `recover` call
-- [ ] The spec's Further Notes carries the issue number and the `agent:build` command
-- [ ] File path, issue URL, that command, and the next skill were all named
+- [ ] The readiness gate ran, and its verdict sits in the file's `status:` and `gate:` lines
+- [ ] No `publish-spec` ran here, and the file is the deliverable
+- [ ] A missed gate line parked a claimed ticket, and nothing else moved the rung
+- [ ] The report named the file path, the gate verdict, and `spec-to-issue` as next
