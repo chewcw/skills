@@ -4,10 +4,9 @@ This is the only module that changes a label on an issue, which is what makes th
 read-back checks possible: a write that silently missed is reported, not assumed.
 """
 
-from . import gh
+from . import errors, tracker
 
 import os
-import sys
 
 # Name, colour, description. Order matters: `init` creates them in this order.
 VOCAB = [
@@ -106,58 +105,50 @@ def is_allowed(name):
 
 def labels_of(n):
     """Space-joined label names, or None when the read failed."""
-    issue = gh.get_issue(n)
+    issue = tracker.get().get_issue(n)
     if issue is None:
         return None
-    return " ".join(l.get("name", "") for l in issue.get("labels", []))
+    return " ".join(issue["labels"])
 
 
 def ensure_labels(dry):
     for name, color, desc in list(VOCAB) + list(STATE_VOCAB):
-        if dry:
-            print(f"would: gh label create {name}", file=sys.stderr)
-            continue
-        r = gh.run(["label", "create", name, "--color", color, "--description", desc, "--force"])
-        if r.returncode != 0:
-            gh.envfail(f"could not create or update label '{name}'")
+        tracker.get().ensure_label(name, color, desc, dry)
 
 
 def add_label(n, label, dry):
-    gh.ghm(["issue", "edit", str(n), "--add-label", label], dry)
+    tracker.get().add_label(n, label, dry)
     if dry:
         return
     current = labels_of(n)
     if current is None:
-        gh.drift(f"could not read back the labels of #{n}")
+        errors.drift(f"could not read back the labels of #{n}")
     if not has_label(current, label):
-        gh.drift(f"gh refused to add '{label}' to #{n}")
+        errors.drift(f"gh refused to add '{label}' to #{n}")
 
 
 def remove_label(n, label, dry):
     current = labels_of(n)
     if current is None:
-        gh.drift(f"could not read the labels of #{n}")
+        errors.drift(f"could not read the labels of #{n}")
     if not has_label(current, label):
         return
-    gh.ghm(["issue", "edit", str(n), "--remove-label", label], dry)
+    tracker.get().remove_label(n, label, dry)
     if dry:
         return
     if has_label(labels_of(n), label):
-        gh.drift(f"'{label}' is still on #{n}")
+        errors.drift(f"'{label}' is still on #{n}")
 
 
 def clear_assignees(n, dry):
     """The assignee is the claim token, so a transition has to release it."""
-    issue = gh.get_issue(n)
+    issue = tracker.get().get_issue(n)
     if issue is None:
-        gh.drift(f"could not read the assignees of #{n}")
-    for assignee in issue.get("assignees", []):
-        login = assignee.get("login", "") if isinstance(assignee, dict) else assignee
+        errors.drift(f"could not read the assignees of #{n}")
+    for login in issue["assignees"]:
         if not login:
             continue
-        r = gh.ghm(["issue", "edit", str(n), "--remove-assignee", login], dry)
-        if r is not None and r.returncode != 0:
-            gh.drift(f"could not release #{n} from {login}")
+        tracker.get().remove_assignee(n, login, dry)
 
 
 def apply_queue_label(n, target, dry):
@@ -168,7 +159,7 @@ def apply_queue_label(n, target, dry):
         return
     current = labels_of(n)
     if current is None:
-        gh.drift(f"could not read back the labels of #{n}")
+        errors.drift(f"could not read back the labels of #{n}")
     for name in vocab_names():
         if not is_queue(name) or name == target:
             continue

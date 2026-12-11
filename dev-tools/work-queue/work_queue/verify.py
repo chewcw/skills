@@ -7,37 +7,37 @@ the work is would be worse than reporting the gap.
 
 import os
 
-from . import artefacts, gates, gh, labels
+from . import artefacts, errors, gates, labels, tracker
 
 
 def _issues():
-    return gh.list_json(state="all", fields="number,state,labels")
+    return tracker.get().list_issues(state="all")
 
 
 def _snapshot():
     """One listing per run: every rule derives its rows from this."""
     all_issues = _issues()
     if all_issues is None:
-        gh.envfail("could not list the issues")
+        errors.envfail("could not list the issues")
     return all_issues
 
 
 def _open_numbers(all_issues):
-    return [i["number"] for i in all_issues if i.get("state") == "OPEN"]
+    return [i["number"] for i in all_issues if i["state"] == "open"]
 
 
 def _at_label(all_issues, label):
-    return [i["number"] for i in all_issues if i.get("state") == "OPEN" and label in _names(i)]
+    return [i["number"] for i in all_issues if i["state"] == "open" and label in _names(i)]
 
 
 def _names(issue):
-    return [l["name"] for l in issue.get("labels", [])]
+    return list(issue["labels"])
 
 
 def findings():
     """(rule, issue or '-', detail) for every drift, in a stable order."""
     out = []
-    vocab = gh.get_label_names()
+    vocab = tracker.get().label_names()
     if vocab is None:
         return [("V7", "-", "could not read the repo vocabulary")]
     present = set(vocab)
@@ -59,7 +59,7 @@ def findings():
         kind_count = sum(1 for x in names if x.startswith("kind:"))
         priority_count = sum(1 for x in names if labels.is_priority(x))
 
-        if state == "OPEN":
+        if state == "open":
             if labels.has_label(label_text, "kind:intent"):
                 if queue_count:
                     out.append(("V1", n, f"epic carries a queue label ({label_text})"))
@@ -77,7 +77,7 @@ def findings():
 
         # Queued work needs a kind. A parked item waits for a human to decide what it is,
         # and an epic is a container rather than a queue item.
-        if state == "OPEN" and any(x.startswith("agent:") for x in names):
+        if state == "open" and any(x.startswith("agent:") for x in names):
             if not labels.has_label(label_text, "kind:intent") and not labels.kind_in(label_text):
                 out.append(("V12", n, "queued with no kind label"))
             # Priority orders the frontier. It is reported rather than gated: a missing
@@ -91,19 +91,20 @@ def findings():
             if not labels.is_allowed(name):
                 out.append(("V8", n, f"label '{name}' is outside the vocabulary"))
 
-        if state == "OPEN" and labels.has_label(label_text, "agent:plan"):
+        if state == "open" and labels.has_label(label_text, "agent:plan"):
             if not artefacts.spec_path_for(n):
                 out.append(("V3", n, f"agent:plan but no spec file names issue {n}"))
-        if state == "OPEN" and labels.has_label(label_text, "agent:build"):
+        if state == "open" and labels.has_label(label_text, "agent:build"):
             directory = artefacts.plan_dir_for(n)
             if not directory:
                 out.append(("V4", n, f"agent:build but no plan directory names issue {n}"))
             elif not artefacts.seal_ok(directory):
                 out.append(("V4", n, f"agent:build but the seal does not verify in {directory}"))
-        if state == "OPEN" and labels.has_label(label_text, "agent:spec"):
-            body = gh.get_issue_body(n)
-            if body is None:
-                gh.envfail(f"could not read the body of #{n}")
+        if state == "open" and labels.has_label(label_text, "agent:spec"):
+            issue = tracker.get().get_issue(n)
+            if issue is None:
+                errors.envfail(f"could not read the body of #{n}")
+            body = issue["body"]
             if not gates._has_heading_text(body, ["Outcome", "Boundary"]):
                 if gates.comment_count(n, gates.TRIAGE_MARK) == 0:
                     out.append(("V9", n, "agent:spec but no Outcome/Boundary and no triage marker"))
@@ -150,8 +151,8 @@ def findings():
 
 
 def cmd_verify(args, dry):
+    tracker.get().preflight()
     as_json = "--json" in args
-    gh.need_gh()
     found = findings()
     finding_count = len(found)
     for rule, issue, detail in found:
@@ -171,7 +172,7 @@ def cmd_verify(args, dry):
 
 
 def cmd_reconcile(args, dry):
-    gh.need_gh()
+    tracker.get().preflight()
     labels.ensure_labels(dry)
 
     all_issues = _snapshot()
@@ -184,7 +185,7 @@ def cmd_reconcile(args, dry):
         queue_count = sum(1 for x in names if labels.is_queue(x))
         kind_count = sum(1 for x in names if x.startswith("kind:"))
 
-        if state != "OPEN":
+        if state != "open":
             if queue_count:
                 for name in names:
                     if labels.is_queue(name):
@@ -199,59 +200,27 @@ def cmd_reconcile(args, dry):
                         labels.remove_label(n, name, dry)
                 print(f"#{n} epic: queue label removed")
         elif queue_count == 0:
-            gh.ghm(
-                ["issue", "comment", str(n), "--body", "Reconciled: no queue label found. Routed to human:triage."],
-                dry,
-            )
+            tracker.get().post_comment(n, "Reconciled: no queue label found. Routed to human:triage.", dry)
             labels.apply_queue_label(n, "human:triage", dry)
         elif queue_count > 1:
-            gh.ghm(
-                [
-                    "issue",
-                    "comment",
-                    str(n),
-                    "--body",
-                    f"Reconciled: {queue_count} queue labels ({label_text}). A human decides which one is true.",
-                ],
-                dry,
-            )
+            tracker.get().post_comment(n, f"Reconciled: {queue_count} queue labels ({label_text}). A human decides which one is true.", dry)
             labels.apply_queue_label(n, "human:triage", dry)
         elif labels.has_label(label_text, "agent:plan") and not artefacts.spec_path_for(n):
-            gh.ghm(
-                ["issue", "comment", str(n), "--body", f"Reconciled: agent:plan but no spec file names issue {n}."],
-                dry,
-            )
+            tracker.get().post_comment(n, f"Reconciled: agent:plan but no spec file names issue {n}.", dry)
             labels.apply_queue_label(n, "human:triage", dry)
         elif labels.has_label(label_text, "agent:spec"):
-            body = gh.get_issue_body(n)
-            if body is None:
-                gh.envfail(f"could not read the body of #{n}")
+            issue = tracker.get().get_issue(n)
+            if issue is None:
+                errors.envfail(f"could not read the body of #{n}")
+            body = issue["body"]
             if not gates._has_heading_text(body, ["Outcome", "Boundary"]):
                 if gates.comment_count(n, gates.TRIAGE_MARK) == 0:
-                    gh.ghm(
-                        [
-                            "issue",
-                            "comment",
-                            str(n),
-                            "--body",
-                            "Reconciled: agent:spec but no Outcome/Boundary section and no triage marker.",
-                        ],
-                        dry,
-                    )
+                    tracker.get().post_comment(n, "Reconciled: agent:spec but no Outcome/Boundary section and no triage marker.", dry)
                     labels.apply_queue_label(n, "human:triage", dry)
         elif labels.has_label(label_text, "agent:build"):
             directory = artefacts.plan_dir_for(n)
             if not directory or not artefacts.seal_ok(directory):
-                gh.ghm(
-                    [
-                        "issue",
-                        "comment",
-                        str(n),
-                        "--body",
-                        f"Reconciled: agent:build but no verified plan for issue {n}.",
-                    ],
-                    dry,
-                )
+                tracker.get().post_comment(n, f"Reconciled: agent:build but no verified plan for issue {n}.", dry)
                 labels.apply_queue_label(n, "human:triage", dry)
 
         if kind_count > 1:
