@@ -1,13 +1,13 @@
 ---
 name: grill-to-spec
-description: Interview the user, then write a spec. It grills in two phases. The first phase settles the intent, one question at a time. The second runs a design frontier in rounds. It turns the settled understanding into a dated design file in the specs directory, plus a GitHub issue. The issue moves to `agent:plan` only if it passes the readiness gate. Use it when the user says "grill me", "interview me", "stress-test this", or "spec this out". Use it also when the user gives a vague feature ask with no plan yet.
+description: Interview the user, then write a spec. It grills in two phases. The first phase settles the intent, one question at a time. The second runs a design frontier in rounds. It turns the settled understanding into a dated design file in the specs directory, and stops there. The `spec-to-issue` skill files that file and moves the issue to `agent:plan`. Use it when the user says "grill me", "interview me", "stress-test this", or "spec this out". Use it also when the user gives a vague feature ask with no plan yet.
 disable-model-invocation: true
 compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Grill to Spec
 
-**Announce at start:** "I'm using the grill-to-spec skill. Intent interview, then design frontier, then a spec file and a GitHub issue."
+**Announce at start:** "I'm using the grill-to-spec skill. Intent interview, then design frontier, then a spec file. The spec-to-issue skill files it."
 
 Three skills in one pipeline. This file is the pipeline. It overrides the parts of each source skill it contradicts.
 
@@ -15,7 +15,7 @@ Three skills in one pipeline. This file is the pipeline. It overrides the parts 
 |---|---|---|
 | A. Intent | `interview-me` (now `references/interview.md`) | A settled statement of intent |
 | B. Design | `grilling` | A settled design tree, no open branches |
-| C. Spec | `to-spec` | spec file from `ai-path specs` + GitHub issue |
+| C. Spec | `to-spec` | spec file from `ai-path specs`, and nothing else |
 
 Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview is the point. `grilling`'s rule to get approval before acting becomes the Phase C gate.
 
@@ -25,7 +25,6 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 
 - `references/spec-format.md` — the spec file, frontmatter and template. A vendored copy lives in the `spec-from-issue` skill under the same relative path. Keep both in sync.
 - `references/gate.md` — the readiness lines, and the difference between a human answer and an AFK citation.
-- `references/issue-publishing.md` — the issue contract, markers, commands, failure cases.
 - `references/interview.md` — the long form of Phase A. It covers why one question at a time, how to sort a reply that is not an answer, want-versus-should-want, and the stop condition. Read it when a reply keeps failing to close a question.
 - `references/design-dialogue.md` — the no-queue path: a design conversation that writes a design file and never touches an issue or a label. Also the visual companion's entry point.
 - `references/visual-companion.md`, `references/output-clarity.md`, `references/spec-document-reviewer-prompt.md`, `scripts/` — the visual companion and the writing contract, vendored from the retired `brainstorming` skill.
@@ -78,7 +77,7 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 
 ## Rules that override everything
 
-0. **This skill never writes code or a plan. It also never runs the skill that does.** Its write is the spec file and its issue, in Phase C. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
+0. **This skill never writes code or a plan. It also never runs the skill that does.** Its writes are the spec file in Phase C, and one park when a gate line misses. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
 
 1. **Phase A asks one question at a time. Phase B asks a numbered frontier.** Never mix the shapes. Batching early invites skim-reading. One-at-a-time late wastes rounds on already-unblocked questions.
 2. **Facts are yours. Decisions are theirs.** Filesystem, tools, docs, repo state: look it up or dispatch a sub-agent. Never ask the user for something you can find. Never decide something that is their call.
@@ -376,27 +375,18 @@ Write no implementation code in this phase.
 5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`.
 
-   In transcribed mode, one missing line that only the user can answer gets one question. Then run the gate again. Two or more missing lines mean the conversation did not settle the spec. Write the draft with `gate: failed` and route to the full path. Do not publish it.
+   In transcribed mode, one missing line that only the user can answer gets one question. Then run the gate again. Two or more missing lines mean the conversation did not settle the spec. Write the draft with `gate: failed` and route to the full path.
 
-   The spec file exists now, so name it in the claim before publishing:
+7. **Stop at the file.** This skill does not publish. It runs no `publish-spec` and no move to `agent:plan`. The file is the deliverable, and `spec-to-issue` files it.
 
-   ```bash
-   work-queue record --issue <n> --artefact "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md"
-   ```
-
-7. **Publish** with `work-queue publish-spec` once the frontmatter says `gate: passed`, then move the rung:
+   One move is allowed, and only on the miss path. When the run started from a ticket and a gate line missed, park the ticket so the claim is released:
 
    ```bash
-   work-queue publish-spec --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md" --topic <topic> --issue <n>
-   work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md"
+   work-queue move --issue <n> --to human:triage --reason "gate failed: <line>"
    ```
 
-   `move` applies the label, checks the file rules and releases the claim. Publishing never moves a label. `publish-spec` records the number and the shape in the file's own `issue:` and `spec_in:` fields. Do not write them by hand afterwards.
-8. **Write the close-out instruction into `## Further Notes`.** This skill cannot move the issue past `agent:plan`: the plan does not exist yet. The planner reads the spec, so carry the command there:
-
-   `Issue #<n>: once the plan is sealed, run work-queue move --issue <n> --to agent:build --plan <plan dir>/00-index.md`
-
-9. **Report** the file path and issue URL, one line each, the command from step 8, and the next skill: `writing-plans`.
+   On the all-pass path the claim stays on the ticket. `spec-to-issue` releases it when it moves the rung.
+8. **Report** the spec path, the gate verdict in one line, and the next step: `next: spec-to-issue, on <file>`. Name no issue number, because there is none yet.
 
 If `$asd-ste100` is available, read it first and apply Strict mode to requirements and procedures, STE-flavored mode to prose. Preserve facts, conditions, scope, certainty, and exact values. Keep code, commands, and paths unchanged.
 
@@ -437,8 +427,8 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
 
 The lines are in `references/gate.md`. Here you have a human to answer them. `spec-from-issue` has only a citation.
 
-- **All pass** → `status: ready` and `gate: passed`, written together, then publish and `work-queue move --to agent:plan`.
-- **Any miss** → `status: needs-triage` and `gate: failed — <line>: <what is missing>`, then `work-queue move --issue <n> --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
+- **All pass** → `status: ready` and `gate: passed`, written together. The file is then ready for `spec-to-issue`.
+- **Any miss** → `status: needs-triage` and `gate: failed — <line>: <what is missing>`, and name the failing line to the user in one sentence. When the run came from a ticket, park it with step 7's `move`.
 
 Never publish a spec whose gate missed, and never leave `gate: failed` under `status: ready`. A later run reads the marker and the status to decide whether the rung is done.
 
@@ -446,30 +436,15 @@ A spec still being questioned in the last round is a legitimate output. A green 
 
 ### Publishing
 
-Run `work-queue publish-spec` from the repo. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment with its body untouched.
+Not this skill's step. `spec-to-issue` runs the search, picks the shape, sets the kind, publishes, and moves the rung to `agent:plan`. Its own `SKILL.md` holds that contract.
 
-```bash
-work-queue search --query "group enable logging"
-work-queue publish-spec --spec "$(ai-path specs)/2026-01-01-120000-x-design.md" --topic x --issue 12
-work-queue publish-spec --spec "$(ai-path specs)/2026-01-01-120000-x-design.md" --topic x --new --kind kind:feature --label agent:plan --dry-run
-```
-
-`--label` only applies when creating the issue, and it exists so the fail-closed Action does not park a freshly created spec in `human:triage` for a second. `--new` also takes `--kind`, exactly one. For an existing issue, the label moves with `work-queue move`.
-
-`references/issue-publishing.md` covers the marker, the 65536-byte limit, and what to do when `gh` is missing or the repo is not GitHub. Read it before the first publish in a session.
+This skill's job ends when the file says `status: ready` and `gate: passed`. A file that stops there is a finished spec waiting for its ticket. It is not drift.
 
 ### Handoff
 
-Downstream is `writing-plans`, which reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `ai-path plans`.
+The next step is `spec-to-issue`, on the file just written. That skill publishes the file and moves the rung. After it, `writing-plans` reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `ai-path plans`.
 
-```bash
-work-queue list --stage agent:plan
-work-queue claim --stage agent:plan
-```
-
-`claim` prints the spec path. Read that, not the issue thread.
-
-The `agent:plan → agent:build` move belongs to `writing-plans`, because it needs the sealed plan. That is why step 8 writes the command into the spec, where the planner will read it. Drift is detected centrally by `work-queue verify`, not by a per-skill scan.
+The `## Further Notes` close-out command runs `move --to agent:build` with the sealed plan. Whichever skill publishes writes it. A spec this skill wrote gets it from `spec-to-issue`. Drift is detected centrally by `work-queue verify`, not by a per-skill scan.
 
 ## Red flags
 
@@ -493,10 +468,10 @@ The `agent:plan → agent:build` move belongs to `writing-plans`, because it nee
 - A recommendation with no evidence line, or one reversed on the first follow-up before any new fact arrived.
 - Accepting "scalable", "clean", "modern", or "the standard way" as a goal.
 - A spec with no Out of Scope section, or one whose file paths crept into Implementation Decisions.
-- Publishing before Gate B, creating a new issue when an open one covers the topic, or overwriting an issue body.
-- A spec comment with no marker, or a re-run that stacks a second identical spec.
-- `agent:plan` without the readiness gate. `work-queue move` refuses a spec that fails its file rules, but it cannot judge the content: that is yours.
-- A `ready` status under a `gate: failed` line, or a published marker on a spec that never passed. That pair is a failed draft wearing the label of a finished one.
+- Publishing from this skill. Creating an issue here belongs to `spec-to-issue`, on a finished file.
+- Handing off a file that does not carry `status: ready` and `gate: passed` together.
+- A park that is not a park. The only move this skill runs is `--to human:triage`, on a missed line.
+- A `ready` status under a `gate: failed` line. That pair is a failed draft wearing the label of a finished one.
 - Advancing with a confidence under 0.8, or with no number stated at all.
 - Advancing because the user replied rather than because they answered, including after a question-back, a restatement of your question, or a bare "ok".
 - A question that ended in a question mark from the user being counted as agreement with the guess it interrupted.
@@ -506,8 +481,7 @@ The `agent:plan → agent:build` move belongs to `writing-plans`, because it nee
 - Filling a gap in a transcribed spec with a decision nobody stated.
 - Speccing while the intent says `triage: open`, or against a revision older than the file's.
 - Splitting a spec to make it "fit" instead of telling the user the scope is too big.
-- Reporting done with no issue number, no file path, or no mention of the next skill.
-- Handing off with the issue left at `agent:plan` and no `agent:build` command carried in the spec.
+- Reporting done with no file path, no gate verdict, or no mention of `spec-to-issue`.
 
 ## Verification
 
@@ -529,8 +503,7 @@ The `agent:plan → agent:build` move belongs to `writing-plans`, because it nee
 - [ ] The frontier emptied, and Gate B carried a confidence number and got an explicit go
 - [ ] A transcribed run skipped Phase A and Phase B, and invented no decision
 - [ ] Seams were checked with the user, and the spec self-review findings were fixed inline
-- [ ] The readiness gate ran, and its result is visible in the issue labels
-- [ ] The target was resolved before publishing, and an existing issue kept its body
-- [ ] The spec came back out of the issue with one `recover` call
-- [ ] The spec's Further Notes carries the issue number and the `agent:build` command
-- [ ] File path, issue URL, that command, and the next skill were all named
+- [ ] The readiness gate ran, and its verdict sits in the file's `status:` and `gate:` lines
+- [ ] No `publish-spec` ran here, and the file is the deliverable
+- [ ] A missed gate line parked a claimed ticket, and nothing else moved the rung
+- [ ] The report named the file path, the gate verdict, and `spec-to-issue` as next
