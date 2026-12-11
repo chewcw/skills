@@ -58,7 +58,7 @@ class GitHubTracker:
         need_gh()
 
     def list_issues(self, state: str = "open", label: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
-        items = list_json(state=state, labels=label, fields="number,title,body,labels,assignees,url")
+        items = list_json(state=state, labels=label, fields="number,state,title,body,labels,assignees,url")
         if items is None:
             return None
         return [_issue(item) for item in items]
@@ -66,7 +66,7 @@ class GitHubTracker:
     def search_issues(self, query: str, state: str = "open") -> Optional[List[Dict[str, Any]]]:
         items = json_of([
             "issue", "list", "--limit", str(list_limit()), "--state", state, "--search", query,
-            "--json", "number,title,body,labels,assignees,url"
+            "--json", "number,state,title,body,labels,assignees,url"
         ])
         if items is None:
             return None
