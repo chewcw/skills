@@ -152,11 +152,17 @@ contains "claimed #2" "$out" "claimed the frontier item"
 has "chew-test" "$(field 2 assignees)" "assigned to the runner"
 out=$("$queue" claim --stage agent:spec 2>&1)
 contains "nothing claimable" "$out" "second claim finds nothing"
-FAKEGH_INJECT_CLAIM=other-agent "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
-check "a repeat claim is idempotent" "$?" "0"
-has "chew-test" "$(field 2 assignees)" "assignee stays with the runner"
+# A foreign claim that lands on an already-claimed issue must be seen on the repeat
+# path: injection only fires when a comment is posted, so seed it directly with jq,
+# then re-claim and expect the loser to release the assignee and exit 1.
+jq --argjson n 2 --argjson cid 2 --arg body "claim: other-agent" '
+  (.issues[] | select(.number==$n)).comments += [{"id": $cid, "body": $body, "author": "other-agent"}]
+  | .next_comment = 2
+' "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
+out=$("$queue" claim --stage agent:spec --issue 2 2>&1)
+check "a repeat claim loses to a foreign claim" "$?" "1"
+hasnt "chew-test" "$(field 2 assignees)" "the loser releases the assignee"
 
-# dev-tools/work-queue/tests/test.sh
 echo "T9c a repeat claim at the same rung posts no second comment"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
@@ -174,6 +180,15 @@ out=$(claim_clean "$queue" claim --stage agent:spec --issue 2 --dry-run 2>&1)
 check "dry repeat claim exit" "$?" "0"
 contains "would claim #2" "$out" "dry repeat keeps the dry-run wording"
 check "dry repeat posts nothing" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("claim:"))] | length' "$FAKEGH_STATE")" "1"
+# A foreign claim already on the thread above ours: the repeat path re-reads the
+# comments, sees the newest claim is not ours, releases the assignee, and refuses.
+jq --argjson n 2 --argjson cid 3 --arg body "claim: other-agent" '
+  (.issues[] | select(.number==$n)).comments += [{"id": $cid, "body": $body, "author": "other-agent"}]
+  | .next_comment = 3
+' "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
+out=$("$queue" claim --stage agent:spec --issue 2 2>&1)
+check "foreign claim above ours loses the repeat" "$?" "1"
+hasnt "chew-test" "$(field 2 assignees)" "foreign claim above releases the assignee"
 
 echo "T9b the claim comment carries harness and session"
 newrepo; seed; "$queue" init >/dev/null
@@ -1370,7 +1385,6 @@ contains "docs/outside.md" "$out" "the message names the file"
 contains ".ai/specs" "$out" "the message names the specs directory"
 hasnt "agent:plan" "$(labels_of_issue 2)" "the rung did not move"
 
-# dev-tools/work-queue/tests/test.sh
 echo "T59b the escape hatch accepts an outside spec and prints why"
 newrepo; seed; "$queue" init >/dev/null
 mkdir -p docs
@@ -1415,7 +1429,6 @@ cd "$tmp/wt" || exit 1
 check "the main checkout's spec is accepted from the worktree" "$?" "0"
 cd "$tmp/work" || exit 1
 
-# dev-tools/work-queue/tests/test.sh
 echo "T59e publish-spec refuses an outside spec in both shapes"
 newrepo; seed; "$queue" init >/dev/null
 mkdir -p docs
@@ -1863,7 +1876,6 @@ contains "base $side is not an ancestor of HEAD" "$("$queue" verify 2>&1)" "a di
 spec56 none
 case "$("$queue" verify 2>&1)" in *"V15 #2"*) bad "a spec with no base gives no line" "" ;; *) ok "a spec with no base gives no line" ;; esac
 
-# dev-tools/work-queue/tests/test.sh
 echo "T57 verify reports a plan written from an older spec revision"
 newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: drift\nstatus: ready\ngate: passed\nissue: 2\nrevision: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/drift.md

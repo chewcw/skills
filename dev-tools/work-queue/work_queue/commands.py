@@ -354,6 +354,20 @@ def cmd_claim(args, dry):
 
     rung = stage.split(":", 1)[1]
     if not dry and _already_claimed(target, me, rung):
+        # A repeat claim must still win the read-back race: re-read the comment
+        # bodies and take the newest claim comment. A foreign claim that landed
+        # after ours means another runner now holds the issue, so we release the
+        # assignee and refuse with the same lost-claim refusal the post path uses.
+        bodies = tracker.get().comment_bodies(target)
+        if bodies is None:
+            errors.envfail(f"could not read back the claim on #{target}")
+        newest = ""
+        for text in bodies:
+            if text.startswith("claim:"):
+                newest = text
+        if newest.split("\n")[0] != f"claim: {me}":
+            tracker.get().remove_assignee(target, me, dry=False)
+            errors.die(f"lost the claim on #{target} to: {newest or 'another runner'}")
         art, nxt = _claim_artefact(stage, target)
         print(f"claimed #{target}")
         print(f"artefact: {art}")
