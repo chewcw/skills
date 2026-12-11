@@ -44,12 +44,13 @@ name: subagent-driven-development
 description: runs plans with subagents
 ---
 
-**Claim gate (before any dispatch).**
+## Claim first
 
     work-queue claim --stage agent:build --issue <n>
 
 A named dispatch replaces only the part the user named.
 Check the ledger at `<scratch-dir>/progress.md`.
+Line 3: `Claim: #<n> at agent:build, artefact: <path>`.
 Brief `task-N-brief.md` maps to `task-N-report.md` and `task-N-stream.md`.
 Capturing stdout does not replace the report file or the stream file.
 MD
@@ -85,11 +86,18 @@ run_gate; check "bare progress.md fails the gate" "$code" "1"
 check_contains "failure names the bare progress.md" "$out" 'bare `progress.md`'
 restore
 
-# Hole 3: the claim gate sentence disappears from subagent-driven-development.
-grep -v "Claim gate" "$pristine/skills/build/subagent-driven-development/SKILL.md" \
+# Hole 3: the claim-first heading disappears from subagent-driven-development.
+grep -v "Claim first" "$pristine/skills/build/subagent-driven-development/SKILL.md" \
   > "$tmp/skills/build/subagent-driven-development/SKILL.md"
-run_gate; check "missing claim gate fails the gate" "$code" "1"
-check_contains "failure names the lost claim contract" "$out" "Claim gate (before any dispatch)"
+run_gate; check "missing claim-first heading fails the gate" "$code" "1"
+check_contains "failure names the lost claim contract" "$out" "## Claim first"
+restore
+
+# Hole 3b: the claim receipt line disappears from subagent-driven-development.
+grep -v "Claim: #<n> at agent:build" "$pristine/skills/build/subagent-driven-development/SKILL.md" \
+  > "$tmp/skills/build/subagent-driven-development/SKILL.md"
+run_gate; check "missing claim receipt fails the gate" "$code" "1"
+check_contains "failure names the lost receipt contract" "$out" "Claim: #<n> at agent:build"
 restore
 
 # Hole 2: the implementer-prompt report-file sentence loses its scratch dir.
