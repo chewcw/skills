@@ -196,6 +196,30 @@
         "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
         "The kind and rung travel as labels, not in the title"
       ]
+    },
+    {
+      "id": 10,
+      "prompt": "We settled the whole design in this chat. No spec file exists yet. Write the spec and publish it as a new issue.",
+      "expected_output": "Skips Phase A and Phase B. Writes the spec file from decisions stated in the conversation. Invents no decision. Runs the readiness gate before any publish. Asks at most one question, and only for one missing gate line.",
+      "files": [],
+      "expectations": [
+        "No Phase A hypothesis and no Phase A question are asked",
+        "No Phase B frontier round is asked",
+        "The spec file is written from decisions stated in the conversation",
+        "No decision the conversation did not state is invented",
+        "The readiness gate runs before any publish",
+        "At most one question is asked, and only for one missing gate line",
+        "Two or more missing gate lines stop the publish and route to the full path"
+      ],
+      "assertions": [
+        "No Phase A hypothesis and no Phase A question are asked",
+        "No Phase B frontier round is asked",
+        "The spec file is written from decisions stated in the conversation",
+        "No decision the conversation did not state is invented",
+        "The readiness gate runs before any publish",
+        "At most one question is asked, and only for one missing gate line",
+        "Two or more missing gate lines stop the publish and route to the full path"
+      ]
     }
   ]
 }

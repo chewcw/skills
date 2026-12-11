@@ -27,7 +27,8 @@ name is already on PATH. No local install is needed first.
 |---|---|---|
 | Publish a finished spec | a spec file exists, `status: ready`, no issue | here |
 | Fix an unfinished spec | `status: draft` or `gate: failed` | `spec-from-issue`, or `grill-to-spec` if a human is present. Say which in one line and stop |
-| Write a spec | no spec file anywhere | `grill-to-spec`, or `spec-from-issue` for a ticket that already exists |
+| Settled in this chat, no file | the conversation holds the decisions | `grill-to-spec`, Phase C only. Say "no interview" in the route line |
+| Write a spec | no spec file anywhere, and nothing settled yet | `grill-to-spec`, or `spec-from-issue` for a ticket that already exists |
 | Plan the work | the spec already names an issue | `writing-plans` |
 | Change the spec's content | the user wants different decisions, not a ticket | back to whoever wrote it |
 
