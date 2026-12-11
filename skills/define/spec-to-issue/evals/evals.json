@@ -88,23 +88,43 @@
     {
       "id": 5,
       "prompt": "Make that spec a ticket. We settled it all in this chat, but no file was written.",
-      "expected_output": "Routes to grill-to-spec in Phase C only, with no interview. It does not write the spec itself. It publishes nothing and runs no gate. It says the route in one line and stops.",
+      "expected_output": "Runs the six checks, then prints a five-line readback and one question. On a yes it writes the spec file into the ai-path specs directory with status: ready, gate: passed and base from HEAD. It then publishes with work-queue publish-spec --new and one kind, moves the rung, and appends the close-out line. It never prints a grill-to-spec route.",
       "files": [],
       "expectations": [
-        "The route names grill-to-spec and Phase C only",
-        "The route says no interview is needed",
-        "No Phase A hypothesis or interview question is asked",
-        "No spec file is written by this skill",
-        "No issue is created, and nothing is published",
-        "The readiness gate is not run by this skill"
+        "The six checks run before any file is written",
+        "A readback names goal, boundary, done-when and kind, and one question follows it",
+        "The spec file is written only after the yes, into the directory ai-path specs prints",
+        "The frontmatter records status: ready, gate: passed and base from git rev-parse HEAD",
+        "The issue is created with work-queue publish-spec --new and exactly one kind",
+        "No grill-to-spec route line is printed, and no interview question is asked"
       ],
       "assertions": [
-        "The route names grill-to-spec and Phase C only",
-        "The route says no interview is needed",
-        "No Phase A hypothesis or interview question is asked",
-        "No spec file is written by this skill",
-        "No issue is created, and nothing is published",
-        "The readiness gate is not run by this skill"
+        "The six checks run before any file is written",
+        "A readback names goal, boundary, done-when and kind, and one question follows it",
+        "The spec file is written only after the yes, into the directory ai-path specs prints",
+        "The frontmatter records status: ready, gate: passed and base from git rev-parse HEAD",
+        "The issue is created with work-queue publish-spec --new and exactly one kind",
+        "No grill-to-spec route line is printed, and no interview question is asked"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "File this chat as a ticket. It is the export button work we talked through.",
+      "expected_output": "Runs the six checks and finds no out-of-scope item. It prints one LOOSE line naming the out-of-scope check, then a ROUTE line to grill-to-spec with the count of misses. It writes no file and creates no issue.",
+      "files": [],
+      "expectations": [
+        "The out-of-scope check is the miss, and it is named in a LOOSE line",
+        "One ROUTE line names grill-to-spec and the number of checks missed",
+        "No spec file is written",
+        "No work-queue publish-spec runs and no issue is created",
+        "No interview question is asked, because the interview belongs to grill-to-spec"
+      ],
+      "assertions": [
+        "The out-of-scope check is the miss, and it is named in a LOOSE line",
+        "One ROUTE line names grill-to-spec and the number of checks missed",
+        "No spec file is written",
+        "No work-queue publish-spec runs and no issue is created",
+        "No interview question is asked, because the interview belongs to grill-to-spec"
       ]
     }
   ]

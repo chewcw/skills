@@ -42,5 +42,9 @@
  {
   "query": "implement task 2 of the plan and run the tests",
   "should_trigger": false
+ },
+ {
+  "query": "we settled the spec in this chat, file it as a ticket",
+  "should_trigger": true
  }
 ]
