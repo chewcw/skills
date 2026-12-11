@@ -36,7 +36,7 @@ people use the current tool?" A decision gets the long form.
 Discovery first, and it is five questions, not fifty.
 
 1. **Problem and today.** What is done today, by hand or in the old tool? Ask for the workflow,
-   not for a feature list. The workflow tells you what a capability has to replace; the wish
+   not for a feature list. The workflow tells you what a capability has to replace. The wish
    list only tells you what someone imagined.
 2. **Users and decider.** Who uses it, and who says yes to the shape of it? A system with three
    user groups and one decider is a different plan from one with one user group and a committee.
@@ -102,7 +102,7 @@ Plain yes and I write it down.
 ```
 
 Only a plain yes passes. "OK", "sure", "sounds right" after a vague restate means the restate
-was vague; say it again concretely.
+was vague. Say it again concretely.
 
 ## The capacity question, exactly
 

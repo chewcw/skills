@@ -4,7 +4,7 @@ Read by `grill-to-spec` (interview). Vendored copies live in the `spec-from-issu
 
 ## File
 
-`.ai/specs/YYYY-MM-DD-HHMMSS-<topic>-design.md`. Do not add `.ai/` to `.gitignore`; the user decides whether to commit.
+`.ai/specs/YYYY-MM-DD-HHMMSS-<topic>-design.md`. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 
 ## Frontmatter
 
@@ -22,7 +22,7 @@ intent: <slug>@<rev>     # fill from the intent file loaded or linked at spec st
 
 `verify` in the work queue reads `issue:` and `status:`. A wrong value there makes the issue look unspecced, so write both even when the spec was not published.
 
-`issue: none` is the one value that means "this design will never have a ticket". It is written by hand, on a design file from the no-queue path, when the user does not want a ticket. `verify` skips it, so a deliberate standalone design stops being reported as a spec with no ticket. `publish-spec` writes `issue:` and `spec_in:` itself; do not edit them by hand after a publish.
+`issue: none` is the one value that means "this design will never have a ticket". It is written by hand, on a design file from the no-queue path, when the user does not want a ticket. `verify` skips it. So a deliberate standalone design stops being reported as a spec with no ticket. `publish-spec` writes `issue:` and `spec_in:` itself. Do not edit them by hand after a publish.
 
 `status` and `gate` are the file's own verdict, and they are what tells a failed draft from a finished spec:
 
@@ -83,12 +83,12 @@ issue once the plan exists.
 
 - **Ground it in the repo.** Read the code the spec touches. Resolve real paths, build and test commands, and existing patterns. The template omits file paths on purpose, but *Seams* and *Testing Decisions* still need real names.
 - **No placeholders.** No TBD, no "to be decided later", in any section.
-- **No conversation-only names.** Nothing that only parses for someone who sat in the interview: no "Option C", no reusing a repo word for your own sequencing.
+- **No conversation-only names.** Nothing that only parses for someone who sat in the interview. The forbidden shapes are "Option C" and a repo word reused for your own sequencing.
 - **Self-review before the gate.** Placeholders. Sections that contradict each other. Scope too wide for one plan. Any requirement a stranger could read two ways.
 
 ## Publishing
 
-Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is what makes the issue look specced; a draft that wears one is a failed draft that a later reader will mistake for a ready spec.
+Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is what makes the issue look specced. A draft that wears one is a failed draft. A later reader will mistake it for a ready spec.
 
 `work-queue publish-spec`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched. Contract: `issue-publishing.md`.
 

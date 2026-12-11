@@ -1,7 +1,7 @@
 # A filled set — MES at a three-plant manufacturer
 
 Drawn from `evals/files/mes-concept.md`. Answers that a real run got from the user are in
-square brackets; everything else is the shape to copy. Four documents and one snapshot folder, no
+square brackets. Everything else is the shape to copy. Four documents and one snapshot folder, no
 dates, no stack.
 
 ## `docs/roadmap/mes/PROJECT.md`

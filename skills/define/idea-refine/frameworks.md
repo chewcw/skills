@@ -80,7 +80,7 @@ Imagine the idea has already failed. Work backwards:
 
 1. It's 12 months from now. The project shipped and flopped. What went wrong?
 2. List every plausible reason for failure — technical, market, team, timing
-3. For each failure mode: Is this preventable? Is this a signal the idea needs to change?
+3. For each failure mode: Is this preventable? Is this a signal the idea needs to shift?
 4. Which failure modes are you willing to accept? Which ones would kill the project?
 
 **Best for:** Phase 2 evaluation. Stress-testing ideas that feel good but haven't been pressure-tested.
