@@ -180,11 +180,7 @@ class GitHubTracker:
         os.unlink(tmp)
 
     def update_comment(self, cid: int, body: str, dry: bool) -> None:
-        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
-            handle.write(body)
-            tmp = handle.name
-        ghm(["api", "-X", "PATCH", comment_path(cid), "-f", "body=@" + tmp], dry)
-        os.unlink(tmp)
+        ghm(["api", "-X", "PATCH", comment_path(cid), "-f", "body=" + body], dry)
 
     def get_comment_body(self, cid: int) -> Optional[str]:
         return get_issue_comment(cid)
