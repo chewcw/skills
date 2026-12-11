@@ -70,13 +70,26 @@ class GitHubTracker:
         ])
         if items is None:
             return None
+        if len(items) >= list_limit():
+            errors.warn(
+                f"hit the page limit ({list_limit()}); results are incomplete. "
+                "Raise QUEUE_MAX_ISSUES."
+            )
         return [_issue(item) for item in items]
 
     def search_raw(self, query: str, state: str = "open", fields: str = "number,title") -> Optional[List[Dict[str, Any]]]:
-        return json_of([
+        items = json_of([
             "issue", "list", "--limit", str(list_limit()), "--state", state, "--search", query,
             "--json", fields
         ])
+        if items is None:
+            return None
+        if len(items) >= list_limit():
+            errors.warn(
+                f"hit the page limit ({list_limit()}); results are incomplete. "
+                "Raise QUEUE_MAX_ISSUES."
+            )
+        return items
 
     def get_issue(self, n: int) -> Optional[Dict[str, Any]]:
         raw = get_issue(n)

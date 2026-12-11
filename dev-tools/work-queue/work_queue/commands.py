@@ -13,7 +13,7 @@ import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import artefacts, errors, gates, gh, labels
+from . import artefacts, errors, gates, gh, labels, tracker
 
 # Where a human parks work. `park` and `create --park` share one list, so the two
 # cannot drift into accepting different labels.
@@ -68,15 +68,15 @@ def cmd_list(args, dry):
         errors.die("usage: work-queue list --stage <label>")
     if not labels.is_queue(stage):
         errors.die(f"'{stage}' is not a queue label")
-    gh.need_gh()
+    tracker.get().preflight()
 
-    issues = gh.list_json(state="open", fields="number,title,body,labels,assignees")
+    issues = tracker.get().list_issues(state="open")
     if issues is None:
         errors.envfail("could not list the issues")
     open_numbers = [i["number"] for i in issues]
     rows = []
     for issue in issues:
-        names = [l["name"] for l in issue.get("labels", [])]
+        names = issue["labels"]
         if stage not in names:
             continue
         deps = _deps(issue.get("body") or "", open_numbers)
@@ -87,8 +87,10 @@ def cmd_list(args, dry):
 
     # The frontier is ordered by how soon the work is wanted, then by issue number so
     # two items of equal priority keep a stable, explainable order.
-    rows.sort(key=lambda row: (labels.priority_rank(labels.priority_in(" ".join(
-        l["name"] for l in row[0].get("labels", [])))), row[0]["number"]))
+    rows.sort(key=lambda row: (
+        labels.priority_rank(labels.priority_in(" ".join(row[0]["labels"]))),
+        row[0]["number"],
+    ))
 
     for issue, deps in rows:
         if as_json:
@@ -97,11 +99,9 @@ def cmd_list(args, dry):
                     {
                         "number": issue["number"],
                         "title": issue["title"],
-                        "assignees": [a["login"] for a in issue.get("assignees", [])],
+                        "assignees": issue["assignees"],
                         "blocked_by": deps,
-                        "priority": labels.priority_in(
-                            " ".join(l["name"] for l in issue.get("labels", []))
-                        ),
+                        "priority": labels.priority_in(" ".join(issue["labels"])),
                     },
                     separators=(",", ":"),
                 )
@@ -111,7 +111,7 @@ def cmd_list(args, dry):
                 "{}\t{}\t{}".format(
                     issue["number"],
                     issue["title"],
-                    ",".join(a["login"] for a in issue.get("assignees", [])),
+                    ",".join(issue["assignees"]),
                 )
             )
     return 0
@@ -149,36 +149,22 @@ def cmd_search(args, dry) -> int:
         errors.die("usage: work-queue search --query TEXT")
     if state not in ("open", "closed", "all"):
         errors.die("--state takes open, closed or all")
-    gh.need_gh()
+    tracker.get().preflight()
 
-    items = gh.json_of(
-        [
-            "issue",
-            "list",
-            "--limit",
-            str(gh.list_limit()),
-            "--state",
-            state,
-            "--search",
-            query,
-            "--json",
-            ",".join(fields) if fields else SEARCH_DEFAULT_FIELDS,
-        ]
-    )
+    requested = ",".join(fields) if fields else SEARCH_DEFAULT_FIELDS
+    if as_json:
+        items = tracker.get().search_raw(query, state, requested)
+    else:
+        items = tracker.get().search_issues(query, state)
     if items is None:
         errors.envfail("could not search the issues")
-    if len(items) >= gh.list_limit():
-        errors.warn(
-            f"hit the page limit ({gh.list_limit()}); results are incomplete. "
-            "Raise QUEUE_MAX_ISSUES."
-        )
     if as_json:
         print(json.dumps(items))
         return 0
     for item in items:
         line = f"#{item.get('number')}\t{item.get('title')}"
         if "labels" in fields:
-            line += "\t" + ",".join(l.get("name", "") for l in item.get("labels") or [])
+            line += "\t" + ",".join(item["labels"])
         print(line)
     return 0
 
@@ -381,13 +367,13 @@ def cmd_claim(args, dry):
 
 def _frontier_rows(stage):
     """The same frontier cmd_list prints, as dicts, without printing."""
-    issues = gh.list_json(state="open", fields="number,title,body,labels,assignees")
+    issues = tracker.get().list_issues(state="open")
     if issues is None:
         errors.envfail("could not list the issues")
     open_numbers = [i["number"] for i in issues]
     rows = []
     for issue in issues:
-        if stage not in [l["name"] for l in issue.get("labels", [])]:
+        if stage not in issue["labels"]:
             continue
         deps = _deps(issue.get("body") or "", open_numbers)
         if [d for d in deps if d in open_numbers]:
@@ -396,7 +382,7 @@ def _frontier_rows(stage):
             {
                 "number": issue["number"],
                 "title": issue["title"],
-                "assignees": [a["login"] for a in issue.get("assignees", [])],
+                "assignees": issue["assignees"],
                 "blocked_by": deps,
             }
         )
@@ -1003,8 +989,8 @@ def cmd_promote(args, dry):
 
 
 def cmd_icebox(args, dry):
-    gh.need_gh()
-    deferred = gh.list_json(state="closed", labels="deferred", fields="number,title")
+    tracker.get().preflight()
+    deferred = tracker.get().list_issues(state="closed", label="deferred")
     if deferred is None:
         errors.envfail("could not list the deferred issues")
     for issue in deferred:
@@ -1016,14 +1002,15 @@ def cmd_triage(args, dry):
     n = _opt(args, "--issue")
     if not n:
         errors.die("usage: work-queue triage --issue N")
-    gh.need_gh()
-    body = gh.get_issue_body(n)
-    if body is None:
+    tracker.get().preflight()
+    issue = tracker.get().get_issue(n)
+    if issue is None:
         errors.envfail(f"could not read the body of #{n}")
+    body = issue["body"]
     current = labels.labels_of(n)
     if current is None:
         errors.envfail(f"could not read the labels of #{n}")
-    bodies = gh.get_issue_comments(n)
+    bodies = tracker.get().comment_bodies(n)
     if bodies is None:
         errors.envfail(f"could not read the comments of #{n}")
     tri = ""
@@ -1121,10 +1108,10 @@ def cmd_wait(args, dry):
     if dry:
         print(f"would wait for checks on #{pr}")
         return 0
-    gh.need_gh()
+    tracker.get().preflight()
     start = time.monotonic()
     while True:
-        checks = gh.checks_json(pr)
+        checks = tracker.get().pr_checks(pr)
         if not checks:
             print(f"no checks on #{pr}; nothing to wait for")
             return 0
