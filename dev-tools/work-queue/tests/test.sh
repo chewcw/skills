@@ -879,7 +879,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.16.1"
+check "the version moved with the new command" "$("$queue" --version)" "0.17.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1340,6 +1340,124 @@ cmp -s .ai/specs/owned.md "$tmp/owned-before.md" && ok "the file was not rewritt
 out=$("$queue" publish-spec --spec .ai/specs/owned.md --issue 2 2>&1)
 check "publishing it onto its own issue still works" "$?" "0"
 check "the number is unchanged" "$(grep -c '^issue: 2$' .ai/specs/owned.md)" "1"
+
+echo "T59a a spec outside the specs directory is refused"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p docs
+printf -- '---\ntopic: outside\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/outside.md
+out=$("$queue" move --issue 2 --to agent:plan --spec docs/outside.md 2>&1)
+check "move refuses an outside spec" "$?" "1"
+contains "docs/outside.md" "$out" "the message names the file"
+contains ".ai/specs" "$out" "the message names the specs directory"
+hasnt "agent:plan" "$(labels_of_issue 2)" "the rung did not move"
+
+# dev-tools/work-queue/tests/test.sh
+echo "T59b the escape hatch accepts an outside spec and prints why"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p docs
+printf -- '---\ntopic: outside\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/outside.md
+marker_on 2 '<!-- spec: outside -->
+
+## Problem Statement
+x'
+out=$("$queue" move --issue 2 --to agent:plan --spec docs/outside.md --outside-reason "vendor doc" 2>&1)
+check "move with a reason exits 0" "$?" "0"
+contains "vendor doc" "$out" "the reason is printed"
+contains "docs/outside.md" "$out" "the file is named"
+has "agent:plan" "$(labels_of_issue 2)" "the rung moved"
+
+echo "T59c the configured specs directory is the one that counts"
+newrepo; seed; "$queue" init >/dev/null
+printf 'specs = docs/ai/specs\n' > .ai-paths
+mkdir -p docs/ai/specs
+printf -- '---\ntopic: configured\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/ai/specs/configured.md
+printf -- '---\ntopic: stale\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/stale.md
+marker_on 2 '<!-- spec: configured -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/stale.md >/dev/null 2>&1
+check "the default dir is refused once .ai-paths moved it" "$?" "1"
+"$queue" move --issue 2 --to agent:plan --spec docs/ai/specs/configured.md >/dev/null 2>&1
+check "the configured dir is accepted" "$?" "0"
+
+echo "T59d a linked worktree accepts the main checkout's specs directory"
+newrepo; seed; "$queue" init >/dev/null
+git init -q .
+git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base
+git worktree add -q "$tmp/wt"
+printf -- '---\ntopic: shared\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/shared.md
+marker_on 2 '<!-- spec: shared -->
+
+## Problem Statement
+x'
+cd "$tmp/wt" || exit 1
+"$queue" move --issue 2 --to agent:plan --spec "$tmp/work/.ai/specs/shared.md" >/dev/null 2>&1
+check "the main checkout's spec is accepted from the worktree" "$?" "0"
+cd "$tmp/work" || exit 1
+
+# dev-tools/work-queue/tests/test.sh
+echo "T59e publish-spec refuses an outside spec in both shapes"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p docs
+printf -- '---\ntopic: outside\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > docs/outside.md
+out=$("$queue" publish-spec --spec docs/outside.md --issue 2 2>&1); check "publish refuses an outside spec" "$?" "1"
+contains "docs/outside.md" "$out" "the message names the file"
+contains ".ai/specs" "$out" "the message names the specs directory"
+contains "--outside-reason" "$out" "the message names the escape hatch"
+check "nothing was posted" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+"$queue" publish-spec --spec docs/outside.md --new --kind kind:feature --label agent:plan >/dev/null 2>&1
+check "the new shape refuses it too" "$?" "1"
+check "no issue was created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
+
+echo "T59f the escape hatch publishes an outside spec and prints why"
+out=$("$queue" publish-spec --spec docs/outside.md --issue 2 --outside-reason "vendor doc" 2>&1)
+check "publish with a reason exits 0" "$?" "0"
+contains "vendor doc" "$out" "the reason is printed"
+check "the marker landed" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec: outside -->"))] | length' "$FAKEGH_STATE")" "1"
+check "the file records the issue" "$(grep -c '^issue: 2$' docs/outside.md)" "1"
+
+echo "T60a recover-spec --write puts a lost spec back and move accepts it"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
+"$queue" publish-spec --spec .ai/specs/two.md --issue 2 >/dev/null 2>&1
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/two.md >/dev/null 2>&1
+rm .ai/specs/two.md
+out=$("$queue" recover-spec --issue 2 --write 2>&1); check "write exits 0" "$?" "0"
+written=$(ls .ai/specs/*.md)
+contains "$written" "$out" "the command prints the path it wrote"
+check "the file carries the topic" "$(grep -c '^topic: two-transports$' "$written")" "1"
+check "the file is ready" "$(grep -c '^status: ready$' "$written")" "1"
+check "the file records the passed gate" "$(grep -c '^gate: passed$' "$written")" "1"
+check "the file names the issue" "$(grep -c '^issue: 2$' "$written")" "1"
+check "the file records the comment shape" "$(grep -c '^spec_in: comment$' "$written")" "1"
+check "no base is invented" "$(grep -c '^base:' "$written")" "0"
+check "no repo is invented" "$(grep -c '^repo:' "$written")" "0"
+check "the marker line is not in the file" "$(grep -c '<!-- spec:' "$written")" "0"
+contains "## Problem Statement" "$(cat "$written")" "the body came back"
+"$queue" move --issue 2 --to agent:plan --spec "$written" >/dev/null 2>&1
+check "move accepts the recovered file" "$?" "0"
+out=$("$queue" verify 2>&1)
+case "$out" in *"V3 #2 "*) bad "verify stops reporting the issue" "V3 #2 is still there" ;; *) ok "verify stops reporting the issue" ;; esac
+
+echo "T60b a body-published spec recovers once, with the body shape"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/fresh.md
+"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:feature --label agent:plan >/dev/null 2>&1
+rm .ai/specs/fresh.md
+"$queue" recover-spec --issue 20 --write >/dev/null 2>&1; check "write exits 0" "$?" "0"
+written=$(ls .ai/specs/*.md)
+check "the topic comes from the marker" "$(grep -c '^topic: fresh$' "$written")" "1"
+check "the shape is body" "$(grep -c '^spec_in: body$' "$written")" "1"
+out=$("$queue" recover-spec --issue 20 --write 2>&1); check "a second write exits 1" "$?" "1"
+contains "$written" "$out" "the refusal names the file"
+check "still one file" "$(ls .ai/specs/*.md | wc -l | tr -d ' ')" "1"
+
+echo "T60c recover without --write still prints and writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" recover-spec --issue 4 2>&1); check "print-only exits 0" "$?" "0"
+contains "no headings here" "$out" "the body is printed"
+check "no file was written" "$(ls .ai/specs | wc -l | tr -d ' ')" "0"
 
 echo "T51 priority sets one value and replaces the old one"
 newrepo; seed; "$queue" init >/dev/null

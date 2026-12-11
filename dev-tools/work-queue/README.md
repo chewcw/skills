@@ -56,8 +56,8 @@ The tool drives `gh`, so `gh` must be installed and authenticated. Every command
     work-queue reconcile            repair drift from the artefacts
     work-queue triage --issue N     context for the router; decides nothing
     work-queue promote --file F     turn an inbox capture into an issue
-    work-queue publish-spec --spec F (--issue N | --new) [--topic T] [--kind K] [--label L]
-    work-queue recover-spec --issue N
+    work-queue publish-spec --spec F (--issue N | --new) [--topic T] [--kind K] [--label L] [--outside-reason TEXT]
+    work-queue recover-spec --issue N [--write]
     work-queue search --query TEXT [--state open|closed|all] [--json [FIELDS]]
     work-queue migrate --map FILE   one-shot old->new label mapping
 

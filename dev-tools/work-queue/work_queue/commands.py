@@ -395,7 +395,9 @@ def cmd_move(args, dry):
     spec = _opt(args, "--spec")
     plan = _opt(args, "--plan")
     reason = _opt(args, "--reason")
-    _unknown(args, {"--issue", n, "--to", to, "--spec", spec, "--plan", plan, "--reason", reason})
+    outside_reason = _opt(args, "--outside-reason")
+    _unknown(args, {"--issue", n, "--to", to, "--spec", spec, "--plan", plan,
+                    "--reason", reason, "--outside-reason", outside_reason})
     if not n or not to:
         errors.die("usage: work-queue move --issue N --to <label>")
     if not labels.is_vocab(to):
@@ -410,7 +412,7 @@ def cmd_move(args, dry):
     if to == "agent:spec":
         gates.gate_scope(n)
     elif to == "agent:plan":
-        gates.gate_spec(spec, n)
+        gates.gate_spec(spec, n, outside_reason)
     elif to == "agent:build":
         gates.gate_plan(plan, n)
     elif to.startswith("human:"):
@@ -760,6 +762,7 @@ def cmd_publish_spec(args, dry) -> int:
     issue = _opt(args, "--issue")
     topic = _opt(args, "--topic")
     kind = _opt(args, "--kind")
+    outside_reason = _opt(args, "--outside-reason")
     new = "--new" in args
     supplied_labels = []
     i = 0
@@ -780,6 +783,8 @@ def cmd_publish_spec(args, dry) -> int:
         "--kind",
         kind,
         "--label",
+        "--outside-reason",
+        outside_reason,
     }
     known.update(supplied_labels)
     _unknown(args, known)
@@ -788,6 +793,7 @@ def cmd_publish_spec(args, dry) -> int:
         errors.die("usage: work-queue publish-spec --spec F (--issue N | --new)")
     if not Path(path).is_file():
         errors.die("no such spec file: " + path)
+    gates.gate_spec_location(path, outside_reason)
     topic = topic or artefacts.frontmatter_field(path, "topic")
     if not topic:
         errors.die(f"spec has no 'topic': {path}")
@@ -860,11 +866,41 @@ def cmd_publish_spec(args, dry) -> int:
     return 0
 
 
+def _recovered_file(issue, text, spec_comments, read):
+    """Where a recovered spec lands, and its text. One issue keeps one file."""
+    existing = artefacts.spec_path_for(issue)
+    if existing:
+        errors.die(
+            f"#{issue} already has a spec file at {existing}; "
+            "read it before recovering another"
+        )
+    marker = re.match(r"<!-- spec: (.+?) -->\n\n", text)
+    topic = marker.group(1).strip() if marker else slug_of(read["title"])
+    body = text[marker.end():] if marker else text
+    spec_in = "comment" if spec_comments else "body"
+    stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
+    path = Path(artefacts.resolved("specs", ".ai/specs")) / (
+        f"{stamp}-{slug_of(topic)}-design.md"
+    )
+    front = (
+        "---\n"
+        f"topic: {topic}\n"
+        "status: ready\n"
+        "gate: passed\n"
+        f"issue: {issue}\n"
+        f"spec_in: {spec_in}\n"
+        "revision: 1\n"
+        "---\n\n"
+    )
+    return path, front + body
+
+
 def cmd_recover_spec(args, dry) -> int:
     issue = _opt(args, "--issue")
-    _unknown(args, {"--issue", issue})
+    write = "--write" in args
+    _unknown(args, {"--issue", issue, "--write"})
     if not issue:
-        errors.die("usage: work-queue recover-spec --issue N")
+        errors.die("usage: work-queue recover-spec --issue N [--write]")
     tracker.get().preflight()
     read = tracker.get().get_issue(issue)
     if read is None:
@@ -877,6 +913,17 @@ def cmd_recover_spec(args, dry) -> int:
     if not text:
         if tracker.get().get_issue(issue) is None:
             errors.die(f"no such issue: #{issue}")
+    if write:
+        path, content = _recovered_file(issue, text, spec_comments, read)
+        if dry:
+            print(f"would write {path}")
+            return 0
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+        print(f"wrote {path}")
+        print("no base: field; treat this file as unverified until re-planned")
+        print(f"next: work-queue move --issue {issue} --to agent:plan --spec {path}")
+        return 0
     print(text)
     return 0
 
