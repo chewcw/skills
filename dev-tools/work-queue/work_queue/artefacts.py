@@ -110,6 +110,59 @@ def frontmatter_field(path, key):
     return ""
 
 
+def frontmatter_list(path, key):
+    """List value of `key` in a leading --- block. Empty list when absent.
+
+    Reads the block form (`touches:` then `- item` lines) and the inline form.
+    """
+    try:
+        lines = Path(path).read_text().splitlines()
+    except OSError:
+        return []
+    if not lines or lines[0].strip() != "---":
+        return []
+    found = False
+    out = []
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        if line.startswith(key + ":"):
+            value = line.split(":", 1)[1].strip()
+            if value:
+                value = value.strip("[]")
+                return [i.strip().strip("\"'") for i in value.split(",") if i.strip()]
+            found = True
+            continue
+        if not found:
+            continue
+        stripped = line.strip()
+        if stripped.startswith("- "):
+            out.append(stripped[2:].strip().strip("\"'"))
+        elif stripped:
+            break
+    return out
+
+
+def drift_over(base, touches):
+    """(state, count, moved) for base..HEAD over touches in this checkout.
+    "diverged" when base is unknown or not an ancestor of HEAD, "current" when
+    no listed path moved, else "moved" with sorted unique paths. Local git only.
+    """
+    if not touches:
+        return ("current", 0, [])
+    if _git(["rev-parse", "--verify", "--quiet", base + "^{commit}"]).returncode != 0:
+        return ("diverged", 0, [])
+    if _git(["merge-base", "--is-ancestor", base, "HEAD"]).returncode != 0:
+        return ("diverged", 0, [])
+    span = base + "..HEAD"
+    commits = _git(["log", "--format=%H", span, "--"] + list(touches)).stdout.split()
+    if not commits:
+        return ("current", 0, [])
+    names = _git(["log", "--format=", "--name-only", span, "--"] + list(touches)).stdout.splitlines()
+    moved = sorted({n.strip() for n in names if n.strip()})
+    return ("moved", len(commits), moved)
+
+
 def set_frontmatter_fields(path, values):
     """Rewrite named frontmatter fields in place, leaving every other byte alone.
 

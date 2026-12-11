@@ -147,6 +147,22 @@ def findings():
                 continue
             out.append(("V10", "-", f"captured but not promoted: {path}"))
 
+    for issue, path, status in artefacts.spec_index():
+        if status != "ready":
+            continue
+        if int(issue) not in open_numbers:
+            continue
+        base = artefacts.frontmatter_field(path, "base")
+        touches = artefacts.frontmatter_list(path, "touches")
+        if not base or not touches:
+            continue
+        state, count, moved = artefacts.drift_over(base, touches)
+        if state == "diverged":
+            out.append(("V15", issue, f"spec {path} base {base} is not an ancestor of HEAD"))
+        elif state == "moved":
+            shown = ", ".join(moved[:3])
+            out.append(("V15", issue, f"spec {path} base moved in {count} commit(s): {shown}"))
+
     return out
 
 

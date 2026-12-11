@@ -1639,5 +1639,33 @@ check "no subprocess outside github.py and artefacts.py" \
 check "no module named gh is left" \
   "$(ls "$here/../work_queue/gh.py" 2>/dev/null | wc -l | tr -d ' ')" "0"
 
+echo "T56 verify reports a spec whose base moved under its touches"
+newrepo; seed; "$queue" init >/dev/null
+git init -q -b main; git config user.email t@example.com; git config user.name t
+printf 'x\n' > a.py; printf 'x\n' > b.py; printf 'x\n' > c.py; printf 'x\n' > d.py
+git add -A; git commit -qm base
+base=$(git rev-parse HEAD)
+spec56() {
+  if [ "$1" = none ]; then
+    printf -- '---\ntopic: drift\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nx\n' > .ai/specs/drift.md
+  else
+    printf -- '---\ntopic: drift\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\nbase: %s\ntouches:\n  - d.py\n  - c.py\n  - b.py\n  - a.py\n---\n\n## Problem Statement\nx\n' "$1" > .ai/specs/drift.md
+  fi
+}
+spec56 "$base"
+case "$("$queue" verify 2>&1)" in *"V15 #2"*) bad "no V15 while base is HEAD" "" ;; *) ok "no V15 while base is HEAD" ;; esac
+printf 'y\n' > a.py; printf 'y\n' > b.py; printf 'y\n' > c.py; printf 'y\n' > d.py
+git add -A; git commit -qm move
+out=$("$queue" verify 2>&1)
+contains "V15 #2 spec .ai/specs/drift.md base moved in 1 commit(s): a.py, b.py, c.py" "$out" "V15 names the count and the first three paths"
+case "$out" in *"d.py"*) bad "the fourth path stays out of the detail" "$out" ;; *) ok "the fourth path stays out of the detail" ;; esac
+spec56 "$(git rev-parse HEAD)"
+case "$("$queue" verify 2>&1)" in *"V15 #2"*) bad "V15 clears when base is HEAD again" "" ;; *) ok "V15 clears when base is HEAD again" ;; esac
+side=$(git commit-tree HEAD^{tree} -m side)
+spec56 "$side"
+contains "base $side is not an ancestor of HEAD" "$("$queue" verify 2>&1)" "a diverged base gets the diverged line"
+spec56 none
+case "$("$queue" verify 2>&1)" in *"V15 #2"*) bad "a spec with no base gives no line" "" ;; *) ok "a spec with no base gives no line" ;; esac
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
