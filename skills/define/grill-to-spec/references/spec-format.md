@@ -1,6 +1,6 @@
 # The spec format
 
-Read by `grill-to-spec` (interview). Vendored copies live in the `spec-from-issue` and `spec-to-issue` skills under the same relative path. If this file changes, update both.
+Read by `grill-to-spec` (interview). Vendored copies live in the `spec-from-issue` and `spec-to-issue` skills under the same relative path. If the template changes, update both. The Publishing section below binds only the two skills that publish: `spec-to-issue` and `spec-from-issue`. This skill stops at the file.
 
 ## File
 
@@ -112,7 +112,7 @@ Newest first. One row per change to `base`, and one per `revision` bump.
 
 Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is what makes the issue look specced. A draft that wears one is a failed draft. A later reader will mistake it for a ready spec.
 
-`work-queue publish-spec`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched. Contract: `issue-publishing.md`.
+`work-queue publish-spec`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched.
 
 ```bash
 work-queue search --query "group enable logging"
