@@ -147,6 +147,7 @@ class GitHubTracker:
             errors.drift(f"could not release #{n} from {login}")
 
     def list_comments(self, n: int) -> Optional[List[Dict[str, Any]]]:
+        need_gh()
         r = run(["api", "--paginate", issue_path(n, "/comments?per_page=100", QUEUE_REPO),
                  "-q", ".[] | {id: .id, body: .body, user: .user} | @json"])
         if r.returncode != 0:
@@ -378,8 +379,3 @@ def get_label_names(limit=500):
 def comment_path(cid, repo=None):
     """Tracker path for one comment, built from an explicitly passed repo."""
     return f"repos/{repo or QUEUE_REPO}/issues/comments/{cid}"
-
-
-def snapshot_all():
-    """Every issue with number, state, and labels, or None on failure."""
-    return list_json(state="all", fields="number,state,labels")
