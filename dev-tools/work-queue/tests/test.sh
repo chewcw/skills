@@ -1886,5 +1886,11 @@ cmp -s "$tmp/before.json" "$FAKEGH_STATE" && ok "a dry run wrote nothing" || bad
 FAKEGH_DROP_DEPS=1 "$queue" link --issue 5 --blocked-by 3 >/dev/null 2>&1
 check "a dropped edge exits 3" "$?" "3"
 
+echo "T60 the reference and the help name the link command"
+out=$("$queue" docs 2>&1)
+check "docs exit" "$?" "0"
+contains "work-queue link --issue N --blocked-by M" "$out" "the reference names link"
+contains "link --issue N --blocked-by M" "$("$queue" --help 2>&1)" "the help lists link"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

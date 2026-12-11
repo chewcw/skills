@@ -110,6 +110,8 @@ A `done` close on an item with a plan is gated. The caller names the landing pro
 Every tracker write goes through this command. A skill never runs `gh` to create an issue,
 comment on one, or rewrite a body: it calls `create`, `comment`, `edit-body`, `publish-spec`
 or `recover-spec`.
+An edge between two issues goes through it as well:
+`work-queue link --issue N --blocked-by M`.
 
 - **No blank content.** Every verb that takes a body refuses a missing, empty or
   whitespace-only file, and refuses a body with no heading.
@@ -124,6 +126,10 @@ or `recover-spec`.
 - **Where the spec lives.** `publish-spec --issue` posts it as a marked comment;
   `publish-spec --new` puts the marked spec in the issue body. `move --to agent:plan`
   accepts either form.
+- **An edge is written and read back.** `link` resolves the blocking issue's id on the
+  tracker, posts the edge, and reads the edge back. A write that did not land exits 3.
+  The frontier does not move: `list` still hides an issue whose `## Depends on` names
+  open work, and `link` writes no body line.
 - **The spec lives in one directory.** `publish-spec` and `move --spec` refuse a file outside
   the directory `ai-path` owns. They also accept the main checkout's copy when a worktree
   resolves to it. `--outside-reason TEXT` accepts a file where it is and prints the reason.
