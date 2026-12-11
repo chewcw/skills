@@ -879,7 +879,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.14.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.14.1"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1638,6 +1638,11 @@ check "no subprocess outside github.py and artefacts.py" \
   "$(grep -rln 'subprocess' "$here/../work_queue/"*.py | grep -v 'github.py\|artefacts.py' | wc -l | tr -d ' ')" "0"
 check "no module named gh is left" \
   "$(ls "$here/../work_queue/gh.py" 2>/dev/null | wc -l | tr -d ' ')" "0"
+
+echo "T43 a gh timeout is a failed call"
+out=$(PYTHONPATH="$here/.." python3 "$here/test_timeout.py" 2>&1)
+check "the timeout cases pass" "$?" "0"
+contains "0 failed (timeout)" "$out" "no failure on timeout"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -6,6 +6,8 @@ The timeout is faked by raising subprocess.TimeoutExpired from a patched
 subprocess.run. No test waits 30 seconds.
 """
 
+import contextlib
+import io
 import subprocess
 import sys
 
@@ -47,6 +49,14 @@ def call_with_timed_out_gh(fn, *args, **kwargs):
         github.shutil.which = real_which
 
 
+def exit_code_of(fn, *args, **kwargs):
+    try:
+        fn(*args, **kwargs)
+    except SystemExit as exc:
+        return exc.code
+    return None
+
+
 def main():
     result = call_with_timed_out_gh(github.run, ["auth", "status"])
     check("run() returns non-zero on timeout", result.returncode != 0, True)
@@ -56,6 +66,18 @@ def main():
           call_with_timed_out_gh(github.out, ["auth", "status"]), None)
     check("json_of() returns None on timeout",
           call_with_timed_out_gh(github.json_of, ["issue", "list"]), None)
+    tracker = github.GitHubTracker()
+    check("need_gh() exits 2 on timeout",
+          exit_code_of(call_with_timed_out_gh, github.need_gh), 2)
+    messages = io.StringIO()
+    with contextlib.redirect_stderr(messages):
+        code = exit_code_of(call_with_timed_out_gh, tracker.ensure_label,
+                            "kind:bug", "D73A4A", "A defect: something is wrong", False)
+    check("ensure_label() exits 2 on timeout", code, 2)
+    check("ensure_label() prints the label message on timeout",
+          "could not create or update label 'kind:bug'" in messages.getvalue(), True)
+    check("list_comments() returns None on timeout",
+          call_with_timed_out_gh(tracker.list_comments, 2), None)
     print(f"{passed} passed, {failed} failed (timeout)")
     return 0 if failed == 0 else 1
 
