@@ -20,7 +20,11 @@ Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
 ## Entry gate
 
 - If the chat has no spec file path and no pasted requirements, stop and ask: "Which spec should I plan from? Give me the spec path or paste the requirements." Do not move on until you get it.
+- Resolve the specs directory by running `ai-path specs`. Never guess it from a relative path.
+- A named spec path that does not exist stops the run. Name the missing path and stop. Do not fall back to a paste.
+- A named spec outside that directory is not a planning input yet. Say so in one line and offer to copy it in. Copy only after the user agrees, then plan from the copy.
 - Do not search the repo for specs. Do not list spec dirs. Do not guess a candidate.
+- When `work-queue` is available, run `work-queue verify 2>&1 | grep '^V3'`. If the spec's issue appears, stop and name it. Where `work-queue` is missing, skip that line and say so once.
 - Before any planning work, run the `spec-revalidate` skill. If that skill is not installed, follow `spec-drift.md`, which this skill ships. A spec whose `base` is behind HEAD over its `touches` stops the run until the user answers. If the spec carries no `base`, say so once and treat it as unverified.
 
 **Context:** If you work in an isolated worktree, create it with the `git-worktrees` skill at execution time. That skill is the single source of truth for worktree placement. If that skill is not found, fallback to `.worktrees/<branch-name>` at the project root.
