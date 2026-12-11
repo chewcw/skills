@@ -27,7 +27,7 @@ USAGE = {
     "record": "record --issue N --artefact PATH",
     "comment": "comment --issue N --body-file F [--marker spec|triage]",
     "edit-body": "edit-body --issue N --body-file F",
-    "publish-spec": "publish-spec --spec F (--issue N | --new) [--topic T] [--kind K] [--label L] [--outside-reason TEXT]",
+    "publish-spec": "publish-spec --spec F (--issue N | --new) [--topic T] [--kind K] [--label L] [--priority P] [--outside-reason TEXT]",
     "recover-spec": "recover-spec --issue N [--write]",
     "icebox": "icebox",
     "move": "move --issue N --to LABEL [--spec F] [--plan F] [--reason TEXT] [--outside-reason TEXT]",

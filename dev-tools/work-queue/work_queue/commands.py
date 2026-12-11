@@ -833,6 +833,7 @@ def cmd_publish_spec(args, dry) -> int:
     issue = _opt(args, "--issue")
     topic = _opt(args, "--topic")
     kind = _opt(args, "--kind")
+    priority = _opt(args, "--priority")
     outside_reason = _opt(args, "--outside-reason")
     new = "--new" in args
     supplied_labels = []
@@ -854,6 +855,8 @@ def cmd_publish_spec(args, dry) -> int:
         "--kind",
         kind,
         "--label",
+        "--priority",
+        priority,
         "--outside-reason",
         outside_reason,
     }
@@ -862,6 +865,10 @@ def cmd_publish_spec(args, dry) -> int:
 
     if (issue is not None) == new:
         errors.die("usage: work-queue publish-spec --spec F (--issue N | --new)")
+    if priority and not new:
+        errors.die("--priority applies only with --new; set an existing issue priority with: work-queue priority --issue N --to priority:<value>")
+    if priority and not labels.is_priority(priority):
+        errors.die("--priority must be one of: " + " ".join(labels.PRIORITIES))
     if not Path(path).is_file():
         errors.die("no such spec file: " + path)
     gates.gate_spec_location(path, outside_reason)
@@ -903,8 +910,10 @@ def cmd_publish_spec(args, dry) -> int:
                 rung = label
             else:
                 extra_labels.append(label)
+        if rung.startswith("agent:") and not priority:
+            errors.die("--priority is required when the new issue lands on an agent lane: " + " ".join(labels.PRIORITIES))
         tracker.get().preflight()
-        num = create_issue(topic, marked, kind, rung, extra_labels, dry)
+        num = create_issue(topic, marked, kind, rung, extra_labels, dry, priority or "")
         if dry:
             return 0
         if not num:
