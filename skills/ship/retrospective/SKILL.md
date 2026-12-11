@@ -1,6 +1,6 @@
 ---
 name: retrospective
-description: Extract lessons after work closes and write them where the pipeline reads them. Two modes — post-incident (after a bug is fixed via systematic-debugging) and cycle retrospective (after a plan or feature completes). Produces a dated retro file in the retros directory with concrete guardrail proposals; proposed process/spec changes become tickets only after the human approves. Use when the user says "retro", "postmortem", "what did we learn", or when a fix just closed a BLOCKED or multi-round fix loop. Also use when someone asks to write down the lesson, the guardrail, or the rule that came out of a bug class, so the next run cannot repeat it.
+description: Extract lessons after work closes and write them where the pipeline reads them. Two modes are post-incident, after a bug is fixed via systematic-debugging, and cycle retrospective, after a plan or feature completes. Produces a dated retro file in the retros directory with concrete guardrail proposals. Proposed process or spec changes become tickets only after the human approves. Use it when the user says "retro", "postmortem", "what did we learn", or when a fix just closed a BLOCKED or multi-round fix loop. Use it also when someone asks to write down the lesson, the guardrail, or the rule. Such a rule comes out of a bug class, so the next run cannot repeat it.
 compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
@@ -46,7 +46,7 @@ shipped. Run once, not per task.
 
 Gather evidence before opinions — from artifacts, not memory:
 
-- The ledger / `progress.md`: how many fix rounds per task; where the loop
+- The ledger / `progress.md`: how many fix rounds per task, and where the loop
   capped.
 - The parked findings with rulings: do any park rulings contradict each
   other? A contradiction is a process defect.
@@ -57,9 +57,9 @@ Write `$(ai-path retros)/YYYY-MM-DD-HHMMSS-<slug>.md` with four sections:
 
 - **Went well** — stages that produced no rework. Keep them as they are.
 - **Went wrong** — each friction with its evidence: "Task 3 capped at 5 fix
-  rounds; the plan's Step 2 described the wrong interface."
+  rounds. The plan's Step 2 described the wrong interface."
 - **Root pattern** — the common cause behind the frictions, or "none found"
-  if the frictions are unrelated. One pattern maximum; do not force one.
+  if the frictions are unrelated. One pattern maximum. Do not force one.
 - **Proposals** — zero to three items, each one a change to a specific
   artifact type (a spec convention, a plan-task rule, a review anchor, a
   work-queue gate) or a ticket for real code work.
@@ -83,7 +83,7 @@ After the lesson is filed, route it. This skill never changes process docs and n
 | Ten proposals | Ten proposals is a wish list nobody reads. Cap at three, ranked. |
 | Assigning blame to an agent run | The unit of analysis is the artifact and the stage, never the runner. "The plan under-specified the interface", not "Task 3's subagent was bad". |
 | Retro that never routes | A lesson filed but not proposed is a diary entry. Every guardrail proposal names its owner: which skill/pipeline doc, or which future ticket. |
-| Retro after every small fix | Ceremony for ceremony's sake. Mode 1 is for multi-round or root-cause hunts; Mode 2 is per cycle, once. |
+| Retro after every small fix | Ceremony for ceremony's sake. Mode 1 is for multi-round or root-cause hunts. Mode 2 is per cycle, once. |
 
 ## See Also
 

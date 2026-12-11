@@ -1,6 +1,6 @@
 ---
 name: subagent-driven-development
-description: Use when executing a sealed implementation plan whose tasks are independent, in the current session, dispatching one fresh-context subagent per task. The distinguishing signal against executing-plans — each task gets its own clean context or fresh subagent, or the plan has several tasks that do not depend on each other. Use executing-plans instead when the plan runs task by task in one continuous session with review checkpoints between them.
+description: Use this skill to run a sealed implementation plan in this session. Each task gets one fresh subagent with a clean context. The plan can also have several tasks that do not depend on each other. Use executing-plans instead when one session runs every task, with review checkpoints between them.
 compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
@@ -12,9 +12,9 @@ Execute the plan one task at a time. Dispatch one fresh implementer subagent for
 
 **Core principle:** One fresh subagent for each task. One item, one runner: if the plan belongs to an issue, claim it first with `work-queue claim --stage agent:build`. The issue closes only after the work lands, through the tool's landing-evidence gate. Never start a task set whose issue is claimed by someone else. One task review for spec and quality after each task. The queue is the `work-queue` command: run it with `uvx --from chewcw-work-queue@latest
 work-queue` first (no local install needed), or by the bare name if it is already on
-`PATH`. Confirm with `uvx --from chewcw-work-queue@latest work-queue --version`. Install
+`PATH`. Check it with `uvx --from chewcw-work-queue@latest work-queue --version`. Install
 locally (`uv tool install chewcw-work-queue@latest`) only when uvx is missing. Commands
-in this skill show the bare name; run each with the uvx prefix unless `work-queue` is
+in this skill show the bare name. Run each with the uvx prefix unless `work-queue` is
 already on PATH. One broad final review at the end. This gives high quality and fast iteration.
 
 **Narration:** Between tool calls, write at most one short line. The ledger and the tool results hold the record.
@@ -134,9 +134,9 @@ Run each command with the uvx prefix unless `work-queue` is already on `PATH` (s
 Read `executing-plans` SKILL.md Steps 1.0-1.4 now and execute them in order. That step is the single source of truth for the isolation question. Do not paraphrase its question block. Do not trim its option set. Do not skip it because this skill also has a scratch directory (Step 1 below — different thing).
 
 1. Run the Step 1.1 detection commands (`GIT_DIR` vs `GIT_COMMON`, submodule guard, `BRANCH`, `STATUS`).
-2. Apply the Step 1.0 skip table (already in worktree / harness-owned workspace / declared preference / non-interactive → default to option 2, new branch in place).
+2. Apply the Step 1.0 skip table (existing worktree, harness-owned workspace, declared preference, non-interactive run). A non-interactive run takes the default: option 2, a new branch in place.
 3. Otherwise ask the Step 1.2 block verbatim and act per Step 1.3 (option 1 via `git-worktrees`, option 2 via `git checkout -b`, option 3 in place). Fill `<branch-name>` from Step 1.2.1 — do not invent your own.
-4. Run Steps 2-3 of `git-worktrees` (Project Setup + Verify Clean Baseline) regardless of option chosen.
+4. Run Steps 2-3 of `git-worktrees` (Project Setup and its clean-baseline step) regardless of the option you chose.
 5. Emit the Step 1.4 `Isolated: ...` line in transcript before doing anything else.
 
 Gate: do not run `scripts/sdd-workspace`, ledger check, plan read, pre-flight scan, or `task-brief` until the `Isolated:` line exists. One exception runs before it: read the `issue:` field from `00-index.md` frontmatter for the claim gate above, and nothing else from the plan. Never start implementation on `main` / `master` / `develop` without explicit consent from your human partner.
@@ -145,13 +145,13 @@ Gate: do not run `scripts/sdd-workspace`, ledger check, plan read, pre-flight sc
 
 Conversation memory does not survive compaction. Controllers that lost their place have re-dispatched entire completed task sequences. That is the most expensive failure observed. Track progress in a ledger file. Do not rely only on todos.
 
-- A plan is a directory (the directory `ai-path plans` names, then `<plan-name>/`) holding `00-index.md` and one `NN-<task>.md` per task. Each plan owns a scratch dir for SDD artifacts (not a git checkout — see Step 0 for git isolation). At skill start, run this skill's `scripts/sdd-workspace PLAN_DIR`. It prints the plan's scratch-dir path. The path is `ai-path sdd --name <plan-name>`, named after the plan directory. Run it with `uvx --from chewcw-ai-path@latest ai-path` first, or by the bare name if it is already on `PATH`; install locally (`uv tool install chewcw-ai-path@latest`) only when uvx is missing. Where neither is available, `scripts/sdd-workspace` falls back to `.ai/sdd/` and says so. Pass the plan directory, its index, or any task file — all resolve to the same scratch dir. That directory holds every artifact for THIS plan. It holds the ledger. It holds briefs. It holds reports. It holds review packages. It holds the progress ledger (`progress.md`). Never create `progress.md` in the plan directory; that directory is the sealed artefact. Never read another plan's directory. Never write to another plan's directory. Never add `.ai/` to `.gitignore` — the user decides whether to commit it.
+- A plan is a directory (the directory `ai-path plans` names, then `<plan-name>/`) holding `00-index.md` and one `NN-<task>.md` per task. Each plan owns a scratch dir for SDD artifacts (not a git checkout — see Step 0 for git isolation). At skill start, run this skill's `scripts/sdd-workspace PLAN_DIR`. It prints the plan's scratch-dir path. The path is `ai-path sdd --name <plan-name>`, named after the plan directory. Run it with `uvx --from chewcw-ai-path@latest ai-path` first, or by the bare name if it is already on `PATH`. Install locally (`uv tool install chewcw-ai-path@latest`) only when uvx is missing. Where neither is available, `scripts/sdd-workspace` falls back to `.ai/sdd/` and says so. Pass the plan directory, its index, or any task file — all resolve to the same scratch dir. That directory holds every artifact for THIS plan. It holds the ledger. It holds briefs. It holds reports. It holds review packages. It holds the progress ledger (`progress.md`). Never create `progress.md` in the plan directory. That directory is the sealed artefact. Never read another plan's directory. Never write to another plan's directory. Never add `.ai/` to `.gitignore` — the user decides whether to commit it.
 - Check for this plan's ledger at `<scratch-dir>/progress.md`. Read its first line. If the first line names your plan, the ledger belongs to you. Tasks with a `Task <N>: complete` line count as DONE. Do not re-dispatch them. Resume at the first task without that line. A task whose last line names a fix round is mid-loop. Resume the loop at the next round. A ledger whose first line names a different plan belongs to another plan. Leave it in place. Start your own ledger. A stray ledger at the old flat path `$(ai-path sdd)/progress.md` also belongs to another plan. Leave it in place. Start your own ledger.
 - Create the ledger with its identity as the first two lines. Line 1 is `# SDD ledger — plan: <plan directory path>`. Line 2 is `Isolation: <worktree path | new branch <name> in place | in place on <branch>>` (copy of Step 0 `Isolated:` line).
 - The ledger is your recovery map. The commits it names exist in git. They exist even when your context no longer remembers them. After compaction, trust the ledger and `git log`. Do not trust your own recollection.
 - `git clean -fdx` destroys the scratch dir. The scratch dir is git-ignored scratch. If that happens, recover from `git log`.
 
-Read the plan's index once (`00-index.md`). Note its context and Global Constraints. Create one todo for each task. Do not read task files here; `task-brief` extracts each one for its implementer.
+Read the plan's index once (`00-index.md`). Note its context and Global Constraints. Create one todo for each task. Do not read task files here. `task-brief` extracts each one for its implementer.
 
 Before you dispatch Task 1, scan the plan's task files once for conflicts. Look for tasks that contradict each other. Look for tasks that contradict the plan's Global Constraints. Look for plan mandates that the review rubric treats as defects. One example is a test that asserts nothing. Another example is verbatim duplication of a logic block.
 
@@ -206,7 +206,7 @@ Implementer subagents report one of four statuses. Handle each status as follows
 
 **DONE:** Generate the review package. Run `scripts/review-package PLAN_DIR BASE HEAD` from this skill's directory. It prints the unique file path it wrote. BASE is the commit you recorded before you dispatched the implementer. Never use `HEAD~1`. `HEAD~1` silently drops all but the last commit of a multi-commit task. Then dispatch the task reviewer with the printed path.
 
-**DONE_WITH_CONCERNS:** The implementer completed the work but flagged doubts. Read the concerns before you proceed. If the concerns address correctness or scope, resolve them before review. If the concerns are observations, note them and proceed to review. One example of an observation is "this file is getting large". When a concern needs chronology, read the stream file first; it holds the step-by-step record without the report's bulk.
+**DONE_WITH_CONCERNS:** The implementer completed the work but flagged doubts. Read the concerns before you proceed. If the concerns address correctness or scope, resolve them before review. If the concerns are observations, note them and proceed to review. One example of an observation is "this file is getting large". When a concern needs chronology, read the stream file first. It holds the step-by-step record without the report's bulk.
 
 **NEEDS_CONTEXT:** The implementer needs information you did not provide. Provide the missing context and re-dispatch.
 
@@ -273,21 +273,21 @@ When the check returns clean, close the task. When every open finding has a park
 - `Task <N>: complete (commits <base7>..<head7>, review clean)`
 - `Task <N>: complete (commits <base7>..<head7>, <K> parked)` after a tripped breaker
 
-Append the stream path only when you need it for recovery; the stream file is named `task-<N>-stream.md` in the plan scratch dir.
+Append the stream path only when you need it for recovery. The stream file is named `task-<N>-stream.md` in the plan scratch dir.
 
 Then mark the todo complete and move on. Never move to the next task while open Critical or Important issues remain. Close them by fix. Or park them with a ruling at the cap.
 
 ## Final Check
 
-The final whole-branch check also gets a package. Run `scripts/review-package PLAN_DIR MERGE_BASE HEAD`. MERGE_BASE is the commit the branch started from. One example is `git merge-base main HEAD`. Include the printed path in the final check dispatch. The final reviewer then reads one file. It does not re-derive the branch diff with git commands. Dispatch on the most capable available model (see Model Selection). Use the `code-review` skill for the final whole-branch check (if it is not installed, review the diff package against the plan index yourself with the same payload): its reviewer-request payload is the diff package plus the plan index (Global Constraints as conventions) and the ledger's deferred-minor and parked lines as the deferred list. Point it at the ledger deferred-minor and parked lines. It triages which need a fix before merge.
+The final whole-branch check also gets a package. Run `scripts/review-package PLAN_DIR MERGE_BASE HEAD`. MERGE_BASE is the commit the branch started from. One example is `git merge-base main HEAD`. Include the printed path in the final check dispatch. The final reviewer then reads one file. It does not re-derive the branch diff with git commands. Dispatch on the most capable available model (see Model Selection). Use the `code-review` skill for the final whole-branch check. If that skill is not installed, review the diff package against the plan index yourself with the same payload. The payload is the diff package, the plan index with Global Constraints as conventions, and the ledger's deferred-minor and parked lines as the deferred list. Point it at the ledger deferred-minor and parked lines. It triages which need a fix before merge.
 
 If the final whole-branch check returns findings, dispatch ONE fix subagent with the complete findings list. Do not dispatch one fixer for each finding. Each fixer rebuilds context and re-runs suites. In one real session, the final-check fix wave cost more than all its tasks combined. Then run exactly one scoped re-check of the fix wave. Run `scripts/review-package PLAN_DIR FIX_BASE HEAD` over the fix range. Use [re-review-prompt.md](re-review-prompt.md). Adjudicate any residual findings as in the task loop breaker. Park with rulings. Or stop on load-bearing ones. There is no second fix wave. Residual load-bearing findings go to your human partner when finish-branch presents the options.
 
 ## Finish
 
-When the final whole-branch check is clean and you merged its fixes, run the `verify-completion` skill on the tree once — full suite, plan Deliverables re-checked, evidence block in the transcript (if it is not installed, run the full suite and re-check every Deliverable manually with the same evidence block). Then archive this plan's scratch dir instead of deleting it. Run `scripts/sdd-workspace --archive PLAN_DIR`. It moves the dir beside the live ones and prints the new path. A plan name that starts with `YYYY-MM-DD-` keeps its name. Other plan names get the current date in front. The ledger, the briefs and the review packages are the evidence for what this branch did; `rm -rf` throws that away, and with `ai-path` installed the scratch dir is the main checkout's, so `rm -rf` reaches into the parent. Sibling directories under `ai-path sdd` belong to other plans. Leave them alone.
+When the final whole-branch check is clean and you merged its fixes, run the `verify-completion` skill on the tree once. It runs the full suite, re-checks the plan Deliverables, and puts the evidence block in the transcript. If that skill is not installed, run the full suite and re-check every Deliverable manually with the same evidence block. Then archive this plan's scratch dir instead of deleting it. Run `scripts/sdd-workspace --archive PLAN_DIR`. It moves the dir beside the live ones and prints the new path. A plan name that starts with `YYYY-MM-DD-` keeps its name. Other plan names get the current date in front. The ledger, the briefs and the review packages are the evidence for what this branch did. `rm -rf` throws that away. With `ai-path` installed, the scratch dir is the main checkout's. So `rm -rf` reaches into the parent. Sibling directories under `ai-path sdd` belong to other plans. Leave them alone.
 
-Use finish-branch (if it is not installed, verify tests, present the merge/PR options, and clean up the branch worktree manually).
+Use finish-branch (if it is not installed, check the tests, present the merge/PR options, and clean up the branch worktree manually).
 
 ## Common Rationalizations
 

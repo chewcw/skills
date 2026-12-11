@@ -1,7 +1,7 @@
 # Rollout gates
 
 How long to watch, what to watch, and when to stop. The numbers are starting
-points a team edits; the structure is what matters.
+points a team edits. The structure is what matters.
 
 ## Window length by blast radius
 
@@ -81,8 +81,8 @@ because there is nothing to watch. A canary with a manual check is still a canar
 An irreversible migration, a destructive schema change, or a one-way data
 transform has no rollback. Before the deploy:
 
-- **Backup verified, in this session.** Restore-tested is better; taken-and-hoped
-  is not verified.
+- **Backup verified, in this session.** A restore test is better. A backup that was
+taken and hoped for is not verified.
 - **Forward fix named.** What you would run if this is wrong, written down.
 - **Blast radius stated.** Which rows, which tenants, which period.
 - **A human available for the whole window**, because the recovery path is manual.

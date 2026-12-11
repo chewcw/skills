@@ -1,6 +1,6 @@
 ---
 name: git-worktrees
-description: Use when starting feature work that needs isolation from current workspace or before executing implementation plans - ensures an isolated workspace exists via native tools or git worktree fallback
+description: Use this skill to isolate feature work from the current workspace. Use it before you execute an implementation plan. It ensures an isolated workspace through native tools, or through a git worktree as the fallback.
 ---
 
 # Git worktrees
@@ -23,7 +23,7 @@ GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
 BRANCH=$(git branch --show-current)
 ```
 
-**Submodule guard:** `GIT_DIR != GIT_COMMON` is also true inside git submodules. Before concluding "already in a worktree," verify you are not in a submodule:
+**Submodule guard:** `GIT_DIR != GIT_COMMON` is also true inside git submodules. Before concluding "already in a worktree," check that you are not in a submodule:
 
 ```bash
 # If this returns a path, you're in a submodule, not a worktree — treat as normal repo
@@ -71,7 +71,7 @@ Called standalone with no name handed to you? Apply that same rule:
 `<type>/<feature-name>`, lowercase kebab-case, `feat` unless the work is a fix
 or a docs/tooling change.
 
-Validate before creating anything:
+Check before creating anything:
 
 ```bash
 git check-ref-format --branch "$BRANCH_NAME" || echo "invalid branch name"
@@ -95,7 +95,7 @@ Follow this priority order. Explicit user preference always beats observed files
 
 #### Safety Verification (project-local directories only)
 
-**MUST verify directory is ignored before creating worktree:**
+**MUST check that the directory is ignored before creating the worktree:**
 
 ```bash
 git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/dev/null
@@ -117,7 +117,7 @@ git worktree add "$path" -b "$BRANCH_NAME"
 
 A typed branch name nests one level: `.worktrees/feat/answer-reference-links`.
 `git worktree add` creates the parent directory, and `git worktree remove`
-takes the nested path. Both work; do not flatten the name to avoid the nesting.
+takes the nested path. Both work. Do not flatten the name to avoid the nesting.
 
 #### Share parent gitignored state (symlink `.ai/`)
 
@@ -141,7 +141,7 @@ Rules:
 - The cleanup command removes the link before `git worktree remove`. Parent data stays intact. Do not run `git worktree remove` directly on a worktree with a linked `.ai/`.
 - Other parent-root gitignored dirs that hold shared state (e.g. `.pi/`) may be linked the same way on request, but `.ai/` is the only default.
 
-**Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead. Then run setup and baseline tests in place.
+**Sandbox fallback:** If `git worktree add` fails with a permission error, treat it as a sandbox denial. Tell the user that the sandbox blocked worktree creation, and that you will work in the current directory instead. Then run setup and baseline tests in place.
 
 ## Step 2: Project Setup
 
@@ -162,7 +162,7 @@ if [ -f pyproject.toml ]; then poetry install; fi
 if [ -f go.mod ]; then go mod download; fi
 ```
 
-## Step 3: Verify Clean Baseline
+## Step 3: Prove a Clean Baseline
 
 Run tests to ensure workspace starts clean:
 
@@ -191,10 +191,10 @@ Ready to implement <feature-name>
 | In a submodule | Treat as normal repo (Step 0 guard) |
 | Native worktree tool available | Use it (Step 1a) |
 | No native tool | Git worktree fallback (Step 1b) |
-| Branch name | `<type>/<feature-name>`; from the caller or Step 1b |
-| Name already exists | Append `-2` and retry; never reuse a branch |
-| `.worktrees/` exists | Use it (verify ignored) |
-| `worktrees/` exists | Use it (verify ignored) |
+| Branch name | `<type>/<feature-name>`. From the caller, or from Step 1b |
+| Name already exists | Append `-2` and retry. Never reuse a branch |
+| `.worktrees/` exists | Use it (check ignored) |
+| `worktrees/` exists | Use it (check ignored) |
 | Both exist | Use `.worktrees/` |
 | Neither exists | Check instruction file, then default `.worktrees/` |
 | Directory not ignored | Add to .gitignore + commit |
@@ -207,8 +207,8 @@ Ready to implement <feature-name>
 
 | Excuse | Reality |
 |--------|---------|
-| "I'm obviously not in a worktree — no need to check" | Run Step 0. Harness-created isolation and submodules both fool eyeballing; the detection commands settle it. |
+| "I'm obviously not in a worktree — no need to check" | Run Step 0. Harness-created isolation and submodules both fool eyeballing. The detection commands settle it. |
 | "`git worktree add` is quicker than hunting for a native tool" | A native tool (e.g. `EnterWorktree`) owns placement, branching, and cleanup. Bypassing it is the #1 mistake — it creates phantom state your harness can't see or manage. |
 | "The worktree directory is surely ignored already" | Run `git check-ignore`. An unignored worktree directory commits the whole tree into the repo. |
 | "Any directory name works" | Explicit instructions beat an existing project-local directory, which beats the `.worktrees/` default. |
-| "The workspace is fresh — baseline tests can wait" | A dirty baseline makes every later failure ambiguous. Run the tests now; proceeding past failures is your human partner's call. |
+| "The workspace is fresh — baseline tests can wait" | A dirty baseline makes every later failure ambiguous. Run the tests now. Proceeding past failures is your human partner's call. |

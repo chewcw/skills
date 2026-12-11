@@ -119,7 +119,7 @@ of the gate being ignored.
 | Go | `go-mutesting`, `gremlins` |
 
 Pick the maintained one for the stack already in use. This skill names a policy
-and a threshold; it does not install a tool.
+and a threshold. It does not install a tool.
 
 ## When there is no tool, or no time
 

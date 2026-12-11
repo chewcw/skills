@@ -1,6 +1,6 @@
 ---
 name: test-driven-development
-description: Write the failing test before the code it demands, and pass the entry gate before any code at all. Use when starting or continuing any implementation — a bug fix, a small change, a refactor, a quick ask — and when executing plan steps, where this skill governs how the test cycle in a writing-plans task file is actually run. Decides how one test is written, not which behaviours get tests or at what level — that is test-plan. The entry gate asks file-or-inline before the first line of code, and its exemption is a printed plan path or queue claim receipt. Trigger words include "add a test", "fix this bug", "write tests for this", "just make this change", "no plan, just do it". Also answers a green run that proves nothing — "the test passed on its first run", "the test passed without any code change", "is this test actually testing anything", where the rule is that a first-run pass is a bug in the test. Also the owner of the regression guard once a bug is fixed — "the bug is fixed, make sure it stays fixed", "keep it from happening again", "add a test so this cannot come back" — where the fix is not done until a test fails without it.
+description: Write the failing test before the code it demands. Pass the entry gate before any code at all. Use this skill for any implementation, such as a bug fix, a small change, a refactor, or a quick ask. Use it when you execute plan steps, where it governs how the test cycle in a writing-plans task file runs. It decides how one test is written. It does not decide which behaviours get tests, or at what level. That is test-plan. The entry gate asks file-or-inline before the first line of code. Its exemption is a printed plan path or a queue claim receipt. Trigger words include "add a test", "fix this bug", "write tests for this", and "just make this change". Also "no plan, just do it". This skill also answers a green run that proves nothing. The trigger phrases are "the test passed on its first run", "the test passed without any code change", and "is this test actually testing anything". The rule is that a first-run pass is a bug in the test. This skill also owns the regression guard once a bug is fixed. The trigger phrases are "the bug is fixed, make sure it stays fixed" and "keep it from happening again". One more is "add a test so this cannot come back". The fix is not done until a test fails without it.
 ---
 
 # Test-Driven Development
@@ -54,7 +54,7 @@ human may overrule in either direction, and the ask never proceeds on its own.
 
 Then follow `references/entry-gate.md` for both branches: the exact file branch, the
 inline short form, the routes copy, and the unattended rule. That file is the whole
-procedure; this section is the trigger.
+procedure. This section is the trigger.
 
 **No silent implementation.** There is no size that skips the ask, and no reading of the
 request that counts as an answer. "Just do it" is an answer to the ask, given after the
@@ -67,10 +67,10 @@ One behavior at a time. Three moves, in order:
 
 1. **Red.** Write one test that names one behavior the code must have. State
    it in the test title as behavior, not as a task or spec identifier. Run it.
-   Watch it fail. Confirm it fails for the *expected reason* (assertion or the
+   Watch it fail. Check that it fails for the *expected reason* (assertion or the
    missing symbol — not an import error, not a typo in the test itself).
 2. **Green.** Write the smallest change that makes that test pass. Nothing
-   more. Run the test again; watch it pass.
+   more. Run the test again. Watch it pass.
 3. **Commit.** Commit the test and the code together. Then refactor with
    tests green, if refactoring is needed.
 
@@ -118,7 +118,7 @@ Subagents and plan executors drift toward fake TDD. These rules are the guard:
   with both on screen before the red run, delete the implementation part and
   run the test first.
 - **A missing, skipped, or xfail test is an open defect**, not progress.
-  Report it; never hide it in a passing suite.
+  Report it. Never hide it in a passing suite.
 - **Test behavior, not implementation.** Assert on outputs and effects.
   Asserting on internal calls or private state is a test of the guess, not
   the behavior.
@@ -128,15 +128,15 @@ Subagents and plan executors drift toward fake TDD. These rules are the guard:
 | Excuse | Reality |
 |--------|---------|
 | "It's a trivial change" | Trivial changes ship bugs too. The cycle is one red step — cheaper than the revert. |
-| "There's no test framework here" | Write the smallest executable check that can fail (a script, an assert). One-off is allowed; absent is not. |
+| "There's no test framework here" | Write the smallest executable check that can fail (a script, an assert). One-off is allowed. Absent is not. |
 | "I'll add tests after it works" | Tests written after the code encode the code's behavior, including its bugs. The red step is where behavior gets decided. |
-| "The bug is flaky, I can't reproduce it" | Then Phase 1 is incomplete. Return to `systematic-debugging`; do not fix blind. |
-| "The plan already has the test code" | Good — run it first anyway. The red run is not optional; the plan's Step 2 exists because unrun tests lie. |
+| "The bug is flaky, I can't reproduce it" | Then Phase 1 is incomplete. Return to `systematic-debugging`. Do not fix blind. |
+| "The plan already has the test code" | Good — run it first anyway. The red run is not optional. The plan's Step 2 exists because unrun tests lie. |
 
 ## Common Rationalizations, at the gate
 
 These are the excuses for skipping the entry gate, carried over from the standalone spec
-skill this gate replaced. That skill is no longer installed; the gate is the whole path.
+skill this gate replaced. That skill is no longer installed. The gate is the whole path.
 
 | Excuse | Reality |
 |--------|---------|
@@ -145,7 +145,7 @@ skill this gate replaced. That skill is no longer installed; the gate is the who
 | "The spec will slow us down" | Fifteen minutes of the ask beats hours of rework on work the human would not have approved. |
 | "Requirements will change anyway" | Then file it and let the queue re-plan. An unanswered ask is not a shortcut past that. |
 | "The user knows what they want" | Then the ask costs one line to answer. A clear request still has an unstated entry decision. |
-| "It's one big feature; splitting it is overhead" | Big is exactly what recommends **file**. Size steers the recommendation, never the ask. |
+| "It's one big feature, and splitting it is overhead" | Big is exactly what recommends **file**. Size steers the recommendation. It never steers the ask. |
 | "I'll decompose during planning" | Planning is a later rung. The gate decides whether planning happens at all. |
 | "They said 'just do it' earlier" | Earlier is not now. "Just do it" is an answer to the ask, and only after the ask. |
 | "The plan is in my context, that is the receipt" | A receipt is a path you read from disk or a claim line you printed. Context is not a receipt. |

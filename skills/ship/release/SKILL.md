@@ -1,6 +1,6 @@
 ---
 name: release
-description: Take verified work the last mile — pre-launch checklist, version bump and tag, publish, deploy, staged rollout, and the rollback plan written before the deploy starts. Use when the user says "release it", "tag it", "deploy", "publish this version", "cut a release", "roll this out", or when a merge has landed and someone has to make it live. Human-started only, because it changes production state. Not for writing PR text, release notes or a changelog, which is ship.
+description: Take verified work the last mile. This covers the pre-release checklist, the version bump and tag, publish, deploy, staged rollout, and the rollback plan written before the deploy starts. Use it when the user says "release it", "tag it", "deploy", "publish this version", "cut a release", or "roll this out". Use it also when a merge has landed and someone has to make it live. Human-started only, because it changes production state. Not for writing PR text, release notes, or a changelog, which is ship.
 disable-model-invocation: true
 compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
 ---
@@ -10,13 +10,13 @@ compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewc
 `ship` writes text and stops. This skill is the part that changes state: the
 version, the tag, the artefact, the deploy, the rollout.
 
-**This skill is human-started** (`disable-model-invocation`). It never begins
+**This skill is human-started** (`disable-model-invocation`). It never starts
 because an agent noticed work was finished. Someone says to release. If you find
 yourself here without that sentence in this session, stop and ask.
 
 ## The order that does not change
 
-The sequence is fixed because each step is hard to undo and easy to check.
+The sequence is fixed because each step is hard to undo and easy to verify.
 
 ```
 1. Preconditions    the tree is what you think it is
@@ -44,7 +44,7 @@ Stop on the first failure. Do not proceed on a warning.
   dependency change. `security-review` on the release range, or a human says it
   ran. A release is the last place a Critical finding is cheap to catch.
 - **The target environment is named.** "Staging" and "production" are different
-  releases; never infer which one from the branch name.
+  releases. Never infer which one from the branch name.
 - **You are on the right commit.** `git rev-parse HEAD` and the tag's target
   agree before the tag is pushed, not after.
 
@@ -79,7 +79,7 @@ Pick patch, minor, or major by what changed, and say which and why in one line:
 - **major** — a break: a removed or renamed public name, a changed default
 
 This repo is the live example: renaming a skill and rewriting every caller was a
-**minor**, because a caller pinned to the old name still works; removing a
+**minor**, because a caller pinned to the old name still works. Removing a
 command would have been a **major**.
 
 Then, and only then:
@@ -99,7 +99,7 @@ release workflow is itself a deploy.
 
 The artefact, to its registry. Bothered only if the project has one.
 
-- Read the publish config before running it; do not recall the command.
+- Read the publish config before running it. Do not recall the command.
 - Dry-run where the tool supports it, and read the dry-run output rather than the
   exit code alone.
 - One artefact per release. Two publishes of the same version is a re-tag, not a
@@ -110,7 +110,7 @@ A publish is not rollbackable on most registries. That is why step 2 came first.
 
 ## 5. Deploy and roll out
 
-The shape, not the command; the command comes from the repo's own docs.
+The shape, not the command. The command comes from the repo's own docs.
 
 | Stage | Gate to leave it |
 |---|---|
@@ -129,8 +129,8 @@ lengths and the abort conditions.
 
 - The deployed version reports the version you tagged. Ask the artefact, not the
   pipeline.
-- The health check is green, and it is a check that would fail if the app were
-  broken — not a 200 from a static page.
+- The health probe is green, and it is a probe that would fail if the app were
+  broken. A 200 from a static page is not a probe.
 - One real request through the changed path, if the change has a user-facing
   surface.
 - Logs and errors for the window, read, not assumed.
@@ -148,7 +148,7 @@ One dated file, the release notes the next person reads:
 - The observation window and what the metrics did.
 - Anything that surprised you.
 
-Where it goes is the repo's decision; `ship` already resolves the changelog. If
+Where it goes is the repo's decision. `ship` already resolves the changelog. If
 there is no changelog, `.ai/releases/YYYY-MM-DD-HHMMSS-<version>.md` is the fallback, and say
 once that you fell back to it.
 
@@ -190,7 +190,7 @@ Before reporting the release done:
 ## See Also
 
 - `references/rollout-gates.md` — window lengths, abort conditions, metric choice
-- `ship` — the text half of shipping; PR description, changelog, release notes
+- `ship` — the text half of shipping: PR description, changelog, release notes
 - `verify-completion` — the green-suite gate this depends on
 - `security-review` — the pass a release with auth, money, or a dependency change needs
 - `retrospective` — after a release that went badly, so the guardrail gets written

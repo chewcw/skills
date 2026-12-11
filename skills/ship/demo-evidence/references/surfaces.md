@@ -12,13 +12,13 @@ the run continues when a tool is missing.
 | Surface | Cheapest honest capture | Richer, when the point is motion | When no recorder exists |
 |---|---|---|---|
 | Web UI | one full-page screenshot of the changed state | a ten-second loop of the interaction, trimmed to the moment | the rendered HTML, or the JSON the page fetches, quoted |
-| Terminal, CLI | `script -qec "<command>" capture.txt` — writes a transcript with no display needed | `asciinema rec capture.cast`, then `agg capture.cast capture.gif` | the command, its full stdout and stderr, quoted verbatim in a fenced block |
+| Terminal, CLI | `script -qec "<command>" capture.txt` — writes a transcript with no screen needed | `asciinema rec capture.cast`, then `agg capture.cast capture.gif` | the command, its full stdout and stderr, quoted verbatim in a fenced block |
 | TUI | the terminal transcript, which preserves the frames in order | `asciinema rec` of the one interaction | a hand-written description of the before and after frames, plus the keys pressed |
 | Native window, X11 | `xdotool search --name "<title>" getwindowgeometry` then `import -window <id> shot.png` | `ffmpeg -f x11grab -video_size <WxH> -i :0.0+<X>,<Y> -t 10 clip.mp4` | the window geometry before and after, quoted, since a moved control is a geometry change |
-| Native window, Wayland | `grim shot.png` for the whole output, cropped to the window | `wf-recorder -g "<X>,<Y> <W>x<H>" -f clip.mp4 -d 10` | the toolkit's own dump, or the geometry numbers; say the recorder was unavailable |
+| Native window, Wayland | `grim shot.png` for the whole output, cropped to the window | `wf-recorder -g "<X>,<Y> <W>x<H>" -f clip.mp4 -d 10` | the toolkit's own dump, or the geometry numbers. Say the recorder was unavailable |
 | Mobile device or emulator | `adb exec-out screencap -p > shot.png` | `adb shell screenrecord --time-limit 10 clip.mp4` | the screen's view hierarchy: `adb shell uiautomator dump` and quote the changed node |
-| Service and API | `curl -s <url> > body.json`, then quote the changed field | a request and its response, in order, as two fenced blocks | the response body, quoted; an API already produces text |
-| Library and tooling | the call, its return value, and the assertion that changed, as text | not applicable — a library has no motion | this row *is* text; there is nothing to fall back from |
+| Service and API | `curl -s <url> > body.json`, then quote the changed field | a request and its response, in order, as two fenced blocks | the response body, quoted. An API already produces text |
+| Library and tooling | the call, its return value, and the assertion that changed, as text | not applicable — a library has no motion | this row *is* text. There is nothing to fall back from |
 | Data pipeline | the row count or the aggregate before and after, as text | the same query against both branches, side by side | this row *is* text |
 | Build and performance | the two numbers, timed, as text: `time <command>` on each branch | a repeated run, three times, with the spread | this row *is* text |
 | Nothing visible | one line saying so | not applicable | not applicable — this is the absence record |
@@ -67,7 +67,7 @@ ffmpeg -i clip.webm -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fm
 `-t 10` keeps it to ten seconds. Trim to the moment instead of keeping the setup: `-ss 00:00:03
 -to 00:00:08` selects five seconds from the middle.
 
-**Downscale for display, keep the original.**
+**Downscale for the reader, keep the original.**
 
 ```bash
 ffmpeg -i shot.png -vf "scale=1280:-1" shot-display.png

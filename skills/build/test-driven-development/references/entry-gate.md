@@ -56,7 +56,7 @@ Recommend **file** when any line is true:
 Recommend **inline** when none is true: one file, one obvious behaviour, no open
 decision.
 
-The human overrules in either direction. Size only steers the recommendation; it never
+The human overrules in either direction. Size only steers the recommendation. It never
 skips the ask.
 
 ## 4. File branch
@@ -152,7 +152,7 @@ Rules for the file:
 - Each task carries its own `Verify:` command. A task with no way to check it is not a
   task.
 - The inline branch never calls `work-queue`. A repository with no queue installed still
-  gets the gate and this branch; only `ai-path` is needed, and the fallback below covers a
+  gets the gate and this branch. Only `ai-path` is needed, and the fallback below covers a
   missing `ai-path`.
 - When the work is done and verified, flip the status:
 
@@ -188,14 +188,14 @@ ai-path ai-write inbox --name <YYYY-MM-DD-HHMMSS>-<slug>.md --field title="<name
 
 <!-- Vendored from triage's `references/routes.md`. Keep both copies in sync when the contract changes. -->
 
-A filed ask travels one of these routes. The vocabulary is the queue's; `work-queue docs`
+A filed ask travels one of these routes. The vocabulary is the queue's. `work-queue docs`
 is the authority when the two disagree.
 
 | Route | When | Move |
 |---|---|---|
 | `agent:spec` | normal: a real request that needs a spec | `move --issue N --to agent:spec` |
 | `agent:plan` | a **ready** spec already names this issue | `move --issue N --to agent:plan` |
-| `intent` | too big for one spec | leave it at `human:triage`; ask a human to run `/skill:intent-to-scopes` |
+| `intent` | too big for one spec | leave it at `human:triage`. Ask a human to run `/skill:intent-to-scopes` |
 | `human:info` | the ask cannot be verified yet | `park --issue N --to human:info --reason "…"` |
 | `human:question` | the ask is a question with no answer yet | `park --issue N --to human:question --reason "…"` |
 | close | rejected, duplicate, or already implemented | `close --issue N --reason wontfix\|dup` |
@@ -215,7 +215,7 @@ Three rules that come with the table:
 
 - **`move` exits 1.** A gate refused. Say which criterion failed. Never apply a label by
   hand, and never edit the body to get past it.
-- **`move` exits 3.** The label did not land. Report it and stop; do not retry blind.
+- **`move` exits 3.** The label did not land. Report it and stop. Do not retry blind.
 - **`ai-write inline` exits 1 with `exists; pass --force`.** A file on that slug already
   exists. Read it first. Overwrite with `--force` only when it is this same run's file.
 - **`ai-path` is missing.** Use `.ai/inline/` for the directory and write the frontmatter

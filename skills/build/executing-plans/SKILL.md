@@ -1,6 +1,6 @@
 ---
 name: executing-plans
-description: Use when you have a written implementation plan to execute in a separate session with review checkpoints, working through its tasks one at a time in this same continuous session. The distinguishing signal against subagent-driven-development — one session does every task and pauses at checkpoints, rather than one fresh-context subagent per independent task. Also the trigger for "run the plan", "execute the plan at .ai/plans/...", and "run task 2 of the plan".
+description: Use this skill to run a written implementation plan in this session. Work through its tasks one at a time, with a review checkpoint between tasks. The signal against subagent-driven-development is that one session does every task and pauses at each checkpoint. Subagent-driven-development instead sends one fresh subagent for each independent task. This skill also triggers on "run the plan", "execute the plan at .ai/plans/...", and "run task 2 of the plan".
 compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
 ---
 
@@ -22,7 +22,7 @@ Load the plan's index and one task file at a time, choose a workspace, review cr
 The queue is the `work-queue` command. `claim` prints the artefact you are about to work from, and
 `next:` names the skill to run after this one. Never apply a label by hand.
 
-Run it with uvx first — no local install needed. Confirm with
+Run it with uvx first — no local install needed. Verify it with
 `uvx --from chewcw-work-queue@latest work-queue --version`:
 
     uvx --from chewcw-work-queue@latest work-queue docs
@@ -33,7 +33,7 @@ chewcw-work-queue@latest`) only when uvx is missing or the tool will run many ti
 one job. The labels, gates and drift rules are printed by `work-queue docs`.
 
 The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.
-`claim` fails when the artefact is missing, so never start by checking the label by hand. A finding
+`claim` fails when the artefact is missing, so never start by verifying the label by hand. A finding
 outside the plan is captured and parked, never fixed in this branch.
 
 If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), claim it before touching code:
@@ -42,9 +42,9 @@ If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), cla
 work-queue claim --stage agent:build --issue <n>
 ```
 
-Exit 1 means another runner holds it. Stop. `claim` prints the plan directory; if it disagrees with the plan you were handed, stop and ask — two plans for one issue is drift, and `work-queue verify` will report it either way.
+Exit 1 means another runner holds it. Stop. `claim` prints the plan directory. If that directory disagrees with the plan you were handed, stop and ask. Two plans for one issue is drift. `work-queue verify` will report it either way.
 
-Record each finished task in the plan's scratch ledger, `$(ai-path sdd --name <plan-name>)/progress.md` — where `<plan-name>` is the plan directory name, falling back to `.ai/sdd/<plan-name>/progress.md` where neither `ai-path` nor `uvx` is available. Never create `progress.md` in the plan directory; that directory is the sealed artefact.
+Record each finished task in the plan's scratch ledger, `$(ai-path sdd --name <plan-name>)/progress.md` — where `<plan-name>` is the plan directory name, falling back to `.ai/sdd/<plan-name>/progress.md` where neither `ai-path` nor `uvx` is available. Never create `progress.md` in the plan directory. That directory is the sealed artefact.
 
 When every task is done and the work is merged or handed off, close the loop:
 
@@ -64,19 +64,19 @@ work-queue park --issue <N> --to human:triage --reason "found outside the plan"
 ```
 
 `kind:bug` when something is wrong, `kind:feature` when the finding names a wanted change.
-The title says what you saw; the label says what it is.
+The title says what you saw. The label says what it is.
 
 The body says what you saw, where you saw it, and why it is not being fixed now. Do not
 write `## Outcome` or `## Boundary`: those headings are what make an issue look scoped.
 
-**Note:** Tell your human partner that this skill works much better with access to subagents (Claude Code, Codex CLI, Codex App, Copilot CLI, and Gemini CLI all qualify; see your platform's subagent docs). If subagents are available, use subagent-driven-development instead of this skill.
+**Note:** Tell your human partner that this skill works much better with subagents. Claude Code, Codex CLI, Codex App, Copilot CLI, and Gemini CLI all qualify. See your platform's subagent docs. If subagents are available, use subagent-driven-development instead of this skill.
 
 ## The Process
 
 ### Step 1: Choose the Workspace
 
 Decide where this plan's code gets written **before** touching a file. The
-decision is yours to make; this skill defines one question with three answers
+decision is yours to make. This skill defines one question with three answers
 so every agent asks the same thing the same way.
 
 **Never start implementation on `main` / `master` / `develop` without your human partner's explicit consent.**
@@ -85,7 +85,7 @@ so every agent asks the same thing the same way.
 
 Do **not** ask when any of these hold:
 
-| Condition | Check | Action |
+| Condition | Test | Action |
 |---|---|---|
 | Already in a linked worktree | `GIT_DIR != GIT_COMMON` (Step 1.1), and not a submodule | Proceed. Report which worktree |
 | Workspace owned by the harness | herdr session worktree, a platform-provided throwaway checkout, or another environment-managed workspace | Proceed. Report the workspace |
@@ -105,7 +105,7 @@ ROOT=$(git rev-parse --show-toplevel)
 ```
 
 `GIT_DIR != GIT_COMMON` is also true inside a **submodule**. Before treating
-that as an existing worktree, confirm:
+that as an existing worktree, verify:
 
 ```bash
 git rev-parse --show-superproject-working-tree 2>/dev/null   # any output = submodule, not a worktree
@@ -139,8 +139,7 @@ Slot rules:
   `detached HEAD` in place of the name.
 - `<N>`: the `git status --porcelain` count from Step 1.1. Write `clean` when
   it is 0, otherwise `<N> uncommitted files`.
-- `<branch-name>`: built by the rule in Step 1.2.1. Name it before you ask;
-  do not ask the human partner to invent it.
+- `<branch-name>`: built by the rule in Step 1.2.1. Name it before you ask. Do not ask the human partner to invent it.
 
 **Omit option 3 when `<branch>` is `main`, `master`, or `develop`.** In that
 case present only options 1 and 2, and add this line directly after the
@@ -174,7 +173,7 @@ Put that work under `chore`.
 Worktree placement: single source of truth is `git-worktrees`. If that skill is not found, fallback to `.worktrees/` at the project root. So
 `feat/answer-reference-links` lives at `.worktrees/feat/answer-reference-links` in fallback mode.
 
-Validate the name before you present it:
+Verify the name before you present it:
 
 ```bash
 BRANCH="feat/answer-reference-links"
@@ -196,10 +195,10 @@ mechanics and must run in this order:
 1. Prefer a **native worktree tool** if the platform provides one — a tool
    named something like `EnterWorktree`, `WorktreeCreate`, a `/worktree`
    command, a `--worktree` flag, or herdr's workspace/worktree feature. Native
-   tools own directory placement, branching, and cleanup; bypassing them leaves
-   state your harness cannot see.
+   tools own directory placement, branching, and cleanup. If you bypass them, your
+   harness cannot see the state they left.
 2. Only with no native tool, fall back to `git worktree add`. That skill
-   covers directory selection, the `git check-ignore` safety check, dependency
+   covers directory selection, the `git check-ignore` safety test, dependency
    install, and the clean-baseline test run.
 
 **Option 2 — new branch in place.**
@@ -215,8 +214,8 @@ surprises your human partner at finish time.
 that no isolation was added.
 
 Then run Steps 2 and 3 of git-worktrees — **Project
-Setup** and **Verify Clean Baseline** — regardless of which option was chosen.
-Install dependencies and run the project's test suite to confirm a clean
+Setup** and **Prove a Clean Baseline** — regardless of which option was chosen.
+Install dependencies and run the project's test suite to verify a clean
 baseline. A dirty baseline makes every later failure ambiguous. If tests fail,
 report the failures and ask whether to proceed.
 
@@ -245,7 +244,7 @@ skip condition applied.
 
 For each task:
 1. Mark as in_progress
-2. Read that task's file (`NN-<task>.md`) plus the index's Global Constraints and Conventions; never load all task files at once
+2. Read that task's file (`NN-<task>.md`) plus the index's Global Constraints and Conventions. Never load all task files at once
 3. Follow each step exactly (the task file has bite-sized steps)
 4. Run verifications as specified
 5. Mark as completed
@@ -254,14 +253,14 @@ For each task:
 
 Before the finish step, two gates run on the whole branch:
 
-1. **Verification:** Use the `verify-completion` skill (if it is not installed, run the full suite and re-check every Deliverable manually with the same evidence block). It runs
-   the full suite on the current tree, re-checks every plan Deliverable and
+1. **Verification:** Use the `verify-completion` skill (if it is not installed, run the full suite and re-verify every Deliverable manually with the same evidence block). It runs
+   the full suite on the current tree, re-verifies every plan Deliverable and
    Acceptance statement against a passing test, and reports the evidence
    block. A red suite or an unmatched criterion stops here — fix or stop, no
    partial done.
 2. **Review:** Use the `code-review` skill once on the whole branch
    (`MERGE_BASE..HEAD`), with the plan index as the conventions anchor (if it is not installed, self-review the diff against the plan index with the same payload). Its
-   findings settle before Step 5; parked rulings ride with the branch.
+   findings settle before Step 5. Parked rulings ride with the branch.
 
 Unplanned or single-task work done in this session also exits through both
 gates, at whatever scale fits.
@@ -303,26 +302,26 @@ cleanup path.
 | Situation | Action |
 |---|---|
 | Already in a linked worktree | Skip the ask (Step 1.0) |
-| In a submodule | Treat as a normal repo; ask |
+| In a submodule | Treat as a normal repo. Ask |
 | Harness-provided workspace | Skip the ask (Step 1.0) |
-| Preference declared in instructions | Honor it; do not re-ask |
+| Preference declared in instructions | Honor it. Do not ask again |
 | Non-interactive session | Option 2, new branch in place |
 | Branch name needed | `<type>/<feature-name>` per Step 1.2.1 |
-| Name already exists | Append `-2`, `-3`; never reuse a branch |
-| Native worktree tool exists | Use it; never `git worktree add` around it |
+| Name already exists | Append `-2`, `-3`. Never reuse a branch |
+| Native worktree tool exists | Use it. Never run `git worktree add` around it |
 | No native tool | `git worktree add` per git-worktrees, or `.worktrees/<branch-name>` if skill not found |
-| On `main`/`master`/`develop` | Omit option 3; ask for explicit consent |
+| On `main`/`master`/`develop` | Omit option 3. Ask for explicit consent |
 | Baseline tests fail | Report failures + ask before writing code |
 
 ## Common Rationalizations
 
 | Excuse | Reality |
 |---|---|
-| "The user said 'go ahead', that's consent to work here" | "Go ahead" answers the task, not the isolation question. Ask Step 1.2 once; only an explicit "work on `<branch>` anyway" authorizes option 3. |
+| "The user said 'go ahead', that's consent to work here" | "Go ahead" answers the task, not the isolation question. Ask Step 1.2 once. Only an explicit "work on `<branch>` anyway" authorizes option 3. |
 | "A worktree is obviously safer, I'll just make one" | Isolation is your human partner's call, not a safety detail. Present all three options and wait. |
 | "The tree is dirty, I'll stash and make a worktree" | Stashing loses the human partner's uncommitted work if anything goes wrong. Report the count and let them choose. |
 | "They already answered this an hour ago" | A stated preference in instructions is a skip (Step 1.0). An answer to a past question in chat is not — re-ask. |
-| "We're on a detached HEAD, so I must use a worktree" | Detached HEAD is just another state. Options 2 and 3 both work; the finish skill already narrows the menu. |
+| "We're on a detached HEAD, so I must use a worktree" | Detached HEAD is just another state. Options 2 and 3 both work. The finish skill already narrows the menu. |
 | "I'll pick a worktree and mention it in passing at the end" | Isolation is settled before code is written, by question. Announcing it afterwards is not a choice. |
 | "This is a one-file fix, the question is overkill" | The friction is the point. Two extra seconds buys a workspace every later step can assume. |
 
