@@ -147,7 +147,6 @@ class GitHubTracker:
             errors.drift(f"could not release #{n} from {login}")
 
     def list_comments(self, n: int) -> Optional[List[Dict[str, Any]]]:
-        need_gh()
         r = run(["api", "--paginate", issue_path(n, "/comments?per_page=100", QUEUE_REPO),
                  "-q", ".[] | {id: .id, body: .body, user: .user} | @json"])
         if r.returncode != 0:

@@ -151,6 +151,7 @@ def findings():
 
 
 def cmd_verify(args, dry):
+    tracker.get().preflight()
     as_json = "--json" in args
     found = findings()
     finding_count = len(found)
@@ -171,6 +172,7 @@ def cmd_verify(args, dry):
 
 
 def cmd_reconcile(args, dry):
+    tracker.get().preflight()
     labels.ensure_labels(dry)
 
     all_issues = _snapshot()
