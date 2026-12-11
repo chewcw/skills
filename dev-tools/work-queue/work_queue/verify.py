@@ -7,7 +7,7 @@ the work is would be worse than reporting the gap.
 
 import os
 
-from . import artefacts, gates, gh, labels
+from . import artefacts, errors, gates, gh, labels
 
 
 def _issues():
@@ -18,7 +18,7 @@ def _snapshot():
     """One listing per run: every rule derives its rows from this."""
     all_issues = _issues()
     if all_issues is None:
-        gh.envfail("could not list the issues")
+        errors.envfail("could not list the issues")
     return all_issues
 
 
@@ -103,7 +103,7 @@ def findings():
         if state == "OPEN" and labels.has_label(label_text, "agent:spec"):
             body = gh.get_issue_body(n)
             if body is None:
-                gh.envfail(f"could not read the body of #{n}")
+                errors.envfail(f"could not read the body of #{n}")
             if not gates._has_heading_text(body, ["Outcome", "Boundary"]):
                 if gates.comment_count(n, gates.TRIAGE_MARK) == 0:
                     out.append(("V9", n, "agent:spec but no Outcome/Boundary and no triage marker"))
@@ -225,7 +225,7 @@ def cmd_reconcile(args, dry):
         elif labels.has_label(label_text, "agent:spec"):
             body = gh.get_issue_body(n)
             if body is None:
-                gh.envfail(f"could not read the body of #{n}")
+                errors.envfail(f"could not read the body of #{n}")
             if not gates._has_heading_text(body, ["Outcome", "Boundary"]):
                 if gates.comment_count(n, gates.TRIAGE_MARK) == 0:
                     gh.ghm(

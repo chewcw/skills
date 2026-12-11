@@ -1,7 +1,7 @@
 import os
 import sys
 
-from . import __version__, gh, labels
+from . import __version__, errors, gh, labels
 from . import commands, verify
 
 

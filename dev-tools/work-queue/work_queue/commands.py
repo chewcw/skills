@@ -13,7 +13,7 @@ import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import artefacts, gates, gh, labels
+from . import artefacts, errors, gates, gh, labels
 
 # Where a human parks work. `park` and `create --park` share one list, so the two
 # cannot drift into accepting different labels.
@@ -43,7 +43,7 @@ def _unknown(args, known):
     """Raise on the first argument the subcommand does not know."""
     for a in args:
         if a not in known:
-            gh.die(f"unknown option: {a}")
+            errors.die(f"unknown option: {a}")
 
 
 def _deps(body, open_numbers):
@@ -65,14 +65,14 @@ def cmd_list(args, dry):
     as_json = "--json" in args
     _unknown([a for a in args if a != "--json"], {"--stage", stage})
     if not stage:
-        gh.die("usage: work-queue list --stage <label>")
+        errors.die("usage: work-queue list --stage <label>")
     if not labels.is_queue(stage):
-        gh.die(f"'{stage}' is not a queue label")
+        errors.die(f"'{stage}' is not a queue label")
     gh.need_gh()
 
     issues = gh.list_json(state="open", fields="number,title,body,labels,assignees")
     if issues is None:
-        gh.envfail("could not list the issues")
+        errors.envfail("could not list the issues")
     open_numbers = [i["number"] for i in issues]
     rows = []
     for issue in issues:
@@ -129,7 +129,7 @@ def _search_fields(args):
     fields = [f.strip() for f in (raw or SEARCH_DEFAULT_FIELDS).split(",") if f.strip()]
     bad = [f for f in fields if f not in SEARCH_FIELDS]
     if bad:
-        gh.die(
+        errors.die(
             "search --json takes: "
             + ",".join(SEARCH_FIELDS)
             + " (unknown: "
@@ -146,9 +146,9 @@ def cmd_search(args, dry) -> int:
     fields, raw_fields = _search_fields(args) if as_json else ([], "")
     _unknown(args, {"--query", query, "--state", state, "--json", raw_fields})
     if not query or not query.strip():
-        gh.die("usage: work-queue search --query TEXT")
+        errors.die("usage: work-queue search --query TEXT")
     if state not in ("open", "closed", "all"):
-        gh.die("--state takes open, closed or all")
+        errors.die("--state takes open, closed or all")
     gh.need_gh()
 
     items = gh.json_of(
@@ -166,9 +166,9 @@ def cmd_search(args, dry) -> int:
         ]
     )
     if items is None:
-        gh.envfail("could not search the issues")
+        errors.envfail("could not search the issues")
     if len(items) >= gh.list_limit():
-        gh.warn(
+        errors.warn(
             f"hit the page limit ({gh.list_limit()}); results are incomplete. "
             "Raise QUEUE_MAX_ISSUES."
         )
@@ -249,11 +249,11 @@ def _claim_comment(n, me, repo):
     """(id, body) of the newest claim comment by me on #n, or (0, "") when there is none."""
     comments = gh.get_comments(n, repo)
     if comments is None:
-        gh.envfail(f"could not read the comments on #{n}")
+        errors.envfail(f"could not read the comments on #{n}")
     mine = []
     for c in comments:
         if not isinstance(c, dict):
-            gh.envfail(f"could not read the comments on #{n}")
+            errors.envfail(f"could not read the comments on #{n}")
         user = c.get("user") or {}
         login = user.get("login") if isinstance(user, dict) else user
         if login != me:
@@ -270,25 +270,25 @@ def cmd_record(args, dry):
     path = _opt(args, "--artefact")
     _unknown(args, {"--issue", n, "--artefact", path})
     if not n or not path:
-        gh.die("usage: work-queue record --issue N --artefact PATH")
+        errors.die("usage: work-queue record --issue N --artefact PATH")
     repo = gh.need_gh()
     current = labels.labels_of(n)
     if current is None:
-        gh.envfail(f"could not read the labels of #{n}")
+        errors.envfail(f"could not read the labels of #{n}")
     stage = next((x for x in current.split() if labels.is_queue(x)), "")
     if not stage:
-        gh.die(f"#{n} carries no queue label")
+        errors.die(f"#{n} carries no queue label")
     if not Path(path).is_file():
-        gh.die(f"no such file: {path}")
+        errors.die(f"no such file: {path}")
     owned = artefacts.frontmatter_field(path, "issue")
     if owned and owned != str(n):
-        gh.die(f"{path} names issue {owned}, not #{n}")
+        errors.die(f"{path} names issue {owned}, not #{n}")
     me = gh.get_login()
     if not me:
-        gh.envfail("cannot determine the logged-in account")
+        errors.envfail("cannot determine the logged-in account")
     cid, body = _claim_comment(n, me, repo)
     if not cid:
-        gh.die(f"no claim comment by {me} on #{n}; run claim first")
+        errors.die(f"no claim comment by {me} on #{n}; run claim first")
     claimed = ""
     for line in body.split("\n"):
         if line.startswith("- work: "):
@@ -296,7 +296,7 @@ def cmd_record(args, dry):
             break
     rung = stage.split(":", 1)[1]
     if claimed and claimed != rung:
-        gh.die(f"the claim on #{n} is for {claimed}, and the issue is at {stage}")
+        errors.die(f"the claim on #{n} is for {claimed}, and the issue is at {stage}")
     stored = artefacts.display_artefact(path)
     new_body = _with_artefact(body, stored)
     gh.ghm(
@@ -308,7 +308,7 @@ def cmd_record(args, dry):
         return 0
     again = gh.get_issue_comment(cid, repo)
     if again is None or again.strip() != new_body.strip():
-        gh.drift(f"the artefact line did not land on #{n}")
+        errors.drift(f"the artefact line did not land on #{n}")
     print(f"recorded {stored} on #{n}")
     return 0
 
@@ -319,15 +319,15 @@ def cmd_claim(args, dry):
     harness = _opt(args, "--harness")
     session = _opt(args, "--session")
     if not stage:
-        gh.die("usage: work-queue claim --stage <label> [--issue N] [--harness NAME] [--session NAME]")
+        errors.die("usage: work-queue claim --stage <label> [--issue N] [--harness NAME] [--session NAME]")
     if not labels.is_queue(stage):
-        gh.die(f"'{stage}' is not a queue label")
+        errors.die(f"'{stage}' is not a queue label")
     gh.need_gh()
     labels.ensure_labels(dry)
 
     me = gh.get_login()
     if not me:
-        gh.envfail("cannot determine the logged-in account")
+        errors.envfail("cannot determine the logged-in account")
     if not harness:
         harness = gh.detect_harness()
     if not session:
@@ -337,9 +337,9 @@ def cmd_claim(args, dry):
         target = want
         current = labels.labels_of(target)
         if current is None:
-            gh.envfail(f"could not read the labels of #{target}")
+            errors.envfail(f"could not read the labels of #{target}")
         if not labels.has_label(current, stage):
-            gh.die(f"#{target} is not at {stage}")
+            errors.die(f"#{target} is not at {stage}")
     else:
         target = ""
         for row in _frontier_rows(stage):
@@ -362,7 +362,7 @@ def cmd_claim(args, dry):
     # The first line is the only part of the comment the race check parses.
     bodies = gh.get_issue_comments(target)
     if bodies is None:
-        gh.envfail(f"could not read back the claim on #{target}")
+        errors.envfail(f"could not read back the claim on #{target}")
     newest = ""
     for text in bodies:
         if text.startswith("claim:"):
@@ -370,7 +370,7 @@ def cmd_claim(args, dry):
     first = newest.split("\n")[0]
     if not (first == f"claim: {me}" or first.startswith(f"claim: {me} ")):
         gh.run(["issue", "edit", str(target), "--remove-assignee", "@me"])
-        gh.die(f"lost the claim on #{target} to: {newest or 'another runner'}")
+        errors.die(f"lost the claim on #{target} to: {newest or 'another runner'}")
 
     art, nxt = _claim_artefact(stage, target)
     print(f"claimed #{target}")
@@ -383,7 +383,7 @@ def _frontier_rows(stage):
     """The same frontier cmd_list prints, as dicts, without printing."""
     issues = gh.list_json(state="open", fields="number,title,body,labels,assignees")
     if issues is None:
-        gh.envfail("could not list the issues")
+        errors.envfail("could not list the issues")
     open_numbers = [i["number"] for i in issues]
     rows = []
     for issue in issues:
@@ -411,9 +411,9 @@ def cmd_move(args, dry):
     reason = _opt(args, "--reason")
     _unknown(args, {"--issue", n, "--to", to, "--spec", spec, "--plan", plan, "--reason", reason})
     if not n or not to:
-        gh.die("usage: work-queue move --issue N --to <label>")
+        errors.die("usage: work-queue move --issue N --to <label>")
     if not labels.is_vocab(to):
-        gh.die(f"'{to}' is not in the vocabulary (see: work-queue init --help)")
+        errors.die(f"'{to}' is not in the vocabulary (see: work-queue init --help)")
     gh.need_gh()
 
     # One precondition for every rung, separate from the evidence each rung demands.
@@ -429,7 +429,7 @@ def cmd_move(args, dry):
         gates.gate_plan(plan, n)
     elif to.startswith("human:"):
         if not reason:
-            gh.die(f"--reason is required to move to {to}")
+            errors.die(f"--reason is required to move to {to}")
 
     if labels.is_queue(to):
         labels.apply_queue_label(n, to, dry)
@@ -475,18 +475,18 @@ def _done_evidence(n, pr, branch, base):
     Read that shows unlanded work: exit 1, naming the remedy.
     """
     if base and not branch:
-        gh.die("--base only applies together with --branch")
+        errors.die("--base only applies together with --branch")
     if pr:
         view = gh.pr_view(pr)
         if view is None:
-            gh.envfail(f"could not read pull request #{pr}")
+            errors.envfail(f"could not read pull request #{pr}")
         if branch and view.get("headRefName") != branch:
-            gh.die(
+            errors.die(
                 f"pull request #{pr} is from '{view.get('headRefName')}', not '{branch}'; "
                 "pass the branch the PR actually carries"
             )
         if view.get("state") != "MERGED":
-            gh.die(
+            errors.die(
                 f"pull request #{pr} is {view.get('state')}; a done close needs a merged PR, "
                 "or a local merge named with --branch"
             )
@@ -494,15 +494,15 @@ def _done_evidence(n, pr, branch, base):
     if branch:
         target = base or gh.default_branch()
         if not target:
-            gh.envfail("could not read the default branch; pass --base <name> explicitly")
+            errors.envfail("could not read the default branch; pass --base <name> explicitly")
         landed, detail = artefacts.branch_on_base(branch, target)
         if not landed:
-            gh.die(
+            errors.die(
                 f"branch '{branch}' is not on '{target}' ({detail}); merge locally or merge "
                 "the pull request first, then close with --branch or --pr"
             )
         return
-    gh.die(
+    errors.die(
         f"#{n} has a plan; a done close needs landing evidence: "
         "--pr <n> for a merged pull request, or --branch <name> for a local merge"
     )
@@ -516,9 +516,9 @@ def cmd_close(args, dry):
     of = _opt(args, "--of")
     concept = _opt(args, "--concept")
     if not n:
-        gh.die("--issue N is required")
+        errors.die("--issue N is required")
     if reason not in states:
-        gh.die("--reason must be done, wontfix, dup or deferred")
+        errors.die("--reason must be done, wontfix, dup or deferred")
     gh.need_gh()
 
     pr = _opt(args, "--pr")
@@ -528,7 +528,7 @@ def cmd_close(args, dry):
                     "--concept", concept, "--pr", pr, "--branch", branch, "--base", base})
     gated = reason == "done" and bool(artefacts.plan_dir_for(n))
     if (pr or branch or base) and not gated:
-        gh.die("--pr, --branch, and --base only apply to a planned issue closing as done")
+        errors.die("--pr, --branch, and --base only apply to a planned issue closing as done")
     if gated:
         _done_evidence(n, pr, branch, base)
 
@@ -544,11 +544,11 @@ def cmd_close(args, dry):
         if not concept:
             read = gh.get_issue(n)
             if read is None:
-                gh.envfail(f"could not read the title of #{n}")
+                errors.envfail(f"could not read the title of #{n}")
             title = read.get("title")
         slug = concept or slug_of(title)
         if not slug:
-            gh.die(f"could not derive a concept name for #{n}, pass --concept SLUG")
+            errors.die(f"could not derive a concept name for #{n}, pass --concept SLUG")
         record_rejection(n, slug, note or "no reason given", dry)
         body += f"\n- recorded in {Path(artefacts.out_of_scope_dir(), slug + '.md').as_posix()}"
 
@@ -558,7 +558,7 @@ def cmd_close(args, dry):
 
     current = labels.labels_of(n)
     if current is None:
-        gh.envfail(f"could not read the labels of #{n}")
+        errors.envfail(f"could not read the labels of #{n}")
     for name in labels.vocab_names():
         if labels.is_queue(name) and labels.has_label(current, name):
             labels.remove_label(n, name, dry)
@@ -575,13 +575,13 @@ def cmd_reopen(args, dry):
     n = _opt(args, "--issue")
     reason = _opt(args, "--reason")
     if not n:
-        gh.die("--issue N is required")
+        errors.die("--issue N is required")
     if not reason:
-        gh.die("--reason TEXT is required")
+        errors.die("--reason TEXT is required")
     gh.need_gh()
     r = gh.ghm(["issue", "reopen", str(n)], dry)
     if r is not None and r.returncode != 0:
-        gh.drift(f"could not reopen #{n}")
+        errors.drift(f"could not reopen #{n}")
     labels.remove_label(n, "deferred", dry)
     labels.apply_queue_label(n, "human:triage", dry)
     gh.ghm(["issue", "comment", str(n), "--body", f"Reopened: {reason}"], dry)
@@ -594,11 +594,11 @@ def cmd_park(args, dry):
     to = _opt(args, "--to")
     reason = _opt(args, "--reason")
     if not n:
-        gh.die("--issue N is required")
+        errors.die("--issue N is required")
     if to not in PARK_TARGETS:
-        gh.die("--to must be one of: " + " ".join(PARK_TARGETS))
+        errors.die("--to must be one of: " + " ".join(PARK_TARGETS))
     if not reason:
-        gh.die("--reason TEXT is required")
+        errors.die("--reason TEXT is required")
     gh.need_gh()
     gh.ghm(["issue", "comment", str(n), "--body", f"Parked at {to}: {reason}"], dry)
     labels.apply_queue_label(n, to, dry)
@@ -610,14 +610,14 @@ def cmd_kind(args, dry):
     n = _opt(args, "--issue")
     to = _opt(args, "--to")
     if not n:
-        gh.die("--issue N is required")
+        errors.die("--issue N is required")
     if not labels.is_item_kind(to):
-        gh.die("--to must be one of: " + " ".join(labels.ITEM_KINDS))
+        errors.die("--to must be one of: " + " ".join(labels.ITEM_KINDS))
     gh.need_gh()
     labels.ensure_labels(dry)
     current = labels.labels_of(n)
     if current is None:
-        gh.envfail(f"could not read the labels of #{n}")
+        errors.envfail(f"could not read the labels of #{n}")
     # The axis holds one value, so the previous answer is removed rather than stacked.
     for name in labels.ITEM_KINDS:
         if name != to and labels.has_label(current, name):
@@ -631,14 +631,14 @@ def cmd_priority(args, dry):
     n = _opt(args, "--issue")
     to = _opt(args, "--to")
     if not n:
-        gh.die("--issue N is required")
+        errors.die("--issue N is required")
     if not labels.is_priority(to):
-        gh.die("--to must be one of: " + " ".join(labels.PRIORITIES))
+        errors.die("--to must be one of: " + " ".join(labels.PRIORITIES))
     gh.need_gh()
     labels.ensure_labels(dry)
     current = labels.labels_of(n)
     if current is None:
-        gh.envfail(f"could not read the labels of #{n}")
+        errors.envfail(f"could not read the labels of #{n}")
     # Single value, so the previous answer is removed rather than stacked.
     for name in labels.PRIORITIES:
         if name != to and labels.has_label(current, name):
@@ -670,10 +670,10 @@ def promote_file(path, n):
 def _body_text(path: str) -> str:
     file_path = Path(path)
     if not file_path.is_file():
-        gh.die("no such file: " + path)
+        errors.die("no such file: " + path)
     text = file_path.read_text()
     if not text.strip():
-        gh.die("body file is empty: " + path)
+        errors.die("body file is empty: " + path)
     return text
 
 
@@ -682,11 +682,11 @@ def _post_comment(issue: str, body_text: str, marker_prefix: str, dry: bool) -> 
         lines = body_text.splitlines()
         first = next((i for i, line in enumerate(lines) if line.strip()), None)
         if first is None or not lines[first].startswith(marker_prefix):
-            gh.die(f"first line must be the marker: {marker_prefix}")
+            errors.die(f"first line must be the marker: {marker_prefix}")
         if not "\n".join(lines[first + 1 :]).strip():
-            gh.die("a marker with no text under it renders as a blank comment")
+            errors.die("a marker with no text under it renders as a blank comment")
         if marker_prefix == gates.TRIAGE_MARK and gates.comment_count(issue, marker_prefix) > 0:
-            gh.die(f"#{issue} already carries a triage marker")
+            errors.die(f"#{issue} already carries a triage marker")
 
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
         handle.write(body_text)
@@ -698,11 +698,11 @@ def _post_comment(issue: str, body_text: str, marker_prefix: str, dry: bool) -> 
 
     bodies = gh.get_issue_comments(issue)
     if bodies is None or not bodies:
-        gh.drift(f"the comment did not land on #{issue}")
+        errors.drift(f"the comment did not land on #{issue}")
         return
     posted = bodies[-1]
     if posted.strip() != body_text.strip():
-        gh.drift(f"the comment did not land on #{issue}")
+        errors.drift(f"the comment did not land on #{issue}")
 
 
 def cmd_comment(args, dry) -> int:
@@ -712,9 +712,9 @@ def cmd_comment(args, dry) -> int:
     has_marker = "--marker" in args
     _unknown(args, {"--issue", issue, "--body-file", path, "--marker", marker})
     if has_marker and marker not in ("spec", "triage"):
-        gh.die("--marker takes spec or triage")
+        errors.die("--marker takes spec or triage")
     if not issue or not path:
-        gh.die("usage: work-queue comment --issue N --body-file F")
+        errors.die("usage: work-queue comment --issue N --body-file F")
     gh.need_gh()
     text = _body_text(path)
     marker_prefix = {
@@ -732,11 +732,11 @@ def cmd_edit_body(args, dry) -> int:
     path = _opt(args, "--body-file")
     _unknown(args, {"--issue", issue, "--body-file", path})
     if not issue or not path:
-        gh.die("usage: work-queue edit-body --issue N --body-file F")
+        errors.die("usage: work-queue edit-body --issue N --body-file F")
     text = _body_text(path)
     heading = artefacts.first_heading(text)
     if not heading:
-        gh.die("body has no heading: " + path)
+        errors.die("body has no heading: " + path)
     gh.need_gh()
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as handle:
         handle.write(text)
@@ -747,7 +747,7 @@ def cmd_edit_body(args, dry) -> int:
         return 0
     readback = gh.get_issue_body(issue)
     if readback is None or heading not in readback:
-        gh.drift(f"the body of #{issue} does not carry: {heading}")
+        errors.drift(f"the body of #{issue} does not carry: {heading}")
     print(f"edited #{issue}")
     return 0
 
@@ -773,7 +773,7 @@ def create_issue(
         return ""
     num = url.rstrip("/").split("/")[-1]
     if not num.isdigit():
-        gh.die("could not read an issue number from: " + url)
+        errors.die("could not read an issue number from: " + url)
     if rung:
         labels.apply_queue_label(num, rung, dry)
     if kind_label:
@@ -816,38 +816,38 @@ def cmd_publish_spec(args, dry) -> int:
     _unknown(args, known)
 
     if (issue is not None) == new:
-        gh.die("usage: work-queue publish-spec --spec F (--issue N | --new)")
+        errors.die("usage: work-queue publish-spec --spec F (--issue N | --new)")
     if not Path(path).is_file():
-        gh.die("no such spec file: " + path)
+        errors.die("no such spec file: " + path)
     topic = topic or artefacts.frontmatter_field(path, "topic")
     if not topic:
-        gh.die(f"spec has no 'topic': {path}")
+        errors.die(f"spec has no 'topic': {path}")
     gate = artefacts.frontmatter_field(path, "gate")
     if gates.gate_failed(path):
-        gh.die(f"spec records 'gate: {gate}': {path}")
+        errors.die(f"spec records 'gate: {gate}': {path}")
     owned = artefacts.frontmatter_field(path, "issue")
     if owned and owned not in ("0", "none"):
         if new:
-            gh.die(
+            errors.die(
                 f"{path} already names issue {owned}; publish it onto that issue with "
                 f"--issue {owned}, or clear the field to make a new one"
             )
         if owned != str(issue):
-            gh.die(
+            errors.die(
                 f"{path} already names issue {owned}, not #{issue}; "
                 "one spec is published onto one issue"
             )
     body = artefacts.body_without_frontmatter(path)
     if not artefacts.first_heading(body):
-        gh.die(f"spec body has no heading: {path}")
+        errors.die(f"spec body has no heading: {path}")
     marked = "<!-- spec: " + topic + " -->\n\n" + body
     size = len(marked.encode())
     if size > 65536:
-        gh.die(f"marked spec is {size} bytes; the limit is 65536 bytes: {path}")
+        errors.die(f"marked spec is {size} bytes; the limit is 65536 bytes: {path}")
 
     if new:
         if not kind or not labels.is_item_kind(kind):
-            gh.die("--kind is required and must be one of: " + " ".join(labels.ITEM_KINDS))
+            errors.die("--kind is required and must be one of: " + " ".join(labels.ITEM_KINDS))
         if any(labels.is_queue(label) for label in supplied_labels):
             gates.gate_spec_file(path, "")
         rung = ""
@@ -862,14 +862,14 @@ def cmd_publish_spec(args, dry) -> int:
         if dry:
             return 0
         if not num:
-            gh.die("could not create a spec issue")
+            errors.die("could not create a spec issue")
         spec_in = "body"
     else:
         num = str(issue)
         gh.need_gh()
         bodies = gh.get_issue_comments(num)
         if bodies is None:
-            gh.envfail(f"could not read the comments of #{num}")
+            errors.envfail(f"could not read the comments of #{num}")
         newest = ""
         for text in bodies:
             if text.startswith("<!-- spec:"):
@@ -895,20 +895,20 @@ def cmd_recover_spec(args, dry) -> int:
     issue = _opt(args, "--issue")
     _unknown(args, {"--issue", issue})
     if not issue:
-        gh.die("usage: work-queue recover-spec --issue N")
+        errors.die("usage: work-queue recover-spec --issue N")
     gh.need_gh()
     read = gh.get_issue(issue)
     if read is None:
-        gh.envfail(f"could not read #{issue}")
+        errors.envfail(f"could not read #{issue}")
     marked = gh.get_issue_comments(issue)
     if marked is None:
-        gh.envfail(f"could not read #{issue}")
+        errors.envfail(f"could not read #{issue}")
     spec_comments = [t for t in marked if t.startswith("<!-- spec:")]
     text = spec_comments[-1] if spec_comments else (read.get("body") or "")
     if not text:
         resolved = gh.run(["issue", "view", str(issue), "--json", "number"])
         if resolved.returncode != 0:
-            gh.die(f"no such issue: #{issue}")
+            errors.die(f"no such issue: #{issue}")
     print(text)
     return 0
 
@@ -934,30 +934,30 @@ def cmd_create(args, dry):
     _unknown(args, known)
 
     if not title or not path:
-        gh.die("usage: work-queue create --title T --body-file F")
+        errors.die("usage: work-queue create --title T --body-file F")
     text = _body_text(path)
     if not artefacts.first_heading(text):
-        gh.die("body has no heading: " + path)
+        errors.die("body has no heading: " + path)
     if has_park and park not in PARK_TARGETS:
-        gh.die("--park must be one of: " + " ".join(PARK_TARGETS))
+        errors.die("--park must be one of: " + " ".join(PARK_TARGETS))
     if kind and not labels.is_item_kind(kind):
-        gh.die("--kind must be one of: " + " ".join(labels.ITEM_KINDS))
+        errors.die("--kind must be one of: " + " ".join(labels.ITEM_KINDS))
     if priority and not labels.is_priority(priority):
-        gh.die("--priority must be one of: " + " ".join(labels.PRIORITIES))
+        errors.die("--priority must be one of: " + " ".join(labels.PRIORITIES))
     # A question waits for an answer before anyone can say what the work is, so it is the
     # one park target that takes no kind.
     queued = (bool(park) and park != "human:question") or any(
         labels.is_queue(label) for label in extra_labels
     )
     if queued and not kind:
-        gh.die("--kind is required when the issue lands in the queue; human:question is the exception")
+        errors.die("--kind is required when the issue lands in the queue; human:question is the exception")
     gh.need_gh()
 
     num = create_issue(title, text, kind or "", park or "", extra_labels, dry, priority or "")
     if dry:
         return 0
     if not num:
-        gh.die("could not create an issue titled: " + title)
+        errors.die("could not create an issue titled: " + title)
     print("#" + num)
     return 0
 
@@ -965,20 +965,20 @@ def cmd_create(args, dry):
 def cmd_promote(args, dry):
     path = _opt(args, "--file")
     if not path:
-        gh.die("usage: work-queue promote --file <inbox file>")
+        errors.die("usage: work-queue promote --file <inbox file>")
     if not Path(path).is_file():
-        gh.die(f"no such file: {path}")
+        errors.die(f"no such file: {path}")
     if not artefacts.frontmatter_field(path, "captured"):
-        gh.die(f"{path} has no 'captured:' frontmatter, so it is not a capture")
+        errors.die(f"{path} has no 'captured:' frontmatter, so it is not a capture")
     if artefacts.frontmatter_field(path, "issue"):
-        gh.die(f"{path} is already promoted, its frontmatter names an issue")
+        errors.die(f"{path} is already promoted, its frontmatter names an issue")
     title = artefacts.frontmatter_field(path, "title")
     if not title:
-        gh.die(f"{path} has no 'title:' frontmatter")
+        errors.die(f"{path} has no 'title:' frontmatter")
     # Checked before the issue exists, so a bad value leaves no half-made issue behind.
     kind = artefacts.frontmatter_field(path, "kind")
     if kind and not labels.is_item_kind("kind:" + kind):
-        gh.die(f"{path} records 'kind: {kind}', which is not one of: " + " ".join(k.split(':', 1)[1] for k in labels.ITEM_KINDS))
+        errors.die(f"{path} records 'kind: {kind}', which is not one of: " + " ".join(k.split(':', 1)[1] for k in labels.ITEM_KINDS))
     gh.need_gh()
     if dry:
         print(f"would: gh issue create --title {title} --body-file {path}")
@@ -996,7 +996,7 @@ def cmd_promote(args, dry):
         dry,
     )
     if not num:
-        gh.die(f"could not create an issue from {path}")
+        errors.die(f"could not create an issue from {path}")
     promote_file(path, num)
     print(f"#{num} promoted from {path}")
     return 0
@@ -1006,7 +1006,7 @@ def cmd_icebox(args, dry):
     gh.need_gh()
     deferred = gh.list_json(state="closed", labels="deferred", fields="number,title")
     if deferred is None:
-        gh.envfail("could not list the deferred issues")
+        errors.envfail("could not list the deferred issues")
     for issue in deferred:
         print(f"#{issue['number']}\t{issue['title']}")
     return 0
@@ -1015,17 +1015,17 @@ def cmd_icebox(args, dry):
 def cmd_triage(args, dry):
     n = _opt(args, "--issue")
     if not n:
-        gh.die("usage: work-queue triage --issue N")
+        errors.die("usage: work-queue triage --issue N")
     gh.need_gh()
     body = gh.get_issue_body(n)
     if body is None:
-        gh.envfail(f"could not read the body of #{n}")
+        errors.envfail(f"could not read the body of #{n}")
     current = labels.labels_of(n)
     if current is None:
-        gh.envfail(f"could not read the labels of #{n}")
+        errors.envfail(f"could not read the labels of #{n}")
     bodies = gh.get_issue_comments(n)
     if bodies is None:
-        gh.envfail(f"could not read the comments of #{n}")
+        errors.envfail(f"could not read the comments of #{n}")
     tri = ""
     for text in bodies:
         if text.startswith(gates.TRIAGE_MARK):
@@ -1047,9 +1047,9 @@ def cmd_triage(args, dry):
 def cmd_migrate(args, dry):
     path = _opt(args, "--map")
     if not path:
-        gh.die("usage: work-queue migrate --map FILE   (lines: old->new, or old->- to drop)")
+        errors.die("usage: work-queue migrate --map FILE   (lines: old->new, or old->- to drop)")
     if not Path(path).is_file():
-        gh.die(f"no such map file: {path}")
+        errors.die(f"no such map file: {path}")
     gh.need_gh()
     labels.ensure_labels(dry)
     for raw in Path(path).read_text().splitlines():
@@ -1057,23 +1057,23 @@ def cmd_migrate(args, dry):
         if not line:
             continue
         if "->" not in line:
-            gh.die(f"map line needs old->new: {line}")
+            errors.die(f"map line needs old->new: {line}")
         old, new = line.split("->", 1)
         old, new = old.strip(), new.strip()
         if not old:
             continue
         listed = gh.list_json(state="all", labels=old, fields="number")
         if listed is None:
-            gh.envfail("could not list the issues")
+            errors.envfail("could not list the issues")
         numbers = [i["number"] for i in listed]
         for n in numbers:
             if new != "-":
                 r = gh.ghm(["issue", "edit", str(n), "--add-label", new], dry)
                 if r is not None and r.returncode != 0:
-                    gh.warn(f"could not add {new} to #{n}")
+                    errors.warn(f"could not add {new} to #{n}")
             r = gh.ghm(["issue", "edit", str(n), "--remove-label", old], dry)
             if r is not None and r.returncode != 0:
-                gh.warn(f"could not remove {old} from #{n}")
+                errors.warn(f"could not remove {old} from #{n}")
             print(f"#{n}: {old} → {new}")
         gh.ghm(["label", "delete", old, "--yes"], dry)
         if dry:
@@ -1081,9 +1081,9 @@ def cmd_migrate(args, dry):
         else:
             remaining = gh.get_label_names()
             if remaining is None:
-                gh.warn(f"could not verify the deletion of label '{old}'")
+                errors.warn(f"could not verify the deletion of label '{old}'")
             elif old in remaining:
-                gh.warn(f"could not delete label '{old}'")
+                errors.warn(f"could not delete label '{old}'")
             else:
                 print(f"label '{old}' gone")
     print("migrate done. Next: work-queue verify")
@@ -1105,19 +1105,19 @@ def cmd_wait(args, dry):
     interval = _opt(args, "--interval", "60")
     _unknown(args, {"--pr", pr, "--timeout", timeout, "--interval", interval})
     if not pr:
-        gh.die("usage: work-queue wait --pr N [--timeout SECS] [--interval SECS]")
+        errors.die("usage: work-queue wait --pr N [--timeout SECS] [--interval SECS]")
     try:
         timeout = int(timeout)
     except (TypeError, ValueError):
-        gh.die("--timeout takes 1 to 1800 seconds")
+        errors.die("--timeout takes 1 to 1800 seconds")
     if not 1 <= timeout <= 1800:
-        gh.die("--timeout takes 1 to 1800 seconds")
+        errors.die("--timeout takes 1 to 1800 seconds")
     try:
         interval = int(interval)
     except (TypeError, ValueError):
-        gh.die("--interval takes 15 to 120 seconds")
+        errors.die("--interval takes 15 to 120 seconds")
     if not 15 <= interval <= 120:
-        gh.die("--interval takes 15 to 120 seconds")
+        errors.die("--interval takes 15 to 120 seconds")
     if dry:
         print(f"would wait for checks on #{pr}")
         return 0

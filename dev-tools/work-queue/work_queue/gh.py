@@ -10,26 +10,9 @@ import shutil
 import subprocess
 import sys
 
+from . import errors
+
 QUEUE_REPO = os.environ.get("GH_REPO", "")
-
-
-def die(msg):
-    print(f"error: {msg}", file=sys.stderr)
-    raise SystemExit(1)
-
-
-def envfail(msg):
-    print(f"error: {msg}", file=sys.stderr)
-    raise SystemExit(2)
-
-
-def drift(msg):
-    print(f"drift: {msg}", file=sys.stderr)
-    raise SystemExit(3)
-
-
-def warn(msg):
-    print(f"warn: {msg}", file=sys.stderr)
 
 
 def run(args):
@@ -59,13 +42,13 @@ def ghm(args, dry):
 def need_gh():
     global QUEUE_REPO
     if shutil.which("gh") is None:
-        envfail("gh is not installed. Write the artefacts only.")
+        errors.envfail("gh is not installed. Write the artefacts only.")
     if run(["auth", "status"]).returncode != 0:
-        envfail("gh is not authenticated. Write the artefacts only.")
+        errors.envfail("gh is not authenticated. Write the artefacts only.")
     if not QUEUE_REPO:
         QUEUE_REPO = out(["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"])
         if not QUEUE_REPO:
-            envfail("no GitHub repo resolved. Write the artefacts only.")
+            errors.envfail("no GitHub repo resolved. Write the artefacts only.")
     return QUEUE_REPO
 
 
@@ -96,7 +79,7 @@ def list_json(state="open", labels=None, fields="number"):
     if items is None:
         return None
     if len(items) >= list_limit():
-        warn(
+        errors.warn(
             f"hit the page limit ({list_limit()}); results are incomplete. "
             "Raise QUEUE_MAX_ISSUES."
         )
