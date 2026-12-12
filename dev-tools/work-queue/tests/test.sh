@@ -2099,6 +2099,7 @@ out=$("$queue" search --query "transports?" 2>&1); check "keyword mode reads the
 out=$("$queue" search --query "transports?" --match regex 2>&1); contains "#2" "$out" "regex mode matches the title"
 out=$("$queue" search --query "no media|nothing here" --match regex 2>&1); contains "#2" "$out" "regex mode matches the body"
 out=$("$queue" search --query "priority:normal" --match regex 2>&1); contains "#5" "$out" "regex mode matches a label name"
+out=$("$queue" search --query "TRANSPORTS" --match regex 2>&1); contains "#2" "$out" "the match ignores case"
 out=$("$queue" search --query "zzz|qqq" --match regex 2>&1); check "no match prints nothing" "$out" ""
 
 echo "T62b regex mode honours --state and --json"
@@ -2114,7 +2115,7 @@ newrepo; seed; "$queue" init >/dev/null
 out=$("$queue" search --query "[" --match regex 2>&1); check "a bad pattern exits 1" "$?" "1"
 contains "bad regex" "$out" "the refusal names the regex"
 out=$("$queue" search --query "x" --match fuzzy 2>&1); check "an unknown --match value exits 1" "$?" "1"
-contains "keyword" "$out" "the accepted values are printed"
+contains "takes keyword or regex" "$out" "the accepted values are printed"
 
 echo "T62d regex mode announces a truncated page"
 newrepo; seed; "$queue" init >/dev/null
