@@ -324,6 +324,22 @@ def base_is_behind(main, base, remote):
         return False
 
 
+def same_tree(main, branch, ref):
+    """True when the branch tip tree equals the tree at the checked ref.
+
+    A rebase merge rewrites every branch commit, so the ancestry and
+    single-commit patch proofs both miss it. The end tree still matches
+    when every branch change landed on the ref.
+    """
+    trees = []
+    for rev in (ref, "refs/heads/" + branch):
+        r = git(["rev-parse", "--verify", "--quiet", rev + "^{tree}"], main)
+        if r.returncode != 0 or not r.stdout.strip():
+            return False
+        trees.append(r.stdout.strip())
+    return trees[0] == trees[1]
+
+
 def delete_branch(main, branch, base):
     """Safe delete only. Never forced.
 
@@ -358,6 +374,11 @@ def delete_branch(main, branch, base):
             if r.returncode != 0:
                 return "failed", r.stderr.strip()
             return "deleted", f"squashed as {commit} on {ref}"
+    if same_tree(main, branch, base):
+        r = git(["branch", "-D", branch], main)
+        if r.returncode != 0:
+            return "failed", r.stderr.strip()
+        return "deleted", f"same tree as {base}"
     if ref_exists(main, remote) and base_is_behind(main, base, remote):
         return "kept", f"local {base} is behind {remote}; pull and re-run"
     return "kept", f"content not on {base}"
