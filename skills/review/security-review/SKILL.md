@@ -210,3 +210,8 @@ Before reporting the pass done:
 - `code-review` — the loop this lens plugs into
 - `dual-blind-review` — when a security finding is contested or stakes are high
 - `systematic-debugging` — when a finding needs a reproduction before it is believed
+
+## Next skill
+
+- If a security finding is contested or the stakes are high: `dual-blind-review` - pass the finding and its evidence line.
+- If a finding needs a reproduction before it is believed: `systematic-debugging` - pass the finding and the suspected code path.
