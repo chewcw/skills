@@ -2,7 +2,7 @@
 name: release
 description: Take verified work the last mile. This covers the pre-release checklist, the version bump and tag, publish, deploy, staged rollout, and the rollback plan written before the deploy starts. Use it when the user says "release it", "tag it", "deploy", "publish this version", "cut a release", or "roll this out". Use it also when a merge has landed and someone has to make it live. Human-started only, because it changes production state. Not for writing PR text, release notes, or a changelog, which is ship.
 disable-model-invocation: true
-compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
+compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Release
@@ -159,8 +159,10 @@ One dated file, the release notes the next person reads:
 - Anything that surprised you.
 
 Where it goes is the repo's decision. `ship` already resolves the changelog. If
-there is no changelog, `.ai/releases/YYYY-MM-DD-HHMMSS-<version>.md` is the fallback, and say
-once that you fell back to it.
+there is no changelog, store the note with
+`ai-path put releases --name YYYY-MM-DD-HHMMSS-<version>.md` and say once that you fell back to it.
+Where neither `ai-path` nor `uvx` is available, write `.ai/releases/<file>` and say once that you
+fell back to it.
 
 ## What this skill never does
 

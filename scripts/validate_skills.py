@@ -542,7 +542,7 @@ def ste_check(skill: Path) -> list[str]:
 # A directory is printed only for a kind that is a tree by nature: a plan
 # directory with its seal, the per-plan scratch dir, an evidence bundle. Every
 # other kind is stored and read through put, get and list.
-INTERP_ALLOWED = frozenset({"plans", "sdd", "evidence"})
+INTERP_ALLOWED = frozenset({"plans", "sdd", "evidence", "brainstorm"})
 
 # No file is carrying a flat-kind interpolation any more. The dict stays empty
 # so a new one fails the gate immediately.

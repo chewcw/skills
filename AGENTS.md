@@ -36,8 +36,8 @@
 
 - A flat kind is one file per name. Read it with `ai-path get`, write it with `ai-path put`,
   enumerate it with `ai-path list`. Never turn it into a directory.
-- Only `plans`, `sdd` and `evidence` may be interpolated as `$(ai-path <kind>)`, because each
-  is a tree. `scripts/validate_skills.py` fails on any other kind.
+- Only `plans`, `sdd`, `evidence` and `brainstorm` may be interpolated as `$(ai-path <kind>)`,
+  because each is a tree. `scripts/validate_skills.py` fails on any other kind.
 
 ## Sharing content between skills
 
