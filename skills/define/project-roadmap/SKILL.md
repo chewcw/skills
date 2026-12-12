@@ -88,7 +88,7 @@ Then run the gate: `python3 scripts/validate_roadmap.py docs/roadmap/<slug>`. It
 
 Every `RQ-` or `C-` that shipped short gets exactly one disposition. Leftover never inherits its old slot: a re-home is a new sequencing decision made now, and the line records which one it was. Then run the checks below again on every release that moved, because a re-home can break a dependency line that was fine before.
 
-Both kinds end the same way. Bump `revision` and write the changelog entry that names the affected releases. Take the plain yes. Then copy `ROADMAP.md` to the next `history/rev-<NN>.md` and run the gate again.
+Both kinds end the same way. Bump `revision` and write the changelog entry that names the affected releases. Write the entry first under `## Changelog`, above older entries. Take the plain yes. Then copy `ROADMAP.md` to the next `history/rev-<NN>.md` and run the gate again.
 
 ## Checks before approval
 
