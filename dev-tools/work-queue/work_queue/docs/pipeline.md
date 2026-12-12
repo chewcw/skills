@@ -177,12 +177,12 @@ Then route the cause:
 
 Rules:
 
-- **A spec is marked and kept.** A plan names its spec as `spec: <topic>@<rev>`.
+- **Do not remove the spec file. Mark it.** A plan names its spec as `spec: <topic>@<rev>`.
   `verify` compares the two numbers. The file is also the record of why the change was tried.
 - **A reverted spec is not `ready`.** A ready spec is plannable. A superseded or revised spec
   is not, so the item returns to `agent:spec`. That rung is where a spec gets edited.
 - **A weak build is not a design change.** Do not bump `revision` for a bad build. Bump it
-  only when a decision changes. The old plan then shows up as stale, which stands.
+  only when a decision changes. The old plan then shows up as stale, which is the intended signal.
 
 ## One page
 
