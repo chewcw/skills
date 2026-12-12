@@ -24,7 +24,20 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/plan/writing-plans" \
   "$tmp/skills/build/subagent-driven-development" \
   "$tmp/skills/build/executing-plans"
-cp "$gate" "$tmp/scripts/validate_skills.py"
+# The fake executing-plans fixture carries no flat site, while the real
+# INTERP_BASELINE freezes one. Drop that entry from every temp gate copy.
+# After Task 5 deletes the entry upstream there is nothing to strip.
+reset_gate() {
+  cp "$gate" "$tmp/scripts/validate_skills.py"
+  python3 - "$tmp/scripts/validate_skills.py" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1]); t = p.read_text()
+line = '    "skills/build/executing-plans/SKILL.md": 1,\n'
+if line in t:
+    p.write_text(t.replace(line, '', 1))
+PY
+}
+reset_gate
 cp "$here/ste_lint.py" "$tmp/scripts/ste_lint.py"
 
 cat > "$tmp/skills/plan/writing-plans/SKILL.md" <<'MD'
@@ -68,7 +81,6 @@ description: executes plans inline
     work-queue claim --stage agent:build --issue <n>
 
 Record status in `$(ai-path sdd --name <plan-name>)/progress.md`. Never create `progress.md` in the plan directory.
-After finish, the retrospective goes to `$(ai-path retros)`.
 MD
 
 cp -R "$tmp/skills" "$pristine/skills"
@@ -135,7 +147,7 @@ run_gate; check "baseline of 1 tolerates one violation" "$code" "0"
 printf 'Use that; then wait.\n' >> "$tmp/skills/plan/writing-plans/SKILL.md"
 run_gate; check "a second violation exceeds the baseline" "$code" "1"
 check_contains "failure names the baseline" "$out" "baseline 1"
-cp "$gate" "$tmp/scripts/validate_skills.py"
+reset_gate
 restore
 run_gate; check "restored tree passes after the STE cases" "$code" "0"
 
@@ -149,11 +161,10 @@ p.write_text(t.replace(anchor, anchor + '    "skills/plan/writing-plans/SKILL.md
 PY2
 run_gate; check "a stale baseline fails the gate" "$code" "1"
 check_contains "failure names the stale baseline" "$out" "is stale"
-cp "$gate" "$tmp/scripts/validate_skills.py"
+reset_gate
 restore
 run_gate; check "restored tree passes after the stale-baseline case" "$code" "0"
 
-# scripts/test_validate_skills.sh
 # Interpolation check: a flat kind resolved to a directory fails the gate, an
 # allowed tree kind passes, and the baseline is an equality in both directions.
 printf 'Save it to `$(ai-path specs)/x.md`.\n' \
@@ -183,7 +194,7 @@ printf 'Read `$(ai-path retros)/y.md`.\n' \
   >> "$tmp/skills/plan/writing-plans/SKILL.md"
 run_gate; check "a second flat-kind site exceeds the baseline" "$code" "1"
 check_contains "failure names the interpolation baseline" "$out" "baseline 1"
-cp "$gate" "$tmp/scripts/validate_skills.py"
+reset_gate
 restore
 
 python3 - "$tmp/scripts/validate_skills.py" <<'PY2'
@@ -196,7 +207,7 @@ p.write_text(t.replace(anchor, anchor
 PY2
 run_gate; check "a stale interpolation baseline fails the gate" "$code" "1"
 check_contains "failure names the stale baseline" "$out" "is stale"
-cp "$gate" "$tmp/scripts/validate_skills.py"
+reset_gate
 restore
 run_gate; check "restored tree passes after the interpolation cases" "$code" "0"
 
