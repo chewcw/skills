@@ -67,6 +67,10 @@ Cover every aspect, not the three obvious ones.
 Modules built or modified. Interfaces changed. Architectural decisions.
 Schema changes. API contracts. Specific interactions.
 Cite each architectural decision by its ADR id when one governs it. Add one line on what the decision means for this feature. Do not copy the ADR rationale into the spec.
+For each dev tool this spec changes, record the bump kind: `patch`, `minor`, or `major`.
+Write one line per tool. Patch covers a fix, a message, or a doc change. Minor covers a new
+command, a flag, or behaviour that callers depend on. Major covers a break, such as a removed
+or renamed public name or a changed default.
 No file paths, no code snippets — they go stale.
 Exception: a prototype snippet that pins a decision better than prose can
 (state machine, reducer, schema, type shape). Inline it, trim to the decision.
@@ -107,6 +111,10 @@ Newest first. One row per change to `base`, and one per `revision` bump.
 - **No placeholders.** No TBD, no "to be decided later", in any section.
 - **No conversation-only names.** Nothing that only parses for someone who sat in the interview. The forbidden shapes are "Option C" and a repo word reused for your own sequencing.
 - **Self-review before the gate.** Placeholders. Sections that contradict each other. Scope too wide for one plan. Any requirement a stranger could read two ways.
+- **Record the kind, not a number.** Never state the next version or the next tag for a
+  tool. Record the bump kind instead, one line per tool. The release step resolves the
+  number from the latest tag at release time. A current version is a fact about today, so
+  it stays allowed as provenance.
 
 ## Publishing
 
