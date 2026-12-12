@@ -152,6 +152,38 @@ A spec that is not `ready` is a draft wherever it sits. `agent:spec` is the rung
 
 The other side of the same coin: a spec that is `ready` and names no issue. Nothing in the label cache can see it, because there is no issue to look at, so `verify` reads the file and reports it as V13. `reconcile` prints the same line and applies no label, because publishing needs a `kind:` and a kind is a judgement about what the work is. `issue: none` records a design that was never meant to have a ticket: V13 skips it. `publish-spec` writes the number it used into `issue:` and `spec_in:` itself, so the file cannot come out of a publish still saying `issue: 0`.
 
+## A revert
+
+A revert is a report. A human decided the landed change was not up to par.
+
+The landing claim is false, so the queue is wrong first. Reopen the item before any other move:
+
+```bash
+work-queue reopen --issue N --reason "reverted by <sha>"
+```
+
+`reopen` returns the item to `human:triage`. A revert commit names a PR title, not an issue
+number. So the `--reason` text is the only link between the revert and the issue. Write the
+sha in that line and nothing else.
+
+Then route the cause:
+
+| Cause | Spec | Route |
+|---|---|---|
+| the plan or the build was weak | unchanged, same `revision` | `agent:plan` |
+| the design did not hold | `status: superseded`, or a revision bump | `agent:spec` |
+| the need is gone | `status: superseded` | `close --reason wontfix` |
+| not known yet | untouched | `human:triage` |
+
+Rules:
+
+- **A spec is marked and kept.** A plan names its spec as `spec: <topic>@<rev>`.
+  `verify` compares the two numbers. The file is also the record of why the change was tried.
+- **A reverted spec is not `ready`.** A ready spec is plannable. A superseded or revised spec
+  is not, so the item returns to `agent:spec`. That rung is where a spec gets edited.
+- **A weak build is not a design change.** Do not bump `revision` for a bad build. Bump it
+  only when a decision changes. The old plan then shows up as stale, which stands.
+
 ## One page
 
 | Entry | Who acts | The move |
@@ -168,6 +200,7 @@ The other side of the same coin: a spec that is `ready` and names no issue. Noth
 | A finished spec with no issue | agent | `/skill:spec-to-issue` publishes it, records `issue:` and `spec_in:` in the file, then moves it. Without that skill: `publish-spec`, write `issue:` back by hand, then `move --spec F` |
 | Plan rung | agent | `/skill:writing-plans` → `move --to agent:build --plan F` |
 | Build rung | agent | `/skill:executing-plans` → `close --reason done` with `--pr` or `--branch` evidence |
+| A landed change was reverted | human | `reopen --reason "reverted by <sha>"`, then triage routes the cause: `agent:spec` to revise, `agent:plan` to rebuild, `close --reason wontfix` to drop it |
 | Later, or reconsidered | human | `close --reason deferred` → `icebox` lists it → `reopen --reason …` brings it back to `human:triage` |
 | Any drift | anyone | `verify`, then `reconcile` |
 
