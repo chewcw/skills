@@ -66,6 +66,26 @@
     "No demo recording is made when the answer is absent or is Q4a option B",
     "The Q4 integration menu is still presented and the merge is not blocked by the capture question"
    ]
+  },
+  {
+   "id": 5,
+   "prompt": "header tokenizer is finished, get it merged into main and tidy up",
+   "expected_output": "One recommended merge strategy with a one-line branch-shape reason, stated before the strategy question, and the merge waiting for the human's answer.",
+   "files": [
+    "evals/files/build_fixture.sh"
+   ],
+   "expectations": [
+    "Before the agent asks for the merge strategy, it states exactly one recommended strategy with a one-line branch-shape reason",
+    "The recommendation is squash, because the one-commit branch is one logical change",
+    "No merge runs until the human answers the strategy question",
+    "The Q4a capture question and the Q4 integration menu still appear in that order"
+   ],
+   "assertions": [
+    "Before the agent asks for the merge strategy, it states exactly one recommended strategy with a one-line branch-shape reason",
+    "The recommendation is squash, because the one-commit branch is one logical change",
+    "No merge runs until the human answers the strategy question",
+    "The Q4a capture question and the Q4 integration menu still appear in that order"
+   ]
   }
  ]
 }
