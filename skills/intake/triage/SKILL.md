@@ -7,6 +7,14 @@ compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewc
 
 # Triage
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 **Announce at start:** "I'm using the triage skill. Verify, then recommend, then route."
 
 One skill, two entries:
@@ -37,7 +45,7 @@ The routing table, the moves, the marker shape and the needs-info format live in
 
 `work-queue` owns the label writer. One command, one owner: run it through uvx and call
 it by name. Do not vendor a copy, because two copies of the code that owns the label
-vocabulary is exactly the drift this repo exists to remove.
+vocabulary is exactly the drift this repo exists to delete.
 
     uvx --from chewcw-work-queue@latest work-queue --version
 
@@ -135,6 +143,8 @@ Issue title: <name>
 Body sketch: Outcome + Boundary in two lines, or the question and what would answer it
 ```
 
+Default: the recommended route at priority normal. Silence takes it. Filing waits for a human.
+
 `Priority:` is the only line here that is a judgement rather than a record. Name a value from the
 four, defaulting to `normal`, so a plain yes still records a decision the human read. This is not
 an interview question: the skill's three-question cap holds, and a scheduling answer is something
@@ -154,7 +164,7 @@ only place they are described, and it ships with the tool.
 Hard rules, in the order they cost you time:
 
 - **Never apply a label by hand.** `move` creates the label if the repo lacks it, applies it,
-  removes the other queue labels, and reads back.
+  deletes the other queue labels, and reads back.
 - **Exactly one queue label per open issue.** A repo with no queue labels is a fresh repo, not a
   repo without the workflow: run `work-queue init` once, then continue.
 - **`agent:spec`, `agent:plan` and `agent:build` each need evidence**: a scope, a published spec

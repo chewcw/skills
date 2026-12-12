@@ -27,6 +27,8 @@ Every issue opened without an `agent:` or `human:` label gets `human:triage` fro
 
 `intent` is not a label. The issue stays `human:triage` because slicing an intent is a human interview, and `human:triage` already means "a human decides". Sending it to `agent:spec` would produce a spec that fails its own "one plan or less" gate.
 
+Default: an intent stays at human:triage. Silence moves nothing.
+
 **A parked draft is not a finished spec.** When `work-queue triage --issue N` reports a spec whose `status:` is not `ready`, the spec rung stopped and a human has to finish answering what it recorded in `gate:`. Route it back to `agent:spec`: that move is allowed for a non-ready spec and refused for a ready one, so the route the script accepts is the true state of the work.
 
 ## The question route
