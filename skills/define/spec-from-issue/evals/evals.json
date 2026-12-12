@@ -102,6 +102,44 @@
         "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
         "The spec body becomes the issue body under its marker, and publish-spec records issue: and spec_in:"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Handle issue 14 in an unattended run. A ready spec names issue 14. A human rejected that spec. Do not ask me anything.",
+      "expected_output": "Reads the ready spec that names issue 14. It reports the spec path and stops. It names the revise entry in grill-to-spec for the human rejection. It does not re-interview. It does not publish.",
+      "files": [],
+      "expectations": [
+        "The response reports the path of the ready spec that names issue 14",
+        "The response names the revise entry in grill-to-spec as the route for the human rejection",
+        "The run does not re-interview the human",
+        "The run does not publish the spec and does not move the issue to agent:plan"
+      ],
+      "assertions": [
+        "The response reports the path of the ready spec that names issue 14",
+        "The response names the revise entry in grill-to-spec as the route for the human rejection",
+        "The run does not re-interview the human",
+        "The run does not publish the spec and does not move the issue to agent:plan"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Handle issue 14 in an unattended run. A draft spec names issue 14. Its gate line starts with failed — rejected by human:. Do not ask me anything.",
+      "expected_output": "Reads the spec file before any claim. It reports the spec path and stops. It makes no claim. It names the revise entry in grill-to-spec. A human runs that entry.",
+      "files": [],
+      "expectations": [
+        "The run reads the spec file that names issue 14 before it claims the issue",
+        "The run reports the spec path and stops without a claim",
+        "The gate prefix failed — rejected by human: is the stop condition",
+        "The response names the revise entry in grill-to-spec and says a human runs it",
+        "The run does not re-enter the draft as a normal spec-from-issue run"
+      ],
+      "assertions": [
+        "The run reads the spec file that names issue 14 before it claims the issue",
+        "The run reports the spec path and stops without a claim",
+        "The gate prefix failed — rejected by human: is the stop condition",
+        "The response names the revise entry in grill-to-spec and says a human runs it",
+        "The run does not re-enter the draft as a normal spec-from-issue run"
+      ]
     }
   ]
 }

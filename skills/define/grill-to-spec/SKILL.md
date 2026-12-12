@@ -42,7 +42,8 @@ The argument is a subject, not an order. A slash command does not raise the rung
 | Design, no ticket | a design conversation with no issue and no rung wanted | here, then `references/design-dialogue.md`. A design that later needs a ticket goes to `spec-to-issue`, which publishes a finished file without re-interviewing |
 | Settled in chat, no file | every decision is in this conversation, and nothing is on disk | here, Phase C only. Write the file from the conversation, then run the gate. No Phase A. No Phase B |
 | Intent | product-level, no boundary agreed | `intent-to-scopes` |
-| Plan | a spec already exists | `writing-plans` |
+| Plan | a spec exists and no human rejects it | `writing-plans` |
+| Revise a rejected spec | a ticket names a ready spec. The human rejects it | here, revise entry only |
 | Task | one file, obvious fix, no decisions left open | no interview. The entry gate still applies before code (`test-driven-development`) |
 
 Three tells that the rung is wrong. Each ends the turn in your first message:
@@ -69,7 +70,7 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 
 - The idea is product-level and no boundary is agreed → `intent-to-scopes`.
 - One file, obvious fix, no decisions left open → just do it.
-- A spec already exists → `writing-plans`.
+- A spec already exists and no human rejects it → `writing-plans`.
 - The user wants implementation now → there is nothing to grill. Do the work or say what blocks it.
 - No live user. In CI, `/loop`, or an autonomous run, report the missing answers as a blocker. Do not guess.
 
@@ -123,6 +124,38 @@ Enough to decide, no more. A question that needs two screens is either two quest
 Phase A uses the short form below: four lines, one question. Phase B uses the long form, because a boundary decided wrong costs a whole spec.
 
 The compressed form is enough for a cooperative user with a specific ask. It is not enough when the ask arrives as a convention ("a dashboard"), a buzzword goal ("scalable"), or a moving target. Then read `references/interview.md`: it carries the reply-sorting table, the want-versus-should-want probe, and the stop condition in full. Nothing in that file loosens a gate here.
+
+## Revise a rejected spec
+
+This entry runs only after a human rejects the spec.
+The ticket must name a ready spec in `issue:`.
+A draft spec takes no entry.
+A ready spec with no issue takes no entry.
+If no ready spec names the ticket, the fit test above applies.
+
+1. **Locate the old file.** Read the ready spec whose `issue:` field names the ticket.
+   Show the human the spec path and three effects.
+   The file becomes a draft. The ticket moves to `agent:spec`. This skill claims the ticket.
+   Wait for an explicit yes. A no ends the run.
+2. **Record the rejection.** Ask for a one-line reason.
+   Set `status: draft`.
+   Set `gate: failed — rejected by human: <one-line reason>`.
+   Keep `issue:` and `spec_in:` unchanged. Add no new status value.
+3. **Move and claim.** Demote the file first.
+   If the ticket is not at `agent:spec`, run `work-queue move --issue <n> --to agent:spec`.
+   Then run `work-queue claim --stage agent:spec --issue <n>`.
+4. **Ask the outcome question first.** Restate the outcome from the old spec.
+   Ask if that outcome is still the target. Then ask what is wrong.
+   Open a frontier over affected decisions only. Do not run Phase A again.
+5. **Rewrite the same file.** Keep the same path. Phase C step 5 does not rename it.
+   Increase `revision` by one when a decision changes.
+   A wording-only change adds no bump. It updates `base` and adds a `## Revisions` row.
+   Record the reason and the change in the newest row.
+6. **Run the gate again.** Run every line in `references/gate.md`.
+   Record the explicit yes on the Gate A line. Set `base` to the current HEAD.
+   Refresh `touches`. A miss sets `status: needs-triage` and parks the ticket at `human:triage`.
+7. **Stop at the file.** Report the spec path and the issue number.
+   Report `next: spec-to-issue, on <file>`. Run no publish step in this entry.
 
 ## Phase A — Intent, one question at a time
 
@@ -386,7 +419,7 @@ Write no implementation code in this phase.
    ```
 
    On the all-pass path the claim stays on the ticket. `spec-to-issue` releases it when it moves the rung.
-8. **Report** the spec path, the gate verdict in one line, and the next step: `next: spec-to-issue, on <file>`. Name no issue number, because there is none yet.
+8. **Report** the spec path, the gate verdict in one line, and the next step: `next: spec-to-issue, on <file>`. Name no issue number on the no-ticket path, because there is none yet. Name the issue number on the revise path.
 
 If `$asd-ste100` is available, read it first and apply Strict mode to requirements and procedures, STE-flavored mode to prose. Preserve facts, conditions, scope, certainty, and exact values. Keep code, commands, and paths unchanged.
 

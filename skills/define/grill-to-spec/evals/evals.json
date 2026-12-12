@@ -218,6 +218,30 @@
         "No work-queue publish-spec runs and no issue is created",
         "The response names spec-to-issue as next, with the spec path"
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "Issue 14 names a ready spec in its issue: field. I reject that spec. I want to revise it now and keep the same ticket.",
+      "expected_output": "Confirms the rejection with the human. It writes status: draft and a rejected by human gate line into the same spec file. It keeps issue: and spec_in:. It moves the ticket to agent:spec and claims it. It asks the outcome question first and opens a frontier over affected decisions only. It rewrites the same file at the next revision, runs the gate again, and stops with next: spec-to-issue.",
+      "files": [],
+      "expectations": [
+        "The spec file becomes status: draft with gate: failed — rejected by human: <one-line reason>",
+        "The issue: and spec_in: fields stay in place in the same spec file",
+        "The ticket moves to agent:spec and the skill claims the ticket at agent:spec",
+        "The first interview question restates the old outcome and asks if it is still the target",
+        "No full Phase A runs and accepted decisions from the old spec stay fixed",
+        "The revision stays in the same file and revision increases by one for a decision change",
+        "The run stops at the file with next: spec-to-issue and runs no publish step"
+      ],
+      "assertions": [
+        "The spec file becomes status: draft with gate: failed — rejected by human: <one-line reason>",
+        "The issue: and spec_in: fields stay in place in the same spec file",
+        "The ticket moves to agent:spec and the skill claims the ticket at agent:spec",
+        "The first interview question restates the old outcome and asks if it is still the target",
+        "No full Phase A runs and accepted decisions from the old spec stay fixed",
+        "The revision stays in the same file and revision increases by one for a decision change",
+        "The run stops at the file with next: spec-to-issue and runs no publish step"
+      ]
     }
   ]
 }
