@@ -76,8 +76,12 @@ def main():
     check("ensure_label() exits 2 on timeout", code, 2)
     check("ensure_label() prints the label message on timeout",
           "could not create or update label 'kind:bug'" in messages.getvalue(), True)
-    check("list_comments() returns None on timeout",
-          call_with_timed_out_gh(tracker.list_comments, 2), None)
+    messages = io.StringIO()
+    with contextlib.redirect_stderr(messages):
+        code = exit_code_of(call_with_timed_out_gh, tracker.list_comments, 2)
+    check("list_comments() exits 2 on timeout", code, 2)
+    check("list_comments() prints the comments message on timeout",
+          "could not read the comments on #2" in messages.getvalue(), True)
     print(f"{passed} passed, {failed} failed (timeout)")
     return 0 if failed == 0 else 1
 

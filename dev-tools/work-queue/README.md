@@ -35,6 +35,11 @@ same binary. The repository README carries the install commands and the version 
 The tool drives `gh`, so `gh` must be installed and authenticated. Every command that writes exits
 2 with the reason when it is not.
 
+A failure caused by a `gh` call prints one line naming what was attempted, the exact
+invocation, and gh's exit status. gh's own stderr follows, indented two spaces. When a call is
+safe to repeat, `work-queue` tries it once more and prints the first failure first, so a
+transient failure is visible even when the retry succeeds.
+
 ## Commands
 
     work-queue docs                 print the pipeline reference: labels, rules, gates

@@ -464,7 +464,7 @@ newrepo; seed; "$queue" init >/dev/null
 "$queue" kind --issue 4 --to kind:bug >/dev/null 2>&1
 "$queue" priority --issue 4 --to priority:normal >/dev/null 2>&1
 out=$(FAKEGH_FAIL_READS=comments "$queue" move --issue 4 --to agent:spec 2>&1); check "failed comment count exits 2" "$?" "2"
-contains "could not read the comments of #4" "$out" "the refusal names the unreadable read"
+contains "could not read the comments on #4" "$out" "the refusal names the unreadable read"
 hasnt "agent:spec" "$(labels_of_issue 4)" "no label landed on an unreadable issue"
 
 echo "T22d a failed vocabulary listing is refused, not all-missing"
@@ -769,6 +769,82 @@ contains '## Edges' "$out" "the gate table is printed"
 "$queue" docs --dry-run >/dev/null 2>&1
 check "docs is read-only, so --dry-run changes nothing" "$?" "0"
 
+echo "T29a a label create failure names the label, the invocation, the status and gh's stderr"
+newrepo; seed
+out=$(FAKEGH_FAIL_LABEL=agent:spec FAKEGH_FAIL_LABEL_TIMES=2 "$queue" init 2>&1); check "a failed label create exits 2" "$?" "2"
+contains "could not create or update label 'agent:spec'" "$out" "the message names the label"
+contains "gh label create" "$out" "the message names the invocation"
+contains "exit status 4" "$out" "the message carries gh's exit status"
+contains "HTTP 403: Resource not accessible" "$out" "the message carries gh's own stderr"
+
+echo "T29b a probe that fails once is retried, and the first failure stays visible"
+newrepo; seed
+cat > "$tmp/bin/gh" <<SH
+#!/usr/bin/env bash
+if [ "\$1 \$2" = "auth status" ] && [ ! -f "$tmp/probe-tried" ]; then
+  touch "$tmp/probe-tried"
+  echo "dial tcp 140.82.121.6:443: i/o timeout" >&2
+  exit 1
+fi
+exec python3 "$here/fake_gh.py" "\$@"
+SH
+chmod +x "$tmp/bin/gh"
+out=$("$queue" init 2>&1); check "a probe that fails once then succeeds exits 0" "$?" "0"
+contains "retrying after gh failed" "$out" "the retry is announced"
+contains "dial tcp 140.82.121.6:443: i/o timeout" "$out" "the first failure stays visible"
+printf '#!/usr/bin/env bash\nexec python3 "%s" "$@"\n' "$here/fake_gh.py" > "$tmp/bin/gh"
+chmod +x "$tmp/bin/gh"
+
+echo "T29c a probe that fails twice exits 2 with both failures on stderr"
+newrepo; seed
+cat > "$tmp/bin/gh" <<SH
+#!/usr/bin/env bash
+if [ "\$1 \$2" = "auth status" ]; then
+  echo "dial tcp 140.82.121.6:443: i/o timeout" >&2
+  exit 1
+fi
+exec python3 "$here/fake_gh.py" "\$@"
+SH
+chmod +x "$tmp/bin/gh"
+out=$("$queue" init 2>&1); check "a probe that always fails exits 2" "$?" "2"
+contains "retrying after gh failed" "$out" "the retry is announced"
+contains "gh auth status did not succeed" "$out" "the final message names what was attempted"
+contains "exit status 1" "$out" "the final message carries gh's exit status"
+check "the first failure is still on stderr" "$(printf '%s\n' "$out" | grep -c 'i/o timeout')" "2"
+printf '#!/usr/bin/env bash\nexec python3 "%s" "$@"\n' "$here/fake_gh.py" > "$tmp/bin/gh"
+chmod +x "$tmp/bin/gh"
+
+echo "T29d a label create that fails once is retried, and the warning survives success"
+newrepo; seed
+out=$(FAKEGH_FAIL_LABEL=agent:spec FAKEGH_FAIL_LABEL_TIMES=1 "$queue" init 2>&1)
+check "a label create that fails once exits 0" "$?" "0"
+contains "retrying after gh failed" "$out" "the retry is announced"
+contains "agent:spec" "$out" "the warning names the label being retried"
+check "all fifteen labels landed" "$(jq '.labels | length' "$FAKEGH_STATE")" "15"
+
+echo "T29e the account read reports gh's words when it fails"
+newrepo; seed
+cat > "$tmp/bin/gh" <<SH
+#!/usr/bin/env bash
+if [ "\$1 \$2" = "api user" ]; then echo "Bad credentials" >&2; exit 1; fi
+exec python3 "$here/fake_gh.py" "\$@"
+SH
+chmod +x "$tmp/bin/gh"
+out=$("$queue" claim --stage agent:plan --issue 2 2>&1)
+check "a failed account read exits 2" "$?" "2"
+contains "cannot determine the logged-in account" "$out" "the message names what was attempted"
+contains "gh api user" "$out" "the message names the invocation"
+contains "Bad credentials" "$out" "the message carries gh's own stderr"
+printf '#!/usr/bin/env bash\nexec python3 "%s" "$@"\n' "$here/fake_gh.py" > "$tmp/bin/gh"
+chmod +x "$tmp/bin/gh"
+
+echo "T29f a label create that fails twice exits 2 with both failures on stderr"
+newrepo; seed
+out=$(FAKEGH_FAIL_LABEL=agent:spec FAKEGH_FAIL_LABEL_TIMES=2 "$queue" init 2>&1)
+check "a label create that always fails exits 2" "$?" "2"
+contains "retrying after gh failed" "$out" "the retry is announced"
+check "the failure is reported twice" "$(printf '%s\n' "$out" | grep -c 'HTTP 403')" "2"
+
 echo "T30 the seal check uses whichever sha tool the machine has"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" kind --issue 2 --to kind:feature >/dev/null 2>&1
@@ -928,7 +1004,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.20.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.20.1"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
