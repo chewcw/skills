@@ -39,6 +39,15 @@ def gate_kind(n):
         )
 
 
+def gate_priority(n):
+    """Every rung needs a recorded priority: an unprioritised issue cannot be ordered."""
+    if not labels.priority_in(_labels(n)):
+        errors.die(
+            f"#{n} has no priority label. Set one first: "
+            f"work-queue priority --issue {n} --to priority:<value>"
+        )
+
+
 def _has_heading_text(text, words):
     """A heading such as `## Outcome`, matched on a case-insensitive line start."""
     return bool(re.search(rf"^#+ *({'|'.join(words)})", text or "", re.I | re.M))

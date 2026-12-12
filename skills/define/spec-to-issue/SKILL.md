@@ -143,35 +143,59 @@ Two of these fit equally well: ask one question with the two options and their c
 
 An existing issue already has its kind. Do not pass `--kind` with `--issue`.
 
-### 5. Publish, dry first
+### 5. Resolve the priority source
+
+- **Existing issue.** Read its labels:
+
+  ```bash
+  work-queue triage --issue <n>
+  ```
+
+  An existing `priority:` label is the source. Pass no `--priority` flag with `--issue`.
+
+- **New issue at `agent:plan`.** The source is a settled value the caller already holds. With no source, ask one question for the value. Never invent `priority:normal`.
+
+- **No source and no answer.** Publish the new issue with no agent rung. A person routes it later and sets the priority then.
+
+### 6. Publish, dry first
 
 ```bash
 # an existing issue: a marked comment, body untouched
 work-queue publish-spec --spec <file> --issue <n> --dry-run
 
 # a new issue: the spec is the body, kind and rung attached at creation
-work-queue publish-spec --spec <file> --new --kind <kind> --label agent:plan --dry-run
+work-queue publish-spec --spec <file> --new --kind <kind> --label agent:plan --priority priority:<value> --dry-run
 ```
 
 Show the one-line plan, then run the same command without `--dry-run`.
+
+The `--priority` flag is required with `--label agent:plan`. It is refused with `--issue`.
 
 `--topic` is read from the frontmatter, so it is only needed when the two disagree.
 
 The command writes `issue:` and `spec_in:` into the spec's frontmatter itself. Do not hand-edit them, and do not re-run a publish that failed for a reason the file has to fix.
 
-### 6. Move the rung
+### 7. Move the rung
 
 ```bash
 work-queue move --issue <n> --to agent:plan --spec <file>
 ```
 
-Only after step 5 succeeded. `move` re-checks the file against the gate's rules, applies `agent:plan`, and releases any claim. It refuses a spec whose frontmatter contradicts the issue it was handed. It also refuses a spec with no published marker. A refusal here means step 5 did not really land. Read the error, fix it, and do not work around it.
+Only after step 6 succeeded. `move` re-checks the file against the gate's rules, applies `agent:plan`, and releases any claim. It refuses a spec whose frontmatter contradicts the issue it was handed. It also refuses a spec with no published marker. A refusal here means step 6 did not really land. Read the error, fix it, and do not work around it.
 
 One refusal needs the right fix, because the spec is already published by then. If the error names `spec_in` or the frontmatter shape, the file and the post disagree about where the spec went. The issue holds it either way, so do not publish again. Set the two frontmatter fields to what `publish-spec` printed, then re-run the same `move`. The fields are `issue: <n>` and `spec_in: comment` for an existing issue, or `spec_in: body` for a new one. Never re-run the publish to fix a `move`, or the thread ends up with two marked specs.
 
+A `move` refusal can also name a missing priority on the rung. The fix is the priority command after a human answer:
+
+```bash
+work-queue priority --issue <n> --to priority:<value>
+```
+
+Then run the same `move` again. The skill never re-runs publish to fix a move.
+
 Publishing never moves a label on an existing issue. `move` is what applies the rung. On a new issue, `--label agent:plan` already did.
 
-### 7. Carry the close-out command
+### 8. Carry the close-out command
 
 Append one line to the spec's `## Further Notes` section, with the number from step 5:
 
@@ -181,7 +205,7 @@ Issue #<n>: once the plan is sealed, run work-queue move --issue <n> --to agent:
 
 The published body or comment was copied before this line existed. Do not re-run `publish-spec` to sync it, because a second marked copy is worse than a stale one. `writing-plans` reads the file, not the thread.
 
-### 8. Report
+### 9. Report
 
 Four lines, then the next skill:
 
@@ -205,7 +229,7 @@ Say which of the four is missing. Write nothing that pretends otherwise. The spe
 
 - **Write or revise a spec body, except in the chat-settled case**. There the body holds only words the user already said, and only after the yes. A missing section on a file from elsewhere is a route back to the skill that owns it.
 - **Run the readiness gate.** A spec that is not `ready` is not this skill's input. The gate belongs to `grill-to-spec` and `spec-from-issue`.
-- **Interview.** One readback and one yes is the whole conversation. No Phase A question, and no second question after the yes.
+- **Interview.** One readback and one yes is the whole conversation: no Phase A question, and no second question after the yes. For a spec that is already written there is nothing to ask apart from which file, which kind, and the priority value.
 - **Create a second issue for a covered topic.** Search first, every time.
 - **Publish a spec with `gate: failed`.** The `<!-- spec: -->` marker is what makes an issue look specced. A refused draft that wears one is a failed run pretending to be a finished one.
 - **Edit the issue body of an existing issue.** The spec is an addition, so it is a comment.

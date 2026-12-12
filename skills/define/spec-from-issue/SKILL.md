@@ -97,6 +97,8 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
 
 7. **Publish and move**, only with `gate: passed` and `status: ready` on disk.
 
+The claimed issue priority label is the source for the move to `agent:plan`. An unattended run parks the issue at `human:triage` with reason `priority undecided` when the move gate refuses it for a missing priority. The run publishes no new agent-rung issue in that case.
+
    ```bash
    work-queue publish-spec --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md" --topic <topic> --issue <n>
    work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md"
