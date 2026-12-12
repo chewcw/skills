@@ -2122,5 +2122,26 @@ newrepo; seed; "$queue" init >/dev/null
 QUEUE_MAX_ISSUES=1 "$queue" search --query "scope" --match regex 2>regex-warn.txt >/dev/null
 contains "hit the page limit" "$(cat regex-warn.txt)" "a truncated page is announced in regex mode"
 
+echo "T63 a spec with no gate line cannot publish, and verify names it"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: no-verdict\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/no-verdict.md
+out=$("$queue" publish-spec --spec .ai/specs/no-verdict.md --issue 2 2>&1); check "an absent gate exits 1" "$?" "1"
+contains "gate" "$out" "the publish refusal names the gate"
+check "nothing was posted" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+marker_on 2 '<!-- spec: no-verdict -->'
+out=$("$queue" move --issue 2 --to agent:plan --spec .ai/specs/no-verdict.md 2>&1); check "an absent gate cannot move" "$?" "1"
+contains "gate" "$out" "the move refusal names the gate"
+check "the rung stayed" "$(labels_of_issue 2)" "kind:feature priority:normal"
+out=$("$queue" verify 2>&1); contains "V11 #2" "$out" "verify names the spec with no verdict"
+out=$("$queue" reconcile 2>&1); contains "no gate verdict" "$out" "reconcile says why it skipped the spec"
+hasnt "agent:plan" "$(labels_of_issue 2)" "reconcile did not promote the spec"
+
+echo "T64 a passed gate with a trailing note still publishes and moves"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: noted\nstatus: ready\ngate: passed — two transports settled\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/noted.md
+"$queue" publish-spec --spec .ai/specs/noted.md --issue 2 >/dev/null 2>&1; check "a noted pass publishes" "$?" "0"
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/noted.md >/dev/null 2>&1; check "a noted pass moves" "$?" "0"
+has "agent:plan" "$(labels_of_issue 2)" "the rung moved"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

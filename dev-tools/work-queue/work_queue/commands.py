@@ -891,8 +891,10 @@ def cmd_publish_spec(args, dry) -> int:
     if not topic:
         errors.die(f"spec has no 'topic': {path}")
     gate = artefacts.frontmatter_field(path, "gate")
-    if gates.gate_failed(path):
-        errors.die(f"spec records 'gate: {gate}': {path}")
+    if not gates.gate_passed(path):
+        if gate.startswith("failed"):
+            errors.die(f"spec records 'gate: {gate}': {path}")
+        errors.die(f"spec has no gate verdict: {path}")
     owned = artefacts.frontmatter_field(path, "issue")
     if owned and owned not in ("0", "none"):
         if new:
