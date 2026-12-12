@@ -2,6 +2,7 @@
 
 import importlib
 import os
+import re
 from typing import Any, Dict, List, Optional, Protocol
 
 from . import errors
@@ -13,6 +14,18 @@ BACKENDS = {"github": "work_queue.github:GitHubTracker"}
 _CACHE: Dict[str, Any] = {}
 
 
+def matches(issue: Dict[str, Any], pattern: "re.Pattern[str]") -> bool:
+    """True when the pattern matches the title, the body, or one label name.
+
+    One definition for every backend: which fields a search reaches is a queue rule,
+    not a provider detail. Each field is tested on its own, so an anchored pattern
+    reads the same way a reader expects. Comments are out of reach on purpose.
+    """
+    fields = [issue.get("title") or "", issue.get("body") or ""]
+    fields += [str(name) for name in (issue.get("labels") or [])]
+    return any(pattern.search(field) for field in fields)
+
+
 class Tracker(Protocol):
     def preflight(self) -> None: ...
 
@@ -21,6 +34,8 @@ class Tracker(Protocol):
     def search_issues(self, query: str, state: str = "open") -> Optional[List[Dict[str, Any]]]: ...
 
     def search_raw(self, query: str, state: str = "open", fields: str = "number,title") -> Optional[List[Dict[str, Any]]]: ...
+
+    def search_regex(self, pattern: "re.Pattern[str]", state: str = "open", fields: str = "number,title") -> Optional[List[Dict[str, Any]]]: ...
 
     def get_issue(self, n: int) -> Optional[Dict[str, Any]]: ...
 
