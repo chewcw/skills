@@ -6,6 +6,14 @@ compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewc
 
 # Code Review
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 A review loop for routine work. One reviewer, fresh eyes, findings settled by
 evidence. High-stakes targets still go to `dual-blind-review`. This skill is the
 everyday default.
@@ -45,6 +53,8 @@ and never pick a recent branch.
 | file or directory paths, or a glob | the named files, whole, or their diff against the base |
 | a diff pasted into the chat | the paste, verbatim, written to a file first |
 | nothing at all | ask once: "What should I review — a PR, a diff, a file set, or a pasted snippet?" |
+
+Default: stop. The run names what it needs and ends.
 
 Two rules hold in every mode:
 
@@ -218,15 +228,15 @@ separately. A rename or a one-line cleanup can ride along at the reviewer's disc
 
 A finding that says "this is complex" and stops has done half the job. Every structural
 finding names the move: the dispatcher, the collapsed branch, the extracted helper, the
-removed wrapper, the split file, the reused canonical helper. Prefer the remedy that
-removes moving pieces over one that spreads the same complexity around. The readability
+deleted wrapper, the split file, the reused canonical helper. Prefer the remedy that
+deletes moving pieces over one that spreads the same complexity around. The readability
 lens carries the full list under "The missing model".
 
 ## Dead code and dependencies
 
 - **Dead code.** List what the change orphaned, name its replacement, and **ask before
-  removing it**. Never silently remove code you are not sure about. The full rule is under
-  "Dead artifacts" in the readability lens.
+  deleting it**. Never silently delete code you are not sure about. The full rule is under
+  "Dead artifacts" in the readability lens. Default: report only. Never delete code on silence.
 - **Dependencies.** The lockfile diff is part of the diff. Read it, not just
   `package.json`. A bump is a behavior change nobody here wrote, so read the changelog.
   One dependency per change, green suite before and after, transitive graph reviewed,
