@@ -126,6 +126,28 @@
         "No work-queue publish-spec runs and no issue is created",
         "No interview question is asked, because the interview belongs to grill-to-spec"
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "Publish .ai/specs/2026-12-20-outcome-tax-design.md. It is ready at revision 2 and names issue 14. This publish is a revision.",
+      "expected_output": "Uses the revision exception in Step 2. It publishes the revised spec as a new marked comment on issue 14 with the --issue shape. It skips the search for a new issue. It moves the ticket to agent:plan. It creates no second issue.",
+      "files": [],
+      "expectations": [
+        "A ready spec at revision 2 that names issue 14 publishes onto issue 14 when the user says it is a revision",
+        "The publish uses work-queue publish-spec with --issue 14 and leaves the issue body untouched",
+        "The run skips the search for a new issue because the spec names the target issue",
+        "No --kind flag and no --priority flag passes with --issue",
+        "The ticket moves to agent:plan with work-queue move --issue 14 --to agent:plan --spec <file>",
+        "Without a revision statement from the user, the refusal for a spec that already names an issue still stands"
+      ],
+      "assertions": [
+        "A ready spec at revision 2 that names issue 14 publishes onto issue 14 when the user says it is a revision",
+        "The publish uses work-queue publish-spec with --issue 14 and leaves the issue body untouched",
+        "The run skips the search for a new issue because the spec names the target issue",
+        "No --kind flag and no --priority flag passes with --issue",
+        "The ticket moves to agent:plan with work-queue move --issue 14 --to agent:plan --spec <file>",
+        "Without a revision statement from the user, the refusal for a spec that already names an issue still stands"
+      ]
     }
   ]
 }
