@@ -104,8 +104,10 @@ def gate_scope(n):
         print(f"#{n} returns to agent:spec to finish the draft at {path} (status: {status or 'missing'})")
 
 
-def gate_failed(path):
-    return artefacts.frontmatter_field(path, "gate").startswith("failed")
+def gate_passed(path):
+    """The gate is a verdict. A spec that never ran it has no verdict to read."""
+    verdict = artefacts.frontmatter_field(path, "gate").split(" — ")[0]
+    return verdict.strip() == "passed"
 
 
 def gate_spec_location(path, reason=""):
@@ -134,10 +136,16 @@ def gate_spec_file(path, n):
         errors.die(f"spec frontmatter has no 'topic': {path}")
     if status != "ready":
         errors.die(f"spec status is '{status or 'missing'}', not 'ready': {path}")
-    if gate_failed(path):
+    if not gate_passed(path):
+        recorded = artefacts.frontmatter_field(path, "gate")
+        if recorded.startswith("failed"):
+            errors.die(
+                f"spec records 'gate: {recorded}'; answer that line "
+                f"and re-run the gate, or keep status: needs-triage and park it: {path}"
+            )
         errors.die(
-            f"spec records 'gate: {artefacts.frontmatter_field(path, 'gate')}'; answer that line "
-            f"and re-run the gate, or keep status: needs-triage and park it: {path}"
+            f"spec has no gate verdict; write 'gate: passed' after the readiness gate, "
+            f"or keep status: needs-triage and park it: {path}"
         )
     owned = artefacts.frontmatter_field(path, "issue")
     if n and owned and owned != str(n):

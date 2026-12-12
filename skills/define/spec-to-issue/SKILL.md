@@ -119,7 +119,7 @@ Read the frontmatter and stop on the first miss. Each refusal names what is miss
 |---|---|---|
 | `topic:` | present | no marker is possible. Say so and stop |
 | `status:` | `ready` | it is a draft: route to `spec-from-issue` and stop |
-| `gate:` | `passed`, or absent | `gate: failed — …` is a refused spec: name the failing line and stop |
+| `gate:` | `passed`, or `passed — <note>` | `gate: failed — …` is a refused spec: name the failing line and stop. A spec with no `gate:` line never ran the gate: route to `grill-to-spec` and stop |
 | `issue:` | absent, `0`, or `none` | the spec already has a ticket. Report the number, and whether that issue is open. One revision exception applies. A ready spec may publish onto the issue it names when the user says it is a revision. Without that statement, this refusal stands |
 
 A spec that already names an issue is published work, outside the revision exception. Report the number and hand off to `writing-plans`. Do not publish a second time outside that exception.

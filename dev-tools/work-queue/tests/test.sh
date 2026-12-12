@@ -103,12 +103,12 @@ echo "T2 move to agent:plan with no spec"
 hasnt "agent:plan" "$(labels_of_issue 2)" "nothing changed"
 
 echo "T3 spec without a Problem Statement"
-printf -- '---\ntopic: x\nstatus: ready\nissue: 2\n---\n\n## Something\n' > .ai/specs/bad.md
+printf -- '---\ntopic: x\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Something\n' > .ai/specs/bad.md
 "$queue" move --issue 2 --to agent:plan --spec .ai/specs/bad.md >/dev/null 2>&1; check "exit 1" "$?" "1"
 
 echo "T4 move to agent:plan with a good spec and a marker"
 rm .ai/specs/bad.md
-printf -- '---\ntopic: two-transports\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/good.md
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/good.md
 marker_on 2 '<!-- spec: two-transports -->
 
 ## Problem Statement
@@ -117,7 +117,7 @@ x'
 has "agent:plan" "$(labels_of_issue 2)" "label applied"
 
 echo "T4b an un-updated issue: field is refused with a usable message"
-printf -- '---\ntopic: t\nstatus: ready\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/zero.md
+printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/zero.md
 out=$("$queue" move --issue 2 --to agent:plan --spec .ai/specs/zero.md 2>&1); check "exit 1" "$?" "1"
 contains "issue: 2" "$out" "message says what to write"
 rm .ai/specs/zero.md
@@ -309,7 +309,7 @@ check "verify is clean again" "$("$queue" verify >/dev/null 2>&1; echo $?)" "0"
 
 echo "T11b a ready spec is fine at agent:build (V5 must not fire)"
 newrepo; seed; "$queue" init >/dev/null
-printf -- '---\ntopic: t\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/t.md
+printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/t.md
 mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
@@ -321,7 +321,7 @@ case "$out" in *"V4 #2"*) bad "V4 accepts the sealed plan" "$out" ;; *) ok "V4 a
 
 echo "T11c a ready spec on a closed issue is delivered work, not drift"
 newrepo; seed; "$queue" init >/dev/null
-printf -- '---\ntopic: t\nstatus: ready\nissue: 6\n---\n\n## Problem Statement\nx\n' > .ai/specs/done.md
+printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 6\n---\n\n## Problem Statement\nx\n' > .ai/specs/done.md
 out=$("$queue" verify 2>&1)
 case "$out" in *"V5 #6"*) bad "no V5 for closed work" "$out" ;; *) ok "no V5 for closed work" ;; esac
 
@@ -402,7 +402,7 @@ contains "V4 #5" "$(cat "$tmp/before.txt")" "batching keeps the V4 finding"
 echo "T13d the layout is configurable"
 newrepo; seed; "$queue" init >/dev/null
 mkdir -p docs/specs docs/plans/x
-printf -- '---\ntopic: t\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/specs/t.md
+printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/specs/t.md
 printf -- '---\nissue: 2\n---\n\n# plan\n' > docs/plans/x/INDEX.md
 (cd docs/plans/x && sha256sum INDEX.md > SEAL.txt)
 marker_on 2 '<!-- spec: t -->'
@@ -428,7 +428,7 @@ newrepo; seed; "$queue" init >/dev/null
 "$queue" claim --stage agent:spec >/dev/null 2>&1
 has "chew-test" "$(field 2 assignees)" "claimed"
 marker_on 2 '<!-- spec: two-transports -->'
-printf -- '---\ntopic: t\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/t.md
+printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/t.md
 "$queue" move --issue 2 --to agent:plan --spec .ai/specs/t.md >/dev/null 2>&1
 check "move exit 0" "$?" "0"
 check "assignee released so the next rung is claimable" "$(field 2 assignees)" ""
@@ -848,7 +848,7 @@ check "the failure is reported twice" "$(printf '%s\n' "$out" | grep -c 'HTTP 40
 echo "T30 the seal check uses whichever sha tool the machine has"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" kind --issue 2 --to kind:feature >/dev/null 2>&1
-printf -- '---\ntopic: t\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/t.md
+printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/t.md
 marker_on 2 '<!-- spec: t -->'
 "$queue" move --issue 2 --to agent:plan --spec .ai/specs/t.md >/dev/null 2>&1
 mkdir -p .ai/plans/2026-02-02-y
@@ -1903,7 +1903,7 @@ echo "T43 a subdirectory run finds what the root wrote"
 newrepo; seed; "$queue" init >/dev/null
 git init -q .
 printf 'specs = .ai/specs\n' > .ai-paths
-printf -- '---\ntopic: subdir-fix\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+printf -- '---\ntopic: subdir-fix\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' \
   > .ai/specs/2026-12-11-subdir.md
 plan_label
 mkdir -p "$tmp/fakebin"
@@ -1925,7 +1925,7 @@ echo "AI_PATH_PROJECT=stubproj"
 echo "AI_PATH_ROOT=\$PWD"
 EOF
 chmod +x "$tmp/stubbin/ai-path"
-printf -- '---\ntopic: delegated\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+printf -- '---\ntopic: delegated\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' \
   > "$tmp/stubspecs/delegated.md"
 plan_label
 out=$(PATH="$tmp/stubbin:$PATH" "$queue" verify 2>&1)
@@ -1935,7 +1935,7 @@ echo "T45 a run outside every checkout names its project"
 newrepo; seed; "$queue" init >/dev/null
 git init -q .
 proj=$(pwd -P)
-printf -- '---\ntopic: named-project\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' \
+printf -- '---\ntopic: named-project\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' \
   > .ai/specs/named.md
 plan_label
 mkdir -p "$tmp/aihome"
@@ -2121,6 +2121,27 @@ echo "T62d regex mode announces a truncated page"
 newrepo; seed; "$queue" init >/dev/null
 QUEUE_MAX_ISSUES=1 "$queue" search --query "scope" --match regex 2>regex-warn.txt >/dev/null
 contains "hit the page limit" "$(cat regex-warn.txt)" "a truncated page is announced in regex mode"
+
+echo "T63 a spec with no gate line cannot publish, and verify names it"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: no-verdict\nstatus: ready\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/no-verdict.md
+out=$("$queue" publish-spec --spec .ai/specs/no-verdict.md --issue 2 2>&1); check "an absent gate exits 1" "$?" "1"
+contains "gate" "$out" "the publish refusal names the gate"
+check "nothing was posted" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+marker_on 2 '<!-- spec: no-verdict -->'
+out=$("$queue" move --issue 2 --to agent:plan --spec .ai/specs/no-verdict.md 2>&1); check "an absent gate cannot move" "$?" "1"
+contains "gate" "$out" "the move refusal names the gate"
+check "the rung stayed" "$(labels_of_issue 2)" "kind:feature priority:normal"
+out=$("$queue" verify 2>&1); contains "V11 #2" "$out" "verify names the spec with no verdict"
+out=$("$queue" reconcile 2>&1); contains "no gate verdict" "$out" "reconcile says why it skipped the spec"
+hasnt "agent:plan" "$(labels_of_issue 2)" "reconcile did not promote the spec"
+
+echo "T64 a passed gate with a trailing note still publishes and moves"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: noted\nstatus: ready\ngate: passed — two transports settled\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/noted.md
+"$queue" publish-spec --spec .ai/specs/noted.md --issue 2 >/dev/null 2>&1; check "a noted pass publishes" "$?" "0"
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/noted.md >/dev/null 2>&1; check "a noted pass moves" "$?" "0"
+has "agent:plan" "$(labels_of_issue 2)" "the rung moved"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

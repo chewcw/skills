@@ -123,14 +123,13 @@ def findings():
             continue
         if int(issue) not in open_numbers:
             continue
-        if gates.gate_failed(path):
-            out.append(
-                (
-                    "V11",
-                    issue,
-                    f"spec says status: ready but records 'gate: {artefacts.frontmatter_field(path, 'gate')}': {path}",
-                )
-            )
+        if not gates.gate_passed(path):
+            recorded = artefacts.frontmatter_field(path, "gate")
+            if recorded.startswith("failed"):
+                message = f"spec says status: ready but records 'gate: {recorded}': {path}"
+            else:
+                message = f"spec says status: ready but has no gate verdict: {path}"
+            out.append(("V11", issue, message))
 
     for path, status in artefacts.unpublished_specs():
         if status != "ready":
@@ -274,8 +273,12 @@ def cmd_reconcile(args, dry):
             continue
         if int(issue) in at_plan or int(issue) in at_build:
             continue
-        if gates.gate_failed(path):
-            print(f"#{issue}: spec records a failed gate, leaving it where it is ({path})")
+        if not gates.gate_passed(path):
+            recorded = artefacts.frontmatter_field(path, "gate")
+            if recorded.startswith("failed"):
+                print(f"#{issue}: spec records a failed gate, leaving it where it is ({path})")
+            else:
+                print(f"#{issue}: spec has no gate verdict, leaving it where it is ({path})")
             continue
         print(f"#{issue}: spec is ready, moving it to agent:plan")
         labels.apply_queue_label(issue, "agent:plan", dry)
