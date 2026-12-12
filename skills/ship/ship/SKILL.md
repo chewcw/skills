@@ -198,6 +198,16 @@ A merge ends the branch, not only the review. The verification and the cleanup
 both belong to `finish-branch` step 6, which owns branch state so that one
 decision has one owner. Do not run the cleanup script from here.
 
+**Read the spec against main before anything else.** Open the spec, and read each user
+story against the merged tree. A failed step means the landing is not done.
+
+    Revert. Then triage the cause. Do not clean up the branch.
+
+Say that line and stop. A revert with no follow-up leaves the issue closed at `done` and the
+spec still ready, so the next planner rebuilds the same change. Then run the `retrospective`
+skill, because the cause names the gate that missed it. The reopen and the route are printed by
+`work-queue docs` under `## A revert`.
+
 Say one line: "Merge reported. Run `finish-branch` step 6 for the post-merge
 verification and the worktree cleanup." Then stop.
 

@@ -22,7 +22,8 @@ already on PATH. No local install is needed first.
 ## Mode 1: Post-Incident
 
 Trigger: a bug was fixed (especially after `systematic-debugging` ran a
-multi-hypothesis investigation, or a fix needed 3+ rounds).
+multi-hypothesis investigation, or a fix needed 3+ rounds), or a merged change was
+reverted because it was not up to par.
 
 Write `$(ai-path retros)/YYYY-MM-DD-HHMMSS-<slug>.md` with frontmatter, then four sections, each one to three lines.
 The frontmatter carries one proposals entry for the guardrail proposal.
