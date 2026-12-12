@@ -23,6 +23,7 @@ Every issue opened without an `agent:` or `human:` label gets `human:triage` fro
 | `intent` | too big for one spec | leave it at `human:triage`; a human runs `/skill:intent-to-scopes` with the issue as input |
 | `human:info` | the report cannot be verified yet | `park --issue N --to human:info --reason "…"` |
 | `human:question` | the ask is a question with no answer yet | `park --issue N --to human:question --reason "…"` |
+| `agent:spec` or `agent:plan` | a landed change was reverted, and the cause picks the rung | `reopen` first, then `move --issue N --to <rung>` |
 | close | rejected, duplicate, or already implemented | `close --issue N --reason wontfix\|dup` |
 
 `intent` is not a label. The issue stays `human:triage` because slicing an intent is a human interview, and `human:triage` already means "a human decides". Sending it to `agent:spec` would produce a spec that fails its own "one plan or less" gate.
@@ -58,6 +59,36 @@ A question carries **no `kind:` label**. Nothing can say what the work is until 
 
 - feasible: write `## Outcome` and `## Boundary` into the same body from the answer, run `work-queue kind --issue N --to kind:feature`, then `move --issue N --to agent:spec`. The move is refused while `human:question` is on the issue and the body still holds no answer, so the label cannot outrun the body.
 - not feasible: `close --issue N --reason wontfix --note "<the answer, one line>"`. That writes `.ai/out-of-scope/<concept>.md`, so the next person asking the same question meets the decision at step 2 instead of re-asking.
+
+## The revert route
+
+A merged change was reverted by hand because the feature was not up to par. The report is the
+revert. The item is closed at `done`, so the landing claim is false.
+
+Reopen first. Do not file a new issue. The spec, the plan and the thread already belong to
+this item.
+
+```bash
+work-queue reopen --issue N --reason "reverted by <sha>"
+```
+
+`reopen` returns the item to `human:triage`. The `--reason` text carries the link, because a
+revert commit names a PR title, not an issue number.
+
+Then route the cause, not the revert:
+
+| Cause | Spec | Route |
+|---|---|---|
+| the plan or the build was weak | unchanged | `agent:plan` |
+| the design did not hold | `status: superseded`, or a revision bump | `agent:spec` |
+| the need is gone | `status: superseded` | `close --reason wontfix` |
+| not known yet | untouched | ask, and stay at `human:triage` |
+
+Do not delete a spec. Mark it. A plan names its spec in the `spec:` line, and `verify`
+compares the revision numbers.
+
+A route to a rung needs a `kind:` and a `priority:`, exactly as step 4 says. The full rule is
+printed by `work-queue docs` under `## A revert`.
 
 ## Record the decision
 
