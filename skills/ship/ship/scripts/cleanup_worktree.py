@@ -14,14 +14,16 @@ touch a worktree that holds uncommitted branch content, and only then removes it
   cleanup_worktree.py --dry-run <path>        report, change nothing
   cleanup_worktree.py --delete-branch <path>  also delete, only when merged
 
-`--delete-branch` accepts two proofs that the work is on the base branch: the
-branch is an ancestor of it (a merge commit, a rebase, a fast-forward), or a
-commit on the base carries exactly the same patch (a squash merge, which is
-invisible to the ancestry test). It searches the last 50 commits, on the local
+`--delete-branch` accepts three proofs that the work is on the base branch: the
+branch is an ancestor of it (a merge commit, a rebase, a fast-forward), a commit
+on the base carries exactly the same patch (a squash merge, which is invisible
+to the ancestry test), or the branch tree equals the base tree (a rebase merge,
+which rewrites every commit). It searches the last 50 commits, on the local
 base and then on `origin/<base>` when that ref exists, because a merge made on
-the forge reaches `origin` before the local branch. A partial squash, or a
-squash whose conflicts were resolved differently, does not match and the branch
-is kept. The script never fetches, so a stale remote-tracking ref gives the old
+the forge reaches `origin` before the local branch. A partial squash, a squash
+whose conflicts were resolved differently, or a differing tree does not match
+and the branch is kept. The script never fetches, so a stale remote-tracking
+ref gives the old
 answer rather than a wrong delete.
 
 The sweep set comes from `ai-path docs`, so a repository that moves `.ai/` with
@@ -324,12 +326,30 @@ def base_is_behind(main, base, remote):
         return False
 
 
+def same_tree(main, branch, ref):
+    """True when the branch tip tree equals the tree at the checked ref.
+
+    A rebase merge rewrites every branch commit, so the ancestry and
+    single-commit patch proofs both miss it. The end tree still matches
+    when every branch change landed on the ref.
+    """
+    trees = []
+    for rev in (ref, "refs/heads/" + branch):
+        r = git(["rev-parse", "--verify", "--quiet", rev + "^{tree}"], main)
+        if r.returncode != 0 or not r.stdout.strip():
+            return False
+        trees.append(r.stdout.strip())
+    return trees[0] == trees[1]
+
+
 def delete_branch(main, branch, base):
     """Safe delete only. Never forced.
 
-    Two ways a branch is provably on base: it is an ancestor of it, or a commit
-    on base carries exactly the same patch. The second catches a squash merge,
-    which the ancestry test cannot see. Anything else is kept.
+    Three ways a branch is provably on base: it is an ancestor of it, a commit
+    on base carries exactly the same patch, or its tree equals the base tree.
+    The second catches a squash merge, which the ancestry test cannot see. The
+    third catches a rebase merge, which rewrites every commit. Anything else
+    is kept.
     """
     if not branch:
         return "kept", "detached HEAD"
@@ -358,6 +378,11 @@ def delete_branch(main, branch, base):
             if r.returncode != 0:
                 return "failed", r.stderr.strip()
             return "deleted", f"squashed as {commit} on {ref}"
+    if same_tree(main, branch, base):
+        r = git(["branch", "-D", branch], main)
+        if r.returncode != 0:
+            return "failed", r.stderr.strip()
+        return "deleted", f"same tree as {base}"
     if ref_exists(main, remote) and base_is_behind(main, base, remote):
         return "kept", f"local {base} is behind {remote}; pull and re-run"
     return "kept", f"content not on {base}"

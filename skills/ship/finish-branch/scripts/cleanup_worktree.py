@@ -14,14 +14,16 @@ touch a worktree that holds uncommitted branch content, and only then removes it
   cleanup_worktree.py --dry-run <path>        report, change nothing
   cleanup_worktree.py --delete-branch <path>  also delete, only when merged
 
-`--delete-branch` accepts two proofs that the work is on the base branch: the
-branch is an ancestor of it (a merge commit, a rebase, a fast-forward), or a
-commit on the base carries exactly the same patch (a squash merge, which is
-invisible to the ancestry test). It searches the last 50 commits, on the local
+`--delete-branch` accepts three proofs that the work is on the base branch: the
+branch is an ancestor of it (a merge commit, a rebase, a fast-forward), a commit
+on the base carries exactly the same patch (a squash merge, which is invisible
+to the ancestry test), or the branch tree equals the base tree (a rebase merge,
+which rewrites every commit). It searches the last 50 commits, on the local
 base and then on `origin/<base>` when that ref exists, because a merge made on
-the forge reaches `origin` before the local branch. A partial squash, or a
-squash whose conflicts were resolved differently, does not match and the branch
-is kept. The script never fetches, so a stale remote-tracking ref gives the old
+the forge reaches `origin` before the local branch. A partial squash, a squash
+whose conflicts were resolved differently, or a differing tree does not match
+and the branch is kept. The script never fetches, so a stale remote-tracking
+ref gives the old
 answer rather than a wrong delete.
 
 The sweep set comes from `ai-path docs`, so a repository that moves `.ai/` with
@@ -343,9 +345,11 @@ def same_tree(main, branch, ref):
 def delete_branch(main, branch, base):
     """Safe delete only. Never forced.
 
-    Two ways a branch is provably on base: it is an ancestor of it, or a commit
-    on base carries exactly the same patch. The second catches a squash merge,
-    which the ancestry test cannot see. Anything else is kept.
+    Three ways a branch is provably on base: it is an ancestor of it, a commit
+    on base carries exactly the same patch, or its tree equals the base tree.
+    The second catches a squash merge, which the ancestry test cannot see. The
+    third catches a rebase merge, which rewrites every commit. Anything else
+    is kept.
     """
     if not branch:
         return "kept", "detached HEAD"

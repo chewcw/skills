@@ -231,9 +231,10 @@ the wait runs. Set the tool timeout above the wait timeout plus margin, and
 treat a killed tool call the same as a timeout.
 
 Then run the cleanup with `--delete-branch`, and copy its `copied`, `identical`,
-`conflict` and `blocked` lines into the reply. That script accepts two proofs the
-work is on base: ancestry (merge commit, rebase, fast-forward) or an identical
-patch (a squash merge). A branch that gained a commit after the squash prints
+`conflict` and `blocked` lines into the reply. That script accepts three proofs
+the work is on base. Ancestry covers a merge commit, a rebase or a fast-forward.
+An identical patch covers a squash merge. The same tree as base covers a rebase
+merge that rewrites every commit. A branch that gained a commit after the squash prints
 `kept (content not on <base>)` and stays, because it holds work base does not. When the
 local base is only behind `origin/<base>`, the line says so and names the pull, because a
 merge made on the forge reaches the remote first.
