@@ -232,17 +232,17 @@ def without_ai_path_the_default_dirs_are_swept(root, repo):
           (repo / ".ai" / "sdd" / "p" / "ledger.md").exists())
 
 
-def ignore_journals(repo):
-    """Ignore a relocated artefact dir, so a sweep has something to find."""
+def ignore_agent_dirs(repo):
+    """Ignore the dirs the sweep cases write into, so git does not refuse."""
     path = repo / ".gitignore"
-    path.write_text(path.read_text() + "journals/\n")
+    path.write_text(path.read_text() + "journals/\ndocs/\n")
     git(repo, "add", ".gitignore")
     commit_on(repo, "ignore journals")
 
 
 @repo_case
 def a_relocated_kind_is_swept(root, repo):
-    ignore_journals(repo)
+    ignore_agent_dirs(repo)
     write(repo / ".ai-paths", "retros = journals/retros\n")
     wt = add_worktree(repo)
     write(wt / "journals" / "retros" / "r.md", "retro\n")
@@ -255,7 +255,7 @@ def a_relocated_kind_is_swept(root, repo):
 
 @repo_case
 def an_environment_override_decides_the_sweep(root, repo):
-    ignore_journals(repo)
+    ignore_agent_dirs(repo)
     write(repo / ".ai-paths", "retros = journals/from-file\n")
     wt = add_worktree(repo)
     write(wt / "journals" / "from-file" / "r.md", "from the file\n")
@@ -267,6 +267,18 @@ def an_environment_override_decides_the_sweep(root, repo):
           (repo / "journals" / "from-env" / "r.md").exists(), result.stdout)
     check("the beaten file value is not swept",
           not (repo / "journals" / "from-file" / "r.md").exists(),
+          result.stdout)
+
+
+@repo_case
+def a_plan_pack_is_swept_from_its_default_directory(root, repo):
+    ignore_agent_dirs(repo)
+    wt = add_worktree(repo)
+    write(wt / "docs" / "plan" / "pack" / "00-index.md", "plan\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("plan pack copied",
+          (repo / "docs" / "plan" / "pack" / "00-index.md").exists(),
           result.stdout)
 
 
@@ -490,6 +502,7 @@ def main():
                     without_ai_path_the_default_dirs_are_swept,
                     a_relocated_kind_is_swept,
                     an_environment_override_decides_the_sweep,
+                    a_plan_pack_is_swept_from_its_default_directory,
                     the_main_checkout_is_refused,
                     a_merged_branch_is_deleted,
                     a_squash_merged_branch_is_deleted,
