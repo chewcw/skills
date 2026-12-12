@@ -5,6 +5,14 @@ description: Build or adjust a clickable HTML prototype of a UI screen or flow. 
 
 # Prototype
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 A prototype here is a clickable HTML file a person can open and walk through. It is not production code, and not a design-options review — that is `design-mockups`.
 
 Six rules:
@@ -27,6 +35,8 @@ Ask before writing anything. Ask in one message, numbered, and keep it to what t
 - **Scope.** Which screens, and what is explicitly out. Confirm the count.
 
 Stop and wait. Do not draft while waiting.
+
+Default: judged — sample data when content is missing, and a calm design when no direction is given.
 
 **The questions come first, on their own, before any prototype file exists.** Write the numbered list and nothing else. Every path below goes through that list — a run with nobody listening still writes the questions first, then answers them itself:
 
