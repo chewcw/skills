@@ -366,3 +366,9 @@ Run the seal check first, then move the issue to `agent:build` if it has one (se
 **If Subagent-Driven chosen:** REQUIRED SUB-SKILL: subagent-driven-development. Fresh subagent per task and two-stage review. If that skill is not installed, execute inline per the task file steps instead.
 
 **If Inline Execution chosen:** REQUIRED SUB-SKILL: executing-plans. If that skill is not installed, execute tasked steps inline with checkpoints between tasks.
+
+## Next skill
+
+- If the user chooses Subagent-Driven execution: `subagent-driven-development` - pass the plan index path.
+- If the user chooses Inline Execution: `executing-plans` - pass the plan index path.
+- If the user stops at the plan: no next skill. The Execution Handoff above holds the detail.

@@ -388,3 +388,11 @@ Final reviewer: All requirements met. Deferred minors triaged: none block merge.
 
 I'm using the finish-branch skill to complete this work.
 ```
+
+## Next skill
+
+Run these in order at the end of the plan:
+
+1. `code-review` - for the final whole-branch check. Pass the diff package path and the plan index.
+2. If that check is clean and its fixes are merged: `verify-completion` - pass the current tree once.
+3. `finish-branch` - announce it, then follow it to complete the work.

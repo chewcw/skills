@@ -251,3 +251,7 @@ Say which of the four is missing. Write nothing that pretends otherwise. The spe
 - Sent a chat to `grill-to-spec` when all six checks held.
 - Wrote the file, or filed it, before the yes arrived.
 - Bounced over the ADR line, the intent revision, or the base commit, which a chat cannot answer.
+
+## Next skill
+
+- `writing-plans` - pass the spec file path. It reads the file, not the issue thread.

@@ -163,3 +163,7 @@ deserve a test, or whether the suite would notice a bug — that is `test-plan`,
 and it runs first when a spec or plan is about to be implemented.
 
 Task files from `writing-plans` hold the cycle as Steps 1 to 4. Run those steps as written. The red run is not optional even when the plan pastes test code.
+
+## Next skill
+
+- After the last green run: `verify-completion` - pass the passing test output.

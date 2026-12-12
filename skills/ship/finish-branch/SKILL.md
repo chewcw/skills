@@ -376,3 +376,9 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 | "The PR is open now, I'll record the demo from the merged tree" | Too late: the bundle must carry this branch and this head commit, or `ship` will not attach it. |
 | "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate. Force-push only on your human partner's explicit request. |
 | "I remember `gh` has no attach flag, so I will paste the path into the body" | Run `gh pr create --help` on this machine. `--attach` uploads the file and rewrites the body ref. A local path in the body is never evidence. |
+
+## Next skill
+
+- Before the options menu, if the demo option is chosen: `demo-evidence` - pass the current branch and head commit.
+- If the human chooses a pull request: `ship` - hand it PR creation, sections 1 and 1b, with the branch name.
+- After a merge, when `ship` runs: `ship` section 4 owns the post-merge cleanup. If `ship` does not run, step 6 of this skill does it.

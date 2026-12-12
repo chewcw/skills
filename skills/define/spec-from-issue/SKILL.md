@@ -136,3 +136,7 @@ Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in t
 - **Publish a failed draft.** The `<!-- spec: -->` marker is what makes an issue look specced and what `move --to agent:plan` looks for. A failed draft stays a local file that records its failing line.
 - **Flip `status: ready` to get past a refusal.** If `move` refuses the file, the file is wrong. Fix the line, or park with it.
 - **Work the queue with no tracker.** `claim` and `move` exit 2 when there is no `gh` or no GitHub. Write the spec, set `status: local-only`, report the path, say the rung stays put, and stop. See `work-queue docs` → No tracker.
+
+## Next skill
+
+- If the gate passes and the move succeeds: `writing-plans` - pass the spec file path.
