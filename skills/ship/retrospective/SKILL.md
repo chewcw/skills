@@ -99,3 +99,7 @@ Archived files sit in `archive/` inside the retros directory. Phase D skips them
 - `systematic-debugging` — feeds Mode 1 its root cause
 - `intent-to-scopes` — its re-triage reads retro proposals when an intent changes
 - `triage` — the human-run router for proposed tickets
+
+## Next skill
+
+- If a proposal is code work that needs a ticket: `triage` - pass the retro file path and the proposal entry. A human runs `triage`.
