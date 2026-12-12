@@ -128,18 +128,27 @@ Wait for their answer. The integration decision is theirs.
 ## Step 4b: Merge strategy, asked at the merge, not stored
 
 There is no repo-wide default and there should not be. The right strategy
-follows from the shape of this one branch. Ask these three questions only when
+follows from the shape of this one branch. Ask about the strategy only when
 `Q4` gets the merge choice or the push-and-PR choice, and only once per branch.
 In a normal repo that is `Q4` option A or B. On a detached HEAD it is `Q4` option A.
 
-| Question | If yes |
+Before you ask, inspect the branch. Read the commit count on `<base>..<branch>`
+and the commit subjects. Decide whether the commits form one logical change,
+and whether each commit is individually meaningful. Count the authors.
+Use `git log --oneline <base>..<branch>` and `git shortlog -sn <base>..<branch>`.
+
+State one recommendation and its reason before you ask the human to choose:
+`Recommendation: <squash|rebase merge|merge commit> — <one-line reason from the branch shape>.`
+
+| Signal | If yes |
 |---|---|
 | Is this branch one logical change, with steps that only matter as a whole? | **squash** |
 | Are the commits individually meaningful, and would you want to bisect into them? | **rebase merge** |
 | Might you revert this wholesale, or did several people commit to the branch? | **merge commit** |
 
 If more than one is yes, the later row wins: branch shape beats commit shape.
-Say which you picked and the one-line reason.
+The recommendation is advisory. The human can choose another strategy, and that
+answer wins. Silence selects nothing, so wait for an explicit strategy answer.
 
 **Verify that the forge allows it before the PR is opened.** Many repositories disable
 rebase merge or squash merge. Discovering that after the PR exists wastes a
