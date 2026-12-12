@@ -566,23 +566,24 @@ Never archive a file with an `open` or `routed` entry.
 | Kind | Test | What happens |
 |---|---|---|
 | Clarification | same product, sharper words | edit in place. No revision bump, no triage, nothing below moves |
-| Direction change | a non-negotiable, a refusal, the success measure, or the destination moved | bump `revision`, write the changelog entry, run triage |
+| Direction change | a non-negotiable, a refusal, the success measure, or the destination moved | bump `revision`, add a Revisions row, run triage |
 | Replacement | you would rewrite more than half of **What it is** or **Success** | new intent at `$(ai-path intent)/<slug>-v2.md`. Old artifacts close as superseded. Do not graft onto the old file |
 
 Most edits are clarifications. Re-triaging six tickets over a reworded sentence is how this workflow stops being used.
 
-### 2. Changelog entry, bump, then archive
+### 2. Revision row, bump, then archive
 
-Write the entry and bump `revision` in the same edit. The entry is the index triage reads, so it names what it touches: "affects tag search, ingest" beats "various".
+Write the row and bump `revision` in the same edit. The row is the index triage reads, so it names what it touches: "affects tag search, ingest" beats "various".
 
 Then post the bumped file to the epic thread as one comment, using the revision comment template. Do it before triage: a bump with no comment leaves the archive missing exactly the revision that made everything below it stale.
 
 ```markdown
-### <YYYY-MM-DD> — revision <N>
-What changed: <one line>
-Why: <one line>
-Affected: <slices and sections, by name>
+| Rev | Date | What changed | Why | Affected |
+|-----|------|--------------|-----|----------|
+| <N> | <YYYY-MM-DD> | <one line> | <one line> | <slices and sections, by name> |
 ```
+
+An old intent file converts its Changelog section to this table in the same edit as its next revision bump.
 
 ### 3. Freeze the frontier
 
@@ -600,7 +601,7 @@ rg -n "intent: <slug>@" "$(ai-path specs)" "$(ai-path plans)"
 work-queue search --query '"<slug>@<old revision>"' --json number,title,labels
 ```
 
-An artifact may carry no pointer, because it was written before this rule or by another tool. Then fall back to the changelog's **Affected** list. Read only what it names. Nothing else.
+An artifact may carry no pointer, because it was written before this rule or by another tool. Then fall back to the **Affected** column in the Revisions table. In an old intent file that has not converted yet, fall back to the **Affected** line in its Changelog section. Read only what it names. Nothing else.
 
 ### 5. Verdict each artifact, cheapest first
 
