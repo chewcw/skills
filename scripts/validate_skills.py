@@ -537,8 +537,6 @@ INTERP_ALLOWED = frozenset({"plans", "sdd", "evidence"})
 # with no entry must score zero. An entry may only go down.
 INTERP_BASELINE: dict[str, int] = {
     "skills/build/executing-plans/SKILL.md": 1,
-    "skills/define/grill-to-spec/SKILL.md": 1,
-    "skills/define/intent-to-scopes/SKILL.md": 12,
     "skills/define/spec-from-issue/SKILL.md": 3,
     "skills/intake/triage/SKILL.md": 4,
     "skills/knowledge/documentation-and-adrs/SKILL.md": 1,
