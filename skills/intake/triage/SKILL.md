@@ -327,3 +327,10 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
   close comment links it
 - [ ] No log or trace inlined in the body; large evidence is linked
 - [ ] Report named issue URL, route, and next skill
+
+## Next skill
+
+- If the route goes to the spec rung without a human interview: `spec-from-issue` - pass the issue number and URL.
+- If the route goes to the spec rung with a human interview: `grill-to-spec` - pass the issue number and URL.
+- If the route cuts a product idea into slices: `intent-to-scopes` - pass the issue number and URL.
+- If a spec already exists: `writing-plans` - pass the spec file path.
