@@ -428,7 +428,7 @@ One comment per revision, posted on the epic, never edited after that. The numbe
 ````markdown
 ## Intent revision <N> — <YYYY-MM-DD>
 
-Why: <the changelog's "What changed" line, copied verbatim>
+Why: <the Revisions row's "What changed" cell, copied verbatim>
 
 <the whole intent file, verbatim, frontmatter included>
 ````
@@ -583,7 +583,7 @@ Then post the bumped file to the epic thread as one comment, using the revision 
 | <N> | <YYYY-MM-DD> | <one line> | <one line> | <slices and sections, by name> |
 ```
 
-An old intent file converts its Changelog section to this table in the same edit as its next revision bump.
+An old intent file converts its changelog section to this table in the same edit as its next revision bump.
 
 ### 3. Freeze the frontier
 
@@ -601,7 +601,7 @@ rg -n "intent: <slug>@" "$(ai-path specs)" "$(ai-path plans)"
 work-queue search --query '"<slug>@<old revision>"' --json number,title,labels
 ```
 
-An artifact may carry no pointer, because it was written before this rule or by another tool. Then fall back to the **Affected** column in the Revisions table. In an old intent file that has not converted yet, fall back to the **Affected** line in its Changelog section. Read only what it names. Nothing else.
+An artifact may carry no pointer, because it was written before this rule or by another tool. Then fall back to the **Affected** column in the Revisions table. In an old intent file that has not converted yet, fall back to the **Affected** line in its changelog section. Read only what it names. Nothing else.
 
 ### 5. Verdict each artifact, cheapest first
 
@@ -684,7 +684,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - Slices ordered by ease instead of by risk.
 - Accepting "scalable", "clean", "modern", or "the standard way" as a goal.
 - Publishing before gate B.
-- An intent edit with no changelog entry, or a revision bumped for a reworded sentence.
+- An intent edit with no Revisions row, or a revision bumped for a reworded sentence.
 - Triaging by editing specs in bulk instead of judging artifacts one at a time.
 - Rewriting a spec to match code that already exists.
 - Slicing, speccing, or planning while `triage: open` is set.
@@ -724,9 +724,9 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 ### Phase D only
 
 - [ ] The change was classified as clarification, direction change, or replacement, and the user agreed
-- [ ] A direction change bumped `revision` and wrote a changelog entry naming the affected slices. The new revision was posted as one comment on the epic
+- [ ] A direction change bumped `revision` and added a Revisions row naming the affected slices. The new revision was posted as one comment on the epic
 - [ ] `triage: open` was set before any artifact was touched
-- [ ] The stale set came from revision pointers, or from the changelog's affected list, not from guesswork
+- [ ] The stale set came from revision pointers, the Revisions table Affected column, or an old file's Changelog section, not from guesswork
 - [ ] Tickets were verdicted before specs, and specs before plans
 - [ ] Every artifact got one of the four verdicts, and its action was taken
 - [ ] No spec with code behind it was rewritten. Divergence was noted instead
