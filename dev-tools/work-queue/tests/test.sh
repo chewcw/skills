@@ -1491,7 +1491,7 @@ case "$out" in *"V3 #2 "*) bad "verify stops reporting the issue" "V3 #2 is stil
 echo "T60b a body-published spec recovers once, with the body shape"
 newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/fresh.md
-"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:feature --label agent:plan >/dev/null 2>&1
+"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:feature --label agent:plan --priority priority:normal >/dev/null 2>&1
 rm .ai/specs/fresh.md
 "$queue" recover-spec --issue 20 --write >/dev/null 2>&1; check "write exits 0" "$?" "0"
 written=$(ls .ai/specs/*.md)
