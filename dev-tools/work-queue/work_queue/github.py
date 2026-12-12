@@ -89,6 +89,34 @@ class GitHubTracker:
             return None
         return _issue(raw)
 
+    def link_dependency(self, n, blocking, dry):
+        """Write one blocked-by edge, then let the read-back decide.
+
+        The id travels as a JSON integer on stdin. Sent as `-f issue_id=<n>` the
+        value arrives as a string and the API answers 422. The POST exit code is
+        not trusted either: a repeat answers 422 as well, so only the read-back
+        tells a missing edge from a present one.
+        """
+        if dry:
+            return
+        target = issue_id(blocking)
+        if target is None:
+            errors.envfail(f"could not read the id of #{blocking}, so no edge was written")
+        ghm(["api", "-X", "POST", issue_path(n, "/dependencies/blocked_by", QUEUE_REPO),
+             "--input", "-"], dry, stdin=json.dumps({"issue_id": target}))
+        after = self.linked_blockers(n)
+        if after is None:
+            errors.drift(f"could not read the edges of #{n}")
+        if int(blocking) not in after:
+            errors.drift(f"the edge #{n} blocked by #{blocking} did not land")
+
+    def linked_blockers(self, n):
+        text = out(["api", issue_path(n, "/dependencies/blocked_by", QUEUE_REPO),
+                    "--jq", ".[].number"])
+        if text is None:
+            return None
+        return [int(x) for x in text.split() if x.isdigit()]
+
     def create_issue(self, title: str, body: str, dry: bool) -> Optional[str]:
         if dry:
             print("would: gh issue create --title " + title + " --body-file <tmp>", file=sys.stderr)
@@ -211,11 +239,11 @@ class GitHubTracker:
         return default_branch()
 
 
-def run(args):
+def run(args, stdin=None):
     """Run gh and capture it. Never raises on a non-zero exit or a timeout; the caller decides."""
     argv = ["gh"] + [str(a) for a in args]
     try:
-        return subprocess.run(argv, capture_output=True, text=True, timeout=30)
+        return subprocess.run(argv, capture_output=True, text=True, timeout=30, input=stdin)
     except subprocess.TimeoutExpired:
         return subprocess.CompletedProcess(argv, 124, stdout="", stderr="")
 
@@ -228,12 +256,12 @@ def out(args):
     return r.stdout.rstrip("\n")
 
 
-def ghm(args, dry):
+def ghm(args, dry, stdin=None):
     """The only path a mutating call takes, so --dry-run cannot be forgotten."""
     if dry:
         print("would: gh " + " ".join(str(a) for a in args), file=sys.stderr)
         return None
-    return run(args)
+    return run(args, stdin)
 
 
 def need_gh():
@@ -308,6 +336,16 @@ def get_issue(n):
     """One issue as a parsed record, or None when the read failed."""
     issue = json_of(["issue", "view", str(n), "--json", "number,title,body,labels,assignees,comments"])
     return issue if isinstance(issue, dict) else None
+
+
+def issue_id(n):
+    """The tracker's numeric id for an issue, or None when it cannot be read.
+
+    Read the REST record, not `gh issue view --json id`: that prints the GraphQL
+    node id (`I_kwDO...`), and the dependency endpoint takes the number.
+    """
+    text = out(["api", issue_path(n, "", QUEUE_REPO), "--jq", ".id"])
+    return int(text) if text and text.isdigit() else None
 
 
 def issue_path(n, suffix, repo):

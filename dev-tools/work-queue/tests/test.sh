@@ -879,7 +879,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.17.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.18.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -1864,6 +1864,33 @@ echo "T58 a gh timeout is a failed call"
 out=$(PYTHONPATH="$here/.." python3 "$here/test_timeout.py" 2>&1)
 check "the timeout cases pass" "$?" "0"
 contains "0 failed (timeout)" "$out" "no failure on timeout"
+
+echo "T59 link records a blocking edge and reads it back"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" link --issue 5 --blocked-by 2 2>&1)
+check "link exit" "$?" "0"
+contains "#5 blocked by #2" "$out" "link names both issues"
+check "the edge landed" "$(field 5 blocked_by)" "2"
+"$queue" link --issue 5 --blocked-by 2 >/dev/null 2>&1
+check "a repeat exits 0" "$?" "0"
+check "a repeat keeps one edge" "$(field 5 blocked_by)" "2"
+for bad in "--issue 5 --blocked-by 5" "--issue 5" "--issue 5 --blocked-by two" "--issue 5 --blocked-by 2 --nope 1"; do
+  "$queue" link $bad >/dev/null 2>&1
+  check "link refuses $bad" "$?" "1"
+done
+cp "$FAKEGH_STATE" "$tmp/before.json"
+out=$("$queue" link --issue 5 --blocked-by 3 --dry-run 2>&1)
+check "dry link exit" "$?" "0"
+contains "would link" "$out" "a dry run says what it would do"
+cmp -s "$tmp/before.json" "$FAKEGH_STATE" && ok "a dry run wrote nothing" || bad "a dry run wrote nothing"
+FAKEGH_DROP_DEPS=1 "$queue" link --issue 5 --blocked-by 3 >/dev/null 2>&1
+check "a dropped edge exits 3" "$?" "3"
+
+echo "T60 the reference and the help name the link command"
+out=$("$queue" docs 2>&1)
+check "docs exit" "$?" "0"
+contains "work-queue link --issue N --blocked-by M" "$out" "the reference names link"
+contains "link --issue N --blocked-by M" "$("$queue" --help 2>&1)" "the help lists link"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
