@@ -533,8 +533,8 @@ def ste_check(skill: Path) -> list[str]:
 # other kind is stored and read through put, get and list.
 INTERP_ALLOWED = frozenset({"plans", "sdd", "evidence"})
 
-# Frozen per-file counts of flat-kind interpolations not migrated yet. A file
-# with no entry must score zero. An entry may only go down.
+# No file is carrying a flat-kind interpolation any more. The dict stays empty
+# so a new one fails the gate immediately.
 INTERP_BASELINE: dict[str, int] = {
 }
 
