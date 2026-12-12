@@ -42,6 +42,8 @@ Which one?
 
 Then stop and wait. Do not start either branch until the answer names one.
 
+Default: file. A missing answer takes the file branch.
+
 ## 3. Recommendation
 
 Recommend **file** when any line is true:
@@ -93,6 +95,8 @@ grep -qiE '^#+ *(Outcome)' /tmp/gate-<slug>.md || { echo "no Outcome, stop"; exi
 4. Create it, record the kind, post the marker, then route:
 
 The priority value comes from a settled source or from one human answer in this interactive branch. Without one, the run asks one question for the value and does not move without an answer.
+
+Default: stop. Name the missing priority and end the run.
 
 ```bash
 work-queue create --title "<name>" --body-file /tmp/gate-<slug>.md
