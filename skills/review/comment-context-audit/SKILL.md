@@ -15,6 +15,14 @@ description: |
 
 # Comment Context Audit
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 Catches a specific failure mode of AI coding agents. A comment or a commit message reads fine to the agent in the moment. The agent holds the spec, the plan, or the conversation in its context window. The same text becomes confusing or misleading once that context disappears.
 
 ## The two problems this catches
@@ -57,19 +65,19 @@ Run this right before finalizing a commit message you're about to write.
 
 ## Mode 3: Audit — code comments (manual trigger only)
 
-1. Ask the user (if not already specified) which scope to scan: a file, a directory, or the whole repo.
+1. Ask the user (if not already specified) which scope to scan: a file, a directory, or the whole repo. Default: the scope this session touched.
 2. Extract comments with `scripts/scan_comments.py`, which does simple language-aware extraction for common languages (see `--help`). Then pre-filter with the `scripts/suspicious_patterns.py` heuristics, which hold the orphan-reference phrases and jargon markers. This keeps you from reading every comment by hand in a large codebase.
 3. For each pre-filter candidate, apply the test above yourself. The heuristics are a net, not a verdict. False positives are expected, and you can dismiss them.
 4. Present findings to the user as a list: file, line, the comment text, and why it's a hit (unclear vs. orphaned reference).
-5. Offer to fix them in place. Fix only the ones the user approves, or all of them when the user says "fix everything you found". Do not rewrite a whole codebase's comments without confirmation. Audit mode can surface a large volume of changes.
+5. Offer to fix them in place. Fix only the ones the user approves, or all of them when the user says "fix everything you found". Do not rewrite a whole codebase's comments without confirmation. Audit mode can surface a large volume of changes. Default: report only. No comment is rewritten.
 
 ## Mode 4: Audit — commit messages (manual trigger only)
 
-1. Ask the user for the scope: how many commits back, a branch, or a date range.
+1. Ask the user for the scope: how many commits back, a branch, or a date range. Default: the commits this branch added over its base.
 2. Use `scripts/check_push_status.sh` first to determine, for the commits in scope, which are unpushed (exist only in the local branch, not in the upstream tracking branch) vs. pushed/shared.
 3. Scan the messages in scope (via `git log`) against the same suspicious-pattern heuristics used for comments.
 4. Present findings, tagged as **pushed** or **unpushed**.
-5. For **unpushed** commits, offer to fix them with an interactive rebase (`git rebase -i` + `reword`). Do that only with explicit user confirmation. Even a local history rewrite changes commit hashes.
+5. For **unpushed** commits, offer to fix them with an interactive rebase (`git rebase -i` + `reword`). Do that only with explicit user confirmation. Even a local history rewrite changes commit hashes. Default: no rewrite. Flag the message and leave it.
 6. For **pushed** commits, flag only. Rewriting shared history breaks other people's clones and any deployed reference to those hashes. Never rewrite a pushed commit's message, even when someone asks in the moment. If a fix is truly warranted, suggest an intentional history rewrite, communicated separately and outside this skill's scope. Usually better: accept the message as it is, and add a note in a follow-up commit when the context must be preserved.
 
 ## What "good" looks like (examples)
