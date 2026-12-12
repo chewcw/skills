@@ -1,4 +1,4 @@
-<!-- Vendored from `grill-to-spec/references/issue-publishing.md`. Keep every copy in sync when the contract changes: this one, the `spec-from-issue` copy, and the `triage` copy. This copy keeps `spec-to-issue` installable on its own. -->
+<!-- Vendored copy of a shared contract. The original lived in `grill-to-spec` until that skill stopped publishing, and that file is deleted. Keep this copy in sync with the `spec-from-issue` and `triage` copies, which still publish. This copy keeps `spec-to-issue` installable on its own. -->
 
 # Publishing the spec to a GitHub issue
 
