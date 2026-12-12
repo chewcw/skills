@@ -13,6 +13,7 @@ import tempfile
 from typing import Any, Dict, List, Optional
 
 from . import errors
+from .tracker import matches
 
 QUEUE_REPO = os.environ.get("GH_REPO", "")
 
@@ -82,6 +83,19 @@ class GitHubTracker:
             return None
         _warn_if_full(items)
         return items
+
+    def search_regex(self, pattern, state="open", fields="number,title"):
+        """Filter in this process, because GitHub search takes no regex.
+
+        The records are projected from the raw list, and only the filter sees the
+        flattened form. So a caller gets the same JSON shape in both match modes.
+        """
+        raw = list_json(state=state, fields="number,state,title,body,labels,assignees,url")
+        if raw is None:
+            return None
+        keys = [k.strip() for k in fields.split(",") if k.strip()]
+        return [{k: item.get(k) for k in keys}
+                for item in raw if matches(_issue(item), pattern)]
 
     def get_issue(self, n: int) -> Optional[Dict[str, Any]]:
         raw = get_issue(n)

@@ -9,6 +9,7 @@ The list states what any tracker must do. A backend that fails here cannot be sw
 
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -108,6 +109,12 @@ def run(t):
     check("search finds the title word", [i["number"] for i in found], [int(number), blocker])
     raw = t.search_raw("contract probe", "open", "number,title") or []
     check("search_raw returns the requested keys", sorted(raw[0].keys()), ["number", "title"])
+
+    hits = t.search_regex(re.compile(r"probe$"), "open", "number") or []
+    check("search_regex reads the query as a pattern",
+          sorted(i["number"] for i in hits), [int(number), blocker])
+    keys = t.search_regex(re.compile(r"blocking"), "open", "number,title") or []
+    check("search_regex returns the requested keys", sorted(keys[0].keys()), ["number", "title"])
 
     pr = t.pr_view(9)
     check("a merged PR reads as merged", pr["state"], "merged")

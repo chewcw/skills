@@ -5,6 +5,8 @@ It exists to prove the protocol is satisfiable by something that is not GitHub. 
 a test fixture and is never registered in tracker.BACKENDS.
 """
 
+from work_queue.tracker import matches
+
 STATES = {"done": "completed", "wontfix": "not planned", "dup": "duplicate", "deferred": "not planned"}
 
 
@@ -44,6 +46,11 @@ class MemoryTracker:
     def search_raw(self, query, state="open", fields="number,title"):
         keys = [k.strip() for k in fields.split(",")]
         return [{k: i.get(k) for k in keys} for i in self.search_issues(query, state)]
+
+    def search_regex(self, pattern, state="open", fields="number,title"):
+        keys = [k.strip() for k in fields.split(",") if k.strip()]
+        return [{k: i.get(k) for k in keys}
+                for i in self.list_issues(state) if matches(i, pattern)]
 
     def get_issue(self, n):
         issue = self.issues.get(int(n))
