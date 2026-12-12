@@ -153,7 +153,19 @@ work-queue claim --stage agent:plan --issue <n>
 
 `claim` prints the spec path. Read the spec, not the issue thread. If it exits 1 the item belongs to another runner: stop.
 
-**After sealing**, name the plan in the claim, then move the rung:
+**After sealing**, archive an old plan for this issue.
+Then name the new plan in the claim, then move the rung.
+
+1. Find plan directories under `$(ai-path plans)`. Skip the `archive/` directory.
+2. Read the frontmatter in each `00-index.md`. Match `issue: <n>`.
+3. Exclude the new plan directory that you just sealed.
+4. Move each matched old directory to `$(ai-path plans)/archive/<old directory name>`.
+5. If the archive target already exists, stop and report it. Do not overwrite it.
+6. Edit no file in the old plan. Delete no file in the old plan.
+7. If no old plan matches, archive nothing. Continue.
+
+The archive sits outside the `*/00-index.md` lookup the queue uses.
+The queue then reports the new plan.
 
 ```bash
 work-queue record --issue <n> --artefact "$(ai-path plans)/<dir>/00-index.md"
