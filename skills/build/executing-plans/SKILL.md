@@ -300,7 +300,7 @@ After all tasks complete and verified:
 - **REQUIRED SUB-SKILL:** Use finish-branch (if it is not installed, verify tests, present the merge/PR options, and clean up manually)
 - Follow that skill to verify tests, present options, execute choice
 
-After finish, run one retrospective per plan, not per task. The finish skill calls it. That file goes to `$(ai-path retros)` and Phase D of intent-to-scopes reads it on the next re-triage.
+After finish, run one retrospective per plan, not per task. The finish skill calls it. That file is stored with `ai-path put retros`, and Phase D of intent-to-scopes reads it on the next re-triage.
 
 All three workspace modes are supported downstream. That skill reads git state,
 not this skill's decision: a normal repo with a feature branch, a linked

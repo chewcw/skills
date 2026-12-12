@@ -528,6 +528,44 @@ def ste_check(skill: Path) -> list[str]:
     return errors
 
 
+# A directory is printed only for a kind that is a tree by nature: a plan
+# directory with its seal, the per-plan scratch dir, an evidence bundle. Every
+# other kind is stored and read through put, get and list.
+INTERP_ALLOWED = frozenset({"plans", "sdd", "evidence"})
+
+# No file is carrying a flat-kind interpolation any more. The dict stays empty
+# so a new one fails the gate immediately.
+INTERP_BASELINE: dict[str, int] = {
+}
+
+INTERP_RE = re.compile(r"\$\(ai-path ([a-z][a-z-]*)\)")
+
+
+def interp_check(skill: Path) -> list[str]:
+    """Fail when a flat kind is resolved to a directory instead of stored."""
+    errors: list[str] = []
+    for path in sorted(scan_files(skill)):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        rel = path.relative_to(REPO).as_posix()
+        hits = [m for m in INTERP_RE.finditer(text)
+                if m.group(1) not in INTERP_ALLOWED]
+        allowed = INTERP_BASELINE.get(rel, 0)
+        if len(hits) > allowed:
+            line_no = text.count("\n", 0, hits[0].start()) + 1
+            errors.append(
+                f"{rel}:{line_no}: {len(hits)} flat-kind interpolations, "
+                f"baseline {allowed}; first is $(ai-path {hits[0].group(1)}); "
+                f"use ai-path put, get or list")
+        elif len(hits) < allowed:
+            errors.append(
+                f"{rel}: baseline {allowed} is stale, the file now has "
+                f"{len(hits)}; lower it to {len(hits)} or delete the line")
+    return errors
+
+
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--skill") + 1] if "--skill" in argv else None
     skills = find_skills()
@@ -545,6 +583,7 @@ def main(argv: list[str]) -> int:
         errs += frontmatter_check(skill)
         errs += contract_check(skill)
         errs += ste_check(skill)
+        errs += interp_check(skill)
         errs += solo_install_check(skill)
         if errs:
             failures += 1

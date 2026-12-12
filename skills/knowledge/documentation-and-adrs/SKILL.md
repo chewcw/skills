@@ -50,7 +50,7 @@ If the available evidence conflicts and config cannot reconcile it, surface the 
 
 ### ADR Template
 
-Store ADRs in `$(ai-path decisions)/`. Continue the existing numbering and naming pattern. Use sequential numbering when the repo has none:
+Store an ADR with `ai-path put decisions --name <file>`, and read one with `ai-path get decisions --name <file>`. Continue the existing numbering and naming pattern. Use sequential numbering when the repo has none:
 
 ```markdown
 # ADR-001: Use PostgreSQL for primary database
