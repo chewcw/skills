@@ -387,14 +387,13 @@ Index only: one line each, link to the ticket.
 Work the intent rules out. Never graduates. If it ever comes back, that is a
 new intent, not a resumed one.
 
-## Changelog
-Newest first. One entry per revision. This is the index triage reads, so name
+## Revisions
+Newest first. One row per revision bump. This is the index triage reads, so name
 the affected slices and sections.
 
-### YYYY-MM-DD — revision 1
-What changed: intent created.
-Why: —
-Affected: all slices.
+| Rev | Date | What changed | Why | Affected |
+|-----|------|--------------|-----|----------|
+| 1 | YYYY-MM-DD | intent created | — | all slices |
 ```
 
 ### Slice ticket template
