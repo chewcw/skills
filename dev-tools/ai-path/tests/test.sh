@@ -38,6 +38,7 @@ evidence|.ai/evidence
 decisions|.ai/decisions
 study|.study
 roadmap|docs/roadmap
+releases|.ai/releases
 brainstorm|.ai/brainstorm
 PAIRS
 
@@ -252,6 +253,35 @@ run brainstorm
 check "a brainstorm session dir is shared with the main checkout" "$out" "$tmp/r/.ai/brainstorm"
 cd "$tmp/r" || exit 1
 git worktree remove "$tmp/bwvt" --force
+
+repo
+printf 'releases = notes/rel\n' > .ai-paths
+run releases
+check "releases reads its .ai-paths key" "$out" "$(pwd -P)/notes/rel"
+
+repo
+run_stdin 'Note.
+' put releases --name 2026-12-12-101731-note.md
+check "put stores a release note" "$code" "0"
+run get releases --name 2026-12-12-101731-note.md
+check "get reads the release note" "$out" "Note."
+run list releases
+check "list names the release note" "$out" "2026-12-12-101731-note.md"
+
+repo
+run env
+contains "AI_RELEASES_DIR=$(pwd -P)/.ai/releases" "$out" "env prints the releases directory"
+
+repo
+git -c user.email=t@example.com -c user.name=t commit --allow-empty -q -m init
+git worktree add "$tmp/rlvt" -q
+cd "$tmp/rlvt" || exit 1
+run_stdin 'Note.
+' put releases --name 2026-12-12-101731-wt.md
+check "a release note from a worktree lands in the main checkout" "$out" \
+  "$tmp/r/.ai/releases/2026-12-12-101731-wt.md"
+cd "$tmp/r" || exit 1
+git worktree remove "$tmp/rlvt" --force
 
 repo
 run_stdin '# E

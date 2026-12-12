@@ -40,7 +40,7 @@ From PyPI:
 
 Kinds: `specs`, `plans`, `sdd`, `inbox`, `inline`, `evidence`, `intent`, `retros`, `out-of-scope`,
 `mockups`, `brainstorm`, `research`, `ideas`, `roadmap`, `plan-pack`, `decisions`, `study`,
-`scratch`. `ai-path docs` is
+`releases`, `scratch`. `ai-path docs` is
 the single description of them.
 
 `ai-write` covers `specs`, `inbox`, `inline`, and `intent`, the four kinds whose frontmatter a
@@ -79,6 +79,7 @@ Precedence: environment, then `.ai-paths`, then the default.
 | `brainstorm` | `.ai/brainstorm` | `AI_BRAINSTORM_DIR` |
 | `intent` | `.ai/intent` | `AI_INTENT_DIR` |
 | `retros` | `.ai/retros` | `AI_RETROS_DIR` |
+| `releases` | `.ai/releases` | `AI_RELEASES_DIR` |
 | `out-of-scope` | `.ai/out-of-scope` | `AI_OUT_OF_SCOPE_DIR` |
 | `plan_index` | `00-index.md` | `QUEUE_PLAN_INDEX` |
 | `seal` | `SEAL.sha256` | `QUEUE_SEAL_FILE` |

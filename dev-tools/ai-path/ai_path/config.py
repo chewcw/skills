@@ -13,6 +13,7 @@ ENV_KEYS = {
     "brainstorm": "AI_BRAINSTORM_DIR",
     "intent": "AI_INTENT_DIR",
     "retros": "AI_RETROS_DIR",
+    "releases": "AI_RELEASES_DIR",
     "sdd": "AI_SDD_DIR",
     "out-of-scope": "AI_OUT_OF_SCOPE_DIR",
     "shared": "AI_PATHS_SHARED",

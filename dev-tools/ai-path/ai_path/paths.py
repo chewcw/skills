@@ -20,6 +20,7 @@ KINDS = {
     "evidence": (".ai/evidence", "demo-evidence", "ship, which attaches it to the pull request"),
     "intent": (".ai/intent", "intent-to-scopes", "grill-to-spec, spec-from-issue"),
     "retros": (".ai/retros", "retrospective", "intent-to-scopes"),
+    "releases": (".ai/releases", "release", "the human"),
     "out-of-scope": (".ai/out-of-scope", "work-queue close", "triage"),
     "mockups": (".ai/mockups", "design-mockups", "the human"),
     "brainstorm": (".ai/brainstorm", "grill-to-spec", "grill-to-spec"),
