@@ -363,3 +363,12 @@ cleanup path.
 - Reference skills when plan says to
 - Stop when blocked, don't guess
 - Claim before building, close when done, or the label lies about the state
+
+## Next skill
+
+Run these in order after all tasks complete:
+
+1. `verify-completion` - pass the current tree and the plan index. Stop on a red suite or an unmatched criterion.
+2. `code-review` - pass the whole-branch diff range and the plan index. Its findings settle before the finish step.
+3. `finish-branch` - announce it, then follow it. It presents the options and executes the choice.
+4. `retrospective` - after the finish step, once per plan. Pass the finished plan.

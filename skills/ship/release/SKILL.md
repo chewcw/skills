@@ -204,3 +204,7 @@ Before reporting the release done:
 - `verify-completion` — the green-suite gate this depends on
 - `security-review` — the pass a release with auth, money, or a dependency change needs
 - `retrospective` — after a release that went badly, so the guardrail gets written
+
+## Next skill
+
+- If the release went badly: `retrospective` - pass the release record.

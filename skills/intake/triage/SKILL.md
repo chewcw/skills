@@ -1,6 +1,6 @@
 ---
 name: triage
-description: Triage inbound work you did not create. Two entries. A human report pasted in chat with no issue yet, where the skill creates the GitHub issue itself after the human approves the route. And an issue already filed, where it routes that one. Verifies the claim, reads out-of-scope, recommends a route and waits, then moves it through work-queue. Use when a human hands over work with no route yet — a bug, a feature ask, or a question with no answer yet (whether something is feasible, possible, doable, already supported, or worth doing, said as a question or as a doubt), or when they say "triage this", "file this bug", "log this feature", or name an issue that needs a route. Human-started — invoke it as /skill:triage; no phrase here selects it on its own.
+description: Triage inbound work you did not create. Three entries. A human report pasted in chat with no issue yet, where the skill creates the GitHub issue itself after the human approves the route. And an issue already filed, where it routes that one. Verifies the claim, reads out-of-scope, recommends a route and waits, then moves it through work-queue. Use when a human hands over work with no route yet — a bug, a feature ask, or a question with no answer yet (whether something is feasible, possible, doable, already supported, or worth doing, said as a question or as a doubt), or when they say "triage this", "file this bug", "log this feature", or name an issue that needs a route. Human-started — invoke it as /skill:triage; no phrase here selects it on its own. A merged change that a human reverted also enters here.
 disable-model-invocation: true
 compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
 ---
@@ -17,14 +17,15 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 **Announce at start:** "I'm using the triage skill. Verify, then recommend, then route."
 
-One skill, two entries:
+One skill, three entries:
 
 | Entry | Shape | Creates an issue? |
 |---|---|---|
 | A. Report in chat | human pastes a bug or an ask, no issue number yet | yes, after the yes |
 | B. Issue already filed | human names an issue number or URL | no |
+| C. Landed change reverted | a merged commit was reverted, or a human says "revert this" | no, it reopens the item |
 
-Both end the same way: exactly one queue label and a triage marker. Both run the same first three steps. They differ only at step 4.
+All three end the same way: one queue label and a triage marker. A and B run the same first three steps. C reopens the item first, then runs them.
 
 Two ideas here come from Matt Pocock's `/triage`:
 
@@ -69,6 +70,8 @@ and that is the single copy.
 
 - **Entry A.** Human pastes a bug, a feature ask, or a rough report in chat with no issue number.
 - **Entry B.** Human names an inbound issue that has no route yet, or asks "what needs my attention".
+- **Entry C.** A merged change was reverted because it was not up to par. The item is closed,
+  so `reopen` comes first.
 - A report arrives during a build and no issue covers it.
 
 **When NOT to use:**
@@ -262,6 +265,21 @@ and parks it in one call, and takes no `--kind`.
 work-queue move --issue <N> --to <route>
 ```
 
+**C. A landed change was reverted: reopen first, then route as B.** The item is closed at
+`done`, and the landing proof is now history. Reopen it before anything else:
+
+```bash
+work-queue reopen --issue <N> --reason "reverted by <sha>"
+```
+
+`reopen` returns the item to `human:triage`. Then read the cause in `references/routes.md` and
+follow entry B. The route follows the cause. Use `agent:spec` when the design did not hold,
+`agent:plan` when the build did, and `close --reason wontfix` when the need is gone.
+
+Never remove the spec. Mark it `status: superseded`, which is what sends the item back to
+`agent:spec`. Do not reopen with a bare reason. The sha is the only link back to the revert
+commit.
+
 Use the moves in `references/routes.md`, one per route. Four things that file does not cover:
 
 - **A rung needs a kind.** When the issue carries no `kind:` label, set one first with
@@ -309,6 +327,7 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
 - A report with three open questions filed as `agent:spec` instead of parked at `human:info`.
 - A question filed with a `kind:` label, or an `## Outcome` written from a guess to get past a gate.
 - A question moved to a rung while `human:question` is still on it, or with no answer in the body.
+- A revert routed without `work-queue reopen` first, or a spec removed instead of marked.
 - More than three interview questions before routing.
 - A second scope pulled into one issue.
 - File paths or line numbers inside the brief as promises. Name types and behaviour; paths rot.
@@ -323,10 +342,11 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
 - [ ] Recommendation showed category, route, why, title, and body sketch
 - [ ] Explicit yes arrived before the first `work-queue create` (entry A) or `move` (entry B)
 - [ ] Issue body has Outcome + Boundary, Triage Notes, no pasted intent
-- [ ] The entry was named as A or B, and step 4 followed that entry
+- [ ] The entry was named as A, B or C, and step 4 followed that entry
 - [ ] Entry B ran `work-queue triage --issue N` before recommending, and stopped if a marker already existed
 - [ ] `agent:plan` was never recommended for a newly created issue
 - [ ] Entry A wrote a body file that was non-empty and held Outcome before `work-queue create`
+- [ ] Entry C reopened the item before it routed, and named the cause of the revert
 - [ ] Entry A created the issue with no queue label, and let the Action apply `human:triage`
 - [ ] The brief named a priority, and a route to a rung set it before the move, or the route was
   a park or a close and set none
@@ -337,3 +357,10 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
   close comment links it
 - [ ] No log or trace inlined in the body; large evidence is linked
 - [ ] Report named issue URL, route, and next skill
+
+## Next skill
+
+- If the route goes to the spec rung without a human interview: `spec-from-issue` - pass the issue number and URL.
+- If the route goes to the spec rung with a human interview: `grill-to-spec` - pass the issue number and URL.
+- If the route cuts a product idea into slices: `intent-to-scopes` - pass the issue number and URL.
+- If a spec already exists: `writing-plans` - pass the spec file path.

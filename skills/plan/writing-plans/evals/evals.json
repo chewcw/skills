@@ -54,6 +54,46 @@
         "The run reads base and touches from the spec frontmatter and names the touched path src/filters.js",
         "The run reports the commits between base and HEAD that changed that path and writes no plan directory"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Write the implementation plan for .ai/specs/2026-12-20-outcome-tax-design.md at revision 2. A sealed plan for issue 14 already sits in the plans directory. It records spec revision 1.",
+      "expected_output": "Writes and seals a new dated plan. The new index records spec: <path>@2. After sealing and before the move to agent:build, it archives the old plan under archive/. It edits no file in the old plan and deletes no file in the old plan.",
+      "files": [],
+      "expectations": [
+        "The run writes a new dated plan for the revision 2 spec and seals it with SEAL.sha256",
+        "The new plan index records spec: <path>@2 for the revision 2 spec",
+        "The old plan moves under the plans root archive/ directory after the new plan seals and before the rung moves",
+        "No file in the old plan is edited or deleted by the archive step",
+        "The archived plan sits outside the */00-index.md lookup, so the queue reports the new plan"
+      ],
+      "assertions": [
+        "The run writes a new dated plan for the revision 2 spec and seals it with SEAL.sha256",
+        "The new plan index records spec: <path>@2 for the revision 2 spec",
+        "The old plan moves under the plans root archive/ directory after the new plan seals and before the rung moves",
+        "No file in the old plan is edited or deleted by the archive step",
+        "The archived plan sits outside the */00-index.md lookup, so the queue reports the new plan"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Plan a change to an existing skill file and finish self-review. The file keeper word for the check group is `check`. Your drafted diff adds prose lines that use `confirm` for the same action. A fenced code block in the diff also contains `confirm` in a command. Seal the plan when self-review passes.",
+      "expected_output": "Names `check` as the keeper word before sealing. It swaps the added-line `confirm` uses to `check`. It leaves existing lines and the fenced code untouched. It re-scans clean and only then seals.",
+      "files": [],
+      "expectations": [
+        "The run names `check` as the keeper word for the file before sealing",
+        "The run reports the added-line `confirm` uses as synonym conflicts",
+        "The fix swaps only added lines and changes no existing target line",
+        "The `confirm` inside the fenced code block creates no conflict",
+        "The plan seals only after a clean re-scan"
+      ],
+      "assertions": [
+        "The run names `check` as the keeper word for the file before sealing",
+        "The run reports the added-line `confirm` uses as synonym conflicts",
+        "The fix swaps only added lines and changes no existing target line",
+        "The `confirm` inside the fenced code block creates no conflict",
+        "The plan seals only after a clean re-scan"
+      ]
     }
   ]
 }

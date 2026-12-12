@@ -153,7 +153,19 @@ work-queue claim --stage agent:plan --issue <n>
 
 `claim` prints the spec path. Read the spec, not the issue thread. If it exits 1 the item belongs to another runner: stop.
 
-**After sealing**, name the plan in the claim, then move the rung:
+**After sealing**, archive an old plan for this issue.
+Then name the new plan in the claim, then move the rung.
+
+1. Find plan directories under `$(ai-path plans)`. Skip the `archive/` directory.
+2. Read the frontmatter in each `00-index.md`. Match `issue: <n>`.
+3. Exclude the new plan directory that you just sealed.
+4. Move each matched old directory to `$(ai-path plans)/archive/<old directory name>`.
+5. If the archive target already exists, stop and report it. Do not overwrite it.
+6. Edit no file in the old plan. Delete no file in the old plan.
+7. If no old plan matches, archive nothing. Continue.
+
+The archive sits outside the `*/00-index.md` lookup the queue uses.
+The queue then reports the new plan.
 
 ```bash
 work-queue record --issue <n> --artefact "$(ai-path plans)/<dir>/00-index.md"
@@ -310,6 +322,7 @@ After writing the complete plan, check it against the spec yourself. No subagent
 7. **Size and duplication:** `wc -l` every file against Size Limits. A stated line count and end lines match the block the plan embeds, counted from that block. Search for any snippet that appears twice, in one file or across files, and keep one copy (later uses become a `diff` or an Interfaces signature). No pasted code that already exists in the repo. No task file that needs another task file to make sense.
 8. **Decisions coverage:** every large decision in the spec names an Accepted ADR id in the index header. Otherwise the settling citation is recorded in Global Constraints.
 9. **Version bump kind:** no task file names a concrete next version or tag. Global Constraints carries the kind. The release task resolves the number from the latest tag. Search the task files for a version pattern and fix any hit.
+10. **Synonym keeper:** for each file a task creates or edits, name the keeper word of each lint synonym group in that file. Keeper means the group member that appears first in the file, with fenced and inline code ignored. Added lines reuse only the keeper for that action. Swap a conflicting added word to the keeper. Edit no existing line. Re-scan after swaps. Seal only when the scan is clean. For a new file, the first drafted group member is its keeper.
 
 Fix issues inline and move on. When clean, seal the plan.
 
@@ -366,3 +379,9 @@ Run the seal check first, then move the issue to `agent:build` if it has one (se
 **If Subagent-Driven chosen:** REQUIRED SUB-SKILL: subagent-driven-development. Fresh subagent per task and two-stage review. If that skill is not installed, execute inline per the task file steps instead.
 
 **If Inline Execution chosen:** REQUIRED SUB-SKILL: executing-plans. If that skill is not installed, execute tasked steps inline with checkpoints between tasks.
+
+## Next skill
+
+- If the user chooses Subagent-Driven execution: `subagent-driven-development` - pass the plan index path.
+- If the user chooses Inline Execution: `executing-plans` - pass the plan index path.
+- If the user stops at the plan: no next skill. The Execution Handoff above holds the detail.

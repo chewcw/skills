@@ -294,3 +294,8 @@ These techniques are part of systematic debugging and available in this director
 - **`defense-in-depth.md`** - Add validation at multiple layers after finding root cause
 - **`condition-based-waiting.md`** - Replace arbitrary timeouts with condition polling (`condition-based-waiting-example.ts` is the worked example)
 - **`find-polluter.sh`** - Bisect which test creates unwanted files/state (`./find-polluter.sh <path> '<test-pattern>')
+
+## Next skill
+
+- If you find a root cause: `test-driven-development` - pass the reproduction case. Write the failing test before the fix.
+- Before you claim success: `verify-completion` - pass the reproduction result.

@@ -13,8 +13,9 @@ Same template as `grill-to-spec` (interview). This skill (AFK) reads this local 
 ```yaml
 ---
 topic: <topic>
-status: draft            # draft, ready, needs-triage, or local-only
+status: draft            # draft, ready, needs-triage, local-only, or superseded
 gate: passed             # or: failed — <the line that missed>: <what is missing>
+superseded-by: .ai/specs/YYYY-MM-DD-HHMMSS-<topic>-design.md   # only with superseded. The spec that replaced this
 repo: <owner/name>
 issue: 0                 # scope ticket pointer: issue number after publishing; 0 = not published; none = no ticket wanted
 spec_in: comment         # or body, when the spec is the issue body
@@ -35,6 +36,7 @@ touches:                 # the existing code this spec assumes, as git pathspecs
 - **`status: draft`** while the spec is being written. A run that stops before the gate leaves a draft, which is visibly unfinished even with no label to read.
 - **`status: ready`** and **`gate: passed`** together, written in the same edit, only after every line in `gate.md` passes.
 - **`status: needs-triage`** and **`gate: failed — <line>: <what is missing>`** after a line misses. The failing line stays in the file, so the next run answers that line instead of guessing which one stopped the last one.
+- **`status: superseded`** when the design ran and stopped, or the need is gone. A revert whose cause is the design lands here. Add `superseded-by:` when a replacement spec exists. This status is never `ready`, so the queue sends the issue back to `agent:spec`.
 
 Never leave `gate: failed` under `status: ready`. `work-queue move --to agent:plan` refuses that pair, and so does `reconcile`.
 
@@ -45,6 +47,7 @@ Never leave `gate: failed` under `status: ready`. `work-queue move --to agent:pl
 `touches` lists the existing code the spec assumes, as git pathspecs. A directory, a bare filename, and a wildcard all work. `touches: []` means the spec assumes no existing code, and the path check is skipped.
 
 `revision` starts at 1 and moves only when a change contradicts a decision the spec made. A rename, a moved file, or a changed signature is mechanical. Amend the line that named it, set `base` to the new HEAD, and add a `## Revisions` row. Do not change `revision`. A clarification is not a revision.
+A revert caused by a weak build is not a revision either. The spec still says what it said, so the plan is what changes.
 
 The plan index records the pair it was planned from, so a later spec bump is a comparison and not a memory test: `spec: <path>@<rev>` and `base: <sha>`.
 

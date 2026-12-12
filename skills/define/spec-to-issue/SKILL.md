@@ -34,16 +34,18 @@ name is already on PATH. No local install is needed first.
 | Shape | Tell | Route |
 |---|---|---|
 | Publish a finished spec | a spec file exists, `status: ready`, no issue | here, from step 1 |
+| Republish a revision | a ready spec names an issue. The user says it is a revision | here. Publish onto that issue. Move to `agent:plan` |
 | Fix an unfinished spec | a file on disk with `status: draft` or `gate: failed` | `spec-from-issue`, or `grill-to-spec` if a human is present. Say which in one line and stop |
 | Settled in this chat, no file | the conversation holds the decisions | here, from step 1. Six checks, one readback, one yes, then the file and the ticket |
 | Write a spec | no spec file, no issue, and nothing settled yet | `grill-to-spec`, or `spec-from-issue` for a ticket that already exists |
-| Plan the work | the spec already names an issue | `writing-plans` |
+| Plan the work | the spec already names an issue, and the user does not say it is a revision | `writing-plans` |
 | Change the spec's content | the user wants different decisions, not a ticket | back to whoever wrote it |
 
 One line, then the work:
 
 ```
 FIT: publish — <the spec file, and why it is ready>
+FIT: republish — <the spec file, the issue it names, and the revision statement>
 ```
 
 If the shape is not Publish, say the route in one line and stop. Do not fix a draft, and do not write a spec, from here.
@@ -118,13 +120,16 @@ Read the frontmatter and stop on the first miss. Each refusal names what is miss
 | `topic:` | present | no marker is possible. Say so and stop |
 | `status:` | `ready` | it is a draft: route to `spec-from-issue` and stop |
 | `gate:` | `passed`, or absent | `gate: failed — …` is a refused spec: name the failing line and stop |
-| `issue:` | absent, `0`, or `none` | the spec already has a ticket. Report the number, and whether that issue is open |
+| `issue:` | absent, `0`, or `none` | the spec already has a ticket. Report the number, and whether that issue is open. One revision exception applies. A ready spec may publish onto the issue it names when the user says it is a revision. Without that statement, this refusal stands |
 
-A spec that already names an issue is published work. Report the number and hand off to `writing-plans`. Do not publish a second time.
+A spec that already names an issue is published work, outside the revision exception. Report the number and hand off to `writing-plans`. Do not publish a second time outside that exception.
 
 A body with no `## Problem Statement` heading is not a spec this queue can move (`move` refuses it). Say which section is missing and stop.
 
 ### 3. Look for an issue that already covers it
+
+On the revision path, the spec names the target issue.
+Skip the search in this step. Use the `--issue <n>` shape in step 6.
 
 ```bash
 work-queue search --query "<topic, in words>"
@@ -263,3 +268,7 @@ Say which of the four is missing. Write nothing that pretends otherwise. The spe
 - Sent a chat to `grill-to-spec` when all six checks held.
 - Wrote the file, or filed it, before the yes arrived.
 - Bounced over the ADR line, the intent revision, or the base commit, which a chat cannot answer.
+
+## Next skill
+
+- `writing-plans` - pass the spec file path. It reads the file, not the issue thread.

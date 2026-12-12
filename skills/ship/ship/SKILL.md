@@ -206,6 +206,16 @@ A merge ends the branch, not only the review. The verification and the cleanup
 both belong to `finish-branch` step 6, which owns branch state so that one
 decision has one owner. Do not run the cleanup script from here.
 
+**Read the spec against main before anything else.** Open the spec, and read each user
+story against the merged tree. A failed step means the landing is not done.
+
+    Revert. Then triage the cause. Do not clean up the branch.
+
+Say that line and stop. A revert with no follow-up leaves the issue closed at `done` and the
+spec still ready, so the next planner rebuilds the same change. Then run the `retrospective`
+skill, because the cause names the gate that missed it. The reopen and the route are printed by
+`work-queue docs` under `## A revert`.
+
 Say one line: "Merge reported. Run `finish-branch` step 6 for the post-merge
 verification and the worktree cleanup." Then stop.
 
@@ -242,3 +252,8 @@ was copied or counted as identical.
 | "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch still holds the commit. |
 | "Merged means released" | Merging changes a branch. Releasing changes an environment. The `release` skill owns the second. |
 | "The branch is merged, so deleting it is safe" | Only when the merge is proved. Use the script's `--delete-branch`, not `git branch -D`. |
+
+## Next skill
+
+- If the human asks for the release itself: `release` - say you switch to that skill. It owns version, tag, publish, and deploy.
+- After a merge is reported: `finish-branch` step 6 - pass the merge result. It owns post-merge verification and cleanup.

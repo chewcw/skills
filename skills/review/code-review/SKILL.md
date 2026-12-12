@@ -380,3 +380,11 @@ Hand to `dual-blind-review` when any of these hold:
 
 Each is a soft dependency. This skill's inline fallbacks above keep it working when any of
 them is not installed.
+
+## Next skill
+
+- During this review, if the named focus is complexity: `over-engineering-review` - pass the same frozen diff.
+- During this review, if the diff touches a trust boundary: `security-review` - pass the same frozen diff.
+- During this review, for the self-containedness check: `comment-context-audit` - pass the new comments and commit messages.
+- If an Escalation condition in this skill holds: `dual-blind-review` - pass the frozen diff and the contested finding.
+- After the review settles: `verify-completion` - pass the current tree.

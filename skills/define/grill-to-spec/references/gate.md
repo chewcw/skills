@@ -14,6 +14,7 @@ Every line must hold before the issue moves to `agent:plan`.
 - [ ] No open question survives in the spec.
 - [ ] Every expensive-to-reverse decision in the spec has an Accepted ADR, or a ticket citation that settles it.
 - [ ] Every user story is testable. No "and it should feel nice".
+- [ ] Every user story names how it is tested, and that test runs before the merge.
 - [ ] The Solution names the outcome, including how it is known to have worked.
 - [ ] Seams agreed and named.
 - [ ] No TBD, no "to be decided later", no placeholder in any section.

@@ -176,3 +176,7 @@ Before the plan is handed to `executing-plans`:
 - `writing-plans` — where the test plan is written into a task file
 - `systematic-debugging` — when a bug passed the suite, which test should have caught it
 - `security-review` — the non-functional criterion a unit test cannot reach
+
+## Next skill
+
+- If execution from a plan follows: `executing-plans` - pass the criterion table from this skill.

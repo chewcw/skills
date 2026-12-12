@@ -60,7 +60,15 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
 
 ## Steps
 
-1. **Claim the issue.**
+1. **Scan for a rejected draft, then claim the issue.**
+
+   Before any claim, scan for a rejected draft.
+   Find a spec file that names this issue.
+   Look in the directory `ai-path specs` prints and in the issue thread.
+   Read the `gate:` line first.
+   If the `gate:` line starts `failed — rejected by human:`, report the spec path and stop.
+   Make no claim in this case. Name the revise entry in `grill-to-spec`.
+   A human runs that entry. This scan comes before *Re-entering a draft*.
 
    ```bash
    work-queue claim --stage agent:spec --issue <n>
@@ -73,6 +81,8 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
    - **Triaged report** — the `<!-- triage: … -->` comment and the original body. The triage comment is the settled part. The report is context.
    - **An existing spec file** naming this issue, in `ai-path specs` or in the thread. Read its `status:` and `gate:` before the body:
      - `status: ready` with `gate: passed`, or with no `gate:` at all (a spec written before the field existed) — the rung is done. Report the path and stop.
+     If the material says a human rejected this spec, name the revise entry in `grill-to-spec`.
+     A human runs that entry. Do not re-interview here. Do not publish here.
      - anything else — a draft or a failed run. It is input, not a settled spec. Go to *Re-entering a draft* before anything else.
 
    Nothing usable in any of these is a V9 finding, not a prompt to invent: park it.
@@ -144,3 +154,7 @@ Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in t
 - **Publish a failed draft.** The `<!-- spec: -->` marker is what makes an issue look specced and what `move --to agent:plan` looks for. A failed draft stays a local file that records its failing line.
 - **Flip `status: ready` to get past a refusal.** If `move` refuses the file, the file is wrong. Fix the line, or park with it.
 - **Work the queue with no tracker.** `claim` and `move` exit 2 when there is no `gh` or no GitHub. Write the spec, set `status: local-only`, report the path, say the rung stays put, and stop. See `work-queue docs` → No tracker.
+
+## Next skill
+
+- If the gate passes and the move succeeds: `writing-plans` - pass the spec file path.

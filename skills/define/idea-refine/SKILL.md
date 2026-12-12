@@ -203,3 +203,9 @@ After completing an ideation session:
 - [ ] A "Not Doing" list makes trade-offs explicit
 - [ ] The output is a concrete artifact (markdown one-pager), not just conversation
 - [ ] The user approved the final direction before any implementation work
+
+## Next skill
+
+- If the refined concept is one feature: `grill-to-spec` - pass the refined concept.
+- If the refined concept is bigger than one feature: `intent-to-scopes` - pass the refined concept.
+- If a spec exists and no interview is needed: `spec-from-issue` - pass that spec.

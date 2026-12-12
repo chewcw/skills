@@ -128,6 +128,11 @@ Description rules: trigger conditions only, third person, symptom keywords taken
 
 Budget: `SKILL.md` under 1,500 words. Depth goes to `references/`, loaded on demand.
 
+If the flow hands off to a later skill, end the body with a `## Next skill` section.
+Each entry states the condition, the skill name in backticks, what to pass, and when to stop.
+Omit the section when no later skill runs after this flow.
+Do not list entry routes, prerequisites, boundaries, or a calling skill that resumes its own flow.
+
 **The body is frozen from here.**
 
 ## Step 4 — GREEN gate

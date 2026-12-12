@@ -744,3 +744,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - [ ] Every out-of-scope verdict added its reason to the intent's **Out of scope**
 - [ ] The verdict table is posted as one comment on the epic issue. A readable block sits under it for every artifact that changed
 - [ ] `triage: done` is set and the frontier is unfrozen
+
+## Next skill
+
+- `grill-to-spec` - pass the first unblocked slice name and the intent file.
