@@ -276,7 +276,7 @@ work-queue reopen --issue <N> --reason "reverted by <sha>"
 follow entry B. The route follows the cause. Use `agent:spec` when the design did not hold,
 `agent:plan` when the build did, and `close --reason wontfix` when the need is gone.
 
-Never remove the spec. Mark it `status: superseded`, which is what sends the item back to
+Never delete the spec. Mark it `status: superseded`, which is what sends the item back to
 `agent:spec`. Do not reopen with a bare reason. The sha is the only link back to the revert
 commit.
 
@@ -327,7 +327,7 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
 - A report with three open questions filed as `agent:spec` instead of parked at `human:info`.
 - A question filed with a `kind:` label, or an `## Outcome` written from a guess to get past a gate.
 - A question moved to a rung while `human:question` is still on it, or with no answer in the body.
-- A revert routed without `work-queue reopen` first, or a spec removed instead of marked.
+- A revert routed without `work-queue reopen` first, or a spec deleted instead of marked.
 - More than three interview questions before routing.
 - A second scope pulled into one issue.
 - File paths or line numbers inside the brief as promises. Name types and behaviour; paths rot.
