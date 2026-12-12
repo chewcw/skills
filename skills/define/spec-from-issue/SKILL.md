@@ -81,7 +81,7 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
 
 3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands and existing patterns. The template omits paths on purpose, but *Seams* and *Testing Decisions* need real names. Read the ADRs in the directory `ai-path decisions` prints that touch this work. Ticket material can support a draft ADR with status Proposed. This skill cannot accept an ADR. If a gate line needs one, the line fails and the park reason names the ADR id.
 
-4. **Write the spec** per `references/spec-format.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. `ready` is not written here: the gate writes it.
+4. **Write the spec** to `/tmp/<topic>-design.md` per `references/spec-format.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. `ready` is not written here: the gate writes it. Store it only after the gate has written its verdict.
 
 5. **Self-review.** Placeholders, contradictions, scope too wide for one plan, anything a stranger could read two ways.
 
@@ -99,19 +99,28 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
 
    Write the verdict into the file in the same pass. When every line passes, write `gate: passed` and `status: ready`. When any line misses, write `gate: failed — <line>: <what is missing>` and `status: needs-triage`.
 
-   The spec file exists now, so name it in the claim before publishing:
+   The spec file exists now. Store it, and keep the ref the store prints:
 
    ```bash
-   work-queue record --issue <n> --artefact "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md"
+   spec=$(uvx --from chewcw-ai-path@latest ai-path put specs --name YYYY-MM-DD-HHMMSS-<topic>-design.md < /tmp/<topic>-design.md)
    ```
+
+   `put` refuses a name that is already stored, which is what a second run hits. Pass `--force` then,
+   so the stored spec is the one this run built. Name it in the claim:
+
+   ```bash
+   work-queue record --issue <n> --artefact "$spec"
+   ```
+
+   `$spec` lives for one shell. Keep the run in one shell, or write the ref into the scratch dir.
 
 7. **Publish and move**, only with `gate: passed` and `status: ready` on disk.
 
 The claimed issue priority label is the source for the move to `agent:plan`. An unattended run parks the issue at `human:triage` with reason `priority undecided` when the move gate refuses it for a missing priority. The run publishes no new agent-rung issue in that case.
 
    ```bash
-   work-queue publish-spec --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md" --topic <topic> --issue <n>
-   work-queue move --issue <n> --to agent:plan --spec "$(ai-path specs)/YYYY-MM-DD-HHMMSS-<topic>-design.md"
+   work-queue publish-spec --spec "$spec" --topic <topic> --issue <n>
+   work-queue move --issue <n> --to agent:plan --spec "$spec"
    ```
 
    `move` applies the file rules again and releases the claim. `publish-spec` records the number and the shape in the spec's own `issue:` and `spec_in:` fields, so there is nothing to write back by hand. Report the spec path, the issue URL, and the next skill: `writing-plans`.
