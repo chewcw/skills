@@ -23,6 +23,7 @@ My guess: <the agent's best read, stated before asking>
 If I am wrong: <the other plausible situation>
 Default: <letter>, because <one line>.
 ```
+Every question carries its Default line. A question without one is not ready to send.
 
 Vague reply (`ok`, `yes`, `sure`) resolves to the default. Name the resolution in one line and continue. Never ask the same question twice.
 
