@@ -171,7 +171,7 @@ Cheapest place to find the gap between what they asked for and what they want. O
 
   Exit 1 means another runner holds it: stop. The claim matters most here, because an interview is long and an unclaimed ticket invites a second one.
 - From a `agent:spec` ticket: read its **Outcome** and **Boundary** sections, plus the intent file it links. Those are settled. Do not re-ask.
-- An intent file at `$(ai-path intent)/<slug>.md` is one read, whole.
+- An intent file printed by `ai-path get intent --name <slug>.md` is one read, whole.
 - Read the ticket's **Depends on** list. A blocker still open means stop and say so.
 - Inspect the intent frontmatter against the ticket's pointer. `triage: open` means stop: a revision landed and its downstream artifacts are not triaged. A file `revision` higher than the ticket's record means the ticket may be stale — stop and report. Do not spec against a revision whose effects you cannot see.
 - The revision read here is the one the spec records.

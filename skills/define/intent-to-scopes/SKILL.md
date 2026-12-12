@@ -82,7 +82,7 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 
 ## Rules that override everything
 
-0. **This skill never writes code, a spec, or a plan. It also never runs the skill that does.** Its only writes are `$(ai-path intent)/<slug>.md` and the tracker writes in Phase C. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
+0. **This skill never writes code, a spec, or a plan. It also never runs the skill that does.** Its only writes are the intent file, stored with `ai-path put intent`, and the tracker writes in Phase C. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
 
 1. **Intent is settled before any slice is cut.** A slice inherits its boundary from the intent. Cut first and every slice argues for a different product.
 2. **One editable copy, one frozen archive.** The file is the copy people edit. The epic issue holds no intent text in its body, only an index. Every revision is posted to the epic thread as its own comment, full text, and that comment is never edited again. Each copy has one writer and one lifetime, so neither can drift from the other.
@@ -314,14 +314,14 @@ Cut it or keep it? (yes / change)
 
 Write no implementation code, and no spec, in this phase.
 
-1. **Write the intent file** to `$(ai-path intent)/<slug>.md` using the template below. Keep the whole file under about 150 lines: every later slice session loads it in one read.
+1. **Write the intent file** with `ai-path put intent --name <slug>.md` using the template below. Keep the whole file under about 150 lines: every later slice session loads it in one read. A revision bump passes `--force`, because it rewrites the same name.
 2. **Write the epic body** as an index only, and the revision comment as the whole file. See the issue contract.
 3. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Then add the blocking edges in a second pass, because issues need numbers before they can reference each other.
 4. **Report** in this shape, one item per line:
 
 ```markdown
 **Intent file**  
-`$(ai-path intent)/<slug>.md`
+`intent/<slug>.md` (read it with `ai-path get intent --name <slug>.md`)
 
 **Epic**  
 #<n> — <title>
@@ -410,7 +410,7 @@ the affected slices and sections.
 - #<N> <name>
 
 ## Intent
-`$(ai-path intent)/<slug>.md` @ revision <N> — serves **<section name>**. The intent
+`intent/<slug>.md` at revision <N> — serves **<section name>**. The intent
 is settled; do not reopen it here. If this slice contradicts it, stop and say
 so. If the file's revision is higher than <N>, the slice may be stale: report
 it and stop.
@@ -447,7 +447,7 @@ Four artifacts, four jobs. The file is the source of truth. The tracker is the w
 
 | Artifact | Holds | Never holds |
 |---|---|---|
-| `$(ai-path intent)/<slug>.md` | the whole intent, as the working copy | ticket status |
+| `intent/<slug>.md` | the whole intent, as the working copy | ticket status |
 | Epic issue (`intent` label) | pointer, slice index, revision comments | a copy of the intent in its body |
 | Epic revision comment | one revision, frozen at posting | any later edit |
 | Slice issues (`agent:spec`) | outcome, boundary, edges | a spec, or a restatement of intent |
@@ -457,7 +457,7 @@ Do not paste the intent into the epic body. That body is rewritten on every publ
 **Every artifact records the revision it was built against.** One file with many readers needs a pointer. Without one, drift is invisible until it costs a re-spec.
 
 ```
-slice ticket   ## Intent section   `$(ai-path intent)/<slug>.md` @ revision 3
+slice ticket   ## Intent section   `intent/<slug>.md` at revision 3
 spec file      frontmatter         intent: <slug>@3
 plan index     frontmatter         intent: <slug>@3
 ```
@@ -523,7 +523,7 @@ work-queue claim --stage agent:spec
 `claim` prints the ticket and takes it, so two runs cannot both spec the same slice. Then read the linked intent before speccing anything:
 
 ```bash
-cat "$(ai-path intent)/<slug>.md"
+ai-path get intent --name <slug>.md
 ```
 
 One slice per spec run. The rung above moves it with `work-queue move --to agent:plan`. This skill never touches a ticket again after handing it off.
@@ -544,7 +544,7 @@ The intent is the top of the ladder. One real change at the top makes part of ev
 
 ### 0. Read open retros first
 
-List `"$(ai-path retros)"/*.md`. Archived files in `archive/` stay out of this glob.
+List the names `ai-path list retros` prints. Archived files in `archive/` stay out, because list reports files at the kind root.
 Read each file frontmatter `proposals:` list. A file with no frontmatter reads as all `open`.
 Note any guardrail that touches this intent area from `open` and `routed` entries.
 Bring one line per relevant retro into triage.
@@ -567,7 +567,7 @@ Never archive a file with an `open` or `routed` entry.
 |---|---|---|
 | Clarification | same product, sharper words | edit in place. No revision bump, no triage, nothing below moves |
 | Direction change | a non-negotiable, a refusal, the success measure, or the destination moved | bump `revision`, add a Revisions row, run triage |
-| Replacement | you would rewrite more than half of **What it is** or **Success** | new intent at `$(ai-path intent)/<slug>-v2.md`. Old artifacts close as superseded. Do not graft onto the old file |
+| Replacement | you would rewrite more than half of **What it is** or **Success** | new intent at `intent/<slug>-v2.md`. Old artifacts close as superseded. Do not graft onto the old file |
 
 Most edits are clarifications. Re-triaging six tickets over a reworded sentence is how this workflow stops being used.
 
@@ -596,8 +596,12 @@ The freeze covers the **ticket** frontier only. A spec or plan built against an 
 Stale means: recorded revision is lower than the current revision.
 
 ```bash
-sed -n '1,12p' "$(ai-path intent)/<slug>.md"        # revision and triage flag
-rg -n "intent: <slug>@" "$(ai-path specs)" "$(ai-path plans)"
+ai-path get intent --name <slug>.md | sed -n '1,12p'   # revision and triage flag
+rg -n "intent: <slug>@" "$(ai-path plans)"
+for n in $(ai-path list specs)
+do
+  ai-path get specs --name "$n" | grep -q "intent: <slug>@" && echo "specs/$n"
+done
 work-queue search --query '"<slug>@<old revision>"' --json number,title,labels
 ```
 
@@ -709,7 +713,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - [ ] Slice count is 3–7, ordered by risk, with edges named
 - [ ] Fog and out-of-scope items were separated, and neither became a ticket
 - [ ] The user gave an explicit yes to the slice set before publishing
-- [ ] `$(ai-path intent)/<slug>.md` exists, is under ~150 lines, and every section is filled
+- [ ] `ai-path get intent --name <slug>.md` prints the file, which is under ~150 lines and filled in every section
 - [ ] Epic issue is an index only, links the file, and carries one comment per revision
 - [ ] The newest revision comment matches the file's `revision:` frontmatter
 - [ ] Every slice ticket carries outcome, boundary, and a link to the intent file
