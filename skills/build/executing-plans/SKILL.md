@@ -44,6 +44,42 @@ The rung is the promise: `agent:plan` means a spec exists, `agent:build` means t
 `claim` fails when the artefact is missing, so never start by verifying the label by hand. A finding
 outside the plan is captured and parked, never fixed in this branch.
 
+### Plan facts
+
+A plan states facts about the live repo. Examples are a free number, a file inventory,
+and a call site. Another branch can spend that number or delete that file before Task 1.
+Re-read them now. `subagent-driven-development` runs this same step before its first
+dispatch.
+
+Four questions, one command each. Compare every answer with what the plan states.
+
+```bash
+git ls-remote --tags origin
+git merge-base --is-ancestor <base> origin/<default> && echo on-branch || echo behind
+python3 -c 'import json,urllib.request;print(json.load(urllib.request.urlopen("https://pypi.org/pypi/<dist>/json"))["info"]["version"])'
+git ls-tree -r --name-only HEAD && git grep -n '<symbol>'
+```
+
+- Tags: list the series of the tool the plan names. A number already on origin is spent.
+- Registry: print the published version. A spent number can be published anyway.
+- Merge state: a `base` that is not an ancestor of the default branch is stale.
+- Files and symbols: every path and symbol a task names must resolve at HEAD.
+
+A plan states a bump kind, not a number. Two cases still need this step. The first is a
+plan older than that rule, which states a number. The second is a release task, which
+resolves the number at run time and consumes it a few steps later. For the second case,
+re-read the tag list just before the tag is cut.
+
+A mismatch splits two ways.
+
+- Mechanical: a renamed file or a moved path. Amend the task brief. Record one ledger line
+  that names the command and its output.
+- Semantic: a symbol or interface the plan assumes is gone. Stop and report. That
+  amendment is a design change, so it belongs to a plan revision.
+
+A spent number is neither. Stop and report it, so the release task can resolve a new one.
+Never retag, delete a tag, or republish. Do not reuse a spent number.
+
 Before you claim, make sure the plan still matches the code.
 
 - Read `spec:` and `base:` from `00-index.md`.

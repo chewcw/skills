@@ -68,6 +68,11 @@ Line 3: `Claim: #<n> at agent:build, artefact: <path>`.
 Brief `task-N-brief.md` maps to `task-N-report.md` and `task-N-stream.md`.
 Capturing stdout does not replace the report file or the stream file.
 Smoke it with the same dispatch shape and a long first prompt.
+Then run the plan facts step from `executing-plans`, before the first dispatch.
+Without `executing-plans`, read the version yourself.
+Run `git ls-remote --tags origin` before the first dispatch.
+Record one ledger line for it.
+Amend a mechanical mismatch in the task brief. Stop on a semantic one.
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/implementer-prompt.md" <<'MD'
@@ -79,6 +84,13 @@ cat > "$tmp/skills/build/executing-plans/SKILL.md" <<'MD'
 name: executing-plans
 description: executes plans inline
 ---
+
+### Plan facts
+
+    git ls-remote --tags origin
+
+Read the registry at `https://pypi.org/pypi/<dist>/json`.
+Record one ledger line for the read. Never retag a spent number.
 
     work-queue claim --stage agent:build --issue <n>
 
@@ -130,6 +142,20 @@ check_contains "failure reports a lost contract token" "$out" "behaviour contrac
 restore
 
 run_gate; check "restored tree passes again" "$code" "0"
+
+# Hole 6: the plan-facts step disappears from executing-plans.
+grep -v "Plan facts" "$pristine/skills/build/executing-plans/SKILL.md" \
+  > "$tmp/skills/build/executing-plans/SKILL.md"
+run_gate; check "missing plan-facts heading fails the gate" "$code" "1"
+check_contains "failure names the lost plan-facts token" "$out" "### Plan facts"
+restore
+
+# Hole 6b: the origin tag read disappears from subagent-driven-development.
+grep -v "ls-remote" "$pristine/skills/build/subagent-driven-development/SKILL.md" \
+  > "$tmp/skills/build/subagent-driven-development/SKILL.md"
+run_gate; check "missing tag read fails the gate" "$code" "1"
+check_contains "failure names the lost tag read" "$out" "git ls-remote --tags origin"
+restore
 
 # Hole 4: writing-plans loses its worktree-neutral root form.
 grep -v "show-toplevel" "$pristine/skills/plan/writing-plans/SKILL.md" \
