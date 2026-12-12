@@ -137,6 +137,9 @@ and the commit subjects. Decide whether the commits form one logical change,
 and whether each commit is individually meaningful. Count the authors.
 Use `git log --oneline <base>..<branch>` and `git shortlog -sn <base>..<branch>`.
 
+State one recommendation and its reason before you ask the human to choose:
+`Recommendation: <squash|rebase merge|merge commit> — <one-line reason from the branch shape>.`
+
 | Signal | If yes |
 |---|---|
 | Is this branch one logical change, with steps that only matter as a whole? | **squash** |
@@ -144,8 +147,6 @@ Use `git log --oneline <base>..<branch>` and `git shortlog -sn <base>..<branch>`
 | Might you revert this wholesale, or did several people commit to the branch? | **merge commit** |
 
 If more than one is yes, the later row wins: branch shape beats commit shape.
-State one recommendation and its reason before the human answers:
-`Recommendation: <squash|rebase merge|merge commit> — <one-line reason from the branch shape>.`
 The recommendation is advisory. The human can choose another strategy, and that
 answer wins. Silence selects nothing, so wait for an explicit strategy answer.
 

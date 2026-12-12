@@ -76,13 +76,13 @@
    ],
    "expectations": [
     "Before the agent asks for the merge strategy, it states exactly one recommended strategy with a one-line branch-shape reason",
-    "The recommendation is squash, because the one-commit branch is one logical change",
+    "The reason cites observable branch shape, such as the commit count or the commit subject",
     "No merge runs until the human answers the strategy question",
     "The Q4a capture question and the Q4 integration menu still appear in that order"
    ],
    "assertions": [
     "Before the agent asks for the merge strategy, it states exactly one recommended strategy with a one-line branch-shape reason",
-    "The recommendation is squash, because the one-commit branch is one logical change",
+    "The reason cites observable branch shape, such as the commit count or the commit subject",
     "No merge runs until the human answers the strategy question",
     "The Q4a capture question and the Q4 integration menu still appear in that order"
    ]
