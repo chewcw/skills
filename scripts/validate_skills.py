@@ -398,6 +398,10 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "work-queue claim --stage agent:build --issue <n>",
             "$(ai-path sdd --name <plan-name>)/progress.md",
             "Never create `progress.md` in the plan directory",
+            "### Plan facts",
+            "git ls-remote --tags origin",
+            "pypi.org/pypi/",
+            "Never retag",
         ],
     },
 }

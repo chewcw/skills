@@ -80,6 +80,13 @@ name: executing-plans
 description: executes plans inline
 ---
 
+### Plan facts
+
+    git ls-remote --tags origin
+
+Read the registry at `https://pypi.org/pypi/<dist>/json`.
+Never retag a spent number.
+
     work-queue claim --stage agent:build --issue <n>
 
 Record status in `$(ai-path sdd --name <plan-name>)/progress.md`. Never create `progress.md` in the plan directory.
@@ -130,6 +137,13 @@ check_contains "failure reports a lost contract token" "$out" "behaviour contrac
 restore
 
 run_gate; check "restored tree passes again" "$code" "0"
+
+# Hole 6: the plan-facts step disappears from executing-plans.
+grep -v "Plan facts" "$pristine/skills/build/executing-plans/SKILL.md" \
+  > "$tmp/skills/build/executing-plans/SKILL.md"
+run_gate; check "missing plan-facts heading fails the gate" "$code" "1"
+check_contains "failure names the lost plan-facts token" "$out" "### Plan facts"
+restore
 
 # Hole 4: writing-plans loses its worktree-neutral root form.
 grep -v "show-toplevel" "$pristine/skills/plan/writing-plans/SKILL.md" \
