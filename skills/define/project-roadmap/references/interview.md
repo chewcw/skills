@@ -24,6 +24,7 @@ Q: <the question, in words the user would use>
 A. <option> — gets you <x>, costs <y>
 B. <option> — gets you <x>, costs <y>
 ```
+Default: the guess, recorded as an assumption.
 
 Ask about a choice with a cost attached to each side. An option with an upside and no cost is
 a pitch, and the user will pick it and later blame the plan.

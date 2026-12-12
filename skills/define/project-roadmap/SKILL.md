@@ -5,6 +5,14 @@ description: Turn a system concept into a project definition, a requirements reg
 
 # Project Roadmap
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 **Announce at start:** "I'm using the project-roadmap skill. Discovery first, then the definition, requirements, and release order. No stack, no dates."
 
 Settles what the system is, what it must do, what it is made of, and in what order it gets built. It stops where the technical plan starts.
@@ -52,6 +60,7 @@ An `Out of scope` entry may name the `RQ-` it retires: `RQ-07 — supplier quali
 **Phase 0 — Load.** Read what exists: the note, the repo, prior docs. Print one screen: *known · will ask · out of reach*. Ask nothing a file already answers. Write no artifact yet.
 
 **Phase 1 — Discovery.** Ask one question at a time. The questions are the problem and what people do today, and who uses it and who decides. They also cover observable success, what would make it a failure even if it worked, and the binding constraint. Each question carries your guess, what changes depending on the answer, and a recommendation. Stop once those five can be stated. Restate them, and wait for a plain yes. With no live user, record each unanswered question as an `A-` with your guess. Never call the set approved.
+Default: the guess, recorded as an A-.
 
 **Phase 2 — Requirements.** Elicit what the system must do and the targets it must hit. Each `RQ-` carries a source and an acceptance criterion a stranger could check. Non-functional targets get a number in `N-` (volume, latency, availability, retention, recovery). Anything unconfirmed becomes `A-` or `O-` with an owner. Nothing is silently invented.
 
@@ -62,6 +71,7 @@ An `Out of scope` entry may name the `RQ-` it retires: `RQ-07 — supplier quali
 **Phase 5 — Sequence.** Each release gets one objective, the `C-` and `F-` it delivers, its dependencies, observable exit criteria, and what it leaves out. Order by value, dependency, and risk. The release that proves the riskiest assumption goes early, even if it is not the most valuable. State where work can run in parallel. A deadline the user gives cuts scope. It never expands a release.
 
 **Phase 6 — Challenge, then approve.** Run the checks below and fix what fails. Then present one screen: releases in order, objective and exit criteria each, and the boundary. Ask for a plain yes. Set `status: approved` and bump the revision. Copy `ROADMAP.md` to `history/rev-<NN>.md` only after the plain yes.
+Default: not approved. The status stays draft.
 
 Then run the gate: `python3 scripts/validate_roadmap.py docs/roadmap/<slug>`. It exits 0 clean and 1 with one line per finding. Fix what it reports and run it again. A clean exit is not the approval. The plain yes was.
 
