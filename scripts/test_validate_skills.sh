@@ -36,6 +36,7 @@ description: writes plans
 Status lives in `$(ai-path sdd --name <plan-name>)/progress.md`.
 Record status there, never in this plan directory.
 Never write execution state into the plan directory.
+Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/SKILL.md" <<'MD'
@@ -53,6 +54,7 @@ Check the ledger at `<scratch-dir>/progress.md`.
 Line 3: `Claim: #<n> at agent:build, artefact: <path>`.
 Brief `task-N-brief.md` maps to `task-N-report.md` and `task-N-stream.md`.
 Capturing stdout does not replace the report file or the stream file.
+Smoke it with the same dispatch shape and a long first prompt.
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/implementer-prompt.md" <<'MD'
@@ -115,6 +117,20 @@ check_contains "failure reports a lost contract token" "$out" "behaviour contrac
 restore
 
 run_gate; check "restored tree passes again" "$code" "0"
+
+# Hole 4: writing-plans loses its worktree-neutral root form.
+grep -v "show-toplevel" "$pristine/skills/plan/writing-plans/SKILL.md" \
+  > "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "missing neutral-root contract fails the gate" "$code" "1"
+check_contains "failure names the lost neutral-root contract" "$out" 'cd "$(git rev-parse --show-toplevel)"'
+restore
+
+# Hole 5: subagent-driven-development loses its dispatch-shape smoke test.
+grep -v "same dispatch shape" "$pristine/skills/build/subagent-driven-development/SKILL.md" \
+  > "$tmp/skills/build/subagent-driven-development/SKILL.md"
+run_gate; check "missing dispatch-shape contract fails the gate" "$code" "1"
+check_contains "failure names the lost dispatch-shape contract" "$out" "same dispatch shape"
+restore
 
 # STE prose ratchet: a semicolon in a skill file fails, and a baseline of N
 # tolerates exactly N.

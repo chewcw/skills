@@ -372,6 +372,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "$(ai-path sdd --name <plan-name>)/progress.md",
             "never in this plan directory",
             "Never write execution state into the plan directory",
+            "cd \"$(git rev-parse --show-toplevel)\"",
+            "absolute checkout path",
         ],
     },
     "subagent-driven-development": {
@@ -384,6 +386,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "task-N-report.md",
             "task-N-stream.md",
             "does not replace the report file or the stream file",
+            "same dispatch shape",
+            "long first prompt",
         ],
         "implementer-prompt.md": [
             "Write your full report to [REPORT_FILE] in the plan's scratch dir",
