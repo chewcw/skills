@@ -169,3 +169,7 @@ if it is installed.
 - A capture that shows a hand-built demo program rather than the application's entry point.
 - A run that reports success when the recorder was missing and the summary does not say so.
 - Evidence used to gate a merge.
+
+## Next skill
+
+- If a pull request or ship step follows: `ship` - pass the bundle path. It matches the bundle on `manifest.json` and attaches it.

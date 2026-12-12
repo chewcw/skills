@@ -234,3 +234,8 @@ was copied or counted as identical.
 | "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch still holds the commit. |
 | "Merged means released" | Merging changes a branch. Releasing changes an environment. The `release` skill owns the second. |
 | "The branch is merged, so deleting it is safe" | Only when the merge is proved. Use the script's `--delete-branch`, not `git branch -D`. |
+
+## Next skill
+
+- If the human asks for the release itself: `release` - say you switch to that skill. It owns version, tag, publish, and deploy.
+- After a merge is reported: `finish-branch` step 6 - pass the merge result. It owns post-merge verification and cleanup.
