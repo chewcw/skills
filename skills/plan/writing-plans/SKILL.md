@@ -191,6 +191,7 @@ stage: plan
 
 ## Global Constraints
 [Project-wide requirements from the spec, one line each, exact values verbatim. Every task includes these.]
+[Bump kind per dev tool this plan changes: patch, minor, or major. Copy it from the spec. Never write the next version or the next tag in this plan.]
 
 ## Conventions
 - The plan's scratch directory is `$(ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, the `progress.md` ledger, and review packages there. Use `/tmp` for screenshots and throwaway probes only. Never write execution state into the plan directory.
@@ -205,6 +206,11 @@ stage: plan
 Omit the `spec:` field, the `base:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. `spec:` is the spec file and the revision it was planned from, and `base:` is the commit its task code blocks were written against. `**Spec:**` is the same spec's topic in words. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec. Do not derive it.
 
 The task table has no status column. Status lives in `$(ai-path sdd --name <plan-name>)/progress.md` (fallback `.ai/sdd/<plan-name>/progress.md`), so plan files stay unchanged during execution and the seal stays valid.
+
+A plan that changes a dev tool carries the bump kind, not a number. One line per tool in
+Global Constraints. A release task resolves the number at run time. It lists the tool tag
+series, picks the next number above it, and stops if that tag already exists. It writes the
+version file and the version assertions, runs the tool tests, commits, and tags.
 
 ## Task file template (`NN-<name>.md`)
 
@@ -302,6 +308,7 @@ After writing the complete plan, check it against the spec yourself. No subagent
 6. **Comment and identifier context:** re-read every comment in every code block against the audit test. Then scan the code blocks for plan or spec identifiers in titles, log lines, symbol names, and string literals.
 7. **Size and duplication:** `wc -l` every file against Size Limits. A stated line count and end lines match the block the plan embeds, counted from that block. Search for any snippet that appears twice, in one file or across files, and keep one copy (later uses become a `diff` or an Interfaces signature). No pasted code that already exists in the repo. No task file that needs another task file to make sense.
 8. **Decisions coverage:** every large decision in the spec names an Accepted ADR id in the index header. Otherwise the settling citation is recorded in Global Constraints.
+9. **Version bump kind:** no task file names a concrete next version or tag. Global Constraints carries the kind. The release task resolves the number from the latest tag. Search the task files for a version pattern and fix any hit.
 
 Fix issues inline and move on. When clean, seal the plan.
 
