@@ -123,6 +123,29 @@ def resolve(entries, path_arg, branch):
     return None, f"not a registered worktree: {path_arg}"
 
 
+def _ai_path(main, *args):
+    """stdout of one ai-path call, or "" when no runner or a failed call."""
+    exe = shutil.which("ai-path")
+    argv = [exe] if exe else (
+        ["uvx", "--from", "chewcw-ai-path@latest", "ai-path"]
+        if shutil.which("uvx") else None
+    )
+    if not argv:
+        return ""
+    r = subprocess.run([*argv, *args], capture_output=True, text=True,
+                       cwd=str(main))
+    return r.stdout if r.returncode == 0 else ""
+
+
+def inside_main(main, value):
+    """The repo-relative form of a path inside the main checkout, or ""."""
+    real = os.path.realpath(value)
+    main_real = os.path.realpath(main)
+    if not real.startswith(main_real + os.sep):
+        return ""
+    return os.path.relpath(real, main_real)
+
+
 def env_dirs(main):
     """Directories `ai-path env` reports that sit inside the main checkout.
 
@@ -130,28 +153,32 @@ def env_dirs(main):
     file keeps no copy of the rules. A kind served by a backend with no local
     directory prints nothing, and has nothing to sweep.
     """
-    exe = shutil.which("ai-path")
-    argv = [exe] if exe else (
-        ["uvx", "--from", "chewcw-ai-path@latest", "ai-path"]
-        if shutil.which("uvx") else None
-    )
-    if not argv:
-        return []
-    r = subprocess.run([*argv, "env"], capture_output=True, text=True,
-                       cwd=str(main))
-    if r.returncode != 0:
-        return []
-    main_real = os.path.realpath(main)
     dirs = []
-    for line in r.stdout.splitlines():
+    for line in _ai_path(main, "env").splitlines():
         _key, sep, value = line.partition("=")
-        if not sep or not value:
-            continue
-        real = os.path.realpath(value)
-        if not real.startswith(main_real + os.sep):
-            continue
-        rel = os.path.relpath(real, main_real)
-        dirs.append(rel)
+        rel = inside_main(main, value) if sep and value else ""
+        if rel:
+            dirs.append(rel)
+    return dirs
+
+
+# Kinds `ai-path env` never reports. Their default directories sit outside the
+# `.ai` fallback, so without them a sweep would drop that state with the worktree.
+EXTRA_KINDS = ("plan-pack", "roadmap")
+
+
+def address_dirs(main):
+    """Directories for EXTRA_KINDS, from `ai-path address`.
+
+    The address names the backend, so a kind served elsewhere is skipped instead
+    of being written to a guessed directory.
+    """
+    dirs = []
+    for kind in EXTRA_KINDS:
+        scheme, _, target = _ai_path(main, "address", kind).strip().partition(":")
+        rel = inside_main(main, target) if scheme == "fs" and target else ""
+        if rel:
+            dirs.append(rel)
     return dirs
 
 
@@ -159,6 +186,7 @@ def sweep_prefixes(main, worktree):
     """Relative dirs whose ignored files are agent state, not branch work."""
     dirs = set(FALLBACK_DIRS)
     dirs.update(env_dirs(main))
+    dirs.update(address_dirs(main))
     keep = []
     for d in sorted(dirs):
         d = d.rstrip("/")
