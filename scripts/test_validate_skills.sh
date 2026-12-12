@@ -68,6 +68,7 @@ description: executes plans inline
     work-queue claim --stage agent:build --issue <n>
 
 Record status in `$(ai-path sdd --name <plan-name>)/progress.md`. Never create `progress.md` in the plan directory.
+After finish, the retrospective goes to `$(ai-path retros)`.
 MD
 
 cp -R "$tmp/skills" "$pristine/skills"
@@ -151,6 +152,53 @@ check_contains "failure names the stale baseline" "$out" "is stale"
 cp "$gate" "$tmp/scripts/validate_skills.py"
 restore
 run_gate; check "restored tree passes after the stale-baseline case" "$code" "0"
+
+# scripts/test_validate_skills.sh
+# Interpolation check: a flat kind resolved to a directory fails the gate, an
+# allowed tree kind passes, and the baseline is an equality in both directions.
+printf 'Save it to `$(ai-path specs)/x.md`.\n' \
+  >> "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "a flat-kind interpolation fails the gate" "$code" "1"
+check_contains "failure names the flat kind" "$out" "flat-kind interpolations"
+restore
+run_gate; check "restored tree passes after the flat-kind case" "$code" "0"
+
+printf 'Read `$(ai-path plans)/<dir>/00-index.md`.\n' \
+  >> "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "an allowed tree kind passes the gate" "$code" "0"
+restore
+
+python3 - "$tmp/scripts/validate_skills.py" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1]); t = p.read_text()
+anchor = 'INTERP_BASELINE: dict[str, int] = {\n'
+assert anchor in t, 'interpolation baseline anchor missing'
+p.write_text(t.replace(anchor, anchor
+             + '    "skills/plan/writing-plans/SKILL.md": 1,\n', 1))
+PY
+printf 'Save it to `$(ai-path specs)/x.md`.\n' \
+  >> "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "an interpolation baseline of 1 tolerates one site" "$code" "0"
+printf 'Read `$(ai-path retros)/y.md`.\n' \
+  >> "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "a second flat-kind site exceeds the baseline" "$code" "1"
+check_contains "failure names the interpolation baseline" "$out" "baseline 1"
+cp "$gate" "$tmp/scripts/validate_skills.py"
+restore
+
+python3 - "$tmp/scripts/validate_skills.py" <<'PY2'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1]); t = p.read_text()
+anchor = 'INTERP_BASELINE: dict[str, int] = {\n'
+assert anchor in t, 'interpolation baseline anchor missing'
+p.write_text(t.replace(anchor, anchor
+             + '    "skills/plan/writing-plans/SKILL.md": 1,\n', 1))
+PY2
+run_gate; check "a stale interpolation baseline fails the gate" "$code" "1"
+check_contains "failure names the stale baseline" "$out" "is stale"
+cp "$gate" "$tmp/scripts/validate_skills.py"
+restore
+run_gate; check "restored tree passes after the interpolation cases" "$code" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

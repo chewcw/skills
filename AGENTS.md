@@ -32,6 +32,13 @@
 - Scripts must not walk above the skill dir (`path.join(__dirname, '../../..')`). Stay at or below the skill root.
 - Relative links inside `references/` resolve from that file. `references/spec-format.md` saying `../scripts/publish.sh` is fine only if `scripts/publish.sh` exists in the same skill.
 
+## Artefact paths
+
+- A flat kind is one file per name. Read it with `ai-path get`, write it with `ai-path put`,
+  enumerate it with `ai-path list`. Never turn it into a directory.
+- Only `plans`, `sdd` and `evidence` may be interpolated as `$(ai-path <kind>)`, because each
+  is a tree. `scripts/validate_skills.py` fails on any other kind.
+
 ## Sharing content between skills
 
 - Do not share by reference. Vendor by copy.
