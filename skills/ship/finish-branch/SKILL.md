@@ -325,10 +325,12 @@ A conflict inside `.ai/` never stops the run. The main copy is left untouched an
 the branch's version is filed under `.ai/_incoming/<branch>/`, which the report
 names. Say where it is in one line.
 
-`--delete-branch` accepts two proofs that the branch's work is on base: the branch
-is an ancestor of it (a merge commit, a rebase or fast-forward), or a commit on
-base carries exactly the same patch (a squash merge, which ancestry cannot see).
-It prints `deleted (squashed as <sha> on <base>)` in the second case.
+`--delete-branch` accepts three proofs that the branch's work is on base. The branch
+is an ancestor of it (a merge commit, a rebase or fast-forward). A commit on base
+carries exactly the same patch (a squash merge, which ancestry cannot see). Or the
+branch tree equals the base tree (a rebase merge that rewrites every commit). It
+prints `deleted (squashed as <sha> on <base>)` for the patch proof. It prints
+`deleted (same tree as <base>)` for the tree proof.
 
 A squash made on the forge lands on `origin/<base>` first, so the local base can be a
 merge behind. The search falls back to `origin/<base>` when that ref exists, and then

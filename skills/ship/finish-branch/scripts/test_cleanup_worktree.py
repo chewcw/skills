@@ -378,6 +378,56 @@ def a_squash_merged_branch_is_deleted(root, repo):
 
 
 @repo_case
+def a_rebased_two_commit_merge_is_deleted(root, repo):
+    """A forge rebase merge rewrites both commits onto the base."""
+    wt = add_worktree(repo, "feat/rebased")
+    write(wt / "src" / "rb1.js", "export const rb1 = 1;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "rb1")
+    write(wt / "src" / "rb2.js", "export const rb2 = 2;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "rb2")
+    # The same two changes land on the base as two new commits.
+    write(repo / "src" / "rb1.js", "export const rb1 = 1;\n")
+    git(repo, "add", ".")
+    commit_on(repo, "rb1 rebased")
+    write(repo / "src" / "rb2.js", "export const rb2 = 2;\n")
+    git(repo, "add", ".")
+    commit_on(repo, "rb2 rebased")
+    ancestry = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", "feat/rebased", "main"],
+        cwd=str(repo), capture_output=True).returncode
+    check("ancestry alone refuses", ancestry != 0, "ancestry unexpectedly passed")
+    result = run("--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("branch deleted, same tree",
+          "branch    deleted (same tree as main)" in result.stdout, result.stdout)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch is gone from the list", "feat/rebased" not in branches, str(branches))
+
+
+@repo_case
+def only_the_first_rebased_commit_landed_is_kept(root, repo):
+    """Only one of the two rebased commits reached the base. That is not merged."""
+    wt = add_worktree(repo, "feat/partial")
+    write(wt / "src" / "p1.js", "export const p1 = 1;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "p1")
+    write(wt / "src" / "p2.js", "export const p2 = 2;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "p2")
+    write(repo / "src" / "p1.js", "export const p1 = 1;\n")
+    git(repo, "add", ".")
+    commit_on(repo, "p1 rebased")
+    result = run("--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("branch kept, content differs",
+          "branch    kept (content not on main)" in result.stdout, result.stdout)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch still exists", "feat/partial" in branches, str(branches))
+
+
+@repo_case
 def a_squash_onto_a_moved_base_is_deleted(root, repo):
     """A squash of a stale branch still matches, because the diff is rebased in."""
     wt = add_worktree(repo, "feat/moved")
@@ -506,6 +556,8 @@ def main():
                     the_main_checkout_is_refused,
                     a_merged_branch_is_deleted,
                     a_squash_merged_branch_is_deleted,
+                    a_rebased_two_commit_merge_is_deleted,
+                    only_the_first_rebased_commit_landed_is_kept,
                     a_squash_onto_a_moved_base_is_deleted,
                     a_partial_squash_is_kept,
                     a_branch_that_gained_a_commit_after_the_squash_is_kept,
