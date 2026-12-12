@@ -507,3 +507,8 @@ The `## Further Notes` close-out command runs `move --to agent:build` with the s
 - [ ] No `publish-spec` ran here, and the file is the deliverable
 - [ ] A missed gate line parked a claimed ticket, and nothing else moved the rung
 - [ ] The report named the file path, the gate verdict, and `spec-to-issue` as next
+
+## Next skill
+
+- If the gate passes with `status: ready` and `gate: passed`: `spec-to-issue` - pass the spec file path. It publishes the file and moves the rung.
+- If any gate line fails: stop here. Fix the line in this skill. Do not hand off a draft.

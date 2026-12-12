@@ -132,3 +132,8 @@ Both kinds end the same way. Bump `revision` and write the changelog entry that 
 Give `master-plan` only: the `REL-` block, the `RQ-` and `N-` rows it names, the constraints and refusals from `PROJECT.md`, and the `D-` rows due in that release. It pins architecture, writes the scope statement and WBS, and sizes the work. If it contradicts the roadmap, that is a Phase 7a revision here, not an edit there.
 
 Read `references/interview.md` before the first question and `references/example-mes.md` before drafting the first set. `references/validate.md` lists what the gate checks and what it cannot see, and `scripts/test_validate_roadmap.py` runs the gate's own tests.
+
+## Next skill
+
+- If one release is approved and chosen: `master-plan` - pass the `REL-` block, its named `RQ-` and `N-` rows, the `PROJECT.md` constraints and refusals, and the due `D-` rows.
+- If no release is approved: stop here. This skill writes no spec and no tasks.
