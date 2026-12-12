@@ -388,6 +388,11 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "does not replace the report file or the stream file",
             "same dispatch shape",
             "long first prompt",
+            "run the plan facts step from",
+            "Without `executing-plans`",
+            "git ls-remote --tags origin",
+            "Amend a mechanical",
+            "Stop on a semantic one",
         ],
         "implementer-prompt.md": [
             "Write your full report to [REPORT_FILE] in the plan's scratch dir",
