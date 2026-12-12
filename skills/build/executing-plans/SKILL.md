@@ -72,12 +72,14 @@ re-read the tag list just before the tag is cut.
 
 A mismatch splits two ways.
 
-- Mechanical: a spent number, a renamed file, a moved path. Amend the task brief, and
-  record one ledger line that names the command and its output.
+- Mechanical: a renamed file or a moved path. Amend the task brief. Record one ledger line
+  that names the command and its output.
 - Semantic: a symbol or interface the plan assumes is gone. Stop and report. That
   amendment is a design change, so it belongs to a plan revision.
 
-Never retag, delete a tag, or republish. Report a spent number. Do not reuse it.
+A spent number is neither. Stop and report it, so the release task can resolve a new one.
+Never retag, delete a tag, or republish. Do not reuse a spent number.
+
 Before you claim, make sure the plan still matches the code.
 
 - Read `spec:` and `base:` from `00-index.md`.

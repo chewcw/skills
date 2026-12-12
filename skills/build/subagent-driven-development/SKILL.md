@@ -173,6 +173,7 @@ Conversation memory does not survive compaction. Controllers that lost their pla
 Read the plan's index once (`00-index.md`). Note its context and Global Constraints. Create one todo for each task. Do not read task files here. `task-brief` extracts each one for its implementer.
 
 Before you dispatch Task 1, scan the plan's task files once for conflicts. Look for tasks that contradict each other. Look for tasks that contradict the plan's Global Constraints. Look for plan mandates that the review rubric treats as defects. One example is a test that asserts nothing. Another example is verbatim duplication of a logic block.
+
 Then run the plan facts step from `executing-plans`, before the first dispatch. It
 re-reads the tag series, the published version, the merge state, and the files and
 symbols each task names. Without `executing-plans`, run `git ls-remote --tags origin`

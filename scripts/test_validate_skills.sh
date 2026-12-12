@@ -69,7 +69,9 @@ Brief `task-N-brief.md` maps to `task-N-report.md` and `task-N-stream.md`.
 Capturing stdout does not replace the report file or the stream file.
 Smoke it with the same dispatch shape and a long first prompt.
 Then run the plan facts step from `executing-plans`, before the first dispatch.
-Without `executing-plans`, run `git ls-remote --tags origin` yourself.
+Without `executing-plans`, read the version yourself.
+Run `git ls-remote --tags origin` before the first dispatch.
+Record one ledger line for it.
 Amend a mechanical mismatch in the task brief. Stop on a semantic one.
 MD
 
@@ -88,7 +90,7 @@ description: executes plans inline
     git ls-remote --tags origin
 
 Read the registry at `https://pypi.org/pypi/<dist>/json`.
-Never retag a spent number.
+Record one ledger line for the read. Never retag a spent number.
 
     work-queue claim --stage agent:build --issue <n>
 
