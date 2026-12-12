@@ -5,6 +5,14 @@ description: Refines raw ideas into sharp, actionable concepts through structure
 
 # Idea Refine
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 ## Overview
 
 Refines raw ideas into sharp, actionable concepts worth building through structured divergent and convergent thinking.
@@ -75,6 +83,7 @@ When the user invokes this skill with an idea (`$ARGUMENTS`), guide them through
    - Why now?
 
    Ask 3 to 5 questions in the chat using the tools this session provides. In pi that is plain text questions, one message at a time. Do NOT proceed until you understand who this is for and what success looks like.
+Default: answer each question yourself from the idea, and record the answer.
 
 3. **Generate 5-8 idea variations** using these lenses:
    - **Inversion:** "What if we did the opposite?"
@@ -145,7 +154,7 @@ Produce a concrete artifact — a markdown one-pager that moves work forward:
 
 **The "Not Doing" list is arguably the most valuable part.** Focus is about saying no to good ideas. Make the trade-offs explicit.
 
-Ask the user if they'd like to save this to `.ai/ideas/[idea-name].md` (or a location of their choosing). Only save if they say yes.
+Ask the user if they'd like to save this to `.ai/ideas/[idea-name].md` (or a location of their choosing). Save when they say yes. With no answer, save it and say where.
 
 ### Anti-patterns to Avoid
 
