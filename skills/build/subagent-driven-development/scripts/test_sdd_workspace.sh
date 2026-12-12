@@ -38,7 +38,7 @@ git -C "$repo" -c user.name=t -c user.email=t@e commit -q --allow-empty -m init
 
 bindir="$root/bin"
 mkdir -p "$bindir"
-for tool in bash basename git mkdir mv date dirname sed cat rm; do
+for tool in bash basename git mkdir mv date dirname sed cat rm chmod ln; do
   ln -s "$(command -v "$tool")" "$bindir/$tool"
 done
 export PATH="$bindir"
@@ -88,6 +88,25 @@ check "$([ "$out" = "$plain_archived" ] && echo 0 || echo 1)" \
 # Usage errors.
 (cd "$repo" && bash "$sdd_workspace" >/dev/null 2>&1) && status=0 || status=$?
 check "$([ "$status" = 2 ] && echo 0 || echo 1)" "no argument exits 2"
+
+# A linked worktree prints paths through itself, even when the resolver
+# answers with the main checkout path.
+wt="$root/wt"
+git -C "$repo" worktree add -q "$wt" HEAD
+ln -s "$repo/.ai" "$wt/.ai"
+stubbin="$root/stubbin"
+mkdir -p "$stubbin"
+for tool in bash basename git mkdir mv date dirname sed cat rm chmod; do
+  ln -sf "$(command -v "$tool")" "$stubbin/$tool"
+done
+printf '#!/usr/bin/env bash\necho "%s/.ai/sdd/$3"\n' "$repo" > "$stubbin/ai-path"
+chmod +x "$stubbin/ai-path"
+out=$(cd "$wt" && PATH="$stubbin" bash "$sdd_workspace" "$wt/.ai/plans/2026-11-09-auth-refresh" 2>/dev/null)
+check "$([ "$out" = "$wt/.ai/sdd/2026-11-09-auth-refresh" ] && echo 0 || echo 1)" \
+  "worktree prints paths through itself" "$out"
+out=$(cd "$repo" && PATH="$stubbin" bash "$sdd_workspace" "$plan" 2>/dev/null)
+check "$([ "$out" = "$repo/.ai/sdd/2026-11-09-auth-refresh" ] && echo 0 || echo 1)" \
+  "main checkout path is unchanged" "$out"
 
 echo
 if [ "$failures" -ne 0 ]; then
