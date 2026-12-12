@@ -387,14 +387,13 @@ Index only: one line each, link to the ticket.
 Work the intent rules out. Never graduates. If it ever comes back, that is a
 new intent, not a resumed one.
 
-## Changelog
-Newest first. One entry per revision. This is the index triage reads, so name
+## Revisions
+Newest first. One row per revision bump. This is the index triage reads, so name
 the affected slices and sections.
 
-### YYYY-MM-DD — revision 1
-What changed: intent created.
-Why: —
-Affected: all slices.
+| Rev | Date | What changed | Why | Affected |
+|-----|------|--------------|-----|----------|
+| 1 | YYYY-MM-DD | intent created | — | all slices |
 ```
 
 ### Slice ticket template
@@ -429,7 +428,7 @@ One comment per revision, posted on the epic, never edited after that. The numbe
 ````markdown
 ## Intent revision <N> — <YYYY-MM-DD>
 
-Why: <the changelog's "What changed" line, copied verbatim>
+Why: <the Revisions row's "What changed" cell, copied verbatim>
 
 <the whole intent file, verbatim, frontmatter included>
 ````
@@ -567,23 +566,24 @@ Never archive a file with an `open` or `routed` entry.
 | Kind | Test | What happens |
 |---|---|---|
 | Clarification | same product, sharper words | edit in place. No revision bump, no triage, nothing below moves |
-| Direction change | a non-negotiable, a refusal, the success measure, or the destination moved | bump `revision`, write the changelog entry, run triage |
+| Direction change | a non-negotiable, a refusal, the success measure, or the destination moved | bump `revision`, add a Revisions row, run triage |
 | Replacement | you would rewrite more than half of **What it is** or **Success** | new intent at `$(ai-path intent)/<slug>-v2.md`. Old artifacts close as superseded. Do not graft onto the old file |
 
 Most edits are clarifications. Re-triaging six tickets over a reworded sentence is how this workflow stops being used.
 
-### 2. Changelog entry, bump, then archive
+### 2. Revision row, bump, then archive
 
-Write the entry and bump `revision` in the same edit. The entry is the index triage reads, so it names what it touches: "affects tag search, ingest" beats "various".
+Write the row and bump `revision` in the same edit. The row is the index triage reads, so it names what it touches: "affects tag search, ingest" beats "various".
 
 Then post the bumped file to the epic thread as one comment, using the revision comment template. Do it before triage: a bump with no comment leaves the archive missing exactly the revision that made everything below it stale.
 
 ```markdown
-### <YYYY-MM-DD> — revision <N>
-What changed: <one line>
-Why: <one line>
-Affected: <slices and sections, by name>
+| Rev | Date | What changed | Why | Affected |
+|-----|------|--------------|-----|----------|
+| <N> | <YYYY-MM-DD> | <one line> | <one line> | <slices and sections, by name> |
 ```
+
+An old intent file converts its Changelog section to this table in the same edit as its next revision bump.
 
 ### 3. Freeze the frontier
 
@@ -601,7 +601,7 @@ rg -n "intent: <slug>@" "$(ai-path specs)" "$(ai-path plans)"
 work-queue search --query '"<slug>@<old revision>"' --json number,title,labels
 ```
 
-An artifact may carry no pointer, because it was written before this rule or by another tool. Then fall back to the changelog's **Affected** list. Read only what it names. Nothing else.
+An artifact may carry no pointer, because it was written before this rule or by another tool. Then fall back to the **Affected** column in the Revisions table. In an old intent file that has not converted yet, fall back to the **Affected** line in its Changelog section. Read only what it names. Nothing else.
 
 ### 5. Verdict each artifact, cheapest first
 
@@ -684,7 +684,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - Slices ordered by ease instead of by risk.
 - Accepting "scalable", "clean", "modern", or "the standard way" as a goal.
 - Publishing before gate B.
-- An intent edit with no changelog entry, or a revision bumped for a reworded sentence.
+- An intent edit with no Revisions row, or a revision bumped for a reworded sentence.
 - Triaging by editing specs in bulk instead of judging artifacts one at a time.
 - Rewriting a spec to match code that already exists.
 - Slicing, speccing, or planning while `triage: open` is set.
@@ -724,9 +724,9 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 ### Phase D only
 
 - [ ] The change was classified as clarification, direction change, or replacement, and the user agreed
-- [ ] A direction change bumped `revision` and wrote a changelog entry naming the affected slices. The new revision was posted as one comment on the epic
+- [ ] A direction change bumped `revision` and added a Revisions row naming the affected slices. The new revision was posted as one comment on the epic
 - [ ] `triage: open` was set before any artifact was touched
-- [ ] The stale set came from revision pointers, or from the changelog's affected list, not from guesswork
+- [ ] The stale set came from revision pointers or the Revisions table Affected column or an old file's Changelog section, not from guesswork
 - [ ] Tickets were verdicted before specs, and specs before plans
 - [ ] Every artifact got one of the four verdicts, and its action was taken
 - [ ] No spec with code behind it was rewritten. Divergence was noted instead
