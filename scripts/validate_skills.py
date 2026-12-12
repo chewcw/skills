@@ -528,7 +528,6 @@ def ste_check(skill: Path) -> list[str]:
     return errors
 
 
-# scripts/validate_skills.py
 # A directory is printed only for a kind that is a tree by nature: a plan
 # directory with its seal, the per-plan scratch dir, an evidence bundle. Every
 # other kind is stored and read through put, get and list.
