@@ -6,13 +6,21 @@ compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx 
 
 # Spec from an issue
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 The AFK half of the spec rung. `grill-to-spec` interviews a human. This skill reads the ticket. Same spec format, same readiness gate, different input.
 
 Nobody is available to answer a question here. That is the whole design constraint: **cite it or park it.**
 
 ## Entry gate
 
-- If the chat has no issue number and no scope ticket / triaged report pasted, stop and ask: "Which issue should I spec? Give me the issue number." Do not move on until you get it.
+- If the chat has no issue number and no scope ticket / triaged report pasted, stop and ask: "Which issue should I spec? Give me the issue number." Do not move on until you get it. Default: stop. Name what is missing and end the run.
 - Do not search the tracker for `agent:spec` items to pick one.
 
 ## Read first
@@ -129,7 +137,7 @@ Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in t
 
 ## What this skill must not do
 
-- **Ask the user a question.** If the answer is not in the material, that is a park.
+- **Ask the user a question.** If the answer is not in the material, that is a park. Default: park at human:triage.
 - **Infer a gate line from plausibility.** "It is probably small enough" is not a citation.
 - **Redesign.** The scope ticket settled the boundary and the intent settled the shape. A better idea is a note in `## Further Notes` and, if it matters, a new ticket.
 - **Treat a spec file's presence as proof the rung is done.** A `ready` spec that names this issue is done. Report it and move on. A `draft` or `needs-triage` spec is a failed or unfinished run. Re-enter it per *Re-entering a draft*, and never move it to `agent:plan` on the strength of its body alone.
