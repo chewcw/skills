@@ -38,6 +38,7 @@ evidence|.ai/evidence
 decisions|.ai/decisions
 study|.study
 roadmap|docs/roadmap
+brainstorm|.ai/brainstorm
 PAIRS
 
 repo
@@ -229,6 +230,28 @@ run evidence
 check "an evidence bundle is shared with the main checkout" "$out" "$tmp/r/.ai/evidence"
 cd "$tmp/r" || exit 1
 git worktree remove "$tmp/evwt" --force
+
+repo
+printf 'brainstorm = notes/bw\n' > .ai-paths
+run brainstorm
+check "brainstorm reads its .ai-paths key" "$out" "$(pwd -P)/notes/bw"
+
+repo
+run_env AI_BRAINSTORM_DIR from-env brainstorm
+check "brainstorm reads its environment variable" "$out" "$(pwd -P)/from-env"
+
+repo
+run env
+contains "AI_BRAINSTORM_DIR=$(pwd -P)/.ai/brainstorm" "$out" "env prints the brainstorm directory"
+
+repo
+git -c user.email=t@example.com -c user.name=t commit --allow-empty -q -m init
+git worktree add "$tmp/bwvt" -q
+cd "$tmp/bwvt" || exit 1
+run brainstorm
+check "a brainstorm session dir is shared with the main checkout" "$out" "$tmp/r/.ai/brainstorm"
+cd "$tmp/r" || exit 1
+git worktree remove "$tmp/bwvt" --force
 
 repo
 run_stdin '# E

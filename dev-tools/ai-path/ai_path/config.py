@@ -10,6 +10,7 @@ ENV_KEYS = {
     "seal": "QUEUE_SEAL_FILE",
     "inbox": "QUEUE_INBOX_DIR",
     "evidence": "AI_EVIDENCE_DIR",
+    "brainstorm": "AI_BRAINSTORM_DIR",
     "intent": "AI_INTENT_DIR",
     "retros": "AI_RETROS_DIR",
     "sdd": "AI_SDD_DIR",
