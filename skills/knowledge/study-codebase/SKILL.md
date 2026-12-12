@@ -5,6 +5,14 @@ description: "Produces personal study knowledge docs for any existing codebase. 
 
 # Study Codebase
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 Generate a personal study kit for any existing codebase: an **interactive HTML study doc** in `.study/` (primary deliverable), plus a portable **Markdown mirror**. Docs teach how the system works — architecture, flows, concepts, business logic, where important code lives — every claim tied to exact `file:line` citations. Audience: future-you, possibly returning to this codebase after months away, or a teammate who has never opened it. Docs must be scannable, accurate, fast to ground in — and, just as important, genuinely easy to follow without already knowing the codebase. NOT a CLAUDE.md/AGENTS.md generator, docs site, or quiz generator.
 
 **Writing voice — teach, don't just index.** The single biggest failure mode of a study doc is writing it the way you'd write it *after* you already understand the system: terse noun-phrase table cells, unexplained jargon, a chain of arrows with no sentence around it. That's an index, not a study doc. Write instead like you're explaining the codebase out loud to a smart colleague who has zero context on this specific project:
@@ -15,7 +23,7 @@ Generate a personal study kit for any existing codebase: an **interactive HTML s
 - **Prefer short prose paragraphs over bare fact lists** wherever you're describing *how something works* or *why it's shaped this way* — tables are still right for scannable reference data (indexes, dependency lists), but a flow, a mental model, or a design rationale reads better as 2-4 sentences a human can follow start to finish.
 - **Narrate flows as a story, not just a call chain.** Before or after the hop-by-hop trace, write a short paragraph that says what's actually happening and why it matters, in order, the way you'd explain it to someone watching over your shoulder.
 - **Never assume the reader remembers this codebase's conventions.** If a pattern ("repository pattern", "event sourcing", a project-specific abbreviation) is load-bearing for understanding a section, explain it in a sentence at first use even if it's also covered in Concepts — a cross-reference link doesn't substitute for the reader actually understanding the sentence they're on.
-- **Cut filler, keep precision.** Remove inflated claims, generic transitions, repetitive phrasing, and empty conclusions when they add no meaning. Replace vague wording with concrete detail only when the source supports it. Keep technical terms when they are the clearest choice. Preserve quantities, negation, conditions, causal relationships, and the level of certainty. Never invent facts, experiences, or examples. Preserve quotations, code, paths, identifiers, and structured data exactly. Leave effective text unchanged.
+- **Cut filler, keep precision.** Delete inflated claims, generic transitions, repetitive phrasing, and empty conclusions when they add no meaning. Replace vague wording with concrete detail only when the source supports it. Keep technical terms when they are the clearest choice. Preserve quantities, negation, conditions, causal relationships, and the level of certainty. Never invent facts, experiences, or examples. Preserve quotations, code, paths, identifiers, and structured data exactly. Leave effective text unchanged.
 
 ## The two outputs
 
@@ -29,6 +37,8 @@ Usually inferable from user's words. Ask at most 1-2 questions, only when the an
 - **Target path**: repo to study. Default: current working directory.
 - **Scope**: whole repo (default) or targeted area ("study just the auth flow"). Scope every phase when targeted.
 - **Depth**: auto (scaled by repo size), or user's explicit override (`--light` skim, `--deep` full).
+
+Default: the working directory, the whole repo, and auto depth.
 
 ## Progress checklist
 
@@ -147,7 +157,7 @@ Create `.study/` inside the repo's git root (fallback: the target path itself); 
     - Lead with the answer or finding where useful. Use plain, specific language and one consistent name for the same thing. Prefer active voice when the actor matters.
     - Check that each structure fits its content. Prose explains, lists count, numbered lists sequence, tables compare, diagrams show shape. A sentence that introduces a list must be complete and end in a colon. Each list item holds one self-contained action, condition, or fact.
     - Split any sentence that chains independent ideas with `;` into a list, unless the ideas are one connected thought. Keep semicolons only for list items that already contain commas, and inside code or quoted text.
-    - Remove filler, inflated claims, generic transitions, repetitive phrasing, and empty conclusions when they add no meaning. Replace vague wording with concrete detail only when the source supports it. Keep necessary qualifiers even when they make a sentence longer. When information is missing, name the gap rather than guessing.
+    - Delete filler, inflated claims, generic transitions, repetitive phrasing, and empty conclusions when they add no meaning. Replace vague wording with concrete detail only when the source supports it. Keep necessary qualifiers even when they make a sentence longer. When information is missing, name the gap rather than guessing.
     - Preserve quotations, code, paths, identifiers, citation chips, diagram sources, quantities, negation, conditions, and causal relationships exactly. Leave effective text unchanged.
     - Before moving on, confirm each section reads cleanly, no sentence chains independent ideas with semicolons, and the text says only what the source or evidence supports.
 
@@ -242,8 +252,7 @@ Notes are review data in the reader's browser, separate from `study.html` and `s
 3. **Offer choices.** Offer Option 1 (edit `study.html` in place) and Option 2 (write `answers/<slug>.html` plus a reference block after the passage block).  
    Wait for the reader choice.  
    Apply exactly one path.  
-   On ignore, change no file.
-
+   On ignore, change no file. Default: judged — edit in place for a correction to a fact, an answers page for a new question.
 4. **Execute Option 1.** Edit `study.html` minimally when the reader chooses Option 1 and an update is warranted.  
    Apply only the correction or gap fix that the answer reveals.
 

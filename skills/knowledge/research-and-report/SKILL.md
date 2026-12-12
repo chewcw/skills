@@ -5,6 +5,14 @@ description: Research a topic and write a short evidence-backed report. Use when
 
 # Research and report
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 Research a topic in two passes and write a report people can audit. First pass defines scope. Second pass gathers evidence. Last step turns evidence into a report with sources and open gaps.
 
 ## When to use
@@ -45,6 +53,8 @@ Write down in 4 lines before any search:
 
 Show this to the user and confirm. Fix it first if they correct you.
 
+Default: proceed with the frame as written.
+
 ### Phase 1: outline
 
 Build two files in the output dir (`.ai/research/{topic-slug}/`):
@@ -75,7 +85,7 @@ evidence:
   - confidence
 ```
 
-Show both files to the user. Ask if items should be added or removed, and if fields fit. Do not start deep work until they confirm.
+Show both files to the user. Ask if items should be added or deleted, and if fields fit. Start deep work on silence, with the outline as written.
 
 ### Phase 2: deep research
 
