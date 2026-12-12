@@ -583,7 +583,7 @@ Then post the bumped file to the epic thread as one comment, using the revision 
 | <N> | <YYYY-MM-DD> | <one line> | <one line> | <slices and sections, by name> |
 ```
 
-An old intent file converts its changelog section to this table in the same edit as its next revision bump.
+An old intent file converts its Changelog section to this table in the same edit as its next revision bump.
 
 ### 3. Freeze the frontier
 
@@ -601,7 +601,7 @@ rg -n "intent: <slug>@" "$(ai-path specs)" "$(ai-path plans)"
 work-queue search --query '"<slug>@<old revision>"' --json number,title,labels
 ```
 
-An artifact may carry no pointer, because it was written before this rule or by another tool. Then fall back to the **Affected** column in the Revisions table. In an old intent file that has not converted yet, fall back to the **Affected** line in its changelog section. Read only what it names. Nothing else.
+An artifact may carry no pointer, because it was written before this rule or by another tool. Then fall back to the **Affected** column in the Revisions table. In an old intent file that has not converted yet, fall back to the **Affected** line in its Changelog section. Read only what it names. Nothing else.
 
 ### 5. Verdict each artifact, cheapest first
 
@@ -726,7 +726,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - [ ] The change was classified as clarification, direction change, or replacement, and the user agreed
 - [ ] A direction change bumped `revision` and added a Revisions row naming the affected slices. The new revision was posted as one comment on the epic
 - [ ] `triage: open` was set before any artifact was touched
-- [ ] The stale set came from revision pointers, the Revisions table Affected column, or an old file's Changelog section, not from guesswork
+- [ ] The stale set came from revision pointers or the Revisions table Affected column or an old file's Changelog section, not from guesswork
 - [ ] Tickets were verdicted before specs, and specs before plans
 - [ ] Every artifact got one of the four verdicts, and its action was taken
 - [ ] No spec with code behind it was rewritten. Divergence was noted instead
