@@ -72,6 +72,19 @@ else
   dir="$root/.ai/sdd/$slug"
   echo "neither ai-path nor uvx is available; using $dir" >&2
 fi
+# In a linked worktree, print the path through this checkout when its .ai
+# link resolves to the same .ai dir the resolver answered with. Paths derived
+# from this output then start inside this checkout. A physical-path print
+# would resolve the link back to the main checkout root.
+git_dir=$(git rev-parse --path-format=absolute --git-dir 2>/dev/null || true)
+git_common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
+if [ -n "$git_dir" ] && [ "$git_dir" != "$git_common" ]; then
+  toplevel=$(git rev-parse --show-toplevel 2>/dev/null || true)
+  if [ -n "$toplevel" ] && [ -d "$toplevel/.ai" ] \
+    && [ "$(cd "$toplevel/.ai" && pwd -P)" = "$(dirname "$(dirname "$dir")")" ]; then
+    dir="$toplevel/.ai/sdd/$slug"
+  fi
+fi
 if [ "$archive" -eq 1 ]; then
   case "$slug" in
     _*) echo "refusing to archive a plan whose name starts with _: $slug" >&2; exit 2 ;;
@@ -99,4 +112,4 @@ if [ "$archive" -eq 1 ]; then
 fi
 
 mkdir -p "$dir"
-cd "$dir" && pwd
+printf '%s\n' "$dir"
