@@ -5,6 +5,14 @@ description: Runs an explicit blind dual adversarial review on a concrete target
 
 # Dual blind review
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 The skill was called `judgment-day` before this rename. The phrase still
 triggers it. The protocol is unchanged.
 
@@ -89,7 +97,7 @@ it twice."
   enough to block a merge, not a style pass.
 - **Ask before the first fix round.** Ask the user before you apply fixes,
   even for confirmed severe findings. The user may want a different fix, or may
-  disagree that the finding is severe.
+  disagree that the finding is severe. Default: fix a finding both judges confirm and mark severe. Report the rest.
 - **Cap it at two fix rounds and two re-judgments.** Round one works like this.
   The judges review. Confirmed findings get fixed, with the user's go-ahead. Both
   judges then re-review, but only over the frozen ledger plus the fix delta, not
@@ -107,10 +115,10 @@ applies.
 
 | Situation | What to do |
 |---|---|
-| Target is unclear or ambiguous | Ask one scope-clarifying question, then stop and wait for the answer. |
+| Target is unclear or ambiguous | Ask one scope-clarifying question, then stop. Default: stop. |
 | Both judges independently confirm the same severe finding | Tell the user what was found and by whom. Ask before fixing it. |
 | Only one judge reports a finding | Record it as a suspect finding in the ledger. Do not fix it unilaterally. You can mention it to the user as a lower-confidence note, but it does not go through the fix pipeline. |
-| The two judges flatly contradict each other on the same point | Do not adjudicate between them yourself. Present both positions to the user and let them decide. |
+| The two judges flatly contradict each other on the same point | Do not adjudicate between them yourself. Present both positions to the user and let them decide. Default: escalate. |
 | A scoped re-judgment still finds the same confirmed issue after round one's fix | You may run the final fix round, under the same ask-first rule. |
 | Anything is still unresolved after two fix/re-judge rounds | Stop. Emit `JUDGMENT: ESCALATED ⚠️` with the outstanding items. Do not attempt a third round. |
 
