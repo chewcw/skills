@@ -104,11 +104,11 @@ work-queue triage --issue <N>
 
 That prints the labels, whether the body carries Outcome and Boundary, any spec or plan naming the issue, and the last triage marker. A marker already present means the route is decided: report it and stop.
 
-Before asking for a report, check the capture buffer. A file under `$(ai-path inbox)/` with no
-`issue:` in its frontmatter is a report an agent already wrote:
+Before asking for a report, check the capture buffer. A name `ai-path list inbox` prints, whose
+file carries no `issue:` in its frontmatter, is a report an agent already wrote:
 
 ```bash
-ls "$(ai-path inbox)"/*.md 2>/dev/null
+ai-path list inbox 2>/dev/null
 ```
 
 Read one and use it as the report. Do not ask the human to retype it.
@@ -127,8 +127,8 @@ Keep it light. This is not a grill. Two or three questions max. Past that, route
 
 - **Bug:** follow the steps. Delegate the deep dive to `systematic-debugging` if needed. Report one of: confirmed with code path, failed to reproduce, not enough detail to try.
 - **Feature:** search the code by concept, not by the reporter's words. Is it already built?
-- **Prior no:** read `"$(ai-path out-of-scope)"/*.md` by concept. A hit means show the old decision and ask if it still holds. Do not re-argue it.
-- **Prior decision:** search `"$(ai-path decisions)"/*.md` by concept. A hit goes in the brief, quoted or linked. A report that contradicts an Accepted ADR parks with the ADR id named. Ask if the decision still holds. Do not re-argue it.
+- **Prior no:** read what `ai-path list out-of-scope` names, by concept, with `ai-path get out-of-scope --name <file>`. A hit means show the old decision and ask if it still holds. Do not re-argue it.
+- **Prior decision:** search what `ai-path list decisions` names, by concept, with `ai-path get decisions --name <file>`. A hit goes in the brief, quoted or linked. A report that contradicts an Accepted ADR parks with the ADR id named. Ask if the decision still holds. Do not re-argue it.
 - **Question:** nothing to verify, because there is no answer yet. Check one thing only: does the repo already answer it? `work-queue search`, the docs, the out-of-scope files. A hit means give the answer and close, not park it. Never answer the question yourself as if it were settled.
 
 A confirmed reproduction makes a much stronger brief than a guess.
