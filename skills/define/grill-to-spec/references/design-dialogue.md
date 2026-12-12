@@ -116,7 +116,7 @@ paths write the same file shape, so `work-queue verify` reads either.
 2. **Consistency.** Does any section contradict another? Does the architecture
    match the feature description?
 3. **Scope.** Focused enough for one plan, or does it need splitting?
-4. **Ambiguity.** Could a requirement be read two ways? Pick one and say so.
+4. **Ambiguity.** Could a requirement be read two ways? Pick one and say so. Default: the agent picks and records it.
 5. **Self-contained names.** Could a stranger understand every name with no
    session context? Approach letters ("Option C") mean nothing to anyone who was
    not in the room. Name things by what they are, and use neutral sequencing

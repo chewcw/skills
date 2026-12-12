@@ -30,6 +30,8 @@ Every line must hold before the issue moves to `agent:plan`.
 | Where the verdict lives | the file's `status:` and `gate:` frontmatter | the same fields, plus the parked issue's `--reason` |
 | What a later run reads first | the file's `gate:` line | the file's `gate:` line and the triage comment that returned it |
 
+Default: a line with no citation is a park, never a guess.
+
 The AFK rule is the whole safety of the left-hand column disappearing: a citation or a park, never a guess. A ticket cannot be argued with, and a guessed answer is a spec that fails later, after it has cost a plan.
 
 ## Outcomes

@@ -36,6 +36,8 @@ CONFIDENCE: ~30% — missing: who it is for, what "metrics" means here, and what
 success looks like
 ```
 
+Default: the hypothesis, at the stated confidence.
+
 The number forces honesty. If you wrote a high number but cannot predict the
 user's reaction to the next three questions, the number is wrong.
 
