@@ -252,6 +252,43 @@ def _claim_comment(n, me):
     return mine[-1]["id"], mine[-1]["body"]
 
 
+def _newest_claim_body(bodies):
+    """Return the body of the newest claim comment, or "" when there is none."""
+    newest = ""
+    for text in bodies:
+        if text.startswith("claim:"):
+            newest = text
+    return newest
+
+
+def _is_our_claim(first_line, me):
+    """True when the claim line is ours, accepting the legacy "claim: <me> <ts> <host>" form."""
+    want = f"claim: {me}"
+    return first_line == want or first_line.startswith(want + " ")
+
+
+def _refuse_lost_claim(target, me, newest):
+    """Release our assignee and die with the lost-claim refusal."""
+    tracker.get().remove_assignee(target, me, dry=False)
+    errors.die(f"lost the claim on #{target} to: {newest or 'another runner'}")
+
+
+def _already_claimed(n, me, rung):
+    """True when login `me` already holds issue `n` at `rung`."""
+    issue = tracker.get().get_issue(n)
+    if issue is None:
+        errors.envfail(f"could not read issue #{n}")
+    if me not in issue["assignees"]:
+        return False
+    cid, body = _claim_comment(n, me)
+    if not cid:
+        return False
+    for line in body.split("\n"):
+        if line.startswith("- work: "):
+            return line[len("- work: "):].strip() == rung
+    return False
+
+
 def cmd_record(args, dry):
     n = _opt(args, "--issue")
     path = _opt(args, "--artefact")
@@ -336,6 +373,24 @@ def cmd_claim(args, dry):
         print(f"nothing claimable at {stage}")
         return 0
 
+    rung = stage.split(":", 1)[1]
+    if not dry and _already_claimed(target, me, rung):
+        # A repeat claim must still win the read-back race: re-read the comment
+        # bodies and take the newest claim comment. A foreign claim that landed
+        # after ours means another runner now holds the issue, so we release the
+        # assignee and refuse with the same lost-claim refusal the post path uses.
+        bodies = tracker.get().comment_bodies(target)
+        if bodies is None:
+            errors.envfail(f"could not read back the claim on #{target}")
+        newest = _newest_claim_body(bodies)
+        if not _is_our_claim(newest.split("\n")[0], me):
+            _refuse_lost_claim(target, me, newest)
+        art, nxt = _claim_artefact(stage, target)
+        print(f"claimed #{target}")
+        print(f"artefact: {art}")
+        print(f"next:     {nxt}")
+        return 0
+
     body = _claim_body(stage, me, harness, session, _claim_artefact_path(stage, target))
 
     tracker.get().add_assignee(target, me, dry)
@@ -349,14 +404,10 @@ def cmd_claim(args, dry):
     bodies = tracker.get().comment_bodies(target)
     if bodies is None:
         errors.envfail(f"could not read back the claim on #{target}")
-    newest = ""
-    for text in bodies:
-        if text.startswith("claim:"):
-            newest = text
+    newest = _newest_claim_body(bodies)
     first = newest.split("\n")[0]
-    if not (first == f"claim: {me}" or first.startswith(f"claim: {me} ")):
-        tracker.get().remove_assignee(target, me, dry=False)
-        errors.die(f"lost the claim on #{target} to: {newest or 'another runner'}")
+    if not _is_our_claim(first, me):
+        _refuse_lost_claim(target, me, newest)
 
     art, nxt = _claim_artefact(stage, target)
     print(f"claimed #{target}")

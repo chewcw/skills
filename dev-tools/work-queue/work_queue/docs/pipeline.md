@@ -211,7 +211,8 @@ Consequence: **a disabled skill cannot be called by another skill.** A handoff t
 `work`, `artefact`, `harness`, `session`, `started`, `host`, then re-reads. It parses only the first
 line. If a newer foreign claim appeared, it releases the assignee and exits 1. There is no atomic
 compare-and-set in the GitHub API, so the window is real but tiny, and the loser backs off before
-touching any code.
+touching any code. A repeat claim by the same login at the same rung posts no second comment.
+It exits 0 and prints the same lines as the first claim.
 
 The `- artefact:` bullet names the file a reader should open, and `claim` writes it when the file
 already exists: the plan index at `agent:build`, the spec at every other rung. When the rung's file
