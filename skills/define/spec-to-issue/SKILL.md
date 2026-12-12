@@ -6,6 +6,14 @@ compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx 
 
 # Spec to issue
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 The last step of the spec rung. `spec-from-issue` turns a ticket into a spec. `grill-to-spec` ends at a spec file. This skill gives that file a ticket. When the spec was settled in chat and no file exists, it writes the file too, after one readback and one yes.
 
 **Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to agent:plan."
@@ -77,6 +85,8 @@ FILE IT: <path> as kind:<kind> on agent:plan? yes, or name the loose point.
 
 Wait for the yes. Then write the file, and go to step 2:
 
+Default: the readback is accepted when all six checks pass. The publish itself still waits for a human.
+
 - The directory is what `ai-path specs` prints. The name follows `references/spec-format.md`.
 - The frontmatter records `status: ready`, `gate: passed`, `revision: 1`, `base: $(git rev-parse HEAD)`, and `touches: []` unless the chat named real files.
 - The body holds the words the user already said. Add no decision of your own.
@@ -131,6 +141,8 @@ Two outcomes:
 - **Nothing covers it** — the spec becomes a new issue, by the `--new` shape.
 
 Never create a second issue for a topic an open one already covers. When the search result is ambiguous, name the candidate issue and ask. That question is worth one turn. A duplicate issue costs a triage round.
+
+Default: no new issue. Name the closest candidate and stop.
 
 ### 4. Decide the kind, once
 

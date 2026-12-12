@@ -7,6 +7,14 @@ compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewc
 
 # Intent to scopes
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 **Announce at start:** "I'm using the intent-to-scopes skill. Intent interview, then slices with boundaries, then an intent file and `agent:spec` tickets." When re-entered for a changed intent: "I'm using the intent-to-scopes Phase D triage. I will not rewrite specs that already have code behind them."
 
 This is the rung above `grill-to-spec`. It settles the product, then names the pieces. It does not write a spec for any piece.
@@ -58,6 +66,8 @@ ROUTE: <skill or action>, because <one clause>
 
 If the shape is ambiguous, one fit question replaces the first interview question. The question is: "Is this the whole job, or one slice of a bigger effort?" Then stop and wait.
 
+Default: judged — intent when the idea names two or more slices, task when it names one.
+
 | Phase | Shape | What it produces |
 |---|---|---|
 | A. Intent | One question at a time | A settled product statement |
@@ -91,7 +101,7 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 5. **Fog is not a ticket, and out-of-scope is not fog.** Ticket when you can state the question sharply today. Fog when you can see the area but not the shape. Out of scope when the intent rules it out.
 6. **Slices are capability, not layer or phase.** "Search by tag", not "the database work", not "phase 1".
 7. **Facts are yours. Decisions are theirs.** Read the repo, the docs, the tracker. Never ask what you can find. Never decide what is the user's call.
-8. **Two gates, both explicit.** No slices before an intent yes. No publishing before a slice-set yes.
+8. **Two gates, both explicit.** No slices before an intent yes. No publishing before a slice-set yes. Default: no, so a missing answer holds the gate.
 9. **The intent has a revision. Every artifact records it.** A direction change bumps the number. A reworded sentence does not. Stale is a comparison, never a feeling.
 10. **One idea per line, air between blocks.** Nothing you write to the user is a single dense line. Each field gets its own line, and each block gets a blank line before it. No line holds two facts behind a semicolon or a comma. If a line needs a comma to carry three things, it is three lines. A restate, a question, or a slice set that reads as a wall gets skimmed. Skimmed answers are guessed answers.
 
@@ -242,6 +252,7 @@ Loop until an explicit yes. Do not cut slices on a maybe.
 
 **➡️ A. <short name>**
 <the reason, in words, on its own line>
+**Default:** the ➡️ option, recorded as an assumption.
 ````
 
 Rules for the body:
@@ -504,7 +515,7 @@ This is a transcription, not a decision. The order was settled in Phase A. The l
 Write it on the same `create` call that writes the kind, because the next command moves the ticket
 to `agent:spec` in the same run and no triage step ever sees it. The move to `agent:spec` refuses a slice that carries no priority.
 
-The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, removes any other queue label, and reads it back. Never add the label any other way — a label that quietly misses leaves the slice invisible for days.
+The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, deletes any other queue label, and reads it back. Never add the label any other way — a label that quietly misses leaves the slice invisible for days.
 
 Write the epic number into the intent file's frontmatter. A partial publish (file written, issue failed) is fine: set `epic: 0`, say so in one line, and continue.
 
@@ -656,7 +667,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 
 - **Intent changed?** That is Phase D. Classify, freeze, verdict, record. Do not re-read every open ticket by hand and hope you catch them all.
 - **A slice turned out too big?** Split it into two slices, with the same boundary discipline. Do not quietly raise its size and let the spec rung cope.
-- **A slice turned out wrong?** Close it with a one-line reason. Move it to the intent's **Out of scope** if the reason is scope. Remove it if it was a mistake.
+- **A slice turned out wrong?** Close it with a one-line reason. Move it to the intent's **Out of scope** if the reason is scope. Delete it if it was a mistake.
 - **An intent question reopened in a slice session?** That is a bug in the intent, not in the slice. Fix the file, then continue.
 - **Fog graduated?** Move it out of **Fog** into a ticket or into **Out of scope**. It must not live in both.
 
