@@ -7,6 +7,14 @@ compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx 
 
 # Grill to Spec
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 **Announce at start:** "I'm using the grill-to-spec skill. Intent interview, then design frontier, then a spec file. The spec-to-issue skill files it."
 
 Three skills in one pipeline. This file is the pipeline. It overrides the parts of each source skill it contradicts.
@@ -82,7 +90,7 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 
 1. **Phase A asks one question at a time. Phase B asks a numbered frontier.** Never mix the shapes. Batching early invites skim-reading. One-at-a-time late wastes rounds on already-unblocked questions.
 2. **Facts are yours. Decisions are theirs.** Filesystem, tools, docs, repo state: look it up or dispatch a sub-agent. Never ask the user for something you can find. Never decide something that is their call.
-3. **Two gates, both explicit.** No Phase B before the intent yes. No Phase C before the design go. "Sounds good", "whatever you think", and silence are not yes.
+3. **Two gates, both explicit.** No Phase B before the intent yes. No Phase C before the design go. "Sounds good", "whatever you think", and silence are not yes. Default: no, so a missing answer holds the phase.
 4. **Nothing is silently assumed.** A decision you made for them and never said out loud is a bug. Say it in one line and let them fix it.
 5. **The 0.8 rule: no advance below 0.8.** Before moving to the next question, the next round, or the next phase, two things must both hold:
    - the user's last answer was **explicit** — not "ok", "sure", "sounds good", "whatever you think", or silence.
@@ -284,6 +292,7 @@ A: <real output>
 ```
 
 **➡️ B** — <the reason, in words, and what it keeps intact>
+**Default:** the ➡️ option, recorded in the spec as an assumption.
 ````
 
 Word each question so that a plain "yes" accepts your recommendation.
