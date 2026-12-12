@@ -192,7 +192,7 @@ Use the least powerful model that handles each role. This conserves cost. This i
 
 **Always state the model explicitly when you dispatch a subagent.** An omitted model inherits your session model. That model is often the most capable and most expensive one. That inheritance silently defeats this section.
 
-**Smoke-test a named model before Task 1.** Dispatch it in the worktree with one read-only tool call. A plain-text reply does not prove that the model can call tools. The model must complete that tool call. Record the model for each task in the ledger. Record any fallback and its reason with the task completion line.
+**Smoke-test a named model before Task 1.** Dispatch it with the same dispatch shape Task 1 will use. Use the same runner and model. Use a long first prompt built like a real task dispatch. The prompt asks for one read-only tool call. The model must complete that tool call. A plain-text reply does not prove that the model can take a task. Record the model for each task in the ledger. Record any fallback and its reason with the task completion line.
 
 **Turn count beats token price.** Wall-clock cost and context cost scale with subagent turns. The cheapest models routinely take 2 to 3 times the turns on multi-step work. That costs more overall. Use a mid-tier model as the floor for reviewers. Use a mid-tier model as the floor for implementers that work from prose descriptions. When the plan text holds the complete code to write, the work is transcription plus testing. Use the cheapest tier for that implementer. Single-file mechanical fixes also take the cheapest tier.
 
