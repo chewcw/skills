@@ -226,7 +226,7 @@ file frontmatter stay the machine contract; the comment is the human record.
 
 ## No tracker
 
-Exit 2 from `work-queue` or `publish_spec.sh` means there is no tracker: `gh` is missing, not authenticated, the repo is not on GitHub, or the token cannot write. It is one outcome, not four, and every skill handles it the same way.
+Exit 2 from `work-queue` means there is no tracker: `gh` is missing, not authenticated, the repo is not on GitHub, or the token cannot write. It is one outcome, not four, and every skill handles it the same way.
 
 1. **Write the artefact file.** Set `status: local-only` in its frontmatter.
 2. **Make no tracker write.** No `gh issue create`, no `gh issue edit`, no `work-queue` command, no label by hand.
