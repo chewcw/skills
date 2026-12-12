@@ -10,6 +10,7 @@ Run everything from the target repo. `GH_REPO=owner/name` overrides the repo.
 
 1. **An issue the user named wins.** A URL, `#12`, an `agent:spec` ticket. No search, no new issue.
 2. **Search open issues.** Topic keywords, not the exact title. Show what came back and ask which one, if any.
+Default: no new issue. Name the closest candidate and stop.
 3. **Create only when nothing matches.**
 
 ```bash
