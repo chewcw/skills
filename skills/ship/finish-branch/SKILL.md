@@ -353,7 +353,7 @@ this session is resumed. Either way the command is the same one.
 
 ## Retrospective hook
 
-Once per branch, after the merge or PR choice is done. Run the retrospective skill. One file in `$(ai-path retros)`. Link parked findings and the fix-round count. Skip it for trivial one-file changes.
+Once per branch, after the merge or PR choice is done. Run the retrospective skill. It stores one file with `ai-path put retros`. Link parked findings and the fix-round count. Skip it for trivial one-file changes.
 
 ## Quick Reference
 
