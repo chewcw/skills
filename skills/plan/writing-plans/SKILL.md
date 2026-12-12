@@ -322,6 +322,7 @@ After writing the complete plan, check it against the spec yourself. No subagent
 7. **Size and duplication:** `wc -l` every file against Size Limits. A stated line count and end lines match the block the plan embeds, counted from that block. Search for any snippet that appears twice, in one file or across files, and keep one copy (later uses become a `diff` or an Interfaces signature). No pasted code that already exists in the repo. No task file that needs another task file to make sense.
 8. **Decisions coverage:** every large decision in the spec names an Accepted ADR id in the index header. Otherwise the settling citation is recorded in Global Constraints.
 9. **Version bump kind:** no task file names a concrete next version or tag. Global Constraints carries the kind. The release task resolves the number from the latest tag. Search the task files for a version pattern and fix any hit.
+10. **Synonym keeper:** for each file a task creates or edits, name the keeper word of each lint synonym group in that file. Keeper means the group member that appears first in the file, with fenced and inline code ignored. Added lines reuse only the keeper for that action. Swap a conflicting added word to the keeper. Edit no existing line. Re-scan after swaps. Seal only when the scan is clean. For a new file, the first drafted group member is its keeper.
 
 Fix issues inline and move on. When clean, seal the plan.
 
