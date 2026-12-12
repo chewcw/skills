@@ -528,6 +528,53 @@ def ste_check(skill: Path) -> list[str]:
     return errors
 
 
+# scripts/validate_skills.py
+# A directory is printed only for a kind that is a tree by nature: a plan
+# directory with its seal, the per-plan scratch dir, an evidence bundle. Every
+# other kind is stored and read through put, get and list.
+INTERP_ALLOWED = frozenset({"plans", "sdd", "evidence"})
+
+# Frozen per-file counts of flat-kind interpolations not migrated yet. A file
+# with no entry must score zero. An entry may only go down.
+INTERP_BASELINE: dict[str, int] = {
+    "skills/build/executing-plans/SKILL.md": 1,
+    "skills/define/grill-to-spec/SKILL.md": 1,
+    "skills/define/intent-to-scopes/SKILL.md": 12,
+    "skills/define/spec-from-issue/SKILL.md": 3,
+    "skills/intake/triage/SKILL.md": 4,
+    "skills/knowledge/documentation-and-adrs/SKILL.md": 1,
+    "skills/ship/finish-branch/SKILL.md": 1,
+    "skills/ship/retrospective/SKILL.md": 2,
+}
+
+INTERP_RE = re.compile(r"\$\(ai-path ([a-z][a-z-]*)\)")
+
+
+def interp_check(skill: Path) -> list[str]:
+    """Fail when a flat kind is resolved to a directory instead of stored."""
+    errors: list[str] = []
+    for path in sorted(scan_files(skill)):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        rel = path.relative_to(REPO).as_posix()
+        hits = [m for m in INTERP_RE.finditer(text)
+                if m.group(1) not in INTERP_ALLOWED]
+        allowed = INTERP_BASELINE.get(rel, 0)
+        if len(hits) > allowed:
+            line_no = text.count("\n", 0, hits[0].start()) + 1
+            errors.append(
+                f"{rel}:{line_no}: {len(hits)} flat-kind interpolations, "
+                f"baseline {allowed}; first is $(ai-path {hits[0].group(1)}); "
+                f"use ai-path put, get or list")
+        elif len(hits) < allowed:
+            errors.append(
+                f"{rel}: baseline {allowed} is stale, the file now has "
+                f"{len(hits)}; lower it to {len(hits)} or delete the line")
+    return errors
+
+
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--skill") + 1] if "--skill" in argv else None
     skills = find_skills()
@@ -545,6 +592,7 @@ def main(argv: list[str]) -> int:
         errs += frontmatter_check(skill)
         errs += contract_check(skill)
         errs += ste_check(skill)
+        errs += interp_check(skill)
         errs += solo_install_check(skill)
         if errs:
             failures += 1
