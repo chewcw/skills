@@ -6,6 +6,14 @@ compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewc
 
 # Security Review
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 The security lens for the everyday review loop. `code-review` gives security
 one line in a five-item list. This skill expands that line into a pass with
 evidence, and hands findings back to the same ledger.
@@ -20,7 +28,7 @@ view. This is a diff-scoped pass that an agent can run alone and defend.
 
 ## Entry gate
 
-- If the chat has no diff or design to check, stop and ask: "What should I security-review? Give me the diff or design doc." Do not move on until you get it.
+- If the chat has no diff or design to check, stop and ask: "What should I security-review? Give me the diff or design doc." Do not move on until you get it. Default: stop. Name the missing input and end the run.
 - Do not search the repo for auth or money code to review.
 
 ## When

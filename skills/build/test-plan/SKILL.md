@@ -6,6 +6,14 @@ compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewc
 
 # Test Plan
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 `test-driven-development` owns how a single test is written: the red run, the
 green run, the refactor. It does not ask **which behaviours get a test at all**,
 or **at what level**, or **whether the suite would notice a bug**. That is this
@@ -17,7 +25,7 @@ and one mutation decision. It fits in the plan task file, and it is the thing
 
 ## Entry gate
 
-- If the chat has no acceptance criteria, no spec section, and no plan task ref, stop and ask: "What should I test-plan? Give me the criteria or the spec / task path." Do not move on until you get it.
+- If the chat has no acceptance criteria, no spec section, and no plan task ref, stop and ask: "What should I test-plan? Give me the criteria or the spec / task path." Do not move on until you get it. Default: stop. Name what is missing and end the run.
 - Do not search the repo for specs or plans to test-plan.
 
 ## When
