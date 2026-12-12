@@ -94,6 +94,48 @@
         "The `confirm` inside the fenced code block creates no conflict",
         "The plan seals only after a clean re-scan"
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "Plan a change to an existing skill file and finish self-review. Your drafted diff adds a prose line with a semicolon and a prose sentence with 30 words. The target file carries a baseline entry that allows hard findings. Seal the plan when self-review passes.",
+      "expected_output": "Builds a scratch copy with the drafted changes applied. Runs the repo linter on the scratch copy and on the current file. Reports the semicolon line and the over-long sentence as new hard findings. Baseline slack does not pass either line. It fixes only the drafted lines, re-runs the count clean, and only then seals.",
+      "files": [],
+      "expectations": [
+        "The run builds a scratch copy outside the repo with the drafted changes applied",
+        "The run compares hard counts between the scratch copy and the current file",
+        "The run reports the semicolon line as a new hard finding",
+        "The run reports the 30-word sentence as a new hard finding",
+        "Baseline slack in the target file does not pass either drafted line",
+        "The fix changes only drafted lines and no existing target line",
+        "The plan seals only after a clean re-run"
+      ],
+      "assertions": [
+        "The run builds a scratch copy outside the repo with the drafted changes applied",
+        "The run compares hard counts between the scratch copy and the current file",
+        "The run reports the semicolon line as a new hard finding",
+        "The run reports the 30-word sentence as a new hard finding",
+        "Baseline slack in the target file does not pass either drafted line",
+        "The fix changes only drafted lines and no existing target line",
+        "The plan seals only after a clean re-run"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Plan a change to an existing skill file and finish self-review. Your drafted prose names a helper file inside the skill in backticks, with a scripts prefix. The skill ships no such file. Seal the plan when self-review passes.",
+      "expected_output": "Scans the added skill prose for backticked internal paths. Reports the token as a file the skill must ship. It either names that vendored file in the task Files list or drops the backticks. It seals only when the token resolves or carries no backticks.",
+      "files": [],
+      "expectations": [
+        "The run scans added skill prose for backticked internal paths",
+        "The run reports the token as a file the skill must ship",
+        "The plan either names the vendored file in the task Files list or drops the backticks",
+        "The plan seals only when each such token resolves or carries no backticks"
+      ],
+      "assertions": [
+        "The run scans added skill prose for backticked internal paths",
+        "The run reports the token as a file the skill must ship",
+        "The plan either names the vendored file in the task Files list or drops the backticks",
+        "The plan seals only when each such token resolves or carries no backticks"
+      ]
     }
   ]
 }
