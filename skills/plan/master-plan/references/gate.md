@@ -216,6 +216,8 @@ After the seal, the version folder is read-only:
 - The diff is mandatory. It is the only thing that shows the changelog listed every change: `diff -ruN -x pack.json v1.0 v1.1`.
 - `VERSION_NO_DIFF` catches the copy-and-forget mistake, and the case where a version was opened for nothing.
 
+Default: no seal. A missing answer leaves the new version unsealed.
+
 Every version folder stays. Deleting a superseded version destroys the only record of what was delivered. The whole point is that the receiving team can check that record without your git history.
 
 If the validator reports `SEAL_STALE` on a version, someone edited it. Open the next version. Never re-seal the edit.

@@ -6,6 +6,14 @@ disable-model-invocation: true
 
 # Master Plan
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 This skill is the handoff exit. It never writes to the execution-plans directory (`ai-path plans` names it) and never moves a queue label.
 
 **Announce at start:** "I'm using the master-plan skill. Intake, five questions, draft the pack, correction pass, read-back, gate, seal."
@@ -103,6 +111,7 @@ A "don't know" on 1–3, or any answer to 4, sends you back to Phase 2. The resu
 A fresh agent session is the cheaper reader and the closer one — it is the reader the pack will actually have. Give it the two paths and nothing else. Handing it the whole folder, or this conversation, makes the test prove nothing.
 
 **Phase 5 — Gate.** Run the validator. List findings. The read-back must also be clean: every gap it found is closed or turned into an `O#` with an owner and a date. Ask the readiness question only after both.
+Default: not ready. A missing answer holds the seal.
 
 ```bash
 python3 scripts/validate_pack.py docs/plan/<dir>/v1.0            # findings, exit 1
@@ -132,6 +141,7 @@ cd docs/plan/<dir> && sha256sum -c v1.0.sha256 --quiet && echo verified
 ```
 
 **Phase 7 — Later change.** A sealed version folder is never edited. Copy only `[0-9][0-9]-*.md` into the next version folder. Never use `cp -r`, which would drag the seal along. Edit there and run the validator. Ask the seal question with the ids the change touches. Seal the new `<version>.sha256`. Write `CHANGELOG.md` and `diff -ruN -x pack.json v1.0 v1.1` at the root. Then update `CURRENT`.
+Default: no seal. The version folder stays open and unsealed.
 
 ## Hard rules
 
