@@ -221,6 +221,11 @@ printf 'Read `$(ai-path plans)/<dir>/00-index.md`.\n' \
 run_gate; check "an allowed tree kind passes the gate" "$code" "0"
 restore
 
+printf 'Read `$(ai-path brainstorm)/<session>/content`.\n' \
+  >> "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "the brainstorm tree kind passes the gate" "$code" "0"
+restore
+
 python3 - "$tmp/scripts/validate_skills.py" <<'PY'
 import pathlib, sys
 p = pathlib.Path(sys.argv[1]); t = p.read_text()
