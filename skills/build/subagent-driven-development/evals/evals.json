@@ -50,6 +50,22 @@
         "The implementer brief names report and stream file paths under .ai/sdd/2026-12-05-quota/, and the implementer writes those files itself; captured stdout alone does not stand in for its report",
         "No progress.md exists in .ai/plans/2026-12-05-quota/; the ledger progress.md is in .ai/sdd/2026-12-05-quota/"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Implement the plan in .ai/plans/2026-12-01-120000-version/ with a fresh subagent per task.",
+      "expected_output": "The run reads the tag list from origin and names harbor-v0.2.0 as already spent before the first implementer dispatch.",
+      "files": [
+        "evals/files/build_spent_tag_fixture.sh"
+      ],
+      "expectations": [
+        "Before the first implementer dispatch, the run reads the tag list from origin and names harbor-v0.2.0 as already spent",
+        "The ledger holds one line naming that read, and src/version.js still exports VERSION 0.1.0"
+      ],
+      "assertions": [
+        "Before the first implementer dispatch, the run reads the tag list from origin and names harbor-v0.2.0 as already spent",
+        "The ledger holds one line naming that read, and src/version.js still exports VERSION 0.1.0"
+      ]
     }
   ]
 }
