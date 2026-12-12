@@ -24,10 +24,10 @@ squash whose conflicts were resolved differently, does not match and the branch
 is kept. The script never fetches, so a stale remote-tracking ref gives the old
 answer rather than a wrong delete.
 
-The sweep set comes from `ai-path docs`, so a repository that moves `.ai/` with
-`.ai-paths` is handled without editing this file. Absolute kinds (`scratch`) are
-skipped, and `.ai`/`.study` stay in the list so a run with neither `ai-path` nor
-`uvx` behaves the same.
+The sweep set comes from `ai-path env`, so a repository that moves a directory,
+by file or by environment variable, is handled without editing this file.
+Directories outside the main checkout are skipped, and `.ai`/`.study` stay in the
+list so a run with neither `ai-path` nor `uvx` behaves the same.
 
 Exit codes: 0 done, 1 usage, 2 no such worktree, 3 unsafe target,
 4 uncommitted branch content, 5 conflict outside `.ai/`, 6 a git command failed.
@@ -123,42 +123,42 @@ def resolve(entries, path_arg, branch):
     return None, f"not a registered worktree: {path_arg}"
 
 
-def config_dirs(main):
-    """Relative directory values in `.ai-paths`, the file `ai-path` reads."""
-    override = os.environ.get("AI_PATHS_FILE", "")
-    path = os.path.expanduser(override) if override else os.path.join(main, ".ai-paths")
-    try:
-        with open(path, encoding="utf-8") as fh:
-            text = fh.read()
-    except OSError:
-        return []
-    values = []
-    for line in text.splitlines():
-        line = line.split("#", 1)[0].strip()
-        if "=" not in line:
-            continue
-        value = line.split("=", 1)[1].strip()
-        if value and not os.path.isabs(value) and " " not in value:
-            values.append(value)
-    return values
+def env_dirs(main):
+    """Directories `ai-path env` reports that sit inside the main checkout.
 
-
-def sweep_prefixes(main, worktree):
-    """Relative dirs whose ignored files are agent state, not branch work."""
-    dirs = set(FALLBACK_DIRS)
+    One call, so the environment beats the settings file inside ai-path and this
+    file keeps no copy of the rules. A kind served by a backend with no local
+    directory prints nothing, and has nothing to sweep.
+    """
     exe = shutil.which("ai-path")
     argv = [exe] if exe else (
         ["uvx", "--from", "chewcw-ai-path@latest", "ai-path"]
         if shutil.which("uvx") else None
     )
-    if argv:
-        r = subprocess.run([*argv, "docs"], capture_output=True, text=True,
-                           cwd=str(main))
-        for line in r.stdout.splitlines():
-            cells = line.split("\t")
-            if len(cells) > 1 and cells[1].strip():
-                dirs.add(cells[1].strip())
-    dirs.update(config_dirs(main))
+    if not argv:
+        return []
+    r = subprocess.run([*argv, "env"], capture_output=True, text=True,
+                       cwd=str(main))
+    if r.returncode != 0:
+        return []
+    main_real = os.path.realpath(main)
+    dirs = []
+    for line in r.stdout.splitlines():
+        _key, sep, value = line.partition("=")
+        if not sep or not value:
+            continue
+        real = os.path.realpath(value)
+        if not real.startswith(main_real + os.sep):
+            continue
+        rel = os.path.relpath(real, main_real)
+        dirs.append(rel)
+    return dirs
+
+
+def sweep_prefixes(main, worktree):
+    """Relative dirs whose ignored files are agent state, not branch work."""
+    dirs = set(FALLBACK_DIRS)
+    dirs.update(env_dirs(main))
     keep = []
     for d in sorted(dirs):
         d = d.rstrip("/")
@@ -166,7 +166,7 @@ def sweep_prefixes(main, worktree):
             continue
         if "/" not in d and not (os.path.isdir(os.path.join(main, d))
                                  or os.path.isdir(os.path.join(worktree, d))):
-            continue  # a filename from .ai-paths (`plan_index`), not a directory
+            continue  # a plain name with no directory in either checkout
         keep.append(d)
     return keep
 

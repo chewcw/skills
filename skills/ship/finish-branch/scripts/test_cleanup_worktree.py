@@ -232,6 +232,44 @@ def without_ai_path_the_default_dirs_are_swept(root, repo):
           (repo / ".ai" / "sdd" / "p" / "ledger.md").exists())
 
 
+def ignore_journals(repo):
+    """Ignore a relocated artefact dir, so a sweep has something to find."""
+    path = repo / ".gitignore"
+    path.write_text(path.read_text() + "journals/\n")
+    git(repo, "add", ".gitignore")
+    commit_on(repo, "ignore journals")
+
+
+@repo_case
+def a_relocated_kind_is_swept(root, repo):
+    ignore_journals(repo)
+    write(repo / ".ai-paths", "retros = journals/retros\n")
+    wt = add_worktree(repo)
+    write(wt / "journals" / "retros" / "r.md", "retro\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("relocated retro copied",
+          (repo / "journals" / "retros" / "r.md").exists(), result.stdout)
+    check("worktree removed", not wt.exists())
+
+
+@repo_case
+def an_environment_override_decides_the_sweep(root, repo):
+    ignore_journals(repo)
+    write(repo / ".ai-paths", "retros = journals/from-file\n")
+    wt = add_worktree(repo)
+    write(wt / "journals" / "from-file" / "r.md", "from the file\n")
+    write(wt / "journals" / "from-env" / "r.md", "from the environment\n")
+    env = dict(os.environ, AI_RETROS_DIR="journals/from-env")
+    result = run(str(wt), cwd=repo, env=env)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("the environment value is swept",
+          (repo / "journals" / "from-env" / "r.md").exists(), result.stdout)
+    check("the beaten file value is not swept",
+          not (repo / "journals" / "from-file" / "r.md").exists(),
+          result.stdout)
+
+
 @repo_case
 def the_main_checkout_is_refused(root, repo):
     result = run(str(repo), cwd=repo)
@@ -450,6 +488,8 @@ def main():
                     the_keep_flag_preserves_the_directory,
                     a_second_run_copies_nothing,
                     without_ai_path_the_default_dirs_are_swept,
+                    a_relocated_kind_is_swept,
+                    an_environment_override_decides_the_sweep,
                     the_main_checkout_is_refused,
                     a_merged_branch_is_deleted,
                     a_squash_merged_branch_is_deleted,
