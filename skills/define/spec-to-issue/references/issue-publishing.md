@@ -60,7 +60,7 @@ A spec comment starts with a marker on its own first line. The marker is the onl
 
 Recovery keys on the marker, never on "last comment", so later chatter cannot corrupt it. Re-running compares against the newest marked comment and posts nothing when identical. `work-queue move` also requires the marker before it will move the issue: a spec that was never published is not a published spec.
 
-Only a spec with `gate: passed` in its frontmatter gets a marker. `publish-spec` refuses a file that records `gate: failed`, and it treats an absent `gate:` as passed, so specs written before the field existed still publish.
+Only a spec with `gate: passed` in its frontmatter gets a marker. `publish-spec` refuses a file that records `gate: failed`. It also refuses a file with no `gate:` line at all, because a missing verdict is not a pass. Run the readiness gate and write `gate: passed`, or keep `status: needs-triage`.
 
 ## Issue fields
 
