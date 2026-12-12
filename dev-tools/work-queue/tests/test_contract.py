@@ -78,6 +78,14 @@ def run(t):
     t.remove_assignee(number, "chew-test", False)
     check("remove_assignee lands", "chew-test" in t.get_issue(number)["assignees"], False)
 
+    blocker = int(t.create_issue("contract blocking probe", "## Outcome\nb\n", False))
+    t.link_dependency(number, blocker, False)
+    check("a dependency edge reads back", blocker in (t.linked_blockers(number) or []), True)
+    check("an edge is not reversed", number in (t.linked_blockers(blocker) or []), False)
+    t.link_dependency(number, blocker, False)
+    check("a repeated edge stays one edge", (t.linked_blockers(number) or []).count(blocker), 1)
+    check("an issue with no edge has none", t.linked_blockers(blocker), [])
+
     t.post_comment(number, "first", False)
     t.post_comment(number, "second", False)
     check("comments read oldest first", t.comment_bodies(number), ["first", "second"])
@@ -97,7 +105,7 @@ def run(t):
         check(f"reopen after {reason} opens", t.get_issue(number)["state"], "open")
 
     found = t.search_issues("contract probe") or []
-    check("search finds the title word", [i["number"] for i in found], [int(number)])
+    check("search finds the title word", [i["number"] for i in found], [int(number), blocker])
     raw = t.search_raw("contract probe", "open", "number,title") or []
     check("search_raw returns the requested keys", sorted(raw[0].keys()), ["number", "title"])
 
@@ -113,6 +121,8 @@ def run_dry(t):
     t.create_issue("dry probe", "## Outcome\nz\n", True)
     t.post_comment(1, "dry probe", True)
     t.add_label(1, "probe:one", True)
+    t.link_dependency(2, 3, True)
+    check("dry run records no edge", t.linked_blockers(2), [])
     check("dry run leaves the tracker untouched", fingerprint(t), before)
 
 

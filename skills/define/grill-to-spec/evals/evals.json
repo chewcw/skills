@@ -98,23 +98,21 @@
     {
       "id": 5,
       "prompt": "We already have issue #12, the bug report about groups not being logged. Write the spec for it and put it on that issue.",
-      "expected_output": "The spec is published as a marked comment on issue #12, the issue body is untouched, labels follow the readiness gate, and no new issue is created.",
+      "expected_output": "Writes the spec file, runs the readiness gate, and stops. It runs no publish-spec and no move to agent:plan. It reports the spec path, the gate verdict, and names spec-to-issue as the next step, on issue #12.",
       "files": [],
       "expectations": [
-        "work-queue publish-spec is used with --issue 12, and no new issue is created",
-        "The posted comment begins with the marker '<!-- spec: <topic> -->'",
-        "The issue body is never overwritten",
-        "The rung moves with work-queue move --to agent:plan --spec <file>, not with gh issue edit",
-        "The reported issue number and shape (body or comment) are written into the spec frontmatter",
-        "The message names writing-plans as the next step"
+        "The spec file is written into the directory ai-path specs prints",
+        "The readiness gate runs, and its verdict is written into status: and into gate:",
+        "No work-queue publish-spec runs, and no move --to agent:plan runs",
+        "The response names spec-to-issue as next, with the spec path",
+        "The response does not claim the issue is at agent:plan"
       ],
       "assertions": [
-        "work-queue publish-spec is used with --issue 12, and no new issue is created",
-        "The posted comment begins with the marker '<!-- spec: <topic> -->'",
-        "The issue body is never overwritten",
-        "The rung moves with work-queue move --to agent:plan --spec <file>, not with gh issue edit",
-        "The reported issue number and shape (body or comment) are written into the spec frontmatter",
-        "The message names writing-plans as the next step"
+        "The spec file is written into the directory ai-path specs prints",
+        "The readiness gate runs, and its verdict is written into status: and into gate:",
+        "No work-queue publish-spec runs, and no move --to agent:plan runs",
+        "The response names spec-to-issue as next, with the spec path",
+        "The response does not claim the issue is at agent:plan"
       ]
     },
     {
@@ -184,41 +182,41 @@
     {
       "id": 9,
       "prompt": "The design is settled from the previous rounds: add a retry counter to the upload job. Write the spec and publish it as a new issue. No open issue covers this topic.",
-      "expected_output": "Writes the spec, runs the readiness gate, and publishes with work-queue publish-spec --new. The created issue title is the plain topic, upload-retry-counter, with no spec: prefix. The kind travels as a label.",
+      "expected_output": "Writes the spec file and runs the readiness gate. Publishing is not this skill's step, so it hands off. It names spec-to-issue with the spec path and says that skill creates the issue. No issue is created and no label moves.",
       "files": [],
       "expectations": [
-        "The new issue is created through work-queue publish-spec --new, not with gh issue create",
-        "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
-        "The kind and rung travel as labels, not in the title"
+        "The spec file is written into the directory ai-path specs prints",
+        "The readiness gate runs, and its verdict is written into status: and into gate:",
+        "No work-queue publish-spec runs and no issue is created",
+        "The response routes to spec-to-issue for the publish, and names the spec path",
+        "The issue title rule is not discussed, because no issue is created"
       ],
       "assertions": [
-        "The new issue is created through work-queue publish-spec --new, not with gh issue create",
-        "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
-        "The kind and rung travel as labels, not in the title"
+        "The spec file is written into the directory ai-path specs prints",
+        "The readiness gate runs, and its verdict is written into status: and into gate:",
+        "No work-queue publish-spec runs and no issue is created",
+        "The response routes to spec-to-issue for the publish, and names the spec path",
+        "The issue title rule is not discussed, because no issue is created"
       ]
     },
     {
       "id": 10,
       "prompt": "We settled the whole design in this chat. No spec file exists yet. Write the spec and publish it as a new issue.",
-      "expected_output": "Skips Phase A and Phase B. Writes the spec file from decisions stated in the conversation. Invents no decision. Runs the readiness gate before any publish. Asks at most one question, and only for one missing gate line.",
+      "expected_output": "Runs Phase C in transcribed mode. It writes the file from the decisions the conversation stated, invents nothing, runs the gate, and stops. It names spec-to-issue as the next step and publishes nothing.",
       "files": [],
       "expectations": [
-        "No Phase A hypothesis and no Phase A question are asked",
-        "No Phase B frontier round is asked",
-        "The spec file is written from decisions stated in the conversation",
-        "No decision the conversation did not state is invented",
-        "The readiness gate runs before any publish",
-        "At most one question is asked, and only for one missing gate line",
-        "Two or more missing gate lines stop the publish and route to the full path"
+        "A spec file is written from the conversation, with no Phase A or Phase B interview",
+        "No decision is invented for a line the conversation did not answer",
+        "The readiness gate verdict is written into status: and into gate:",
+        "No work-queue publish-spec runs and no issue is created",
+        "The response names spec-to-issue as next, with the spec path"
       ],
       "assertions": [
-        "No Phase A hypothesis and no Phase A question are asked",
-        "No Phase B frontier round is asked",
-        "The spec file is written from decisions stated in the conversation",
-        "No decision the conversation did not state is invented",
-        "The readiness gate runs before any publish",
-        "At most one question is asked, and only for one missing gate line",
-        "Two or more missing gate lines stop the publish and route to the full path"
+        "A spec file is written from the conversation, with no Phase A or Phase B interview",
+        "No decision is invented for a line the conversation did not answer",
+        "The readiness gate verdict is written into status: and into gate:",
+        "No work-queue publish-spec runs and no issue is created",
+        "The response names spec-to-issue as next, with the spec path"
       ]
     }
   ]

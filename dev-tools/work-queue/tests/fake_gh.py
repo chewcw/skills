@@ -6,8 +6,9 @@ view/list/edit/comment/close, and repo view. `--jq EXPR` is handed to the real j
 same way gh does. FAKEGH_DROP_LABELS makes `--add-label` silently do nothing, which
 is how we test the read-back. FAKEGH_DROP_BODY makes `issue edit` report success
 without changing the body. FAKEGH_DROP_COMMENTS makes `issue comment` report
-success without adding the comment. FAKEGH_NO_REPO makes `repo view` fail, which is
-how we test the no-tracker exit. The fake matches plain words, not the real search syntax.
+success without adding the comment. FAKEGH_DROP_DEPS makes an edge write report
+success and store nothing. FAKEGH_NO_REPO makes `repo view` fail, which is how we
+test the no-tracker exit. The fake matches plain words, not the real search syntax.
 """
 import json
 import os
@@ -17,6 +18,7 @@ import sys
 STATE = os.environ["FAKEGH_STATE"]
 DROP = set(filter(None, os.environ.get("FAKEGH_DROP_LABELS", "").split(",")))
 DROP_BODY = bool(os.environ.get("FAKEGH_DROP_BODY"))
+DROP_DEPS = bool(os.environ.get("FAKEGH_DROP_DEPS"))
 
 
 def load():
@@ -82,8 +84,14 @@ def add_comment(d, issue, body, author):
     issue["comments"].append({"id": d["next_comment"], "body": body, "author": author})
 
 
+def issue_id(i):
+    """A seeded issue's tracker id. It is not the number, and it does not change."""
+    return i.get("id", 900000 + i["number"])
+
+
 def issue_json(i):
     return {
+        "id": issue_id(i),
         "number": i["number"],
         "state": i["state"],
         "title": i["title"],
@@ -130,10 +138,20 @@ def main():
             key, _, value = rest[i + 1].partition("=")
             fields[key] = value
             rest = rest[:i] + rest[i + 2:]
+        payload = {}
+        if "--input" in rest:
+            i = rest.index("--input")
+            payload = json.loads(sys.stdin.read() or "{}")
+            rest = rest[:i] + rest[i + 2:]
         path = rest[0].split("?")[0]
         parts = path.split("/")
         if parts[:1] != ["repos"] or len(parts) < 5 or parts[3] != "issues":
             fail("fake gh: unsupported api path: " + path)
+        if len(parts) == 5:
+            i = find(d, parts[4])
+            if not i:
+                fail("Not Found")
+            out(issue_json(i), jq_of(a))
         if parts[4] == "comments":
             # repos/o/r/issues/comments/<id>
             cid = int(parts[5])
@@ -145,6 +163,20 @@ def main():
                             save(d)
                         out(comment_json(c), jq_of(a))
             fail("Not Found")
+        if len(parts) >= 7 and parts[5] == "dependencies" and parts[6] == "blocked_by":
+            issue = find(d, parts[4])
+            if issue is None:
+                fail("Not Found")
+            edges = issue.setdefault("blocked_by", [])
+            if method == "POST":
+                target = payload.get("issue_id")
+                blocking = next((i["number"] for i in d["issues"] if issue_id(i) == target), None)
+                if blocking is None:
+                    fail("fake gh: unknown issue_id " + str(target))
+                if not DROP_DEPS and blocking not in edges:
+                    edges.append(blocking)
+                    save(d)
+            out([issue_json(find(d, x)) for x in edges], jq_of(a))
         # repos/o/r/issues/<n>/comments
         if "comments" in FAILS and method == "GET":
             fail("fake gh: forced read failure (comments)")

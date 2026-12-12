@@ -684,6 +684,25 @@ def cmd_priority(args, dry):
     return 0
 
 
+def cmd_link(args, dry):
+    n = _opt(args, "--issue")
+    blocking = _opt(args, "--blocked-by")
+    _unknown(args, {"--issue", n, "--blocked-by", blocking})
+    if not n or not blocking:
+        errors.die("usage: work-queue link --issue N --blocked-by M")
+    if not n.isdigit() or not blocking.isdigit():
+        errors.die("--issue and --blocked-by take issue numbers")
+    if n == blocking:
+        errors.die("an issue cannot be blocked by itself")
+    tracker.get().preflight()
+    tracker.get().link_dependency(n, blocking, dry)
+    if dry:
+        print(f"would link #{n} blocked by #{blocking}", file=sys.stderr)
+        return 0
+    print(f"#{n} blocked by #{blocking}")
+    return 0
+
+
 def promote_file(path, n):
     """Record the promotion in the capture file itself, so it cannot be drained twice."""
     p = Path(path)

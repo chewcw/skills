@@ -1,4 +1,5 @@
 # The readiness gate
+<!-- This copy belongs to grill-to-spec, which parks a missed run and never publishes. The spec-from-issue copy of this file keeps its own publish step. The gate lines above the outcomes stay identical in both copies. -->
 
 The claim the label makes:
 
@@ -33,8 +34,8 @@ The AFK rule is the whole safety of the left-hand column disappearing: a citatio
 
 ## Outcomes
 
-- **All pass** → `gate: passed`, `status: ready`, `revision: 1` (or the next number after a direction change) and `base: $(git rev-parse HEAD)` in the frontmatter, written together, then publish and `move --to agent:plan`.
-- **Any miss** → `gate: failed — <line>: <what is missing>` and `status: needs-triage` in the frontmatter, then `park --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
+- **All pass** → `gate: passed`, `status: ready`, `revision: 1` (or the next number after a direction change) and `base: $(git rev-parse HEAD)` in the frontmatter, written together. The file is ready to file, and `spec-to-issue` files it.
+- **Any miss** → `gate: failed — <line>: <what is missing>` and `status: needs-triage` in the frontmatter, then name the failing line to the user in one sentence. A ticket claimed for this run is parked with `move --to human:triage --reason "gate failed: <line>"`.
 
 A spec still being questioned in the last round is a legitimate output. A green label on one is not.
 

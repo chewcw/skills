@@ -15,6 +15,7 @@ class MemoryTracker:
         self.labels = []
         self.prs = {9: {"number": 9, "state": "merged", "head": "feat/pr", "base": "main"}}
         self.checks = {9: [{"bucket": "pass", "name": "suite", "link": ""}]}
+        self.dependencies = {}
         self.next_issue = 100
         self.next_comment = 0
 
@@ -93,6 +94,17 @@ class MemoryTracker:
     def remove_assignee(self, n, login, dry):
         if not dry:
             self.issues[int(n)]["assignees"] = [a for a in self.issues[int(n)]["assignees"] if a != login]
+
+    def link_dependency(self, n, blocking, dry):
+        """Write one blocked-by edge. A repeat keeps a single edge."""
+        if dry:
+            return
+        edges = self.dependencies.setdefault(int(n), [])
+        if int(blocking) not in edges:
+            edges.append(int(blocking))
+
+    def linked_blockers(self, n):
+        return list(self.dependencies.get(int(n), []))
 
     def post_comment(self, n, body, dry):
         if dry:
