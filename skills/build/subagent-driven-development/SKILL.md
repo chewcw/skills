@@ -6,6 +6,14 @@ compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx 
 
 # Subagent-Driven Development
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 Execute the plan one task at a time. Dispatch one fresh implementer subagent for each task. Dispatch one task review after each task. Dispatch one whole-branch review at the end.
 
 **Why subagents:** You delegate tasks to specialized agents with isolated context. You write exact instructions and context for each agent. The agent stays focused on its task. The agent never inherits your session context or history. You keep your own context for coordination work.
@@ -145,7 +153,7 @@ Read `executing-plans` SKILL.md Steps 1.0-1.4 now and execute them in order. Tha
 
 1. Run the Step 1.1 detection commands (`GIT_DIR` vs `GIT_COMMON`, submodule guard, `BRANCH`, `STATUS`).
 2. Apply the Step 1.0 skip table (existing worktree, harness-owned workspace, declared preference, non-interactive run). A non-interactive run takes the default: option 2, a new branch in place.
-3. Otherwise ask the Step 1.2 block verbatim and act per Step 1.3 (option 1 via `git-worktrees`, option 2 via `git checkout -b`, option 3 in place). Fill `<branch-name>` from Step 1.2.1 — do not invent your own.
+3. Otherwise ask the Step 1.2 block verbatim and act per Step 1.3 (option 1 via `git-worktrees`, option 2 via `git checkout -b`, option 3 in place). Fill `<branch-name>` from Step 1.2.1 — do not invent your own. Default: option 2, a new branch in place.
 4. Run Steps 2-3 of `git-worktrees` (Project Setup and its clean-baseline step) regardless of the option you chose.
 5. Emit the Step 1.4 `Isolated: ...` line in transcript before doing anything else.
 
@@ -256,6 +264,8 @@ Before the loop starts, two routes leave it immediately.
 
 - Record Minor findings in the progress ledger as you go. Use the form `Task <N>: minor (deferred): <one-liner>`. Point the final whole-branch check at that list. The final check triages which minors need a fix before merge. A roll-up that nobody reads is a silent discard. Minor findings never enter the loop.
 - A finding labeled plan-mandated leaves the loop. Any finding that conflicts with what the plan text requires also leaves the loop. The human decides, like any plan contradiction. Present the finding and the plan text. Ask which governs. Do not dismiss the finding because the plan mandates it. Do not dispatch a fix that contradicts the plan without asking.
+
+Default: the plan wins. Record the finding in the progress ledger and continue.
 
 Everything else enters the loop. One fix round is one fix dispatch plus one scoped re-check. Five rounds maximum for each task.
 

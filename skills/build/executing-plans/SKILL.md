@@ -6,6 +6,14 @@ compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewc
 
 # Executing Plans
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 ## Overview
 
 Load the plan's index and one task file at a time, choose a workspace, review critically, execute all tasks, report when complete.
@@ -151,6 +159,8 @@ Current state: <root> on branch `<branch>` (<N> uncommitted files).
 Which option?
 ```
 
+Default: option 2, a new branch in place.
+
 Slot rules:
 
 - `<branch>`: the current branch name. On a detached HEAD, write
@@ -177,7 +187,7 @@ Every branch and worktree this skill creates is named `<type>/<feature-name>`.
 
 | Part | Rule |
 |---|---|
-| `<feature-name>` | The plan directory name (`ai-path plans` prints it) with its leading `YYYY-MM-DD-HHMMSS-` removed. For a plan directory with the old shape, remove its leading `YYYY-MM-DD-` instead. `…/2026-11-10-120000-answer-reference-links/` and `…/2026-11-10-answer-reference-links/` both become `answer-reference-links` |
+| `<feature-name>` | The plan directory name (`ai-path plans` prints it) with its leading `YYYY-MM-DD-HHMMSS-` stripped. For a plan directory with the old shape, strip its leading `YYYY-MM-DD-` instead. `…/2026-11-10-120000-answer-reference-links/` and `…/2026-11-10-answer-reference-links/` both become `answer-reference-links` |
 | `<type>` | `feat` by default. `fix` when the plan's goal is a bug fix. `chore` when the plan only touches docs, tooling, or config. `hotfix` only when your human partner says the fix is urgent |
 | Full name | `feat/answer-reference-links` |
 
@@ -219,7 +229,7 @@ mechanics and must run in this order:
    covers directory selection, the `git check-ignore` safety test, dependency
    install, and the clean-baseline test run.
 
-**Option 2 — new branch in place.**
+**Option 2 — new branch in place.** [default]
 
 ```bash
 git checkout -b <branch-name>
