@@ -64,11 +64,16 @@ transient failure is visible even when the retry succeeds.
     work-queue promote --file F     turn an inbox capture into an issue
     work-queue publish-spec --spec F (--issue N | --new) [--topic T] [--kind K] [--label L] [--priority P] [--outside-reason TEXT]
     work-queue recover-spec --issue N [--write]
-    work-queue search --query TEXT [--state open|closed|all] [--json [FIELDS]]
+    work-queue search --query TEXT [--match keyword|regex] [--state open|closed|all] [--json [FIELDS]]
     work-queue migrate --map FILE   one-shot old->new label mapping
 
 Exit codes: 0 ok, 1 refused (gate or lost claim), 2 gh missing, not authenticated, or no repo
 resolved, 3 a label did not land or drift was found.
+
+`--match regex` reads `--query` as a Python regular expression. The match ignores case, and
+it covers each issue's title, body and label names. It does not cover comments, because the
+pattern runs in this process over one page of issues. `--match keyword` is the default. It
+passes the query to GitHub search, and that search does read comments.
 
 The vocabulary is not repeated here. `work-queue docs` is the single description of it, and it
 ships inside the package so an installed copy can print it.
