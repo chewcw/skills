@@ -15,7 +15,7 @@ This is the rung above `grill-to-spec`. It settles the product, then names the p
 idea
   ├── intent.md            ← this skill        epic issue: kind:intent
   ├── scope ticket         ← this skill        agent:spec
-  ├── spec                 ← spec-from-issue or grill-to-spec   agent:plan
+  ├── spec                 ← spec-from-issue, or grill-to-spec then spec-to-issue   agent:plan
   └── plan                 ← writing-plans      agent:build
 ```
 

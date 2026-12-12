@@ -93,7 +93,7 @@ Rules:
 | From | To | Owner | The gate |
 |---|---|---|---|
 | ticket | `agent:spec` | `intent-to-scopes`, triage router | body has `## Outcome` + `## Boundary`, or a triage marker; one `kind:` label; no **ready** spec file names the issue yet (a draft may return here) |
-| `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
+| `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), or `spec-to-issue` after `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
 | `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, and its `issue:` matches |
 | `agent:build` | closed | `executing-plans` | `close --reason done` with `--pr` or `--branch` evidence |
 | any | `human:triage` | any | a non-empty `--reason` |
@@ -163,7 +163,7 @@ The other side of the same coin: a spec that is `ready` and names no issue. Noth
 | A question with no answer yet ("is X feasible?") | human | `park --to human:question --reason …`, no kind and no spec. Answer arrives → write `## Outcome` + `## Boundary` into the body, `kind --issue N --to kind:feature`, then `move --to agent:spec`; answered "no" → `close --reason wontfix` |
 | An idea you had | human | `/skill:intent-to-scopes` → epic `kind:intent` + tickets `agent:spec` |
 | A finding outside the current task | agent | `/skill:capture` → issue parked at `human:triage`, nothing is decided. Without that skill: `gh issue create`, then `kind --issue N --to kind:bug`, then `park --to human:triage`, same shape |
-| Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK) or `/skill:grill-to-spec` (interview), then `move --to agent:plan --spec F` |
+| Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK), or `/skill:grill-to-spec` then `/skill:spec-to-issue` (human-started), then `move --to agent:plan --spec F` |
 | A finished spec with no issue | agent | `/skill:spec-to-issue` publishes it, records `issue:` and `spec_in:` in the file, then moves it. Without that skill: `publish-spec`, write `issue:` back by hand, then `move --spec F` |
 | Plan rung | agent | `/skill:writing-plans` → `move --to agent:build --plan F` |
 | Build rung | agent | `/skill:executing-plans` → `close --reason done` with `--pr` or `--branch` evidence |
@@ -200,9 +200,6 @@ work-queue docs          # the labels, the rules, the gates
 If the command is missing, stop and say how to install it. Do not fall back to `gh issue edit`: a
 label applied by hand is the drift this tool exists to prevent.
 
-`grill-to-spec` ships `publish_spec.sh` beside its own SKILL.md; locate it the same way, relative to
-the skill you are running.
-
 Consequence: **a disabled skill cannot be called by another skill.** A handoff to one says "ask the human to run `/skill:X`", never "invoke X".
 
 ## Claiming
@@ -230,7 +227,7 @@ file frontmatter stay the machine contract; the comment is the human record.
 
 ## No tracker
 
-Exit 2 from `work-queue` or `publish_spec.sh` means there is no tracker: `gh` is missing, not authenticated, the repo is not on GitHub, or the token cannot write. It is one outcome, not four, and every skill handles it the same way.
+Exit 2 from `work-queue` means there is no tracker: `gh` is missing, not authenticated, the repo is not on GitHub, or the token cannot write. It is one outcome, not four, and every skill handles it the same way.
 
 1. **Write the artefact file.** Set `status: local-only` in its frontmatter.
 2. **Make no tracker write.** No `gh issue create`, no `gh issue edit`, no `work-queue` command, no label by hand.

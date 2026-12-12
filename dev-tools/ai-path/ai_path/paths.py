@@ -12,7 +12,7 @@ SEAL = "SEAL.sha256"
 
 # kind -> (default directory, who writes it, who reads it)
 KINDS = {
-    "specs": (".ai/specs", "grill-to-spec, spec-from-issue", "work-queue move --spec, writing-plans"),
+    "specs": (".ai/specs", "grill-to-spec, spec-from-issue, spec-to-issue", "work-queue move --spec, writing-plans"),
     "plans": (".ai/plans", "writing-plans", "work-queue move --plan, executing-plans"),
     "sdd": (".ai/sdd", "subagent-driven-development", "subagent-driven-development"),
     "inbox": (".ai/inbox", "capture", "work-queue promote, triage"),
