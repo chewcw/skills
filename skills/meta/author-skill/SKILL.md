@@ -5,6 +5,14 @@ description: Create a new agent skill with its evals, from an observed failure r
 
 # Author a skill
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 Two rules that do not bend:
 
 1. **No skill without an observed failure.** If an agent with no skill does the task correctly, the skill is dead weight. Say so and stop.
@@ -53,6 +61,9 @@ first launch.
 Model: children default to the parent's `$PI_PROVIDER` / `$PI_MODEL`. If the user
 named a model or provider, use theirs for every child and for the trigger evals
 (`SKILL_PROVIDER` / `SKILL_MODEL`) — the parent is the default, not a hard gate.
+
+Default: the parent model and provider. Ask nothing.
+
 Whatever is chosen stays fixed for the whole loop, and goes in the final report.
 
 ## Step 1 — RED gate
@@ -138,7 +149,7 @@ python3 <this-skill-dir>/scripts/run_trigger_evals.py --model "${SKILL_MODEL:-$P
 
 Edit **only** the frontmatter `description`. Never the body, never the evals.
 
-Each iteration: read the failure list, add the words users actually typed for the cases you missed, remove wording that pulls in the near-misses you wrongly fired on.
+Each iteration: read the failure list, add the words users actually typed for the cases you missed, delete wording that pulls in the near-misses you wrongly fired on.
 
 Cap: **5 iterations.** Then report residual failures and stop. A description that will not converge means the boundary between this skill and a neighbour is wrong — report that instead of widening the description until everything matches.
 
