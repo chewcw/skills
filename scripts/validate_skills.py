@@ -532,9 +532,6 @@ INTERP_ALLOWED = frozenset({"plans", "sdd", "evidence"})
 # Frozen per-file counts of flat-kind interpolations not migrated yet. A file
 # with no entry must score zero. An entry may only go down.
 INTERP_BASELINE: dict[str, int] = {
-    "skills/build/executing-plans/SKILL.md": 1,
-    "skills/ship/finish-branch/SKILL.md": 1,
-    "skills/ship/retrospective/SKILL.md": 2,
 }
 
 INTERP_RE = re.compile(r"\$\(ai-path ([a-z][a-z-]*)\)")
