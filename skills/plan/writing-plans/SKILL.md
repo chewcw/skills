@@ -208,6 +208,7 @@ stage: plan
 
 ## Conventions
 - The plan's scratch directory is `$(ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, the `progress.md` ledger, and review packages there. Use `/tmp` for screenshots and throwaway probes only. Never write execution state into the plan directory.
+- Run every command from the worktree root. Never name that root by an absolute checkout path. A command that changes to the root starts with `cd "$(git rev-parse --show-toplevel)"`.
 [Naming, patterns, test framework, error handling, commit style. Stated here once. Task files never repeat them.]
 
 ## Tasks
@@ -289,6 +290,7 @@ Steps are one action each (2-5 minutes). Checkboxes display the steps. The execu
 
 ## Code blocks (when the plan has any)
 
+- Never write an absolute checkout path in a command. The rule covers the index Conventions line and every task check step. Use the neutral `cd` form from the Conventions line when a command must start at the root. Or run the command with no `cd` from the worktree root.
 - Every code block that represents source from a target-project file starts with the file path in a language-native comment (`# path/to/file.ext`, `-- path/to/file.sql`, `<!-- path -->`). Do not add a fabricated path to generic commands, diagrams, logs, output, JSON payloads, or documentation examples.
 - When you change existing source, use a fenced `diff` block whenever a clear before/after view is possible. Put the file label first, then `-`, `+`, and a leading space for context. Use a normal block for new files, or for changes too large to diff.
 - Run the comment audit in `comment-audit.md` on every code block as you write or revise it, never in a batch at the end. Short form of the test: could a human understand each comment and each `git commit -m` line? Assume that human has only this repository checked out. They have no chat history and no external docs. If no, fix it now.
@@ -323,6 +325,7 @@ After writing the complete plan, check it against the spec yourself. No subagent
 8. **Decisions coverage:** every large decision in the spec names an Accepted ADR id in the index header. Otherwise the settling citation is recorded in Global Constraints.
 9. **Version bump kind:** no task file names a concrete next version or tag. Global Constraints carries the kind. The release task resolves the number from the latest tag. Search the task files for a version pattern and fix any hit.
 10. **Synonym keeper:** for each file a task creates or edits, name the keeper word of each lint synonym group in that file. Keeper means the group member that appears first in the file, with fenced and inline code ignored. Added lines reuse only the keeper for that action. Swap a conflicting added word to the keeper. Edit no existing line. Re-scan after swaps. Seal only when the scan is clean. For a new file, the first drafted group member is its keeper.
+11. **Absolute path scan:** Search the index and every task file for a home-rooted absolute path that names a checkout. A hit fails the review. Replace the hit with the neutral form, then seal.
 
 Fix issues inline and move on. When clean, seal the plan.
 
