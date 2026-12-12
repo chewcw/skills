@@ -158,9 +158,10 @@ class GitHubTracker:
         if dry:
             print(f"would: gh label create {name}", file=sys.stderr)
             return
-        r = ghm(["label", "create", name, "--color", color, "--description", desc, "--force"], dry)
-        if r is not None and r.returncode != 0:
-            errors.envfail("could not create or update label '" + name + "'")
+        args = ["label", "create", name, "--color", color, "--description", desc, "--force"]
+        r = run(args, retries=1)
+        if r.returncode != 0:
+            errors.envfail_run("could not create or update label '" + name + "'", args, r)
 
     def delete_label(self, name: str, dry: bool) -> None:
         ghm(["label", "delete", name, "--yes"], dry)
@@ -180,10 +181,11 @@ class GitHubTracker:
             errors.drift(f"could not release #{n} from {login}")
 
     def list_comments(self, n: int) -> Optional[List[Dict[str, Any]]]:
-        r = run(["api", "--paginate", issue_path(n, "/comments?per_page=100", QUEUE_REPO),
-                 "-q", ".[] | {id: .id, body: .body, user: .user} | @json"])
+        args = ["api", "--paginate", issue_path(n, "/comments?per_page=100", QUEUE_REPO),
+                "-q", ".[] | {id: .id, body: .body, user: .user} | @json"]
+        r = run(args)
         if r.returncode != 0:
-            return None
+            errors.envfail_run(f"could not read the comments on #{n}", args, r)
         comments = []
         for line in r.stdout.splitlines():
             line = line.strip()
@@ -239,13 +241,30 @@ class GitHubTracker:
         return default_branch()
 
 
-def run(args, stdin=None):
-    """Run gh and capture it. Never raises on a non-zero exit or a timeout; the caller decides."""
+def run(args, retries=0, stdin=None):
+    """Run gh and capture it. Never raises on a non-zero exit or a timeout; the caller decides.
+
+    `retries` is the caller's judgement that repeating this call is safe, declared at the
+    call site so "safe to repeat" is read in one line. The first failure is printed before
+    the retry, so a transient failure leaves a record even when the retry succeeds.
+    """
     argv = ["gh"] + [str(a) for a in args]
-    try:
-        return subprocess.run(argv, capture_output=True, text=True, timeout=30, input=stdin)
-    except subprocess.TimeoutExpired:
-        return subprocess.CompletedProcess(argv, 124, stdout="", stderr="")
+
+    def _once():
+        try:
+            return subprocess.run(argv, capture_output=True, text=True, timeout=30, input=stdin)
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess(argv, 124, stdout="", stderr="")
+
+    r = _once()
+    attempts = 0
+    while r.returncode != 0 and attempts < retries:
+        errors.warn(f"retrying after gh failed (exit {r.returncode}): {' '.join(argv)}")
+        for line in (r.stderr or "").rstrip("\n").splitlines():
+            print(f"  {line}", file=sys.stderr)
+        r = _once()
+        attempts += 1
+    return r
 
 
 def out(args):
@@ -261,19 +280,23 @@ def ghm(args, dry, stdin=None):
     if dry:
         print("would: gh " + " ".join(str(a) for a in args), file=sys.stderr)
         return None
-    return run(args, stdin)
+    return run(args, stdin=stdin)
 
 
 def need_gh():
     global QUEUE_REPO
     if shutil.which("gh") is None:
         errors.envfail("gh is not installed. Write the artefacts only.")
-    if run(["auth", "status"]).returncode != 0:
-        errors.envfail("gh is not authenticated. Write the artefacts only.")
+    args = ["auth", "status"]
+    r = run(args, retries=1)
+    if r.returncode != 0:
+        errors.envfail_run("gh auth status did not succeed. Write the artefacts only.", args, r)
     if not QUEUE_REPO:
-        QUEUE_REPO = out(["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"])
+        args = ["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]
+        r = run(args, retries=1)
+        QUEUE_REPO = r.stdout.rstrip("\n") if r.returncode == 0 else ""
         if not QUEUE_REPO:
-            errors.envfail("no GitHub repo resolved. Write the artefacts only.")
+            errors.envfail_run("no GitHub repo resolved. Write the artefacts only.", args, r)
     return QUEUE_REPO
 
 
@@ -359,8 +382,13 @@ def get_issue_comment(cid, repo=None):
 
 
 def get_login():
-    """Login of the authenticated account, or None when the read failed."""
-    return out(["api", "user", "--jq", ".login"])
+    """Login of the authenticated account, or exit 2 with gh's own words."""
+    args = ["api", "user", "--jq", ".login"]
+    r = run(args, retries=1)
+    if r.returncode != 0:
+        errors.envfail_run("cannot determine the logged-in account", args, r)
+    text = r.stdout.rstrip("\n")
+    return text or None
 
 
 def comment_path(cid, repo=None):

@@ -8,7 +8,7 @@ is how we test the read-back. FAKEGH_DROP_BODY makes `issue edit` report success
 without changing the body. FAKEGH_DROP_COMMENTS makes `issue comment` report
 success without adding the comment. FAKEGH_DROP_DEPS makes an edge write report
 success and store nothing. FAKEGH_NO_REPO makes `repo view` fail, which is how we
-test the no-tracker exit. The fake matches plain words, not the real search syntax.
+test the no-tracker exit. FAKEGH_FAIL_LABEL names one label whose create exits 4 with a 403 message; FAKEGH_FAIL_LABEL_TIMES is how many attempts fail first (default 1). The fake matches plain words, not the real search syntax.
 """
 import json
 import os
@@ -19,6 +19,8 @@ STATE = os.environ["FAKEGH_STATE"]
 DROP = set(filter(None, os.environ.get("FAKEGH_DROP_LABELS", "").split(",")))
 DROP_BODY = bool(os.environ.get("FAKEGH_DROP_BODY"))
 DROP_DEPS = bool(os.environ.get("FAKEGH_DROP_DEPS"))
+FAIL_LABEL = os.environ.get("FAKEGH_FAIL_LABEL", "")
+FAIL_LABEL_TIMES = int(os.environ.get("FAKEGH_FAIL_LABEL_TIMES") or 1)
 
 
 def load():
@@ -44,9 +46,9 @@ def out(payload, jq=None):
     sys.exit(0)
 
 
-def fail(msg):
+def fail(msg, code=1):
     sys.stderr.write(msg + "\n")
-    sys.exit(1)
+    sys.exit(code)
 
 
 def find(d, n):
@@ -187,6 +189,10 @@ def main():
 
     if a[:2] == ["label", "create"]:
         name = a[2]
+        if name == FAIL_LABEL and d.get("_label_failures", 0) < FAIL_LABEL_TIMES:
+            d["_label_failures"] = d.get("_label_failures", 0) + 1
+            save(d)
+            fail("HTTP 403: Resource not accessible by integration", 4)
         color = opt(a, "--color", "ededed")
         desc = opt(a, "--description", "")
         for l in d["labels"]:
