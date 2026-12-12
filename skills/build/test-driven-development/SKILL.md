@@ -5,6 +5,14 @@ description: Write the failing test before the code it demands. Pass the entry g
 
 # Test-Driven Development
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 ## The Iron Law
 
 ```
@@ -46,6 +54,8 @@ No plan and no claim backs this change.
 Recommendation: inline — one file, no open decisions.
 Which one?
 ```
+
+Default: file. A missing answer files the work instead of building it.
 
 Recommend **file** when any of these is true: more than one file or module, an
 architectural decision, more than about thirty minutes of work, ambiguous requirements,
