@@ -7,12 +7,22 @@ compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewc
 
 # Release
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 `ship` writes text and stops. This skill is the part that changes state: the
 version, the tag, the artefact, the deploy, the rollout.
 
 **This skill is human-started** (`disable-model-invocation`). It never starts
 because an agent noticed work was finished. Someone says to release. If you find
 yourself here without that sentence in this session, stop and ask.
+
+Default: stop. No release runs without the request in this session.
 
 ## The order that does not change
 
@@ -76,7 +86,7 @@ Pick patch, minor, or major by what changed, and say which and why in one line:
 
 - **patch** — a fix, a message, docs, no new flag or behaviour a caller depends on
 - **minor** — a new command, flag, option, or behaviour callers can rely on
-- **major** — a break: a removed or renamed public name, a changed default
+- **major** — a break: a dropped or renamed public name, a changed default
 
 This repo is the live example: renaming a skill and rewriting every caller was a
 **minor**, because a caller pinned to the old name still works. Removing a

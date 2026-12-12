@@ -6,6 +6,14 @@ compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-a
 
 # Retrospective
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 Work that closes without a written lesson repeats itself. This skill captures
 the lesson while the context is still loaded, files it where the pipeline can
 read it, and stops — routing happens through `triage`, by the human.
@@ -16,7 +24,7 @@ already on PATH. No local install is needed first.
 
 ## Entry gate
 
-- If the chat has no incident, bug, or finished plan / feature to retro, stop and ask: "What should I retro? Give me the incident or the finished work." Do not move on until you get it.
+- If the chat has no incident, bug, or finished plan / feature to retro, stop and ask: "What should I retro? Give me the incident or the finished work." Do not move on until you get it. Default: stop. Name what is missing and end the run.
 - Do not search closed issues or merged branches for retro topics.
 
 ## Mode 1: Post-Incident
@@ -77,7 +85,7 @@ After the lesson is filed, route it. This skill never changes process docs and n
 
 - **Process changes** (conventions, gates, review anchors): propose in the
   retro file, then ask the human. On approval, the change lands by editing
-  the owning skill or pipeline doc — never silently.
+  the owning skill or pipeline doc — never silently. Default: propose only. No process document is edited.
 - **Code work** (missing tests, a refactor the pattern exposed): propose a
   ticket body. The human runs `triage` to file and route it.
 - **Status**: Frontmatter carries each proposal status. `triage` sets `routed` after filing.

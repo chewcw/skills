@@ -6,13 +6,21 @@ compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx 
 
 # Ship
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 The work is verified and reviewed. This skill makes it legible to everyone
 outside the session. It is mechanics only. Tagging, publishing, and deploying
 always wait for an explicit human request in this session.
 
 ## Preconditions
 
-- If the chat names no finished work to ship (branch, PR, or commit range), stop and ask: "What should I ship? Give me the branch or PR." Do not guess from `git log`.
+- If the chat names no finished work to ship (branch, PR, or commit range), stop and ask: "What should I ship? Give me the branch or PR." Do not guess from `git log`. Default: stop. Never guess from git log.
 - Run `verify-completion` first if it has not run on this tree in
 this session. A red suite stops everything here.
 
@@ -190,7 +198,7 @@ git diff --stat <base>..HEAD
 git diff <base>..HEAD | grep -iE "api[_-]?key|secret|token|password" || true
 ```
 
-A hit stops the push. Remove the secret, clean history for that file, and scan again.
+A hit stops the push. Delete the secret, clean history for that file, and scan again.
 
 ## 4. Post-Merge: hand it to finish-branch
 
