@@ -6,6 +6,14 @@ compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewc
 
 # Finish branch
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 ## Overview
 
 **Core principle:** Verify tests → Detect environment → Present options → Execute choice → Clean up.
@@ -14,7 +22,7 @@ compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewc
 
 ## Entry gate
 
-- If the tree is clean with no new commits and the chat names no finished work, stop and ask: "What should I finish? There is nothing new here." Do not merge or clean up on a guess.
+- If the tree is clean with no new commits and the chat names no finished work, stop and ask: "What should I finish? There is nothing new here." Do not merge or clean up on a guess. Default: stop. Name what is missing and end the run.
 
 ## Step 1: Verify Tests
 
@@ -53,12 +61,12 @@ This determines which menu to show and how cleanup works:
 The base branch is whatever this work forked from — usually named in the
 plan, the conversation, or the branch's upstream. If it is not already
 known, ask: "This branch split from <your best guess> - is that right?"
-Verify before merging. Merging into the wrong base is expensive to undo.
+Verify before merging. Merging into the wrong base is expensive to undo. Default: stop. Name what is missing and end the run.
 
 ## Step 4a: Offer a demo capture
 
 Once per branch, after Step 1 is green and before the menu. Capture happens here and not later:
-the merge in Step 5 or the cleanup in Step 6 can remove the worktree, and a bundle recorded
+the merge in Step 5 or the cleanup in Step 6 can delete the worktree, and a bundle recorded
 against a different head commit is not evidence for this code.
 
 ```
@@ -100,7 +108,7 @@ Implementation complete. What would you like to do?
 
 - **A.** Merge back to <base-branch> locally
 - **B.** Push and create a Pull Request
-- **C.** Keep the branch as-is (I'll handle it later)
+- **C.** Keep the branch as-is (I'll handle it later) [default]
 
 Reply with the question id and a letter, for example `Q4 A`.
 ```
@@ -113,7 +121,7 @@ Implementation complete. You're on a detached HEAD (externally managed workspace
 ❓ **Q4** — Integration choice
 
 - **A.** Push as new branch and create a Pull Request
-- **B.** Keep as-is (I'll handle it later)
+- **B.** Keep as-is (I'll handle it later) [default]
 
 Reply with the question id and a letter, for example `Q4 A`.
 ```
@@ -124,6 +132,8 @@ human partner explicitly asking for it (see "If your human partner asks to
 discard the work" below). A reply that names only a letter or a bare number
 answers neither question. Name the pending ids (`Q4a`, `Q4`) and ask again.
 Wait for their answer. The integration decision is theirs.
+
+Default: the keep option, C on a normal repo and B on a detached HEAD. Silence takes it.
 
 ## Step 4b: Merge strategy, asked at the merge, not stored
 
@@ -148,7 +158,7 @@ State one recommendation and its reason before you ask the human to choose:
 
 If more than one is yes, the later row wins: branch shape beats commit shape.
 The recommendation is advisory. The human can choose another strategy, and that
-answer wins. Silence selects nothing, so wait for an explicit strategy answer.
+answer wins. Silence takes the recommendation.
 
 **Verify that the forge allows it before the PR is opened.** Many repositories disable
 rebase merge or squash merge. Discovering that after the PR exists wastes a
@@ -159,8 +169,8 @@ offers them) or just say the strategy you will choose and let the human verify.
 
 | Strategy | Cleanup after the merge |
 |---|---|
-| Merge commit, rebase, fast-forward | the branch is an ancestor of base, so `--delete-branch` removes it |
-| Squash | the branch is not an ancestor, but an identical patch on base proves the work landed, so `--delete-branch` still removes it |
+| Merge commit, rebase, fast-forward | the branch is an ancestor of base, so `--delete-branch` deletes it |
+| Squash | the branch is not an ancestor, but an identical patch on base proves the work landed, so `--delete-branch` still deletes it |
 | Squash with conflicts resolved differently on base, or the branch gained a commit after the squash | content differs, the branch is kept, and a human decides |
 
 That is not a caveat bolted on afterwards: it is the contract the cleanup script
@@ -188,7 +198,7 @@ If tests fail on the merged result: stop, leave the worktree and branch in
 place, and investigate — nothing has been pushed, so the merge is local
 and recoverable.
 
-Once the merged result is green: run Step 6. Its `--delete-branch` removes the
+Once the merged result is green: run Step 6. Its `--delete-branch` deletes the
 feature branch after the worktree is gone, which is the order git requires.
 
 ### Push and Create PR (`Q4` option B, or `Q4` option A on a detached HEAD)
@@ -280,8 +290,8 @@ on a detached HEAD).
 
 Removal is one script. It copies the ignored agent state out of the worktree into
 the main checkout, refuses when the worktree holds uncommitted branch content, and
-removes the worktree only when it sits under `.worktrees/` or `worktrees/`. Never
-run `git worktree remove` by hand here: it removes `.ai/` and `.study/` without a
+deletes the worktree only when it sits under `.worktrees/` or `worktrees/`. Never
+run `git worktree remove` by hand here: it deletes `.ai/` and `.study/` without a
 word.
 
 **If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Skip to the
@@ -294,7 +304,7 @@ python3 <skill-directory>/scripts/cleanup_worktree.py --delete-branch "$WORKTREE
 ```
 
 **Otherwise:** the host environment owns this workspace. Salvage, then let the host
-remove it:
+delete it:
 
 ```bash
 python3 <skill-directory>/scripts/cleanup_worktree.py --keep-worktree "$WORKTREE_PATH"
@@ -307,7 +317,7 @@ Read the exit code before going on:
 
 | Exit | Meaning | Do |
 |------|---------|-----|
-| 0 | swept, then removed or left to the host | report how many files moved |
+| 0 | swept, then deleted or left to the host | report how many files moved |
 | 4 | uncommitted branch content | stop. The worktree stays. Show the blocked paths |
 | 5 | a conflict outside `.ai/` | stop. The worktree stays. A human picks a version |
 
@@ -338,7 +348,7 @@ this session is resumed. Either way the command is the same one.
 
 | File | Role |
 |------|------|
-| `scripts/cleanup_worktree.py` | salvage ignored state, guard branch content, remove the worktree, optionally remove the merged branch |
+| `scripts/cleanup_worktree.py` | salvage ignored state, guard branch content, delete the worktree, optionally delete the merged branch |
 | `scripts/test_cleanup_worktree.py` | its behaviour tests against throwaway repositories. Run it after any change to the script |
 
 ## Retrospective hook
@@ -367,7 +377,7 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 | "They seem done with this feature — I'll offer to discard it" | The menu is complete as written. Discard happens only when your human partner asks for it in so many words. |
 | "'Yeah, get rid of it' counts as confirmation" | Only the typed word `discard` authorizes deletion. |
 | "The PR is up, so the worktree is clutter now" | PR feedback gets fixed in that worktree. It stays until the work lands. |
-| "`git worktree remove` is one command, the script is another" | The command removes ignored state silently: plans, ledgers, study notes. The script copies them first and refuses on uncommitted work. |
+| "`git worktree remove` is one command, the script is another" | The command deletes ignored state silently: plans, ledgers, study notes. The script copies them first and refuses on uncommitted work. |
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
 | "The base branch is obviously main" | Verify the fork point or ask. Merging into the wrong base is expensive to undo. |
