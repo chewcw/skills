@@ -2093,5 +2093,33 @@ out=$("$queue" publish-spec --spec .ai/specs/existing-one.md --issue 2 --priorit
 contains "applies only with --new" "$out" "the refusal names the flag scope"
 check "no comment was posted" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
 
+echo "T62 search --match regex reads the query as a pattern"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" search --query "transports?" 2>&1); check "keyword mode reads the pattern as text" "$out" ""
+out=$("$queue" search --query "transports?" --match regex 2>&1); contains "#2" "$out" "regex mode matches the title"
+out=$("$queue" search --query "no media|nothing here" --match regex 2>&1); contains "#2" "$out" "regex mode matches the body"
+out=$("$queue" search --query "priority:normal" --match regex 2>&1); contains "#5" "$out" "regex mode matches a label name"
+out=$("$queue" search --query "zzz|qqq" --match regex 2>&1); check "no match prints nothing" "$out" ""
+
+echo "T62b regex mode honours --state and --json"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" search --query "closed but" --match regex 2>&1); check "a closed issue is hidden by default" "$out" ""
+out=$("$queue" search --query "closed but" --match regex --state all 2>&1); contains "#6" "$out" "--state all finds it"
+out=$("$queue" search --query "transports?" --match regex --json number,labels 2>&1)
+check "the json keys are the requested ones" \
+  "$(printf '%s' "$out" | jq -r '.[0] | keys | join(",")')" "labels,number"
+
+echo "T62c a bad pattern and a bad --match value are refused"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" search --query "[" --match regex 2>&1); check "a bad pattern exits 1" "$?" "1"
+contains "bad regex" "$out" "the refusal names the regex"
+out=$("$queue" search --query "x" --match fuzzy 2>&1); check "an unknown --match value exits 1" "$?" "1"
+contains "keyword" "$out" "the accepted values are printed"
+
+echo "T62d regex mode announces a truncated page"
+newrepo; seed; "$queue" init >/dev/null
+QUEUE_MAX_ISSUES=1 "$queue" search --query "scope" --match regex 2>regex-warn.txt >/dev/null
+contains "hit the page limit" "$(cat regex-warn.txt)" "a truncated page is announced in regex mode"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -23,6 +23,8 @@ PARK_TARGETS = ("human:triage", "human:info", "human:question")
 # fields it can print. `labels` comes back as gh's objects, not names.
 SEARCH_FIELDS = ("number", "title", "labels", "state", "url")
 SEARCH_DEFAULT_FIELDS = "number,title"
+# How `--query` is read. `keyword` is the GitHub search syntax, so it stays the default.
+MATCH_MODES = ("keyword", "regex")
 
 
 def _opt(args, name, default=None):
@@ -138,20 +140,33 @@ def _search_fields(args):
     return fields, raw
 
 
+def _compile(query):
+    """The compiled pattern, or a refusal. A bad pattern stops before any transport call."""
+    try:
+        return re.compile(query, re.IGNORECASE)
+    except re.error as exc:
+        errors.die(f"bad regex in --query: {exc}")
+
+
 def cmd_search(args, dry) -> int:
     query = _opt(args, "--query")
     state = _opt(args, "--state", "open")
+    match = _opt(args, "--match", "keyword")
     as_json = "--json" in args
     fields, raw_fields = _search_fields(args) if as_json else ([], "")
-    _unknown(args, {"--query", query, "--state", state, "--json", raw_fields})
+    _unknown(args, {"--query", query, "--state", state, "--match", match, "--json", raw_fields})
     if not query or not query.strip():
-        errors.die("usage: work-queue search --query TEXT")
+        errors.die("usage: work-queue search --query TEXT [--match keyword|regex]")
     if state not in ("open", "closed", "all"):
         errors.die("--state takes open, closed or all")
+    if match not in MATCH_MODES:
+        errors.die("--match takes " + " or ".join(MATCH_MODES))
     tracker.get().preflight()
 
     requested = ",".join(fields) if fields else SEARCH_DEFAULT_FIELDS
-    if as_json:
+    if match == "regex":
+        items = tracker.get().search_regex(_compile(query), state, requested)
+    elif as_json:
         items = tracker.get().search_raw(query, state, requested)
     else:
         items = tracker.get().search_issues(query, state)
