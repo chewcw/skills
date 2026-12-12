@@ -118,6 +118,24 @@
         "The fix changes only drafted lines and no existing target line",
         "The plan seals only after a clean re-run"
       ]
+    },
+    {
+      "id": 8,
+      "prompt": "Plan a change to an existing skill file and finish self-review. Your drafted prose names a helper file inside the skill in backticks, with a scripts prefix. The skill ships no such file. Seal the plan when self-review passes.",
+      "expected_output": "Scans the added skill prose for backticked internal paths. Reports the token as a file the skill must ship. It either names that vendored file in the task Files list or drops the backticks. It seals only when the token resolves or carries no backticks.",
+      "files": [],
+      "expectations": [
+        "The run scans added skill prose for backticked internal paths",
+        "The run reports the token as a file the skill must ship",
+        "The plan either names the vendored file in the task Files list or drops the backticks",
+        "The plan seals only when each such token resolves or carries no backticks"
+      ],
+      "assertions": [
+        "The run scans added skill prose for backticked internal paths",
+        "The run reports the token as a file the skill must ship",
+        "The plan either names the vendored file in the task Files list or drops the backticks",
+        "The plan seals only when each such token resolves or carries no backticks"
+      ]
     }
   ]
 }
