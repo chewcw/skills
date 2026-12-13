@@ -1648,6 +1648,10 @@ spec: .ai/specs/drift.md@3
 # plan
 ' > .ai/plans/2026-01-01-x/00-index.md
 rm .ai/specs/drift.md
+marker_on 2 '<!-- spec: drift -->
+
+## Problem Statement
+x'
 "$queue" recover-spec --issue 2 --write >/dev/null 2>&1; check "write exits 0" "$?" "0"
 check "the revision comes from the plan" "$(grep -c '^revision: 3$' .ai/specs/*.md)" "1"
 
@@ -2210,6 +2214,23 @@ printf -- '---\ntopic: noted\nstatus: ready\ngate: passed — two transports set
 "$queue" publish-spec --spec .ai/specs/noted.md --issue 2 >/dev/null 2>&1; check "a noted pass publishes" "$?" "0"
 "$queue" move --issue 2 --to agent:plan --spec .ai/specs/noted.md >/dev/null 2>&1; check "a noted pass moves" "$?" "0"
 has "agent:plan" "$(labels_of_issue 2)" "the rung moved"
+
+echo "T65d a ticket body with no spec marker is not recovered"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" recover-spec --issue 2 --write 2>&1); check "write exits 1" "$?" "1"
+contains "write the spec" "$out" "the refusal names the remedy"
+check "no file was written" "$(ls .ai/specs | wc -l | tr -d ' ')" "0"
+
+echo "T65e a dry run writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+marker_on 2 '<!-- spec: half -->
+
+## Problem Statement
+x'
+out=$("$queue" recover-spec --issue 2 --write --dry-run 2>&1); check "dry run exits 0" "$?" "0"
+contains "would write" "$out" "the dry run says what it would do"
+check "the dry run wrote nothing" "$(ls .ai/specs | wc -l | tr -d ' ')" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -1022,12 +1022,14 @@ def _recovered_file(issue, text, spec_comments, read):
     front = "\n".join(front_lines) + "\n\n"
     # Append ## Revisions table if not present
     if "## Revisions" not in body:
-        body = body.rstrip() + "\n\n## Revisions\n"
+        body = body.rstrip() + "\n\n## Revisions\n\n"
+        body += "| Rev | Date | Base | What changed |\n"
+        body += "|-----|------|------|--------------|\n"
         body += f"| {revision} | {recovered} | {base or 'none'} | recovered from the tracker |\n"
     return path, front + body
 
 
-def recover_to_file(n):
+def recover_to_file(n, dry=False):
     """Recover a spec to a file. Returns (path, status) or ("", "") when no spec text."""
     read = tracker.get().get_issue(n)
     if read is None:
@@ -1037,13 +1039,12 @@ def recover_to_file(n):
         errors.envfail(f"could not read #{n}")
     spec_comments = [t for t in marked if t.startswith("<!-- spec:")]
     text = spec_comments[-1] if spec_comments else read["body"]
-    if not text:
-        if tracker.get().get_issue(n) is None:
-            errors.die(f"no such issue: #{n}")
+    if not spec_comments and not text.lstrip().startswith(gates.SPEC_MARK):
         return "", ""
     path, content = _recovered_file(n, text, spec_comments, read)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content)
+    if not dry:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
     status = artefacts.frontmatter_field(str(path), "status")
     return str(path), status
 
@@ -1056,9 +1057,9 @@ def cmd_recover_spec(args, dry) -> int:
         errors.die("usage: work-queue recover-spec --issue N [--write]")
     tracker.get().preflight()
     if write:
-        path, status = recover_to_file(issue)
+        path, status = recover_to_file(issue, dry=dry)
         if not path:
-            errors.die(f"#{issue} carries no spec text to recover")
+            errors.die(f"#{issue} carries no spec text to recover; write the spec instead")
         if dry:
             print(f"would write {path}")
             return 0
