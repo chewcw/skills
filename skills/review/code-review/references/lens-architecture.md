@@ -58,7 +58,7 @@ diff itself?
 
 - Is there a layer list in the repo conventions, `AGENTS.md`, or an ADR? If yes, a
   violation is Important. If no, judge on dependency direction alone and say so.
-- A diff that contradicts an Accepted ADR is a blocking finding. Name the ADR id and the contradicting lines. The fix is a new ADR that supersedes the old one, agreed before merge. A silent deviation is not a fix.
+- A diff that contradicts an Accepted ADR is a blocking finding. Name the ADR id and the contradicting lines. The fix is a new ADR that supersedes the old one, agreed before merge. A silent deviation is not a fix. The replacement ADR goes through the `grill-to-spec` skill before merge. Review writes no ADR. If that skill is not installed, keep this finding blocking. Park the item to `human:triage` naming the ADR id. An unattended spec run drafts Proposed only, so merge waits for a human yes.
 - Orchestration and business logic read separately or they tangle. A handler that validates input,
   computes, and writes in one body is three layers in one function.
 - A refactor that relocates complexity has fixed nothing. Count the concepts a reader must

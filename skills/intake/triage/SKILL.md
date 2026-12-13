@@ -128,7 +128,7 @@ Keep it light. This is not a grill. Two or three questions max. Past that, route
 - **Bug:** follow the steps. Delegate the deep dive to `systematic-debugging` if needed. Report one of: confirmed with code path, failed to reproduce, not enough detail to try.
 - **Feature:** search the code by concept, not by the reporter's words. Is it already built?
 - **Prior no:** read what `ai-path list out-of-scope` names, by concept, with `ai-path get out-of-scope --name <file>`. A hit means show the old decision and ask if it still holds. Do not re-argue it.
-- **Prior decision:** search what `ai-path list decisions` names, by concept, with `ai-path get decisions --name <file>`. A hit goes in the brief, quoted or linked. A report that contradicts an Accepted ADR parks with the ADR id named. Ask if the decision still holds. Do not re-argue it.
+- **Prior decision:** search what `ai-path list decisions` names, by concept, with `ai-path get decisions --name <file>`. A hit goes in the brief, quoted or linked. A report that contradicts an Accepted ADR parks with the ADR id named. Ask if the decision still holds. Do not re-argue it. Change no ADR status here. Route to `agent:spec` only after a human answers that the decision no longer holds. With no human answer, the item stays at `human:triage`.
 - **Question:** nothing to verify, because there is no answer yet. Check one thing only: does the repo already answer it? `work-queue search`, the docs, the out-of-scope files. A hit means give the answer and close, not park it. Never answer the question yourself as if it were settled.
 
 A confirmed reproduction makes a much stronger brief than a guess.

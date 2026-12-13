@@ -324,6 +324,8 @@ For each task:
 4. Run verifications as specified
 5. Mark as completed
 
+The plan index Decisions line may name an Accepted ADR. A conflict with that ADR stops the task. A missing ADR file stops the task too. Escalate both cases to the human. Edit no ADR file.
+
 ### Step 4: Verify and Review
 
 Before the finish step, two gates run on the whole branch:
