@@ -262,7 +262,7 @@ Fold corrections in and restate. Loop until an explicit yes.
 
 Map the work as a **design tree**: each decision branches into the decisions that hang off it. The **frontier** is every decision whose prerequisites are settled — the ones you can ask now without guessing at answers you have not heard.
 
-Before the frontier closes, read the ADRs in the directory `ai-path decisions` prints that touch this work. A settled ADR is not a frontier question. Do not put a choice an Accepted ADR already settles back on the frontier. If the skill that writes ADRs is not installed, write an ADR needed line in the spec and say that you did it inline.
+Before the frontier closes, read the ADRs in the directory `ai-path decisions` prints that touch this work. A settled ADR is not a frontier question. Do not put a choice an Accepted ADR already settles back on the frontier. If the `documentation-and-adrs` skill is not installed, write an ADR needed line in the spec and say that you did it inline.
 
 Ask the whole frontier, numbered, each with your recommended answer. Use one turn if it fits. Use consecutive turns if the list is hard to read:
 
@@ -415,7 +415,7 @@ Write no implementation code in this phase.
 3. **Write the spec** with the template in `references/spec-format.md`.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
 5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
-6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`.
+6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`. On a pass, also set any backing draft ADR status to Accepted. On a fail, leave that ADR status at Proposed.
 
    In transcribed mode, one missing line that only the user can answer gets one question. Then run the gate again. Two or more missing lines mean the conversation did not settle the spec. Write the draft with `gate: failed` and route to the full path.
 
