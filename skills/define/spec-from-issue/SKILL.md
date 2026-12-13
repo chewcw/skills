@@ -87,7 +87,7 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
 
    Nothing usable in any of these is a V9 finding, not a prompt to invent: park it.
 
-3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands and existing patterns. The template omits paths on purpose, but *Seams* and *Testing Decisions* need real names. Read the ADRs in the directory `ai-path decisions` prints that touch this work. Ticket material can support a draft ADR with status Proposed through the `documentation-and-adrs` skill. This skill cannot accept an ADR. If that skill is not installed, write an ADR needed line in the spec. If a gate line needs an Accepted ADR, the line fails and the park reason names the ADR id.
+3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands and existing patterns. The template omits paths on purpose, but *Seams* and *Testing Decisions* need real names. Read the ADRs in the directory `ai-path decisions` prints that touch this work. Ticket material can support a draft ADR with status Proposed through the `documentation-and-adrs` skill. This skill cannot accept an ADR. If that skill is not installed, write an ADR needed line in the spec. If a gate line needs an Accepted ADR, the line fails and the park reason names the ADR id or its absence.
 
 4. **Write the spec** to `/tmp/<topic>-design.md` per `references/spec-format.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. `ready` is not written here: the gate writes it. Store it only after the gate has written its verdict.
 
