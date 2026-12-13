@@ -97,7 +97,7 @@ Rules:
 | `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), or `spec-to-issue` after `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
 | `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, and its `issue:` matches |
 | `agent:build` | closed | `executing-plans` | `close --reason done` with `--pr` or `--branch` evidence |
-| `agent:plan` | `agent:spec` | `reconcile` | the spec file is gone and no text can be recovered, or the recovered file is a draft |
+| `agent:plan` | `agent:spec` | `reconcile` | the recovered file is a draft |
 | `agent:build` | `agent:plan` | `reconcile`, or `executing-plans` and `subagent-driven-development` | the plan directory is gone, or `SEAL.sha256` does not verify |
 | any | `human:triage` | any | a non-empty `--reason` |
 | any | `human:question` | any | a non-empty `--reason`; reached through `park` or `create --park` |
