@@ -184,6 +184,8 @@ One consequence of entry A: a brand-new issue cannot already be named by a spec,
 ### 4. Route it
 
 Only after an explicit yes. The entries differ here and nowhere else.
+**Default: no new issue.** When the issue is not clearly warranted, name the closest candidate
+and stop. Silence is not permission to create one.
 
 **A. No issue yet: create it, then label it.**
 
