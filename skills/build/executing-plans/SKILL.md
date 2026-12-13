@@ -41,8 +41,9 @@ chewcw-work-queue@latest`) only when uvx is missing or the tool will run many ti
 one job. The labels, gates and drift rules are printed by `work-queue docs`.
 
 The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.
-`claim` fails when the artefact is missing, so never start by verifying the label by hand. A finding
-outside the plan is captured and parked, never fixed in this branch.
+`claim` exits 0 even when the artefact is missing, so read its `artefact:` line. That line,
+not the label, says whether the work can start. A finding outside the plan is captured and
+parked, never fixed in this branch.
 
 ### Plan facts
 
@@ -132,6 +133,16 @@ The body says what you saw, where you saw it, and why it is not being fixed now.
 write `## Outcome` or `## Boundary`: those headings are what make an issue look scoped.
 
 **Note:** Tell your human partner that this skill works much better with subagents. Claude Code, Codex CLI, Codex App, Copilot CLI, and Gemini CLI all qualify. See your platform's subagent docs. If subagents are available, use subagent-driven-development instead of this skill.
+
+## When the plan is gone
+
+The claim line names a plan directory. A missing directory, or a `SEAL.sha256` that fails, is not a build failure. The item belongs one rung lower.
+
+1. Run `work-queue move --issue <n> --to agent:plan --spec <the spec from the claim> --reason "plan lost: <what is missing>"`.
+2. Hand off to `writing-plans`. It writes a fresh plan and seals it.
+3. Do not release the claim. The item stays yours until the move.
+
+Never re-seal a plan that is already gone. Re-planning from the spec is the next step.
 
 ## The Process
 

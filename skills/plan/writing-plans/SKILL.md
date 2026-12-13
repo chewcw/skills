@@ -177,6 +177,17 @@ The plan file exists by now, so the claim can name it. `record` writes the `- ar
 
 `move` verifies the seal itself, so a plan edited after sealing cannot reach `agent:build`. That is why the seal step is not optional.
 
+## When the artefact is gone
+
+`claim` prints the spec path it read. When that file is missing, restore it before planning.
+
+1. Run `work-queue recover-spec --issue <n> --write`. It reads the newest marked spec comment, or the issue body.
+2. Read the frontmatter of the file it wrote. `status: ready` with `gate: passed` continues this skill.
+3. `status: draft` means the item is not plannable yet. Run `work-queue move --issue <n> --to agent:spec --reason "spec recovered as a draft"`, then stop.
+4. Run the `spec-revalidate` skill before the first task file. A recovered spec carries the recovery commit as its `base`.
+
+Do not release the claim and claim again. A repeat `work-queue claim --stage agent:plan --issue <n>` is a no-op that prints the same lines.
+
 ## Index template (`00-index.md`)
 
 ```markdown
