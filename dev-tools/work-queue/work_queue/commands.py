@@ -1113,7 +1113,13 @@ def recover_to_file(n, dry=False):
     if not dry:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
-    status = artefacts.frontmatter_field(str(path), "status")
+    # Under dry no file exists, so status cannot be read back from it; derive it
+    # from the content that was (or would be) written instead.
+    status = ""
+    for line in content.splitlines():
+        if line.startswith("status: "):
+            status = line[len("status: "):].strip()
+            break
     return str(path), status
 
 

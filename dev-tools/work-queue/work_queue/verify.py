@@ -242,7 +242,7 @@ def _repair_lost_artefact(n, label_text, dry):
         # its rung is broken. Use that file and skip recovery.
         path, status = spec_path, artefacts.frontmatter_field(spec_path, "status") or "unknown"
     else:
-        path, status = commands.recover_to_file(n)
+        path, status = commands.recover_to_file(n, dry=dry)
         if not path:
             message = f"Reconciled: no spec text on #{n} to recover. A human decides the next step."
             tracker.get().post_comment(n, message, dry)

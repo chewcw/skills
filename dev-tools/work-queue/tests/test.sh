@@ -2376,5 +2376,20 @@ has "agent:spec" "$(labels_of_issue 2)" "the rung did not move"
 "$queue" release --issue 2 --reason "clearing it" >/dev/null 2>&1
 case "$("$queue" verify 2>&1)" in *"V17 #2"*) bad "a released claim gives no V17" ;; *) ok "a released claim gives no V17" ;; esac
 
+echo "T69 reconcile --dry-run writes no recovered spec"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: dry\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/dry.md
+marker_on 2 '<!-- spec: dry -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/dry.md >/dev/null 2>&1
+rm .ai/specs/dry.md
+out=$("$queue" reconcile --dry-run 2>&1); check "the dry run exits 0" "$?" "0"
+check "the dry run wrote nothing" "$(ls .ai/specs | wc -l | tr -d ' ')" "0"
+has "agent:plan" "$(labels_of_issue 2)" "the dry run moved no label"
+"$queue" reconcile >/dev/null 2>&1; check "the real run exits 0" "$?" "0"
+check "the real run wrote the file" "$(ls .ai/specs/*.md | wc -l | tr -d ' ')" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
