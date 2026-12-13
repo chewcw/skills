@@ -304,7 +304,7 @@ Isolated: worktree at `<path per git-worktrees, or .worktrees/<branch-name> if s
 Isolated: new branch `<branch-name>` in place      # or
 Isolated: none, working in place on `<branch>`
 
-A worktree's `.ai/` is a symlink to the main checkout's, and it holds the plans and the specs.
+The main checkout's `.ai/` holds every plan and every spec.
 Never delete or move it, and clear scratch only under `.ai/sdd/<plan-name>/`.
 ```
 

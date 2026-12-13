@@ -1,6 +1,7 @@
 ---
 name: git-worktrees
 description: Use this skill to isolate feature work from the current workspace. Use it before you execute an implementation plan. It ensures an isolated workspace through native tools, or through a git worktree as the fallback.
+compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Git worktrees
@@ -119,27 +120,29 @@ A typed branch name nests one level: `.worktrees/feat/answer-reference-links`.
 `git worktree add` creates the parent directory, and `git worktree remove`
 takes the nested path. Both work. Do not flatten the name to avoid the nesting.
 
-#### Share parent gitignored state (symlink `.ai/`)
+#### Address the parent's state by path, never by link
 
-A fresh worktree has no gitignored files. The plan lives in the parent's `.ai/`
-(the `ai-path plans` and `ai-path specs` directories), so link it or the executor
-cannot read the plan.
+A fresh worktree has no `.ai/` directory, and that is deliberate. No `.ai/` link is created.
+
+`ai-path` resolves the plan, spec and scratch directories in the parent checkout from any working
+directory. So does `work-queue`. Print the path and use it:
 
 ```bash
-# Right after the worktree exists (1a or 1b). Same shell as above.
-if [ -d "$PARENT_ROOT/.ai" ] && [ ! -e "$path/.ai" ]; then
-  ln -s "$PARENT_ROOT/.ai" "$path/.ai"
-fi
 cd "$path"
+uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>
 ```
 
 Rules:
-- Only `.ai/` by default. It holds shared agent state (plans, specs, research, scratch), not build output.
-- Write briefs, reports, streams, and review packages in `.ai/sdd/<plan-name>/` through the symlink, so they land in the parent checkout. Use `/tmp` for screenshots and throwaway probes only.
-- Skip if parent has no `.ai/`, or worktree already has `.ai/` (never overwrite).
-- Do NOT link `node_modules/`, `.venv/`, `__pycache__/`, or build dirs — Step 2 reinstalls those fresh per worktree.
-- The cleanup command removes the link before `git worktree remove`. Parent data stays intact. Do not run `git worktree remove` directly on a worktree with a linked `.ai/`.
-- Other parent-root gitignored dirs that hold shared state (e.g. `.pi/`) may be linked the same way on request, but `.ai/` is the only default.
+- Write briefs, reports, streams and review packages at the absolute path `ai-path sdd` prints.
+  Check that it starts with the parent checkout root before you write.
+- A tool with no `ai-path` gets that absolute path in its command. It never gets a relative `.ai/`.
+- Never create a `.ai/` link, copy or junction inside the worktree. A link is a path from a
+  throwaway checkout to every plan and spec you have, and one `rm -rf` clears both.
+- If a relative `.ai/` path resolves inside the worktree, that state dies with the worktree. Say so
+  once, and use the absolute path instead.
+- Do NOT link `node_modules/`, `.venv/`, `__pycache__/`, or build dirs.
+- The cleanup command deletes a worktree under `.worktrees/` and salvages ignored state from it.
+  Nothing in the parent depends on a link.
 
 **Sandbox fallback:** If `git worktree add` fails with a permission error, treat it as a sandbox denial. Tell the user that the sandbox blocked worktree creation, and that you will work in the current directory instead. Then run setup and baseline tests in place.
 

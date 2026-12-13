@@ -47,8 +47,8 @@ Subagent (general-purpose):
 
     ## The parent checkout's `.ai/`
 
-    In a worktree, `.ai/` is a symlink to the main checkout's `.ai/`. It holds every plan, every
-    spec and the ledger.
+    The main checkout's `.ai/` holds every plan, every spec and the ledger. It is addressed by the
+    absolute path `ai-path sdd` prints, and no link exists inside the worktree.
     Never delete or move it, including any directory you did not create.
     Clear scratch only under `.ai/sdd/<plan-name>/`.
 

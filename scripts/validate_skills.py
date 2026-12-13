@@ -376,6 +376,11 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "absolute checkout path",
         ],
     },
+    "git-worktrees": {
+        "SKILL.md": [
+            "No `.ai/` link is created",
+        ],
+    },
     "subagent-driven-development": {
         "SKILL.md": [
             "## Claim first",
