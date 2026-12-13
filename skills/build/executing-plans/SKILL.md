@@ -107,7 +107,7 @@ work-queue claim --stage agent:build --issue <n>
 
 Exit 1 means another runner holds it. Stop. `claim` prints the plan directory. If that directory disagrees with the plan you were handed, stop and ask. Two plans for one issue is drift. `work-queue verify` will report it either way.
 
-Record each finished task in the plan's scratch ledger, `$(ai-path sdd --name <plan-name>)/progress.md` — where `<plan-name>` is the plan directory name, falling back to `.ai/sdd/<plan-name>/progress.md` where neither `ai-path` nor `uvx` is available. Never create `progress.md` in the plan directory. That directory is the sealed artefact.
+Record each finished task in the plan's scratch ledger, `$(ai-path sdd --name <plan-name>)/progress.md` — where `<plan-name>` is the plan directory name, falling back to `.ai/sdd/<plan-name>/progress.md` where neither `ai-path` nor `uvx` is available. Resolve that path to an absolute path before any `cd`. A relative path breaks after a directory move. Never create `progress.md` in the plan directory. That directory is the sealed artefact.
 
 When every task is done and the work is merged or handed off, close the loop:
 
@@ -303,6 +303,9 @@ the transcript and later steps can rely on it:
 Isolated: worktree at `<path per git-worktrees, or .worktrees/<branch-name> if skill not found>`   # or
 Isolated: new branch `<branch-name>` in place      # or
 Isolated: none, working in place on `<branch>`
+
+A worktree's `.ai/` is a symlink to the main checkout's, and it holds the plans and the specs.
+Never delete or move it, and clear scratch only under `.ai/sdd/<plan-name>/`.
 ```
 
 Skip this line only in a case Step 1.0 already covered — and then say which

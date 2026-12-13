@@ -397,6 +397,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         ],
         "implementer-prompt.md": [
             "Write your full report to [REPORT_FILE] in the plan's scratch dir",
+            "including any directory you did not create",
         ],
     },
     "executing-plans": {
@@ -409,6 +410,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "pypi.org/pypi/",
             "Record one ledger line",
             "Never retag",
+            "Never delete or move it",
         ],
     },
 }

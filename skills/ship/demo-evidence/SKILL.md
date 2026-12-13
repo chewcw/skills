@@ -133,7 +133,7 @@ du -h "$(ai-path evidence)"/*/ | sort -h | tail -5
 
 ### 6. Report
 
-Three lines and stop. The bundle path, the medium, and what was not captured:
+Run `replay.sh` once first. It must exit 0 and rewrite the captures. Fix the script, not the captures, when it fails. Three lines and stop. The bundle path, the medium, and what was not captured:
 
 ```
 Evidence: .ai/evidence/2026-12-08-1432-blocked-count
