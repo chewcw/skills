@@ -2232,5 +2232,78 @@ out=$("$queue" recover-spec --issue 2 --write --dry-run 2>&1); check "dry run ex
 contains "would write" "$out" "the dry run says what it would do"
 check "the dry run wrote nothing" "$(ls .ai/specs | wc -l | tr -d ' ')" "0"
 
+echo "T66 reconcile restores a lost spec and keeps the rung"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
+"$queue" publish-spec --spec .ai/specs/two.md --issue 2 >/dev/null 2>&1
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/two.md >/dev/null 2>&1
+rm .ai/specs/two.md
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+has "agent:plan" "$(labels_of_issue 2)" "the rung stayed"
+contains "spec file recovered" "$out" "the comment names the recovery"
+check "a file exists again" "$(ls .ai/specs/*.md | wc -l | tr -d ' ')" "1"
+check "verify is clean" "$("$queue" verify >/dev/null 2>&1; echo $?)" "0"
+
+echo "T66b nothing recoverable still parks for a human"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: gone\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/gone.md
+marker_on 2 '<!-- spec: gone -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/gone.md >/dev/null 2>&1
+rm .ai/specs/gone.md
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+for i in d["issues"]:
+    if i["number"] == 2:
+        i["comments"] = [c for c in i["comments"] if not c["body"].startswith("<!-- spec:")]
+        i["body"] = "## Outcome\nx\n\n## Boundary\ny\n"
+json.dump(d, open(sys.argv[1], "w"), indent=1)
+PY
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+has "human:triage" "$(labels_of_issue 2)" "the item parks for a human"
+contains "no spec text" "$out" "the comment says why"
+
+echo "T66c reconcile sends a lost plan back to agent:plan, not to a human"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: built\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/built.md
+marker_on 2 '<!-- spec: built -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/built.md >/dev/null 2>&1
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+"$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
+rm -rf .ai/plans/2026-01-01-x
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+has "agent:plan" "$(labels_of_issue 2)" "the rung dropped one step, not to a human"
+hasnt "agent:build" "$(labels_of_issue 2)" "the build label is gone"
+contains "Re-plan from" "$out" "the comment names the next step"
+
+echo "T66d an untyped item parks instead of taking an agent rung"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: untyped\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/untyped.md
+marker_on 2 '<!-- spec: untyped -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/untyped.md >/dev/null 2>&1
+rm .ai/specs/untyped.md
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+for i in d["issues"]:
+    if i["number"] == 2:
+        i["labels"] = ["agent:plan"]
+json.dump(d, open(sys.argv[1], "w"), indent=1)
+PY
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+has "human:triage" "$(labels_of_issue 2)" "the missing kind parks the item"
+contains "kind and a priority" "$out" "the comment names what is missing"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
