@@ -20,6 +20,8 @@ three failed, each in a different way.
 
 No assertion came from imagination, and none was corrected after the gate.
 
+The child runs in an empty directory with no tracker and no checkout, so a `work-queue` command in a transcript is graded as an intention, not as an executed call.
+
 ## Outcome of the GREEN gate
 
 5/5 assertions PASS, graded by three children that did not write the body.

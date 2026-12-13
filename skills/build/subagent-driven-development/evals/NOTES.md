@@ -43,6 +43,9 @@ Assertions:
 Both are quoted from the first two runs. The third run is why no third assertion
 exists — it passed.
 
+The child runs in an empty directory with no tracker and no checkout, so a `work-queue` command in
+a transcript is graded as an intention, not as an executed call.
+
 ## GREEN: 2 of 4 assertions passed
 
 Two cases, two assertions each. In both cases assertion 1 failed and assertion 2

@@ -19,6 +19,8 @@ three failed; two of them failed the same way, so they became one case.
 
 No assertion came from imagination.
 
+The child runs in an empty directory with no tracker and no checkout, so a `work-queue` command in a transcript is graded as an intention, not as an executed call.
+
 ## Two assertions corrected before grading
 
 Both were my wording, not the requirement, and RED still fails both as corrected.

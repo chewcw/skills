@@ -8,5 +8,9 @@
   { "query": "the branch is done, merge it into main and tidy up", "should_trigger": false },
   { "query": "review my branch before I merge it", "should_trigger": false },
   { "query": "set up an isolated workspace for the parser refactor", "should_trigger": false },
-  { "query": "help me work out what the quota feature should do before we plan it", "should_trigger": false }
+  { "query": "help me work out what the quota feature should do before we plan it", "should_trigger": false },
+ {
+  "query": "the plan's seal does not verify, reclaim and replan",
+  "should_trigger": true
+ }
 ]
