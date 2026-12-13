@@ -109,6 +109,12 @@ work-queue recover-spec --issue 12 --write
 ```
 
 `recover-spec` reads the newest marked spec comment, or the issue body when no marked comment
-exists. `--write` puts it back in the specs directory with the frontmatter `move` needs, and
-it refuses an issue that already has a file. Use it when the file is gone and the issue is
-all that is left. Without `--write` the command prints the text and writes nothing.
+exists. `--write` puts it back in the specs directory and refuses an issue that already has a
+file. Use it when the file is gone and the issue is all that is left. Without `--write` the
+command prints the text and writes nothing.
+
+The recovered file carries evidence, not a guess. An issue at `agent:plan` or `agent:build`
+already passed the gate, so the file says `status: ready` and `gate: passed — recovered <date>
+from tracker`. Any other rung gets `status: draft` and `gate: needs-recovery`. The `revision`
+comes from a plan index that recorded it, and `base` is the recovery commit. That base is not
+the commit the gate passed at, so check the spec again before you plan.
