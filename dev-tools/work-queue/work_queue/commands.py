@@ -963,6 +963,30 @@ def cmd_publish_spec(args, dry) -> int:
     return 0
 
 
+def _recovery_verdict(n):
+    """(status, gate, revision) from what the label and the plan index prove."""
+    current = labels.labels_of(n) or ""
+    planned = any(
+        labels.has_label(current, rung) for rung in ("agent:plan", "agent:build")
+    )
+    revision = "1"
+    directory = artefacts.plan_dir_for(n)
+    if directory:
+        index = os.path.join(directory, artefacts.resolved("plan_index", "00-index.md"))
+        recorded = artefacts.frontmatter_field(index, "spec")
+        if "@" in recorded:
+            tail = recorded.rsplit("@", 1)[1].strip()
+            if tail.isdigit():
+                revision = tail
+    if planned:
+        return (
+            "ready",
+            f"passed — recovered {date.today().isoformat()} from tracker",
+            revision,
+        )
+    return "draft", "needs-recovery", revision
+
+
 def _recovered_file(issue, text, spec_comments, read):
     """Where a recovered spec lands, and its text. One issue keeps one file."""
     existing = artefacts.spec_path_for(issue)
@@ -975,21 +999,53 @@ def _recovered_file(issue, text, spec_comments, read):
     topic = marker.group(1).strip() if marker else slug_of(read["title"])
     body = text[marker.end():] if marker else text
     spec_in = "comment" if spec_comments else "body"
+    status, gate, revision = _recovery_verdict(issue)
+    recovered = date.today().isoformat()
+    base = artefacts.head_commit()
     stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
     path = Path(artefacts.resolved("specs", ".ai/specs")) / (
         f"{stamp}-{slug_of(topic)}-design.md"
     )
-    front = (
-        "---\n"
-        f"topic: {topic}\n"
-        "status: ready\n"
-        "gate: passed\n"
-        f"issue: {issue}\n"
-        f"spec_in: {spec_in}\n"
-        "revision: 1\n"
-        "---\n\n"
-    )
+    front_lines = [
+        "---",
+        f"topic: {topic}",
+        f"status: {status}",
+        f"gate: {gate}",
+        f"issue: {issue}",
+        f"spec_in: {spec_in}",
+        f"revision: {revision}",
+        f"recovered: {recovered}",
+    ]
+    if base:
+        front_lines.append(f"base: {base}")
+    front_lines.append("---")
+    front = "\n".join(front_lines) + "\n\n"
+    # Append ## Revisions table if not present
+    if "## Revisions" not in body:
+        body = body.rstrip() + "\n\n## Revisions\n"
+        body += f"| {revision} | {recovered} | {base or 'none'} | recovered from the tracker |\n"
     return path, front + body
+
+
+def recover_to_file(n):
+    """Recover a spec to a file. Returns (path, status) or ("", "") when no spec text."""
+    read = tracker.get().get_issue(n)
+    if read is None:
+        errors.envfail(f"could not read #{n}")
+    marked = tracker.get().comment_bodies(n)
+    if marked is None:
+        errors.envfail(f"could not read #{n}")
+    spec_comments = [t for t in marked if t.startswith("<!-- spec:")]
+    text = spec_comments[-1] if spec_comments else read["body"]
+    if not text:
+        if tracker.get().get_issue(n) is None:
+            errors.die(f"no such issue: #{n}")
+        return "", ""
+    path, content = _recovered_file(n, text, spec_comments, read)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content)
+    status = artefacts.frontmatter_field(str(path), "status")
+    return str(path), status
 
 
 def cmd_recover_spec(args, dry) -> int:
@@ -999,6 +1055,25 @@ def cmd_recover_spec(args, dry) -> int:
     if not issue:
         errors.die("usage: work-queue recover-spec --issue N [--write]")
     tracker.get().preflight()
+    if write:
+        path, status = recover_to_file(issue)
+        if not path:
+            errors.die(f"#{issue} carries no spec text to recover")
+        if dry:
+            print(f"would write {path}")
+            return 0
+        print(f"wrote {path}")
+        base = artefacts.head_commit()
+        if base:
+            print(f"base: {base} is the recovery commit, not the commit its gate passed at")
+        else:
+            print("no base: field; treat this file as unverified until re-planned")
+        if status == "ready":
+            print(f"next: work-queue move --issue {issue} --to agent:plan --spec {path}")
+        else:
+            print(f"next: finish the draft at {path} (status: {status})")
+        return 0
+    # print-only path keeps today's behaviour
     read = tracker.get().get_issue(issue)
     if read is None:
         errors.envfail(f"could not read #{issue}")
@@ -1010,17 +1085,6 @@ def cmd_recover_spec(args, dry) -> int:
     if not text:
         if tracker.get().get_issue(issue) is None:
             errors.die(f"no such issue: #{issue}")
-    if write:
-        path, content = _recovered_file(issue, text, spec_comments, read)
-        if dry:
-            print(f"would write {path}")
-            return 0
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content)
-        print(f"wrote {path}")
-        print("no base: field; treat this file as unverified until re-planned")
-        print(f"next: work-queue move --issue {issue} --to agent:plan --spec {path}")
-        return 0
     print(text)
     return 0
 

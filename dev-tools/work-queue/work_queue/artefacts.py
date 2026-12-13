@@ -376,6 +376,12 @@ def first_heading(text: str) -> str:
     return ""
 
 
+def head_commit():
+    """The checked-out commit, or "" outside a checkout."""
+    r = _git(["rev-parse", "HEAD"])
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
 def _git(args, stdin=None):
     """One git read in the current checkout. The CompletedProcess, never raises."""
     return subprocess.run(["git"] + [str(a) for a in args], capture_output=True, text=True, input=stdin)

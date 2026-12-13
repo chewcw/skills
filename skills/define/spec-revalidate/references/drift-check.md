@@ -17,6 +17,10 @@ failed expansion, turns the report clean when it is not.
 - No `base:` field means the spec predates this check. Say that once and treat the spec
   as unverified. Do not stop the run.
 
+A spec recovered by `work-queue recover-spec` carries a `base`. That base is the commit the
+recovery ran at, not the commit its gate passed at. This check still runs on it. Read a
+`moved` result as work that landed while the file was missing.
+
 ## 2. Check the base is on this branch
 
 ```bash
