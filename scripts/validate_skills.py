@@ -477,7 +477,6 @@ STE_SKIP_PARTS = ("/evals/", "/examples/")
 STE_BASELINE: dict[str, int] = {
     "skills/intake/capture/SKILL.md": 7,
     "skills/intake/triage/SKILL.md": 12,
-    "skills/intake/triage/references/issue-publishing.md": 3,
     "skills/intake/triage/references/routes.md": 6,
     "skills/knowledge/documentation-and-adrs/SKILL.md": 5,
     "skills/knowledge/research-and-report/SKILL.md": 2,

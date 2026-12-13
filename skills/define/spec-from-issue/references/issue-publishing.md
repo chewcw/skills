@@ -2,7 +2,7 @@
 
 # Publishing the spec to a GitHub issue
 
-Mechanics for Phase C. The rules live in `SKILL.md`. This file holds the contract and the commands. Publishing and the rung both go through `work-queue`: one owner for the issue, one owner for the label.
+Mechanics for publishing a spec that already exists. The rules live in `SKILL.md`. This file holds the contract and the commands. Publishing and the rung both go through `work-queue`: one owner for the issue, one owner for the label.
 
 Run everything from the target repo. `GH_REPO=owner/name` overrides the repo.
 
