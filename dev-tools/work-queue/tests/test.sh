@@ -2354,5 +2354,27 @@ WORK_QUEUE_CLAIM_TTL_HOURS=0 "$queue" release --stale --reason "ttl zero" >/dev/
 check "a zero limit frees the fresh claim too" "$(field 3 assignees)" ""
 "$queue" release --stale --issue 2 --reason x >/dev/null 2>&1; check "issue and stale together are refused" "$?" "1"
 
+echo "T68 verify reports a claim older than the time to live"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+fake_claim 2 other-agent 2020-01-01T00:00:00Z
+out=$("$queue" verify 2>&1); check "verify exits 3" "$?" "3"
+contains "V17 #2" "$out" "the stale claim is drift"
+contains "other-agent" "$out" "the finding names the login"
+fake_claim 2 other-agent "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+case "$("$queue" verify 2>&1)" in *"V17 #2"*) bad "a fresh claim gives no line" ;; *) ok "a fresh claim gives no line" ;; esac
+out=$(WORK_QUEUE_CLAIM_TTL_HOURS=0 "$queue" verify 2>&1)
+case "$out" in *"V17 #2"*) ok "a zero limit reports the fresh claim" ;; *) bad "a zero limit reports the fresh claim" "$out" ;; esac
+
+echo "T68b reconcile leaves a stale claim standing, and release clears the finding"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+fake_claim 2 other-agent 2020-01-01T00:00:00Z
+"$queue" reconcile >/dev/null 2>&1; check "reconcile exits 0" "$?" "0"
+contains "V17 #2" "$("$queue" verify 2>&1)" "reconcile leaves the claim alone"
+has "agent:spec" "$(labels_of_issue 2)" "the rung did not move"
+"$queue" release --issue 2 --reason "clearing it" >/dev/null 2>&1
+case "$("$queue" verify 2>&1)" in *"V17 #2"*) bad "a released claim gives no V17" ;; *) ok "a released claim gives no V17" ;; esac
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

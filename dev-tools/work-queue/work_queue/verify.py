@@ -109,6 +109,31 @@ def findings():
                 if gates.comment_count(n, gates.TRIAGE_MARK) == 0:
                     out.append(("V9", n, "agent:spec but no Outcome/Boundary and no triage marker"))
 
+    for issue in all_issues:
+        n = issue["number"]
+        state = issue.get("state")
+        if state != "open" or not issue["assignees"]:
+            continue
+        bodies = tracker.get().comment_bodies(n)
+        if bodies is None:
+            errors.envfail(f"could not read the comments on #{n}")
+        body = commands.newest_claim_body(bodies)
+        if not body:
+            continue
+        started = labels.claim_started(body)
+        age = labels.claim_age_hours(started)
+        ttl = labels.claim_ttl_hours()
+        if age is None or not age > ttl:
+            continue
+        first = body.split("\n")[0]
+        login = first[len("claim: "):].strip() if first.startswith("claim: ") else ""
+        rung = ""
+        for line in body.split("\n"):
+            if line.startswith("- work: "):
+                rung = line[len("- work: "):].strip()
+                break
+        out.append(("V17", n, f"claim by {login} at {rung} started {started}, older than {ttl:g}h"))
+
     for issue, path, status in artefacts.spec_index():
         if status != "ready":
             continue
