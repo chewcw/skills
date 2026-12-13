@@ -2305,5 +2305,54 @@ out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
 has "human:triage" "$(labels_of_issue 2)" "the missing kind parks the item"
 contains "kind and a priority" "$out" "the comment names what is missing"
 
+fake_claim() { # $1 issue, $2 login, $3 started stamp
+  python3 - "$FAKEGH_STATE" "$1" "$2" "$3" <<'PY'
+import json, sys
+p, n, who, started = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
+d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] != n:
+        continue
+    if who not in i["assignees"]:
+        i["assignees"].append(who)
+    i["comments"].append({"id": 900 + n, "body": f"claim: {who}\n\n- work: plan\n- started: {started}\n- host: h", "author": who})
+json.dump(d, open(p, "w"), indent=1)
+PY
+}
+
+echo "T67 release clears a dead claim and keeps the rung"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: held\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/held.md
+marker_on 2 '<!-- spec: held -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/held.md >/dev/null 2>&1
+fake_claim 2 other-agent 2020-01-01T00:00:00Z
+contains "nothing claimable" "$("$queue" claim --stage agent:plan 2>&1)" "an assigned issue is off the frontier"
+out=$("$queue" release --issue 2 --reason "session died" 2>&1); check "release exits 0" "$?" "0"
+contains "#2 released from agent:plan" "$out" "the command prints the rung it kept"
+check "the assignee is gone" "$(field 2 assignees)" ""
+has "agent:plan" "$(labels_of_issue 2)" "the rung is unchanged"
+check "the thread records why" "$(last_comment 2)" "Released from agent:plan: session died"
+contains "release --issue" "$("$queue" --help 2>&1)" "the help names the release command"
+"$queue" release --issue 2 --reason "again" >/dev/null 2>&1; check "a second release exits 1" "$?" "1"
+"$queue" release --issue 2 >/dev/null 2>&1; check "no reason exits 1" "$?" "1"
+
+echo "T67b release --stale clears the old claim and leaves the fresh one"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+fake_claim 2 other-agent 2020-01-01T00:00:00Z
+fake_claim 3 other-agent "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+out=$("$queue" release --stale --reason "night run died" 2>&1); check "exit 0" "$?" "0"
+contains "#2 released from agent:spec" "$out" "the stale claim is named"
+case "$out" in *"#3"*) bad "the fresh claim is left alone" "$out" ;; *) ok "the fresh claim is left alone" ;; esac
+check "issue 2 is free" "$(field 2 assignees)" ""
+check "issue 3 still holds" "$(field 3 assignees)" "other-agent"
+WORK_QUEUE_CLAIM_TTL_HOURS=0 "$queue" release --stale --reason "ttl zero" >/dev/null 2>&1
+check "a zero limit frees the fresh claim too" "$(field 3 assignees)" ""
+"$queue" release --stale --issue 2 --reason x >/dev/null 2>&1; check "issue and stale together are refused" "$?" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

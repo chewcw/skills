@@ -267,13 +267,39 @@ def _claim_comment(n, me):
     return mine[-1]["id"], mine[-1]["body"]
 
 
-def _newest_claim_body(bodies):
+def newest_claim_body(bodies):
     """Return the body of the newest claim comment, or "" when there is none."""
     newest = ""
     for text in bodies:
         if text.startswith("claim:"):
             newest = text
     return newest
+
+
+def _stale_claims():
+    """Open issue numbers whose claim is older than the claim TTL.
+
+    An issue with no assignee is skipped. An unreadable or future `- started:`
+    value is not stale.
+    """
+    issues = tracker.get().list_issues(state="open")
+    if issues is None:
+        errors.envfail("could not list the issues")
+    stale = []
+    for issue in issues:
+        if not issue["assignees"]:
+            continue
+        bodies = tracker.get().comment_bodies(issue["number"])
+        if bodies is None:
+            errors.envfail(f"could not read the comments on #{issue['number']}")
+        newest = newest_claim_body(bodies)
+        started = labels.claim_started(newest)
+        age = labels.claim_age_hours(started)
+        if age is None:
+            continue
+        if age > labels.claim_ttl_hours():
+            stale.append(issue["number"])
+    return stale
 
 
 def _is_our_claim(first_line, me):
@@ -397,7 +423,7 @@ def cmd_claim(args, dry):
         bodies = tracker.get().comment_bodies(target)
         if bodies is None:
             errors.envfail(f"could not read back the claim on #{target}")
-        newest = _newest_claim_body(bodies)
+        newest = newest_claim_body(bodies)
         if not _is_our_claim(newest.split("\n")[0], me):
             _refuse_lost_claim(target, me, newest)
         art, nxt = _claim_artefact(stage, target)
@@ -419,7 +445,7 @@ def cmd_claim(args, dry):
     bodies = tracker.get().comment_bodies(target)
     if bodies is None:
         errors.envfail(f"could not read back the claim on #{target}")
-    newest = _newest_claim_body(bodies)
+    newest = newest_claim_body(bodies)
     first = newest.split("\n")[0]
     if not _is_our_claim(first, me):
         _refuse_lost_claim(target, me, newest)
@@ -655,6 +681,48 @@ def cmd_park(args, dry):
     tracker.get().post_comment(n, f"Parked at {to}: {reason}", dry)
     labels.apply_queue_label(n, to, dry)
     labels.clear_assignees(n, dry)
+    return 0
+
+
+def cmd_release(args, dry):
+    issue = _opt(args, "--issue")
+    stale = "--stale" in args
+    reason = _opt(args, "--reason")
+    _unknown(args, {"--issue", issue, "--stale", "--reason", reason})
+    if not reason:
+        errors.die("usage: work-queue release (--issue N | --stale) --reason TEXT")
+    if bool(issue) == stale:
+        errors.die("usage: work-queue release (--issue N | --stale) --reason TEXT")
+    tracker.get().preflight()
+    targets = [issue] if issue else _stale_claims()
+    released = 0
+    for n in targets:
+        current = labels.labels_of(n)
+        if current is None:
+            errors.envfail(f"could not read the labels of #{n}")
+        rung = next((x for x in current.split() if labels.is_queue(x)), "")
+        if not rung:
+            errors.die(f"#{n} carries no queue label")
+        assignees = labels.assignees_of(n)
+        if assignees is None:
+            errors.envfail(f"could not read the assignees of #{n}")
+        if not assignees:
+            errors.die(f"#{n} has no assignee to release")
+        labels.clear_assignees(n, dry)
+        tracker.get().post_comment(n, f"Released from {rung}: {reason}", dry)
+        if dry:
+            print(f"would release #{n}")
+            released += 1
+            continue
+        again = labels.assignees_of(n)
+        if again is None:
+            errors.drift(f"could not read back the assignees of #{n}")
+        if again:
+            errors.drift(f"#{n} still carries an assignee after release")
+        print(f"#{n} released from {rung}")
+        released += 1
+    if not released:
+        print("nothing to release")
     return 0
 
 

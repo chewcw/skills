@@ -7,6 +7,7 @@ read-back checks possible: a write that silently missed is reported, not assumed
 from . import errors, tracker
 
 import os
+from datetime import datetime, timezone
 
 # Name, colour, description. Order matters: `init` creates them in this order.
 VOCAB = [
@@ -149,6 +150,41 @@ def clear_assignees(n, dry):
         if not login:
             continue
         tracker.get().remove_assignee(n, login, dry)
+
+
+def assignees_of(n):
+    """Assignee logins, or None when the read failed."""
+    issue = tracker.get().get_issue(n)
+    if issue is None:
+        return None
+    return list(issue["assignees"])
+
+
+def claim_ttl_hours():
+    """Hours a claim may stand. WORK_QUEUE_CLAIM_TTL_HOURS, default 24."""
+    raw = os.environ.get("WORK_QUEUE_CLAIM_TTL_HOURS", "24")
+    try:
+        return float(raw)
+    except ValueError:
+        return 24.0
+
+
+def claim_started(body):
+    """The `- started:` value from a claim comment body, or ""."""
+    for line in (body or "").splitlines():
+        if line.startswith("- started: "):
+            return line[len("- started: "):].strip()
+    return ""
+
+
+def claim_age_hours(started):
+    """Age of an ISO UTC stamp in hours, or None when it cannot be read."""
+    try:
+        when = datetime.strptime(started.strip(), "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return None
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    return (now - when).total_seconds() / 3600.0
 
 
 def apply_queue_label(n, target, dry):

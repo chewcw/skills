@@ -23,6 +23,7 @@ USAGE = {
     "list": "list --stage LABEL [--json]",
     "search": "search --query TEXT [--match keyword|regex] [--state open|closed|all] [--json [FIELDS]]",
     "claim": "claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]",
+    "release": "release --issue N | --stale --reason TEXT",
     "create": "create --title T --body-file F [--kind K] [--priority P] [--park LABEL] [--label L]",
     "record": "record --issue N --artefact PATH",
     "comment": "comment --issue N --body-file F [--marker spec|triage]",
@@ -78,6 +79,7 @@ DISPATCH["docs"] = cmd_docs
 DISPATCH["list"] = commands.cmd_list
 DISPATCH["search"] = commands.cmd_search
 DISPATCH["claim"] = commands.cmd_claim
+DISPATCH["release"] = commands.cmd_release
 DISPATCH["create"] = commands.cmd_create
 DISPATCH["record"] = commands.cmd_record
 DISPATCH["comment"] = commands.cmd_comment
