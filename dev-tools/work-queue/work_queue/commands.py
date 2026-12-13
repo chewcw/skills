@@ -771,14 +771,22 @@ def cmd_priority(args, dry):
 def cmd_link(args, dry):
     n = _opt(args, "--issue")
     blocking = _opt(args, "--blocked-by")
-    _unknown(args, {"--issue", n, "--blocked-by", blocking})
-    if not n or not blocking:
-        errors.die("usage: work-queue link --issue N --blocked-by M")
-    if not n.isdigit() or not blocking.isdigit():
-        errors.die("--issue and --blocked-by take issue numbers")
-    if n == blocking:
-        errors.die("an issue cannot be blocked by itself")
+    parent = _opt(args, "--parent")
+    _unknown(args, {"--issue", n, "--blocked-by", blocking, "--parent", parent})
+    if not n or bool(blocking) == bool(parent):
+        errors.die("usage: work-queue link --issue N (--blocked-by M | --parent M)")
+    if not n.isdigit() or not (blocking or parent).isdigit():
+        errors.die("--issue, --blocked-by and --parent take issue numbers")
+    if n == (blocking or parent):
+        errors.die("an issue cannot link to itself")
     tracker.get().preflight()
+    if parent:
+        tracker.get().link_parent(n, parent, dry)
+        if dry:
+            print(f"would link #{n} as a child of #{parent}", file=sys.stderr)
+            return 0
+        print(f"#{n} child of #{parent}")
+        return 0
     tracker.get().link_dependency(n, blocking, dry)
     if dry:
         print(f"would link #{n} blocked by #{blocking}", file=sys.stderr)
