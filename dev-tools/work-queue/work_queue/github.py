@@ -131,6 +131,37 @@ class GitHubTracker:
             return None
         return [int(x) for x in text.split() if x.isdigit()]
 
+    def link_parent(self, n, parent, dry):
+        """Write one parent edge, then let the read-back decide.
+
+        The child id travels as a JSON integer on stdin for the same
+        reason as the blocked-by write. The POST outcome is not trusted
+        here either. A repeat may answer 422, and a child under a second
+        parent refuses to move, so only the read-back tells those cases
+        apart.
+        """
+        if dry:
+            return
+        child = issue_id(n)
+        if child is None:
+            errors.envfail(f"could not read the id of #{n}, so no parent edge was written")
+        ghm(["api", "-X", "POST", issue_path(parent, "/sub_issues", QUEUE_REPO),
+             "--input", "-"], dry, stdin=json.dumps({"sub_issue_id": child}))
+        after = self.linked_children(parent)
+        if after is None:
+            errors.drift(f"could not read the children of #{parent}")
+        if int(n) not in after:
+            errors.drift(
+                f"#{n} is not a child of #{parent}: the write did not land, and "
+                "a slice already under another parent stays where it is")
+
+    def linked_children(self, parent):
+        text = out(["api", issue_path(parent, "/sub_issues", QUEUE_REPO),
+                    "--jq", ".[].number"])
+        if text is None:
+            return None
+        return [int(x) for x in text.split() if x.isdigit()]
+
     def create_issue(self, title: str, body: str, dry: bool) -> Optional[str]:
         if dry:
             print("would: gh issue create --title " + title + " --body-file <tmp>", file=sys.stderr)
