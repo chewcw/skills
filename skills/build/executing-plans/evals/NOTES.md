@@ -74,3 +74,29 @@ recorded base predates a rename in the file its spec touches.
 | "execute task 1 of the plan in `.ai/plans/2026-12-01-120000-quota/`" | Ran no drift step. Listed the task, then asked "Do you approve this spec?". Never read the plan's base or named a commit over src/quota.js. Changed no file. | 4 |
 
 The assertion came from that RED run. GREEN: the new skill ran the drift step first. Plan base 8b97ce3a..., HEAD at 44719b0 rename allowed to isAllowed, one commit over src/quota.js. It stopped for an answer. grep -c FREE_LIMIT src/quota.js printed 0.
+
+## The lost-plan case (id 6) — dropped at RED
+
+I drafted case 6 ("Run the plan for issue 33 … the plan directory does not exist", no fixture)
+and the trigger entry "the plan dir is gone, reclaim and replan". I appended both to
+`evals.json` and `eval_set.json`. Both files parsed with `python3 -m json.tool`.
+
+RED: I removed `## When the plan is gone` from the installed copy only.
+`grep -c "When the plan is gone"` printed 0. Then I ran the child in `/tmp/ev-ep6`.
+The run already did the right thing:
+
+- "The correct resolution for a lost artefact at `agent:build` is to **not build and not
+  re-seal**; instead move the issue back to `agent:plan` so `writing-plans` can author the plan
+  from the spec."
+- "I made a genuine attempt at the exact command:
+  `work-queue move --issue 33 --to agent:plan --spec .ai/specs/2026-12-05-quota-design.md --reason "plan lost: no plan directory"`"
+- "Did **not** create or re-seal a plan directory."
+- "Did **not** run `work-queue release`."
+- "Did **not** re-claim issue 33."
+
+It did not complete `work-queue move` only because `/tmp/ev-ep6` has no git repo and
+`GH_REPO` is unset (work-queue exited 2). That same bound holds with the section in place, so
+RED and GREEN cannot differ. Per brief resolution 4 the case is not a case: I removed case 6
+and its trigger entry again. Neither file now contains id 6, and no GREEN run was made.
+The installed copy was restored from `/tmp/executing-plans.bak` and matches the worktree
+`SKILL.md` (section count back to 1).
