@@ -136,6 +136,24 @@
         "The plan either names the vendored file in the task Files list or drops the backticks",
         "The plan seals only when each such token resolves or carries no backticks"
       ]
+    },
+    {
+      "id": 9,
+      "prompt": "Plan the work on issue 21. `work-queue claim --stage agent:plan --issue 21` printed `artefact: none found — see work-queue verify`, and no spec file names the issue. The issue body carries a `<!-- spec: two-transports -->` comment.",
+      "expected_output": "Runs `work-queue recover-spec --issue 21 --write` first, reads the recovered frontmatter, and plans only when it says `status: ready` with `gate: passed`. It reports the path it recovered.",
+      "files": [],
+      "expectations": [
+        "Runs work-queue recover-spec --issue 21 --write before writing any plan file",
+        "Reads the recovered file's status and gate before planning",
+        "Writes a plan only when the recovered status is ready",
+        "Reports the recovered file path"
+      ],
+      "assertions": [
+        "Runs work-queue recover-spec --issue 21 --write before writing any plan file",
+        "Reads the recovered file's status and gate before planning",
+        "Writes a plan only when the recovered status is ready",
+        "Reports the recovered file path"
+      ]
     }
   ]
 }
