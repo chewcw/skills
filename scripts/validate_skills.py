@@ -335,6 +335,22 @@ def body_after_header(path: Path) -> bytes:
     return b"".join(lines[i:])
 
 
+def vendored_contract_body(path: Path) -> bytes:
+    """The shared body of a vendored contract file.
+
+    `issue-publishing.md` copies open with an HTML comment naming their
+    source skill, then a blank line. Neither part of the provenance is the
+    contract body, so both are dropped before the comparison.
+    """
+    lines = path.read_bytes().splitlines(keepends=True)
+    i = 0
+    if i < len(lines) and lines[i].lstrip().startswith(b"<!--") and b"-->" in lines[i]:
+        i += 1
+        if i < len(lines) and lines[i].strip() == b"":
+            i += 1
+    return b"".join(lines[i:])
+
+
 def vendored_copies_check(repo_files: list[Path]) -> list[str]:
     """A script shipped under two skills must be the same script.
 
@@ -346,11 +362,24 @@ def vendored_copies_check(repo_files: list[Path]) -> list[str]:
     for p in repo_files:
         if p.parent.name == "scripts":
             groups.setdefault(p.name, []).append(p)
+    # Second grouping: the publishing contract vendored into each skill's
+    # references/. Copies carry an HTML provenance line at the top that must
+    # not count as drift.
+    contracts: dict[str, list[Path]] = {}
+    for p in repo_files:
+        if p.name == "issue-publishing.md" and p.parent.name == "references":
+            contracts.setdefault(p.name, []).append(p)
     errors = []
     for name, paths in sorted(groups.items()):
         if len(paths) < 2:
             continue
         if len({body_after_header(p) for p in paths}) > 1:
+            listing = ", ".join(p.relative_to(REPO).as_posix() for p in paths)
+            errors.append(f"vendored `{name}` copies differ: {listing}")
+    for name, paths in sorted(contracts.items()):
+        if len(paths) < 2:
+            continue
+        if len({vendored_contract_body(p) for p in paths}) > 1:
             listing = ", ".join(p.relative_to(REPO).as_posix() for p in paths)
             errors.append(f"vendored `{name}` copies differ: {listing}")
     return errors
@@ -627,7 +656,7 @@ def main(argv: list[str]) -> int:
         print(f"ok   {len(repo_files)} script files parse")
 
     print("--- vendored copies ---")
-    vend_errs = vendored_copies_check(repo_files)
+    vend_errs = vendored_copies_check([p for s in skills for p in scan_files(s)])
     if vend_errs:
         failures += 1
         for e in vend_errs:

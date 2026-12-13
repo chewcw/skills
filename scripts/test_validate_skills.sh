@@ -300,5 +300,23 @@ drop_needle build/git-worktrees/SKILL.md "No \`.ai/\` link is created"
 run_gate; check "a lost no-link needle exits 1" "$code" "1"
 check_contains "the refusal names the worktree skill" "$out" "git-worktrees/SKILL.md"
 
+# Vendored contract drift: the gate must refuse when one issue-publishing.md copy drifts.
+echo "vendored reference copies"
+mkdir -p "$tmp/skills/define/spec-from-issue/references" \
+         "$tmp/skills/define/spec-to-issue/references" \
+         "$tmp/skills/intake/triage/references"
+for s in define/spec-from-issue define/spec-to-issue intake/triage; do
+  printf '%s\n%s\n%s\n%s\n' '---' "name: $s" 'description: vendored contract stub' '---' \
+    > "$tmp/skills/$s/SKILL.md"
+  printf '<!-- header for %s -->\n\n# Publishing\n\nShared body.\n' "$s" \
+    > "$tmp/skills/$s/references/issue-publishing.md"
+done
+out=$(python3 "$tmp/scripts/validate_skills.py" 2>&1)
+check_contains "identical copies pass" "$out" "every duplicated script is identical"
+printf '\nDrift.\n' >> "$tmp/skills/intake/triage/references/issue-publishing.md"
+out=$(python3 "$tmp/scripts/validate_skills.py" 2>&1); check "a drifted copy exits 1" "$?" "1"
+check_contains "the refusal names the file" "$out" "issue-publishing.md"
+check_contains "the refusal names the triage copy" "$out" "intake/triage"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
