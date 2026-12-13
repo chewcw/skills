@@ -77,6 +77,7 @@ MD
 
 cat > "$tmp/skills/build/subagent-driven-development/implementer-prompt.md" <<'MD'
 Write your full report to [REPORT_FILE] in the plan's scratch dir.
+Never delete or move it, including any directory you did not create.
 MD
 
 cat > "$tmp/skills/build/executing-plans/SKILL.md" <<'MD'
@@ -95,6 +96,7 @@ Record one ledger line for the read. Never retag a spent number.
     work-queue claim --stage agent:build --issue <n>
 
 Record status in `$(ai-path sdd --name <plan-name>)/progress.md`. Never create `progress.md` in the plan directory.
+A worktree's `.ai/` is a symlink to the main checkout's. Never delete or move it.
 MD
 
 cp -R "$tmp/skills" "$pristine/skills"
@@ -257,6 +259,28 @@ check_contains "failure names the stale baseline" "$out" "is stale"
 reset_gate
 restore
 run_gate; check "restored tree passes after the interpolation cases" "$code" "0"
+
+# The parent-.ai guard: a rewrite that drops the ban must fail the gate.
+echo "parent .ai guard"
+drop_needle() { # $1 file under the temp repo, $2 the needle line to delete
+  python3 - "$tmp/skills/$1" "$2" <<'NOPY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+p.write_text("".join(l for l in p.read_text().splitlines(keepends=True) if sys.argv[2] not in l))
+NOPY
+}
+reset_gate
+restore
+drop_needle build/subagent-driven-development/implementer-prompt.md "including any directory you did not create"
+run_gate; check "a lost prompt needle exits 1" "$code" "1"
+check_contains "the refusal names the prompt file" "$out" "implementer-prompt.md"
+check_contains "the refusal names the lost token" "$out" "including any directory you did not create"
+reset_gate
+restore
+drop_needle build/executing-plans/SKILL.md "Never delete or move it"
+run_gate; check "a lost isolation needle exits 1" "$code" "1"
+check_contains "the refusal names the skill file" "$out" "executing-plans/SKILL.md"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

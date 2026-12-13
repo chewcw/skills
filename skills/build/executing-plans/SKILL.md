@@ -303,6 +303,9 @@ the transcript and later steps can rely on it:
 Isolated: worktree at `<path per git-worktrees, or .worktrees/<branch-name> if skill not found>`   # or
 Isolated: new branch `<branch-name>` in place      # or
 Isolated: none, working in place on `<branch>`
+
+A worktree's `.ai/` is a symlink to the main checkout's, and it holds the plans and the specs.
+Never delete or move it, and clear scratch only under `.ai/sdd/<plan-name>/`.
 ```
 
 Skip this line only in a case Step 1.0 already covered — and then say which

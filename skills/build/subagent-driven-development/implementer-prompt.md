@@ -45,6 +45,13 @@ Subagent (general-purpose):
 
     Work from git checkout: [ISOLATED_CHECKOUT_PATH from Step 0 Isolated: line — the worktree or repo directory where code lands, not the .ai/sdd scratch dir]
 
+    ## The parent checkout's `.ai/`
+
+    In a worktree, `.ai/` is a symlink to the main checkout's `.ai/`. It holds every plan, every
+    spec and the ledger.
+    Never delete or move it, including any directory you did not create.
+    Clear scratch only under `.ai/sdd/<plan-name>/`.
+
     **While you work:** If you encounter something unexpected or unclear, **ask questions**.
     It's always OK to pause and clarify. Don't guess or make assumptions.
 
