@@ -97,6 +97,8 @@ Rules:
 | `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), or `spec-to-issue` after `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
 | `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, and its `issue:` matches |
 | `agent:build` | closed | `executing-plans` | `close --reason done` with `--pr` or `--branch` evidence |
+| `agent:plan` | `agent:spec` | `reconcile` | the recovered file is a draft |
+| `agent:build` | `agent:plan` | `reconcile`, or `executing-plans` and `subagent-driven-development` | the plan directory is gone, or `SEAL.sha256` does not verify |
 | any | `human:triage` | any | a non-empty `--reason` |
 | any | `human:question` | any | a non-empty `--reason`; reached through `park` or `create --park` |
 | `human:question` | `agent:spec`, `agent:plan` | triage router | the body holds `## Outcome` + `## Boundary`, written from the answer, plus one `kind:` label; the label alone is not an answer |
@@ -109,8 +111,8 @@ A `done` close on an item with a plan is gated. The caller names the landing pro
 ## Tracker writes
 
 Every tracker write goes through this command. A skill never runs `gh` to create an issue,
-comment on one, or rewrite a body: it calls `create`, `comment`, `edit-body`, `publish-spec`
-or `recover-spec`.
+comment on one, or rewrite a body: it calls `create`, `comment`, `edit-body`, `publish-spec`,
+`recover-spec` or `release`.
 An edge between two issues goes through it as well:
 `work-queue link --issue N --blocked-by M`.
 
@@ -258,6 +260,39 @@ issue, when the claim was made at another rung, or when no claim comment exists.
 file frontmatter stay the machine contract; the comment is the human record.
 
 `list` hides any issue whose `## Depends on` names still-open work. That is the frontier, not a suggestion.
+
+A claim has a time to live, `WORK_QUEUE_CLAIM_TTL_HOURS`, default 24. `verify` reports a claim
+past it as V17. `reconcile` leaves that finding alone, because two runners on one issue is
+worse than a stuck item.
+
+`release --issue N --reason TEXT` clears the assignee and keeps the rung. `release --stale`
+does that for every claim past the time to live. A released claim keeps its comment, so the
+next claimant reads why the item came free.
+
+## When an artefact is lost
+
+The label is a cache of the artefacts. A file can go missing while the label stays. The item
+then returns to the rung that rebuilds the file, and no human reads a report about a missing
+file.
+
+| State | Repair | Lands at |
+|---|---|---|
+| no spec file at `agent:plan` | `recover-spec --issue N --write` | `agent:plan` when the file comes back ready, else `agent:spec` |
+| nothing on the issue to recover | a human decides | `human:triage` |
+| no plan dir, or a failed seal, at `agent:build` | `move --to agent:plan --reason "plan lost"` | `agent:plan` |
+| a claim whose session died | `release --issue N --reason TEXT` | the rung it holds |
+
+- **A recovered spec states what the label proves.** An issue at `agent:plan` or `agent:build`
+  passed the gate. So the file says `status: ready` and `gate: passed — recovered <date> from
+  tracker`. Any other rung gets `status: draft` and `gate: needs-recovery`.
+- **The revision comes from the plan index.** A plan records `spec: <path>@<rev>`, and a
+  recovered file keeps that number. With no plan, the file says `revision: 1` and marks itself.
+- **The base is the recovery commit.** That is not the commit the gate passed at, so
+  `spec-revalidate` runs before the item is planned again.
+- **A plan is rebuilt, not restored.** It never leaves the repository, so there is nothing to
+  recover. A fresh plan is worth more than a stale one.
+- **`reconcile` makes every repair above.** It applies a rung only when the issue carries a
+  kind and a priority. Otherwise a human decides, because a guessed kind is worse than a gap.
 
 ## No tracker
 

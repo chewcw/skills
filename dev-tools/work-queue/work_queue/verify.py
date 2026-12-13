@@ -7,7 +7,7 @@ the work is would be worse than reporting the gap.
 
 import os
 
-from . import artefacts, errors, gates, labels, tracker
+from . import artefacts, commands, errors, gates, labels, tracker
 
 
 def _issues():
@@ -109,6 +109,31 @@ def findings():
                 if gates.comment_count(n, gates.TRIAGE_MARK) == 0:
                     out.append(("V9", n, "agent:spec but no Outcome/Boundary and no triage marker"))
 
+    for issue in all_issues:
+        n = issue["number"]
+        state = issue.get("state")
+        if state != "open" or not issue["assignees"]:
+            continue
+        bodies = tracker.get().comment_bodies(n)
+        if bodies is None:
+            errors.envfail(f"could not read the comments on #{n}")
+        body = commands.newest_claim_body(bodies)
+        if not body:
+            continue
+        started = labels.claim_started(body)
+        age = labels.claim_age_hours(started)
+        ttl = labels.claim_ttl_hours()
+        if age is None or not age > ttl:
+            continue
+        first = body.split("\n")[0]
+        login = first[len("claim: "):].strip() if first.startswith("claim: ") else ""
+        rung = ""
+        for line in body.split("\n"):
+            if line.startswith("- work: "):
+                rung = line[len("- work: "):].strip()
+                break
+        out.append(("V17", n, f"claim by {login} at {rung} started {started}, older than {ttl:g}h"))
+
     for issue, path, status in artefacts.spec_index():
         if status != "ready":
             continue
@@ -205,6 +230,65 @@ def cmd_verify(args, dry):
     return 3
 
 
+def _repair_lost_artefact(n, label_text, dry):
+    """Recover a lost spec and re-route the issue by rung.
+
+    Returns the label the item lands on: the label applied, or the label left
+    in place when the item already sits on it.
+    """
+    spec_path = artefacts.spec_path_for(n)
+    if spec_path:
+        # A spec file already names the issue: the artefact is not lost, only
+        # its rung is broken. Use that file and skip recovery.
+        path, status = spec_path, artefacts.frontmatter_field(spec_path, "status") or "unknown"
+    else:
+        path, status = commands.recover_to_file(n, dry=dry)
+        if not path:
+            message = f"Reconciled: no spec text on #{n} to recover. A human decides the next step."
+            tracker.get().post_comment(n, message, dry)
+            print(message)
+            if not labels.has_label(label_text, "human:triage"):
+                labels.apply_queue_label(n, "human:triage", dry)
+            return "human:triage"
+
+    # The kind and priority guard runs before any agent rung is applied, including
+    # agent:spec. Reconcile never invents either value.
+    if not labels.kind_in(label_text) or not labels.priority_in(label_text):
+        message = f"Reconciled: #{n} needs a kind and a priority before it can hold an agent rung."
+        tracker.get().post_comment(n, message, dry)
+        print(message)
+        if not labels.has_label(label_text, "human:triage"):
+            labels.apply_queue_label(n, "human:triage", dry)
+        return "human:triage"
+
+    if status == "draft":
+        message = (
+            f"Reconciled: spec recovered as a draft at {artefacts.display_artefact(path)}. "
+            "The rung returns to agent:spec."
+        )
+        tracker.get().post_comment(n, message, dry)
+        print(message)
+        if not labels.has_label(label_text, "agent:spec"):
+            labels.apply_queue_label(n, "agent:spec", dry)
+        return "agent:spec"
+
+    if labels.has_label(label_text, "agent:plan"):
+        message = f"Reconciled: spec file recovered at {artefacts.display_artefact(path)}."
+        tracker.get().post_comment(n, message, dry)
+        print(message)
+        return "agent:plan"
+
+    message = (
+        f"Reconciled: the plan for #{n} is gone or does not verify. "
+        f"Re-plan from {artefacts.display_artefact(path)}."
+    )
+    tracker.get().post_comment(n, message, dry)
+    print(message)
+    if not labels.has_label(label_text, "agent:plan"):
+        labels.apply_queue_label(n, "agent:plan", dry)
+    return "agent:plan"
+
+
 def cmd_reconcile(args, dry):
     tracker.get().preflight()
     labels.ensure_labels(dry)
@@ -240,8 +324,7 @@ def cmd_reconcile(args, dry):
             tracker.get().post_comment(n, f"Reconciled: {queue_count} queue labels ({label_text}). A human decides which one is true.", dry)
             labels.apply_queue_label(n, "human:triage", dry)
         elif labels.has_label(label_text, "agent:plan") and not artefacts.spec_path_for(n):
-            tracker.get().post_comment(n, f"Reconciled: agent:plan but no spec file names issue {n}.", dry)
-            labels.apply_queue_label(n, "human:triage", dry)
+            _repair_lost_artefact(n, label_text, dry)
         elif labels.has_label(label_text, "agent:spec"):
             issue = tracker.get().get_issue(n)
             if issue is None:
@@ -254,8 +337,7 @@ def cmd_reconcile(args, dry):
         elif labels.has_label(label_text, "agent:build"):
             directory = artefacts.plan_dir_for(n)
             if not directory or not artefacts.seal_ok(directory):
-                tracker.get().post_comment(n, f"Reconciled: agent:build but no verified plan for issue {n}.", dry)
-                labels.apply_queue_label(n, "human:triage", dry)
+                _repair_lost_artefact(n, label_text, dry)
 
         if kind_count > 1:
             for name in names:

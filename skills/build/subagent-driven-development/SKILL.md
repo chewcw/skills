@@ -50,6 +50,16 @@ A dispatch the user named (a named runner, a named model, controller-as-reviewer
 
 **Claim receipt.** When the plan index names a non-zero `issue:`, write the receipt in the ledger at Step 1. Line 3 records the claim output: `Claim: #<n> at agent:build, artefact: <path>`. Copy the path from the claim output. Do not write it from memory.
 
+## When the plan is gone
+
+The claim line names a plan directory. A missing directory, or a `SEAL.sha256` that fails, is not a build failure. The item belongs one rung lower.
+
+1. Run `work-queue move --issue <n> --to agent:plan --spec <the spec from the claim> --reason "plan lost: <what is missing>"`.
+2. Hand off to `writing-plans`. It writes a fresh plan and seals it.
+3. Do not release the claim. The item stays yours until the move.
+
+Never re-seal a plan that is already gone. Re-planning from the spec is the next step.
+
 ## When to Use
 
 ```dot

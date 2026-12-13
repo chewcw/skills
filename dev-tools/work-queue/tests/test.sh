@@ -1552,7 +1552,7 @@ written=$(ls .ai/specs/*.md)
 contains "$written" "$out" "the command prints the path it wrote"
 check "the file carries the topic" "$(grep -c '^topic: two-transports$' "$written")" "1"
 check "the file is ready" "$(grep -c '^status: ready$' "$written")" "1"
-check "the file records the passed gate" "$(grep -c '^gate: passed$' "$written")" "1"
+check "the file records the passed gate" "$(grep -c '^gate: passed — recovered ' "$written")" "1"
 check "the file names the issue" "$(grep -c '^issue: 2$' "$written")" "1"
 check "the file records the comment shape" "$(grep -c '^spec_in: comment$' "$written")" "1"
 check "no base is invented" "$(grep -c '^base:' "$written")" "0"
@@ -1582,6 +1582,78 @@ newrepo; seed; "$queue" init >/dev/null
 out=$("$queue" recover-spec --issue 4 2>&1); check "print-only exits 0" "$?" "0"
 contains "no headings here" "$out" "the body is printed"
 check "no file was written" "$(ls .ai/specs | wc -l | tr -d ' ')" "0"
+
+echo "T65 a recovered spec records evidence, not a verdict it cannot prove"
+newrepo; seed; "$queue" init >/dev/null
+git init -q -b main; git config user.email t@example.com; git config user.name t
+printf 'x\n' > a.py; git add -A; git commit -qm base
+printf -- '---
+topic: two-transports
+status: ready
+gate: passed
+issue: 2
+revision: 1
+---
+
+## Problem Statement
+x
+' > .ai/specs/two.md
+"$queue" publish-spec --spec .ai/specs/two.md --issue 2 >/dev/null 2>&1
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/two.md >/dev/null 2>&1
+rm .ai/specs/two.md
+out=$("$queue" recover-spec --issue 2 --write 2>&1); check "write exits 0" "$?" "0"
+written=$(ls .ai/specs/*.md)
+check "ready at agent:plan" "$(grep -c '^status: ready$' "$written")" "1"
+check "the gate records its evidence" "$(grep -c '^gate: passed — recovered ' "$written")" "1"
+check "the base is HEAD" "$(grep -c "^base: $(git rev-parse HEAD)$" "$written")" "1"
+check "no touches are invented" "$(grep -c '^touches:' "$written")" "0"
+check "the recovery is marked" "$(grep -c '^recovered: ' "$written")" "1"
+check "the revision falls back to 1" "$(grep -c '^revision: 1$' "$written")" "1"
+check "a revision table is added" "$(grep -c '^## Revisions$' "$written")" "1"
+contains "the recovery commit" "$out" "the print says what the base means"
+
+echo "T65b recovery at agent:spec writes a draft, not a passed gate"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1; check "the issue reaches agent:spec" "$?" "0"
+marker_on 2 '<!-- spec: half -->
+
+## Problem Statement
+x'
+out=$("$queue" recover-spec --issue 2 --write 2>&1); check "write exits 0" "$?" "0"
+written=$(ls .ai/specs/*.md)
+check "the status is draft" "$(grep -c '^status: draft$' "$written")" "1"
+check "the gate names the work" "$(grep -c '^gate: needs-recovery$' "$written")" "1"
+contains "status: draft" "$out" "the print names the unfinished state"
+out=$("$queue" move --issue 2 --to agent:plan --spec "$written" 2>&1); check "a draft cannot move up" "$?" "1"
+
+echo "T65c a recovered spec takes its revision from the plan that recorded it"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---
+topic: drift
+status: ready
+gate: passed
+issue: 2
+revision: 3
+---
+
+## Problem Statement
+x
+' > .ai/specs/drift.md
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---
+issue: 2
+spec: .ai/specs/drift.md@3
+---
+
+# plan
+' > .ai/plans/2026-01-01-x/00-index.md
+rm .ai/specs/drift.md
+marker_on 2 '<!-- spec: drift -->
+
+## Problem Statement
+x'
+"$queue" recover-spec --issue 2 --write >/dev/null 2>&1; check "write exits 0" "$?" "0"
+check "the revision comes from the plan" "$(grep -c '^revision: 3$' .ai/specs/*.md)" "1"
 
 echo "T51 priority sets one value and replaces the old one"
 newrepo; seed; "$queue" init >/dev/null
@@ -2142,6 +2214,182 @@ printf -- '---\ntopic: noted\nstatus: ready\ngate: passed — two transports set
 "$queue" publish-spec --spec .ai/specs/noted.md --issue 2 >/dev/null 2>&1; check "a noted pass publishes" "$?" "0"
 "$queue" move --issue 2 --to agent:plan --spec .ai/specs/noted.md >/dev/null 2>&1; check "a noted pass moves" "$?" "0"
 has "agent:plan" "$(labels_of_issue 2)" "the rung moved"
+
+echo "T65d a ticket body with no spec marker is not recovered"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" recover-spec --issue 2 --write 2>&1); check "write exits 1" "$?" "1"
+contains "write the spec" "$out" "the refusal names the remedy"
+check "no file was written" "$(ls .ai/specs | wc -l | tr -d ' ')" "0"
+
+echo "T65e a dry run writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+marker_on 2 '<!-- spec: half -->
+
+## Problem Statement
+x'
+out=$("$queue" recover-spec --issue 2 --write --dry-run 2>&1); check "dry run exits 0" "$?" "0"
+contains "would write" "$out" "the dry run says what it would do"
+check "the dry run wrote nothing" "$(ls .ai/specs | wc -l | tr -d ' ')" "0"
+
+echo "T66 reconcile restores a lost spec and keeps the rung"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
+"$queue" publish-spec --spec .ai/specs/two.md --issue 2 >/dev/null 2>&1
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/two.md >/dev/null 2>&1
+rm .ai/specs/two.md
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+has "agent:plan" "$(labels_of_issue 2)" "the rung stayed"
+contains "spec file recovered" "$out" "the comment names the recovery"
+check "a file exists again" "$(ls .ai/specs/*.md | wc -l | tr -d ' ')" "1"
+check "verify is clean" "$("$queue" verify >/dev/null 2>&1; echo $?)" "0"
+
+echo "T66b nothing recoverable still parks for a human"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: gone\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/gone.md
+marker_on 2 '<!-- spec: gone -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/gone.md >/dev/null 2>&1
+rm .ai/specs/gone.md
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+for i in d["issues"]:
+    if i["number"] == 2:
+        i["comments"] = [c for c in i["comments"] if not c["body"].startswith("<!-- spec:")]
+        i["body"] = "## Outcome\nx\n\n## Boundary\ny\n"
+json.dump(d, open(sys.argv[1], "w"), indent=1)
+PY
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+has "human:triage" "$(labels_of_issue 2)" "the item parks for a human"
+contains "no spec text" "$out" "the comment says why"
+
+echo "T66c reconcile sends a lost plan back to agent:plan, not to a human"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: built\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/built.md
+marker_on 2 '<!-- spec: built -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/built.md >/dev/null 2>&1
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+"$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
+rm -rf .ai/plans/2026-01-01-x
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+has "agent:plan" "$(labels_of_issue 2)" "the rung dropped one step, not to a human"
+hasnt "agent:build" "$(labels_of_issue 2)" "the build label is gone"
+contains "Re-plan from" "$out" "the comment names the next step"
+
+echo "T66d an untyped item parks instead of taking an agent rung"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: untyped\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/untyped.md
+marker_on 2 '<!-- spec: untyped -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/untyped.md >/dev/null 2>&1
+rm .ai/specs/untyped.md
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+for i in d["issues"]:
+    if i["number"] == 2:
+        i["labels"] = ["agent:plan"]
+json.dump(d, open(sys.argv[1], "w"), indent=1)
+PY
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+has "human:triage" "$(labels_of_issue 2)" "the missing kind parks the item"
+contains "kind and a priority" "$out" "the comment names what is missing"
+
+fake_claim() { # $1 issue, $2 login, $3 started stamp
+  python3 - "$FAKEGH_STATE" "$1" "$2" "$3" <<'PY'
+import json, sys
+p, n, who, started = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
+d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] != n:
+        continue
+    if who not in i["assignees"]:
+        i["assignees"].append(who)
+    i["comments"].append({"id": 900 + n, "body": f"claim: {who}\n\n- work: plan\n- started: {started}\n- host: h", "author": who})
+json.dump(d, open(p, "w"), indent=1)
+PY
+}
+
+echo "T67 release clears a dead claim and keeps the rung"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: held\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/held.md
+marker_on 2 '<!-- spec: held -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/held.md >/dev/null 2>&1
+fake_claim 2 other-agent 2020-01-01T00:00:00Z
+contains "nothing claimable" "$("$queue" claim --stage agent:plan 2>&1)" "an assigned issue is off the frontier"
+out=$("$queue" release --issue 2 --reason "session died" 2>&1); check "release exits 0" "$?" "0"
+contains "#2 released from agent:plan" "$out" "the command prints the rung it kept"
+check "the assignee is gone" "$(field 2 assignees)" ""
+has "agent:plan" "$(labels_of_issue 2)" "the rung is unchanged"
+check "the thread records why" "$(last_comment 2)" "Released from agent:plan: session died"
+contains "release --issue" "$("$queue" --help 2>&1)" "the help names the release command"
+"$queue" release --issue 2 --reason "again" >/dev/null 2>&1; check "a second release exits 1" "$?" "1"
+"$queue" release --issue 2 >/dev/null 2>&1; check "no reason exits 1" "$?" "1"
+
+echo "T67b release --stale clears the old claim and leaves the fresh one"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+fake_claim 2 other-agent 2020-01-01T00:00:00Z
+fake_claim 3 other-agent "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+out=$("$queue" release --stale --reason "night run died" 2>&1); check "exit 0" "$?" "0"
+contains "#2 released from agent:spec" "$out" "the stale claim is named"
+case "$out" in *"#3"*) bad "the fresh claim is left alone" "$out" ;; *) ok "the fresh claim is left alone" ;; esac
+check "issue 2 is free" "$(field 2 assignees)" ""
+check "issue 3 still holds" "$(field 3 assignees)" "other-agent"
+WORK_QUEUE_CLAIM_TTL_HOURS=0 "$queue" release --stale --reason "ttl zero" >/dev/null 2>&1
+check "a zero limit frees the fresh claim too" "$(field 3 assignees)" ""
+"$queue" release --stale --issue 2 --reason x >/dev/null 2>&1; check "issue and stale together are refused" "$?" "1"
+
+echo "T68 verify reports a claim older than the time to live"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+fake_claim 2 other-agent 2020-01-01T00:00:00Z
+out=$("$queue" verify 2>&1); check "verify exits 3" "$?" "3"
+contains "V17 #2" "$out" "the stale claim is drift"
+contains "other-agent" "$out" "the finding names the login"
+fake_claim 2 other-agent "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+case "$("$queue" verify 2>&1)" in *"V17 #2"*) bad "a fresh claim gives no line" ;; *) ok "a fresh claim gives no line" ;; esac
+out=$(WORK_QUEUE_CLAIM_TTL_HOURS=0 "$queue" verify 2>&1)
+case "$out" in *"V17 #2"*) ok "a zero limit reports the fresh claim" ;; *) bad "a zero limit reports the fresh claim" "$out" ;; esac
+
+echo "T68b reconcile leaves a stale claim standing, and release clears the finding"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+fake_claim 2 other-agent 2020-01-01T00:00:00Z
+"$queue" reconcile >/dev/null 2>&1; check "reconcile exits 0" "$?" "0"
+contains "V17 #2" "$("$queue" verify 2>&1)" "reconcile leaves the claim alone"
+has "agent:spec" "$(labels_of_issue 2)" "the rung did not move"
+"$queue" release --issue 2 --reason "clearing it" >/dev/null 2>&1
+case "$("$queue" verify 2>&1)" in *"V17 #2"*) bad "a released claim gives no V17" ;; *) ok "a released claim gives no V17" ;; esac
+
+echo "T69 reconcile --dry-run writes no recovered spec"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: dry\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/dry.md
+marker_on 2 '<!-- spec: dry -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/dry.md >/dev/null 2>&1
+rm .ai/specs/dry.md
+out=$("$queue" reconcile --dry-run 2>&1); check "the dry run exits 0" "$?" "0"
+check "the dry run wrote nothing" "$(ls .ai/specs | wc -l | tr -d ' ')" "0"
+has "agent:plan" "$(labels_of_issue 2)" "the dry run moved no label"
+"$queue" reconcile >/dev/null 2>&1; check "the real run exits 0" "$?" "0"
+check "the real run wrote the file" "$(ls .ai/specs/*.md | wc -l | tr -d ' ')" "1"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -267,13 +267,39 @@ def _claim_comment(n, me):
     return mine[-1]["id"], mine[-1]["body"]
 
 
-def _newest_claim_body(bodies):
+def newest_claim_body(bodies):
     """Return the body of the newest claim comment, or "" when there is none."""
     newest = ""
     for text in bodies:
         if text.startswith("claim:"):
             newest = text
     return newest
+
+
+def _stale_claims():
+    """Open issue numbers whose claim is older than the claim TTL.
+
+    An issue with no assignee is skipped. An unreadable or future `- started:`
+    value is not stale.
+    """
+    issues = tracker.get().list_issues(state="open")
+    if issues is None:
+        errors.envfail("could not list the issues")
+    stale = []
+    for issue in issues:
+        if not issue["assignees"]:
+            continue
+        bodies = tracker.get().comment_bodies(issue["number"])
+        if bodies is None:
+            errors.envfail(f"could not read the comments on #{issue['number']}")
+        newest = newest_claim_body(bodies)
+        started = labels.claim_started(newest)
+        age = labels.claim_age_hours(started)
+        if age is None:
+            continue
+        if age > labels.claim_ttl_hours():
+            stale.append(issue["number"])
+    return stale
 
 
 def _is_our_claim(first_line, me):
@@ -397,7 +423,7 @@ def cmd_claim(args, dry):
         bodies = tracker.get().comment_bodies(target)
         if bodies is None:
             errors.envfail(f"could not read back the claim on #{target}")
-        newest = _newest_claim_body(bodies)
+        newest = newest_claim_body(bodies)
         if not _is_our_claim(newest.split("\n")[0], me):
             _refuse_lost_claim(target, me, newest)
         art, nxt = _claim_artefact(stage, target)
@@ -419,7 +445,7 @@ def cmd_claim(args, dry):
     bodies = tracker.get().comment_bodies(target)
     if bodies is None:
         errors.envfail(f"could not read back the claim on #{target}")
-    newest = _newest_claim_body(bodies)
+    newest = newest_claim_body(bodies)
     first = newest.split("\n")[0]
     if not _is_our_claim(first, me):
         _refuse_lost_claim(target, me, newest)
@@ -655,6 +681,48 @@ def cmd_park(args, dry):
     tracker.get().post_comment(n, f"Parked at {to}: {reason}", dry)
     labels.apply_queue_label(n, to, dry)
     labels.clear_assignees(n, dry)
+    return 0
+
+
+def cmd_release(args, dry):
+    issue = _opt(args, "--issue")
+    stale = "--stale" in args
+    reason = _opt(args, "--reason")
+    _unknown(args, {"--issue", issue, "--stale", "--reason", reason})
+    if not reason:
+        errors.die("usage: work-queue release (--issue N | --stale) --reason TEXT")
+    if bool(issue) == stale:
+        errors.die("usage: work-queue release (--issue N | --stale) --reason TEXT")
+    tracker.get().preflight()
+    targets = [issue] if issue else _stale_claims()
+    released = 0
+    for n in targets:
+        current = labels.labels_of(n)
+        if current is None:
+            errors.envfail(f"could not read the labels of #{n}")
+        rung = next((x for x in current.split() if labels.is_queue(x)), "")
+        if not rung:
+            errors.die(f"#{n} carries no queue label")
+        assignees = labels.assignees_of(n)
+        if assignees is None:
+            errors.envfail(f"could not read the assignees of #{n}")
+        if not assignees:
+            errors.die(f"#{n} has no assignee to release")
+        labels.clear_assignees(n, dry)
+        tracker.get().post_comment(n, f"Released from {rung}: {reason}", dry)
+        if dry:
+            print(f"would release #{n}")
+            released += 1
+            continue
+        again = labels.assignees_of(n)
+        if again is None:
+            errors.drift(f"could not read back the assignees of #{n}")
+        if again:
+            errors.drift(f"#{n} still carries an assignee after release")
+        print(f"#{n} released from {rung}")
+        released += 1
+    if not released:
+        print("nothing to release")
     return 0
 
 
@@ -963,6 +1031,30 @@ def cmd_publish_spec(args, dry) -> int:
     return 0
 
 
+def _recovery_verdict(n):
+    """(status, gate, revision) from what the label and the plan index prove."""
+    current = labels.labels_of(n) or ""
+    planned = any(
+        labels.has_label(current, rung) for rung in ("agent:plan", "agent:build")
+    )
+    revision = "1"
+    directory = artefacts.plan_dir_for(n)
+    if directory:
+        index = os.path.join(directory, artefacts.resolved("plan_index", "00-index.md"))
+        recorded = artefacts.frontmatter_field(index, "spec")
+        if "@" in recorded:
+            tail = recorded.rsplit("@", 1)[1].strip()
+            if tail.isdigit():
+                revision = tail
+    if planned:
+        return (
+            "ready",
+            f"passed — recovered {date.today().isoformat()} from tracker",
+            revision,
+        )
+    return "draft", "needs-recovery", revision
+
+
 def _recovered_file(issue, text, spec_comments, read):
     """Where a recovered spec lands, and its text. One issue keeps one file."""
     existing = artefacts.spec_path_for(issue)
@@ -975,21 +1067,60 @@ def _recovered_file(issue, text, spec_comments, read):
     topic = marker.group(1).strip() if marker else slug_of(read["title"])
     body = text[marker.end():] if marker else text
     spec_in = "comment" if spec_comments else "body"
+    status, gate, revision = _recovery_verdict(issue)
+    recovered = date.today().isoformat()
+    base = artefacts.head_commit()
     stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
     path = Path(artefacts.resolved("specs", ".ai/specs")) / (
         f"{stamp}-{slug_of(topic)}-design.md"
     )
-    front = (
-        "---\n"
-        f"topic: {topic}\n"
-        "status: ready\n"
-        "gate: passed\n"
-        f"issue: {issue}\n"
-        f"spec_in: {spec_in}\n"
-        "revision: 1\n"
-        "---\n\n"
-    )
+    front_lines = [
+        "---",
+        f"topic: {topic}",
+        f"status: {status}",
+        f"gate: {gate}",
+        f"issue: {issue}",
+        f"spec_in: {spec_in}",
+        f"revision: {revision}",
+        f"recovered: {recovered}",
+    ]
+    if base:
+        front_lines.append(f"base: {base}")
+    front_lines.append("---")
+    front = "\n".join(front_lines) + "\n\n"
+    # Append ## Revisions table if not present
+    if "## Revisions" not in body:
+        body = body.rstrip() + "\n\n## Revisions\n\n"
+        body += "| Rev | Date | Base | What changed |\n"
+        body += "|-----|------|------|--------------|\n"
+        body += f"| {revision} | {recovered} | {base or 'none'} | recovered from the tracker |\n"
     return path, front + body
+
+
+def recover_to_file(n, dry=False):
+    """Recover a spec to a file. Returns (path, status) or ("", "") when no spec text."""
+    read = tracker.get().get_issue(n)
+    if read is None:
+        errors.envfail(f"could not read #{n}")
+    marked = tracker.get().comment_bodies(n)
+    if marked is None:
+        errors.envfail(f"could not read #{n}")
+    spec_comments = [t for t in marked if t.startswith("<!-- spec:")]
+    text = spec_comments[-1] if spec_comments else read["body"]
+    if not spec_comments and not text.lstrip().startswith(gates.SPEC_MARK):
+        return "", ""
+    path, content = _recovered_file(n, text, spec_comments, read)
+    if not dry:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    # Under dry no file exists, so status cannot be read back from it; derive it
+    # from the content that was (or would be) written instead.
+    status = ""
+    for line in content.splitlines():
+        if line.startswith("status: "):
+            status = line[len("status: "):].strip()
+            break
+    return str(path), status
 
 
 def cmd_recover_spec(args, dry) -> int:
@@ -999,6 +1130,25 @@ def cmd_recover_spec(args, dry) -> int:
     if not issue:
         errors.die("usage: work-queue recover-spec --issue N [--write]")
     tracker.get().preflight()
+    if write:
+        path, status = recover_to_file(issue, dry=dry)
+        if not path:
+            errors.die(f"#{issue} carries no spec text to recover; write the spec instead")
+        if dry:
+            print(f"would write {path}")
+            return 0
+        print(f"wrote {path}")
+        base = artefacts.head_commit()
+        if base:
+            print(f"base: {base} is the recovery commit, not the commit its gate passed at")
+        else:
+            print("no base: field; treat this file as unverified until re-planned")
+        if status == "ready":
+            print(f"next: work-queue move --issue {issue} --to agent:plan --spec {path}")
+        else:
+            print(f"next: finish the draft at {path} (status: {status})")
+        return 0
+    # print-only path keeps today's behaviour
     read = tracker.get().get_issue(issue)
     if read is None:
         errors.envfail(f"could not read #{issue}")
@@ -1010,17 +1160,6 @@ def cmd_recover_spec(args, dry) -> int:
     if not text:
         if tracker.get().get_issue(issue) is None:
             errors.die(f"no such issue: #{issue}")
-    if write:
-        path, content = _recovered_file(issue, text, spec_comments, read)
-        if dry:
-            print(f"would write {path}")
-            return 0
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content)
-        print(f"wrote {path}")
-        print("no base: field; treat this file as unverified until re-planned")
-        print(f"next: work-queue move --issue {issue} --to agent:plan --spec {path}")
-        return 0
     print(text)
     return 0
 
