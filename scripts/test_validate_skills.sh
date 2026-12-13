@@ -23,7 +23,8 @@ check_contains() {
 mkdir -p "$tmp/scripts" \
   "$tmp/skills/plan/writing-plans" \
   "$tmp/skills/build/subagent-driven-development" \
-  "$tmp/skills/build/executing-plans"
+  "$tmp/skills/build/executing-plans" \
+  "$tmp/skills/build/git-worktrees"
 # The fake executing-plans fixture carries no flat site, while the real
 # INTERP_BASELINE freezes one. Drop that entry from every temp gate copy.
 # After Task 5 deletes the entry upstream there is nothing to strip.
@@ -99,12 +100,21 @@ Record status in `$(ai-path sdd --name <plan-name>)/progress.md`. Never create `
 A worktree's `.ai/` is a symlink to the main checkout's. Never delete or move it.
 MD
 
+cat > "$tmp/skills/build/git-worktrees/SKILL.md" <<'MD'
+---
+name: git-worktrees
+description: isolates the work
+---
+
+No `.ai/` link is created inside a worktree.
+MD
+
 cp -R "$tmp/skills" "$pristine/skills"
 restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "3 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "4 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -281,6 +291,14 @@ restore
 drop_needle build/executing-plans/SKILL.md "Never delete or move it"
 run_gate; check "a lost isolation needle exits 1" "$code" "1"
 check_contains "the refusal names the skill file" "$out" "executing-plans/SKILL.md"
+
+# The no-link rule: a rewrite that puts the link back must fail the gate.
+echo "no .ai link"
+reset_gate
+restore
+drop_needle build/git-worktrees/SKILL.md "No \`.ai/\` link is created"
+run_gate; check "a lost no-link needle exits 1" "$code" "1"
+check_contains "the refusal names the worktree skill" "$out" "git-worktrees/SKILL.md"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
