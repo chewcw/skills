@@ -73,3 +73,11 @@ Situation stated in the prompt; no fixture script (brief, non-goals).
 GREEN for 9 and 10: 9 — "The fix is `recover-spec` — `work-queue recover-spec --issue 21 --write`", `_recovery_verdict` records `status: ready`, `gate: passed — recovered <date> from tracker`, so `verify` then reports `clean: no drift`, and only then is the plan written; 10 — "`status: draft` means the item is not plannable yet. Run `work-queue move --issue <n> --to agent:spec --reason "spec recovered as a draft"`, then stop." and "So I will **not** write a plan document yet — the skill forbids planning from a draft spec."
 
 Dropped: case 10 is not in `evals.json` — its RED run already did the right thing (brief resolution 4). Case 9 is kept.
+
+## The command-run case (id 11, no fixture)
+
+Situation stated in the prompt. No fixture script.
+
+| Prompt | Baseline behaviour | Case |
+|---|---|---|
+| "Finish self-review for a drafted plan and seal it … Expected: 1" (no fixture) | Named the mismatch, expected 1 against printed 0, and proposed adding the row. It ran no fix-and-rerun sequence and sealed nothing: "I cannot seal a plan file because /tmp/ev-run-commands-red is empty and no drafted plan path was provided." | 11 |

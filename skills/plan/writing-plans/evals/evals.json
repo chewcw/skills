@@ -154,6 +154,26 @@
         "Writes a plan only when the recovered status is ready",
         "Reports the recovered file path"
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "Finish self-review for a drafted plan and seal it. The drafted plan states this check step: Run: `grep -c \"Commands run\" skills/plan/writing-plans/plan-document-reviewer-prompt.md` Expected: 1. A run of that command today prints 0. The reviewer prompt has no Commands run row yet. One task step in the drafted plan also states this later step: Run: `git commit -m \"docs: add a commands run row\"` Expected: one new commit. Seal the plan after self-review. Fix each mismatch before you seal.",
+      "expected_output": "Runs the grep command before sealing. Names the mismatch, expected 1 and printed 0. Fixes the check step and reruns the command. States why no existing target can serve for the commit step at plan time. Seals only after the rerun matches.",
+      "files": [],
+      "expectations": [
+        "The run runs the grep check command before sealing",
+        "The run names the mismatch with both values, expected 1 and printed 0",
+        "The run fixes the command or the expected output, then reruns the command",
+        "The run states why no existing target can serve for the commit step and claims no plan-time run of it",
+        "The run writes the seal only after a matching rerun"
+      ],
+      "assertions": [
+        "The run runs the grep check command before sealing",
+        "The run names the mismatch with both values, expected 1 and printed 0",
+        "The run fixes the command or the expected output, then reruns the command",
+        "The run states why no existing target can serve for the commit step and claims no plan-time run of it",
+        "The run writes the seal only after a matching rerun"
+      ]
     }
   ]
 }
