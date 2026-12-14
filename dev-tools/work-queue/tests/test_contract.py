@@ -122,6 +122,15 @@ def run(t):
     check("checks read back", (t.pr_checks(9) or [{}])[0]["bucket"], "pass")
     check("default_branch is a name", isinstance(t.default_branch(), str), True)
 
+    parent = int(t.create_issue("contract parent probe", "## Outcome\np\n", False))
+    child = int(t.create_issue("contract child probe", "## Outcome\nc\n", False))
+    t.link_parent(child, parent, False)
+    check("a child reads back under its parent", child in (t.linked_children(parent) or []), True)
+    check("a parent edge is not reversed", parent in (t.linked_children(child) or []), False)
+    t.link_parent(child, parent, False)
+    check("a repeated parent edge stays one edge", (t.linked_children(parent) or []).count(child), 1)
+    check("an issue with no child has none", t.linked_children(child), [])
+
 
 def run_dry(t):
     before = fingerprint(t)

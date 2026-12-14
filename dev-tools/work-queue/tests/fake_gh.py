@@ -7,7 +7,8 @@ same way gh does. FAKEGH_DROP_LABELS makes `--add-label` silently do nothing, wh
 is how we test the read-back. FAKEGH_DROP_BODY makes `issue edit` report success
 without changing the body. FAKEGH_DROP_COMMENTS makes `issue comment` report
 success without adding the comment. FAKEGH_DROP_DEPS makes an edge write report
-success and store nothing. FAKEGH_NO_REPO makes `repo view` fail, which is how we
+success and store nothing. FAKEGH_DROP_SUBISSUES makes a sub-issue write report
+success without adding the child. FAKEGH_NO_REPO makes `repo view` fail, which is how we
 test the no-tracker exit. FAKEGH_FAIL_LABEL names one label whose create exits 4 with a 403 message; FAKEGH_FAIL_LABEL_TIMES is how many attempts fail first (default 1). The fake matches plain words, not the real search syntax.
 """
 import json
@@ -19,6 +20,7 @@ STATE = os.environ["FAKEGH_STATE"]
 DROP = set(filter(None, os.environ.get("FAKEGH_DROP_LABELS", "").split(",")))
 DROP_BODY = bool(os.environ.get("FAKEGH_DROP_BODY"))
 DROP_DEPS = bool(os.environ.get("FAKEGH_DROP_DEPS"))
+DROP_SUBISSUES = bool(os.environ.get("FAKEGH_DROP_SUBISSUES"))
 FAIL_LABEL = os.environ.get("FAKEGH_FAIL_LABEL", "")
 FAIL_LABEL_TIMES = int(os.environ.get("FAKEGH_FAIL_LABEL_TIMES") or 1)
 
@@ -179,6 +181,24 @@ def main():
                     edges.append(blocking)
                     save(d)
             out([issue_json(find(d, x)) for x in edges], jq_of(a))
+        if len(parts) >= 6 and parts[5] == "sub_issues":
+            issue = find(d, parts[4])
+            if issue is None:
+                fail("Not Found")
+            children = issue.setdefault("children", [])
+            if method == "POST":
+                target = payload.get("sub_issue_id")
+                child = next((i["number"] for i in d["issues"] if issue_id(i) == target), None)
+                if child is None:
+                    fail("fake gh: unknown sub_issue_id " + str(target))
+                elsewhere = any(child in x.get("children", []) and x is not issue
+                                for x in d["issues"])
+                if elsewhere:
+                    fail("fake gh: issue already has a parent", 422)
+                if not DROP_SUBISSUES and child not in children:
+                    children.append(child)
+                    save(d)
+            out([issue_json(find(d, x)) for x in children], jq_of(a))
         # repos/o/r/issues/<n>/comments
         if "comments" in FAILS and method == "GET":
             fail("fake gh: forced read failure (comments)")

@@ -1004,7 +1004,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.23.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.24.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -2089,11 +2089,37 @@ cmp -s "$tmp/before.json" "$FAKEGH_STATE" && ok "a dry run wrote nothing" || bad
 FAKEGH_DROP_DEPS=1 "$queue" link --issue 5 --blocked-by 3 >/dev/null 2>&1
 check "a dropped edge exits 3" "$?" "3"
 
+echo "T70 link records a parent edge and reads it back"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" link --issue 5 --parent 1 2>&1)
+check "parent link exit" "$?" "0"
+contains "#5 child of #1" "$out" "parent link names both issues"
+check "the child landed" "$(field 1 children)" "5"
+"$queue" link --issue 5 --parent 1 >/dev/null 2>&1
+check "a repeat parent link exits 0" "$?" "0"
+check "a repeat keeps one child" "$(field 1 children)" "5"
+for bad in "--issue 5 --parent 5" "--issue 5" "--issue 5 --parent two" "--issue 5 --parent 1 --blocked-by 2"; do
+  "$queue" link $bad >/dev/null 2>&1
+  check "parent link refuses $bad" "$?" "1"
+done
+"$queue" link --issue 5 --parent 3 >/dev/null 2>&1
+check "a second parent exits 3" "$?" "3"
+check "the child stayed with its parent" "$(field 1 children)" "5"
+check "no child landed on the second parent" "$(jq -r '.issues[] | select(.number==3) | .children // [] | length' "$FAKEGH_STATE")" "0"
+cp "$FAKEGH_STATE" "$tmp/before.json"
+out=$("$queue" link --issue 4 --parent 1 --dry-run 2>&1)
+check "dry parent link exit" "$?" "0"
+contains "would link #4 as a child of #1" "$out" "a dry parent run says what it would do"
+cmp -s "$tmp/before.json" "$FAKEGH_STATE" && ok "a dry parent run wrote nothing" || bad "a dry parent run wrote nothing"
+FAKEGH_DROP_SUBISSUES=1 "$queue" link --issue 4 --parent 1 >/dev/null 2>&1
+check "a dropped parent write exits 3" "$?" "3"
+
 echo "T60 the reference and the help name the link command"
 out=$("$queue" docs 2>&1)
 check "docs exit" "$?" "0"
-contains "work-queue link --issue N --blocked-by M" "$out" "the reference names link"
-contains "link --issue N --blocked-by M" "$("$queue" --help 2>&1)" "the help lists link"
+contains "work-queue link --issue N (--blocked-by M | --parent M)" "$out" "the reference names link"
+contains "work-queue link --issue N --parent M" "$out" "the reference names the parent edge"
+contains "link --issue N (--blocked-by M | --parent M)" "$("$queue" --help 2>&1)" "the help lists link"
 
 echo "T61 move refuses an agent rung with no priority"
 newrepo; seed; "$queue" init >/dev/null

@@ -18,6 +18,7 @@ class MemoryTracker:
         self.prs = {9: {"number": 9, "state": "merged", "head": "feat/pr", "base": "main"}}
         self.checks = {9: [{"bucket": "pass", "name": "suite", "link": ""}]}
         self.dependencies = {}
+        self.children = {}
         self.next_issue = 100
         self.next_comment = 0
 
@@ -112,6 +113,23 @@ class MemoryTracker:
 
     def linked_blockers(self, n):
         return list(self.dependencies.get(int(n), []))
+
+    def link_parent(self, n, parent, dry):
+        """Write one parent edge. A repeat keeps a single child.
+
+        A child already under another parent stays where it is. Moving a
+        slice between epics is not this method's job.
+        """
+        if dry:
+            return
+        if any(int(n) in kids for kids in self.children.values()):
+            return
+        kids = self.children.setdefault(int(parent), [])
+        if int(n) not in kids:
+            kids.append(int(n))
+
+    def linked_children(self, parent):
+        return list(self.children.get(int(parent), []))
 
     def post_comment(self, n, body, dry):
         if dry:

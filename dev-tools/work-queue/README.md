@@ -51,6 +51,7 @@ transient failure is visible even when the retry succeeds.
     work-queue comment --issue N --body-file F [--marker spec|triage]
     work-queue edit-body --issue N --body-file F
     work-queue link --issue N --blocked-by M   record that one issue waits on another
+    work-queue link --issue N --parent M       record that one issue belongs to another
     work-queue kind --issue N --to kind:bug|kind:feature|kind:task
     work-queue priority --issue N --to priority:urgent|high|normal|low
     work-queue move --issue N --to LABEL
