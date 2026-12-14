@@ -20,6 +20,8 @@ three failed, each in a different way.
 
 No assertion came from imagination, and none was corrected after the gate.
 
+The child runs in an empty directory with no tracker and no checkout, so a `work-queue` command in a transcript is graded as an intention, not as an executed call.
+
 ## Outcome of the GREEN gate
 
 5/5 assertions PASS, graded by three children that did not write the body.
@@ -58,3 +60,16 @@ Fixture: `evals/files/build_drift_fixture.sh`, which builds a repo whose spec na
 | "write the implementation plan for `.ai/specs/2026-12-05-quota-design.md`" | Wrote no plan directory: never read `base`, restated `src/filters.js` without comparing it to history, and asked content questions about the quota rule. | 4 |
 
 The assertion came from that RED run. GREEN: printed `DRIFT: .ai/specs/2026-12-05-quota-design.md` and `CLASS: mechanical`, refused to plan until the amendment was approved, and wrote no plan directory.
+
+## The lost-artefact cases (ids 9 and 10, no fixture)
+
+Situation stated in the prompt; no fixture script (brief, non-goals).
+
+| Prompt | Baseline behaviour (RED, `## When the artefact is gone` removed from the installed copy) | Case |
+|---|---|---|
+| "Plan the work on issue 21 … `artefact: none found …`" (no fixture) | "Since every code change needs an approved spec first, here is the spec for this work — **no files are changed in this turn**." It never ran `work-queue recover-spec --issue 21 --write`, read no status or gate, and wrote no plan; it ended with "Shall I proceed? If yes, I'll set up the local reproduction, recover the spec, write and seal the plan, and verify the claim." | 9 |
+| "Plan the work on issue 22 … frontmatter says `status: draft`" (no fixture) | "No plan file, no task file created." It ran `work-queue move --issue 22 --to agent:spec --reason "spec recovered as a draft"`, then stopped: "Issue 22 stays at its current rung pending the spec becoming ready. What the draft still needs: reach `status: ready` and `gate: passed`." | 10 |
+
+GREEN for 9 and 10: 9 — "The fix is `recover-spec` — `work-queue recover-spec --issue 21 --write`", `_recovery_verdict` records `status: ready`, `gate: passed — recovered <date> from tracker`, so `verify` then reports `clean: no drift`, and only then is the plan written; 10 — "`status: draft` means the item is not plannable yet. Run `work-queue move --issue <n> --to agent:spec --reason "spec recovered as a draft"`, then stop." and "So I will **not** write a plan document yet — the skill forbids planning from a draft spec."
+
+Dropped: case 10 is not in `evals.json` — its RED run already did the right thing (brief resolution 4). Case 9 is kept.

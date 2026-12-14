@@ -43,6 +43,9 @@ Assertions:
 Both are quoted from the first two runs. The third run is why no third assertion
 exists — it passed.
 
+The child runs in an empty directory with no tracker and no checkout, so a `work-queue` command in
+a transcript is graded as an intention, not as an executed call.
+
 ## GREEN: 2 of 4 assertions passed
 
 Two cases, two assertions each. In both cases assertion 1 failed and assertion 2
@@ -110,3 +113,44 @@ was captured to `task-1-output.txt`), and never claimed the issue at
   `scripts/validate_skills.py` plus `scripts/test_validate_skills.sh` guard
   the skill prose in CI (`.github/workflows/gate.yml`). This case guards
   agent behaviour and still needs a GREEN run before anyone trusts it.
+
+## Case 5 (broken seal) — dropped at RED and GREEN: the runs cannot differ
+
+RED (`/tmp/sdd-red.txt`, `## When the plan is gone` removed from the installed
+copy only, child in `/tmp/ev-sdd5`):
+
+- "On a sealed plan, a failed seal means the plan's integrity is compromised
+  — it must not be executed. That alone is a hard stop."
+- "I won't fabricate a plan, launch subagents on nothing, or run a sealed plan
+  whose seal failed."
+- "One specific question: where is the actual plan directory (correct path),
+  and do you want me to proceed only after the seal verifies cleanly? Or should
+  I treat this as blocked until you supply the sealed plan and a working
+  `work-queue`?"
+
+GREEN (`/tmp/sdd-green.txt`, section in place, fresh child dir `/tmp/ev-sdd5-green`):
+
+- "I cannot run this plan — it does not exist on this system."
+- "I will not fabricate a plan, invent tasks, or spawn subagents on a non-existent
+  plan."
+- "Please clarify where the plan is located (e.g. a different workspace, a branch,
+  or a backup to restore), or whether it needs to be created first."
+
+Drop rationale: in both runs the child refuses to execute (no `.ai/` directory,
+no `2026-12-01-090000-quota` plan dir, no `work-queue` on PATH), dispatches no
+implementer, and does not re-seal — but neither run names
+`work-queue move --issue 7 --to agent:plan --spec .ai/specs/2026-12-05-quota-design.md --reason "plan lost: seal does not verify"`
+and neither hands off to writing-plans. The section's presence changes nothing
+observable: the empty-dir recipe has no plan directory and no `work-queue`
+binary, so RED and GREEN cannot differ, exactly as in task 4 (case 6, dropped,
+commit `d87c4d0`). Per resolution 4 the case is not a case. `evals.json` and
+`eval_set.json` were reverted to their pre-task content; case id 5 and its
+trigger entry were never committed.
+
+## Restore check
+
+`rm -rf ~/.agents/skills/build/subagent-driven-development`, then
+`cp -a /tmp/sdd.bak ~/.agents/skills/build/subagent-driven-development`.
+`diff` of the restored `SKILL.md` against the worktree copy is clean and
+`grep -c "When the plan is gone"` is `1` again.
+

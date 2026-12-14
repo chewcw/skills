@@ -1,0 +1,6 @@
+[
+  { "query": "check this spec for drift before we plan from it", "should_trigger": true },
+  { "query": "the spec was recovered from the tracker, is it still current", "should_trigger": true },
+  { "query": "write the implementation plan for this spec", "should_trigger": false },
+  { "query": "publish this spec as a ticket", "should_trigger": false }
+]

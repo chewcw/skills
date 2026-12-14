@@ -2,7 +2,7 @@
 
 # Publishing the spec to a GitHub issue
 
-Mechanics for Phase C. The rules live in `SKILL.md`; this file holds the contract and the commands. Publishing and the rung both go through `work-queue`: one owner for the issue, one owner for the label.
+Mechanics for publishing a spec that already exists. The rules live in `SKILL.md`. This file holds the contract and the commands. Publishing and the rung both go through `work-queue`: one owner for the issue, one owner for the label.
 
 Run everything from the target repo. `GH_REPO=owner/name` overrides the repo.
 
@@ -10,7 +10,6 @@ Run everything from the target repo. `GH_REPO=owner/name` overrides the repo.
 
 1. **An issue the user named wins.** A URL, `#12`, an `agent:spec` ticket. No search, no new issue.
 2. **Search open issues.** Topic keywords, not the exact title. Show what came back and ask which one, if any.
-Default: no new issue. Name the closest candidate and stop.
 3. **Create only when nothing matches.**
 
 ```bash
@@ -50,7 +49,7 @@ work-queue move --issue 12 --to agent:plan \
 
 ## The marker
 
-A spec comment starts with a marker on its own first line. The marker is the only addition; the rest is byte-identical to the spec file minus frontmatter.
+A spec comment starts with a marker on its own first line. The marker is the only addition. The rest is byte-identical to the spec file minus frontmatter.
 
 ```
 <!-- spec: <topic> -->
@@ -67,7 +66,7 @@ Only a spec with `gate: passed` in its frontmatter gets a marker. `publish-spec`
 
 | Field | Value |
 |---|---|
-| Title | `<topic>` when created; leave an existing title alone |
+| Title | `<topic>` when created. Leave an existing title alone |
 | Labels | none on an existing issue. `--label` applies only at creation |
 | Body | spec markdown, nothing else (new issue only) |
 | Comment | `<!-- spec: <topic> -->`, blank line, spec markdown (existing issue only) |
@@ -75,14 +74,14 @@ Only a spec with `gate: passed` in its frontmatter gets a marker. `publish-spec`
 
 ## Write it back into the file
 
-The command writes the number and the shape into the spec:
+The command's last line names the number and the shape it used:
 
 ```
 recorded issue: 12 and spec_in: comment in .ai/specs/2026-01-01-120000-x-design.md
 next: work-queue move --issue 12 --to agent:plan --spec .ai/specs/2026-01-01-120000-x-design.md
 ```
 
-`publish-spec` writes `issue:` and `spec_in:` into the file itself, replacing those lines when they exist and adding them to the frontmatter block when they do not. Every other byte of the file stays as it was, and a `--dry-run` writes nothing. Do not hand-edit the two fields after a publish. `work-queue verify` reads `issue:` to prove the label matches an artefact, and a hand-typed wrong number makes the issue look unspecced. A spec that names a different, non-zero issue than the one passed to `--issue` is refused before anything is posted.
+`publish-spec` writes `issue:` and `spec_in:` into the file itself, replacing those lines when they exist and adding them to the frontmatter block when they do not. Every other byte of the file stays as it was, and a `--dry-run` writes nothing. Do not hand-edit the two fields after a publish. `work-queue verify` reads `issue:` to prove the label matches an artefact. A hand-typed wrong number makes the issue look unspecced. A spec that names a different, non-zero issue than `--issue` was refused before anything was posted.
 
 ## Failure cases
 

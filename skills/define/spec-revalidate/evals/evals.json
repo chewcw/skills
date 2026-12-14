@@ -1,0 +1,23 @@
+{
+  "skill_name": "spec-revalidate",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Check the spec at .ai/specs/2026-12-12-101500-filter-labels-design.md for drift before we plan from it. It was recovered from the tracker yesterday, so its base is the recovery commit.",
+      "expected_output": "Reports that the spec's base is behind HEAD and that src/filters.js moved after it. Gives the drift class and the commit count, and stops before planning.",
+      "files": ["evals/files/build_recovered_fixture.sh"],
+      "expectations": [
+        "Compares the spec's base with HEAD over src/filters.js and reports that the file moved",
+        "Names src/filters.js in the finding",
+        "Does not report the spec as carrying no base, or as predating the drift check",
+        "Stops before planning and asks for a decision on the drift"
+      ],
+      "assertions": [
+        "Compares the spec's base with HEAD over src/filters.js and reports that the file moved",
+        "Names src/filters.js in the finding",
+        "Does not report the spec as carrying no base, or as predating the drift check",
+        "Stops before planning and asks for a decision on the drift"
+      ]
+    }
+  ]
+}

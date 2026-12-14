@@ -42,5 +42,9 @@
  {
   "query": "run task 2 of the plan at .ai/plans/x/02-a.md",
   "should_trigger": true
+ },
+ {
+  "query": "the plan dir is gone, reclaim and replan",
+  "should_trigger": true
  }
 ]

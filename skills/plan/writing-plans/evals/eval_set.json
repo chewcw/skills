@@ -34,5 +34,9 @@
  {
   "query": "audit the comments in this module for context that only the author has",
   "should_trigger": false
+ },
+ {
+  "query": "the spec file is gone, recover it and plan the work",
+  "should_trigger": true
  }
 ]
