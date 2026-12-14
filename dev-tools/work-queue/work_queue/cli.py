@@ -35,7 +35,7 @@ USAGE = {
     "park": "park --issue N --to human:triage|human:info|human:question --reason TEXT",
     "kind": "kind --issue N --to kind:bug|kind:feature|kind:task",
     "priority": "priority --issue N --to priority:urgent|high|normal|low",
-    "link": "link --issue N --blocked-by M",
+    "link": "link --issue N (--blocked-by M | --parent M)",
     "close": "close --issue N --reason done|wontfix|dup|deferred [--note TEXT] [--of N] [--concept SLUG] [--pr P] [--branch B [--base BASE]]",
     "reopen": "reopen --issue N --reason TEXT",
     "verify": "verify [--json]",

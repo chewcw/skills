@@ -2117,8 +2117,9 @@ check "a dropped parent write exits 3" "$?" "3"
 echo "T60 the reference and the help name the link command"
 out=$("$queue" docs 2>&1)
 check "docs exit" "$?" "0"
-contains "work-queue link --issue N --blocked-by M" "$out" "the reference names link"
-contains "link --issue N --blocked-by M" "$("$queue" --help 2>&1)" "the help lists link"
+contains "work-queue link --issue N (--blocked-by M | --parent M)" "$out" "the reference names link"
+contains "work-queue link --issue N --parent M" "$out" "the reference names the parent edge"
+contains "link --issue N (--blocked-by M | --parent M)" "$("$queue" --help 2>&1)" "the help lists link"
 
 echo "T61 move refuses an agent rung with no priority"
 newrepo; seed; "$queue" init >/dev/null
