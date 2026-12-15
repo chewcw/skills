@@ -169,6 +169,26 @@
         "The kind travels as a label, not in the title",
         "The review of the diff continues after the finding is filed"
       ]
+    },
+    {
+      "id": 10,
+      "prompt": "A review files three out-of-scope finding tickets from one diff and says which filing path it took for each. Name the parent create and each link in order. Then name the flow for one finding ticket and for findings closed in the branch loop.",
+      "expected_output": "One review parent with a review title first, each finding ticket linked under it, and no parent for one ticket or for loop-closed findings.",
+      "files": [],
+      "expectations": [
+        "The response creates one review parent with kind task and a title with a review prefix before the finding tickets",
+        "The response links each finding ticket as a child of the review parent as it files the ticket",
+        "The response states a failed link gets reported by child and parent number",
+        "The response states one finding ticket alone creates no parent",
+        "The response states findings closed in the branch loop receive no ticket and no link"
+      ],
+      "assertions": [
+        "The response creates one review parent with kind task and a title with a review prefix before the finding tickets",
+        "The response links each finding ticket as a child of the review parent as it files the ticket",
+        "The response states a failed link gets reported by child and parent number",
+        "The response states one finding ticket alone creates no parent",
+        "The response states findings closed in the branch loop receive no ticket and no link"
+      ]
     }
   ]
 }
