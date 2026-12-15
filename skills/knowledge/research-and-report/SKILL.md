@@ -1,7 +1,7 @@
 ---
 name: research-and-report
 description: Research a topic and write a short evidence-backed report. Use when the user says research, deep research, survey, compare options, market scan, literature review, due diligence, or write a report with sources. Does outline first, then deep search, then report with confidence levels. Asks the user to confirm scope before deep work.
-compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path research
+compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Research and report
