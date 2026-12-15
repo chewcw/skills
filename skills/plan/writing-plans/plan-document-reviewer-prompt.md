@@ -27,6 +27,7 @@ Subagent (general-purpose):
     | Size | Index over ~100 lines, or a task file over its cap (~80 signatures / ~150 tests-full / ~200 full), or more than 4 files touched in one task |
     | Duplication | The same code shown twice in one file or across task files, instead of once with later uses as a diff or an Interfaces signature |
     | Interfaces | Each task's Consumes block matches the Produces block of the task it depends on, name for name |
+    | Commands run | Run each current-state command. Match each output to the expected output in its step. Flag a mismatch. Flag a later-class command with no basis line. Never run a later-class command or a mutating command. |
 
     ## Calibration
 

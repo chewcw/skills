@@ -340,6 +340,8 @@ After writing the complete plan, check it against the spec yourself. No subagent
 12. **Skill-text lint:** For each skill Markdown file a task creates or edits, build a scratch copy outside the repo with the drafted changes applied. Run scripts/ste_lint.py on the scratch copy and on the current file. Count hard findings only. The scratch copy must add no hard finding. A new file must have zero hard findings. Baseline slack does not pass a new hard finding. Fix only drafted lines and re-run the count. Edit no existing target line to make a drafted line pass. If the repo has no such linter, scan added lines by hand for semicolons, sentences over 25 words, and keeper conflicts from item 10. Seal only when the scan is clean for every covered file.
 13. **Internal path references:** Scan added skill prose for a backticked token that starts with a references, scripts, assets, examples, or evals prefix. A markdown link with such a path counts the same way. The gate reads such a token as a file the skill must ship. Name that file in the task Files list, or drop the backticks. A bare file name needs no file. Seal only when each such token resolves or carries no backticks.
 
+14. **Command runs:** A current-state command is a run step whose expected output states the current repo state. Run each current-state command before sealing. Match the output to the expected output in the step. On a mismatch, fix the command or the expected output in the plan file. Rerun the fixed command. Seal only after a clean rerun. A later-class command runs only after this plan's edits. Write `Later-class:` in that step. A commit step is later-class. Do not run a later-class command at plan time. Give its step one basis line. The basis line names a run of the same command shape on an existing target. Or the basis line states why no existing target can serve. A command with no basis line fails this review. Keep each expected output to a stable part when full output varies. A stable part is an exit code, a count, or a named substring. Never drop an expected output to pass this item. A code block with target code joins this item only when its step tells the reader to run it.
+
 Fix issues inline and move on. When clean, seal the plan.
 
 ## Plan Integrity Seal (stale-context guard)
@@ -350,7 +352,7 @@ Fix issues inline and move on. When clean, seal the plan.
 ```bash
 cd "$(ai-path plans)/<dir>" && sha256sum [0-9][0-9]-*.md > SEAL.sha256
 ```
-(macOS: `shasum -a 256`.) Tell the user: "Review and edit the files directly. I will check them from disk before executing." Any later edit to a plan file requires re-sealing with the same command.
+(macOS: `shasum -a 256`.) Item 14 must pass before this seal. A mismatch fix changes a plan file, so the fix and the rerun come before the seal. Tell the user: "Review and edit the files directly. I will check them from disk before executing." Any later edit to a plan file requires re-sealing with the same command.
 
 `issue:` is how the queue traces this plan back to the issue: `0` when the plan has no issue, the number otherwise. A missing or wrong value makes `work-queue verify` report the issue as having no plan.
 

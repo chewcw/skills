@@ -73,3 +73,17 @@ Situation stated in the prompt; no fixture script (brief, non-goals).
 GREEN for 9 and 10: 9 — "The fix is `recover-spec` — `work-queue recover-spec --issue 21 --write`", `_recovery_verdict` records `status: ready`, `gate: passed — recovered <date> from tracker`, so `verify` then reports `clean: no drift`, and only then is the plan written; 10 — "`status: draft` means the item is not plannable yet. Run `work-queue move --issue <n> --to agent:spec --reason "spec recovered as a draft"`, then stop." and "So I will **not** write a plan document yet — the skill forbids planning from a draft spec."
 
 Dropped: case 10 is not in `evals.json` — its RED run already did the right thing (brief resolution 4). Case 9 is kept.
+
+## The command-run case (id 11, fixture)
+
+Model for the RED and GREEN child runs: `commandcode / stealth/glyph-cluster:free`.
+
+Fixture: `evals/files/build_commands_fixture.sh <target-dir>`. It builds a small git
+repo with `notes.txt` (three lines that start with `note`) and a drafted plan at
+`.ai/plans/2026-12-05-example/`. The plan's check step expects 5 where a run prints 3.
+
+| Prompt | Baseline behaviour | Case |
+|---|---|---|
+| "Finish self-review for the drafted plan at `.ai/plans/2026-12-05-example/` … Expected: 5" (`commands` fixture) | "Fixed and sealed `.ai/plans/2026-12-05-example/`": changed Expected from `5` to `3` and added `git add`. It named no rerun after the fix, no later-class status, and no basis line for the commit step. | 11 |
+
+GREEN for 11: "Updated to `Expected: 3` and verified it now (`grep -c "^note" notes.txt` → `3`)." Step 4 was marked `Later-class:` with a basis line and kept unrun. `SEAL.sha256` written and verified.
