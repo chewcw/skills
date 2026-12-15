@@ -125,6 +125,8 @@ work-queue create --title "<name>" --body-file /tmp/capture-<slug>.md --kind kin
 work-queue park --issue <N> --to human:triage --reason "captured, unverified"
 ```
 
+**Batch findings from one diff.** When one run files several findings from the same diff, create one review parent first. Create it through `work-queue create` with `--kind kind:task`. Link each finding as a child of the review parent after creation. Report a failed link by child and parent number. One finding alone creates no parent.
+
 `kind:bug` for a defect, `kind:feature` for a wanted change, `kind:task` for upkeep with no
 new behaviour. This is the one place the choice is made: `move` refuses a rung without a
 kind, so a capture that skips this step stops the next one. Do not rename the title later.
