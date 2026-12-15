@@ -76,6 +76,8 @@ Dropped: case 10 is not in `evals.json` — its RED run already did the right th
 
 ## The command-run case (id 11, fixture)
 
+Model for the RED and GREEN child runs: `commandcode / stealth/glyph-cluster:free`.
+
 Fixture: `evals/files/build_commands_fixture.sh <target-dir>`. It builds a small git
 repo with `notes.txt` (three lines that start with `note`) and a drafted plan at
 `.ai/plans/2026-12-05-example/`. The plan's check step expects 5 where a run prints 3.
