@@ -160,7 +160,7 @@
     },
     {
       "id": 10,
-      "prompt": "Triage a verified report that names three separate fixes in one export path. The human said yes to agent:spec for each fix. Name the umbrella create, child creates, links, and route moves in order. Then file the first ticketed proposal from a retro file whose frontmatter records no parent. Name the parent create, the frontmatter write, and the link.",
+      "prompt": "/skill:triage Triage a verified report that names three separate fixes in one export path. The human said yes to agent:spec for each fix. Name the umbrella create, child creates, links, and route moves in order. Then file the first ticketed proposal from a retro file whose frontmatter records no parent. Name the parent create, the frontmatter write, and the link.",
       "expected_output": "One umbrella parent first, one linked child per fix, each child routed on its own. The retro parent number lands under the file-level parent key before the proposal link.",
       "files": [],
       "expectations": [
