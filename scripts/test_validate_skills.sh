@@ -24,7 +24,12 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/plan/writing-plans" \
   "$tmp/skills/build/subagent-driven-development" \
   "$tmp/skills/build/executing-plans" \
-  "$tmp/skills/build/git-worktrees"
+  "$tmp/skills/build/git-worktrees" \
+  "$tmp/skills/define/intent-to-scopes" \
+  "$tmp/skills/intake/triage" \
+  "$tmp/skills/intake/capture" \
+  "$tmp/skills/review/code-review" \
+  "$tmp/skills/ship/retrospective"
 # The fake executing-plans fixture carries no flat site, while the real
 # INTERP_BASELINE freezes one. Drop that entry from every temp gate copy.
 # After Task 5 deletes the entry upstream there is nothing to strip.
@@ -33,9 +38,11 @@ reset_gate() {
   python3 - "$tmp/scripts/validate_skills.py" <<'PY'
 import pathlib, sys
 p = pathlib.Path(sys.argv[1]); t = p.read_text()
-line = '    "skills/build/executing-plans/SKILL.md": 1,\n'
-if line in t:
-    p.write_text(t.replace(line, '', 1))
+for line in ('    "skills/build/executing-plans/SKILL.md": 1,\n',
+             '    "skills/intake/triage/SKILL.md": 12,\n',
+             '    "skills/intake/capture/SKILL.md": 7,\n'):
+    t = t.replace(line, '', 1)
+p.write_text(t)
 PY
 }
 reset_gate
@@ -109,12 +116,57 @@ description: isolates the work
 No `.ai/` link is created inside a worktree.
 MD
 
+cat > "$tmp/skills/define/intent-to-scopes/SKILL.md" <<'MD'
+---
+name: intent-to-scopes
+description: cuts intents into slices
+---
+
+Link each slice as a child of the epic. Tracked as sub-issues of this epic.
+MD
+
+cat > "$tmp/skills/intake/triage/SKILL.md" <<'MD'
+---
+name: triage
+description: routes inbound reports
+---
+
+Link each child as a child of one umbrella parent. Link each ticketed proposal as a child of the retro parent.
+MD
+
+cat > "$tmp/skills/intake/capture/SKILL.md" <<'MD'
+---
+name: capture
+description: files findings for later
+---
+
+Link each finding as a child of the review parent.
+MD
+
+cat > "$tmp/skills/review/code-review/SKILL.md" <<'MD'
+---
+name: code-review
+description: reviews a diff
+---
+
+Link each finding ticket as a child of the review parent.
+MD
+
+cat > "$tmp/skills/ship/retrospective/SKILL.md" <<'MD'
+---
+name: retrospective
+description: records cycle lessons
+---
+
+Link each ticketed proposal as a child of the retro parent.
+MD
+
 cp -R "$tmp/skills" "$pristine/skills"
 restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "4 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "9 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -317,6 +369,34 @@ printf '\nDrift.\n' >> "$tmp/skills/intake/triage/references/issue-publishing.md
 out=$(python3 "$tmp/scripts/validate_skills.py" 2>&1); check "a drifted copy exits 1" "$?" "1"
 check_contains "the refusal names the file" "$out" "issue-publishing.md"
 check_contains "the refusal names the triage copy" "$out" "intake/triage"
+
+# The link parent guard: a rewrite that drops a link step must fail the gate.
+echo "link parent guard"
+reset_gate
+restore
+drop_needle define/intent-to-scopes/SKILL.md "as a child of the epic"
+run_gate; check "a lost epic link needle exits 1" "$code" "1"
+check_contains "the refusal names the define skill" "$out" "intent-to-scopes/SKILL.md"
+reset_gate
+restore
+drop_needle intake/triage/SKILL.md "child of one umbrella parent"
+run_gate; check "a lost umbrella needle exits 1" "$code" "1"
+check_contains "the refusal names the triage skill" "$out" "intake/triage/SKILL.md"
+reset_gate
+restore
+drop_needle intake/capture/SKILL.md "child of the review parent"
+run_gate; check "a lost capture link needle exits 1" "$code" "1"
+check_contains "the refusal names the capture skill" "$out" "intake/capture/SKILL.md"
+reset_gate
+restore
+drop_needle review/code-review/SKILL.md "child of the review parent"
+run_gate; check "a lost review link needle exits 1" "$code" "1"
+check_contains "the refusal names the review skill" "$out" "review/code-review/SKILL.md"
+reset_gate
+restore
+drop_needle ship/retrospective/SKILL.md "child of the retro parent"
+run_gate; check "a lost retro link needle exits 1" "$code" "1"
+check_contains "the refusal names the retro skill" "$out" "ship/retrospective/SKILL.md"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
