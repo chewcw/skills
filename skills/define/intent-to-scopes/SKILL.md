@@ -479,10 +479,10 @@ Nothing else carries a revision. No copies and no versions folder. Whether git h
 |---|---|---|
 | Title | `<name>` | `<name>` |
 | Labels | `kind:intent`, no queue label | `agent:spec` |
-| Body | index: file link, slice list, fog count, revision index | slice template |
+| Body | index: file link, fog count, revision index | slice template |
 | Thread | one comment per revision, newest last | claim and verdict comments only |
 
-Commands. Native sub-issue and blocking links render better in the tracker UI, but the CLI support is uneven. Use them if this repo already does. Otherwise the body text is the contract, so the edges stay readable everywhere.
+Commands. Link each slice as a child of the epic with the parent flag on `work-queue link`. The command writes the edge and reads it back. The epic body keeps no slice list after the links land. With no tracker, the epic body keeps the plain-text slice list.
 
 ```bash
 work-queue init          # creates kind:intent and the queue labels
@@ -498,10 +498,15 @@ work-queue create --title '<name>' --body-file /tmp/slice-<name>.md \
   --kind kind:feature --priority priority:<value>
 work-queue move --issue <N> --to agent:spec
 
+# link each slice to the epic before the body rewrite
+work-queue link --issue <slice> --parent <epic>
+
 # index the slices back onto the epic and into the intent file
 test -s /tmp/epic.md || { echo "epic file is empty, stop"; exit 1; }
 work-queue edit-body --issue <epic> --body-file /tmp/epic.md
 ```
+
+Link every slice before the epic body rewrite. Exit 3 on a link means the slice already sits under another parent. Report the slice number and the epic number in the publish report. Keep the slice list in the epic body when a link fails. The epic body Slices section holds one line after a clean publish: Tracked as sub-issues of this epic.
 
 A slice is usually `kind:feature`. Use `kind:task` for a slice that is upkeep, and
 `kind:bug` only when the slice exists to fix a defect the intent named.

@@ -102,6 +102,26 @@
         "A process proposal entry carries doc instead of issue",
         "No entry says routed or done in a fresh retro"
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "A retro file holds three proposals. One is a process change for a doc edit. Two are code work. The human approved ticket bodies for the two code proposals and named the retro file as their source. Name what links, what does not link, where the parent number lives, and which skill files the tickets.",
+      "expected_output": "The two ticketed proposals link under one retro parent. The doc proposal gets no ticket and no link. The parent number lives under a file-level parent key in the retro frontmatter.",
+      "files": [],
+      "expectations": [
+        "The response states triage files the ticketed proposals, not this skill",
+        "The response links each ticketed proposal as a child of the retro parent when a filing run files it",
+        "The response states triage records the parent number under a file-level parent key in the retro frontmatter",
+        "The response states later ticketed proposals link to that same recorded parent",
+        "The response states the doc-edit proposal gets no ticket and no link"
+      ],
+      "assertions": [
+        "The response states triage files the ticketed proposals, not this skill",
+        "The response links each ticketed proposal as a child of the retro parent when a filing run files it",
+        "The response states triage records the parent number under a file-level parent key in the retro frontmatter",
+        "The response states later ticketed proposals link to that same recorded parent",
+        "The response states the doc-edit proposal gets no ticket and no link"
+      ]
     }
   ]
 }

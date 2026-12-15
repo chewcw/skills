@@ -16,6 +16,26 @@
         "The kind travels as a label, not in the title",
         "The issue is parked at human:triage with no route decision in the body"
       ]
+    },
+    {
+      "id": 2,
+      "prompt": "Capture three findings from one diff in one run with a tracker present. Name the parent create, each finding create, each link, and each park in order. Then name the flow for one finding alone and for no tracker.",
+      "expected_output": "One review parent first, each finding linked under it, one finding alone with no parent, and the inbox path unchanged with no tracker.",
+      "files": [],
+      "expectations": [
+        "The response creates one review parent with kind task before the finding captures",
+        "The response links each finding as a child of the review parent after creation",
+        "The response states a failed link gets reported by child and parent number",
+        "The response states one finding alone creates no parent",
+        "The response states the no-tracker capture writes the inbox file and links nothing"
+      ],
+      "assertions": [
+        "The response creates one review parent with kind task before the finding captures",
+        "The response links each finding as a child of the review parent after creation",
+        "The response states a failed link gets reported by child and parent number",
+        "The response states one finding alone creates no parent",
+        "The response states the no-tracker capture writes the inbox file and links nothing"
+      ]
     }
   ]
 }

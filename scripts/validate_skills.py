@@ -447,6 +447,33 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "Never delete or move it",
         ],
     },
+    "intent-to-scopes": {
+        "SKILL.md": [
+            "as a child of the epic",
+            "Tracked as sub-issues of this epic",
+        ],
+    },
+    "triage": {
+        "SKILL.md": [
+            "child of one umbrella parent",
+            "child of the retro parent",
+        ],
+    },
+    "capture": {
+        "SKILL.md": [
+            "child of the review parent",
+        ],
+    },
+    "code-review": {
+        "SKILL.md": [
+            "child of the review parent",
+        ],
+    },
+    "retrospective": {
+        "SKILL.md": [
+            "child of the retro parent",
+        ],
+    },
 }
 
 QUALIFIED_PROGRESS_FILES: dict[str, list[str]] = {

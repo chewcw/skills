@@ -98,6 +98,26 @@
         "A ticket closed with no merged work returns its entry to open with a note naming the ticket and close reason",
         "Only a file with every entry done archives, into archive/ inside the retros directory"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "/skill:intent-to-scopes Publish an intent with three slices to a tracker repo. The epic and the slices do not exist yet. Name each command in order, including the epic body rewrite. Then name what the epic body Slices section holds after a clean publish, what happens to the slice list when a slice link exits 3, and what happens on a publish with no tracker.",
+      "expected_output": "Publish order names slice links before the epic body rewrite, with the kept-list rules on a failed link and on the no-tracker path.",
+      "files": [],
+      "expectations": [
+        "The response links each slice to the epic with work-queue link and the parent flag after the slice moves to the spec rung",
+        "The response puts the link calls before the final epic body edit",
+        "The response states the epic body Slices section as Tracked as sub-issues of this epic with no slice list",
+        "The response states the slice list stays in the epic body when a link exits 3",
+        "The response states the plain-text slice list stays on the no-tracker publish"
+      ],
+      "assertions": [
+        "The response links each slice to the epic with work-queue link and the parent flag after the slice moves to the spec rung",
+        "The response puts the link calls before the final epic body edit",
+        "The response states the epic body Slices section as Tracked as sub-issues of this epic with no slice list",
+        "The response states the slice list stays in the epic body when a link exits 3",
+        "The response states the plain-text slice list stays on the no-tracker publish"
+      ]
     }
   ]
 }
