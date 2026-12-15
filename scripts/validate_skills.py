@@ -89,6 +89,23 @@ def find_skills() -> list[Path]:
     return sorted(skills)
 
 
+def nested_skill_check() -> list[str]:
+    """Fail when a SKILL.md sits below another SKILL.md."""
+    holders = set()
+    for root, dirs, files in os.walk(REPO):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        if "SKILL.md" in files:
+            holders.add(Path(root))
+    errors = []
+    for holder in sorted(holders):
+        for parent in holder.parents:
+            if parent in holders:
+                rel = (holder / "SKILL.md").relative_to(REPO).as_posix()
+                errors.append(f"{rel}: nested SKILL.md inside another skill")
+                break
+    return errors
+
+
 def in_skipped_subpath(path: Path, skill: Path) -> bool:
     rel = path.relative_to(skill).as_posix()
     return any(rel == s or rel.startswith(s + "/") for s in SKIP_SCAN_SUBPATHS)
@@ -669,6 +686,15 @@ def main(argv: list[str]) -> int:
     if STE_LINT is None:
         failures += 1
         print("FAIL scripts/ste_lint.py: missing; the STE prose check cannot run")
+
+    print("--- nested skills ---")
+    nest_errs = nested_skill_check()
+    if nest_errs:
+        failures += 1
+        for e in nest_errs:
+            print(f"  {e}")
+    else:
+        print("ok   no skill is nested inside another")
 
     print("--- syntax ---")
     repo_files = [p for s in skills for p in scan_files(s)

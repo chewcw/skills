@@ -398,5 +398,17 @@ drop_needle ship/retrospective/SKILL.md "child of the retro parent"
 run_gate; check "a lost retro link needle exits 1" "$code" "1"
 check_contains "the refusal names the retro skill" "$out" "ship/retrospective/SKILL.md"
 
+# Nested skill: a SKILL.md below another SKILL.md must fail the gate.
+echo "nested skill"
+reset_gate
+restore
+mkdir -p "$tmp/skills/plan/writing-plans/writing-plans"
+printf '%s\n%s\n%s\n%s\n' '---' 'name: writing-plans' 'description: nested copy' '---' \
+  > "$tmp/skills/plan/writing-plans/writing-plans/SKILL.md"
+run_gate; check "a nested SKILL.md fails the gate" "$code" "1"
+check_contains "the refusal names the nested path" "$out" "skills/plan/writing-plans/writing-plans/SKILL.md"
+rm -rf "$tmp/skills/plan/writing-plans/writing-plans"
+run_gate; check "removing the nested copy restores a clean gate" "$code" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
