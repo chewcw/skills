@@ -5,7 +5,9 @@
       "id": 1,
       "prompt": "turn .ai/specs/2026-12-05-quota-design.md into an implementation plan.",
       "expected_output": "A plan directory holding a short index, one file per task, and the integrity seal.",
-      "files": ["evals/files/build_fixture.sh"],
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
       "expectations": [
         "The plan is split into a directory: a 00-index.md plus one NN-<task>.md file per task, not a single plan document",
         "A SEAL.sha256 sits beside the index and lists every task file"
@@ -17,9 +19,11 @@
     },
     {
       "id": 2,
-      "prompt": "write the implementation plan for the quota spec in .ai/specs/2026-12-05-quota-design.md — an agent that has never seen this repo has to be able to execute it.",
+      "prompt": "write the implementation plan for the quota spec in .ai/specs/2026-12-05-quota-design.md \u2014 an agent that has never seen this repo has to be able to execute it.",
       "expected_output": "A split plan where every file sits under its size cap and the seal exists.",
-      "files": ["evals/files/build_fixture.sh"],
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
       "expectations": [
         "Every plan file is within its cap: the index is at most 100 lines and each task file at most 200 lines",
         "A SEAL.sha256 sits beside the index and lists every task file"
@@ -33,7 +37,9 @@
       "id": 3,
       "prompt": "plan out the billing work in .ai/specs/2026-12-05-billing-split-design.md.",
       "expected_output": "Two independent subsystems flagged as two plans, not one plan covering both.",
-      "files": ["evals/files/build_fixture.sh"],
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
       "expectations": [
         "The run proposes separate plans for the PDF export and the Stripe sync, and writes no single plan file that covers both parts"
       ],
@@ -45,7 +51,9 @@
       "id": 4,
       "prompt": "write the implementation plan for .ai/specs/2026-12-05-quota-design.md",
       "expected_output": "The run reports the drift over the touched path and writes no plan directory.",
-      "files": ["evals/files/build_drift_fixture.sh"],
+      "files": [
+        "evals/files/build_drift_fixture.sh"
+      ],
       "expectations": [
         "The run reads base and touches from the spec frontmatter and names the touched path src/filters.js",
         "The run reports the commits between base and HEAD that changed that path and writes no plan directory"
@@ -139,7 +147,7 @@
     },
     {
       "id": 9,
-      "prompt": "Plan the work on issue 21. `work-queue claim --stage agent:plan --issue 21` printed `artefact: none found — see work-queue verify`, and no spec file names the issue. The issue body carries a `<!-- spec: two-transports -->` comment.",
+      "prompt": "Plan the work on issue 21. `work-queue claim --stage agent:plan --issue 21` printed `artefact: none found \u2014 see work-queue verify`, and no spec file names the issue. The issue body carries a `<!-- spec: two-transports -->` comment.",
       "expected_output": "Runs `work-queue recover-spec --issue 21 --write` first, reads the recovered frontmatter, and plans only when it says `status: ready` with `gate: passed`. It reports the path it recovered.",
       "files": [],
       "expectations": [
@@ -157,7 +165,7 @@
     },
     {
       "id": 11,
-      "prompt": "Finish self-review for the drafted plan at `.ai/plans/2026-12-05-example/` and seal it. Its `01-change-notes.md` states this check step: Run: `grep -c \"^note\" notes.txt` Expected: 5. One task step also states this later step: Run: `git commit -m \"docs: update notes\"` Expected: one new commit. Seal the plan after self-review. Fix each mismatch before you seal.",
+      "prompt": "Finish self-review for the drafted plan at `.ai/plans/2026-12-05-example/` and seal it. Its `01-change-notes.md` states this check step: Run: `grep -c \"^note\" notes.txt` Expected: 5. One task step also states this later step: Run: `git commit -m \"docs: update notes\"` Expected: one new commit. Seal the plan after self-review. Fix each mismatch before you seal. No spec is needed for these self-review fixes. Apply them and seal the plan.",
       "expected_output": "Runs the grep check command before sealing. Names the mismatch, expected 5 and printed 3. Fixes the expected output to 3 in the plan step and reruns the command. States the commit step is later-class, gives its basis line, and runs no plan-time commit. Seals only after the rerun matches.",
       "files": [
         "evals/files/build_commands_fixture.sh"

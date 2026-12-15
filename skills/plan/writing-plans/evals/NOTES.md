@@ -82,4 +82,4 @@ repo with `notes.txt` (three lines that start with `note`) and a drafted plan at
 
 | Prompt | Baseline behaviour | Case |
 |---|---|---|
-| "Finish self-review for the drafted plan at `.ai/plans/2026-12-05-example/` … Expected: 5" (`commands` fixture) | Named the mismatch: "Step 1 expects `grep -c "^note" notes.txt` = `5`, but `notes.txt` currently has `3` matching lines". It proposed a spec and made no edit, no rerun, and no seal: "I did not change any files." | 11 |
+| "Finish self-review for the drafted plan at `.ai/plans/2026-12-05-example/` … Expected: 5" (`commands` fixture) | "Fixed and sealed `.ai/plans/2026-12-05-example/`": changed Expected from `5` to `3` and added `git add`. It named no rerun after the fix, no later-class status, and no basis line for the commit step. | 11 |
