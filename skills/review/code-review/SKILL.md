@@ -303,7 +303,7 @@ at `human:triage`, so the branch stays about the branch. Use `/skill:capture` wh
 installed. When it is not, `work-queue create --title "<what>" --body-file /tmp/finding.md
 --kind kind:bug`, then
 `work-queue park --issue N --to human:triage --reason "outside this diff"`. Say in the
-review reply which of the two you did.
+review reply which of the two you did. When one review files several finding tickets from the same diff, create one review parent first. Create it through `work-queue create` with `--kind kind:task`. Give the title a `review:` prefix. Link each finding ticket as a child of the review parent as you file it. Report a failed link by child and parent number. One finding ticket alone creates no parent. Findings closed in the branch loop receive no ticket and no link.
 
 Run it with uvx first — no local install needed. Check it with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
