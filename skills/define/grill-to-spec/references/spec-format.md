@@ -4,7 +4,7 @@ Read by `grill-to-spec` (interview). Vendored copies live in the `spec-from-issu
 
 ## File
 
-`.ai/specs/YYYY-MM-DD-HHMMSS-<topic>-design.md`. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
+Run `uvx --from chewcw-ai-path@latest ai-path specs`, or the bare `ai-path specs` when it is on PATH, and write `YYYY-MM-DD-HHMMSS-<topic>-design.md` inside it. Where neither `ai-path` nor `uvx` is available, use `.ai/specs/` and say once that you fell back to it. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 
 ## Frontmatter
 
@@ -13,7 +13,7 @@ Read by `grill-to-spec` (interview). Vendored copies live in the `spec-from-issu
 topic: <topic>
 status: draft            # draft, ready, needs-triage, local-only, or superseded
 gate: passed             # or: failed — <the line that missed>: <what is missing>
-superseded-by: .ai/specs/YYYY-MM-DD-HHMMSS-<topic>-design.md   # only with superseded. The spec that replaced this
+superseded-by: <specs-dir>/YYYY-MM-DD-HHMMSS-<topic>-design.md   # only with superseded. The spec that replaced this
 repo: <owner/name>
 issue: 0                 # scope ticket pointer: issue number after publishing; 0 = not published; none = no ticket wanted
 spec_in: comment         # or body, when the spec is the issue body
@@ -127,8 +127,8 @@ Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is 
 
 ```bash
 work-queue search --query "group enable logging"
-work-queue publish-spec --spec .ai/specs/2026-01-01-120000-x-design.md --topic x --issue 12
-work-queue publish-spec --spec .ai/specs/2026-01-01-120000-x-design.md --topic x --new --kind kind:feature --label agent:plan --priority priority:high --dry-run
+work-queue publish-spec --spec <specs-dir>/2026-01-01-120000-x-design.md --topic x --issue 12
+work-queue publish-spec --spec <specs-dir>/2026-01-01-120000-x-design.md --topic x --new --kind kind:feature --label agent:plan --priority priority:high --dry-run
 ```
 
 Publishing sets no labels on an existing issue. `publish-spec` records the number and the shape in the file's `issue:` and `spec_in:` fields, so there is nothing to write back by hand. The rung moves with `work-queue move --issue N --to agent:plan --spec <file>`, which also checks this spec against the gate's file rules.
