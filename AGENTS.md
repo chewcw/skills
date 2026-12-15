@@ -94,7 +94,8 @@ the skill still resolves after a solo copy to a temp dir, and — for `writing-p
 `executing-plans`, and `subagent-driven-development` — the behaviour contracts in
 `CONTRACTS` (`scripts/validate_skills.py`): the `agent:build` claim gate, the
 `sdd` scratch-dir `progress.md` (never bare, never in the plan dir), and the
-implementer report/stream files. `bash scripts/test_validate_skills.sh` proves
+implementer report/stream files. It also holds the `link --parent` instruction needles for `intent-to-scopes`, `triage`, `capture`, `code-review`, and `retrospective`.
+`bash scripts/test_validate_skills.sh` proves
 each contract check can fail; CI runs it. Exit 0 required.
 
 Every skill's prose is also checked as a prompt, not as documentation: no
