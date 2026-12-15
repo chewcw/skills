@@ -88,6 +88,7 @@ After the lesson is filed, route it. This skill never changes process docs and n
   the owning skill or pipeline doc — never silently. Default: propose only. No process document is edited.
 - **Code work** (missing tests, a refactor the pattern exposed): propose a
   ticket body. The human runs `triage` to file and route it.
+- **Ticketed proposals**: link each ticketed proposal as a child of the retro parent when a filing run files it. The retro parent is one ticket per retro file. `triage` records its number under a file-level `parent:` key in the retro frontmatter and links later proposals to that same parent.
 - **Status**: Frontmatter carries each proposal status. `triage` sets `routed` after filing.
 The session that lands the work sets `done`. Phase D also sets `done` or reopens on its backstop check.
 - **Read path**: `intent-to-scopes` Phase D reads top level retros before re-triage.
