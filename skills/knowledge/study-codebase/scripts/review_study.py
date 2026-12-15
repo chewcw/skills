@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""review_study.py — static QA gate for a finished .study/study.html.
+"""review_study.py — static QA gate for a finished <study-dir>/study.html.
 
 Usage:
-  python3 scripts/review_study.py .study/study.html \
-      [--md .study/study.md] [--repo-root /abs/path] [--no-mirror] [--json]
+  python3 scripts/review_study.py <study-dir>/study.html \
+      [--md <study-dir>/study.md] [--repo-root /abs/path] [--no-mirror] [--json]
 
 Exits 0 (pass) or 1 (fail). Prints a per-check PASS/FAIL/WARN report. Run this
 before reporting a study doc as done; fix everything it flags and re-run. It
@@ -424,7 +424,7 @@ def check_answers(html, study_dir):
 def check_mirror(html_path, md_path):
     if not os.path.exists(md_path):
         return [f"study.md mirror not found at {md_path} — run "
-                "python3 scripts/build_mirror.py .study/study.html"]
+                "python3 scripts/build_mirror.py <study-dir>/study.html"]
     fd, tmp = tempfile.mkstemp(suffix=".md")
     os.close(fd)
     try:
@@ -443,7 +443,7 @@ def check_mirror(html_path, md_path):
         for i, (a, b) in enumerate(zip(regen.splitlines(), existing.splitlines())):
             if a != b:
                 return [f"study.md is STALE (differs at line {i + 1}) — re-run "
-                        "python3 scripts/build_mirror.py .study/study.html after editing the HTML"]
+                        "python3 scripts/build_mirror.py <study-dir>/study.html after editing the HTML"]
         return [f"study.md is STALE (line count {len(existing.splitlines())} != "
                 f"{len(regen.splitlines())}) — re-run build_mirror.py"]
     finally:
@@ -470,7 +470,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("html", help="path to study.html")
     ap.add_argument("--md", help="path to study.md (default: sibling of study.html)")
-    ap.add_argument("--repo-root", help="absolute repo root (default: from .study/.state.json)")
+    ap.add_argument("--repo-root", help="absolute repo root (default: from <study-dir>/.state.json)")
     ap.add_argument("--no-mirror", action="store_true", help="skip the study.md freshness check")
     ap.add_argument("--json", action="store_true", help="emit a machine-readable JSON report")
     args = ap.parse_args()

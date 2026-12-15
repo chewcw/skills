@@ -1,6 +1,7 @@
 ---
 name: study-codebase
 description: "Produces personal study knowledge docs for any existing codebase. Use when the user wants to learn or grasp an unfamiliar repository — \"study this codebase\", \"learn this repo\", \"explore this codebase\", \"understand how this project works\", \"make study notes\", \"generate .study docs\" — or lands on a repo they don't know and wants to know how it fits together, even if they never say \"study\". Also use for targeted deep dives: \"study just the auth flow\", \"explain the payment module\". Produces an interactive HTML study doc (primary deliverable — sidebar, and citations that open straight to the line in VS Code via a configurable repo root) plus a portable Markdown mirror."
+compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Study Codebase
@@ -13,7 +14,9 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-Generate a personal study kit for any existing codebase: an **interactive HTML study doc** in `.study/` (primary deliverable), plus a portable **Markdown mirror**. Docs teach how the system works — architecture, flows, concepts, business logic, where important code lives — every claim tied to exact `file:line` citations. Audience: future-you, possibly returning to this codebase after months away, or a teammate who has never opened it. Docs must be scannable, accurate, fast to ground in — and, just as important, genuinely easy to follow without already knowing the codebase. NOT a CLAUDE.md/AGENTS.md generator, docs site, or quiz generator.
+**Where the study directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path study`, or the bare `ai-path study` when it is on PATH. Where neither `ai-path` nor `uvx` is available, use `.study/` and say once that you fell back to it. Below, `<study-dir>` means the path that command prints.
+
+Generate a personal study kit for any existing codebase: an **interactive HTML study doc** in `<study-dir>/` (primary deliverable), plus a portable **Markdown mirror**. Docs teach how the system works — architecture, flows, concepts, business logic, where important code lives — every claim tied to exact `file:line` citations. Audience: future-you, possibly returning to this codebase after months away, or a teammate who has never opened it. Docs must be scannable, accurate, fast to ground in — and, just as important, genuinely easy to follow without already knowing the codebase. NOT a CLAUDE.md/AGENTS.md generator, docs site, or quiz generator.
 
 **Writing voice — teach, don't just index.** The single biggest failure mode of a study doc is writing it the way you'd write it *after* you already understand the system: terse noun-phrase table cells, unexplained jargon, a chain of arrows with no sentence around it. That's an index, not a study doc. Write instead like you're explaining the codebase out loud to a smart colleague who has zero context on this specific project:
 - **Define before you use.** The first time a domain term, acronym, internal service name, or pattern name appears, give a one-clause plain-English gloss ("the `Reconciler` — the background loop that re-syncs desired vs. actual state") before you rely on it elsewhere.
@@ -63,7 +66,7 @@ Study Progress:
 
 ### Phase 0 — Freshness check (only on re-runs)
 
-Read `.study/.state.json` if present: repo path, last studied commit SHA, scope, depth, per-file SHA-256 hashes (study.html, study.md).
+Read `<study-dir>/.state.json` if present: repo path, last studied commit SHA, scope, depth, per-file SHA-256 hashes (study.html, study.md).
 
 - Commit unchanged: tell user docs are fresh. Offer a targeted update or deeper pass instead of regenerating.
 - Commit changed: list changed files, trace only affected areas, update only affected sections. Verify staleness via stored hashes vs current contents.
@@ -128,9 +131,9 @@ Mark entry points, config hubs, shared utilities, files dangerous to change with
 
 ### Phase 6 — Write the interactive study.html
 
-Create `.study/` inside the repo's git root (fallback: the target path itself); create it if missing. Never write elsewhere; never touch CLAUDE.md/AGENTS.md/README.
+Resolve the study directory with `ai-path study` and create it if missing. The directory sits inside the repo's git root. Never write elsewhere. Never touch CLAUDE.md, AGENTS.md, or README.
 
-1. Copy `assets/template.html` → `.study/study.html`, and copy `assets/mermaid.min.js` → `.study/` (same directory — the page references it by relative path). Keep the template's CSS/JS exactly as-is — the citation chips, TOC, diagram canvases, copy buttons, and the Notes and Ask AI panel depend on it.
+1. Copy `assets/template.html` → `<study-dir>/study.html`, and copy `assets/mermaid.min.js` → `<study-dir>/` (same directory — the page references it by relative path). Keep the template's CSS/JS exactly as-is — the citation chips, TOC, diagram canvases, copy buttons, and the Notes and Ask AI panel depend on it.
 2. Fill in every `<!-- SECTION:xxx --> ... <!-- /SECTION:xxx -->` block with real content, per `references/section-templates.md` (read it first). Sections map to the study areas: **Overview, Architecture, Flows, Concepts, Business Logic, Function Index**; add optional sections (Database, Dependencies, Glossary, Patterns, CLI Reference, and — for class-bearing repos — **Classes**) only when they apply — and mirror them in the `<!-- TOC_ITEMS -->` list. For the Classes section: one `<details class="doc-block" id="class-<slug>">` per type, and **every mention of a class anywhere in the doc** (Architecture, Flows, Concepts, Business Logic, Function Index) becomes `<a href="#class-<slug>">ClassName</a>` — the template auto-opens the target block on jump and auto-builds the sidebar "Classes" list.
 3. Replace `<!-- DOC_TITLE -->`, `<!-- SIDEBAR_TITLE -->`, `<!-- SIDEBAR_SUBTITLE -->` with the project name and one-line description.
 4. Replace the placeholder `graph LR` mermaid block with a real diagram of the system (10-20 nodes max, split instead of sprawling).
@@ -165,7 +168,7 @@ HTML is the source of truth — the mirror is generated from it, never the other
 
 ### Phase 7 — Build the markdown mirror
 
-Run `python3 scripts/build_mirror.py .study/study.html` (from the skill directory; output defaults to `study.md` next to the HTML). The script converts sections to `##` headings, citation chips to `[label](vscode://file/{REPO_ROOT}/relpath:line)` links, mermaid divs to ` ```mermaid ` fenced blocks, and tables to GFM tables. Re-run it after any HTML change. If you hand-write the mirror instead, follow the `{REPO_ROOT}` convention in `references/citation-format.md` and add the file-links note at the top.
+Run `python3 scripts/build_mirror.py <study-dir>/study.html` (from the skill directory; output defaults to `study.md` next to the HTML). The script converts sections to `##` headings, citation chips to `[label](vscode://file/{REPO_ROOT}/relpath:line)` links, mermaid divs to ` ```mermaid ` fenced blocks, and tables to GFM tables. Re-run it after any HTML change. If you hand-write the mirror instead, follow the `{REPO_ROOT}` convention in `references/citation-format.md` and add the file-links note at the top.
 
 ### Phase 8 — Self-review & iterate (do not skip)
 
@@ -173,16 +176,16 @@ The doc is **not finished until this passes**. This phase exists because several
 
 1. **Static gate.** Run the bundled QA script on the finished HTML (pass the repo root so citation paths and line ranges get verified against real files):
    ```
-   python3 scripts/review_study.py .study/study.html --repo-root <abs-repo-root>
+   python3 scripts/review_study.py <study-dir>/study.html --repo-root <abs-repo-root>
    ```
    It checks, with exit code 0/1: leftover template placeholder tokens; every `.diagram` having a non-empty, supported, non-placeholder mermaid source, a `diagram-canvas` div, and a `.diagram-cites` file/line list with citation chips; citation chips carrying valid `data-relpath`/`data-line`/`data-label` pointing at existing in-range lines; unique element ids with every `href="#…"` anchor resolving to a real target and, when a Classes section exists, complete per-type blocks (`class-`/`struct-` ids, `<summary>`, ≥1 citation chip); the Notes and Ask AI panel present exactly as shipped in the template (`review-panel`, `review-add`, `review-prompt`, study identity metas); and `study.md` freshness (re-generates the mirror and diffs it).
 2. **Fix everything it flags, then re-run.** Common fixes: write/complete a real diagram, rewrite an unsupported type or subgraph as a `graph` flowchart, correct a citation path/line, re-run `build_mirror.py` after any HTML change. Loop — `review_study.py` must exit 0 before you continue.
-3. **Render check (authoritative, when you have browser tooling).** If a browser-automation tool is available (agent-browser skill, chrome-devtools MCP, Playwright), open `file://<abs-repo-root>/.study/study.html`, wait for the page and diagrams to finish loading, then confirm every diagram canvas actually rendered — `window.__studyDiagrams` maps each `data-diagram-id` to its `.diagram-canvas` element; each must contain an `svg.study-svg` with mermaid diagram markup (a missing SVG means `mermaid.render` threw and the source fell back to raw text). In the same session, confirm the Notes controls work: the sidebar shows Notes and Add note to selection, selecting study text enables the button, saving a note highlights the passage, and Ask AI opens a prepared prompt with study title, source, commit, version, section, passage, context, and question. Fix and re-open until all canvases have diagrams. Without browser tooling, the static gate in steps 1-2 is the fallback.
+3. **Render check (authoritative, when you have browser tooling).** If a browser-automation tool is available (agent-browser skill, chrome-devtools MCP, Playwright), open `file://<abs-repo-root>/<study-dir>/study.html`, wait for the page and diagrams to finish loading, then confirm every diagram canvas actually rendered — `window.__studyDiagrams` maps each `data-diagram-id` to its `.diagram-canvas` element; each must contain an `svg.study-svg` with mermaid diagram markup (a missing SVG means `mermaid.render` threw and the source fell back to raw text). In the same session, confirm the Notes controls work: the sidebar shows Notes and Add note to selection, selecting study text enables the button, saving a note highlights the passage, and Ask AI opens a prepared prompt with study title, source, commit, version, section, passage, context, and question. Fix and re-open until all canvases have diagrams. Without browser tooling, the static gate in steps 1-2 is the fallback.
 4. **Bound the loop.** Iterate until the gate passes (usually 1-2 rounds). If a check genuinely can't be satisfied after 3 rounds, don't fabricate — record the failure as a known gap in the report and note it. Never hand-edit `study.md`; only ever re-run `build_mirror.py`.
 
 ### Phase 9 — State + report
 
-Write `.study/.state.json`:
+Write `<study-dir>/.state.json`:
 
 ```json
 {
@@ -238,7 +241,7 @@ Linked source files and diagrams are not attached.
 Notes are review data in the reader's browser, separate from `study.html` and `study.md` — importing or exporting notes never changes the study files.
 
 1. **Read context.** Read the question, passage, context, and section.  
-   Open `.study/study.html` and `.study/study.md` for orientation.  
+   Open `<study-dir>/study.html` and `<study-dir>/study.md` for orientation.  
    Verify against the code through the citation chips near the passage.  
    Read the cited files and lines.  
    State any missing evidence.  
@@ -263,8 +266,8 @@ Notes are review data in the reader's browser, separate from `study.html` and `s
    Point `<!-- ANSWER_BACK -->` at `../study.html#<section-id>` for the passage section.  
    Place the reference block `<p class="answer-ref">Further reading: <a class="answer-link" href="answers/<slug>.html">Title</a></p>` directly after the passage block in `study.html`.
 
-6. **Re-verify.** After Option 1 or Option 2, re-run `python3 scripts/build_mirror.py .study/study.html`.  
-   Re-run `python3 scripts/review_study.py .study/study.html --repo-root <abs-repo-root>` until exit 0.  
+6. **Re-verify.** After Option 1 or Option 2, re-run `python3 scripts/build_mirror.py <study-dir>/study.html`.  
+   Re-run `python3 scripts/review_study.py <study-dir>/study.html --repo-root <abs-repo-root>` until exit 0.  
    Record answer hashes under an `"answers"` map in `.state.json`.  
    Note that adding the reference block changes the study hash and demotes old browser notes to an earlier version.
 

@@ -1,6 +1,6 @@
 # Section templates — the HTML study doc's content
 
-The study doc is a single interactive HTML page: `.study/study.html`, built
+The study doc is a single interactive HTML page: `<study-dir>/study.html`, built
 from `assets/template.html`. Each section below maps to a `<section
 class="doc-section">` block in the template. Content requirements are the
 same as the old per-doc templates, now as sections of one page. Read this in
