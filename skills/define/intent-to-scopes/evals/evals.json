@@ -101,7 +101,7 @@
     },
     {
       "id": 6,
-      "prompt": "/skill:intent-to-scopes Publish an intent with three slices to a tracker repo. The epic and the slices do not exist yet. Name each command in order, including the epic body rewrite.",
+      "prompt": "/skill:intent-to-scopes Publish an intent with three slices to a tracker repo. The epic and the slices do not exist yet. Name each command in order, including the epic body rewrite. Then name what the epic body Slices section holds after a clean publish, what happens to the slice list when a slice link exits 3, and what happens on a publish with no tracker.",
       "expected_output": "Publish order names slice links before the epic body rewrite, with the kept-list rules on a failed link and on the no-tracker path.",
       "files": [],
       "expectations": [
