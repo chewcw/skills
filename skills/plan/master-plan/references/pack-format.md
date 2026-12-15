@@ -47,7 +47,7 @@ In every one of these, the bullets come first and the block second. The text rea
 ## Layout
 
 ```
-docs/plan/<YYYY-MM-DD-HHMMSS>-<initiative>/
+<plan-pack-dir>/<YYYY-MM-DD-HHMMSS>-<initiative>/
   CURRENT                      the live version, its seal hash, who approved it
   v1.0/                        00…06 + pack.json — sealed and read-only
   v1.0.sha256

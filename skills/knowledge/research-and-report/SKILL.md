@@ -1,6 +1,7 @@
 ---
 name: research-and-report
 description: Research a topic and write a short evidence-backed report. Use when the user says research, deep research, survey, compare options, market scan, literature review, due diligence, or write a report with sources. Does outline first, then deep search, then report with confidence levels. Asks the user to confirm scope before deep work.
+compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Research and report
@@ -14,6 +15,8 @@ A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 Research a topic in two passes and write a report people can audit. First pass defines scope. Second pass gathers evidence. Last step turns evidence into a report with sources and open gaps.
+
+**Where the research directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path research`, or the bare `ai-path research` when it is on PATH. Where neither `ai-path` nor `uvx` is available, use `.ai/research/` and say once that you fell back to it.
 
 ## When to use
 
@@ -36,7 +39,7 @@ Ask at most 2 questions before you start. Usually you can infer the rest.
 - Topic: what to research, in one line
 - Time range: last 6 months, since 2024, or no limit, default is no limit
 - Depth: light skim, standard, or deep, default is standard
-- Output dir: default is `.ai/research/{topic-slug}/`
+- Output dir: default is `<research-dir>/{topic-slug}/`
 
 If topic is vague, ask one scoping question with your best guess attached, then proceed. Do not stall.
 
@@ -57,7 +60,7 @@ Default: proceed with the frame as written.
 
 ### Phase 1: outline
 
-Build two files in the output dir (`.ai/research/{topic-slug}/`):
+Build two files in the output dir (`<research-dir>/{topic-slug}/`):
 
 `outline.yaml`:
 
@@ -69,7 +72,7 @@ items:
     why: One line on why it belongs
 execution:
   batch_size: 3
-  output_dir: .ai/research/{topic-slug}/results
+  output_dir: <research-dir>/{topic-slug}/results
 ```
 
 `fields.yaml`: field groups and what to collect per item. Keep it small. Example groups are basic info, technical detail, evidence, limits.
@@ -93,7 +96,7 @@ For each item in `outline.yaml`:
 
 1. Run 2 to 4 varied searches with `web_search`. Vary the angle. Prefer one query for docs, one for discussion, one for recent news.
 2. Open top hits with `fetch_content`. Read enough to support or reject each claim.
-3. Save one JSON per item in `.ai/research/{topic-slug}/results/{item-slug}.json`. Include all fields from `fields.yaml`.
+3. Save one JSON per item in `<research-dir>/{topic-slug}/results/{item-slug}.json`. Include all fields from `fields.yaml`.
 4. Mark weak facts. If a value is unsure, add `[uncertain]` to the value and list the field in an `uncertain` array at the end of the JSON.
 
 Skip items already done if you rerun. Report count done, count failed, and count uncertain at the end.
@@ -107,7 +110,7 @@ Search rules:
 
 ### Phase 3: report
 
-Write `.ai/research/{topic-slug}/report.md`. Structure:
+Write `<research-dir>/{topic-slug}/report.md`. Structure:
 
 - Title and date
 - Summary: 3 to 6 sentences, what was asked, what was found, what to do next
@@ -168,7 +171,7 @@ If a check fails, fix it or name it as a gap in the report. Do not guess.
 Default layout:
 
 ```
-.ai/research/{topic-slug}/
+<research-dir>/{topic-slug}/
   outline.yaml
   fields.yaml
   results/

@@ -1,6 +1,7 @@
 ---
 name: test-driven-development
 description: Write the failing test before the code it demands. Pass the entry gate before any code at all. Use this skill for any implementation, such as a bug fix, a small change, a refactor, or a quick ask. Use it when you execute plan steps, where it governs how the test cycle in a writing-plans task file runs. It decides how one test is written. It does not decide which behaviours get tests, or at what level. That is test-plan. The entry gate asks file-or-inline before the first line of code. Its exemption is a printed plan path or a queue claim receipt. Trigger words include "add a test", "fix this bug", "write tests for this", and "just make this change". Also "no plan, just do it". This skill also answers a green run that proves nothing. The trigger phrases are "the test passed on its first run", "the test passed without any code change", and "is this test actually testing anything". The rule is that a first-run pass is a bug in the test. This skill also owns the regression guard once a bug is fixed. The trigger phrases are "the bug is fixed, make sure it stays fixed" and "keep it from happening again". One more is "add a test so this cannot come back". The fix is not done until a test fails without it.
+compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Test-Driven Development
@@ -50,12 +51,14 @@ of the ask: a one-line typo fix gets one short sentence, not a page.
 ```
 No plan and no claim backs this change.
 - File: I create the issue, route it, and stop. The queue builds it later.
-- Inline: I write a short spec-and-plan note to .ai/inline/ and build it here.
+- Inline: I write a short spec-and-plan note to the inline directory and build it here.
 Recommendation: inline — one file, no open decisions.
 Which one?
 ```
 
 Default: file. A missing answer files the work instead of building it.
+
+The inline directory is the path `ai-path inline` prints. Where neither `ai-path` nor `uvx` is available, use `.ai/inline/` and say once that you fell back to it.
 
 Recommend **file** when any of these is true: more than one file or module, an
 architectural decision, more than about thirty minutes of work, ambiguous requirements,

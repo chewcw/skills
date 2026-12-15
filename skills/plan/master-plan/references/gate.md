@@ -10,9 +10,9 @@ those are the receiving team's to decide, and a number in the pack reads as if i
 ## Running the gate
 
 ```bash
-python3 scripts/validate_pack.py docs/plan/<dir>/v1.1                    # findings, exit 1 on any
-python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --emit             # findings + pack.json
-python3 scripts/validate_pack.py docs/plan/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
+python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.1                    # findings, exit 1 on any
+python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.1 --emit             # findings + pack.json
+python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
 python3 scripts/test_validate.py                                          # 141 checks
 ```
 
@@ -187,14 +187,14 @@ If any `O#` blocks a phase-1 work package, the readiness question is not asked. 
 ## Seal
 
 ```bash
-cd docs/plan/<dir>
+cd <plan-pack-dir>/<dir>
 python3 .../validate_pack.py v1.0 --seal --seal-root
 ```
 
 The seal covers the numbered documents of one version folder, and it is written **at the initiative root**, not inside the folder. Paths inside it are relative to the root, so the whole check is one command from the initiative folder:
 
 ```bash
-cd docs/plan/<dir> && sha256sum -c v1.1.sha256 --quiet && echo verified
+cd <plan-pack-dir>/<dir> && sha256sum -c v1.1.sha256 --quiet && echo verified
 ```
 
 `pack.json` is generated from the documents, so it is not sealed. Regenerate it instead of trusting it.

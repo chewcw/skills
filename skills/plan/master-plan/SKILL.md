@@ -2,6 +2,7 @@
 name: master-plan
 description: Turn one requirement into a handoff pack another team and their agent can build from without interviewing you. It produces a scope statement and a requirement registry with IDs. It adds a pinned architecture, a design, and a phase split with a deliverable-oriented WBS and dictionary. It also adds a delegated/open list. All of it lives under `docs/plan/<YYYY-MM-DD-HHMMSS>-<initiative>/v1.0/`, sealed at handoff. It is a technical plan, not a project plan. It holds no estimates, no delivery dates, no budget, and no staffing, because the receiving team sizes its own work. Later changes go in a new version folder with a root changelog and diff. Use it when the user says "we have a requirement, plan the development", "write a master plan", or "scope this out for the dev team". Use it also for "make a WBS" or "produce a scope statement". Use it also when someone asks for scopes, work packages, a requirements list, architecture, or a phase split ahead of handing work to developers.
 disable-model-invocation: true
+compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Master Plan
@@ -63,9 +64,11 @@ later change:
 | `references/gate.md` | finding codes, seal, version folders, freeze, changelog rules |
 | `evals/files/clean-pack/v1.0/` | a filled pack — read `00`, `03`, and `05` before drafting your first one |
 
+**Where the pack directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path plan-pack`, or the bare `ai-path plan-pack` when it is on PATH. Where neither `ai-path` nor `uvx` is available, use `docs/plan/` and say once that you fell back to it.
+
 ## The pack
 
-Written to `docs/plan/<YYYY-MM-DD-HHMMSS>-<initiative>/v1.0/` in the target project. Dated folder per initiative, version folder per approved state.
+Written to `<plan-pack-dir>/<YYYY-MM-DD-HHMMSS>-<initiative>/v1.0/` in the target project. Dated folder per initiative, version folder per approved state.
 
 | File | Holds |
 |---|---|
@@ -114,9 +117,9 @@ A fresh agent session is the cheaper reader and the closer one — it is the rea
 Default: not ready. A missing answer holds the seal.
 
 ```bash
-python3 scripts/validate_pack.py docs/plan/<dir>/v1.0            # findings, exit 1
-python3 scripts/validate_pack.py docs/plan/<dir>/v1.0 --emit     # findings + pack.json
-python3 scripts/validate_pack.py docs/plan/<dir>/v1.0 --seal --seal-root   # seal beside the folder
+python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.0            # findings, exit 1
+python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.0 --emit     # findings + pack.json
+python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.0 --seal --seal-root   # seal beside the folder
 ```
 
 ## The optional briefing
@@ -137,7 +140,7 @@ Rebuild it when `CURRENT` changes. A briefing that is a version behind is a nuis
 **Phase 6 — Handoff.** Set `version` and `status: handed-off` **before** sealing. Seal to the initiative root, write `CURRENT`, commit, then tell the receiving team:
 
 ```bash
-cd docs/plan/<dir> && sha256sum -c v1.0.sha256 --quiet && echo verified
+cd <plan-pack-dir>/<dir> && sha256sum -c v1.0.sha256 --quiet && echo verified
 ```
 
 **Phase 7 — Later change.** A sealed version folder is never edited. Copy only `[0-9][0-9]-*.md` into the next version folder. Never use `cp -r`, which would drag the seal along. Edit there and run the validator. Ask the seal question with the ids the change touches. Seal the new `<version>.sha256`. Write `CHANGELOG.md` and `diff -ruN -x pack.json v1.0 v1.1` at the root. Then update `CURRENT`.

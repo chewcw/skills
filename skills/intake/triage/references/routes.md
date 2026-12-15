@@ -10,9 +10,11 @@ Every issue opened without an `agent:` or `human:` label gets `human:triage` fro
 
 ## Three steps
 
+`<out-of-scope-dir>` is the directory `ai-path out-of-scope` prints. Where neither `ai-path` nor `uvx` is available, use `.ai/out-of-scope/` and say once that you fell back to it.
+
 **1. Is it real?** Reproduce the report, or check out the PR and run the tests it claims pass. Delegate to `systematic-debugging`; do not re-implement diagnosis here. Report one of: confirmed (with the code path), failed to reproduce, or not enough detail to try. A confirmed reproduction makes a much better spec.
 
-**2. Do we already say no?** Read `.ai/out-of-scope/*.md` by concept, not by the reporter's wording. A hit means the decision was already made: show it, ask whether it still holds, and do not re-argue it.
+**2. Do we already say no?** Read `<out-of-scope-dir>/*.md` by concept, not by the reporter's wording. A hit means the decision was already made: show it, ask whether it still holds, and do not re-argue it.
 
 **3. Where does it enter?**
 
@@ -60,7 +62,7 @@ A question carries **no `kind:` label**. Nothing can say what the work is until 
 **The answer closes the loop, not a second marker.** When someone answers:
 
 - feasible: write `## Outcome` and `## Boundary` into the same body from the answer, run `work-queue kind --issue N --to kind:feature`, then `move --issue N --to agent:spec`. The move is refused while `human:question` is on the issue and the body still holds no answer, so the label cannot outrun the body.
-- not feasible: `close --issue N --reason wontfix --note "<the answer, one line>"`. That writes `.ai/out-of-scope/<concept>.md`, so the next person asking the same question meets the decision at step 2 instead of re-asking.
+- not feasible: `close --issue N --reason wontfix --note "<the answer, one line>"`. That writes `<out-of-scope-dir>/<concept>.md`, so the next person asking the same question meets the decision at step 2 instead of re-asking.
 
 ## The revert route
 
@@ -106,7 +108,7 @@ Routed to agent:spec: <one line why>.
 - It is what `spec-from-issue` and `grill-to-spec` read instead of re-running their first phase. No marker means no exit.
 - For a rejection: `<!-- triage: route=close | reject=already-implemented -->` plus one visible line with the reason, then close through the script:
   `work-queue close --issue <N> --reason wontfix --note "<why>"`. That records GitHub's
-  `not planned` reason and writes `.ai/out-of-scope/<concept>.md`, linked from the
+  `not planned` reason and writes `<out-of-scope-dir>/<concept>.md`, linked from the
   closing comment. One file per concept, not per issue. A `dup` rejection takes
   `--reason dup --of <N>` and writes no file.
 
