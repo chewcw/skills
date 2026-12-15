@@ -1,6 +1,7 @@
 ---
 name: project-roadmap
 description: Turn a system concept into a project definition, a requirements registry, and a multi-release roadmap before any implementation planning. Use it when the user arrives with a concept note, an idea for a whole system, or a system to replace. Use it when they ask what it is made of, and what goes into the first version. Use it when they ask what waits, or what to build first, second, and third. It covers "where do we start", "plan the next year of development", and "what do I show the board". It also covers "we have a wish list, what is the order". It stops at what to build and in what order. One release at that point goes to master-plan.
+compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Project Roadmap
@@ -38,9 +39,11 @@ concept (note | email | inventory | pitch)
 
 When it is not this skill, name the route in one line and stop.
 
+**Where the roadmap directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path roadmap`, or the bare `ai-path roadmap` when it is on PATH. Where neither `ai-path` nor `uvx` is available, use `docs/roadmap/` and say once that you fell back to it.
+
 ## What it writes
 
-One folder per system: `docs/roadmap/<slug>/`. Four documents and one snapshot folder, one job
+One folder per system: `<roadmap-dir>/<slug>/`. Four documents and one snapshot folder, one job
 each.
 
 | File | Holds | Never holds |
@@ -73,7 +76,7 @@ Default: the guess, recorded as an A-.
 **Phase 6 — Challenge, then approve.** Run the checks below and fix what fails. Then present one screen: releases in order, objective and exit criteria each, and the boundary. Ask for a plain yes. Set `status: approved` and bump the revision. Copy `ROADMAP.md` to `history/rev-<NN>.md` only after the plain yes.
 Default: not approved. The status stays draft.
 
-Then run the gate: `python3 scripts/validate_roadmap.py docs/roadmap/<slug>`. It exits 0 clean and 1 with one line per finding. Fix what it reports and run it again. A clean exit is not the approval. The plain yes was.
+Then run the gate: `python3 scripts/validate_roadmap.py <roadmap-dir>/<slug>`. It exits 0 clean and 1 with one line per finding. Fix what it reports and run it again. A clean exit is not the approval. The plain yes was.
 
 **Phase 7 — Change.** Two kinds, and they edit different things. Name which one you are doing before touching a file.
 
@@ -127,13 +130,13 @@ Both kinds end the same way. Bump `revision` and write the changelog entry that 
 
 - [ ] A fit line opened the run
 - [ ] Questions came first. The first artifact was written after at least one answer
-- [ ] All four documents exist under `docs/roadmap/<slug>/`
+- [ ] All four documents exist under `<roadmap-dir>/<slug>/`
 - [ ] `PROJECT.md` states vision, users, today's process, in and out of scope, success, refusals and the binding constraint
 - [ ] Every `RQ-` has a source and an observable acceptance criterion, and maps to a `C-`
 - [ ] Every `REL-` has objective, capabilities, dependencies, exit criteria and its scope boundary
 - [ ] No date, effort, cost, headcount, or technology appears that the user did not state
 - [ ] Every `revision:` in `ROADMAP.md` has a matching `history/rev-<NN>.md`, and the newest copy matches the current revision
-- [ ] `python3 scripts/validate_roadmap.py docs/roadmap/<slug>` exits 0
+- [ ] `python3 scripts/validate_roadmap.py <roadmap-dir>/<slug>` exits 0
 - [ ] A shipped release carries an `**As built**` line and one `**Disposition**` per item that shipped short, and no other part of that `REL-` block changed
 - [ ] The checks ran, the user gave a plain yes, and the changelog entry matches the approval
 

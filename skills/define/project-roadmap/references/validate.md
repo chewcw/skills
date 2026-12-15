@@ -10,7 +10,7 @@ A roadmap can pass this gate and still be a bad roadmap.
 ## Running it
 
 ```bash
-python3 scripts/validate_roadmap.py docs/roadmap/<slug>   # 0 clean, 1 findings, 2 usage
+python3 scripts/validate_roadmap.py <roadmap-dir>/<slug>   # 0 clean, 1 findings, 2 usage
 python3 scripts/test_validate_roadmap.py                  # the gate's own tests
 ```
 

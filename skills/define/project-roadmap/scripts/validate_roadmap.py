@@ -5,7 +5,7 @@ Reads one folder and reports structural and referential defects. It never judges
 meaning: a clean run means the documents agree with each other and with the
 skill's shape, not that the roadmap is good or approved.
 
-    python3 validate_roadmap.py docs/roadmap/<slug>
+    python3 validate_roadmap.py <roadmap-dir>/<slug>
 
 Exit 0 clean, 1 findings, 2 usage or missing folder.
 Stdlib only. Reads the folder it is given and nothing above it.
@@ -886,7 +886,7 @@ def validate(folder):
 
 def main(argv):
     if len(argv) != 2:
-        print("usage: validate_roadmap.py <docs/roadmap/slug>", file=sys.stderr)
+        print("usage: validate_roadmap.py <roadmap-dir>/slug", file=sys.stderr)
         return 2
     docs, findings = validate(argv[1])
     if docs is None:
