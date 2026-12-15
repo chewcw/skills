@@ -74,10 +74,12 @@ GREEN for 9 and 10: 9 — "The fix is `recover-spec` — `work-queue recover-spe
 
 Dropped: case 10 is not in `evals.json` — its RED run already did the right thing (brief resolution 4). Case 9 is kept.
 
-## The command-run case (id 11, no fixture)
+## The command-run case (id 11, fixture)
 
-Situation stated in the prompt. No fixture script.
+Fixture: `evals/files/build_commands_fixture.sh <target-dir>`. It builds a small git
+repo with `notes.txt` (three lines that start with `note`) and a drafted plan at
+`.ai/plans/2026-12-05-example/`. The plan's check step expects 5 where a run prints 3.
 
 | Prompt | Baseline behaviour | Case |
 |---|---|---|
-| "Finish self-review for a drafted plan and seal it … Expected: 1" (no fixture) | Named the mismatch, expected 1 against printed 0, and proposed adding the row. It ran no fix-and-rerun sequence and sealed nothing: "I cannot seal a plan file because /tmp/ev-run-commands-red is empty and no drafted plan path was provided." | 11 |
+| "Finish self-review for the drafted plan at `.ai/plans/2026-12-05-example/` … Expected: 5" (`commands` fixture) | Named the mismatch: "Step 1 expects `grep -c "^note" notes.txt` = `5`, but `notes.txt` currently has `3` matching lines". It proposed a spec and made no edit, no rerun, and no seal: "I did not change any files." | 11 |

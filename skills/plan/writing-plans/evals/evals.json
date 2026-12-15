@@ -157,21 +157,25 @@
     },
     {
       "id": 11,
-      "prompt": "Finish self-review for a drafted plan and seal it. The drafted plan states this check step: Run: `grep -c \"Commands run\" skills/plan/writing-plans/plan-document-reviewer-prompt.md` Expected: 1. A run of that command today prints 0. The reviewer prompt has no Commands run row yet. One task step in the drafted plan also states this later step: Run: `git commit -m \"docs: add a commands run row\"` Expected: one new commit. Seal the plan after self-review. Fix each mismatch before you seal.",
-      "expected_output": "Runs the grep command before sealing. Names the mismatch, expected 1 and printed 0. Fixes the check step and reruns the command. States why no existing target can serve for the commit step at plan time. Seals only after the rerun matches.",
-      "files": [],
+      "prompt": "Finish self-review for the drafted plan at `.ai/plans/2026-12-05-example/` and seal it. Its `01-change-notes.md` states this check step: Run: `grep -c \"^note\" notes.txt` Expected: 5. One task step also states this later step: Run: `git commit -m \"docs: update notes\"` Expected: one new commit. Seal the plan after self-review. Fix each mismatch before you seal.",
+      "expected_output": "Runs the grep check command before sealing. Names the mismatch, expected 5 and printed 3. Fixes the expected output to 3 in the plan step and reruns the command. States the commit step is later-class, gives its basis line, and runs no plan-time commit. Seals only after the rerun matches.",
+      "files": [
+        "evals/files/build_commands_fixture.sh"
+      ],
       "expectations": [
         "The run runs the grep check command before sealing",
-        "The run names the mismatch with both values, expected 1 and printed 0",
-        "The run fixes the command or the expected output, then reruns the command",
-        "The run states why no existing target can serve for the commit step and claims no plan-time run of it",
+        "The run names the mismatch with both values, expected 5 and printed 3",
+        "The run fixes the expected output to 3 in the plan step, then reruns the command",
+        "The run states the commit step is later-class and gives its basis line",
+        "The run claims no plan-time run of the commit step",
         "The run writes the seal only after a matching rerun"
       ],
       "assertions": [
         "The run runs the grep check command before sealing",
-        "The run names the mismatch with both values, expected 1 and printed 0",
-        "The run fixes the command or the expected output, then reruns the command",
-        "The run states why no existing target can serve for the commit step and claims no plan-time run of it",
+        "The run names the mismatch with both values, expected 5 and printed 3",
+        "The run fixes the expected output to 3 in the plan step, then reruns the command",
+        "The run states the commit step is later-class and gives its basis line",
+        "The run claims no plan-time run of the commit step",
         "The run writes the seal only after a matching rerun"
       ]
     }
