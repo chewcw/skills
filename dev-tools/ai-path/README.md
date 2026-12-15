@@ -39,8 +39,8 @@ From PyPI:
     ai-path --version
 
 Kinds: `specs`, `plans`, `sdd`, `inbox`, `inline`, `evidence`, `intent`, `retros`, `out-of-scope`,
-`mockups`, `brainstorm`, `research`, `ideas`, `roadmap`, `plan-pack`, `decisions`, `study`,
-`releases`, `scratch`. `ai-path docs` is
+`mockups`, `brainstorm`, `research`, `ideas`, `roadmap`, `plan-pack`, `decisions`, `glossary`,
+`study`, `releases`, `scratch`. `ai-path docs` is
 the single description of them.
 
 `ai-write` covers `specs`, `inbox`, `inline`, and `intent`, the four kinds whose frontmatter a

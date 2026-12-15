@@ -36,6 +36,7 @@ mockups|.ai/mockups
 inline|.ai/inline
 evidence|.ai/evidence
 decisions|.ai/decisions
+glossary|docs/glossary
 study|.study
 roadmap|docs/roadmap
 releases|.ai/releases
@@ -99,6 +100,7 @@ run docs
 check "docs exits 0" "$code" "0"
 contains "out-of-scope" "$out" "docs lists out-of-scope"
 contains "plan-pack" "$out" "docs lists a human-read kind"
+contains "glossary" "$out" "docs lists glossary"
 contains "writing-plans" "$out" "docs names a writer"
 
 repo
@@ -154,6 +156,24 @@ cd "$tmp/r" || exit 1
 git worktree remove "$tmp/wt2" --force
 
 run_stdin() { local body=$1; shift; out=$(printf '%s' "$body" | "$ap" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
+repo
+printf 'glossary = docs/words\n' > .ai-paths
+run glossary
+check "glossary reads its .ai-paths key" "$out" "$(pwd -P)/docs/words"
+
+repo
+run_stdin '| Term | Definition | Avoid |
+|---|---|---|
+| Order | A confirmed request. | Purchase |
+' put glossary --name GLOSSARY.md
+check "put stores a glossary file" "$code" "0"
+check "put prints the glossary path" "$out" "$(pwd -P)/docs/glossary/GLOSSARY.md"
+run get glossary --name GLOSSARY.md
+check "get reads the glossary file" "$out" "| Term | Definition | Avoid |
+|---|---|---|
+| Order | A confirmed request. | Purchase |"
+run list glossary
+check "list names the glossary file" "$out" "GLOSSARY.md"
 today=$(date +%F)
 body='# Design
 
@@ -492,7 +512,7 @@ check "put writes a kind with no frontmatter contract" "$code" "0"
 readme=$(cat "$here/../README.md" 2>/dev/null)
 [ -f "$here/../pyproject.toml" ] && ok "pyproject exists" || bad "pyproject exists"
 check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.9.0"
-for word in docs env ai-write "--version"; do
+for word in docs env ai-write "--version" glossary; do
   contains "$word" "$readme" "the README names $word"
 done
 
