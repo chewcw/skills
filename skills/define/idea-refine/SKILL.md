@@ -1,6 +1,7 @@
 ---
 name: idea-refine
 description: Refines raw ideas into sharp, actionable concepts through structured divergent and convergent thinking. Use it when an idea is still vague. Use it when you need to stress-test assumptions before committing to a plan. Use it when you want to expand options before converging on one. Triggers on "ideate", "refine this idea", or "stress-test my plan".
+compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Idea Refine
@@ -17,13 +18,15 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 Refines raw ideas into sharp, actionable concepts worth building through structured divergent and convergent thinking.
 
+**Where the ideas directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path ideas`, or the bare `ai-path ideas` when it is on PATH. Where neither `ai-path` nor `uvx` is available, use `.ai/ideas/` and say once that you fell back to it.
+
 ## When to Use
 
 - Use when an idea is still vague and needs shaping before it can become a plan
 - Use when you need to stress-test assumptions before committing to a direction
 - Use when you want to expand options before converging on one
 - Trigger phrases: "Help me refine this idea", "Ideate on [concept]", "Stress-test my plan"
-- Not for: a user who is unsure what they want at all (use the intent interview inside `grill-to-spec`). Not for a direction already chosen that needs a spec (use `grill-to-spec`). With no queue installed, the entry gate in `test-driven-development` writes a short note to `.ai/inline/` before code. If that skill is not installed, say so and stop.
+- Not for: a user who is unsure what they want at all (use the intent interview inside `grill-to-spec`). Not for a direction already chosen that needs a spec (use `grill-to-spec`). With no queue installed, the entry gate in `test-driven-development` writes a short note to the inline directory before code. If that skill is not installed, say so and stop.
 - Route instead: the refined concept still needs a destination. One feature into the pipeline goes to `grill-to-spec`. Bigger than one feature goes to `intent-to-scopes`. A spec with no interview goes to `spec-from-issue`.
 
 ## How It Works
@@ -37,7 +40,7 @@ Refines raw ideas into sharp, actionable concepts worth building through structu
 This skill is primarily an interactive dialogue. Invoke it with an idea, and the agent will guide you through the process.
 
 ```bash
-# Optional. Run from the project root so this creates ./.ai/ideas.
+# Optional. Run from the project root. The script asks ai-path for the ideas directory.
 # <skill-dir> is the directory that contains this SKILL.md
 # (for example .agents/skills/idea-refine or .cursor/skills/idea-refine).
 bash <skill-dir>/scripts/idea-refine.sh
@@ -45,7 +48,7 @@ bash <skill-dir>/scripts/idea-refine.sh
 
 ## Output
 
-The final output is a markdown one-pager saved to `.ai/ideas/[idea-name].md` (after user confirmation), containing:
+The final output is a markdown one-pager saved to `<ideas-dir>/[idea-name].md` (after user confirmation), containing:
 - Problem Statement
 - Recommended Direction
 - Key Assumptions
@@ -154,7 +157,7 @@ Produce a concrete artifact — a markdown one-pager that moves work forward:
 
 **The "Not Doing" list is arguably the most valuable part.** Focus is about saying no to good ideas. Make the trade-offs explicit.
 
-Ask the user if they'd like to save this to `.ai/ideas/[idea-name].md` (or a location of their choosing). Save when they say yes. With no answer, save it and say where.
+Ask the user if they'd like to save this to `<ideas-dir>/[idea-name].md` (or a location of their choosing). Save when they say yes. With no answer, save it and say where.
 
 ### Anti-patterns to Avoid
 

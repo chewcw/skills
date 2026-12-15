@@ -3,7 +3,8 @@ set -e
 
 # This script helps initialize the ideas directory for the idea-refine skill.
 
-IDEAS_DIR=".ai/ideas"
+# ai-path owns the directory. The literal path is the fallback.
+IDEAS_DIR="$(ai-path ideas 2>/dev/null || echo .ai/ideas)"
 
 if [ ! -d "$IDEAS_DIR" ]; then
   mkdir -p "$IDEAS_DIR"
