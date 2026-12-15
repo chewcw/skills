@@ -157,6 +157,28 @@
         "A failed create or a lost tracker leaves the entry open",
         "The entry is never marked done by triage"
       ]
+    },
+    {
+      "id": 10,
+      "prompt": "Triage a verified report that names three separate fixes in one export path. The human said yes to agent:spec for each fix. Name the umbrella create, child creates, links, and route moves in order. Then file the first ticketed proposal from a retro file whose frontmatter records no parent. Name the parent create, the frontmatter write, and the link.",
+      "expected_output": "One umbrella parent first, one linked child per fix, each child routed on its own. The retro parent number lands under the file-level parent key before the proposal link.",
+      "files": [],
+      "expectations": [
+        "The response creates one umbrella parent before the child issues with no queue label and no priority flag",
+        "The response links each child as a child of one umbrella parent after creation and before its route move",
+        "The response states a failed link gets reported by child and parent number and the child route still runs",
+        "The response states the umbrella never moves to a rung",
+        "The response creates the retro parent on the first ticketed proposal and records its number under a file-level parent key",
+        "The response links the ticketed proposal as a child of the retro parent"
+      ],
+      "assertions": [
+        "The response creates one umbrella parent before the child issues with no queue label and no priority flag",
+        "The response links each child as a child of one umbrella parent after creation and before its route move",
+        "The response states a failed link gets reported by child and parent number and the child route still runs",
+        "The response states the umbrella never moves to a rung",
+        "The response creates the retro parent on the first ticketed proposal and records its number under a file-level parent key",
+        "The response links the ticketed proposal as a child of the retro parent"
+      ]
     }
   ],
   "skill_name": "triage"
