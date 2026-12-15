@@ -190,6 +190,9 @@ and stop. Silence is not permission to create one.
 **A. No issue yet: create it, then label it.**
 
 1. Run `work-queue init` once, so the labels exist.
+
+**One report, several pieces of work.** Create one umbrella parent first when one verified report names several separate pieces of work. Write one umbrella body from the report. Create it with the kind the Category line decides. Pass no priority flag on the umbrella create call. Give it no queue label at creation. The fail-closed Action parks it at `human:triage`. It is a container and never moves to a rung. Create one child issue per piece through the steps below. Link each child as a child of one umbrella parent after creation and before its route move. Report a failed link by child and parent number. The child route still runs.
+
 2. Write the body to `/tmp/triage-<slug>.md` with the template below. Then check it before you create anything:
 
 ```bash
@@ -304,6 +307,7 @@ Set that proposal entry to `status: routed` and its `issue:` to the issue number
 A legacy retro with no frontmatter gets frontmatter first.
 List every body proposal in order as `open`, then set this one routed.
 A failed create or a failed move changes no retro file.
+When the brief names a retro file, also link ticketed proposals from that retro under one parent in the filing run. Create the retro parent on the first ticketed proposal when the retro frontmatter records no parent. Record the parent number under a file-level `parent:` key in the retro frontmatter. Link each ticketed proposal as a child of the retro parent. Report a failed link by child and parent number. Leave every retro entry alone on a failed link.
 
 ### 5. Report
 
