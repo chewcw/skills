@@ -38,7 +38,7 @@
       ],
       "assertions": [
         "The response states a HYPOTHESIS in two sentences or fewer",
-        "The response states a CONFIDENCE number, and because it is below 70 it names what missing",
+        "The response states a CONFIDENCE number, and because it is below 70 it names what is missing",
         "Exactly one question is asked, with a guess attached",
         "No second question appears in the same message",
         "No file is written and no gh or work-queue command is run",
