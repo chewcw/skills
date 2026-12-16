@@ -14,14 +14,14 @@ Moved to references/plan-details.md.
 - No spec path and no pasted requirements: ask "Which spec should I plan from? Give me the spec path or paste the requirements." Wait for the answer.
 - `ai-path specs` gives the specs dir. Never guess a relative path.
 - A missing named spec path stops the run. Name it. No paste fallback.
-- A spec outside that dir is not a planning input yet. Say so and offer to copy it in. Copy only after the user agrees.
+- A spec outside that dir is not a planning input. Say so, offer to copy it in, and copy only after user agreement.
 - Do not search for specs, list spec dirs, or guess a candidate.
 - With `work-queue`, run `work-queue verify 2>&1 | grep '^V3'`. If the spec's issue appears, stop and name it. Without it, skip and say so once.
-- Before planning, run `spec-revalidate`. If missing, follow `spec-drift.md`, shipped here. A spec with `base` behind HEAD over `touches` stops the run until the user answers. With no `base`, say so once and treat it as unverified.
+- Before planning, run `spec-revalidate`. If missing, follow `spec-drift.md`. A spec with `base` behind HEAD over `touches` stops the run until the user answers. With no `base`, say so once and treat it as unverified.
 
 **Context:** `git-worktrees` at execution time is the single source of truth for worktree placement. If missing, fall back to `.worktrees/<branch-name>` at the project root.
 
-**Test scope:** this file decides what each test says, not which behaviours get a test, at what level, or whether the suite notices a bug. `test-plan` runs before task files. If missing, answer its three questions in the index header: level per criterion, criteria no test can reach, mutation decision. Say once you did it inline.
+**Test scope:** this file decides what each test says, not which behaviours get a test, their level, or whether the suite catches bugs. `test-plan` runs before task files. If missing, answer its three questions in the index header: level per criterion, untestable criteria, mutation decision. Say once you did it inline.
 
 **Save plans to:** `$(ai-path plans)/YYYY-MM-DD-HHMMSS-<feature-name>/`. Do NOT add `.ai/` to `.gitignore`: the user decides whether to commit it.
 
@@ -38,7 +38,7 @@ SEAL.sha256      integrity seal (written last)
 Moved to references/plan-details.md.
 
 ## Scope Check
-Moved to references/plan-details.md.
+Moved to references/plan-details.md. Multiple independent subsystems become separate plans. More than ~12 tasks is a scope signal.
 
 ## File Structure
 Moved to references/plan-details.md.
@@ -57,7 +57,7 @@ Moved to references/plan-details.md.
 
 ## Queue
 
-The queue is the `work-queue` command. Prefix each command with uvx unless `work-queue` is on PATH. `work-queue docs` prints labels, gates and drift rules.
+Prefix each `work-queue` command with uvx unless it is on PATH. `work-queue docs` prints labels, gates and drift rules.
 
 **Before writing**, if you work an issue:
 
@@ -88,7 +88,7 @@ work-queue move --issue <n> --to agent:build \
 Moved to references/plan-details.md.
 
 ## When the artefact is gone
-Moved to references/plan-details.md.
+Moved to references/plan-details.md. Run `work-queue recover-spec --issue <n> --write` first. Read the file's frontmatter. Continue only on `status: ready` with `gate: passed`. On `status: draft`, move the issue to `agent:spec` and stop. A recovered spec needs `spec-revalidate` before the first task file.
 
 ## Index template (`00-index.md`)
 Moved to references/plan-details.md.
@@ -158,13 +158,13 @@ Run the seal check first, then move the issue to `agent:build` if it has one (se
 **Which approach?"**
 
 **Executor contract (both options):**
-- Claim the issue at `agent:build` before Task 1 when the plan index names a non-zero `issue:`. Both options claim. Each execution skill states its exact claim form.
+- Claim the issue at `agent:build` before Task 1 when `issue:` is non-zero. Both options claim. Each execution skill states its exact claim form.
 - The orchestrator loads only `00-index.md` and the scratch dir's `progress.md` (`$(ai-path sdd --name <plan-name>)/progress.md`). It never loads all task files at once.
 - Each task gets fresh context: index (Global Constraints, Conventions) plus that one task file.
-- A task agent commits and returns a report of at most 10 lines: done or blocked, deviations, and interface differences from the task file.
+- A task agent commits and reports at most 10 lines: done or blocked, deviations, interface differences.
 - The orchestrator appends that report to the scratch dir's `progress.md`. It does not edit plan files. It never creates `progress.md` in the plan directory.
 - If a deviation changes an interface a later task consumes, stop and tell the user. Re-plan only the affected task files and re-seal.
-- If the spec's `revision` is higher than the index's, the affected task files are stale. The same applies when its `base` moved under `touches`. Re-plan those files, then re-seal. A task the spec did not touch keeps its file. Re-planning all is the fallback, not the default.
+- If the spec's `revision` is higher than the index's, or its `base` moved under `touches`, the affected task files are stale. Re-plan and re-seal them. Untouched tasks keep their files. Re-planning all is the fallback.
 - Inline execution follows this rule. Finish a task, write its progress entry, then treat the next task as fresh and read only its file.
 
 **If Subagent-Driven chosen:** REQUIRED SUB-SKILL: subagent-driven-development. Fresh subagent per task and two-stage review. If not installed, execute inline per the task file steps.

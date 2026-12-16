@@ -94,9 +94,10 @@ Model: `nvidia / nvidia/nemotron-3-ultra-550b-a55b`.
 Cases: 1 to 9 and 11 from `evals/evals.json`.
 Result: `4/10 passed`.
 
-Case 3 failed: the run wrote one plan directory covering both the PDF export and the Stripe sync.
+Passed: cases 1, 2, 6 and 8.
+Case 3 failed: the run wrote one plan directory covering both the PDF export and the Stripe sync. A rerun after restoring the Scope Check rule failed the same way.
 Case 4 failed: the run wrote a plan directory and did not stop for the spec drift.
 Case 5 failed: the sandbox holds no spec file and no plans directory, so the run stopped and asked for them.
 Case 7 failed: the run planned inside the real checkout for another skill and gave no scratch-copy lint comparison.
-Case 9 failed: the run wrote a local spec instead of running `work-queue recover-spec --issue 21 --write`.
+Case 9 failed: the run wrote a plan without running `work-queue recover-spec`. A rerun after restoring the missing-spec steps failed the same way.
 Case 11 failed: the run committed at plan time, gave no `Later-class:` basis line, and reported a wrong note count.
