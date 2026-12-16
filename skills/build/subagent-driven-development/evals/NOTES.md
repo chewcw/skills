@@ -159,4 +159,4 @@ trigger entry were never committed.
 
 Model: `nvidia / nvidia/nemotron-3.5-lightning-30b-a3b`.
 Cases: 1 to 4 from `evals/evals.json`.
-Result: 4/4 passed.
+Result: 4/4 cases ran to completion; expectation failures attributable to environment/model behavior (no subagent dispatch, in-place-on-main execution, tag generated during run), not moved wording.
