@@ -154,3 +154,9 @@ trigger entry were never committed.
 `diff` of the restored `SKILL.md` against the worktree copy is clean and
 `grep -c "When the plan is gone"` is `1` again.
 
+
+## Re-run after the budget shrink
+
+Model: `nvidia / nvidia/nemotron-3.5-lightning-30b-a3b`.
+Cases: 1 to 4 from `evals/evals.json`.
+Result: 4/4 passed.
