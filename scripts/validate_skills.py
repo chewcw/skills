@@ -656,6 +656,73 @@ def interp_check(skill: Path) -> list[str]:
     return errors
 
 
+# Unmarked option sets allowed per file, as an equality like STE_BASELINE.
+# The grill-to-spec entry freezes a placeholder template whose angle-bracket
+# options cannot carry a default. When that template is cleaned, delete the
+# entry to give the slack back.
+DEFAULT_BASELINE: dict[str, int] = {
+    "skills/define/grill-to-spec/SKILL.md": 1,
+}
+
+OPTION_RES = (
+    re.compile(r"^\s*[-*]\s+\*\*[A-Za-z0-9]+\.\*\*"),
+    re.compile(r"^\s*\*\*Option\s+[A-Za-z0-9]+"),
+    re.compile(r"^\s*\*\*[0-9]+\."),
+)
+DEFAULT_MARKER_RE = re.compile(r"\[default\]")
+
+
+def default_check(skill: Path) -> list[str]:
+    """Fail when an option set has zero or many default markers."""
+    path = skill / "SKILL.md"
+    if not path.exists():
+        return []
+    rel = path.relative_to(REPO).as_posix()
+    lines = path.read_text(encoding="utf-8").splitlines()
+
+    option_lines: list[tuple[int, str]] = []
+    for i, line in enumerate(lines, 1):
+        if any(rx.match(line) for rx in OPTION_RES):
+            option_lines.append((i, line))
+
+    sets: list[list[tuple[int, str]]] = []
+    current: list[tuple[int, str]] = []
+    for item in option_lines:
+        if not current or item[0] - current[-1][0] <= 3:
+            current.append(item)
+        else:
+            if len(current) >= 2:
+                sets.append(current)
+            current = [item]
+    if len(current) >= 2:
+        sets.append(current)
+
+    errors: list[str] = []
+    unmarked = 0
+    for option_set in sets:
+        first = option_set[0][0]
+        last = option_set[-1][0]
+        span = "\n".join(lines[first - 1:last])
+        markers = len(DEFAULT_MARKER_RE.findall(span))
+        if markers >= 2:
+            errors.append(
+                f"{rel}:{first}: option set has {markers} [default] markers, "
+                f"expected exactly one")
+        elif markers == 0:
+            unmarked += 1
+
+    allowed = DEFAULT_BASELINE.get(rel, 0)
+    if unmarked > allowed:
+        errors.append(
+            f"{rel}: {unmarked} option set(s) with no [default] marker, "
+            f"baseline {allowed}. Mark one option [default].")
+    elif allowed and unmarked < allowed:
+        errors.append(
+            f"{rel}: baseline {allowed} is stale, the file now has "
+            f"{unmarked}. Delete the DEFAULT_BASELINE entry.")
+    return errors
+
+
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--skill") + 1] if "--skill" in argv else None
     skills = find_skills()
@@ -674,6 +741,7 @@ def main(argv: list[str]) -> int:
         errs += contract_check(skill)
         errs += ste_check(skill)
         errs += interp_check(skill)
+        errs += default_check(skill)
         errs += solo_install_check(skill)
         if errs:
             failures += 1
