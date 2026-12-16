@@ -78,6 +78,17 @@
   - `git tag ai-path-v<next>`, `git tag work-queue-v<next>` — tag only the tool you changed.
   - The gate (`bump_tool_ref.py --check`, `--audit`) fails on a hand-edited install reference or a pin.
 
+## Prompt budget
+
+- Each skill body is at most 1,500 words, counted after the closing frontmatter marker.
+- Each skill description is at most 1,024 characters. This cap has no baseline.
+- `scripts/prompt_baseline.json` holds one body count for each skill over 1,500 words.
+- The gate fails when a body grows above its baseline or drops below its baseline.
+- `python3 scripts/prompt_budget.py --update` lowers counts and removes an entry at or under the cap. It refuses growth.
+- Run the budget gate with `python3 scripts/prompt_budget.py`.
+- Run the validator in CI mode with `python3 skills/meta/author-skill/scripts/validate_evals.py --all --ci`.
+- Run the trigger dry-run with `python3 skills/meta/author-skill/scripts/run_trigger_evals.py --dry-run`.
+
 ## Before you finish
 
 Run the gate (stdlib only, no network):

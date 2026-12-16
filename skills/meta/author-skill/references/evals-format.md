@@ -94,6 +94,20 @@ the skill that should have won, and specifically must not resolve to this one.
 | `validate_evals.py` | clean | errors | warnings only |
 | `run_trigger_evals.py` | all matched | usage or provider failure | one or more mismatched |
 
+## CI mode and the weekly run
+
+`validate_evals.py --all --ci` fails on every finding except a missing eval
+suite. A skill with no `evals/` directory gets one `NO_EVAL_SUITE` warning.
+
+CI runs the trigger dry-run on every pull request. The workflow file
+`.github/workflows/gate.yml` has a weekly schedule and a manual dispatch. The
+scheduled job runs scripts/run_trigger_evals_ci.sh.
+
+The wrapper prints a skip notice and exits 0 when `TRIGGER_MODEL` or
+`OPENAI_API_KEY` is absent. Otherwise it runs the full trigger suite.
+`OPENAI_BASE_URL` selects the endpoint. A mismatch fails the job. The job never
+commits a result.
+
 ## Related
 
 `scripts/skillforge_evals.py <skill-dir>` converts SkillForge-format evals
