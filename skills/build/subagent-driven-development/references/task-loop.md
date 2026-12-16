@@ -1,20 +1,3 @@
-# Task Loop Detail
-
-This file holds the detailed sections moved from `SKILL.md` during the prompt budget shrink. Each section below corresponds to a short pointer in `SKILL.md`.
-
-## Condensed rules
-
-- A run with no human present takes the default when the human stays silent.
-- Close the issue only after the work lands and passes the landing-evidence gate.
-- Pass the plan directory, the index, or any task file to `scripts/sdd-workspace`.
-- Start a new ledger when another plan's ledger belongs to another plan.
-- Scan once for task conflicts, global constraint conflicts, and review-rubric conflicts.
-- Put all findings in one question with the plan text that mandates each one.
-- Do not send one interrupt for each finding.
-- Proceed without a question when the scan finds no conflict.
-
----
-
 ## Setup Step 0: Git Isolation
 
 Read `executing-plans` SKILL.md Steps 1.0-1.4 now and execute them in order. That step is the single source of truth for the isolation question. Do not paraphrase its question block. Do not trim its option set. Do not skip it because this skill also has a scratch directory (Step 1 below — different thing).
@@ -26,8 +9,6 @@ Read `executing-plans` SKILL.md Steps 1.0-1.4 now and execute them in order. Tha
 5. Emit the Step 1.4 `Isolated: ...` line in transcript before doing anything else.
 
 Gate: do not run `scripts/sdd-workspace`, ledger check, plan read, pre-flight scan, or `task-brief` until the `Isolated:` line exists. One exception runs before it: read the `issue:` field from `00-index.md` frontmatter for Claim first above, and nothing else from the plan. Never start implementation on `main` / `master` / `develop` without explicit consent from your human partner.
-
----
 
 ## Model Selection
 
@@ -53,8 +34,6 @@ Use the least powerful model that handles each role. This conserves cost. This i
 - The task touches 1 to 2 files with a complete spec. Use the cheap model.
 - The task touches multiple files with integration concerns. Use the standard model.
 - The task requires design judgment or broad codebase understanding. Use the most capable model.
-
----
 
 ## The Task Loop
 
@@ -156,121 +135,99 @@ Append the stream path only when you need it for recovery. The stream file is na
 
 Then mark the todo complete and move on. Never move to the next task while open Critical or Important issues remain. Close them by fix. Or park them with a ruling at the cap.
 
----
-
-## Final Check
-
-The final whole-branch check also gets a package. Run `scripts/review-package PLAN_DIR MERGE_BASE HEAD`. MERGE_BASE is the commit the branch started from. One example is `git merge-base main HEAD`. Include the printed path in the final check dispatch. The final reviewer then reads one file. It does not re-derive the branch diff with git commands. Dispatch on the most capable available model (see Model Selection). Use the `code-review` skill for the final whole-branch check. If that skill is not installed, review the diff package against the plan index yourself with the same payload. The payload is the diff package, the plan index with Global Constraints as conventions, and the ledger's deferred-minor and parked lines as the deferred list. Point it at the ledger deferred-minor and parked lines. It triages which need a fix before merge.
-
-If the final whole-branch check returns findings, dispatch ONE fix subagent with the complete findings list. Do not dispatch one fixer for each finding. Each fixer rebuilds context and re-runs suites. In one real session, the final-check fix wave cost more than all its tasks combined. Then run exactly one scoped re-check of the fix wave. Run `scripts/review-package PLAN_DIR FIX_BASE HEAD` over the fix range. Use [re-review-prompt.md](../re-review-prompt.md). Adjudicate any residual findings as in the task loop breaker. Park with rulings. Or stop on load-bearing ones. There is no second fix wave. Residual load-bearing findings go to your human partner when finish-branch presents the options.
-
----
-
-## Finish
-
-When the final whole-branch check is clean and you merged its fixes, run the `verify-completion` skill on the tree once. It runs the full suite, re-checks the plan Deliverables, and puts the evidence block in the transcript. If that skill is not installed, run the full suite and re-check every Deliverable manually with the same evidence block. Then archive this plan's scratch dir instead of deleting it. Run `scripts/sdd-workspace --archive PLAN_DIR`. It moves the dir beside the live ones and prints the new path. A plan name that starts with `YYYY-MM-DD-` keeps its name. Other plan names get the current date in front. The ledger, the briefs and the review packages are the evidence for what this branch did. `rm -rf` throws that away. With `ai-path` installed, the scratch dir is the main checkout's. So `rm -rf` reaches into the parent. Sibling directories under `ai-path sdd` belong to other plans. Leave them alone.
-
-- Announce: "I'm using the finish-branch skill to complete this work."
-- **REQUIRED SUB-SKILL:** Use finish-branch (if it is not installed, check tests, present the merge/PR options, and clean up manually)
-
----
-
-## Common Rationalizations
-
-| Excuse | Reality |
-|--------|---------|
-| "Close enough on spec compliance" | Reviewer found spec gaps. The task is not done. Fix the gaps or reach the cap and adjudicate. Those are the only exits. |
-| "I will fix it myself, dispatching is overhead" | Controller fixes pollute your context and skip review. Resume the implementer. |
-| "One more round converges" | Past the cap, rounds do not converge. The failure is structural. Adjudicate and route. |
-| "The reviewer finds something new anyway" | Scoped re-checks check fixes. They do not wander. New findings on untouched code go to the ledger. They do not enter the loop. |
-| "This finding is wrong, I will drop it" | You adjudicate only at the cap. Every ruling is a ledger entry. Silent discards are forbidden. |
-| "The fix was small, skip the re-check" | Unchecked fixes cause regressions. Every round ends with a scoped re-check. |
-| "Reviews slow the loop" | The loop without checks is raw churn without direction. Checks are the loop brakes and steering. |
-| "Ledger bookkeeping is overhead" | The ledger survives compaction. Controllers without one have re-dispatched entire completed task sequences. |
-| "Isolation is delegated to executing-plans, so I can skip it" | Delegation means execute Steps 1.0-1.4 verbatim in order. No `Isolated:` line, no Task 1 dispatch. |
-| "sdd-workspace resolved, so workspace is settled" | `sdd-workspace` only resolves the `ai-path sdd` scratch dir. Git isolation (worktree / branch / in-place) is Step 0 and comes first. |
-| "The scratch dir is scratch, so `rm -rf` is fine" | It holds the ledger and the review packages, which are this branch's evidence. `--archive` keeps them for the cost of one move. |
-| "The user named the dispatch tool and models (`hc`/`pi`), so SDD setup is replaced" | The override replaces only what it names. Claim, scratch dir, brief/report/stream files, and ledger still apply. An external runner gets the same dispatch contract, with its paths filled in. |
-| "Captured the implementer's output by redirect, so no report file is needed" | A redirect captures stdout. The report file is the implementer's own test evidence. The stream file is its step chronology. The implementer writes both in the scratch dir. |
-
----
-
-## Example Workflow
-
-```
-You: I use Subagent-Driven Development to execute this plan.
-
-[Claim first: read issue: from 00-index.md, claim at agent:build when non-zero, compare printed artefact]
-[Setup Step 0: ask isolation question verbatim, act on answer, emit Isolated: line]
-[Read plan directory once: the directory `ai-path plans` names, 2026-11-09-auth-refresh/00-index.md]
-[Resolve scratch dir: scripts/sdd-workspace <plans-dir>/2026-11-09-auth-refresh — no ledger inside, fresh start, write Isolation: line 2]
-[Create todos for all tasks]
-
-Task 1: Hook installation script
-
-[Run task-brief for Task 1. Dispatch implementer with brief plus report paths plus context]
-
-Implementer: "Before I start - must the hook install at user or system level?"
-
-You: "User level (~/.config/ccw-superpowers/hooks/)"
-
-Implementer: [Later]
-  - Implemented install-hook command
-  - Added tests, 5/5 passing
-  - Self-check: Found missed --force flag, added it
-  - Committed
-
-[Run review-package PLAN_DIR BASE HEAD. Dispatch task reviewer with the printed path]
-Task reviewer: Spec ✅ - all requirements met, nothing extra.
-  Strengths: Good test coverage, clean. Issues: None. Task quality: Approved.
-
-[Ledger: Task 1: complete (commits a1b2c3d..d4e5f6a, review clean)]
-
-Task 2: Recovery modes
-
-[Run task-brief for Task 2. Dispatch implementer with brief plus report paths plus context]
-
-Implementer: [No questions]
-  - Added check and repair modes
-  - 8/8 tests passing
-  - Committed
-
-[Run review-package PLAN_DIR BASE HEAD. Dispatch task reviewer with the printed path]
-Task reviewer: Spec ❌:
-  - Missing: Progress reporting (spec states "report every 100 items")
-  Issues (Important): Magic number (100)
-
-[Fix round 1: resume the implementer with both findings]
-Implementer: Added progress reporting, extracted PROGRESS_INTERVAL constant.
-  Re-ran test/recovery.test.js — 10/10 passing. Fix report appended.
-
-[Run review-package PLAN_DIR FIX_BASE HEAD. Dispatch scoped re-check]
-Re-reviewer: Missing progress reporting — ADDRESSED (src/recovery.js:41).
-  Magic number — ADDRESSED (src/recovery.js:7). New breakage: none.
-  Verdict: all findings addressed.
-
-[Ledger: Task 2: fix round 1/5 (2 addressed, 0 open. commits d4e5f6a..b7c8d9e)]
-[Ledger: Task 2: complete (commits d4e5f6a..b7c8d9e, review clean)]
-
-...
-
-[After all tasks]
-[Run review-package PLAN_DIR MERGE_BASE HEAD. Dispatch final code-reviewer, most capable model]
-Final reviewer: All requirements met. Deferred minors triaged: none block merge.
-
-[Archive this plan's scratch dir — sdd-workspace --archive]
-
-I'm using the finish-branch skill to complete this work.
-```
 
 ## When to Use
 
-Use with a plan, mostly independent tasks, and this session. Use `executing-plans` for tightly coupled tasks or a parallel session. Use manual execution or brainstorm without a suitable plan.
+```dot
+digraph when_to_use {
+    "Have implementation plan?" [shape=diamond];
+    "Tasks mostly independent?" [shape=diamond];
+    "Stay in this session?" [shape=diamond];
+    "subagent-driven-development" [shape=box];
+    "executing-plans" [shape=box];
+    "Manual execution or brainstorm first" [shape=box];
+
+    "Have implementation plan?" -> "Tasks mostly independent?" [label="yes"];
+    "Have implementation plan?" -> "Manual execution or brainstorm first" [label="no"];
+    "Tasks mostly independent?" -> "Stay in this session?" [label="yes"];
+    "Tasks mostly independent?" -> "Manual execution or brainstorm first" [label="no - tightly coupled"];
+    "Stay in this session?" -> "subagent-driven-development" [label="yes"];
+    "Stay in this session?" -> "executing-plans" [label="no - parallel session"];
+}
+```
+
+**vs. Executing Plans (parallel session):**
+- You stay in the same session. You avoid a context switch.
+- You dispatch one fresh subagent for each task. This avoids context pollution.
+- You review after each task for spec compliance and code quality. You run one broad review at the end.
+- You iterate faster. No human approval occurs between tasks.
 
 ## The Process
 
-Setup: claim, isolate, resolve scratch, check the ledger, read the plan, and scan conflicts.
+```dot
+digraph process {
+    rankdir=TB;
 
-Per task: dispatch a fresh implementer with `implementer-prompt.md`, then a different reviewer with `task-reviewer-prompt.md`. Ask which rule governs a plan conflict. Otherwise run a fix round and scoped re-review with `re-review-prompt.md`.
+    subgraph cluster_per_task {
+        label="Per Task";
+        "Dispatch implementer subagent (./implementer-prompt.md)" [shape=box];
+        "Implementer asks questions?" [shape=diamond];
+        "Answer questions, provide context" [shape=box];
+        "Implementer implements, tests, commits, self-reviews" [shape=box];
+        "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" [shape=box];
+        "Spec ✅ and quality approved?" [shape=diamond];
+        "Finding conflicts with plan text?" [shape=diamond];
+        "Ask human partner which governs" [shape=box];
+        "Fix round R of 5: R≤3 resume implementer; R≥4 fresh implementer, more capable model" [shape=box];
+        "Dispatch scoped re-review (./re-review-prompt.md)" [shape=box];
+        "All findings addressed?" [shape=diamond];
+        "R = 5?" [shape=diamond];
+        "Adjudicate each open finding" [shape=box];
+        "Any load-bearing finding?" [shape=diamond];
+        "STOP: report BLOCKED to human partner" [shape=box];
+        "Park findings in ledger with rulings" [shape=box];
+        "Append completion to ledger, mark todo complete" [shape=box];
+    }
 
-After all tasks: run the final review, fix findings in one wave, archive scratch, and use `finish-branch`.
+    "Setup: claim issue at agent:build, git isolation, scratch dir, ledger check, read plan, pre-flight review" [shape=box];
+    "More tasks remain?" [shape=diamond];
+    "Dispatch final code reviewer (code-review skill)" [shape=box];
+    "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" [shape=box];
+    "Final review clean: archive this plan's scratch dir" [shape=box];
+    "Use finish-branch" [shape=box style=filled fillcolor=lightgreen];
+
+    "Setup: claim issue at agent:build, git isolation, scratch dir, ledger check, read plan, pre-flight review" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer asks questions?";
+    "Implementer asks questions?" -> "Answer questions, provide context" [label="yes"];
+    "Answer questions, provide context" -> "Implementer implements, tests, commits, self-reviews";
+    "Implementer asks questions?" -> "Implementer implements, tests, commits, self-reviews" [label="no"];
+    "Implementer implements, tests, commits, self-reviews" -> "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)";
+    "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" -> "Spec ✅ and quality approved?";
+    "Spec ✅ and quality approved?" -> "Append completion to ledger, mark todo complete" [label="yes"];
+    "Spec ✅ and quality approved?" -> "Finding conflicts with plan text?" [label="no"];
+    "Finding conflicts with plan text?" -> "Ask human partner which governs" [label="yes"];
+    "Ask human partner which governs" -> "Fix round R of 5: R≤3 resume implementer; R≥4 fresh implementer, more capable model";
+    "Fix round R of 5: R≤3 resume implementer; R≥4 fresh implementer, more capable model" -> "Dispatch scoped re-review (./re-review-prompt.md)";
+    "Dispatch scoped re-review (./re-review-prompt.md)" -> "All findings addressed?";
+    "All findings addressed?" -> "Append completion to ledger, mark todo complete" [label="yes"];
+    "All findings addressed?" -> "R = 5?" [label="no"];
+    "R = 5?" -> "Fix round R of 5: R≤3 resume implementer; R≥4 fresh implementer, more capable model" [label="no - next round"];
+    "R = 5?" -> "Adjudicate each open finding" [label="yes - breaker trips"];
+    "Adjudicate each open finding" -> "Any load-bearing finding?";
+    "Any load-bearing finding?" -> "STOP: report BLOCKED to human partner" [label="yes"];
+    "Any load-bearing finding?" -> "Park findings in ledger with rulings" [label="no"];
+    "Park findings in ledger with rulings" -> "Append completion to ledger, mark todo complete";
+    "Append completion to ledger, mark todo complete" -> "More tasks remain?";
+    "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
+    "More tasks remain?" -> "Dispatch final code reviewer (code-review skill)" [label="no"];
+    "Dispatch final code reviewer (code-review skill)" -> "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals";
+    "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" -> "Final review clean: archive this plan's scratch dir";
+    "Final review clean: archive this plan's scratch dir" -> "Use finish-branch";
+}
+```
+
+**vs. Executing Plans (parallel session):**
+- You stay in the same session. You avoid a context switch.
+- You dispatch one fresh subagent for each task. This avoids context pollution.
+- You review after each task for spec compliance and code quality. You run one broad review at the end.
+- You iterate faster. No human approval occurs between tasks.
