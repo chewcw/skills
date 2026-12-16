@@ -1,0 +1,10 @@
+[
+  { "query": "triage this bug report: the tray icon stays grey after I enable the group", "should_trigger": true },
+  { "query": "someone pasted a bug report in chat with no issue yet, route it", "should_trigger": true },
+  { "query": "file this feature request as a ticket and recommend a route", "should_trigger": true },
+  { "query": "this issue is already filed and needs a route, triage it", "should_trigger": true },
+  { "query": "write a spec from this issue", "should_trigger": false },
+  { "query": "write the implementation plan for this spec", "should_trigger": false },
+  { "query": "review my branch before merge", "should_trigger": false },
+  { "query": "publish this spec as a GitHub issue", "should_trigger": false }
+]

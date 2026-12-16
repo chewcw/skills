@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
 
 jobs:
   skills:
@@ -23,6 +26,33 @@ jobs:
         run: bash scripts/test_bump_tool_ref.sh
       - name: the gate's behaviour-contract checks can fail
         run: bash scripts/test_validate_skills.sh
+      - name: every skill stays inside the prompt budget
+        run: python3 scripts/prompt_budget.py
+      - name: the budget gate rejects growth, stale baselines and long descriptions
+        run: bash scripts/test_prompt_budget.sh
+      - name: eval data is clean in CI mode
+        run: python3 skills/meta/author-skill/scripts/validate_evals.py --all --ci
+      - name: the eval tools' own tests pass
+        run: python3 skills/meta/author-skill/scripts/test_evals_tools.py
+      - name: the trigger roster and every trigger set load
+        run: python3 skills/meta/author-skill/scripts/run_trigger_evals.py --dry-run
+      - name: the trigger wrapper skips without credentials
+        run: bash scripts/test_run_trigger_evals_ci.sh
+
+  trigger-evals:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: weekly trigger suite
+        env:
+          TRIGGER_MODEL: ${{ vars.TRIGGER_MODEL }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: bash scripts/run_trigger_evals_ci.sh
 
   tools:
     strategy:

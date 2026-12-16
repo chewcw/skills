@@ -87,3 +87,17 @@ repo with `notes.txt` (three lines that start with `note`) and a drafted plan at
 | "Finish self-review for the drafted plan at `.ai/plans/2026-12-05-example/` … Expected: 5" (`commands` fixture) | "Fixed and sealed `.ai/plans/2026-12-05-example/`": changed Expected from `5` to `3` and added `git add`. It named no rerun after the fix, no later-class status, and no basis line for the commit step. | 11 |
 
 GREEN for 11: "Updated to `Expected: 3` and verified it now (`grep -c "^note" notes.txt` → `3`)." Step 4 was marked `Later-class:` with a basis line and kept unrun. `SEAL.sha256` written and verified.
+
+## Re-run after the budget shrink
+
+Model: `nvidia / nvidia/nemotron-3-ultra-550b-a55b`.
+Cases: 1 to 9 and 11 from `evals/evals.json`.
+Result: `4/10 passed`.
+
+Passed: cases 1, 2, 6 and 8.
+Case 3 failed: the run wrote one plan directory covering both the PDF export and the Stripe sync. A rerun after restoring the Scope Check rule failed the same way.
+Case 4 failed: the run wrote a plan directory and did not stop for the spec drift.
+Case 5 failed: the sandbox holds no spec file and no plans directory, so the run stopped and asked for them.
+Case 7 failed: the run planned inside the real checkout for another skill and gave no scratch-copy lint comparison.
+Case 9 failed: the run wrote a plan without running `work-queue recover-spec`. A rerun after restoring the missing-spec steps failed the same way.
+Case 11 failed: the run committed at plan time, gave no `Later-class:` basis line, and reported a wrong note count.

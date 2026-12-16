@@ -206,6 +206,43 @@ def _(tmp: Path) -> None:
     assert "error(s)" in out and "0 error(s)" in out, out
 
 
+@case("--ci fails on a missing trigger set")
+def _(tmp: Path) -> None:
+    skill = make_skill(tmp, "alpha")
+    (skill / "evals" / "eval_set.json").unlink()
+    code, out = run(VALIDATE, "--ci", str(skill))
+    assert code == 1 and "MISSING_TRIGGER_SET" in out, out
+
+
+@case("--ci fails on an evals-relative fixture path")
+def _(tmp: Path) -> None:
+    skill = make_skill(tmp, "alpha")
+    write_evals(skill, "alpha", files=["files/case-1/input.txt"])
+    code, out = run(VALIDATE, "--ci", str(skill))
+    assert code == 1 and "FILE_PATH_BASE" in out, out
+
+
+@case("--ci fails on a placeholder prompt")
+def _(tmp: Path) -> None:
+    skill = make_skill(tmp, "alpha")
+    write_evals(skill, "alpha", prompt="TODO: write the prompt")
+    code, out = run(VALIDATE, "--ci", str(skill))
+    assert code == 1 and "PLACEHOLDER" in out, out
+
+
+@case("--ci passes on a missing eval suite and reports it once")
+def _(tmp: Path) -> None:
+    make_skill(tmp, "alpha")
+    bare = tmp / "beta"
+    bare.mkdir()
+    (bare / "SKILL.md").write_text(
+        "---\nname: beta\ndescription: Use when testing beta.\n---\n\n# Skill\n",
+        encoding="utf-8",
+    )
+    code, out = run(VALIDATE, "--all", "--ci", "--root", str(tmp))
+    assert code == 0 and out.count("NO_EVAL_SUITE") == 1, out
+
+
 # --- skillforge_evals.py ----------------------------------------------------
 
 

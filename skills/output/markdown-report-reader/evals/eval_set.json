@@ -1,0 +1,8 @@
+[
+  { "query": "make an offline HTML reader for this architecture report with a sidebar", "should_trigger": true },
+  { "query": "turn the assessment markdown into a shareable reader document", "should_trigger": true },
+  { "query": "update the panel FAT architecture report and its HTML companion", "should_trigger": true },
+  { "query": "study this codebase and make study notes for me", "should_trigger": false },
+  { "query": "write the release notes for this merge", "should_trigger": false },
+  { "query": "build a clickable prototype of the invoice approval flow", "should_trigger": false }
+]

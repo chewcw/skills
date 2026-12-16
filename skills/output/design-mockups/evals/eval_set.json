@@ -1,0 +1,8 @@
+[
+  { "query": "show me three design mockup options for the settings page", "should_trigger": true },
+  { "query": "make clickable design prototypes I can review before you build", "should_trigger": true },
+  { "query": "I need mockups for a feature page and want to approve one first", "should_trigger": true },
+  { "query": "build a clickable prototype of the approval flow from this spec", "should_trigger": false },
+  { "query": "review my branch for correctness before merge", "should_trigger": false },
+  { "query": "turn the assessment report into an offline HTML reader", "should_trigger": false }
+]

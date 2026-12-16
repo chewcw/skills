@@ -154,3 +154,11 @@ trigger entry were never committed.
 `diff` of the restored `SKILL.md` against the worktree copy is clean and
 `grep -c "When the plan is gone"` is `1` again.
 
+
+## Re-run after the budget shrink
+
+Model: `nvidia / nvidia/nemotron-3.5-lightning-30b-a3b`.
+Cases: 1 to 4 from `evals/evals.json`.
+Result: 0/4 passed.
+
+environment/model causes per case. cases 1 and 2 ran on main with no separate reviewer. case 3 could not complete the claim gate with no GitHub remote. case 4 created harbor-v0.2.0 during the run. No moved-wording rule was missing.
