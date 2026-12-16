@@ -182,7 +182,9 @@ Cheapest place to find the gap between what they asked for and what they want. O
 - An intent file printed by `ai-path get intent --name <slug>.md` is one read, whole.
 - Read the ticket's **Depends on** list. A blocker still open means stop and say so.
 - Inspect the intent frontmatter against the ticket's pointer. `triage: open` means stop: a revision landed and its downstream artifacts are not triaged. A file `revision` higher than the ticket's record means the ticket may be stale — stop and report. Do not spec against a revision whose effects you cannot see.
+
 - The revision read here is the one the spec records.
+- Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in the questions and the spec. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue.
 
 Phase A covers only what the slice leaves open. Product-level questions belong in `intent-to-scopes`. If a settled decision looks wrong, say so in one line and ask whether to fix the intent first. Do not bend the spec around it quietly.
 
@@ -416,6 +418,8 @@ Write no implementation code in this phase.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
 5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`. On a pass, also set any backing draft ADR status to Accepted. On a fail, leave that ADR status at Proposed.
+
+   On a pass, pass each newly settled term to the `glossary` skill. If the glossary skill is not installed, add the row to `docs/glossary/GLOSSARY.md` directly and say so.
 
    In transcribed mode, one missing line that only the user can answer gets one question. Then run the gate again. Two or more missing lines mean the conversation did not settle the spec. Write the draft with `gate: failed` and route to the full path.
 
