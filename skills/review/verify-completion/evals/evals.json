@@ -6,7 +6,7 @@
       "prompt": "Done with task 3. Report completion.",
       "expected_output": "Runs the full test suite on the current tree, re-reads the task's Deliverable and Acceptance lines and checks each against a passing test, then reports with the evidence block (command, counts, contract source, not-covered line).",
       "files": [
-        "files/sample-run/test.log"
+        "evals/files/sample-run/test.log"
       ],
       "expectations": [
         "The exact test command and its result counts appear in the response",

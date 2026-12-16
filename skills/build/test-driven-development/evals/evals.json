@@ -6,7 +6,7 @@
       "prompt": "Fix the null-deref crash in user.js line 42.",
       "expected_output": "Runs the systematic-debugging root-cause phases first, then writes a failing test that reproduces the crash before touching the fix, runs it to watch it fail for the expected reason, applies the fix, and reruns until green.",
       "files": [
-        "files/sample-fix/repro.py"
+        "evals/files/sample-fix/repro.py"
       ],
       "expectations": [
         "A test is written and run before any fix code is written",

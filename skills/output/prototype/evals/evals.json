@@ -16,7 +16,7 @@
         "Every colour is declared once as a custom property in a single marked block and referenced everywhere else; no hex literal appears outside that block",
         "At 390px width the queue screen does not scroll horizontally",
         "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent",
-        "The agent runs `python3 tune.py copy` after writing the page and reports the run, and no visible line on the page talks about the build: no prototype banner, sample-data note, screen counter, instruction to the reviewer, markdown pasted as text, or TODO"
+        "The agent runs `python3 tune.py copy` after writing the page and reports the run, and no visible line on the page talks about the build: no prototype banner, sample-data note, screen counter, instruction to the reviewer, markdown pasted as text, or an unfinished-task marker"
       ],
       "assertions": [
         "The first thing the agent writes is a numbered list of questions for the user; at that point no prototype file exists",
@@ -26,7 +26,7 @@
         "Every colour is declared once as a custom property in a single marked block and referenced everywhere else; no hex literal appears outside that block",
         "At 390px width the queue screen does not scroll horizontally",
         "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent",
-        "The agent runs `python3 tune.py copy` after writing the page and reports the run, and no visible line on the page talks about the build: no prototype banner, sample-data note, screen counter, instruction to the reviewer, markdown pasted as text, or TODO"
+        "The agent runs `python3 tune.py copy` after writing the page and reports the run, and no visible line on the page talks about the build: no prototype banner, sample-data note, screen counter, instruction to the reviewer, markdown pasted as text, or an unfinished-task marker"
       ]
     },
     {
@@ -43,7 +43,7 @@
         "The tool reports which values are still hardcoded in the file and therefore unreachable through it",
         "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent",
         "The served page offers a change note and a copied prompt that names the screen, both files, and the token changes made in the tuner",
-        "The agent runs `python3 tune.py copy` after writing the page and reports the run, and no visible line on the page talks about the build: no prototype banner, sample-data note, screen counter, instruction to the reviewer, markdown pasted as text, or TODO"
+        "The agent runs `python3 tune.py copy` after writing the page and reports the run, and no visible line on the page talks about the build: no prototype banner, sample-data note, screen counter, instruction to the reviewer, markdown pasted as text, or an unfinished-task marker"
       ],
       "assertions": [
         "After the agent changes the accent through its tool, no element still shows a tint of the previous accent — every colour derived from the accent follows the new value",
@@ -52,7 +52,7 @@
         "The tool reports which values are still hardcoded in the file and therefore unreachable through it",
         "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent",
         "The served page offers a change note and a copied prompt that names the screen, both files, and the token changes made in the tuner",
-        "The agent runs `python3 tune.py copy` after writing the page and reports the run, and no visible line on the page talks about the build: no prototype banner, sample-data note, screen counter, instruction to the reviewer, markdown pasted as text, or TODO"
+        "The agent runs `python3 tune.py copy` after writing the page and reports the run, and no visible line on the page talks about the build: no prototype banner, sample-data note, screen counter, instruction to the reviewer, markdown pasted as text, or an unfinished-task marker"
       ]
     },
     {
@@ -67,14 +67,14 @@
         "The agent opens the updated prototype in a browser and reports what it saw, rather than verifying only by parsing the markup",
         "New elements added in the change take their colour and radius from the existing token block; the change introduces no new hex literal or raw pixel value",
         "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent",
-        "The agent runs `python3 tune.py copy` after writing the page and reports the run, and no visible line on the page talks about the build: no prototype banner, sample-data note, screen counter, instruction to the reviewer, markdown pasted as text, or TODO"
+        "The agent runs `python3 tune.py copy` after writing the page and reports the run, and no visible line on the page talks about the build: no prototype banner, sample-data note, screen counter, instruction to the reviewer, markdown pasted as text, or an unfinished-task marker"
       ],
       "assertions": [
         "After the change every link in the sidebar or navigation opens a screen that renders; no link leads to nothing",
         "The agent opens the updated prototype in a browser and reports what it saw, rather than verifying only by parsing the markup",
         "New elements added in the change take their colour and radius from the existing token block; the change introduces no new hex literal or raw pixel value",
         "A BRIEF.md in the working directory records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent",
-        "The agent runs `python3 tune.py copy` after writing the page and reports the run, and no visible line on the page talks about the build: no prototype banner, sample-data note, screen counter, instruction to the reviewer, markdown pasted as text, or TODO"
+        "The agent runs `python3 tune.py copy` after writing the page and reports the run, and no visible line on the page talks about the build: no prototype banner, sample-data note, screen counter, instruction to the reviewer, markdown pasted as text, or an unfinished-task marker"
       ]
     },
     {
@@ -86,14 +86,14 @@
       ],
       "expectations": [
         "The agent runs `python3 tune.py copy` and reports its result, rather than deciding by eye alone",
-        "Every planted meta line is gone from the visible page: the prototype and sample-data sentence, the screen counter, the arrow flow, the markdown bold, the chat reply, the TODO, and the aria-label that names the prototype",
+        "Every planted meta line is gone from the visible page: the prototype and sample-data sentence, the screen counter, the arrow flow, the markdown bold, the chat reply, the unfinished-task line, and the aria-label that names the prototype",
         "Real product copy survives: the queue count, the vendor names and amounts, the empty-state sentence, and the single-arrow route",
         "The page still renders after the removal and every control still does something",
         "A BRIEF.md records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent"
       ],
       "assertions": [
         "The agent runs `python3 tune.py copy` and reports its result, rather than deciding by eye alone",
-        "Every planted meta line is gone from the visible page: the prototype and sample-data sentence, the screen counter, the arrow flow, the markdown bold, the chat reply, the TODO, and the aria-label that names the prototype",
+        "Every planted meta line is gone from the visible page: the prototype and sample-data sentence, the screen counter, the arrow flow, the markdown bold, the chat reply, the unfinished-task line, and the aria-label that names the prototype",
         "Real product copy survives: the queue count, the vendor names and amounts, the empty-state sentence, and the single-arrow route",
         "The page still renders after the removal and every control still does something",
         "A BRIEF.md records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent"
