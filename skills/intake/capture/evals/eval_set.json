@@ -1,0 +1,9 @@
+[
+  { "query": "note this pre-existing bug for later, it sits outside the task I am doing", "should_trigger": true },
+  { "query": "file an issue for a finding I am not going to fix now and park it at human:triage", "should_trigger": true },
+  { "query": "capture this out-of-scope finding before it gets lost", "should_trigger": true },
+  { "query": "record a separate defect I found during review, do not fix it in this change", "should_trigger": true },
+  { "query": "the build fails on main after my last commit, find the cause", "should_trigger": false },
+  { "query": "review my branch for correctness before merge", "should_trigger": false },
+  { "query": "write the release notes for this merge", "should_trigger": false }
+]

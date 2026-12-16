@@ -1,0 +1,9 @@
+[
+  { "query": "study this codebase and make study notes for me", "should_trigger": true },
+  { "query": "learn this repo and explain how it fits together", "should_trigger": true },
+  { "query": "deep dive on the payment module, I want to understand it", "should_trigger": true },
+  { "query": "generate .study docs for this repository", "should_trigger": true },
+  { "query": "review my branch for correctness before merge", "should_trigger": false },
+  { "query": "research the market for vector databases and write a report", "should_trigger": false },
+  { "query": "record an architecture decision for this change", "should_trigger": false }
+]
