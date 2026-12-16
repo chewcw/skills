@@ -25,6 +25,8 @@ locally (`uv tool install chewcw-work-queue@latest`) only when uvx is missing. C
 in this skill show the bare name. Run each with the uvx prefix unless `work-queue` is
 already on PATH. One broad final review at the end. This gives high quality and fast iteration.
 
+Read the project glossary once at start with `ai-path get glossary --name GLOSSARY.md`. Name its path in each implementer brief so tasks use the preferred terms. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+
 **Narration:** Between tool calls, write at most one short line. The ledger and the tool results hold the record.
 
 **Continuous execution:** Do not pause between tasks. Do not ask your human partner for approval between tasks. Execute all tasks from the plan without stopping. Stop only for three reasons. You cannot resolve a BLOCKED status. Ambiguity blocks progress. All tasks are complete. Do not ask "Should I continue". Do not write progress summaries. Your partner asked you to execute the plan.

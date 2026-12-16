@@ -87,6 +87,8 @@ opinion and is dropped.
 
 ### Baseline axes
 
+Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in findings. Flag a changed line that uses an `Avoid` word. Flag a new domain term that is not in the glossary. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+
 In order of authority when a contract exists:
 
 1. **The contract** — missing requirement = Critical, extra unrequested behavior =

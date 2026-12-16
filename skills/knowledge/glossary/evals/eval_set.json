@@ -1,0 +1,10 @@
+[
+  { "query": "what does the project glossary say Order means", "should_trigger": true },
+  { "query": "add Checkout Session to the project glossary", "should_trigger": true },
+  { "query": "reconcile the glossary and find duplicate terms", "should_trigger": true },
+  { "query": "define a term for the project vocabulary", "should_trigger": true },
+  { "query": "write a glossary section for this report", "should_trigger": false },
+  { "query": "record an architecture decision for this change", "should_trigger": false },
+  { "query": "research the market for vector databases and write a report", "should_trigger": false },
+  { "query": "write the release notes for this merge", "should_trigger": false }
+]

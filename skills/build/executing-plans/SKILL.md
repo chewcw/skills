@@ -20,6 +20,8 @@ Load the plan's index and one task file at a time, choose a workspace, review cr
 
 **Announce at start:** "I'm using the executing-plans skill to implement this plan."
 
+Read the project glossary once at start with `ai-path get glossary --name GLOSSARY.md`. Use its terms in reports. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+
 ## Entry gate
 
 - If the chat has no plan dir (`00-index.md` path) and no issue number at `agent:build`, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until you get it.

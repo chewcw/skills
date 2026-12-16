@@ -60,6 +60,8 @@ If the plan would need more than ~12 tasks, treat that as a scope signal and pro
 
 ## File Structure
 
+Read the project glossary before you name tasks, files and tests. Run `ai-path get glossary --name GLOSSARY.md` and use its terms. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+
 Before defining tasks, map which files are created or modified and what each is responsible for. This locks in decomposition.
 
 - Design units with clear boundaries and well-defined interfaces. One responsibility per file.
