@@ -14,6 +14,8 @@ Run one task at a time. Use a fresh implementer and a different reviewer per tas
 
 Narrate one short line between tool calls. Let records hold progress. Do not pause for approval. Stop only for unresolved BLOCKED, blocking ambiguity, or completed work. Never ask "Should I continue" or write progress summaries.
 
+Read the project glossary once at start with `ai-path get glossary --name GLOSSARY.md`. Name its path in each implementer brief so tasks use the preferred terms. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+
 ## Entry gate
 
 - If the chat has no plan dir (`00-index.md` path) and no issue number at `agent:build`, stop and ask: "Which plan should I run? Give me the plan dir or the issue number."

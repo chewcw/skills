@@ -27,6 +27,8 @@ name is already on PATH. No local install is needed first.
 - `references/issue-publishing.md` — the marker, comment-versus-body, the byte limit, the failure cases.
 - `references/spec-format.md` — the frontmatter fields this skill checks and writes.
 
+Read the project glossary with `ai-path get glossary --name GLOSSARY.md` when you write the issue body. Use its terms for the title and body. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+
 ## Fit check
 
 `$ARGUMENTS` is a subject, not an order. Decide the shape before touching the queue.

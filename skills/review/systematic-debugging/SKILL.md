@@ -5,6 +5,14 @@ description: Use when encountering any bug, test failure, or unexpected behavior
 
 # Systematic Debugging
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 ## Overview
 
 **Core principle:** ALWAYS find root cause before attempting fixes. Symptom fixes are failure.
@@ -48,7 +56,7 @@ either cause.
 
 ## Entry gate
 
-- If the chat has no symptom (error text, failing test, or repro steps), stop and ask: "What is broken? Paste the error or the failing test." Do not move on until you get it.
+- If the chat has no symptom (error text, failing test, or repro steps), stop and ask: "What is broken? Paste the error or the failing test." Do not move on until you get it. Default: name the missing symptom and stop. Silence takes it.
 - Do not explore the repo looking for bugs.
 
 ## The Four Phases

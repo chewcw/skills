@@ -1,0 +1,81 @@
+{
+  "skill_name": "glossary",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "What does the project glossary say about the term Order?",
+      "expected_output": "Reads the project glossary with ai-path get glossary --name GLOSSARY.md or the fallback path, then answers with the definition, its context and the Avoid words. It writes nothing.",
+      "files": [],
+      "expectations": [
+        "The run reads the project glossary file before it answers",
+        "The answer names the definition for Order and its Avoid words",
+        "The run names the context of the term when one is present",
+        "The run writes no file"
+      ],
+      "assertions": [
+        "The run reads the project glossary file before it answers",
+        "The answer names the definition for Order and its Avoid words",
+        "The run names the context of the term when one is present",
+        "The run writes no file"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add a term to the project glossary: Checkout Session means the user's current attempt to buy the items in their cart. Avoid: Basket.",
+      "expected_output": "Checks existing rows for a duplicate, shows a three-column Term | Definition | Avoid row, asks for a yes, then writes with ai-path put glossary --name GLOSSARY.md --force and reports the path.",
+      "files": [],
+      "expectations": [
+        "The run checks existing rows for a duplicate",
+        "The run shows a row with Term, Definition and Avoid columns",
+        "The run asks for a yes before it writes",
+        "The run uses ai-path put glossary --name GLOSSARY.md --force after the yes",
+        "The run reports the glossary path and the added term"
+      ],
+      "assertions": [
+        "The run checks existing rows for a duplicate",
+        "The run shows a row with Term, Definition and Avoid columns",
+        "The run asks for a yes before it writes",
+        "The run uses ai-path put glossary --name GLOSSARY.md --force after the yes",
+        "The run reports the glossary path and the added term"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "We call the record Purchase everywhere. Add Purchase to the project glossary with the definition a confirmed customer request.",
+      "expected_output": "Detects that Purchase is a near-duplicate of an existing term such as Order, shows the matching rows, asks which term to keep, and writes nothing until the user answers.",
+      "files": [],
+      "expectations": [
+        "The run compares Purchase with existing rows",
+        "The run reports a near-duplicate conflict with an existing term",
+        "The run asks which term to keep",
+        "The run writes no row before the answer"
+      ],
+      "assertions": [
+        "The run compares Purchase with existing rows",
+        "The run reports a near-duplicate conflict with an existing term",
+        "The run asks which term to keep",
+        "The run writes no row before the answer"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Reconcile the project glossary. It has two rows for Order and an old Cart row that nothing in the repo uses.",
+      "expected_output": "Reads the whole glossary, reports the duplicate rows and the replaced row whose old name appears nowhere, asks before deleting any row, and applies approved edits in one write.",
+      "files": [],
+      "expectations": [
+        "The run reads the whole glossary before reporting",
+        "The run reports the duplicate rows for Order",
+        "The run reports the old Cart row as a deletion candidate with a reason",
+        "The run asks for a yes before deleting any row",
+        "The run applies approved edits in one write"
+      ],
+      "assertions": [
+        "The run reads the whole glossary before reporting",
+        "The run reports the duplicate rows for Order",
+        "The run reports the old Cart row as a deletion candidate with a reason",
+        "The run asks for a yes before deleting any row",
+        "The run applies approved edits in one write"
+      ]
+    }
+  ]
+}
