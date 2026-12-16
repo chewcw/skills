@@ -124,6 +124,11 @@ Subagent (general-purpose):
     you — your report is the test evidence. Then reply with the same short
     status contract as your first report.
 
+    After the fix is committed, add the commit proof to the fix report.
+    Paste `git status --short` with no output and `git show --stat HEAD`
+    for the amended files. The reply uses the same short status contract
+    and the same compact proof line.
+
     ## Report Format
 
     Write your full report to [REPORT_FILE] in the plan's scratch dir. Do not only reply with it. A shell redirect outside this session does not count as this file:
@@ -133,6 +138,8 @@ Subagent (general-purpose):
       - RED: command run, relevant failing output before implementation, and why the failure was expected
       - GREEN: command run and relevant passing output after implementation
     - Files changed
+    - Commit proof: `git status --short` is empty after the final commit.
+    - Commit proof: `git show --stat HEAD` names the files this task changed.
     - Self-review findings (if any)
     - Any issues or concerns
 
@@ -146,6 +153,7 @@ Subagent (general-purpose):
     report file):
     - **Status:** DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT
     - Commits created (short SHA + subject)
+    - Commit proof: `git status --short` is empty and `git show --stat HEAD` matches the changed files
     - One-line test summary (e.g. "14/14 passing, output pristine")
     - Your concerns, if any
     - The report file path

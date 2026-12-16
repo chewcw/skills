@@ -86,6 +86,8 @@ MD
 cat > "$tmp/skills/build/subagent-driven-development/implementer-prompt.md" <<'MD'
 Write your full report to [REPORT_FILE] in the plan's scratch dir.
 Never delete or move it, including any directory you did not create.
+Commit proof: `git status --short` is empty after the final commit.
+Commit proof: `git show --stat HEAD` names the files this task changed.
 MD
 
 cat > "$tmp/skills/build/executing-plans/SKILL.md" <<'MD'
