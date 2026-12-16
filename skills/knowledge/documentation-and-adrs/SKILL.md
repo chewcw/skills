@@ -12,6 +12,8 @@ This skill writes the ADR file and moves no queue label. The `grill-to-spec` ski
 
 **Where the ADR folder goes.** The folder belongs to `ai-path`, not to this skill. Run `ai-path decisions`. Store the ADR in the folder it prints. Where neither `ai-path` nor `uvx` is available, use `.ai/decisions/` and say once that you fell back to it.
 
+Read the project glossary with `ai-path get glossary --name GLOSSARY.md` before you write docs or ADRs. Use its terms. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue.
+
 ## Overview
 
 Document decisions, not just code. The most valuable documentation captures the *why* — the context, constraints, and trade-offs that led to a decision. Code shows *what* was built; documentation explains *why it was built this way* and *what alternatives were considered*. This context is essential for future humans and agents working in the codebase.
@@ -104,6 +106,7 @@ PROPOSED → ACCEPTED → (SUPERSEDED or DEPRECATED)
 - **Don't delete old ADRs.** They capture historical context.
 - When a decision changes, write a new ADR that references and supersedes the old one.
 - **Proposed to Accepted.** The spec gate accepts a draft ADR. The accept needs an explicit human yes. An unattended run never accepts alone.
+- **Accepted terms.** When an ADR is accepted, pass its new terms to the `glossary` skill. If the glossary skill is not installed, report the term rows to the user and do not write.
 - **Accepted to Superseded.** Write the new ADR first. Give it its own number. Run the same Proposed to Accepted path for it. Then set the old status line to `Superseded by ADR-XXX`. Change no other line in the old file.
 - **Accepted to Deprecated.** Set Deprecated only with an explicit human yes. Use it when the governed area retires and no replacement ADR governs it.
 - **Standalone use.** With no spec skill at the gate, a direct human yes in this session accepts the ADR. Without that yes, status stays Proposed.
