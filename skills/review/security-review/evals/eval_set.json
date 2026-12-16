@@ -1,0 +1,8 @@
+[
+  { "query": "review this auth diff for security defects before merge", "should_trigger": true },
+  { "query": "run the security lens on this token handling change", "should_trigger": true },
+  { "query": "check the new dependency for security problems and cite a CWE", "should_trigger": true },
+  { "query": "review my branch for readability", "should_trigger": false },
+  { "query": "review this change for over-engineering and what to delete", "should_trigger": false },
+  { "query": "prove the tasks are done before you report completion", "should_trigger": false }
+]
