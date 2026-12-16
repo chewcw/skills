@@ -19,6 +19,7 @@ USAGE
     python3 scripts/validate_evals.py retrospective    named skills only
     python3 scripts/validate_evals.py --require-assertions
     python3 scripts/validate_evals.py --all            also report skills with no evals/
+    python3 scripts/validate_evals.py --all --ci       fail on every finding except a missing eval suite
 
 EXIT CODES
     0  no findings
@@ -252,6 +253,11 @@ def main(argv: List[str]) -> int:
         action="store_true",
         help="treat a missing 'assertions' mirror as an error, not a warning",
     )
+    parser.add_argument(
+        "--ci",
+        action="store_true",
+        help="treat every finding except a missing eval suite as an error",
+    )
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     parser.add_argument(
         "--root",
@@ -291,8 +297,12 @@ def main(argv: List[str]) -> int:
         meta = read_skill(skill_dir)["meta"]
         name = str(meta.get("name") or skill_dir.name)
         has_evals = (skill_dir / "evals").is_dir()
-        if not has_evals and not args.all:
-            skipped += 1
+        if not has_evals:
+            if args.all:
+                checked += 1
+                findings.add(WARN, name, "NO_EVAL_SUITE", "no evals/ directory")
+            else:
+                skipped += 1
             continue
         checked += 1
         check_evals_json(name, skill_dir, findings)
@@ -301,6 +311,13 @@ def main(argv: List[str]) -> int:
     if args.require_assertions:
         findings.items = [
             (ERROR if code == "NO_ASSERTIONS_MIRROR" else level, skill, code, msg)
+            for level, skill, code, msg in findings.items
+        ]
+
+    if args.ci:
+        suite_codes = {"NO_EVAL_SUITE", "MISSING_EVALS"}
+        findings.items = [
+            (level if code in suite_codes else ERROR, skill, code, msg)
             for level, skill, code, msg in findings.items
         ]
 
@@ -334,6 +351,8 @@ def main(argv: List[str]) -> int:
 
     if findings.has_errors():
         return 1
+    if args.ci:
+        return 0
     return 10 if findings.items else 0
 
 
