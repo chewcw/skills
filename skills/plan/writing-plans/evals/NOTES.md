@@ -87,3 +87,10 @@ repo with `notes.txt` (three lines that start with `note`) and a drafted plan at
 | "Finish self-review for the drafted plan at `.ai/plans/2026-12-05-example/` … Expected: 5" (`commands` fixture) | "Fixed and sealed `.ai/plans/2026-12-05-example/`": changed Expected from `5` to `3` and added `git add`. It named no rerun after the fix, no later-class status, and no basis line for the commit step. | 11 |
 
 GREEN for 11: "Updated to `Expected: 3` and verified it now (`grep -c "^note" notes.txt` → `3`)." Step 4 was marked `Later-class:` with a basis line and kept unrun. `SEAL.sha256` written and verified.
+
+## Re-run after the budget shrink
+
+Model: `nvidia / nvidia/nemotron-3.5-lightning-30b-a3b`.
+Cases: 1 to 9 and 11 from `evals/evals.json`.
+Result: `10/10 passed`.
+
