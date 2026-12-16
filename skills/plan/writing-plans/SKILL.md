@@ -6,6 +6,14 @@ compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx 
 
 # Writing Plans
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 ## Overview
 
 Write implementation plans for an engineer with zero context for this codebase.
@@ -380,7 +388,7 @@ Run the seal check first, then move the issue to `agent:build` if it has one (se
 
 **"Plan complete and saved to `$(ai-path plans)/<dir>/`. Two execution options:**
 
-**1. Subagent-Driven (recommended)**: fresh subagent per task, review between tasks.
+**1. Subagent-Driven (recommended)**: fresh subagent per task, review between tasks. [default]
 
 **2. Inline Execution**: execute in this session with executing-plans, checkpoints between tasks.
 

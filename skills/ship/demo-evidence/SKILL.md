@@ -6,6 +6,14 @@ compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-a
 
 # Demo Evidence
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 **Announce at start:** "I'm using the demo-evidence skill to capture this change running."
 
 A reviewer of a large or visual diff cannot tell whether the thing runs. One recording fixes
@@ -46,6 +54,8 @@ output. If that is right I will run `script -qec "<the command>" <file>`. If not
 The surfaces, and the capture method for each, are in `references/surfaces.md`. Read it before
 asking. Repeating the answer back with the command attached is the whole safety net: a wrong
 surface costs one line of correction, not a wasted session.
+
+Default: take the guessed surface shown above and run the capture. Silence takes it.
 
 **Running the tools.** This skill shows the bare name (`ai-path …`). Run each command
 with the uvx prefix — `uvx --from chewcw-ai-path@latest ai-path …` — unless the name is

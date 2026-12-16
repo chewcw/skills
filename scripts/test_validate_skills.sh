@@ -410,5 +410,34 @@ check_contains "the refusal names the nested path" "$out" "skills/plan/writing-p
 rm -rf "$tmp/skills/plan/writing-plans/writing-plans"
 run_gate; check "removing the nested copy restores a clean gate" "$code" "0"
 
+# Default marker ratchet: no marker fails, two markers fail, one marker passes.
+echo "option default marker"
+reset_gate
+restore
+
+# An option set with no marker fails.
+printf '\n**1. First choice**: do the first thing.\n\n**2. Second choice**: do the second thing.\n' \
+  >> "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "an unmarked option set fails the gate" "$code" "1"
+check_contains "failure names the option set" "$out" "option set"
+check_contains "failure names the default marker" "$out" "[default]"
+check_contains "failure names the zero baseline" "$out" "baseline 0"
+restore
+
+# Two markers on one set fail. The baseline does not excuse a double default.
+printf '\n**1. First [default]**: do the first thing.\n\n**2. Second [default]**: do the second thing.\n' \
+  >> "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "two default markers fail the gate" "$code" "1"
+check_contains "failure names the marker count" "$out" "[default] markers"
+check_contains "failure names the single-marker rule" "$out" "exactly one"
+restore
+
+# Exactly one marker passes.
+printf '\n**1. First [default]**: do the first thing.\n\n**2. Second**: do the second thing.\n' \
+  >> "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "a marked option set passes the gate" "$code" "0"
+restore
+run_gate; check "restored tree passes after the default cases" "$code" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

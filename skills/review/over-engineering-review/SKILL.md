@@ -10,12 +10,20 @@ description: >
   hunts complexity.
 ---
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 Review diffs for unnecessary complexity. One line per finding: location, what
 to cut, what replaces it. The diff's best outcome is getting shorter.
 
 ## Entry gate
 
-- If the chat has no diff or file set to review, stop and ask: "What should I review for over-engineering? Give me the diff or files." Do not move on until you get it.
+- If the chat has no diff or file set to review, stop and ask: "What should I review for over-engineering? Give me the diff or files." Do not move on until you get it. Default: name the missing diff or files and stop. Silence takes it.
 - Do not search the repo for complex code.
 
 ## Format

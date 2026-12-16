@@ -5,6 +5,14 @@ description: Prove the work is done before claiming it is done. Use it at the en
 
 # Verify completion
 
+## Defaults
+
+Every question here names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why, in one line.
+A gate that decides whether work proceeds defaults to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
+
 ## The Iron Law
 
 ```
@@ -17,7 +25,7 @@ counts.
 
 ## Entry gate
 
-- You may be invoked manually, with no finished work and no contract in this chat. A contract is a task file, a spec section, or a pasted ask. When that happens, stop and ask: "What should I verify? Give me the work and the contract." Do not move on until you get them.
+- You may be invoked manually, with no finished work and no contract in this chat. A contract is a task file, a spec section, or a pasted ask. When that happens, stop and ask: "What should I verify? Give me the work and the contract." Do not move on until you get them. Default: name the missing work or contract and stop. Silence takes it.
 - Do not search the repo for finished work to verify.
 
 ## The Gate
