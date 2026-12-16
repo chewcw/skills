@@ -86,6 +86,8 @@ MD
 cat > "$tmp/skills/build/subagent-driven-development/implementer-prompt.md" <<'MD'
 Write your full report to [REPORT_FILE] in the plan's scratch dir.
 Never delete or move it, including any directory you did not create.
+Commit proof: `git status --short` is empty after the final commit.
+Commit proof: `git show --stat HEAD` names the files this task changed.
 MD
 
 cat > "$tmp/skills/build/executing-plans/SKILL.md" <<'MD'
@@ -343,6 +345,23 @@ restore
 drop_needle build/executing-plans/SKILL.md "Never delete or move it"
 run_gate; check "a lost isolation needle exits 1" "$code" "1"
 check_contains "the refusal names the skill file" "$out" "executing-plans/SKILL.md"
+
+# The commit-proof guard: dropping either git proof token must fail the gate.
+echo "commit proof guard"
+reset_gate
+restore
+drop_needle build/subagent-driven-development/implementer-prompt.md "git status --short"
+run_gate; check "a lost status-proof needle exits 1" "$code" "1"
+check_contains "the refusal names the prompt file" "$out" "implementer-prompt.md"
+check_contains "the refusal names the lost status token" "$out" "git status --short"
+reset_gate
+restore
+drop_needle build/subagent-driven-development/implementer-prompt.md "git show --stat HEAD"
+run_gate; check "a lost stat-proof needle exits 1" "$code" "1"
+check_contains "the refusal names the prompt file" "$out" "implementer-prompt.md"
+check_contains "the refusal names the lost stat token" "$out" "git show --stat HEAD"
+reset_gate
+restore
 
 # The no-link rule: a rewrite that puts the link back must fail the gate.
 echo "no .ai link"

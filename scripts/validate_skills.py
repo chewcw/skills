@@ -449,6 +449,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "implementer-prompt.md": [
             "Write your full report to [REPORT_FILE] in the plan's scratch dir",
             "including any directory you did not create",
+            "git status --short",
+            "git show --stat HEAD",
         ],
     },
     "executing-plans": {
