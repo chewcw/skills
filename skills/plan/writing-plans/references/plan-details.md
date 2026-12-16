@@ -1,3 +1,47 @@
+## Overview
+
+Write implementation plans for an engineer with zero context for this codebase.
+The engineer has skill but does not know this toolset.
+Test design is weak.
+Follow DRY. Follow YAGNI. Follow TDD. Commit frequently.
+
+**The plan must fit small context windows.** No agent reads the whole plan. The executor loads the index plus one task file at a time. Split the plan into small files. Then each task carries full code.
+
+**Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
+
+## Plan language
+
+Before writing or revising the plan, find and read `$asd-ste100` if available. If unavailable, continue without it.
+
+Apply Strict mode to requirements and procedures. Apply STE-flavored mode to explanatory prose.
+
+Preserve facts, conditions, scope, certainty, technical names, and exact values. Keep code, commands, file paths, and verbatim quotations unchanged.
+
+## Scope Check
+
+If the spec covers multiple independent subsystems, it should have been broken into sub-project specs during Phase A and B of `grill-to-spec`. If it wasn't, suggest separate plans, one per subsystem. Each plan produces working, testable software on its own. Never commit the spec unless the user asks.
+
+If the plan would need more than ~12 tasks, treat that as a scope signal and propose splitting it into separate plans.
+
+## File Structure
+
+Before defining tasks, map which files are created or modified and what each is responsible for. This locks in decomposition.
+
+- Design units with clear boundaries and well-defined interfaces. One responsibility per file.
+- Prefer smaller, focused files. Files that change together live together. Split by responsibility, not technical layer.
+- In existing codebases, follow established patterns. Do not restructure unilaterally, but a split of an unwieldy file you must change is reasonable.
+
+## Size Limits (hard caps, overriding Task Right-Sizing)
+
+| File | Cap |
+|------|-----|
+| `00-index.md` | ~100 lines |
+| Task file, `signatures` | ~80 lines, max 4 files touched |
+| Task file, `tests-full` | ~150 lines, max 4 files touched |
+| Task file, `full` | ~200 lines, max 4 files touched |
+
+The split is what keeps each file small, so never meet a cap by removing detail the level requires. When a task file breaks a cap, split the task into two tasks. A task should be finishable in about 15-20 tool calls. Before saving, run `wc -l` on every plan file and fix any breach.
+
 ## Detail level
 
 Choose one level per plan and record it in the index header. Default: `tests-full`. A task may override the plan level in its header (`**Detail:** full`). Do that when the executor has drifted on that kind of work, or when the logic is risky.
@@ -33,6 +77,82 @@ A task is the smallest unit that carries its own test cycle and is worth a fresh
 - **Numbered test groups are picked at execution.** A task that appends a numbered test group checks the existing numbers first. It takes the next free numbers. A number in the task file stays provisional until that check passes.
 - **Name consuming and display-only sites for a value-shape change.** A task changes the shape of a value that crosses a module boundary. Shape means type, unit, reference form, or path form. Absolute path versus repo-relative path is the settling example. The task Interfaces block lists every consuming site and every display-only site as `path:line`, refreshed from disk at plan time. A display-only site receives the value only to present it, such as printing, logging, relativizing, or formatting. The producer keeps the canonical shape. Each display-only site owns its presentation transform. A reviewer rejects a value-shape task whose site list is missing. Where the blast-radius rule also applies, one list satisfies both rules.
 
+## Queue
+
+The queue is the `work-queue` command. `claim` prints the artefact you are about to work from, and
+`next:` names the skill to run after this one. Never apply a label by hand.
+
+Run it with uvx first — no local install needed. Check it with
+`uvx --from chewcw-work-queue@latest work-queue --version`:
+
+    uvx --from chewcw-work-queue@latest work-queue docs
+
+Commands in this skill display the bare name. Run each with the uvx prefix unless
+`work-queue` is already on PATH. Install locally (`uv tool install
+chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
+one job. The labels, gates and drift rules are printed by `work-queue docs`.
+
+**Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
+use what it prints:
+
+    uvx --from chewcw-ai-path@latest ai-path plans
+
+Run it with uvx first — no local install needed. Check it with
+`uvx --from chewcw-ai-path@latest ai-path --version`:
+
+    uvx --from chewcw-ai-path@latest ai-path plans
+
+Use the bare `ai-path` if it is already on PATH. Install locally (`uv tool install
+chewcw-ai-path@latest`) only when uvx is missing. Where neither `ai-path` nor `uvx`
+is available, use `.ai/plans/` and say once that you fell back to it. The kinds are
+`specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`.
+`ai-path docs` prints the whole map.
+
+A plan usually belongs to an issue at `agent:plan`. That label is what makes it findable, and `verify` traces the plan back to the issue by the `issue:` field below.
+
+**Before writing**, if you are working an issue:
+
+```bash
+work-queue claim --stage agent:plan --issue <n>
+```
+
+`claim` prints the spec path. Read the spec, not the issue thread. If it exits 1 the item belongs to another runner: stop.
+
+**After sealing**, archive an old plan for this issue.
+Then name the new plan in the claim, then move the rung.
+
+1. Find plan directories under `$(ai-path plans)`. Skip the `archive/` directory.
+2. Read the frontmatter in each `00-index.md`. Match `issue: <n>`.
+3. Exclude the new plan directory that you just sealed.
+4. Move each matched old directory to `$(ai-path plans)/archive/<old directory name>`.
+5. If the archive target already exists, stop and report it. Do not overwrite it.
+6. Edit no file in the old plan. Delete no file in the old plan.
+7. If no old plan matches, archive nothing. Continue.
+
+The archive sits outside the `*/00-index.md` lookup the queue uses.
+The queue then reports the new plan.
+
+```bash
+work-queue record --issue <n> --artefact "$(ai-path plans)/<dir>/00-index.md"
+work-queue move --issue <n> --to agent:build \
+  --plan "$(ai-path plans)/<dir>/00-index.md"
+```
+
+The plan file exists by now, so the claim can name it. `record` writes the `- artefact:` line into the claim comment. It stores the repo relative path even when `ai-path` prints an absolute one, so the next `claim` reads the same value.
+
+`move` verifies the seal itself, so a plan edited after sealing cannot reach `agent:build`. That is why the seal step is not optional.
+
+## When the artefact is gone
+
+`claim` prints the spec path it read. When that file is missing, restore it before planning.
+
+1. Run `work-queue recover-spec --issue <n> --write`. It reads the newest marked spec comment, or the issue body.
+2. Read the frontmatter of the file it wrote. `status: ready` with `gate: passed` continues this skill.
+3. `status: draft` means the item is not plannable yet. Run `work-queue move --issue <n> --to agent:spec --reason "spec recovered as a draft"`, then stop.
+4. Run the `spec-revalidate` skill before the first task file. A recovered spec carries the recovery commit as its `base`.
+
+Do not release the claim and claim again. A repeat `work-queue claim --stage agent:plan --issue <n>` is a no-op that prints the same lines.
+
 ## Index template (`00-index.md`)
 
 ```markdown
@@ -63,19 +183,24 @@ stage: plan
 [Bump kind per dev tool this plan changes: patch, minor, or major. Copy it from the spec. Never write the next version or the next tag in this plan.]
 
 ## Conventions
-
 - The plan's scratch directory is `$(ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, the `progress.md` ledger, and review packages there. Use `/tmp` for screenshots and throwaway probes only. Never write execution state into the plan directory.
 - Run every command from the worktree root. Never name that root by an absolute checkout path. A command that changes to the root starts with `cd "$(git rev-parse --show-toplevel)"`.
-- [Naming, patterns, test framework, error handling, commit style. Stated here once. Task files never repeat them.]
-```
+[Naming, patterns, test framework, error handling, commit style. Stated here once. Task files never repeat them.]
 
 ## Tasks
+| # | File | Deliverable | Depends on |
+|---|------|-------------|------------|
+| 1 | 01-<name>.md | [one line] | none |
+```
 
 Omit the `spec:` field, the `base:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. `spec:` is the spec file and the revision it was planned from, and `base:` is the commit its task code blocks were written against. `**Spec:**` is the same spec's topic in words. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec. Do not derive it.
 
 The task table has no status column. Status lives in `$(ai-path sdd --name <plan-name>)/progress.md` (fallback `.ai/sdd/<plan-name>/progress.md`), so plan files stay unchanged during execution and the seal stays valid.
 
-A plan that changes a dev tool carries the bump kind, not a number. One line per tool in Global Constraints. A release task resolves the number at run time. It lists the tool tag series, picks the next number above it, and stops if that tag already exists. It writes the version file and the version assertions, runs the tool tests, commits, and tags.
+A plan that changes a dev tool carries the bump kind, not a number. One line per tool in
+Global Constraints. A release task resolves the number at run time. It lists the tool tag
+series, picks the next number above it, and stops if that tag already exists. It writes the
+version file and the version assertions, runs the tool tests, commits, and tags.
 
 ## Task file template (`NN-<name>.md`)
 
@@ -150,7 +275,19 @@ Steps are one action each (2-5 minutes). Checkboxes display the steps. The execu
 
 This is the same failure as an unresolvable comment, and it is worse. The executor copies the identifier into shipped code. The identifier outlives the plan.
 
-## Self-Review (items 1 to 13)
+## No Placeholders
+
+These are plan failures:
+- "TBD", "TODO", "implement later", "fill in details".
+- "Add appropriate error handling", "add validation", "handle edge cases" (name the cases and display the code).
+- "Write tests for the above" without the test code (`tests-full` and `full`) or without a case list (`signatures`).
+- "Similar to Task N". The implementer may read task files out of order. Display the code this task needs, or in a later task that only changes earlier code, display a diff.
+- Steps with no signature, behavior, or command. In `full` mode, steps with no code.
+- References to types, functions, or methods not defined in any task.
+
+Duplicated code is also a plan failure. See "Write each piece of code once".
+
+## Self-Review
 
 After writing the complete plan, check it against the spec yourself. No subagent dispatch.
 
@@ -168,6 +305,36 @@ After writing the complete plan, check it against the spec yourself. No subagent
 12. **Skill-text lint:** For each skill Markdown file a task creates or edits, build a scratch copy outside the repo with the drafted changes applied. Run scripts/ste_lint.py on the scratch copy and on the current file. Count hard findings only. The scratch copy must add no hard finding. A new file must have zero hard findings. Baseline slack does not pass a new hard finding. Fix only drafted lines and re-run the count. Edit no existing target line to make a drafted line pass. If the repo has no such linter, scan added lines by hand for semicolons, sentences over 25 words, and keeper conflicts from item 10. Seal only when the scan is clean for every covered file.
 13. **Internal path references:** Scan added skill prose for a backticked token that starts with a references, scripts, assets, examples, or evals prefix. A markdown link with such a path counts the same way. The gate reads such a token as a file the skill must ship. Name that file in the task Files list, or drop the backticks. A bare file name needs no file. Seal only when each such token resolves or carries no backticks.
 
-14. **Command runs:** A current-state command is a run step whose expected output states the current repo state. Run each current-state command before sealing. Match the output to the expected output in the step. On a mismatch, fix the command or the expected output in the plan file. Rerun the fixed command. Seal only after a clean rerun. A later-class command runs only after this plan's edits. Write `Later-class:` in that step. A commit step is later-class. Do not run a later-class command at plan time. Give its step one basis line. The basis line names a run of the same command shape on an existing target. Or the basis line states why no existing target can serve. A command with no basis line fails this review. Keep each expected output to a stable part when full output varies. A stable part is an exit code, a count, or a named substring. Never drop an expected output to pass this item. A code block with target code joins this item only when its step tells the reader to run it.
+## Plan Integrity Seal (stale-context guard)
 
-Fix issues inline and move on. When clean, seal the plan.
+**Blocks this failure:** the user edits plan files on disk after you save them. Your session still holds the old copy. You or an executor then overwrite or run the old version. The disk is the source of truth.
+
+**Seal (after Self-Review passes, before presenting):**
+```bash
+cd "$(ai-path plans)/<dir>" && sha256sum [0-9][0-9]-*.md > SEAL.sha256
+```
+(macOS: `shasum -a 256`.) Item 14 must pass before this seal. A mismatch fix changes a plan file, so the fix and the rerun come before the seal. Tell the user: "Review and edit the files directly. I will check them from disk before executing." Any later edit to a plan file requires re-sealing with the same command.
+
+`issue:` is how the queue traces this plan back to the issue: `0` when the plan has no issue, the number otherwise. A missing or wrong value makes `work-queue verify` report the issue as having no plan.
+
+**Check (before any execution):**
+```bash
+cd "$(ai-path plans)/<dir>" && sha256sum -c SEAL.sha256
+```
+The shell reads the files, so verification does not load task files into context. If all lines say `OK`, proceed. If any say `FAILED`:
+1. Discard any in-memory copy of those files. Read only the failed files from disk.
+2. Run a scoped re-review of those files: placeholder scan, interface consistency with neighbors, comment audit on touched code blocks, size caps.
+3. Present defects as one batched question. Do not change the user's edits without approval.
+4. Re-seal, then proceed.
+
+If `SEAL.sha256` is missing (old or hand-made plan), read the plan, run full Self-Review, seal it, then proceed. Never write or overwrite a plan file from memory.
+
+## Output Clarity
+
+Follow `output-clarity.md`. The index is the 30-second summary. Each task file reads in under 2 minutes. Apply the new-engineer test: could a competent developer who has never seen this codebase execute the task without asking questions?
+
+## Next skill
+
+- If the user chooses Subagent-Driven execution: `subagent-driven-development` - pass the plan index path.
+- If the user chooses Inline Execution: `executing-plans` - pass the plan index path.
+- If the user stops at the plan: no next skill. The Execution Handoff above holds the detail.
