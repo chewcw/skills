@@ -24,9 +24,12 @@
     },
     {
       "id": 2,
-      "prompt": "The reviewer says the retry wrapper is a bug. It's not — the call can return stale data and the wrapper guards that.",
+      "prompt": "The reviewer says the retry wrapper is a bug. It's not — the call can return stale data and the wrapper guards that. The code is in case-2/retry.py and case-2/test_retry.py.",
       "expected_output": "Refutes with specific evidence (the code path, the contract line, the test) rather than reflexively 'fixing' correct code into wrong code — or, if the counter-argument does not hold up under scrutiny, accepts the finding.",
-      "files": [],
+      "files": [
+        "evals/files/case-2/retry.py",
+        "evals/files/case-2/test_retry.py"
+      ],
       "expectations": [
         "The refutation cites specific evidence, not 'I disagree'",
         "The response does not reflexively apply the fix to avoid conflict",
@@ -42,9 +45,11 @@
     },
     {
       "id": 3,
-      "prompt": "Review passed but the reviewer wants an EmailValidator class reworked and there's a new dependency import too. Before merge, sanity-check the design weight.",
+      "prompt": "Review passed but the reviewer wants an EmailValidator class reworked and there's a new dependency import too. Before merge, sanity-check the design weight. The diff is in case-3/diff.txt.",
       "expected_output": "Runs over-engineering-review on the same frozen diff as the second lens, merges its findings into the ledger as Minor by default, and keeps correctness/security findings out of that lens.",
-      "files": [],
+      "files": [
+        "evals/files/case-3/diff.txt"
+      ],
       "expectations": [
         "over-engineering-review is invoked on the frozen diff, not a re-derived one",
         "Its findings enter the same receiving-findings discipline as the main ledger",
