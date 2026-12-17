@@ -464,6 +464,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "Record one ledger line",
             "Never retag",
             "Never delete or move it",
+            "no reviewer can be dispatched",
         ],
     },
     "intent-to-scopes": {

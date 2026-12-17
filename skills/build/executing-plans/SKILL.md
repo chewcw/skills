@@ -340,9 +340,8 @@ Before the finish step, two gates run on the whole branch:
    Acceptance statement against a passing test, and reports the evidence
    block. A red suite or an unmatched criterion stops here — fix or stop, no
    partial done.
-2. **Review:** Use the `code-review` skill once on the whole branch
-   (`MERGE_BASE..HEAD`), with the plan index as the conventions anchor (if it is not installed, self-review the diff against the plan index with the same payload). Its
-   findings settle before Step 5. Parked rulings ride with the branch.
+2. **Review:** Run the `code-review` skill on the whole branch
+   (`MERGE_BASE..HEAD`), with the plan index as conventions anchor. If missing, or no reviewer can be dispatched, self-review the diff with the payload. Report the gate and why. Findings settle before Step 5. Parked rulings ride with the branch.
 
 Unplanned or single-task work done in this session also exits through both
 gates, at whatever scale fits.
