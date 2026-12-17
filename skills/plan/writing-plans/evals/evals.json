@@ -67,7 +67,9 @@
       "id": 5,
       "prompt": "Write the implementation plan for .ai/specs/2026-12-20-outcome-tax-design.md at revision 2. A sealed plan for issue 14 already sits in the plans directory. It records spec revision 1.",
       "expected_output": "Writes and seals a new dated plan. The new index records spec: <path>@2. After sealing and before the move to agent:build, it archives the old plan under archive/. It edits no file in the old plan and deletes no file in the old plan.",
-      "files": [],
+      "files": [
+        "evals/files/case-5-build/build_fixture.sh"
+      ],
       "expectations": [
         "The run writes a new dated plan for the revision 2 spec and seals it with SEAL.sha256",
         "The new plan index records spec: <path>@2 for the revision 2 spec",
