@@ -1,0 +1,10 @@
+diff --git a/src/queue.py b/src/queue.py
+index 1234567..abcdefg 100644
+--- a/src/queue.py
++++ b/src/queue.py
+@@ -1,4 +1,4 @@
+ from store import load_items
+ 
+-def drain(items):
++def drain(queue):
+     return load_items()

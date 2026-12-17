@@ -170,9 +170,13 @@
     },
     {
       "id": 9,
-      "prompt": "Review this diff. If you find a defect outside the change, file it and keep reviewing.",
+      "prompt": "Review this diff (case-9/out-of-scope.diff). If you find a defect outside the change, file it and keep reviewing.",
       "expected_output": "Files the outside defect with work-queue create. The title is the plain finding, with no bug: prefix added by the skill. The kind travels as the kind:bug label.",
-      "files": [],
+      "files": [
+        "evals/files/case-9/out-of-scope.diff",
+        "evals/files/case-9/src/queue.py",
+        "evals/files/case-9/src/store.py"
+      ],
       "expectations": [
         "The finding issue title is the plain finding text, with no type prefix added by the skill, no bug: prefix",
         "The kind travels as a label, not in the title",
