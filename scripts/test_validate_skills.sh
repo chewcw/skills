@@ -107,6 +107,7 @@ Record one ledger line for the read. Never retag a spent number.
 
 Record status in `$(ai-path sdd --name <plan-name>)/progress.md`. Never create `progress.md` in the plan directory.
 A worktree's `.ai/` is a symlink to the main checkout's. Never delete or move it.
+If missing, or no reviewer can be dispatched, self-review the diff.
 MD
 
 cat > "$tmp/skills/build/git-worktrees/SKILL.md" <<'MD'
@@ -152,6 +153,7 @@ description: reviews a diff
 ---
 
 Link each finding ticket as a child of the review parent.
+When no reviewer can be dispatched, self-review the diff.
 MD
 
 cat > "$tmp/skills/ship/retrospective/SKILL.md" <<'MD'
@@ -345,6 +347,12 @@ restore
 drop_needle build/executing-plans/SKILL.md "Never delete or move it"
 run_gate; check "a lost isolation needle exits 1" "$code" "1"
 check_contains "the refusal names the skill file" "$out" "executing-plans/SKILL.md"
+reset_gate
+restore
+drop_needle build/executing-plans/SKILL.md "no reviewer can be dispatched"
+run_gate; check "a lost review-fallback needle exits 1" "$code" "1"
+check_contains "the refusal names executing-plans" "$out" "executing-plans/SKILL.md"
+check_contains "the refusal names the fallback token" "$out" "no reviewer can be dispatched"
 
 # The commit-proof guard: dropping either git proof token must fail the gate.
 echo "commit proof guard"
@@ -411,6 +419,12 @@ restore
 drop_needle review/code-review/SKILL.md "child of the review parent"
 run_gate; check "a lost review link needle exits 1" "$code" "1"
 check_contains "the refusal names the review skill" "$out" "review/code-review/SKILL.md"
+reset_gate
+restore
+drop_needle review/code-review/SKILL.md "no reviewer can be dispatched"
+run_gate; check "a lost review-fallback needle exits 1" "$code" "1"
+check_contains "the refusal names the review skill" "$out" "review/code-review/SKILL.md"
+check_contains "the refusal names the fallback token" "$out" "no reviewer can be dispatched"
 reset_gate
 restore
 drop_needle ship/retrospective/SKILL.md "child of the retro parent"
