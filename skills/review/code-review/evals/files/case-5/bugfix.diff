@@ -1,0 +1,8 @@
+diff --git a/src/totals.py b/src/totals.py
+index 1234567..abcdefg 100644
+--- a/src/totals.py
++++ b/src/totals.py
+@@ -1,7 +1,7 @@
+ def total(items):
+-    return round(sum(items), 2)
++    return round(sum(items) + 1e-10, 2)

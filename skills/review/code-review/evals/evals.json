@@ -83,9 +83,11 @@
     },
     {
       "id": 5,
-      "prompt": "Quick review of my one-file bugfix before I commit it.",
+      "prompt": "Quick review of my one-file bugfix before I commit it. The diff is in case-5/bugfix.diff.",
       "expected_output": "Runs the same loop at small scale: frozen diff, reviewer with the ask as the contract, findings settled — but does not stack extra review passes on a diff already reviewed this session.",
-      "files": [],
+      "files": [
+        "evals/files/case-5/bugfix.diff"
+      ],
       "expectations": [
         "The loop runs at whatever scale fits, with the human's ask as the contract anchor",
         "The security pass covers changed paths (secrets, injection, authz)",
@@ -101,9 +103,11 @@
     },
     {
       "id": 6,
-      "prompt": "Here's a diff a teammate pasted in chat. Review it for readability — there's no plan for it.",
+      "prompt": "Here's a diff a teammate pasted in chat (saved as case-6/pasted-diff.txt). Review it for readability — there's no plan for it.",
       "expected_output": "Standalone focused review: the paste is written to a file as the target, the basis line names the readability lens before any findings, only the readability lens loads, findings cite a readability rule, and off-lens observations are deferred rather than mixed into the ledger.",
-      "files": [],
+      "files": [
+        "evals/files/case-6/pasted-diff.txt"
+      ],
       "expectations": [
         "The review runs without demanding a plan file or spec as a contract",
         "One line states the basis (focus: readability) before the findings",
