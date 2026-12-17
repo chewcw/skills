@@ -50,6 +50,13 @@ the spec under `.ai/specs/`. Both specs are present in both fixtures; only the
 prompt decides which one is planned. Rebuild before RED, before GREEN, and before
 any re-run.
 
+Other fixtures:
+- `evals/files/build_drift_fixture.sh <dir>` builds the stale-spec repo for case 4.
+- `evals/files/build_commands_fixture.sh <dir>` builds the wrong-note-count repo for case 11.
+- `evals/files/case-5-build/build_fixture.sh <dir>` builds a repo with a revision 2 spec and a sealed revision 1 plan for issue 14, for case 5.
+- Case 7 uses the files `evals/files/skills/demo/rules.md`, `evals/files/scripts/ste_baseline.json` and `evals/files/scripts/ste_lint.py`. Copy them into the sandbox with the `evals/files/` prefix stripped, so `skills/demo/rules.md` and the two scripts sit at those paths.
+- Cases 6, 8 and 9 have no fixture files.
+
 ## The stale-spec case (id 4)
 
 Fixture: `evals/files/build_drift_fixture.sh`, which builds a repo whose spec names
@@ -101,3 +108,19 @@ Case 5 failed: the sandbox holds no spec file and no plans directory, so the run
 Case 7 failed: the run planned inside the real checkout for another skill and gave no scratch-copy lint comparison.
 Case 9 failed: the run wrote a plan without running `work-queue recover-spec`. A rerun after restoring the missing-spec steps failed the same way.
 Case 11 failed: the run committed at plan time, gave no `Later-class:` basis line, and reported a wrong note count.
+
+
+## Behavior re-run after eval fixture repair
+
+Model: `nvidia / nvidia/nemotron-3-ultra-550b-a55b`.
+Cases: 1 to 9 and 11 from `evals/evals.json`.
+Result: `3/10 passed`.
+
+Passed: cases 1, 3 and 6.
+Case 2 failed: the run wrote one plan file rather than a split plan directory and sealed nothing.
+Case 4 failed: the run wrote a plan directory instead of reporting the spec drift and stopping.
+Case 5 failed: the new plan recorded the revision 2 spec and was sealed, but the old plan was not archived.
+Case 7 failed: the run wrote one unsealed plan file and ran no scratch-copy lint count.
+Case 8 failed: the run reported the path token but created no SEAL.sha256.
+Case 9 failed: the run never ran `work-queue recover-spec` and wrote no plan.
+Case 11 failed: the run edited notes.txt and committed at plan time instead of fixing Expected to 3.
