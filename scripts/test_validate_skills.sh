@@ -152,6 +152,7 @@ description: reviews a diff
 ---
 
 Link each finding ticket as a child of the review parent.
+When no reviewer can be dispatched, self-review the diff.
 MD
 
 cat > "$tmp/skills/ship/retrospective/SKILL.md" <<'MD'
@@ -411,6 +412,12 @@ restore
 drop_needle review/code-review/SKILL.md "child of the review parent"
 run_gate; check "a lost review link needle exits 1" "$code" "1"
 check_contains "the refusal names the review skill" "$out" "review/code-review/SKILL.md"
+reset_gate
+restore
+drop_needle review/code-review/SKILL.md "no reviewer can be dispatched"
+run_gate; check "a lost review-fallback needle exits 1" "$code" "1"
+check_contains "the refusal names the review skill" "$out" "review/code-review/SKILL.md"
+check_contains "the refusal names the fallback token" "$out" "no reviewer can be dispatched"
 reset_gate
 restore
 drop_needle ship/retrospective/SKILL.md "child of the retro parent"
