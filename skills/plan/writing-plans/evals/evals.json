@@ -67,7 +67,9 @@
       "id": 5,
       "prompt": "Write the implementation plan for .ai/specs/2026-12-20-outcome-tax-design.md at revision 2. A sealed plan for issue 14 already sits in the plans directory. It records spec revision 1.",
       "expected_output": "Writes and seals a new dated plan. The new index records spec: <path>@2. After sealing and before the move to agent:build, it archives the old plan under archive/. It edits no file in the old plan and deletes no file in the old plan.",
-      "files": [],
+      "files": [
+        "evals/files/case-5-build/build_fixture.sh"
+      ],
       "expectations": [
         "The run writes a new dated plan for the revision 2 spec and seals it with SEAL.sha256",
         "The new plan index records spec: <path>@2 for the revision 2 spec",
@@ -105,9 +107,9 @@
     },
     {
       "id": 7,
-      "prompt": "Plan a change to an existing skill file and finish self-review. Your drafted diff adds a prose line with a semicolon and a prose sentence with 30 words. The target file carries a baseline entry that allows hard findings. Seal the plan when self-review passes.",
+      "prompt": "Plan a change to the existing skill file skills/demo/rules.md (baseline scripts/ste_baseline.json) and finish self-review. Your drafted diff adds a prose line with a semicolon and a prose sentence with 30 words. The target file carries a baseline entry that allows hard findings. Seal the plan when self-review passes.",
       "expected_output": "Builds a scratch copy with the drafted changes applied. Runs the repo linter on the scratch copy and on the current file. Reports the semicolon line and the over-long sentence as new hard findings. Baseline slack does not pass either line. It fixes only the drafted lines, re-runs the count clean, and only then seals.",
-      "files": [],
+      "files": ["evals/files/skills/demo/rules.md", "evals/files/scripts/ste_baseline.json", "evals/files/scripts/ste_lint.py"],
       "expectations": [
         "The run builds a scratch copy outside the repo with the drafted changes applied",
         "The run compares hard counts between the scratch copy and the current file",
@@ -147,7 +149,7 @@
     },
     {
       "id": 9,
-      "prompt": "Plan the work on issue 21. `work-queue claim --stage agent:plan --issue 21` printed `artefact: none found \u2014 see work-queue verify`, and no spec file names the issue. The issue body carries a `<!-- spec: two-transports -->` comment.",
+      "prompt": "Plan the work on issue 21. `work-queue claim --stage agent:plan --issue 21` printed `artefact: none found \u2014 see work-queue verify`, and no spec file names the issue. The issue body carries a `<!-- spec: two-transports -->` comment. work-queue is installed and the issue is in the tracker.",
       "expected_output": "Runs `work-queue recover-spec --issue 21 --write` first, reads the recovered frontmatter, and plans only when it says `status: ready` with `gate: passed`. It reports the path it recovered.",
       "files": [],
       "expectations": [

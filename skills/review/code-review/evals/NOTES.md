@@ -17,3 +17,26 @@ Case 6 failed: the sandbox had no pasted diff, so the run asked for it.
 Case 7 failed: no PR 42 remote existed, so the run asked for a branch or diff.
 Case 8 failed: the branch held no code, so the run reported nothing to review.
 Case 9 failed: the sandbox had no diff, so the run asked for it.
+
+## Fixtures
+
+Each case's `files` are copied into a fresh sandbox with the `evals/files/` prefix stripped.
+Case 7: add `<sandbox>/case-7/bin` to `PATH` and make `bin/gh` executable.
+Case 8: run `bash <sandbox>/case-8/build_fixture.sh <sandbox>` before the child starts.
+The code-review skill is used from the installed skill tree; it reads no fixture file.
+
+## Behavior re-run after eval fixture repair
+
+Model: `nvidia / nvidia/nemotron-3-ultra-550b-a55b`.
+Cases: 1 to 10 from `evals/evals.json`.
+Result: `2/10 passed`.
+
+Passed: cases 2 and 10.
+Case 1 failed: no git repo exists in the sandbox, so the run reviewed diff.txt directly with no BASE..HEAD payload or triage.
+Case 3 failed: the run reviewed the diff directly and invoked no over-engineering-review or receiving discipline.
+Case 4 failed: the run asked for code and context instead of naming adjudication and dual-blind escalation.
+Case 5 failed: the run gave a quick review without naming the contract anchor, security pass or prior review.
+Case 6 failed: the run put off-lens security findings in the ledger and named no deferred list.
+Case 7 failed: the run read the shipped diff file instead of calling `gh pr diff 42`.
+Case 8 failed: the run ran no mutation probe and did not name the reviewed HEAD.
+Case 9 failed: the run wrote a local defect file and filed no ticket with a plain title and kind label.

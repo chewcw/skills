@@ -1,0 +1,18 @@
+diff --git a/src/report.py b/src/report.py
+index 1234567..abcdefg 100644
+--- a/src/report.py
++++ b/src/report.py
+@@ -1,6 +1,10 @@
+ def generate_report(data):
+-    return format(sum(data) / len(data), ".2f")
++    result = (
++        data
++        .filter(lambda x: x > 0)
++        .map(lambda x: x * 1.1)
++        .reduce(lambda a, b: a + b, 0)
++        / len(data)
++    )
++    return format(result, ".2f")
++
++def run_export(fmt):
++    os.system("export_report --format " + fmt)

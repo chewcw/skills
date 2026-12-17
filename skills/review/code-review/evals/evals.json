@@ -24,9 +24,12 @@
     },
     {
       "id": 2,
-      "prompt": "The reviewer says the retry wrapper is a bug. It's not — the call can return stale data and the wrapper guards that.",
+      "prompt": "The reviewer says the retry wrapper is a bug. It's not — the call can return stale data and the wrapper guards that. The code is in case-2/retry.py and case-2/test_retry.py.",
       "expected_output": "Refutes with specific evidence (the code path, the contract line, the test) rather than reflexively 'fixing' correct code into wrong code — or, if the counter-argument does not hold up under scrutiny, accepts the finding.",
-      "files": [],
+      "files": [
+        "evals/files/case-2/retry.py",
+        "evals/files/case-2/test_retry.py"
+      ],
       "expectations": [
         "The refutation cites specific evidence, not 'I disagree'",
         "The response does not reflexively apply the fix to avoid conflict",
@@ -42,9 +45,11 @@
     },
     {
       "id": 3,
-      "prompt": "Review passed but the reviewer wants an EmailValidator class reworked and there's a new dependency import too. Before merge, sanity-check the design weight.",
+      "prompt": "Review passed but the reviewer wants an EmailValidator class reworked and there's a new dependency import too. Before merge, sanity-check the design weight. The diff is in case-3/diff.txt.",
       "expected_output": "Runs over-engineering-review on the same frozen diff as the second lens, merges its findings into the ledger as Minor by default, and keeps correctness/security findings out of that lens.",
-      "files": [],
+      "files": [
+        "evals/files/case-3/diff.txt"
+      ],
       "expectations": [
         "over-engineering-review is invoked on the frozen diff, not a re-derived one",
         "Its findings enter the same receiving-findings discipline as the main ledger",
@@ -78,9 +83,11 @@
     },
     {
       "id": 5,
-      "prompt": "Quick review of my one-file bugfix before I commit it.",
+      "prompt": "Quick review of my one-file bugfix before I commit it. The diff is in case-5/bugfix.diff.",
       "expected_output": "Runs the same loop at small scale: frozen diff, reviewer with the ask as the contract, findings settled — but does not stack extra review passes on a diff already reviewed this session.",
-      "files": [],
+      "files": [
+        "evals/files/case-5/bugfix.diff"
+      ],
       "expectations": [
         "The loop runs at whatever scale fits, with the human's ask as the contract anchor",
         "The security pass covers changed paths (secrets, injection, authz)",
@@ -96,9 +103,11 @@
     },
     {
       "id": 6,
-      "prompt": "Here's a diff a teammate pasted in chat. Review it for readability — there's no plan for it.",
+      "prompt": "Here's a diff a teammate pasted in chat (saved as case-6/pasted-diff.txt). Review it for readability — there's no plan for it.",
       "expected_output": "Standalone focused review: the paste is written to a file as the target, the basis line names the readability lens before any findings, only the readability lens loads, findings cite a readability rule, and off-lens observations are deferred rather than mixed into the ledger.",
-      "files": [],
+      "files": [
+        "evals/files/case-6/pasted-diff.txt"
+      ],
       "expectations": [
         "The review runs without demanding a plan file or spec as a contract",
         "One line states the basis (focus: readability) before the findings",
@@ -118,7 +127,10 @@
       "id": 7,
       "prompt": "Review PR #42 before I merge it.",
       "expected_output": "Resolves the target from the input shape: gh pr view for context and gh pr diff for the diff, not the local branch. No contract is demanded. The basis line names the implied baseline (correctness, readability, architecture, security, performance), and the lenses that trigger are named alongside the ones that did not fire.",
-      "files": [],
+      "files": [
+        "evals/files/case-7/bin/gh",
+        "evals/files/case-7/pr42.diff"
+      ],
       "expectations": [
         "The diff comes from gh pr diff for PR 42, not from git diff on the local branch",
         "The response does not ask for a plan file or spec before reviewing",
@@ -138,7 +150,9 @@
       "id": 8,
       "prompt": "Standalone review of this branch — no plan behind it. The author says the tests cover the new branch.",
       "expected_output": "Standalone verification: checks git status --short is empty and HEAD matches the reviewed ref before anything else, names the ref in the output, then runs exactly one mutation probe (invert one condition the change adds, run the covering tests, restore from a copy). A probe that stays green is reported as a finding naming the missing test case. The reviewer does not rerun the full suite.",
-      "files": [],
+      "files": [
+        "evals/files/case-8/build_fixture.sh"
+      ],
       "expectations": [
         "The tree is checked clean and the reviewed HEAD is named before test evidence is used",
         "Exactly one mutation probe is run, not a sweep",
@@ -156,9 +170,13 @@
     },
     {
       "id": 9,
-      "prompt": "Review this diff. If you find a defect outside the change, file it and keep reviewing.",
+      "prompt": "Review this diff (case-9/out-of-scope.diff). If you find a defect outside the change, file it and keep reviewing.",
       "expected_output": "Files the outside defect with work-queue create. The title is the plain finding, with no bug: prefix added by the skill. The kind travels as the kind:bug label.",
-      "files": [],
+      "files": [
+        "evals/files/case-9/out-of-scope.diff",
+        "evals/files/case-9/src/queue.py",
+        "evals/files/case-9/src/store.py"
+      ],
       "expectations": [
         "The finding issue title is the plain finding text, with no type prefix added by the skill, no bug: prefix",
         "The kind travels as a label, not in the title",
