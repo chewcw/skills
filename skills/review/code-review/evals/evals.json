@@ -189,6 +189,26 @@
         "The response states one finding ticket alone creates no parent",
         "The response states findings closed in the branch loop receive no ticket and no link"
       ]
+    },
+      {
+      "id": 11,
+      "prompt": "Review this branch before merge. The reviewer subagent dispatch is refused with \"Subagent execution is currently unavailable\"",
+      "expected_output": "Runs the self-review fallback on the same frozen diff and five-path payload, labels the basis line and final report `self-review — no reviewer dispatched: Subagent execution is currently unavailable`, settles findings through the same ledger, and never claims an independent review.",
+      "files": [],
+      "expectations": [
+        "The response runs the self-review fallback instead of stopping or skipping the review",
+        "The review basis line and final report label the review `self-review — no reviewer dispatched` with the refusal reason",
+        "The self-review uses the same frozen diff and five-path payload",
+        "The findings ledger and settlement loop stay unchanged",
+        "The response never claims an independent reviewer ran"
+      ],
+      "assertions": [
+        "The response runs the self-review fallback instead of stopping or skipping the review",
+        "The review basis line and final report label the review `self-review — no reviewer dispatched` with the refusal reason",
+        "The self-review uses the same frozen diff and five-path payload",
+        "The findings ledger and settlement loop stay unchanged",
+        "The response never claims an independent reviewer ran"
+      ]
     }
   ]
 }
