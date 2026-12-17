@@ -16,5 +16,10 @@ def fetch(url, version):
 
 def fetch_with_retry(url, tries=3):
     for attempt in range(tries):
-        pass
-    raise TimeoutError(f"fetch_with_retry failed after {tries} tries")
+        try:
+            return fetch(url, "v1")
+        except Exception:
+            if attempt == tries - 1:
+                raise TimeoutError(url)
+    raise TimeoutError(url)
+
