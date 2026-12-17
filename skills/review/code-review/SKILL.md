@@ -84,6 +84,14 @@ This skill must work alone. When `over-engineering-review`, `security-review`, o
 - **Self-containedness** — ask the question directly: could a reader with only this repo
   understand this?
 
+### If no reviewer can be dispatched
+
+When the reviewer subagent dispatch is refused or unavailable, do not stop the
+review. Run a self-review on the same frozen payload, and mark the basis line and
+the final report `self-review — no reviewer dispatched: <reason>`. The findings
+ledger, lenses, and settlement loop stay unchanged. Never claim an independent
+review.
+
 ## Verification
 
 Moved to references/review-playbook.md.

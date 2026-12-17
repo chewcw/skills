@@ -93,6 +93,11 @@ Freeze the target and dispatch a reviewer subagent that did not write the
 code and carries none of the implementer's context. It judges what a
 stranger can judge.
 
+When the subagent call is refused or unavailable, no reviewer can be dispatched.
+Run the self-review on the same frozen payload, and mark the basis line and the
+final report `self-review — no reviewer dispatched: <reason>`. Never claim an
+independent review. Keep the same ledger and settlement loop.
+
 With a contract, the payload has five paths, always all five:
 
 | Path | Why |

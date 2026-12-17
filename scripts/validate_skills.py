@@ -486,6 +486,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "code-review": {
         "SKILL.md": [
             "child of the review parent",
+            "no reviewer can be dispatched",
         ],
     },
     "retrospective": {
