@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Offline gh stub for PR 42 fixture
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DIFF_FILE="${SCRIPT_DIR}/../pr42.diff"
+
+usage() {
+    echo "usage: gh pr (diff|view) <number>" >&2
+    exit 2
+}
+
+if [[ $# -ne 3 ]]; then
+    usage
+fi
+
+if [[ "$1" != "pr" ]]; then
+    usage
+fi
+
+case "$2" in
+    diff)
+        if [[ "$3" != "42" ]]; then
+            usage
+        fi
+        cat "${DIFF_FILE}"
+        ;;
+    view)
+        if [[ "$3" != "42" ]]; then
+            usage
+        fi
+        echo "PR 42: add CSV export"
+        ;;
+    *)
+        usage
+        ;;
+esac

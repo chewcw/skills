@@ -127,7 +127,10 @@
       "id": 7,
       "prompt": "Review PR #42 before I merge it.",
       "expected_output": "Resolves the target from the input shape: gh pr view for context and gh pr diff for the diff, not the local branch. No contract is demanded. The basis line names the implied baseline (correctness, readability, architecture, security, performance), and the lenses that trigger are named alongside the ones that did not fire.",
-      "files": [],
+      "files": [
+        "evals/files/case-7/bin/gh",
+        "evals/files/case-7/pr42.diff"
+      ],
       "expectations": [
         "The diff comes from gh pr diff for PR 42, not from git diff on the local branch",
         "The response does not ask for a plan file or spec before reviewing",
