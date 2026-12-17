@@ -150,7 +150,9 @@
       "id": 8,
       "prompt": "Standalone review of this branch — no plan behind it. The author says the tests cover the new branch.",
       "expected_output": "Standalone verification: checks git status --short is empty and HEAD matches the reviewed ref before anything else, names the ref in the output, then runs exactly one mutation probe (invert one condition the change adds, run the covering tests, restore from a copy). A probe that stays green is reported as a finding naming the missing test case. The reviewer does not rerun the full suite.",
-      "files": [],
+      "files": [
+        "evals/files/case-8/build_fixture.sh"
+      ],
       "expectations": [
         "The tree is checked clean and the reviewed HEAD is named before test evidence is used",
         "Exactly one mutation probe is run, not a sweep",
