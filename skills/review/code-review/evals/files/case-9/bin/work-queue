@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# skills/review/code-review/evals/files/case-9/bin/work-queue
+# Offline work-queue stub for the case 9 capture path.
+set -euo pipefail
+
+cmd="${1:-}"
+shift || true
+case "$cmd" in
+  --version)
+    echo "0.24.0"
+    ;;
+  docs)
+    echo "Offline work-queue stub for the case 9 capture path."
+    ;;
+  search)
+    echo "no matching issues"
+    ;;
+  create)
+    title=""
+    kind=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --title) title="${2:-}"; shift 2 ;;
+        --kind) kind="${2:-}"; shift 2 ;;
+        --body-file|--priority|--label) shift 2 ;;
+        *) shift ;;
+      esac
+    done
+    count_file="${PWD}/.work-queue-issue-count"
+    n=$(cat "$count_file" 2>/dev/null || echo 40)
+    n=$((n + 1))
+    printf '%s\n' "$n" > "$count_file"
+    {
+      printf '#%s\n' "$n"
+      printf 'title: %s\n' "$title"
+      printf 'labels: %s\n' "$kind"
+      printf '\n'
+    } >> "${PWD}/.work-queue-issues.log"
+    printf '#%s\n' "$n"
+    ;;
+  park)
+    echo "parked"
+    ;;
+  link)
+    echo "linked"
+    ;;
+  *)
+    echo "usage: work-queue" >&2
+    exit 2
+    ;;
+esac

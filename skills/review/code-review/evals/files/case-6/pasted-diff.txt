@@ -4,15 +4,11 @@ index 1234567..abcdefg 100644
 +++ b/src/report.py
 @@ -1,6 +1,10 @@
  def generate_report(data):
--    return format(sum(data) / len(data), ".2f")
-+    result = (
-+        data
-+        .filter(lambda x: x > 0)
-+        .map(lambda x: x * 1.1)
-+        .reduce(lambda a, b: a + b, 0)
-+        / len(data)
-+    )
-+    return format(result, ".2f")
+-    return data
++    return ", ".join(str(x).strip() for x in sorted(data, key=lambda x: (str(x).lower(), x)) if str(x).strip())
 +
-+def run_export(fmt):
-+    os.system("export_report --format " + fmt)
++def run_export(rows, fmt):
++    payload = []
++    for row in rows:
++        payload.append(", ".join(str(x).strip() for x in sorted(row, key=lambda x: (str(x).lower(), x)) if str(x).strip()))
++    return (fmt + "\n").join(payload)

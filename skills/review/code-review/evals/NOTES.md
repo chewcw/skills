@@ -21,8 +21,10 @@ Case 9 failed: the sandbox had no diff, so the run asked for it.
 ## Fixtures
 
 Each case's `files` are copied into a fresh sandbox with the `evals/files/` prefix stripped.
+Case 1: run `bash <sandbox>/case-1-build/build_fixture.sh <sandbox>` before the child starts.
 Case 7: add `<sandbox>/case-7/bin` to `PATH` and make `bin/gh` executable.
 Case 8: run `bash <sandbox>/case-8/build_fixture.sh <sandbox>` before the child starts.
+Case 9: add `<sandbox>/case-9/bin` to `PATH` and make `work-queue` executable.
 The code-review skill is used from the installed skill tree; it reads no fixture file.
 
 ## Behavior re-run after eval fixture repair
@@ -40,3 +42,14 @@ Case 6 failed: the run put off-lens security findings in the ledger and named no
 Case 7 failed: the run read the shipped diff file instead of calling `gh pr diff 42`.
 Case 8 failed: the run ran no mutation probe and did not name the reviewed HEAD.
 Case 9 failed: the run wrote a local defect file and filed no ticket with a plain title and kind label.
+
+## Behavior re-run after prompt and fixture repair
+
+Model: `commandcode / meta/muse-ember-1.1`.
+Cases: 1 to 11 from `evals/evals.json`.
+Result: `8/11 passed`.
+
+Passed: 2, 4, 6, 7, 8, 9, 10, 11.
+Case 1 failed: the BASE range was shown but the run did not state BASE was recorded before the implementer ran.
+Case 3 failed: the run used the over-engineering lens but did not state the five-round fix cap still governs.
+Case 5 failed: the run reviewed the diff fresh instead of honoring the no-rerun rule for a diff already reviewed this session.
