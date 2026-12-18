@@ -14,5 +14,8 @@ index 1234567..abcdefg 100644
 +    )
 +    return format(result, ".2f")
 +
-+def run_export(fmt):
-+    os.system("export_report --format " + fmt)
++def run_export(rows, fmt):
++    payload = []
++    for row in rows:
++        payload.append(format(sum(row) / len(row), fmt))
++    return "\n".join(payload)
