@@ -50,8 +50,6 @@ except paths.Refused as error:
     print(error)')
 contains "not inside a git repository" "$out" "a relative path outside a repo is refused"
 
-printf '\n%d passed, %d failed\n' "$pass" "$fail"
-[ "$fail" -eq 0 ]
 repo
 out=$("$art" --version); check "version exits 0" "$?" "0"
 check "version prints package version" "$out" "$(PYTHONPATH="$here/.." python3 -c 'from artefact import __version__; print(__version__)')"
@@ -62,6 +60,7 @@ check "create exits 0" "$code" "0"
 pdir=$(sed -n '1p' <<<"$out")
 check "create prints index path" "$(sed -n '2p' <<<"$out")" "$pdir/00-index.md"
 contains "demo" "$pdir" "created directory uses the slug"
+[[ "$(basename "$pdir")" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}-demo$ ]] && ok "created directory basename has timestamp-slug separator" || bad "created directory basename has timestamp-slug separator" "basename: $(basename "$pdir")"
 [ -d "$pdir" ] && ok "plan directory exists" || bad "plan directory exists"
 [ ! -e "$pdir/00-index.md" ] && ok "create writes no index" || bad "create writes no index"
 run plan create --name Bad_Name
@@ -70,16 +69,19 @@ contains "lowercase letters, digits, and hyphens" "$err" "invalid slug names all
 out=$(PYTHONPATH="$here/.." python3 - <<'PY'
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
-from artefact import plan
+from artefact import paths, plan
 out, err = StringIO(), StringIO()
 with redirect_stdout(out), redirect_stderr(err):
     first = plan.create("demo", now="2026-01-02-030405")
     second = plan.create("demo", now="2026-01-02-030405")
 print(first, second)
+expected = paths.plans_dir() / "2026-01-02-030405-demo"
+print(expected.name if expected.is_dir() else f"missing:{expected.name}")
 print(err.getvalue())
 PY
 )
 check "first fixed-time create succeeds" "$(sed -n '1p' <<<"$out")" "0 1"
+check "fixed-time create uses timestamp-slug name" "$(sed -n '2p' <<<"$out")" "2026-01-02-030405-demo"
 contains "exists" "$out" "duplicate fixed-time create names the collision"
 mkdir -p "$tmp/plain"; cd "$tmp/plain"
 run plan create --name demo

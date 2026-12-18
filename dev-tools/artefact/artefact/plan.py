@@ -13,7 +13,7 @@ def create(name: str, issue: int = 0, now: str | None = None) -> int:
         print(f"error: issue must not be negative: {issue}", file=sys.stderr)
         return 1
     stamp = now if now is not None else datetime.now().strftime("%Y-%m-%d-%H%M%S")
-    directory = paths.plans_dir() / f"{stamp}{name}"
+    directory = paths.plans_dir() / f"{stamp}-{name}"
     try:
         directory.mkdir(parents=True, exist_ok=False)
     except FileExistsError:
