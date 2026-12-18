@@ -76,7 +76,8 @@ in one line what was and was not covered.
 End every completion report with the `Verified:` lines printed by `artefact proof run`, then add:
 
 ```
-- Contract: <each required outcome> — <met | not met, with evidence>
+- Contract: <source file>, all <K> criteria verified against tests
+- Not covered: <one line, or "nothing">
 ```
 
 No block, no "done". A report that lacks the block is unfinished work wearing
