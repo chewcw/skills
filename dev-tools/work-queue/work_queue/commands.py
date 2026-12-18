@@ -554,6 +554,41 @@ def _ensure_close_out(path: str, n: int) -> str:
     return line
 
 
+def _normalize_spec_for_duplicate(text: str, n: int) -> str:
+    """Strip the close-out artefacts _ensure_close_out adds, for duplicate checks.
+
+    Removes the exact close-out line and an empty trailing ``## Further Notes``
+    heading with its surrounding blank lines, and normalizes line endings. Used only
+    to decide whether a spec was already published; it is not a general cleaner.
+    """
+    close_line = _close_out_line(n)
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = text.split("\n")
+    lines = [ln for ln in lines if ln != close_line]
+
+    # Drop trailing blank lines.
+    while lines and lines[-1].strip() == "":
+        lines.pop()
+    # Drop an empty trailing Further Notes heading.
+    while lines and lines[-1].strip() == "## Further Notes":
+        lines.pop()
+        while lines and lines[-1].strip() == "":
+            lines.pop()
+
+    # Collapse runs of three or more blank lines to two.
+    collapsed = []
+    blank_run = 0
+    for ln in lines:
+        if ln.strip() == "":
+            blank_run += 1
+            if blank_run > 2:
+                continue
+        else:
+            blank_run = 0
+        collapsed.append(ln)
+    return "\n".join(collapsed)
+
+
 def cmd_move(args, dry):
     n = _opt(args, "--issue")
     to = _opt(args, "--to")
@@ -1158,9 +1193,9 @@ def cmd_publish_spec(args, dry) -> int:
         for text in bodies:
             if text.startswith("<!-- spec:"):
                 newest = text
-        if issue_body.strip() == marked.strip():
+        if _normalize_spec_for_duplicate(issue_body, int(num)).strip() == _normalize_spec_for_duplicate(marked, int(num)).strip():
             spec_in = "body"
-        elif newest.strip() == marked.strip():
+        elif _normalize_spec_for_duplicate(newest, int(num)).strip() == _normalize_spec_for_duplicate(marked, int(num)).strip():
             print(f"#{num} already carries this spec comment; nothing posted")
             spec_in = "comment"
         else:

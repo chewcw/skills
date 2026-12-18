@@ -25,7 +25,7 @@ work-queue search --query "group enable logging"
 
 Never overwrite an existing issue body. It holds the reporter's words, or the ticket's Outcome and Boundary. The spec is an addition, so it is a comment.
 
-Run `work-queue init` once first, or `--label` will fail: a label the repo does not have cannot be attached.
+Run `work-queue init` once first, so the queue labels exist for the route.
 
 ```bash
 # existing issue: comment, body untouched
@@ -66,7 +66,7 @@ Only a spec with `gate: passed` in its frontmatter gets a marker. `publish-spec`
 | Field | Value |
 |---|---|
 | Title | `<topic>` when created. Leave an existing title alone |
-| Labels | none on an existing issue |
+| Labels | publish-spec applies the queue label and fills a missing kind or priority label. Existing labels win. |
 | Body | spec markdown, nothing else (new issue only) |
 | Comment | `<!-- spec: <topic> -->`, blank line, spec markdown (existing issue only) |
 | Kind | `--new` requires `--kind kind:*`. An existing issue already has one from `work-queue kind` |
@@ -92,7 +92,7 @@ work-queue: <version>
 - **A failed gate.** Exit 1 when the frontmatter records `gate: failed — …`. That is not a bug to work around: the marker is what makes an issue look specced, so a refused draft does not get one. Answer the recorded line, re-run the gate, then publish.
 
 - **Over 65536 bytes.** GitHub rejects the body or comment. The command stops with an error. Do not truncate: keep the file, open the issue with a link to it, and say the body did not fit.
-- **No `gh`, not authenticated, not a GitHub repo, no write access.** Exit 2. Write the file, set `status: local-only`, skip the issue, and continue. Do not run the `work-queue move` that follows: with no published marker and a status other than `ready` it refuses, and the rung correctly stays where it is. The full contract is `work-queue docs` → No tracker.
+- **No `gh`, not authenticated, not a GitHub repo, no write access.** Exit 2. Write the file, set `status: local-only`, skip the issue, and continue. No tracker write happened. Keep the file with `status: local-only` and stop. The full contract is `work-queue docs` → No tracker.
 - **Repo not found.** Exit 2, same as above. Check the remote, then retry. Do not fall back to creating a different repo.
 
 ## Where the file lives

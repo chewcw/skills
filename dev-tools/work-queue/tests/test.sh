@@ -2514,6 +2514,7 @@ out=$("$queue" publish-spec --spec .ai/specs/partial.md --issue 20 2>&1); check 
 contains "triage: already present" "$out" "the repeat sees the existing marker"
 check "the repeat keeps one triage marker" "$(jq -r '.issues[] | select(.number==20) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
 check "the repeat keeps one close-out line" "$(grep -c '^Issue #20: once the plan is sealed' .ai/specs/partial.md)" "1"
+check "the repeat posts zero spec comments" "$(jq -r '.issues[] | select(.number==20) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "0"
 
 
 # dev-tools/work-queue/tests/test.sh
