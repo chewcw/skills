@@ -1,7 +1,7 @@
 # dev-tools/artefact/artefact/cli.py
 import argparse
 import sys
-from . import __version__, paths, plan
+from . import __version__, paths, plan, proof
 
 
 class Parser(argparse.ArgumentParser):
@@ -42,6 +42,15 @@ def main(argv=None):
     progress_p.add_argument("--status", default="")
     progress_p.add_argument("--note", default="")
     progress_p.add_argument("--report", action="store_true")
+    proof_p = sub.add_parser("proof")
+    proof_sub = proof_p.add_subparsers(dest="action")
+    proof_sub.required = True
+    proof_run_p = proof_sub.add_parser("run")
+    proof_run_p.add_argument("--plan", default=None)
+    proof_run_p.add_argument("--name", default="")
+    proof_run_p.add_argument("command", nargs=argparse.REMAINDER)
+    proof_req_p = proof_sub.add_parser("require")
+    proof_req_p.add_argument("--plan", default=None)
     args = parser.parse_args(argv)
     try:
         if args.group == "plan" and args.action == "create":
@@ -56,6 +65,10 @@ def main(argv=None):
             return plan.archive(args.issue, args.keep, args.dry_run)
         if args.group == "plan" and args.action == "progress":
             return plan.progress(args.plan, init=args.init, isolation=args.isolation, claim_issue=args.claim_issue, artefact=args.artefact, task=args.task, status=args.status, note=args.note, report=args.report)
+        if args.group == "proof" and args.action == "run":
+            return proof.run(args.plan, args.name, args.command)
+        if args.group == "proof" and args.action == "require":
+            return proof.require(args.plan)
     except paths.Refused as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

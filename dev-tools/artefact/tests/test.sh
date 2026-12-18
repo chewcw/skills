@@ -248,5 +248,56 @@ repo; mkdir -p .ai/plans/inside; printf 'sdd = .ai/plans/inside\n' > .ai-paths
 run plan progress --plan .ai/plans/inside --init --isolation x
 check "scratch inside plan exits 1" "$code" "1"; contains "inside the plan directory" "$err" "inside-plan refusal"
 
+repo; git config user.email t@example.com; git config user.name t
+git commit --allow-empty -q -m init
+echo a > tracked.txt; git add tracked.txt; git commit -q -m add
+run proof run -- printf hello
+check "proof run exits 0" "$code" "0"
+contains "Verified:" "$out" "proof prints Verified header"
+contains "- Command: printf hello" "$out" "proof prints the command"
+contains "- Exit: 0" "$out" "proof prints the exit status"
+contains "- Tree:" "$out" "proof prints the tree fingerprint"
+receipt="$(pwd -P)/.ai/sdd/_proof/proof.json"
+contains "$receipt" "$out" "proof prints the output path"
+python3 - "$receipt" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+assert r["command"] == "printf hello"
+assert r["exit_code"] == 0 and r["status"] == "passed"
+assert len(r["fingerprint"]) == 64 and "hello" in r["output"]
+assert r["output_tail"][-1] == "hello"
+PY
+check "receipt fields hold" "$?" "0"
+run proof require
+check "proof require exits 0" "$code" "0"
+contains "proof ok" "$out" "proof require prints ok"
+echo b > tracked.txt
+run proof require
+check "tracked edit makes receipt stale" "$code" "1"
+contains "stale" "$err" "stale reason"; contains "artefact proof run -- printf hello" "$err" "rerun form"
+git checkout -- tracked.txt
+echo u > untracked.txt
+run proof require
+check "untracked file makes receipt stale" "$code" "1"
+contains "stale" "$err" "untracked file names stale"
+rm untracked.txt
+run proof run -- false
+check "failed command exits 1" "$code" "1"
+contains "- Exit: 1" "$out" "failed proof prints exit 1"
+run proof require
+check "failed receipt exits 1" "$code" "1"
+contains "failed" "$err" "require names failed command"
+contains "artefact proof run -- false" "$err" "failed rerun names command"
+mkdir -p .ai/plans/p
+run proof run --plan .ai/plans/p -- true
+check "plan proof exits 0" "$code" "0"
+[ -f .ai/sdd/p/proof.json ] && ok "plan receipt in scratch" || bad "plan receipt in scratch"
+run proof require --plan .ai/plans/p
+check "plan require exits 0" "$code" "0"
+rm -f .ai/sdd/_proof/proof.json
+run proof require
+check "missing receipt exits 1" "$code" "1"
+contains "missing" "$err" "missing receipt reason"; contains "artefact proof run" "$err" "missing rerun form"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
