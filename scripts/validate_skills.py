@@ -422,6 +422,16 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "absolute checkout path",
         ],
     },
+    "spec-to-issue": {
+        "SKILL.md": [
+            "### 7. Record the triage decision",
+            "<!-- triage: route=agent:plan | reject=- -->",
+            "work-queue comment --issue <n> --body-file <file> --marker triage --dry-run",
+            "work-queue kind --issue <n> --to kind:<value>",
+            "work-queue priority --issue <n> --to priority:<value>",
+            "priority undecided",
+        ],
+    },
     "git-worktrees": {
         "SKILL.md": [
             "No `.ai/` link is created",

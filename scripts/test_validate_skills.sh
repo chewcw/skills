@@ -29,7 +29,8 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/intake/triage" \
   "$tmp/skills/intake/capture" \
   "$tmp/skills/review/code-review" \
-  "$tmp/skills/ship/retrospective"
+  "$tmp/skills/ship/retrospective" \
+  "$tmp/skills/define/spec-to-issue"
 # The fake executing-plans fixture carries no flat site, while the real
 # INTERP_BASELINE freezes one. Drop that entry from every temp gate copy.
 # After Task 5 deletes the entry upstream there is nothing to strip.
@@ -165,12 +166,29 @@ description: records cycle lessons
 Link each ticketed proposal as a child of the retro parent.
 MD
 
+cat > "$tmp/skills/define/spec-to-issue/SKILL.md" <<'MD'
+---
+name: spec-to-issue
+description: publishes a spec onto an issue
+---
+
+### 7. Record the triage decision
+
+    work-queue kind --issue <n> --to kind:<value>
+    work-queue priority --issue <n> --to priority:<value>
+    work-queue comment --issue <n> --body-file <file> --marker triage --dry-run
+
+<!-- triage: route=agent:plan | reject=- -->
+
+Park the issue at human:triage when no priority value is present. Reason: priority undecided.
+MD
+
 cp -R "$tmp/skills" "$pristine/skills"
 restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "9 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "10 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -471,6 +489,26 @@ printf '\n**1. First [default]**: do the first thing.\n\n**2. Second**: do the s
 run_gate; check "a marked option set passes the gate" "$code" "0"
 restore
 run_gate; check "restored tree passes after the default cases" "$code" "0"
+
+# The triage record: a lost marker line must fail the gate.
+echo "triage record contract"
+reset_gate
+restore
+grep -v "triage: route=agent:plan" "$pristine/skills/define/spec-to-issue/SKILL.md" \
+  > "$tmp/cut"; cp "$tmp/cut" "$tmp/skills/define/spec-to-issue/SKILL.md"
+run_gate; check "a lost marker line exits 1" "$code" "1"
+check_contains "the refusal names the lost behaviour contract" "$out" "behaviour contract lost"
+check_contains "the refusal names the marker line" "$out" "triage: route=agent:plan"
+restore
+
+# The step heading: folding the step back into the move must fail the gate.
+grep -v "### 7. Record the triage decision" "$pristine/skills/define/spec-to-issue/SKILL.md" \
+  > "$tmp/cut"; cp "$tmp/cut" "$tmp/skills/define/spec-to-issue/SKILL.md"
+run_gate; check "a lost triage step heading exits 1" "$code" "1"
+check_contains "the refusal names the lost behaviour contract" "$out" "behaviour contract lost"
+check_contains "the refusal names the heading" "$out" "### 7. Record the triage decision"
+restore
+run_gate; check "restored tree passes after the triage record cases" "$code" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
