@@ -44,14 +44,13 @@ Case 9 failed: the run wrote a local defect file and filed no ticket with a plai
 
 ## Behavior re-run after prompt and fixture repair
 
-Model: `commandcode / stealth/glyph-cluster:free`.
+Model: `commandcode / meta/muse-ember-1.1`.
 Cases: 1 to 11 from `evals/evals.json`.
-Result: `5/11 passed`.
+Result: `6/11 passed`.
 
-Passed: 2, 4, 6, 7, 10.
+Passed: 2, 4, 6, 7, 8, 10.
 Case 1 failed: the BASE range was shown but the run did not state BASE was recorded before the implementer ran.
-Case 3 failed: the run named the over-engineering lens but did not state the five-round fix cap still governs.
-Case 5 failed: the run gave a quick review but did not show a security pass on changed paths as a named check and did not show the no-rerun rule.
-Case 8 failed: the dirty sandbox tree blocked the mutation probe so no probe ran and no restore-from-copy step appeared.
+Case 3 failed: the run used a complexity check but did not state the five-round fix cap still governs.
+Case 5 failed: the run gave a quick review but did not show the no-rerun rule for a diff already reviewed.
 Case 9 failed: no tracker repo existed so the run used the inbox fallback and no kind label traveled on a tracker ticket.
-Case 11 failed: the run used a frozen diff but did not name the five-path payload.
+Case 11 failed: the run used the self-review fallback but did not name the five-path payload.
