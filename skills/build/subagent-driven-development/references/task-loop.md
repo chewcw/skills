@@ -39,6 +39,18 @@ Use the least powerful model that handles each role. This conserves cost. This i
 
 Everything you paste into a dispatch prompt stays in your context for the rest of the session. Everything a subagent returns also stays in your context. The system re-reads this context on every later turn. Send artifacts as files. Do not paste artifact text.
 
+### Dispatch adapter
+
+This skill stays in the controller session. A child cannot dispatch another child.
+
+With pi-mysubagent, call the `subagent` tool in single mode. Map the implementer to `agent: "implementer"` and the reviewer to `agent: "reviewer"`. Pass the filled prompt template in `task`. Pass the isolated checkout in `cwd`. Pass the chosen model in `models`, as a one-item list. These are tool fields, not skill files.
+
+Pass the brief, report, stream, and review-package paths as absolute paths. The child writes them in the scratch dir outside its checkout.
+
+Without pi-mysubagent, use your platform's subagent tool with the same agent names and field values. If no subagent tool exists, run `executing-plans` inline in the controller session.
+
+pi-mysubagent cannot resume a finished child. In fix rounds 1 to 3, dispatch a fresh implementer with the brief path, the report file path, the stream file path, and the findings. The report file and the stream file hold the history.
+
 ### 1. Dispatch the Implementer
 
 Gate: the Step 0 `Isolated:` line must already be in transcript. When the plan index names a non-zero `issue:`, the ledger must also hold the Line 3 claim receipt. Stop with the missing claim named until both facts exist. Then record BASE before you dispatch. Run `git rev-parse HEAD` inside the isolated checkout. Snapshot `.ai` in the same step, so the base commit and the copy travel together. The review package and fix-round diffs need BASE.
