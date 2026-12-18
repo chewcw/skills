@@ -2417,5 +2417,37 @@ has "agent:plan" "$(labels_of_issue 2)" "the dry run moved no label"
 "$queue" reconcile >/dev/null 2>&1; check "the real run exits 0" "$?" "0"
 check "the real run wrote the file" "$(ls .ai/specs/*.md | wc -l | tr -d ' ')" "1"
 
+echo "T71 move to agent:plan appends the close-out line once"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: route\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n\n## Further Notes\n\nnote\n\n## Revisions\n' > .ai/specs/route.md
+marker_on 2 '<!-- spec: route -->
+
+## Problem Statement
+x'
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/route.md >/dev/null 2>&1
+check "move exits 0" "$?" "0"
+check "the close-out line landed once" "$(grep -c '^Issue #2: once the plan is sealed' .ai/specs/route.md)" "1"
+python3 - <<'PY'
+from pathlib import Path
+text = Path(".ai/specs/route.md").read_text()
+assert text.index("## Further Notes") < text.index("Issue #2:") < text.index("## Revisions")
+PY
+check "the line sits inside Further Notes" "$?" "0"
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/route.md >/dev/null 2>&1
+check "a repeat move exits 0" "$?" "0"
+check "the close-out line is not duplicated" "$(grep -c '^Issue #2: once the plan is sealed' .ai/specs/route.md)" "1"
+
+echo "T71b a dry move leaves the spec file unchanged"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: dry\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/dry.md
+marker_on 2 '<!-- spec: dry -->
+
+## Problem Statement
+x'
+cp .ai/specs/dry.md "$tmp/dry-before.md"
+"$queue" move --issue 2 --to agent:plan --spec .ai/specs/dry.md --dry-run >/dev/null 2>&1
+check "dry move exits 0" "$?" "0"
+cmp -s .ai/specs/dry.md "$tmp/dry-before.md" && ok "dry move left the spec file" || bad "dry move left the spec file"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

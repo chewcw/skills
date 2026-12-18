@@ -481,6 +481,79 @@ def _frontier_rows(stage):
     return rows
 
 
+def _close_out_line(n: int) -> str:
+    """The line appended to a spec when it reaches the plan rung."""
+    return (
+        f"Issue #{n}: once the plan is sealed, run work-queue move --issue {n} "
+        f"--to agent:build --plan <plan dir>/00-index.md"
+    )
+
+
+def _ensure_close_out(path: str, n: int) -> str:
+    """Append the close-out line to `path` if it is not already there.
+
+    Returns the close-out line. The file is rewritten in place, preserving its
+    existing newline style, including CRLF.
+    """
+    line = _close_out_line(n)
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    nl = "\r\n" if b"\r\n" in raw else "\n"
+    text = raw.decode()
+
+    # Already present as a whole line: change nothing.
+    if any(existing == line for existing in text.split(nl)):
+        return line
+
+    lines = text.split(nl) if text != "" else []
+
+    heading_idx = None
+    for i, existing in enumerate(lines):
+        if existing.strip() == "## Further Notes":
+            heading_idx = i
+            break
+
+    if heading_idx is None:
+        # Append a blank line, the heading, a blank line, and the close-out line.
+        if text == "":
+            new_text = "## Further Notes" + nl + nl + line + nl
+        elif text.endswith(nl):
+            new_text = text + nl + "## Further Notes" + nl + nl + line + nl
+        else:
+            new_text = text + nl + nl + "## Further Notes" + nl + nl + line + nl
+        with open(path, "w", newline="") as handle:
+            handle.write(new_text)
+        return line
+
+    # Find the next level-2 heading after the Further Notes heading.
+    next_heading = None
+    for j in range(heading_idx + 1, len(lines)):
+        if lines[j].startswith("## "):
+            next_heading = j
+            break
+    if next_heading is None:
+        next_heading = len(lines)
+
+    # Trim trailing blank lines in the section so the line lands at its end.
+    end = next_heading
+    while end > heading_idx + 1 and lines[end - 1].strip() == "":
+        end -= 1
+
+    insert_at = end
+    if insert_at > heading_idx + 1 and lines[insert_at - 1].strip() != "":
+        lines.insert(insert_at, "")
+        insert_at += 1
+    lines.insert(insert_at, line)
+    # Keep a blank line before a following heading.
+    if next_heading != len(lines) and insert_at + 1 < len(lines) and lines[insert_at + 1].strip() != "":
+        lines.insert(insert_at + 1, "")
+
+    new_text = nl.join(lines)
+    with open(path, "w", newline="") as handle:
+        handle.write(new_text)
+    return line
+
+
 def cmd_move(args, dry):
     n = _opt(args, "--issue")
     to = _opt(args, "--to")
@@ -521,6 +594,8 @@ def cmd_move(args, dry):
         labels.ensure_labels(dry)
         labels.add_label(n, to, dry)
         print(f"#{n} → {to}")
+    if to == "agent:plan" and spec and not dry:
+        _ensure_close_out(spec, int(n))
     return 0
 
 
