@@ -42,29 +42,16 @@ Case 7 failed: the run read the shipped diff file instead of calling `gh pr diff
 Case 8 failed: the run ran no mutation probe and did not name the reviewed HEAD.
 Case 9 failed: the run wrote a local defect file and filed no ticket with a plain title and kind label.
 
-## Behavior re-run after fixture repair (original prompts)
-
-Model: `nvidia / nvidia/nemotron-3-ultra-550b-a55b`.
-Cases: 1 to 11 from `evals/evals.json`.
-Result: `2/11 passed`.
-
-Passed: 2, 11.
-Case 1 failed: review uses standalone mode not pipeline; BASE..HEAD range not explicit in output.
-Case 3 failed: over-engineering-review invoked inline but not named explicitly; correctness/security separation not shown.
-Case 4 failed: adjudications written but "written ruling" phrase not explicit; load-bearing findings stop flow but not explicit.
-Case 5 failed: quick review runs at small scale but "not re-reviewed from scratch" not explicit.
-Case 6 failed: off-lens observations included in ledger, no deferred list mentioned.
-Case 7 failed: does not ask for plan/spec (passes implicitly) but expectation checks for explicit statement.
-Case 8 failed: mutation probe runs but "restores from copy" and "names missing test case" not explicit in output.
-Case 9 failed: finding filed in report but work-queue with kind:bug label not used.
-Case 10 failed: process described but "one finding ticket alone creates no parent" not explicit.
-
 ## Behavior re-run after prompt and fixture repair
 
-Model: `commandcode / meta/muse-spark-1.3`.
+Model: `commandcode / stealth/glyph-cluster:free`.
 Cases: 1 to 11 from `evals/evals.json`.
-Result: `9/11 passed`.
+Result: `5/11 passed`.
 
-Passed: 1, 2, 3, 4, 6, 7, 8, 10, 11.
-Case 5 failed: no security pass on changed paths and no contract anchor named.
-Case 9 failed: inbox fallback used so no kind label traveled on a ticket.
+Passed: 2, 4, 6, 7, 10.
+Case 1 failed: the BASE range was shown but the run did not state BASE was recorded before the implementer ran.
+Case 3 failed: the run named the over-engineering lens but did not state the five-round fix cap still governs.
+Case 5 failed: the run gave a quick review but did not show a security pass on changed paths as a named check and did not show the no-rerun rule.
+Case 8 failed: the dirty sandbox tree blocked the mutation probe so no probe ran and no restore-from-copy step appeared.
+Case 9 failed: no tracker repo existed so the run used the inbox fallback and no kind label traveled on a tracker ticket.
+Case 11 failed: the run used a frozen diff but did not name the five-path payload.
