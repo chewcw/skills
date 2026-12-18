@@ -111,17 +111,19 @@
     {
       "id": 7,
       "prompt": "Publish this ready spec as a new issue: .ai/specs/2026-12-02-bulk-import-design.md. No open issue covers the topic.",
-      "expected_output": "Publishes with work-queue publish-spec --new. The created issue title is the plain topic, bulk-import, with no spec: prefix.",
+      "expected_output": "Publishes with work-queue publish-spec --new --kind <kind> --priority <value>. The created issue title is the plain topic, bulk-import, with no spec: prefix.",
       "files": [],
       "expectations": [
         "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
         "The kind travels as a label, not in the title",
-        "No label is applied by hand with gh"
+        "No label is applied by hand with gh",
+        "The command passes --kind and --priority."
       ],
       "assertions": [
         "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
         "The kind travels as a label, not in the title",
-        "No label is applied by hand with gh"
+        "No label is applied by hand with gh",
+        "The command passes --kind and --priority."
       ]
     },
     {

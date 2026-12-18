@@ -35,6 +35,9 @@ work-queue publish-spec --spec .ai/specs/2026-01-01-120000-x-design.md \
 # new issue: the labels are attached at creation. --kind and --priority are required.
 work-queue publish-spec --spec .ai/specs/2026-01-01-120000-x-design.md \
   --topic x --new --kind kind:feature --priority priority:high
+
+# generic shape
+work-queue publish-spec --spec <file> --new --kind <kind> --priority priority:<value>
 ```
 
 `--dry-run` goes anywhere in the command line, prints what it would do and touches nothing. Use it when the user is watching and you want to show the plan first.
