@@ -2516,5 +2516,18 @@ check "the repeat keeps one triage marker" "$(jq -r '.issues[] | select(.number=
 check "the repeat keeps one close-out line" "$(grep -c '^Issue #20: once the plan is sealed' .ai/specs/partial.md)" "1"
 
 
+# dev-tools/work-queue/tests/test.sh
+echo "T78 the publish docs match the one-command route"
+out=$("$queue" --help 2>&1)
+contains "publish-spec --spec F (--new --kind K --priority P | --issue N" "$out" "the help names the new command shapes"
+case "$out" in *"publish-spec --spec F (--issue N | --new)"*) bad "the help drops the old shape" ;; *) ok "the help drops the old shape" ;; esac
+readme=$(cat "$here/../README.md")
+contains "publish-spec --spec F (--new --kind K --priority P | --issue N" "$readme" "the README names the new command shapes"
+contains "publish-spec publishes a ready spec and routes it in one command" "$readme" "the README explains the command"
+out=$("$queue" docs 2>&1)
+contains "publish-spec --new requires --kind and --priority" "$out" "the docs state the new flags"
+contains "Scheduled work chosen by an explicit value" "$out" "the docs stop calling normal an automatic value"
+contains "publish-spec publishes a ready spec, records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line" "$out" "the docs state the full route"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

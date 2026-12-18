@@ -49,7 +49,7 @@ This file owns the rules. Entry routing lives in each skill description plus Rou
 | `kind:task` | A chore: upkeep with no new behaviour | — (type axis) |
 | `priority:urgent` | Everything else stops; the next claim is this | — (urgency axis) |
 | `priority:high` | The next thing after any in-flight urgent item | — (urgency axis) |
-| `priority:normal` | Scheduled work; what `triage` records when nobody chooses | — (urgency axis) |
+| `priority:normal` | Scheduled work chosen by an explicit value; the CLI never fills a priority | — (urgency axis) |
 | `priority:low` | Worth doing, pleasantly never | — (urgency axis) |
 
 Rules:
@@ -60,7 +60,7 @@ Rules:
 - **At most one `priority:` label**, independent of both other axes. `priority` removes the
   previous value before adding the new one, so changing the answer is one command.
 - **A missing priority stops an agent landing.** `create`, `move`, and
-  `publish-spec --new` refuse an `agent:` landing with no priority. The refusal names the
+  `publish-spec --new` refuse an `agent:` landing with no priority. `publish-spec --new requires --kind and --priority`. `publish-spec --issue` reads the labels and accepts flags only for missing labels. Every missing or conflicting value stops before a write. The refusal names the
   fix. `verify` still reports it as V14 for any open issue carrying an `agent:` label
   (legacy or hand-labelled drift).
 - **The tool never fills one in.** An absent priority stays absent until a skill or a human
@@ -128,9 +128,8 @@ An edge between two issues goes through it as well:
   `recover-spec` prints the newest one. An identical repeat is not posted twice.
   `recover-spec --issue N --write` writes the newest spec back into the specs directory. It
   refuses when that issue already has a spec file, so one issue keeps one recovered file.
-- **Where the spec lives.** `publish-spec --issue` posts it as a marked comment;
-  `publish-spec --new` puts the marked spec in the issue body. `move --to agent:plan`
-  accepts either form.
+- **Where the spec lives.** `publish-spec` posts or places the marked spec and completes the route in the same command. `--new` puts the spec in the issue body and `--issue` posts it as a comment. `move --to agent:plan` accepts either form.
+- publish-spec publishes a ready spec, records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line.
 - **An edge is written and read back.** `link` resolves the other issue's id on the
   tracker, posts the edge, and reads the edge back. With `--parent`, the id is the
   child's, the post lands on the parent, and the read-back lists its children.
@@ -203,7 +202,7 @@ Rules:
 | An idea you had | human | `/skill:intent-to-scopes` → epic `kind:intent` + tickets `agent:spec` |
 | A finding outside the current task | agent | `/skill:capture` → issue parked at `human:triage`, nothing is decided. Without that skill: `gh issue create`, then `kind --issue N --to kind:bug`, then `park --to human:triage`, same shape |
 | Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK), or `/skill:grill-to-spec` then `/skill:spec-to-issue` (human-started), then `move --to agent:plan --spec F` |
-| A finished spec with no issue | agent | `/skill:spec-to-issue` publishes it, records `issue:` and `spec_in:` in the file, then moves it. Without that skill: `publish-spec`, write `issue:` back by hand, then `move --spec F` |
+| A finished spec with no issue | agent | `/skill:spec-to-issue` publishes it with work-queue publish-spec. The command records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line |
 | Plan rung | agent | `/skill:writing-plans` → `move --to agent:build --plan F` |
 | Build rung | agent | `/skill:executing-plans` → `close --reason done` with `--pr` or `--branch` evidence |
 | A landed change was reverted | human | `reopen --reason "reverted by <sha>"`, then triage routes the cause: `agent:spec` to revise, `agent:plan` to rebuild, `close --reason wontfix` to drop it |
