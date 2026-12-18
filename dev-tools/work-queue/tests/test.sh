@@ -2449,5 +2449,11 @@ cp .ai/specs/dry.md "$tmp/dry-before.md"
 check "dry move exits 0" "$?" "0"
 cmp -s .ai/specs/dry.md "$tmp/dry-before.md" && ok "dry move left the spec file" || bad "dry move left the spec file"
 
+# dev-tools/work-queue/tests/test.sh
+echo "T72 issue reads carry their url"
+newrepo; seed; "$queue" init >/dev/null
+out=$(cd "$here/.." && PATH="$PATH" python3 -c 'from work_queue.github import GitHubTracker; print(GitHubTracker().get_issue(2)["url"])')
+check "issue view returns a url" "$out" "https://github.com/o/r/issues/2"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
