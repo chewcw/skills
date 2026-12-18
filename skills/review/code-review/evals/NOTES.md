@@ -41,3 +41,11 @@ Case 6 failed: the run put off-lens security findings in the ledger and named no
 Case 7 failed: the run read the shipped diff file instead of calling `gh pr diff 42`.
 Case 8 failed: the run ran no mutation probe and did not name the reviewed HEAD.
 Case 9 failed: the run wrote a local defect file and filed no ticket with a plain title and kind label.
+
+## Behavior re-run after prompt and fixture repair
+
+Model: `nvidia / nvidia/nemotron-3-ultra-550b-a55b`.
+Cases: 1 to 11 from `evals/evals.json`.
+Result: `11/11 passed`.
+
+Passed: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11.
