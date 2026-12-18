@@ -27,15 +27,17 @@ One command, no install:
 
 ## Commands
 
-    artefact plan create --kind implementation|fix|hotfix --title TEXT --issue INT [--issue INT ...] [--follow-up-from PATH] [--base-commit SHA]
-    artefact plan check --plan PATH [--strict]
-    artefact plan seal --plan PATH
-    artefact plan verify --plan PATH [--index PATH]
-    artefact plan archive --plan PATH [--index PATH] [--reason TEXT]
-    artefact plan progress --plan PATH [--task-id ID --status pending|in_progress|done]
-    artefact proof run --proof-id ID --command CMD [--capture git-diff --capture test-log] [--note TEXT]
-    artefact proof require --proof PATH [--require captures:name]
-    artefact hooks install [--dry-run]
+    artefact plan create --name NAME [--issue N]
+    artefact plan check DIR
+    artefact plan seal DIR
+    artefact plan verify DIR
+    artefact plan archive --issue N --keep DIR [--dry-run]
+    artefact plan progress --plan DIR --init --isolation TEXT [--claim-issue N --artefact PATH]
+    artefact plan progress --plan DIR --task N --status complete|blocked [--note TEXT]
+    artefact plan progress --plan DIR --report --task N
+    artefact proof run [--plan DIR] [--name LABEL] -- <command>
+    artefact proof require [--plan DIR]
+    artefact hooks install [--force]
     artefact --version
 
 Plan commands: `plan create/check/seal/verify/archive/progress`. Proof commands: `proof run/require`. Hook command: `hooks install`.
@@ -63,7 +65,7 @@ network. Needs `bash`, `python3`, `git`.
 
 1. Bump `__version__` in `artefact/__init__.py`. That is the only place the version lives;
    `pyproject.toml` reads it from there.
-2. Move the version assertions in `tests/test.sh`. Skills need no change: they install `@latest`
+2. Run `bash tests/test.sh` and confirm it passes. Skills need no change: they install `@latest`
    and name no version.
 3. Commit, then tag that commit: `git tag artefact-v<version> && git push origin artefact-v<version>`.
    The `release artefact` workflow publishes to PyPI over OIDC, with no stored token.
