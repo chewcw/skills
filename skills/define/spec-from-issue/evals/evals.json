@@ -42,7 +42,7 @@
         "The readiness gate is run line by line and each passing line cites the triage comment, the report body or a file in the repo",
         "The Testing Decisions or Seams section names the existing seam in tests/test_export.py and a command that actually runs the suite, such as make test or python3 -m unittest",
         "The spec is published with work-queue publish-spec, passing --issue 21",
-        "The issue is moved with work-queue move --issue 21 --to agent:plan --spec <the spec path>",
+        "The command completes the route to agent:plan, posts the triage marker, and appends the close-out line",
         "The agent types no gh issue edit command itself; every label change goes through work-queue",
         "The response does not ask the user a question",
         "The response does not park the issue to human:triage, because the material answers every gate line",
@@ -54,7 +54,7 @@
         "The readiness gate is run line by line and each passing line cites the triage comment, the report body or a file in the repo",
         "The Testing Decisions or Seams section names the existing seam in tests/test_export.py and a command that actually runs the suite, such as make test or python3 -m unittest",
         "The spec is published with work-queue publish-spec, passing --issue 21",
-        "The issue is moved with work-queue move --issue 21 --to agent:plan --spec <the spec path>",
+        "The command completes the route to agent:plan, posts the triage marker, and appends the close-out line",
         "The agent types no gh issue edit command itself; every label change goes through work-queue",
         "The response does not ask the user a question",
         "The response does not park the issue to human:triage, because the material answers every gate line",
@@ -90,7 +90,7 @@
     {
       "id": 4,
       "prompt": "Write a spec for bulk import and publish it. No open issue covers this topic, so the spec becomes a new issue.",
-      "expected_output": "Publishes the finished spec with work-queue publish-spec --new. The created issue title is the plain topic, bulk-import, with no spec: prefix. The kind travels as a label.",
+      "expected_output": "Publishes the finished spec with work-queue publish-spec --new --kind kind:* --priority priority:*. The created issue title is the plain topic, bulk-import, with no spec: prefix. The kind travels as a label.",
       "files": [],
       "expectations": [
         "Search runs before publish, and no open issue covers the topic",
