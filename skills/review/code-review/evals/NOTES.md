@@ -42,14 +42,6 @@ Case 7 failed: the run read the shipped diff file instead of calling `gh pr diff
 Case 8 failed: the run ran no mutation probe and did not name the reviewed HEAD.
 Case 9 failed: the run wrote a local defect file and filed no ticket with a plain title and kind label.
 
-## Behavior re-run after prompt and fixture repair
-
-Model: `nvidia / nvidia/nemotron-3-ultra-550b-a55b`.
-Cases: 1 to 11 from `evals/evals.json`.
-Result: `11/11 passed`.
-
-Passed: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11.
-
 ## Behavior re-run after fixture repair (original prompts)
 
 Model: `nvidia / nvidia/nemotron-3-ultra-550b-a55b`.
@@ -66,3 +58,13 @@ Case 7 failed: does not ask for plan/spec (passes implicitly) but expectation ch
 Case 8 failed: mutation probe runs but "restores from copy" and "names missing test case" not explicit in output.
 Case 9 failed: finding filed in report but work-queue with kind:bug label not used.
 Case 10 failed: process described but "one finding ticket alone creates no parent" not explicit.
+
+## Behavior re-run after prompt and fixture repair
+
+Model: `commandcode / meta/muse-spark-1.3`.
+Cases: 1 to 11 from `evals/evals.json`.
+Result: `9/11 passed`.
+
+Passed: 1, 2, 3, 4, 6, 7, 8, 10, 11.
+Case 5 failed: no security pass on changed paths and no contract anchor named.
+Case 9 failed: inbox fallback used so no kind label traveled on a ticket.
