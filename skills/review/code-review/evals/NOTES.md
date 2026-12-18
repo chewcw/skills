@@ -49,3 +49,20 @@ Cases: 1 to 11 from `evals/evals.json`.
 Result: `11/11 passed`.
 
 Passed: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11.
+
+## Behavior re-run after fixture repair (original prompts)
+
+Model: `nvidia / nvidia/nemotron-3-ultra-550b-a55b`.
+Cases: 1 to 11 from `evals/evals.json`.
+Result: `2/11 passed`.
+
+Passed: 2, 11.
+Case 1 failed: review uses standalone mode not pipeline; BASE..HEAD range not explicit in output.
+Case 3 failed: over-engineering-review invoked inline but not named explicitly; correctness/security separation not shown.
+Case 4 failed: adjudications written but "written ruling" phrase not explicit; load-bearing findings stop flow but not explicit.
+Case 5 failed: quick review runs at small scale but "not re-reviewed from scratch" not explicit.
+Case 6 failed: off-lens observations included in ledger, no deferred list mentioned.
+Case 7 failed: does not ask for plan/spec (passes implicitly) but expectation checks for explicit statement.
+Case 8 failed: mutation probe runs but "restores from copy" and "names missing test case" not explicit in output.
+Case 9 failed: finding filed in report but work-queue with kind:bug label not used.
+Case 10 failed: process described but "one finding ticket alone creates no parent" not explicit.
