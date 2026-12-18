@@ -28,6 +28,20 @@ def main(argv=None):
     seal_p.add_argument("dir")
     verify_p = plan_sub.add_parser("verify")
     verify_p.add_argument("dir")
+    archive_p = plan_sub.add_parser("archive")
+    archive_p.add_argument("--issue", type=int, required=True)
+    archive_p.add_argument("--keep", required=True)
+    archive_p.add_argument("--dry-run", action="store_true")
+    progress_p = plan_sub.add_parser("progress")
+    progress_p.add_argument("--plan", required=True)
+    progress_p.add_argument("--init", action="store_true")
+    progress_p.add_argument("--isolation", default="")
+    progress_p.add_argument("--claim-issue", type=int, default=0)
+    progress_p.add_argument("--artefact", default="")
+    progress_p.add_argument("--task", type=int, default=0)
+    progress_p.add_argument("--status", default="")
+    progress_p.add_argument("--note", default="")
+    progress_p.add_argument("--report", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.group == "plan" and args.action == "create":
@@ -38,6 +52,10 @@ def main(argv=None):
             return plan.seal(args.dir)
         if args.group == "plan" and args.action == "verify":
             return plan.verify(args.dir)
+        if args.group == "plan" and args.action == "archive":
+            return plan.archive(args.issue, args.keep, args.dry_run)
+        if args.group == "plan" and args.action == "progress":
+            return plan.progress(args.plan, init=args.init, isolation=args.isolation, claim_issue=args.claim_issue, artefact=args.artefact, task=args.task, status=args.status, note=args.note, report=args.report)
     except paths.Refused as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

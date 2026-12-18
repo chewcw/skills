@@ -266,3 +266,131 @@ def verify(target: str) -> int:
         return 1
     print(f"verified {passed} files")
     return 0
+
+import shutil as _shutil
+
+def archive(issue: int, keep: str, dry_run: bool = False) -> int:
+    if issue <= 0:
+        print(f"error: issue must be a positive integer: {issue}", file=sys.stderr)
+        return 1
+    plans_root = paths.plans_dir()
+    keep_path = Path(keep).resolve()
+    matches: list[Path] = []
+    for child in sorted(plans_root.iterdir()):
+        if not child.is_dir() or child.name == "archive":
+            continue
+        fm = _frontmatter(child / paths.PLAN_INDEX)
+        if fm.get("issue", "") != str(issue):
+            continue
+        if child.resolve() == keep_path:
+            continue
+        matches.append(child)
+    destinations: list[tuple[Path, Path]] = []
+    collisions: list[Path] = []
+    for src in matches:
+        dst = plans_root / "archive" / src.name
+        destinations.append((src, dst))
+        if dst.exists():
+            collisions.append(dst)
+    if collisions:
+        for dst in collisions:
+            print(f"error: archive target exists: {dst}; move it or choose another name", file=sys.stderr)
+        return 1
+    if not matches:
+        print("nothing to archive")
+        return 0
+    if not dry_run:
+        (plans_root / "archive").mkdir(parents=True, exist_ok=True)
+    for src, dst in destinations:
+        if dry_run:
+            print(f"would move {src} -> {dst}")
+        else:
+            _shutil.move(str(src), str(dst))
+            print(f"moved {src} -> {dst}")
+    return 0
+
+
+def _progress_ledger(plan_target: str):
+    plan_dir = _plan_dir(plan_target)
+    if plan_dir is None:
+        return None
+    plan_dir = plan_dir.resolve()
+    ledger = paths.sdd_dir(plan_dir.name) / "progress.md"
+    ledger_resolved = ledger.resolve()
+    try:
+        inside = ledger_resolved == plan_dir or ledger_resolved.is_relative_to(plan_dir)
+    except AttributeError:
+        inside = str(ledger_resolved).startswith(str(plan_dir) + "/") or ledger_resolved == plan_dir
+    if inside:
+        print(f"error: scratch directory {ledger_resolved} is inside the plan directory {plan_dir}; set sdd outside plans", file=sys.stderr)
+        return None
+    title = f"# SDD ledger — plan: {plan_dir}"
+    return plan_dir, ledger_resolved, title
+
+
+def progress(plan_target: str, init: bool = False, isolation: str = "", claim_issue: int = 0, artefact: str = "", task: int = 0, status: str = "", note: str = "", report: bool = False) -> int:
+    resolved = _progress_ledger(plan_target)
+    if resolved is None:
+        return 1
+    plan_dir, ledger, title = resolved
+    if init:
+        if not isolation:
+            print("error: --init requires --isolation", file=sys.stderr)
+            return 1
+        if (claim_issue > 0) != bool(artefact):
+            print("error: --claim-issue and --artefact must be given together", file=sys.stderr)
+            return 1
+        if ledger.exists():
+            first = ledger.read_text().splitlines()[:1]
+            existing = first[0] if first else ""
+            if existing != title:
+                print(f"error: ledger names another plan: {ledger}; use the ledger for {plan_dir}", file=sys.stderr)
+                return 1
+        else:
+            ledger.parent.mkdir(parents=True, exist_ok=True)
+            lines = [title, f"Isolation: {isolation}"]
+            if claim_issue > 0:
+                lines.append(f"Claim: #{claim_issue} at agent:build, artefact: {artefact}")
+            ledger.write_text("\n".join(lines) + "\n")
+        print(ledger)
+        return 0
+    if report:
+        if task <= 0:
+            print("error: --report requires --task", file=sys.stderr)
+            return 1
+        if not ledger.exists():
+            print(f"error: missing ledger: {ledger}; run: artefact plan progress --plan {plan_target} --init --isolation \"<isolation>\"", file=sys.stderr)
+            return 1
+        first = ledger.read_text().splitlines()[:1]
+        existing = first[0] if first else ""
+        if existing != title:
+            print(f"error: ledger names another plan: {ledger}; use the ledger for {plan_dir}", file=sys.stderr)
+            return 1
+        body = sys.stdin.read()
+        with ledger.open("a") as f:
+            f.write(f"Task {task} report:\n{body}")
+            if body and not body.endswith("\n"):
+                f.write("\n")
+        print(ledger)
+        return 0
+    if task > 0:
+        if status not in {"complete", "blocked"}:
+            print("error: --status must be complete or blocked", file=sys.stderr)
+            return 1
+        if not ledger.exists():
+            print(f"error: missing ledger: {ledger}; run: artefact plan progress --plan {plan_target} --init --isolation \"<isolation>\"", file=sys.stderr)
+            return 1
+        first = ledger.read_text().splitlines()[:1]
+        existing = first[0] if first else ""
+        if existing != title:
+            print(f"error: ledger names another plan: {ledger}; use the ledger for {plan_dir}", file=sys.stderr)
+            return 1
+        line = f"Task {task}: {status}"
+        if note:
+            line += f" — {note}"
+        with ledger.open("a") as f:
+            f.write(line + "\n")
+        print(ledger)
+        return 0
+    print("error: progress requires --init, --task, or --report", file=sys.stderr)
+    return 1

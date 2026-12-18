@@ -202,5 +202,51 @@ run plan verify .ai/plans/p
 check "malformed seal exits 1" "$code" "1"
 contains "SEAL-MALFORMED" "$out" "verify names malformed seal"
 
+mkissue() { mkdir -p ".ai/plans/$1"; printf -- '---\nissue: %s\nstage: plan\n---\n' "$2" > ".ai/plans/$1/00-index.md"; echo keep > ".ai/plans/$1/note.txt"; }
+repo; mkdir -p .ai/plans/archive
+mkissue 2026-01-01-000000-old 191; mkissue keep 191; mkissue other 5; mkissue archive/already 191
+run plan archive --issue 191 --keep .ai/plans/keep
+check "archive exits 0" "$code" "0"
+contains "moved" "$out" "archive prints the move"
+[ -d .ai/plans/archive/2026-01-01-000000-old ] && ok "old plan moved" || bad "old plan moved"
+[ -d .ai/plans/keep ] && ok "keep plan stays" || bad "keep plan stays"
+[ -d .ai/plans/other ] && ok "other issue stays" || bad "other issue stays"
+check "archived content unchanged" "$(cat .ai/plans/archive/2026-01-01-000000-old/note.txt)" "keep"
+mkissue dry 191
+run plan archive --issue 191 --keep .ai/plans/keep --dry-run
+contains "would move" "$out" "dry run names the move"
+[ -d .ai/plans/dry ] && ok "dry run moves nothing" || bad "dry run moves nothing"
+repo; mkdir -p .ai/plans/archive/a .ai/plans/archive/b
+mkissue a 191; mkissue b 191; mkissue c 191
+run plan archive --issue 191 --keep .ai/plans/keep
+check "collision exits 1" "$code" "1"
+contains "archive/a" "$err" "collision names first target"; contains "archive/b" "$err" "collision names second target"
+[ -d .ai/plans/a ] && [ -d .ai/plans/b ] && [ -d .ai/plans/c ] && ok "collisions move nothing" || bad "collisions move nothing"
+repo; mkdir -p .ai/plans/2026-01-01-000000-demo
+run plan progress --plan .ai/plans/2026-01-01-000000-demo --init --isolation "new branch feat/demo in place"
+ledger="$(pwd -P)/.ai/sdd/2026-01-01-000000-demo/progress.md"
+check "init exits 0" "$code" "0"; check "init prints ledger path" "$out" "$ledger"
+contains "Isolation: new branch feat/demo in place" "$(cat "$ledger")" "init writes isolation"
+run plan progress --plan .ai/plans/2026-01-01-000000-demo --task 1 --status complete --note "done"
+check "task mode prints ledger path" "$out" "$ledger"
+contains "Task 1: complete — done" "$(cat "$ledger")" "task complete line"
+run plan progress --plan .ai/plans/2026-01-01-000000-demo --task 2 --status blocked --note "waiting"
+contains "Task 2: blocked — waiting" "$(cat "$ledger")" "task blocked line"
+out=$(printf 'report body\n' | "$art" plan progress --plan .ai/plans/2026-01-01-000000-demo --report --task 1 2>"$tmp/err"); code=$?
+check "report exits 0" "$code" "0"
+check "report mode prints ledger path" "$out" "$ledger"
+contains "Task 1 report:" "$(cat "$ledger")" "report marker written"
+contains "report body" "$(cat "$ledger")" "report body written"
+mkdir -p .ai/plans/2026-01-01-000001-claim
+run plan progress --plan .ai/plans/2026-01-01-000001-claim --init --isolation "in place" --claim-issue 191 --artefact .ai/plans/2026-01-01-000001-claim/00-index.md
+ledger2="$(pwd -P)/.ai/sdd/2026-01-01-000001-claim/progress.md"
+contains "Claim: #191 at agent:build, artefact: .ai/plans/2026-01-01-000001-claim/00-index.md" "$(cat "$ledger2")" "init writes claim line"
+printf '# SDD ledger — plan: /other/plan\n' > "$ledger"
+run plan progress --plan .ai/plans/2026-01-01-000000-demo --task 3 --status complete
+check "mismatched ledger exits 1" "$code" "1"; contains "another plan" "$err" "mismatch names the other plan"
+repo; mkdir -p .ai/plans/inside; printf 'sdd = .ai/plans/inside\n' > .ai-paths
+run plan progress --plan .ai/plans/inside --init --isolation x
+check "scratch inside plan exits 1" "$code" "1"; contains "inside the plan directory" "$err" "inside-plan refusal"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
