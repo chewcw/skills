@@ -299,5 +299,51 @@ run proof require
 check "missing receipt exits 1" "$code" "1"
 contains "missing" "$err" "missing receipt reason"; contains "artefact proof run" "$err" "missing rerun form"
 
+repo; git config user.email t@example.com; git config user.name t; git commit --allow-empty -q -m init
+export PATH="$here/../bin:$PATH"
+run hooks install
+check "hooks install exits 0" "$code" "0"
+hd="$(git rev-parse --git-path hooks)"; case "$hd" in /*) ;; *) hd="$(pwd -P)/$hd" ;; esac
+for h in commit-msg pre-commit; do
+  [ -x "$hd/$h" ] && ok "$h is executable" || bad "$h is executable"
+  contains "# managed by artefact" "$(head -3 "$hd/$h")" "$h has managed marker"
+done
+repo; mkdir -p .git/hooks
+printf '#!/bin/sh\necho foreign\n' > .git/hooks/commit-msg; chmod +x .git/hooks/commit-msg
+run hooks install
+check "unmanaged hook exits 1" "$code" "1"
+contains "not managed" "$err" "unmanaged hook names condition"; contains "--force" "$err" "unmanaged hook names fix"
+check "unmanaged hook left alone" "$(cat .git/hooks/commit-msg)" "#!/bin/sh
+echo foreign"
+[ ! -e .git/hooks/pre-commit ] && ok "pre-commit not written on refusal" || bad "pre-commit not written on refusal"
+run hooks install --force
+check "force replaces hook" "$code" "0"; contains "# managed by artefact" "$(head -3 .git/hooks/commit-msg)" "forced hook has marker"
+repo; run hooks install
+hd="$(git rev-parse --git-path hooks)"; case "$hd" in /*) ;; *) hd="$(pwd -P)/$hd" ;; esac
+msg="$tmp/msg"
+printf '%051d\n' 0 > "$msg"
+out=$("$hd/commit-msg" "$msg" 2>&1); code=$?; check "long title exits 1" "$code" "1"; contains "50" "$out" "long title names limit"
+printf 'Title.\n' > "$msg"
+out=$("$hd/commit-msg" "$msg" 2>&1); code=$?; check "period title exits 1" "$code" "1"; contains "trailing period" "$out" "period refusal"
+python3 - "$msg" <<'PY'
+import sys
+open(sys.argv[1], "w").write("Good title\n" + "b" * 73 + "\n")
+PY
+out=$("$hd/commit-msg" "$msg" 2>&1); code=$?; check "long body exits 1" "$code" "1"; contains "72" "$out" "long body names limit"
+python3 - "$msg" <<'PY'
+import sys
+open(sys.argv[1], "w").write("Good title\nhttps://example.com/" + "b" * 80 + "\n")
+PY
+out=$("$hd/commit-msg" "$msg" 2>&1); code=$?; check "URL body line passes" "$code" "0"
+repo; mkplan; run hooks install
+hd="$(git rev-parse --git-path hooks)"; case "$hd" in /*) ;; *) hd="$(pwd -P)/$hd" ;; esac
+run plan seal .ai/plans/p; git add .ai/plans/p
+out=$("$hd/pre-commit" 2>&1); code=$?; check "sealed plan passes pre-commit" "$code" "0"
+echo '# changed' >> .ai/plans/p/01-one.md; git add .ai/plans/p/01-one.md
+out=$("$hd/pre-commit" 2>&1); code=$?; check "changed sealed plan fails pre-commit" "$code" "1"
+contains "artefact plan seal .ai/plans/p" "$out" "pre-commit prints re-seal command"
+run plan seal .ai/plans/p
+out=$("$hd/pre-commit" 2>&1); code=$?; check "re-sealed plan passes pre-commit" "$code" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
