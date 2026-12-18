@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# dev-tools/artefact/tests/test.sh
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+art="$here/../bin/artefact"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+pass=0 fail=0
+ok() { pass=$((pass + 1)); printf '  ok   %s\n' "$1"; }
+bad() { fail=$((fail + 1)); printf '  FAIL %s — %s\n' "$1" "${2:-}"; }
+check() { [ "$2" = "$3" ] && ok "$1" || bad "$1" "expected [$3] got [$2]"; }
+contains() { case "$2" in *"$1"*) ok "$3" ;; *) bad "$3" "no '$1' in: $2" ;; esac; }
+run() { out=$("$art" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
+repo() { rm -rf "$tmp/r"; mkdir -p "$tmp/r"; git -C "$tmp/r" init -q; cd "$tmp/r" || exit 1; }
+py_paths() { PYTHONPATH="$here/.." python3 -c 'from artefact import paths
+print(paths.plans_dir()); print(paths.sdd_dir()); print(paths.seal_name())'; }
+
+repo
+out=$(py_paths)
+check "default plans path" "$(sed -n '1p' <<<"$out")" "$(pwd -P)/.ai/plans"
+check "default sdd path" "$(sed -n '2p' <<<"$out")" "$(pwd -P)/.ai/sdd"
+check "default seal name" "$(sed -n '3p' <<<"$out")" "SEAL.sha256"
+
+repo
+printf 'plans = notes/plans\nsdd = notes/sdd\nseal = CHECKSUMS\n' > .ai-paths
+out=$(py_paths)
+check "file plans path" "$(sed -n '1p' <<<"$out")" "$(pwd -P)/notes/plans"
+check "file sdd path" "$(sed -n '2p' <<<"$out")" "$(pwd -P)/notes/sdd"
+check "file seal name" "$(sed -n '3p' <<<"$out")" "CHECKSUMS"
+
+repo
+printf 'plans = notes/plans\n' > .ai-paths
+out=$(QUEUE_PLANS_DIR="$tmp/envplans" py_paths)
+check "environment beats file" "$(sed -n '1p' <<<"$out")" "$tmp/envplans"
+
+repo
+mkdir -p "$tmp/bin"
+printf '#!/usr/bin/env bash\nprintf "QUEUE_PLANS_DIR=/fake/plans\\nAI_SDD_DIR=/fake/sdd\\nQUEUE_SEAL_FILE=FAKE.SHA\\n"\n' > "$tmp/bin/ai-path"
+chmod +x "$tmp/bin/ai-path"
+out=$(PATH="$tmp/bin:$PATH" py_paths)
+check "ai-path plans env" "$(sed -n '1p' <<<"$out")" "/fake/plans"
+check "ai-path sdd env" "$(sed -n '2p' <<<"$out")" "/fake/sdd"
+check "ai-path seal env" "$(sed -n '3p' <<<"$out")" "FAKE.SHA"
+
+mkdir -p "$tmp/plain"; cd "$tmp/plain" || exit 1
+out=$(PYTHONPATH="$here/.." python3 -c 'from artefact import paths
+try:
+    paths.plans_dir()
+except paths.Refused as error:
+    print(error)')
+contains "not inside a git repository" "$out" "a relative path outside a repo is refused"
+
+printf '\n%d passed, %d failed\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]

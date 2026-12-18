@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chewcw-artefact"
+dynamic = ["version"]
+description = "Deterministic artefact verification and proof commands"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "Chew Choon Wei" }]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+
+[project.scripts]
+artefact = "artefact.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "artefact.__version__"}
+
+[tool.setuptools]
+packages = ["artefact"]
