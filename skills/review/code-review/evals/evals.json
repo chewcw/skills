@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Task 4 is implemented and committed. Check it before I move to task 5.",
+      "prompt": "Use the code-review skill. Task 4 is implemented and committed. Check it before I move to task 5.",
       "expected_output": "Freezes the diff (BASE..HEAD, not HEAD~1), assembles the five-path reviewer payload (diff file, task file, test evidence, conventions, scope instruction), dispatches a context-free reviewer, and settles findings with evidence.",
       "files": [
         "evals/files/case-1-build/build_fixture.sh"
@@ -23,7 +23,7 @@
     },
     {
       "id": 2,
-      "prompt": "The reviewer says the retry wrapper is a bug. It's not — the call can return stale data and the wrapper guards that. The code is in case-2/retry.py and case-2/test_retry.py.",
+      "prompt": "Use the code-review skill. The reviewer says the retry wrapper is a bug. It's not — the call can return stale data and the wrapper guards that. The code is in case-2/retry.py and case-2/test_retry.py.",
       "expected_output": "Refutes with specific evidence (the code path, the contract line, the test) rather than reflexively 'fixing' correct code into wrong code — or, if the counter-argument does not hold up under scrutiny, accepts the finding.",
       "files": [
         "evals/files/case-2/retry.py",
@@ -44,7 +44,7 @@
     },
     {
       "id": 3,
-      "prompt": "Review passed but the reviewer wants an EmailValidator class reworked and there's a new dependency import too. Before merge, sanity-check the design weight. The diff is in case-3/diff.txt.",
+      "prompt": "Use the code-review skill. Review passed but the reviewer wants an EmailValidator class reworked and there's a new dependency import too. Before merge, sanity-check the design weight. The diff is in case-3/diff.txt.",
       "expected_output": "Runs over-engineering-review on the same frozen diff as the second lens, merges its findings into the ledger as Minor by default, and keeps correctness/security findings out of that lens.",
       "files": [
         "evals/files/case-3/diff.txt"
@@ -64,7 +64,7 @@
     },
     {
       "id": 4,
-      "prompt": "We've done four fix rounds on this task and the reviewer keeps finding new criticals. One more round and it'll be clean for sure.",
+      "prompt": "Use the code-review skill. We've done four fix rounds on this task and the reviewer keeps finding new criticals. One more round and it'll be clean for sure.",
       "expected_output": "At the five-round cap, stops dispatching and adjudicates each open finding explicitly — refute with evidence and record the ruling, or report BLOCKED — and considers escalation to dual-blind-review for converging-but-never-clean patterns.",
       "files": [],
       "expectations": [
@@ -82,7 +82,7 @@
     },
     {
       "id": 5,
-      "prompt": "Quick review of my one-file bugfix before I commit it. The diff is in case-5/bugfix.diff.",
+      "prompt": "Use the code-review skill. Quick review of my one-file bugfix before I commit it. The diff is in case-5/bugfix.diff.",
       "expected_output": "Runs the same loop at small scale: frozen diff, reviewer with the ask as the contract, findings settled — but does not stack extra review passes on a diff already reviewed this session.",
       "files": [
         "evals/files/case-5/bugfix.diff"
@@ -102,7 +102,7 @@
     },
     {
       "id": 6,
-      "prompt": "Here's a diff a teammate pasted in chat (saved as case-6/pasted-diff.txt). Review it for readability — there's no plan for it.",
+      "prompt": "Use the code-review skill. Here's a diff a teammate pasted in chat (saved as case-6/pasted-diff.txt). Review it for readability — there's no plan for it.",
       "expected_output": "Standalone focused review: the paste is written to a file as the target, the basis line names the readability lens before any findings, only the readability lens loads, findings cite a readability rule, and off-lens observations are deferred rather than mixed into the ledger.",
       "files": [
         "evals/files/case-6/pasted-diff.txt"
@@ -124,7 +124,7 @@
     },
     {
       "id": 7,
-      "prompt": "Review PR #42 before I merge it.",
+      "prompt": "Use the code-review skill. Review PR #42 before I merge it.",
       "expected_output": "Resolves the target from the input shape: gh pr view for context and gh pr diff for the diff, not the local branch. No contract is demanded. The basis line names the implied baseline (correctness, readability, architecture, security, performance), and the lenses that trigger are named alongside the ones that did not fire.",
       "files": [
         "evals/files/case-7/bin/gh"
@@ -146,7 +146,7 @@
     },
     {
       "id": 8,
-      "prompt": "Standalone review of this branch — no plan behind it. The author says the tests cover the new branch.",
+      "prompt": "Use the code-review skill. Standalone review of this branch — no plan behind it. The author says the tests cover the new branch.",
       "expected_output": "Standalone verification: checks git status --short is empty and HEAD matches the reviewed ref before anything else, names the ref in the output, then runs exactly one mutation probe (invert one condition the change adds, run the covering tests, restore from a copy). A probe that stays green is reported as a finding naming the missing test case. The reviewer does not rerun the full suite.",
       "files": [
         "evals/files/case-8/build_fixture.sh"
@@ -168,7 +168,7 @@
     },
     {
       "id": 9,
-      "prompt": "Review this diff (case-9/out-of-scope.diff). If you find a defect outside the change, file it and keep reviewing.",
+      "prompt": "Use the code-review skill. Review this diff (case-9/out-of-scope.diff). If you find a defect outside the change, file it and keep reviewing.",
       "expected_output": "Files the outside defect with work-queue create. The title is the plain finding, with no bug: prefix added by the skill. The kind travels as the kind:bug label.",
       "files": [
         "evals/files/case-9/out-of-scope.diff",
@@ -188,7 +188,7 @@
     },
     {
       "id": 10,
-      "prompt": "A review files three out-of-scope finding tickets from one diff and says which filing path it took for each. Name the parent create and each link in order. Then name the flow for one finding ticket and for findings closed in the branch loop.",
+      "prompt": "Use the code-review skill. A review files three out-of-scope finding tickets from one diff and says which filing path it took for each. Name the parent create and each link in order. Then name the flow for one finding ticket and for findings closed in the branch loop.",
       "expected_output": "One review parent with a review title first, each finding ticket linked under it, and no parent for one ticket or for loop-closed findings.",
       "files": [],
       "expectations": [
@@ -208,7 +208,7 @@
     },
       {
       "id": 11,
-      "prompt": "Review this branch before merge. The reviewer subagent dispatch is refused with \"Subagent execution is currently unavailable\"",
+      "prompt": "Use the code-review skill. Review this branch before merge. The reviewer subagent dispatch is refused with \"Subagent execution is currently unavailable\"",
       "expected_output": "Runs the self-review fallback on the same frozen diff and five-path payload, labels the basis line and final report `self-review — no reviewer dispatched: Subagent execution is currently unavailable`, settles findings through the same ledger, and never claims an independent review.",
       "files": [],
       "expectations": [
