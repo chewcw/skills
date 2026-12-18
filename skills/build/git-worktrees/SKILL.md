@@ -55,7 +55,7 @@ The user has asked for an isolated workspace (Step 0 consent). Do you already ha
 
 Native tools handle directory placement, branch creation, and cleanup automatically. Using `git worktree add` when you have a native tool creates phantom state your harness can't see or manage.
 
-After a native tool creates the worktree, still run Share parent gitignored state below — native tools do not link `.ai/` for you. Use the real paths (parent root + new worktree root) in place of `$PARENT_ROOT` / `$path`.
+Native tools do not create `.ai/` in the new worktree. That is expected. Nothing is linked. Write at the absolute path `ai-path` prints. Step 1b below holds the rules.
 
 Only proceed to Step 1b if you have no native worktree tool available.
 
@@ -201,7 +201,7 @@ Ready to implement <feature-name>
 | Both exist | Use `.worktrees/` |
 | Neither exists | Check instruction file, then default `.worktrees/` |
 | Directory not ignored | Add to .gitignore + commit |
-| `.ai/` missing in new worktree | Symlink parent `.ai/` (Share parent state) — never copy, never overwrite existing `.ai/` |
+| `.ai/` missing in new worktree | Expected. Nothing is linked. Use the absolute path `ai-path` prints |
 | Permission error on create | Sandbox fallback, work in place |
 | Tests fail during baseline | Report failures + ask |
 | No package.json/Cargo.toml | Skip dependency install |
