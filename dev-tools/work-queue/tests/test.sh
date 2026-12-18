@@ -1220,12 +1220,12 @@ newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
 before=$(field 2 body)
 out=$("$queue" publish-spec --spec .ai/specs/two.md --issue 2 2>&1); check "publish exits 0" "$?" "0"
-contains "recorded issue: 2" "$out" "the command says what it recorded"
-contains "move --issue 2 --to agent:plan" "$out" "the next command is printed for the caller"
+contains "route: agent:plan" "$out" "the route is printed for the caller"
+contains "spec: .ai/specs/two.md" "$out" "the spec is named in the report"
 check "the marker is on the issue" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec: two-transports -->"))] | length' "$FAKEGH_STATE")" "1"
 check "the issue body was not touched" "$(field 2 body)" "$before"
 check "the frontmatter stayed out" "$(last_comment 2 | grep -c '^topic:')" "0"
-contains "## Problem Statement" "$(last_comment 2)" "the spec body landed under the marker"
+contains "## Problem Statement" "$(jq -r '.issues[] | select(.number==2) | .comments[-2].body // ""' "$FAKEGH_STATE")" "the spec body landed under the marker"
 out=$("$queue" publish-spec --spec .ai/specs/two.md --issue 3 2>&1)
 contains "already names issue 2" "$out" "a spec owned by another issue is refused"
 check "the refused publish recorded nothing" "$(grep -c '^issue: 2$' .ai/specs/two.md)" "1"
@@ -1256,14 +1256,14 @@ check "recover prints the newest" "$("$queue" recover-spec --issue 2 | grep -c c
 echo "T42d publish-spec --new puts the marked spec in the issue body"
 newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/fresh.md
-"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:feature --label agent:plan --priority priority:normal >/dev/null 2>&1
+"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
 check "new spec issue exits 0" "$?" "0"
 contains "<!-- spec: fresh -->" "$(field 20 body)" "the spec is the issue body, under its marker"
 check "the title is the plain topic, with no prefix" "$(field 20 title)" "fresh"
 contains "## Problem Statement" "$(field 20 body)" "the spec text is there"
 has "agent:plan" "$(labels_of_issue 20)" "the new issue carries the rung"
 has "kind:feature" "$(labels_of_issue 20)" "the new issue carries the kind"
-check "no separate comment was posted" "$(jq -r '.issues[] | select(.number==20) | .comments | length' "$FAKEGH_STATE")" "0"
+check "the triage marker is the only comment" "$(jq -r '.issues[] | select(.number==20) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
 check "the file now names the new issue" "$(grep -c '^issue: 20$' .ai/specs/fresh.md)" "1"
 check "and records the body shape" "$(grep -c '^spec_in: body$' .ai/specs/fresh.md)" "1"
 "$queue" move --issue 20 --to agent:plan --spec .ai/specs/fresh.md >/dev/null 2>&1
@@ -1272,7 +1272,7 @@ check "a body-published spec passes the gate" "$?" "0"
 echo "T42e publish-spec --new refuses a bad file before creating anything"
 newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: not-ready\nstatus: draft\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/draft.md
-"$queue" publish-spec --spec .ai/specs/draft.md --new --kind kind:feature --label agent:plan >/dev/null 2>&1
+"$queue" publish-spec --spec .ai/specs/draft.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
 check "a draft is refused at creation" "$?" "1"
 check "nothing was created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
 "$queue" publish-spec --spec .ai/specs/nope.md --issue 2 >/dev/null 2>&1; check "a missing spec exits 1" "$?" "1"
@@ -1430,11 +1430,12 @@ cmp -s .ai/specs/tidy.md "$tmp/before.md" && ok "a dry run writes nothing" || ba
 check "the issue number landed" "$(grep -c '^issue: 2$' .ai/specs/tidy.md)" "1"
 check "the shape landed" "$(grep -c '^spec_in: comment$' .ai/specs/tidy.md)" "1"
 check "the field kept its position" "$(sed -n 5p .ai/specs/tidy.md)" "issue: 2"
-check "nothing else moved" "$(diff <(grep -v '^issue:\|^spec_in:' "$tmp/before.md") <(grep -v '^issue:\|^spec_in:' .ai/specs/tidy.md) | wc -l)" "0"
+check "the body survived" "$(grep -c 'keep me' .ai/specs/tidy.md)" "1"
+check "the close-out landed" "$(grep -c '^Issue #2:' .ai/specs/tidy.md)" "1"
 
 newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: noissue\nstatus: ready\ngate: passed\n---\n\n## Problem Statement\nx\n' > .ai/specs/noissue.md
-"$queue" publish-spec --spec .ai/specs/noissue.md --new --kind kind:feature --label agent:plan --priority priority:normal >/dev/null 2>&1
+"$queue" publish-spec --spec .ai/specs/noissue.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
 check "a spec with no issue line publishes" "$?" "0"
 check "the line was added" "$(grep -c '^issue: 20$' .ai/specs/noissue.md)" "1"
 
@@ -1458,7 +1459,7 @@ echo "T46e --new refuses a spec that already names an issue, instead of binding 
 newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: owned\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/owned.md
 cp .ai/specs/owned.md "$tmp/owned-before.md"
-out=$("$queue" publish-spec --spec .ai/specs/owned.md --new --kind kind:feature --label agent:plan 2>&1)
+out=$("$queue" publish-spec --spec .ai/specs/owned.md --new --kind kind:feature --priority priority:normal 2>&1)
 check "a spec that names an issue cannot be published as a new one" "$?" "1"
 contains "already names issue 2" "$out" "the refusal names the issue it belongs to"
 check "nothing was created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
@@ -1530,7 +1531,7 @@ contains "docs/outside.md" "$out" "the message names the file"
 contains ".ai/specs" "$out" "the message names the specs directory"
 contains "--outside-reason" "$out" "the message names the escape hatch"
 check "nothing was posted" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
-"$queue" publish-spec --spec docs/outside.md --new --kind kind:feature --label agent:plan >/dev/null 2>&1
+"$queue" publish-spec --spec docs/outside.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
 check "the new shape refuses it too" "$?" "1"
 check "no issue was created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "0"
 
@@ -1567,7 +1568,7 @@ case "$out" in *"V3 #2 "*) bad "verify stops reporting the issue" "V3 #2 is stil
 echo "T60b a body-published spec recovers once, with the body shape"
 newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/fresh.md
-"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:feature --label agent:plan --priority priority:normal >/dev/null 2>&1
+"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
 rm .ai/specs/fresh.md
 "$queue" recover-spec --issue 20 --write >/dev/null 2>&1; check "write exits 0" "$?" "0"
 written=$(ls .ai/specs/*.md)
@@ -2168,28 +2169,52 @@ contains "is not a valid priority" "$out" "the refusal names the valid values"
 n=$("$queue" create --title "bug: judged" --body-file /tmp/priority-lane.md --kind kind:bug --park human:triage --priority priority:low 2>/dev/null | tail -1 | tr -dc '0-9')
 check "the judged number came back" "$n" "22"
 has "priority:low" "$(labels_of_issue 22)" "a judged priority rides along"
-echo "T60 publish-spec --new requires a priority on an agent rung"
+echo "T60d publish-spec requires complete route inputs"
 newrepo; seed; "$queue" init >/dev/null
-printf -- '---\ntopic: priority-lane\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/priority-lane.md
+printf -- '---\ntopic: route\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/route.md
 before=$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")
-out=$("$queue" publish-spec --spec .ai/specs/priority-lane.md --new --kind kind:feature --label agent:plan 2>&1); check "exit 1" "$?" "1"
-contains "is required when the new issue lands on an agent lane" "$out" "the refusal names the rule"
-check "nothing was created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "$before"
-out=$("$queue" publish-spec --spec .ai/specs/priority-lane.md --new --kind kind:feature --label agent:plan --priority priority:nope 2>&1); check "invalid value exit 1" "$?" "1"
-contains "must be one of" "$out" "the refusal names the valid values"
-check "invalid value created nothing" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "$before"
-"$queue" publish-spec --spec .ai/specs/priority-lane.md --new --kind kind:feature --label agent:plan --priority priority:high >/dev/null 2>&1
-check "publish exits 0" "$?" "0"
-has "agent:plan" "$(labels_of_issue 20)" "the rung landed"
-has "priority:high" "$(labels_of_issue 20)" "the priority rode the publish"
-printf -- '---\ntopic: priority-free\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/priority-free.md
-"$queue" publish-spec --spec .ai/specs/priority-free.md --new --kind kind:feature >/dev/null 2>&1
-check "no-rung publish exits 0" "$?" "0"
-check "no priority on the no-rung issue" "$(jq -r '.issues[] | select(.number==21) | [.labels[] | select(startswith("priority:"))] | length' "$FAKEGH_STATE")" "0"
-printf -- '---\ntopic: existing-one\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/existing-one.md
-out=$("$queue" publish-spec --spec .ai/specs/existing-one.md --issue 2 --priority priority:low 2>&1); check "existing target exit 1" "$?" "1"
-contains "applies only with --new" "$out" "the refusal names the flag scope"
-check "no comment was posted" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+out=$("$queue" publish-spec --spec .ai/specs/route.md --new --kind kind:feature 2>&1); check "missing priority exits 1" "$?" "1"
+contains "priority" "$out" "the refusal names priority"
+out=$("$queue" publish-spec --spec .ai/specs/route.md --new --priority priority:normal 2>&1); check "missing kind exits 1" "$?" "1"
+contains "kind" "$out" "the refusal names kind"
+out=$("$queue" publish-spec --spec .ai/specs/route.md --new --kind kind:feature --priority priority:normal --label agent:plan 2>&1); check "queue label in --label exits 1" "$?" "1"
+contains "--label" "$out" "the refusal names --label"
+check "no issue created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "$before"
+
+echo "T60e publish-spec --new routes and reports"
+out=$("$queue" publish-spec --spec .ai/specs/route.md --new --kind kind:feature --priority priority:normal --dry-run 2>&1); check "dry run exits 0" "$?" "0"
+check "dry run created nothing" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "$before"
+check "dry run left issue field" "$(grep -c '^issue: 0$' .ai/specs/route.md)" "1"
+out=$("$queue" publish-spec --spec .ai/specs/route.md --new --kind kind:feature --priority priority:normal 2>&1); check "publish exits 0" "$?" "0"
+check "one issue created" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "1"
+has "agent:plan" "$(labels_of_issue 20)" "the rung label landed"
+has "kind:feature" "$(labels_of_issue 20)" "the kind label landed"
+has "priority:normal" "$(labels_of_issue 20)" "the priority label landed"
+check "the spec is the body" "$(field 20 body | head -1)" "<!-- spec: route -->"
+check "the triage marker posted once" "$(jq -r '.issues[] | select(.number==20) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
+contains "kind:feature, priority:normal" "$(last_comment 20)" "marker names kind and priority"
+check "frontmatter issue" "$(grep -c '^issue: 20$' .ai/specs/route.md)" "1"
+check "frontmatter shape" "$(grep -c '^spec_in: body$' .ai/specs/route.md)" "1"
+check "close-out line" "$(grep -c '^Issue #20: once the plan is sealed' .ai/specs/route.md)" "1"
+contains "issue:" "$out" "report names the issue"
+contains "spec: .ai/specs/route.md" "$out" "report names the spec"
+contains "route: agent:plan" "$out" "report names the route"
+contains "triage: posted" "$out" "report names the marker"
+contains "close-out: Issue #20:" "$out" "report names close-out"
+contains "next: writing-plans" "$out" "report names next"
+contains "work-queue:" "$out" "report names the tool version"
+contains "stop: publish complete; wait for a user request before planning or coding" "$out" "report says stop"
+case "$("$queue" verify 2>&1)" in *"#20"*) bad "verify reports no new drift" ;; *) ok "verify reports no new drift" ;; esac
+
+echo "T60f publish-spec --issue uses existing labels"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
+out=$("$queue" publish-spec --spec .ai/specs/two.md --issue 2 2>&1); check "existing issue exits 0" "$?" "0"
+has "agent:plan" "$(labels_of_issue 2)" "the rung label landed"
+check "a spec comment landed" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec: two-transports -->"))] | length' "$FAKEGH_STATE")" "1"
+check "the triage marker landed once" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
+check "frontmatter issue" "$(grep -c '^issue: 2$' .ai/specs/two.md)" "1"
+check "frontmatter shape" "$(grep -c '^spec_in: comment$' .ai/specs/two.md)" "1"
 
 echo "T62 search --match regex reads the query as a pattern"
 newrepo; seed; "$queue" init >/dev/null
