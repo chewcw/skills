@@ -1,6 +1,7 @@
 ---
 name: commit
 description: Write a commit message for staged git changes and create the commit. Use when the user asks to commit, write a commit message, or says "commit my changes" / "commit the staged files". Only commits what is already staged — never stages files.
+compatibility: Requires artefact and ai-path on PATH or via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Commit
@@ -23,11 +24,13 @@ Run these before writing the message — do not ask the user for what git alread
 
 ## Write the message
 
-- Title: maximum 50 characters. Imperative mood, no trailing period. Follow the format seen in the recent log where consistent.
-- Body (only when the change needs explanation beyond the title): wrap at 72 characters. Say what and why, not how.
+- Title: maximum 50 characters. Imperative mood, no trailing period. The installed `commit-msg` hook enforces this limit and the body limit. Follow the format seen in the recent log where consistent.
+- Body (only when the change needs explanation beyond the title): wrap at 72 characters. The hook exempts lines that contain a URL. Say what and why, not how.
 - Keep the message self-contained — understandable from the repo alone.
 
 ## Create the commit
 
+- Run `artefact hooks install` once per repository to install the `commit-msg` and `pre-commit` hooks.
 - Commit with plain `git commit` (with `-m`/`-F` as needed) so only staged files are included.
+- The installed `pre-commit` hook runs `artefact plan verify` for staged files inside a sealed plan directory. Re-seal an approved plan edit with `artefact plan seal <plan-dir>`.
 - Do not add files that are not already staged. Do not amend unless asked.
