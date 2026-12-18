@@ -93,6 +93,12 @@ Freeze the target and dispatch a reviewer subagent that did not write the
 code and carries none of the implementer's context. It judges what a
 stranger can judge.
 
+With pi-mysubagent, call the `subagent` tool with `agent: "reviewer"`. Put the
+five payload paths in `task`, all as absolute paths. Pass the review checkout
+in `cwd`. Pass the chosen model in `models`, as a one-item list. Without
+pi-mysubagent, use your platform's subagent tool with the same values. If no
+subagent tool exists, the fallback below applies.
+
 When the subagent call is refused or unavailable, no reviewer can be dispatched.
 Run the self-review on the same frozen payload, and mark the basis line and the
 final report `self-review — no reviewer dispatched: <reason>`. Never claim an

@@ -1,6 +1,13 @@
 # Plan Document Reviewer Prompt Template
 
-Use this template when dispatching a plan document reviewer subagent.
+Use this template when dispatching a plan document reviewer subagent. Run this
+dispatch from the controller session. A child cannot dispatch a reviewer.
+
+With pi-mysubagent, call the `subagent` tool with `agent: "reviewer"`. Pass
+this filled prompt in `task`. Pass the plan's checkout in `cwd`. Pass the chosen
+model in `models`, as a one-item list. Pass [PLAN_DIRECTORY] and
+[SPEC_FILE_PATH] as absolute paths. Without pi-mysubagent, use your platform's
+subagent tool with the same values.
 
 **Purpose:** Verify the plan is complete, matches the spec, and has proper task decomposition.
 

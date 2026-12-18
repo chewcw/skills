@@ -42,6 +42,10 @@ the launch once. If it still will not start, stop immediately and report: no
 fallback mechanism exists. Never swap to a built-in task tool or a one-shot print
 mode mid-process; the mechanism does not change after the `hc` gate passes.
 
+Run this process in the controller session. It launches RED, GREEN, and grader
+children, so it must not run inside a pi-mysubagent child. A child cannot
+dispatch another child.
+
 ## Contamination rules
 
 These decide whether the results mean anything.
