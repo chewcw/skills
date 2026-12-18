@@ -71,13 +71,13 @@ it twice."
   Sometimes the target changes mid-review, for example when someone keeps
   editing the file. Then the two judges review different things, and nobody
   notices. Freeze the target explicitly instead.
-- **Judges must be blind to each other.** Run both judges against the
-  identical frozen target and the identical review criteria. Neither judge may
-  see the other's findings, prompt, or existence while it forms its own
-  judgment. If your environment runs agents in parallel, use that. Examples are
-  subagents, background tasks, and multiple concurrent calls. If it runs one
-  agent at a time, run them in sequence. Keep the first judge's output completely
-  out of the second judge's context. Sequential with blindness satisfies this
+- **Judges must be blind to each other.** Both judges get one frozen target and
+  criteria. Run this skill in the controller session. With pi-mysubagent, the
+  controller runs two `subagent` calls, one per judge. A child cannot dispatch
+  judges and must report blocked. Neither judge sees the other's findings,
+  prompt, or existence. Use parallel runs when possible: subagents, background
+  tasks, concurrent calls. With one agent at a time, run sequential. Keep the
+  first output out of the second's context. Blind sequential runs satisfy this
   rule. Sequential with knowledge does not.
 - **Each judge returns one complete, neutral findings report and stops.** A
   judge finds and reports issues. It does not fix them. It does not argue for
