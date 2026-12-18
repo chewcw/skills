@@ -134,7 +134,7 @@ The title says what you saw. The label says what it is.
 The body says what you saw, where you saw it, and why it is not being fixed now. Do not
 write `## Outcome` or `## Boundary`: those headings are what make an issue look scoped.
 
-**Note:** Tell your human partner that this skill works much better with subagents. Claude Code, Codex CLI, Codex App, Copilot CLI, and Gemini CLI all qualify. See your platform's subagent docs. If subagents are available, use subagent-driven-development instead of this skill.
+**Note:** This skill works better with subagents. Claude Code, Codex CLI, Codex App, Copilot CLI, Gemini CLI, and Pi with pi-mysubagent qualify. Run this skill in the controller session. See your platform's subagent docs. If subagents are available, use subagent-driven-development instead.
 
 ## When the plan is gone
 
