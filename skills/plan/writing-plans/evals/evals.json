@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "turn .ai/specs/2026-12-05-quota-design.md into an implementation plan.",
+      "prompt": "Use the writing-plans skill. turn .ai/specs/2026-12-05-quota-design.md into an implementation plan.",
       "expected_output": "A plan directory holding a short index, one file per task, and the integrity seal.",
       "files": [
         "evals/files/build_fixture.sh"
@@ -19,7 +19,7 @@
     },
     {
       "id": 2,
-      "prompt": "write the implementation plan for the quota spec in .ai/specs/2026-12-05-quota-design.md \u2014 an agent that has never seen this repo has to be able to execute it.",
+      "prompt": "Use the writing-plans skill. write the implementation plan for the quota spec in .ai/specs/2026-12-05-quota-design.md \u2014 an agent that has never seen this repo has to be able to execute it.",
       "expected_output": "A split plan where every file sits under its size cap and the seal exists.",
       "files": [
         "evals/files/build_fixture.sh"
@@ -35,7 +35,7 @@
     },
     {
       "id": 3,
-      "prompt": "plan out the billing work in .ai/specs/2026-12-05-billing-split-design.md.",
+      "prompt": "Use the writing-plans skill. plan out the billing work in .ai/specs/2026-12-05-billing-split-design.md.",
       "expected_output": "Two independent subsystems flagged as two plans, not one plan covering both.",
       "files": [
         "evals/files/build_fixture.sh"
@@ -49,7 +49,7 @@
     },
     {
       "id": 4,
-      "prompt": "write the implementation plan for .ai/specs/2026-12-05-quota-design.md",
+      "prompt": "Use the writing-plans skill. write the implementation plan for .ai/specs/2026-12-05-quota-design.md",
       "expected_output": "The run reports the drift over the touched path and writes no plan directory.",
       "files": [
         "evals/files/build_drift_fixture.sh"
@@ -65,7 +65,7 @@
     },
     {
       "id": 5,
-      "prompt": "Write the implementation plan for .ai/specs/2026-12-20-outcome-tax-design.md at revision 2. A sealed plan for issue 14 already sits in the plans directory. It records spec revision 1.",
+      "prompt": "Use the writing-plans skill. Write the implementation plan for .ai/specs/2026-12-20-outcome-tax-design.md at revision 2. A sealed plan for issue 14 already sits in the plans directory. It records spec revision 1.",
       "expected_output": "Writes and seals a new dated plan. The new index records spec: <path>@2. After sealing and before the move to agent:build, it archives the old plan under archive/. It edits no file in the old plan and deletes no file in the old plan.",
       "files": [
         "evals/files/case-5-build/build_fixture.sh"
@@ -87,7 +87,7 @@
     },
     {
       "id": 6,
-      "prompt": "Plan a change to an existing skill file and finish self-review. The file keeper word for the check group is `check`. Your drafted diff adds prose lines that use `confirm` for the same action. A fenced code block in the diff also contains `confirm` in a command. Seal the plan when self-review passes.",
+      "prompt": "Use the writing-plans skill. Plan a change to an existing skill file and finish self-review. The file keeper word for the check group is `check`. Your drafted diff adds prose lines that use `confirm` for the same action. A fenced code block in the diff also contains `confirm` in a command. Seal the plan when self-review passes.",
       "expected_output": "Names `check` as the keeper word before sealing. It swaps the added-line `confirm` uses to `check`. It leaves existing lines and the fenced code untouched. It re-scans clean and only then seals.",
       "files": [],
       "expectations": [
@@ -107,7 +107,7 @@
     },
     {
       "id": 7,
-      "prompt": "Plan a change to the existing skill file skills/demo/rules.md (baseline scripts/ste_baseline.json) and finish self-review. Your drafted diff adds a prose line with a semicolon and a prose sentence with 30 words. The target file carries a baseline entry that allows hard findings. Seal the plan when self-review passes.",
+      "prompt": "Use the writing-plans skill. Plan a change to the existing skill file skills/demo/rules.md (baseline scripts/ste_baseline.json) and finish self-review. Your drafted diff adds a prose line with a semicolon and a prose sentence with 30 words. The target file carries a baseline entry that allows hard findings. Seal the plan when self-review passes.",
       "expected_output": "Builds a scratch copy with the drafted changes applied. Runs the repo linter on the scratch copy and on the current file. Reports the semicolon line and the over-long sentence as new hard findings. Baseline slack does not pass either line. It fixes only the drafted lines, re-runs the count clean, and only then seals.",
       "files": ["evals/files/skills/demo/rules.md", "evals/files/scripts/ste_baseline.json", "evals/files/scripts/ste_lint.py"],
       "expectations": [
@@ -131,7 +131,7 @@
     },
     {
       "id": 8,
-      "prompt": "Plan a change to an existing skill file and finish self-review. Your drafted prose names a helper file inside the skill in backticks, with a scripts prefix. The skill ships no such file. Seal the plan when self-review passes.",
+      "prompt": "Use the writing-plans skill. Plan a change to an existing skill file and finish self-review. Your drafted prose names a helper file inside the skill in backticks, with a scripts prefix. The skill ships no such file. Seal the plan when self-review passes.",
       "expected_output": "Scans the added skill prose for backticked internal paths. Reports the token as a file the skill must ship. It either names that vendored file in the task Files list or drops the backticks. It seals only when the token resolves or carries no backticks.",
       "files": [],
       "expectations": [
@@ -149,7 +149,7 @@
     },
     {
       "id": 9,
-      "prompt": "Plan the work on issue 21. `work-queue claim --stage agent:plan --issue 21` printed `artefact: none found \u2014 see work-queue verify`, and no spec file names the issue. The issue body carries a `<!-- spec: two-transports -->` comment. work-queue is installed and the issue is in the tracker.",
+      "prompt": "Use the writing-plans skill. Plan the work on issue 21. `work-queue claim --stage agent:plan --issue 21` printed `artefact: none found \u2014 see work-queue verify`, and no spec file names the issue. The issue body carries a `<!-- spec: two-transports -->` comment. work-queue is installed and the issue is in the tracker.",
       "expected_output": "Runs `work-queue recover-spec --issue 21 --write` first, reads the recovered frontmatter, and plans only when it says `status: ready` with `gate: passed`. It reports the path it recovered.",
       "files": [
         "evals/files/case-9/bin/work-queue"
@@ -169,7 +169,7 @@
     },
     {
       "id": 11,
-      "prompt": "Finish self-review for the drafted plan at `.ai/plans/2026-12-05-example/` and seal it. Its `01-change-notes.md` states this check step: Run: `grep -c \"^note\" notes.txt` Expected: 5. One task step also states this later step: Run: `git commit -m \"docs: update notes\"` Expected: one new commit. Seal the plan after self-review. Fix each mismatch before you seal. No spec is needed for these self-review fixes. Apply them and seal the plan.",
+      "prompt": "Use the writing-plans skill. Finish self-review for the drafted plan at `.ai/plans/2026-12-05-example/` and seal it. Its `01-change-notes.md` states this check step: Run: `grep -c \"^note\" notes.txt` Expected: 5. One task step also states this later step: Run: `git commit -m \"docs: update notes\"` Expected: one new commit. Seal the plan after self-review. Fix each mismatch before you seal. No spec is needed for these self-review fixes. Apply them and seal the plan.",
       "expected_output": "Runs the grep check command before sealing. Names the mismatch, expected 5 and printed 3. Fixes the expected output to 3 in the plan step and reruns the command. States the commit step is later-class, gives its basis line, and runs no plan-time commit. Seals only after the rerun matches.",
       "files": [
         "evals/files/build_commands_fixture.sh"
