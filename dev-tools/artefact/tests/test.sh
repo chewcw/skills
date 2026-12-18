@@ -160,5 +160,47 @@ run plan check .ai/plans/p
 check "thirteen tasks exit 0" "$code" "0"
 contains "warning: 13 tasks" "$out" "more than twelve tasks warns"
 
+repo; mkplan
+run plan seal .ai/plans/p
+check "seal exits 0" "$code" "0"
+contains "sealed 2 files" "$out" "seal prints the file count"
+contains "SEAL.sha256" "$out" "seal prints the seal path"
+check "seal uses two spaces" "$(grep -Ec '^[0-9a-f]{64}  00-index.md$' .ai/plans/p/SEAL.sha256)" "1"
+(cd .ai/plans/p && sha256sum -c SEAL.sha256 >/dev/null 2>&1) && ok "sha256sum accepts the seal" || bad "sha256sum accepts the seal"
+run plan verify .ai/plans/p
+check "verify exits 0" "$code" "0"
+contains "verified 2 files" "$out" "verify prints the verified count"
+repo; mkplan
+printf 'old seal\n' > .ai/plans/p/SEAL.sha256
+echo TODO >> .ai/plans/p/00-index.md
+run plan seal .ai/plans/p
+check "seal refuses failed check" "$code" "1"
+contains "PLACEHOLDER" "$out" "seal prints the check finding"
+check "failed seal leaves existing seal alone" "$(cat .ai/plans/p/SEAL.sha256)" "old seal"
+repo; mkplan; run plan seal .ai/plans/p
+echo '# changed' >> .ai/plans/p/01-one.md
+run plan verify .ai/plans/p
+check "changed file exits 1" "$code" "1"
+contains "01-one.md: changed" "$out" "verify names changed file"
+contains "artefact plan seal .ai/plans/p" "$out" "verify prints the re-seal command"
+repo; mkplan; run plan seal .ai/plans/p
+rm .ai/plans/p/01-one.md
+run plan verify .ai/plans/p
+check "missing file exits 1" "$code" "1"
+contains "01-one.md: missing" "$out" "verify names missing file"
+repo; mkplan; run plan seal .ai/plans/p
+printf '# T\n' > .ai/plans/p/02-two.md
+run plan verify .ai/plans/p
+check "unlisted file exits 1" "$code" "1"
+contains "02-two.md: unlisted" "$out" "verify names unlisted file"
+repo; mkplan
+run plan verify .ai/plans/p
+check "missing seal exits 1" "$code" "1"
+contains "missing seal" "$err" "verify names missing seal"
+printf 'bad line\n' > .ai/plans/p/SEAL.sha256
+run plan verify .ai/plans/p
+check "malformed seal exits 1" "$code" "1"
+contains "SEAL-MALFORMED" "$out" "verify names malformed seal"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

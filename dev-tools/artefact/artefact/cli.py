@@ -24,12 +24,20 @@ def main(argv=None):
     create_p.add_argument("--issue", type=int, default=0)
     check_p = plan_sub.add_parser("check")
     check_p.add_argument("dir")
+    seal_p = plan_sub.add_parser("seal")
+    seal_p.add_argument("dir")
+    verify_p = plan_sub.add_parser("verify")
+    verify_p.add_argument("dir")
     args = parser.parse_args(argv)
     try:
         if args.group == "plan" and args.action == "create":
             return plan.create(args.name, args.issue)
         if args.group == "plan" and args.action == "check":
             return plan.check(args.dir)
+        if args.group == "plan" and args.action == "seal":
+            return plan.seal(args.dir)
+        if args.group == "plan" and args.action == "verify":
+            return plan.verify(args.dir)
     except paths.Refused as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

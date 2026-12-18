@@ -1,4 +1,5 @@
 # dev-tools/artefact/artefact/plan.py
+import hashlib
 import re
 import sys
 from datetime import datetime
@@ -188,3 +189,80 @@ def check(target: str) -> int:
     for item in items:
         print(item)
     return 1 if items else 0
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _plan_files(plan_dir: Path) -> list[Path]:
+    return sorted(plan_dir.glob("[0-9][0-9]-*.md"))
+
+
+def seal(target: str) -> int:
+    plan_dir = _plan_dir(target)
+    if plan_dir is None:
+        return 1
+    items = findings(plan_dir)
+    if items:
+        for item in items:
+            print(item)
+        return 1
+    files = _plan_files(plan_dir)
+    seal_path = plan_dir / paths.seal_name()
+    lines = [f"{_sha256(p)}  {p.name}\n" for p in files]
+    seal_path.write_text("".join(lines))
+    print(f"sealed {len(files)} files")
+    print(seal_path)
+    return 0
+
+
+def verify(target: str) -> int:
+    plan_dir = _plan_dir(target)
+    if plan_dir is None:
+        return 1
+    seal_path = plan_dir / paths.seal_name()
+    if not seal_path.exists():
+        print(f"error: missing seal: {seal_path}; run: artefact plan seal {plan_dir}", file=sys.stderr)
+        return 1
+    content = seal_path.read_text()
+    if content == "":
+        print(f"{paths.seal_name()}:0: SEAL-MALFORMED empty seal")
+        return 1
+    raw_lines = content.splitlines()
+    entries: list[tuple[str, str]] = []
+    for line in raw_lines:
+        m = re.fullmatch(r"([0-9a-f]{64})  ([^/\\]+)", line)
+        if not m:
+            print(f"{paths.seal_name()}:0: SEAL-MALFORMED malformed line")
+            return 1
+        name = m.group(2)
+        if name == ".." or "/" in name or "\\" in name:
+            print(f"{paths.seal_name()}:0: SEAL-MALFORMED invalid path")
+            return 1
+        entries.append((m.group(1), name))
+    if not entries:
+        print(f"{paths.seal_name()}:0: SEAL-MALFORMED empty seal")
+        return 1
+    failures: list[str] = []
+    listed = {name for _, name in entries}
+    passed = 0
+    for digest, name in entries:
+        path = plan_dir / name
+        if not path.exists():
+            failures.append(f"{name}: missing")
+        elif _sha256(path) != digest:
+            failures.append(f"{name}: changed")
+        else:
+            passed += 1
+    for path in _plan_files(plan_dir):
+        if path.name not in listed:
+            failures.append(f"{path.name}: unlisted")
+    if failures:
+        for line in failures:
+            print(line)
+        print("Re-read only these files from disk, run a scoped re-review, then run:")
+        print(f"artefact plan seal {plan_dir}")
+        return 1
+    print(f"verified {passed} files")
+    return 0
