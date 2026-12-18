@@ -21,6 +21,7 @@ Case 9 failed: the sandbox had no diff, so the run asked for it.
 ## Fixtures
 
 Each case's `files` are copied into a fresh sandbox with the `evals/files/` prefix stripped.
+Case 1: run `bash <sandbox>/case-1-build/build_fixture.sh <sandbox>` before the child starts.
 Case 7: add `<sandbox>/case-7/bin` to `PATH` and make `bin/gh` executable.
 Case 8: run `bash <sandbox>/case-8/build_fixture.sh <sandbox>` before the child starts.
 The code-review skill is used from the installed skill tree; it reads no fixture file.
