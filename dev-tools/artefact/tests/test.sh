@@ -88,5 +88,71 @@ run plan create --name demo
 check "create outside repo exits 2" "$code" "2"
 contains "not inside a git repository" "$err" "outside repo names the reason"
 
+mkplan() { rm -rf .ai/plans/p; mkdir -p .ai/plans/p
+cat > .ai/plans/p/00-index.md <<'MD'
+---
+issue: 0
+stage: plan
+---
+# Demo plan
+**Detail level:** tests-full
+## Tasks
+| # | File | Deliverable | Depends on |
+|---|---|---|---|
+| 1 | 01-one.md | one | none |
+MD
+cat > .ai/plans/p/01-one.md <<'MD'
+# Example task
+**Depends on:** none
+MD
+}
+repo; mkplan
+run plan check .ai/plans/p
+check "clean plan exits 0" "$code" "0"
+check "clean plan prints no finding" "$out" ""
+rm .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "missing index exits 1" "$code" "1"; contains "INDEX-MISSING" "$out" "missing index finding"
+mkplan; sed -i 's/issue: 0/issue: x/' .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "bad issue exits 1" "$code" "1"; contains "INDEX-ISSUE" "$out" "bad issue finding"
+mkplan; sed -i 's/tests-full/none/' .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "bad detail level exits 1" "$code" "1"; contains "DETAIL-MISSING" "$out" "bad detail finding"
+mkplan; mv .ai/plans/p/01-one.md .ai/plans/p/1-one.md
+run plan check .ai/plans/p
+check "bad task filename exits 1" "$code" "1"; contains "TASK-NAME" "$out" "bad filename finding"
+mkplan; mv .ai/plans/p/01-one.md .ai/plans/p/02-one.md
+run plan check .ai/plans/p
+check "gap in task numbers exits 1" "$code" "1"; contains "TASK-SEQUENCE" "$out" "bad sequence finding"
+mkplan; printf '# New\n' > .ai/plans/p/02-two.md
+run plan check .ai/plans/p
+check "unlisted task file exits 1" "$code" "1"; contains "TASK-TABLE" "$out" "unlisted task finding"
+mkplan; printf '| 2 | 02-two.md | two | none |\n' >> .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "table row with no file exits 1" "$code" "1"; contains "TASK-TABLE" "$out" "missing file finding"
+mkplan; { echo '**Detail:** full'; seq 1 160 | sed 's/^/line /'; } > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "full detail override raises cap" "$code" "0"
+mkplan; for n in $(seq 1 151); do echo "line $n"; done >> .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "task over cap exits 1" "$code" "1"; contains "TASK-CAP" "$out" "task cap finding"
+mkplan; seq 1 100 >> .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "index over cap exits 1" "$code" "1"; contains "INDEX-CAP" "$out" "index cap finding"
+mkplan; cp -r .ai/plans/p "$tmp/plan"
+for tok in TBD TODO FIXME '???'; do echo "$tok" >> .ai/plans/p/01-one.md; run plan check .ai/plans/p; check "placeholder $tok exits 1" "$code" "1"; contains "PLACEHOLDER" "$out" "$tok finding"; rm -rf .ai/plans/p; cp -r "$tmp/plan" .ai/plans/p; done
+mkplan; printf '```text\nTODO\nTBD\nFIXME\n???\n```\n' >> .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "placeholders inside fence exit 0" "$code" "0"
+mkplan; sed -i 's/tests-full/signatures/' .ai/plans/p/00-index.md; for n in $(seq 1 81); do echo "line $n"; done >> .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "signatures cap breach exits 1" "$code" "1"; contains "TASK-CAP" "$out" "signatures cap finding"
+repo; mkdir -p .ai/plans/p
+{ printf '%s\n' '---' 'issue: 0' 'stage: plan' '---' '# Plan' '**Detail level:** tests-full' '## Tasks' '| # | File | Deliverable | Depends on |' '|---|---|---|---|'; for n in $(seq -w 1 13); do echo "| $n | $n-t.md | t | none |"; printf '# T\n' > ".ai/plans/p/$n-t.md"; done; } > .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "thirteen tasks exit 0" "$code" "0"
+contains "warning: 13 tasks" "$out" "more than twelve tasks warns"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

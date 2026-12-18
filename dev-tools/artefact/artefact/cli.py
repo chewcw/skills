@@ -22,10 +22,14 @@ def main(argv=None):
     create_p = plan_sub.add_parser("create")
     create_p.add_argument("--name", required=True)
     create_p.add_argument("--issue", type=int, default=0)
+    check_p = plan_sub.add_parser("check")
+    check_p.add_argument("dir")
     args = parser.parse_args(argv)
     try:
         if args.group == "plan" and args.action == "create":
             return plan.create(args.name, args.issue)
+        if args.group == "plan" and args.action == "check":
+            return plan.check(args.dir)
     except paths.Refused as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

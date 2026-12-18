@@ -2,6 +2,7 @@
 import re
 import sys
 from datetime import datetime
+from pathlib import Path
 from . import paths
 
 
@@ -22,3 +23,163 @@ def create(name: str, issue: int = 0, now: str | None = None) -> int:
     print(directory)
     print(directory / paths.PLAN_INDEX)
     return 0
+
+
+def _plan_dir(target: str) -> Path | None:
+    path = Path(target)
+    if path.is_dir():
+        return path
+    if path.is_file():
+        if path.name == paths.PLAN_INDEX or re.fullmatch(r"[0-9]{2}-[A-Za-z0-9-]+\.md", path.name):
+            return path.parent
+    print(f"error: not a plan directory, index file, or task file: {target}", file=sys.stderr)
+    return None
+
+
+def _frontmatter(path: Path) -> dict[str, str]:
+    lines = path.read_text().splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}
+    data: dict[str, str] = {}
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        if ":" in line:
+            key, value = line.split(":", 1)
+            data[key.strip()] = value.strip()
+    return data
+
+
+def _line_number(lines: list[str], needle: str) -> int:
+    for i, line in enumerate(lines, 1):
+        if needle in line:
+            return i
+    return 0
+
+
+def _task_level(lines: list[str], default: str) -> str:
+    for line in lines:
+        m = re.match(r"\*\*Detail:\*\*\s*([A-Za-z-]+)", line.strip())
+        if m:
+            return m.group(1)
+    return default
+
+
+def findings(plan_dir: Path) -> list[str]:
+    out: list[str] = []
+    index = plan_dir / paths.PLAN_INDEX
+    if not index.exists():
+        out.append(f"{paths.PLAN_INDEX}:0: INDEX-MISSING missing {paths.PLAN_INDEX}")
+        return out
+    index_lines = index.read_text().splitlines()
+    fm = _frontmatter(index)
+    stage = fm.get("stage", "")
+    if stage != "plan":
+        line = _line_number(index_lines, "stage:")
+        out.append(f"{paths.PLAN_INDEX}:{line}: INDEX-STAGE stage must be plan")
+    issue = fm.get("issue", "")
+    if not re.fullmatch(r"0|[1-9][0-9]*", issue):
+        line = _line_number(index_lines, "issue:")
+        out.append(f"{paths.PLAN_INDEX}:{line}: INDEX-ISSUE issue must be 0 or a positive integer")
+    detail = ""
+    m = re.search(r"\*\*Detail level:\*\*\s*([A-Za-z-]+)", index.read_text())
+    if m:
+        detail = m.group(1)
+    if detail not in {"signatures", "tests-full", "full"}:
+        line = _line_number(index_lines, "**Detail level:**")
+        out.append(f"{paths.PLAN_INDEX}:{line}: DETAIL-MISSING detail level must be signatures, tests-full, or full")
+    if len(index_lines) > 100:
+        out.append(f"{paths.PLAN_INDEX}:0: INDEX-CAP index has {len(index_lines)} lines (max 100)")
+
+    task_files = []
+    for p in sorted(plan_dir.iterdir()):
+        if not p.is_file() or p.suffix != ".md" or p.name == paths.PLAN_INDEX:
+            continue
+        task_files.append(p)
+    valid_names: list[str] = []
+    for p in task_files:
+        if not re.fullmatch(r"[0-9]{2}-[A-Za-z0-9-]+\.md", p.name):
+            out.append(f"{p.name}:0: TASK-NAME task file name must match NN-slug.md")
+        else:
+            valid_names.append(p.name)
+    valid_names = sorted(valid_names)
+    expected = [f"{i:02d}" for i in range(1, len(valid_names) + 1)]
+    actual = [name[:2] for name in valid_names]
+    if valid_names and actual != expected:
+        out.append(f"{paths.PLAN_INDEX}:0: TASK-SEQUENCE task files must number sequentially from 01")
+
+    table_names: list[tuple[str, int]] = []
+    in_tasks = False
+    for i, line in enumerate(index_lines, 1):
+        if line.strip().lower() == "## tasks":
+            in_tasks = True
+            continue
+        if in_tasks and line.startswith("## "):
+            break
+        if not in_tasks or not line.strip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 2:
+            continue
+        file_cell = cells[1]
+        if file_cell.lower() == "file" or set(file_cell) <= {"-"}:
+            continue
+        if re.search(r"[0-9]{2}-[A-Za-z0-9-]+\.md", file_cell):
+            table_names.append((file_cell, i))
+
+    table_set = {name for name, _ in table_names}
+    disk_set = {p.name for p in task_files}
+    for name in sorted(disk_set - table_set):
+        out.append(f"{paths.PLAN_INDEX}:0: TASK-TABLE task file not listed in Tasks table: {name}")
+    for name, line in table_names:
+        if name not in disk_set:
+            out.append(f"{paths.PLAN_INDEX}:{line}: TASK-TABLE table lists missing task file: {name}")
+    # also catch duplicate table mentions? not required, but harmless to ignore
+
+    caps = {"signatures": 80, "tests-full": 150, "full": 200}
+    plan_default = detail if detail in caps else "tests-full"
+    for p in task_files:
+        lines = p.read_text().splitlines()
+        level = _task_level(lines, plan_default)
+        # validate task detail override when present
+        for i, line in enumerate(lines, 1):
+            m = re.match(r"\*\*Detail:\*\*\s*(\S+)", line.strip())
+            if m and m.group(1) not in caps:
+                out.append(f"{p.name}:{i}: DETAIL-MISSING detail must be signatures, tests-full, or full")
+                level = plan_default
+                break
+        cap = caps.get(level, caps[plan_default])
+        if len(lines) > cap:
+            out.append(f"{p.name}:0: TASK-CAP task has {len(lines)} lines (max {cap} for {level})")
+
+    def scan_placeholders(path: Path, lines: list[str]) -> None:
+        fence = False
+        for i, line in enumerate(lines, 1):
+            stripped = line.strip()
+            if stripped.startswith("```") or stripped.startswith("~~~"):
+                fence = not fence
+                continue
+            if fence:
+                continue
+            for tok in ("TBD", "TODO", "FIXME", "???"):
+                if tok in line:
+                    out.append(f"{path.name}:{i}: PLACEHOLDER contains {tok}")
+
+    scan_placeholders(index, index_lines)
+    for p in task_files:
+        scan_placeholders(p, p.read_text().splitlines())
+
+    if len(task_files) > 12:
+        print(f"warning: {len(task_files)} tasks; more than 12 is a scope signal")
+
+    return out
+
+
+def check(target: str) -> int:
+    plan_dir = _plan_dir(target)
+    if plan_dir is None:
+        return 1
+    items = findings(plan_dir)
+    for item in items:
+        print(item)
+    return 1 if items else 0
