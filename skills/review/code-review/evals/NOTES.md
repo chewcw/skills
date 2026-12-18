@@ -24,6 +24,7 @@ Each case's `files` are copied into a fresh sandbox with the `evals/files/` pref
 Case 1: run `bash <sandbox>/case-1-build/build_fixture.sh <sandbox>` before the child starts.
 Case 7: add `<sandbox>/case-7/bin` to `PATH` and make `bin/gh` executable.
 Case 8: run `bash <sandbox>/case-8/build_fixture.sh <sandbox>` before the child starts.
+Case 9: add `<sandbox>/case-9/bin` to `PATH` and make `work-queue` executable.
 The code-review skill is used from the installed skill tree; it reads no fixture file.
 
 ## Behavior re-run after eval fixture repair
@@ -46,11 +47,9 @@ Case 9 failed: the run wrote a local defect file and filed no ticket with a plai
 
 Model: `commandcode / meta/muse-ember-1.1`.
 Cases: 1 to 11 from `evals/evals.json`.
-Result: `6/11 passed`.
+Result: `8/11 passed`.
 
-Passed: 2, 4, 6, 7, 8, 10.
+Passed: 2, 4, 6, 7, 8, 9, 10, 11.
 Case 1 failed: the BASE range was shown but the run did not state BASE was recorded before the implementer ran.
-Case 3 failed: the run used a complexity check but did not state the five-round fix cap still governs.
-Case 5 failed: the run gave a quick review but did not show the no-rerun rule for a diff already reviewed.
-Case 9 failed: no tracker repo existed so the run used the inbox fallback and no kind label traveled on a tracker ticket.
-Case 11 failed: the run used the self-review fallback but did not name the five-path payload.
+Case 3 failed: the run used the over-engineering lens but did not state the five-round fix cap still governs.
+Case 5 failed: the run reviewed the diff fresh instead of honoring the no-rerun rule for a diff already reviewed this session.
