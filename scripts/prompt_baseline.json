@@ -3,7 +3,7 @@
   "description_cap": 1024,
   "skills": {
     "skills/build/executing-plans/SKILL.md": 3375,
-    "skills/build/test-driven-development/SKILL.md": 1597,
+    "skills/build/test-driven-development/SKILL.md": 1593,
     "skills/build/test-plan/SKILL.md": 1581,
     "skills/define/grill-to-spec/SKILL.md": 6958,
     "skills/define/idea-refine/SKILL.md": 1695,
@@ -22,9 +22,9 @@
     "skills/review/dual-blind-review/SKILL.md": 1670,
     "skills/review/security-review/SKILL.md": 1830,
     "skills/review/systematic-debugging/SKILL.md": 1671,
-    "skills/ship/finish-branch/SKILL.md": 3200,
+    "skills/ship/finish-branch/SKILL.md": 3184,
     "skills/ship/release/SKILL.md": 1548,
-    "skills/ship/ship/SKILL.md": 1892,
+    "skills/ship/ship/SKILL.md": 1888,
     "skills/writing/asd-ste100/SKILL.md": 2581
   }
 }
