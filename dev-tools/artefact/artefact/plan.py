@@ -129,12 +129,16 @@ def findings(plan_dir: Path) -> list[str]:
 
     table_set = {name for name, _ in table_names}
     disk_set = {p.name for p in task_files}
+    seen: set[str] = set()
+    for name, line in table_names:
+        if name in seen:
+            out.append(f"{paths.PLAN_INDEX}:{line}: TASK-TABLE duplicate task file in table: {name}")
+        seen.add(name)
     for name in sorted(disk_set - table_set):
         out.append(f"{paths.PLAN_INDEX}:0: TASK-TABLE task file not listed in Tasks table: {name}")
     for name, line in table_names:
         if name not in disk_set:
             out.append(f"{paths.PLAN_INDEX}:{line}: TASK-TABLE table lists missing task file: {name}")
-    # also catch duplicate table mentions? not required, but harmless to ignore
 
     caps = {"signatures": 80, "tests-full": 150, "full": 200}
     plan_default = detail if detail in caps else "tests-full"
@@ -154,6 +158,7 @@ def findings(plan_dir: Path) -> list[str]:
 
     def scan_placeholders(path: Path, lines: list[str]) -> None:
         fence = False
+        pat = re.compile(r"(?<![A-Za-z0-9_])(TBD|TODO|FIXME)(?![A-Za-z0-9_])|\?\?\?")
         for i, line in enumerate(lines, 1):
             stripped = line.strip()
             if stripped.startswith("```") or stripped.startswith("~~~"):
@@ -161,9 +166,9 @@ def findings(plan_dir: Path) -> list[str]:
                 continue
             if fence:
                 continue
-            for tok in ("TBD", "TODO", "FIXME", "???"):
-                if tok in line:
-                    out.append(f"{path.name}:{i}: PLACEHOLDER contains {tok}")
+            m = pat.search(line)
+            if m:
+                out.append(f"{path.name}:{i}: PLACEHOLDER contains {m.group(0)}")
 
     scan_placeholders(index, index_lines)
     for p in task_files:

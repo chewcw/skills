@@ -131,6 +131,9 @@ check "unlisted task file exits 1" "$code" "1"; contains "TASK-TABLE" "$out" "un
 mkplan; printf '| 2 | 02-two.md | two | none |\n' >> .ai/plans/p/00-index.md
 run plan check .ai/plans/p
 check "table row with no file exits 1" "$code" "1"; contains "TASK-TABLE" "$out" "missing file finding"
+mkplan; printf '| 1 | 01-one.md | one again | none |\n' >> .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "duplicate task row exits 1" "$code" "1"; contains "TASK-TABLE" "$out" "duplicate task finding"
 mkplan; { echo '**Detail:** full'; seq 1 160 | sed 's/^/line /'; } > .ai/plans/p/01-one.md
 run plan check .ai/plans/p
 check "full detail override raises cap" "$code" "0"
@@ -145,6 +148,9 @@ for tok in TBD TODO FIXME '???'; do echo "$tok" >> .ai/plans/p/01-one.md; run pl
 mkplan; printf '```text\nTODO\nTBD\nFIXME\n???\n```\n' >> .ai/plans/p/01-one.md
 run plan check .ai/plans/p
 check "placeholders inside fence exit 0" "$code" "0"
+mkplan; printf 'TODOLIST is not a placeholder token\n' >> .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "placeholder token inside identifier exits 0" "$code" "0"
 mkplan; sed -i 's/tests-full/signatures/' .ai/plans/p/00-index.md; for n in $(seq 1 81); do echo "line $n"; done >> .ai/plans/p/01-one.md
 run plan check .ai/plans/p
 check "signatures cap breach exits 1" "$code" "1"; contains "TASK-CAP" "$out" "signatures cap finding"
