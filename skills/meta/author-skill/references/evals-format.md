@@ -108,6 +108,17 @@ The wrapper prints a skip notice and exits 0 when `TRIGGER_MODEL` or
 `OPENAI_BASE_URL` selects the endpoint. A mismatch fails the job. The job never
 commits a result.
 
+## Sandbox runs
+
+Check where the installed skills directory resolves before a run:
+`readlink -f ~/.agents/skills`. Never copy a skill into a path that resolves
+into a checkout.
+
+The runner copies each path in a case's `files` list into a fresh sandbox.
+Strip the evals/files/ prefix from each copied path. A fixture `bin`
+directory holds offline command stubs. Add that `bin` directory to `PATH`
+before the child starts.
+
 ## Related
 
 `scripts/skillforge_evals.py <skill-dir>` converts SkillForge-format evals
