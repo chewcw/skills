@@ -1,0 +1,32 @@
+# dev-tools/artefact/artefact/cli.py
+import argparse
+import sys
+from . import __version__, paths, plan
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        print(f"error: {message}", file=sys.stderr)
+        raise SystemExit(1)
+
+
+def main(argv=None):
+    parser = Parser(prog="artefact")
+    parser.add_argument("--version", action="version", version=__version__)
+    sub = parser.add_subparsers(dest="group")
+    sub.required = True
+    plan_p = sub.add_parser("plan")
+    plan_sub = plan_p.add_subparsers(dest="action")
+    plan_sub.required = True
+    create_p = plan_sub.add_parser("create")
+    create_p.add_argument("--name", required=True)
+    create_p.add_argument("--issue", type=int, default=0)
+    args = parser.parse_args(argv)
+    try:
+        if args.group == "plan" and args.action == "create":
+            return plan.create(args.name, args.issue)
+    except paths.Refused as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    return 1
