@@ -2480,5 +2480,41 @@ newrepo; seed; "$queue" init >/dev/null
 out=$(cd "$here/.." && PATH="$PATH" python3 -c 'from work_queue.github import GitHubTracker; print(GitHubTracker().get_issue(2)["url"])')
 check "issue view returns a url" "$out" "https://github.com/o/r/issues/2"
 
+# dev-tools/work-queue/tests/test.sh
+echo "T76 publish-spec fills missing labels and refuses conflicts"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: notes\nstatus: ready\ngate: passed\nissue: 4\n---\n\n## Problem Statement\nx\n' > .ai/specs/notes.md
+out=$("$queue" publish-spec --spec .ai/specs/notes.md --issue 4 2>&1); check "missing labels exit 1" "$?" "1"
+contains "kind" "$out" "the refusal names the kind fix"
+check "nothing was posted" "$(jq -r '.issues[] | select(.number==4) | .comments | length' "$FAKEGH_STATE")" "0"
+out=$("$queue" publish-spec --spec .ai/specs/notes.md --issue 4 --kind kind:feature --priority priority:normal 2>&1); check "labels filled and routed" "$?" "0"
+has "kind:feature" "$(labels_of_issue 4)" "the kind label landed"
+has "priority:normal" "$(labels_of_issue 4)" "the priority label landed"
+has "agent:plan" "$(labels_of_issue 4)" "the rung label landed"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
+out=$("$queue" publish-spec --spec .ai/specs/two.md --issue 2 --priority priority:low 2>&1); check "conflicting priority exits 1" "$?" "1"
+contains "already has priority" "$out" "the refusal names the existing priority"
+out=$("$queue" publish-spec --spec .ai/specs/two.md --issue 2 --kind kind:bug 2>&1); check "conflicting kind exits 1" "$?" "1"
+contains "already has kind" "$out" "the refusal names the existing kind"
+check "a conflict posted nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+
+echo "T77 publish-spec retries a partial write without duplicates"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: partial\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/partial.md
+out=$(FAKEGH_DROP_COMMENTS=1 "$queue" publish-spec --spec .ai/specs/partial.md --new --kind kind:feature --priority priority:normal 2>&1); check "dropped marker exits 3" "$?" "3"
+contains "triage marker" "$out" "the error names the missing marker"
+contains "publish-spec --spec .ai/specs/partial.md --issue 20" "$out" "the error names the retry command"
+check "the partial file names the issue" "$(grep -c '^issue: 20$' .ai/specs/partial.md)" "1"
+out=$("$queue" publish-spec --spec .ai/specs/partial.md --issue 20 2>&1); check "retry exits 0" "$?" "0"
+check "one triage marker after retry" "$(jq -r '.issues[] | select(.number==20) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
+check "no duplicate spec comment" "$(jq -r '.issues[] | select(.number==20) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "0"
+check "one close-out line after retry" "$(grep -c '^Issue #20: once the plan is sealed' .ai/specs/partial.md)" "1"
+out=$("$queue" publish-spec --spec .ai/specs/partial.md --issue 20 2>&1); check "a complete repeat exits 0" "$?" "0"
+contains "triage: already present" "$out" "the repeat sees the existing marker"
+check "the repeat keeps one triage marker" "$(jq -r '.issues[] | select(.number==20) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
+check "the repeat keeps one close-out line" "$(grep -c '^Issue #20: once the plan is sealed' .ai/specs/partial.md)" "1"
+
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
