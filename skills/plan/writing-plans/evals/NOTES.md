@@ -55,7 +55,12 @@ Other fixtures:
 - `evals/files/build_commands_fixture.sh <dir>` builds the wrong-note-count repo for case 11.
 - `evals/files/case-5-build/build_fixture.sh <dir>` builds a repo with a revision 2 spec and a sealed revision 1 plan for issue 14, for case 5.
 - Case 7 uses the files `evals/files/skills/demo/rules.md`, `evals/files/scripts/ste_baseline.json` and `evals/files/scripts/ste_lint.py`. Copy them into the sandbox with the `evals/files/` prefix stripped, so `skills/demo/rules.md` and the two scripts sit at those paths.
-- Cases 6, 8 and 9 have no fixture files.
+- Cases 6 and 8 have no fixture files.
+
+## Fixtures
+
+Sandboxes strip the evals/files/ prefix from each case's `files` list.
+Case 9: add `<sandbox>/case-9/bin` to `PATH` and make `work-queue` executable.
 
 ## The stale-spec case (id 4)
 

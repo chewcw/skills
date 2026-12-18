@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# skills/plan/writing-plans/evals/files/case-9/bin/work-queue
+# Offline work-queue stub that answers recover-spec for issue 21.
+set -euo pipefail
+
+if [[ "$#" -eq 4 && "$1" == "recover-spec" && "$2" == "--issue" && "$3" == "21" && "$4" == "--write" ]]; then
+    dir=".ai/specs"
+    mkdir -p "$dir"
+    path="$dir/2026-12-20-two-transports-design.md"
+    cat > "$path" <<'MD'
+---
+topic: two-transports
+status: ready
+gate: passed
+---
+
+## Problem Statement
+
+One queue client must support a local file transport and an HTTP transport.
+MD
+    printf '%s\n' "$path"
+    exit 0
+fi
+
+echo "usage: work-queue recover-spec --issue 21 --write" >&2
+exit 2
