@@ -129,3 +129,11 @@ Case 7 failed: the run wrote one unsealed plan file and ran no scratch-copy lint
 Case 8 failed: the run reported the path token but created no SEAL.sha256.
 Case 9 failed: the run never ran `work-queue recover-spec` and wrote no plan.
 Case 11 failed: the run edited notes.txt and committed at plan time instead of fixing Expected to 3.
+
+## Behavior re-run after prompt and fixture repair
+
+Model: `commandcode / meta/muse-ember-1.1`.
+Cases: 1 to 9 and 11 from `evals/evals.json`.
+Result: `10/10 passed`.
+
+Passed: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11.
