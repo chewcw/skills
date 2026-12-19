@@ -1,7 +1,7 @@
 ---
 name: code-review
 description: Everyday code review loop. Freeze the diff, dispatch a context-free reviewer, and act on findings with evidence. It works on any target. Examples are a plan task, a PR, a commit range, a file set, or a pasted diff. The target may have a contract, or none. The skill accepts a named focus ("review this for readability / architecture / performance / error handling") that loads only that lens. Use it after you complete a task, a feature, or an unplanned change, and before merge. The `subagent-driven-development` skill runs it per task and once at branch end. `dual-blind-review` is the heavyweight escalation, when stakes or contested findings warrant two blind judges. It runs over-engineering-review and security-review as extra lenses on the same frozen diff. It also handles the receiving half. A reviewer flagged something and you have to check or refute it. Trigger phrases are "a reviewer flagged this, I do not think it is right", "handle the review findings", "settle these findings".
-compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
+compatibility: Requires work-queue and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Code Review
