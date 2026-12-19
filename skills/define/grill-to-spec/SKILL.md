@@ -156,8 +156,8 @@ If no ready spec names the ticket, the fit test above applies.
    Ask if that outcome is still the target. Then ask what is wrong.
    Open a frontier over affected decisions only. Do not run Phase A again.
 5. **Rewrite the same file.** Keep the same path. Phase C step 5 does not rename it.
-   Increase `revision` by one when a decision changes.
-   A wording-only change adds no bump. It updates `base` and adds a `## Revisions` row.
+   Increase `revision` by one when a decision changes, and add a row.
+   A wording-only change updates `base` and adds no bump or row.
    Record the reason and the change in the newest row.
 6. **Run the gate again.** Run every line in `references/gate.md`.
    Record the explicit yes on the Gate A line. Set `base` to the current HEAD.
