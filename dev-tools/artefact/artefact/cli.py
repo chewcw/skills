@@ -62,6 +62,9 @@ def main(argv=None):
     spec_check_p = spec_sub.add_parser("check")
     spec_check_p.add_argument("file")
     spec_check_p.add_argument("--outside-reason", default="")
+    spec_drift_p = spec_sub.add_parser("drift")
+    spec_drift_p.add_argument("file")
+    spec_drift_p.add_argument("--plan-index", default="")
     args = parser.parse_args(argv)
     try:
         if args.group == "plan" and args.action == "create":
@@ -84,6 +87,8 @@ def main(argv=None):
             return hooks.install(args.force)
         if args.group == "spec" and args.action == "check":
             return spec.cmd_spec_check(args)
+        if args.group == "spec" and args.action == "drift":
+            return spec.cmd_spec_drift(args)
     except paths.Refused as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

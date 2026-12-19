@@ -150,3 +150,109 @@ def cmd_spec_check(args) -> int:
     for f in findings:
         print(f)
     return 1 if findings else 0
+
+
+def _git(args):
+    import subprocess
+    return subprocess.run(["git"] + args, capture_output=True, text=True)
+
+
+def _short_sha(ref):
+    r = _git(["rev-parse", "--short", ref])
+    out = (r.stdout or "").strip()
+    return out if out else ref
+
+
+def cmd_spec_drift(args) -> int:
+    path_str = args.file
+    p = Path(path_str)
+    if not p.is_file():
+        print(f"error: spec file not found: {path_str}", file=sys.stderr)
+        return 2
+    text = p.read_text()
+    fm, _ = parse_frontmatter(text)
+
+    base = fm.get("base", "")
+    touches = fm.get("touches", [])
+    if not isinstance(touches, list):
+        if touches in (None, "", "none"):
+            touches = []
+        else:
+            touches = [str(touches)]
+    revision = fm.get("revision", "")
+
+    plan_index = getattr(args, "plan_index", "") or ""
+    mismatch = False
+    if plan_index:
+        idx_p = Path(plan_index)
+        if idx_p.is_file():
+            idx_fm, _ = parse_frontmatter(idx_p.read_text())
+            index_spec = idx_fm.get("spec", "")
+            index_base = idx_fm.get("base", "")
+            rev = ""
+            s = str(index_spec)
+            if "@" in s:
+                rev = s.rsplit("@", 1)[-1]
+            if rev and str(rev) != str(revision):
+                mismatch = True
+            if index_base not in (None, "", "none"):
+                base = index_base
+
+    no_base = base in (None, "", "none")
+
+    moved = []
+    commit_count = 0
+    ancestor = None
+    if not no_base:
+        ar = _git(["merge-base", "--is-ancestor", str(base), "HEAD"])
+        ancestor = (ar.returncode == 0)
+        if ancestor:
+            lr = _git(["log", "--oneline", f"{base}..HEAD", "--"] + [str(t) for t in touches])
+            commit_count = len([ln for ln in (lr.stdout or "").splitlines() if ln.strip()])
+        dr = _git(["diff", "--name-only", f"{base}..HEAD", "--"] + [str(t) for t in touches])
+        moved = [ln.strip() for ln in (dr.stdout or "").splitlines() if ln.strip()]
+
+    if no_base:
+        cls = "unverified"
+    elif not ancestor:
+        cls = "semantic-stop"
+    elif mismatch:
+        cls = "review"
+    elif not touches:
+        cls = "clean"
+    elif moved:
+        cls = "review"
+    else:
+        cls = "clean"
+
+    if cls in ("clean", "unverified"):
+        code = 0
+    else:
+        code = 1
+    if mismatch:
+        code = 1
+        cls = "review"
+
+    short = "none" if no_base else _short_sha(str(base))
+    paths_display = ", ".join(str(t) for t in touches) if touches else "none"
+    moved_display = ", ".join(moved[:3]) if moved else "none"
+    ancestor_display = "unknown" if no_base else ("yes" if ancestor else "no")
+
+    if cls == "review" and mismatch:
+        nxt = "re-plan the affected tasks"
+    elif cls == "review":
+        nxt = "review the moved paths"
+    elif cls == "semantic-stop":
+        nxt = "rebase or update base"
+    elif cls == "unverified":
+        nxt = "set base in the spec frontmatter"
+    else:
+        nxt = "none"
+
+    print(f"DRIFT: {path_str}")
+    print(f"BASE: {short}, {commit_count} commits over {paths_display}")
+    print(f"ANCESTOR: {ancestor_display}")
+    print(f"MOVED: {moved_display}")
+    print(f"CLASS: {cls}")
+    print(f"NEXT: {nxt}")
+    return code

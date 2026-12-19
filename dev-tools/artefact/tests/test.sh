@@ -408,5 +408,48 @@ before=$(sha256sum .ai/specs/demo.md | cut -d' ' -f1)
 run spec check .ai/specs/demo.md
 check "spec check does not edit the spec" "$(sha256sum .ai/specs/demo.md | cut -d' ' -f1)" "$before"
 
+# spec drift
+driftrepo() { repo
+  git config user.email t@example.com; git config user.name t
+  printf 'a\n' > a.txt; mkdir -p src; printf 'b\n' > src/b.txt
+  git add .; git commit -q -m init
+  mkdir -p .ai/specs
+  { printf -- '---\ntopic: demo\nstatus: ready\ngate: passed\nrepo: r/r\nissue: 0\nrevision: 1\nbase: %s\ntouches:\n  - src/b.txt\n---\n' "$(git rev-parse HEAD)"
+  } > .ai/specs/demo.md
+}
+driftrepo
+run spec drift .ai/specs/demo.md
+check "clean drift exits 0" "$code" "0"
+contains "CLASS: clean" "$out" "clean class"
+contains "ANCESTOR: yes" "$out" "ancestor yes"
+driftrepo; printf 'c\n' >> src/b.txt; git add .; git commit -q -m change
+run spec drift .ai/specs/demo.md
+check "moved path exits 1" "$code" "1"
+contains "CLASS: review" "$out" "review class"
+contains "MOVED: src/b.txt" "$out" "moved path named"
+before=$(sha256sum .ai/specs/demo.md | cut -d' ' -f1)
+run spec drift .ai/specs/demo.md
+check "spec drift does not edit the spec" "$(sha256sum .ai/specs/demo.md | cut -d' ' -f1)" "$before"
+driftrepo; sed -i '/^base:/d' .ai/specs/demo.md
+run spec drift .ai/specs/demo.md
+check "no base exits 0" "$code" "0"
+contains "CLASS: unverified" "$out" "unverified class"
+driftrepo; sed -i -e 's/^touches:$/touches: []/' -e '/^  - src\/b.txt$/d' .ai/specs/demo.md
+run spec drift .ai/specs/demo.md
+check "empty touches exits 0" "$code" "0"
+contains "MOVED: none" "$out" "empty touches reports none"
+driftrepo; git checkout -q --orphan fork; git commit -q -m orphan
+run spec drift .ai/specs/demo.md
+check "diverged base exits 1" "$code" "1"
+contains "CLASS: semantic-stop" "$out" "semantic-stop class"
+driftrepo; mkdir -p .ai/plans
+{ printf -- '---\nspec: .ai/specs/demo.md@1\nbase: %s\n---\n' "$(git rev-parse HEAD)"; } > .ai/plans/index.md
+run spec drift .ai/specs/demo.md --plan-index .ai/plans/index.md
+check "matching plan index exits 0" "$code" "0"
+{ printf -- '---\nspec: .ai/specs/demo.md@2\nbase: %s\n---\n' "$(git rev-parse HEAD)"; } > .ai/plans/index.md
+run spec drift .ai/specs/demo.md --plan-index .ai/plans/index.md
+check "plan revision mismatch exits 1" "$code" "1"
+contains "CLASS: review" "$out" "revision mismatch reports review"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
