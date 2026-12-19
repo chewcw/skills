@@ -1161,9 +1161,28 @@ def cmd_publish_spec(args, dry) -> int:
 
     extra_labels = list(supplied_labels)
 
+    # Read the open issues before the dry run so both runs make the same decision.
+    matches = []
+    if new:
+        open_issues = tracker.get().list_issues(state="open")
+        if open_issues is None:
+            errors.envfail("could not read the open issues")
+        matches = [
+            item["number"] for item in open_issues
+            if (item.get("body") or "").strip() == marked.strip()
+        ]
+        if len(matches) > 1:
+            errors.die(
+                "several open issues carry this spec body: "
+                + ", ".join(f"#{n}" for n in matches)
+            )
+
     # Dry run: validate and print the plan, write nothing.
     if dry:
-        target = "a new issue" if new else "#" + str(issue)
+        if new and matches:
+            target = "#" + str(matches[0])
+        else:
+            target = "a new issue" if new else "#" + str(issue)
         print(f"would: publish {path} to {target}")
         print(f"would: apply labels: " + " ".join(["agent:plan", kind, priority] + extra_labels).strip())
         print("would: post the triage marker if absent")
