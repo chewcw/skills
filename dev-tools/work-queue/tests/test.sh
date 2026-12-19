@@ -2686,5 +2686,14 @@ has "priority:high" "$(labels_of_issue "$num")" "the priority landed on retry"
 check "one triage marker after retry" "$(jq -r --argjson n "$num" '.issues[] | select(.number==$n) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
 check "no spec comment posted" "$(jq -r --argjson n "$num" '.issues[] | select(.number==$n) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "0"
 
+# dev-tools/work-queue/tests/test.sh
+echo "T79e the docs and README state the retry rule"
+out=$("$queue" docs 2>&1)
+contains "A retry adopts its open issue." "$out" "the reference names the adoption rule"
+contains "recorded in the spec file before labels attach" "$out" "the reference names the write order"
+readme=$(cat "$here/../README.md")
+contains "is safe to retry. It adopts an open issue whose body is the same marked spec" "$readme" "the README calls the command retry safe"
+contains "records the issue in the spec file before it attaches labels" "$readme" "the README names the write order"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
