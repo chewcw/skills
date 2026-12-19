@@ -130,6 +130,9 @@ def run(t):
     t.link_parent(child, parent, False)
     check("a repeated parent edge stays one edge", (t.linked_children(parent) or []).count(child), 1)
     check("an issue with no child has none", t.linked_children(child), [])
+    check("a child reads back its parent", t.linked_parent(child), parent)
+    check("a parent edge is not reversed", t.linked_parent(parent), 0)
+    check("an issue with no parent reads as zero", t.linked_parent(number), 0)
 
 
 def run_dry(t):
