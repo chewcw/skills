@@ -8,13 +8,13 @@ compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. 
 
 ## Defaults
 
-Each question names one `[default]`. Silence takes it. State the choice and why in one line. Gates default to no. Defaults never publish, delete, tag, merge, or rewrite history. Close issues only after landing evidence passes.
+Each question names one `[default]`. Silence takes it. State the choice and why in one line. Gates default to no. Defaults never publish, delete, tag, merge, or rewrite shared history. Close issues only after landing evidence passes.
 
-Run one task at a time. Use fresh implementer and different reviewer per task. End with one whole-branch review.
+Run one task at a time. Use a fresh implementer and a different reviewer per task. End with one whole-branch review.
 
-Narrate one short line between calls. Let records hold progress. Do not pause for approval. Stop only for unresolved BLOCKED, blocking ambiguity, or completed work. Never ask "Should I continue" or write progress summaries.
+Narrate one short line between tool calls. Let records hold progress. Do not pause for approval. Stop only for unresolved BLOCKED, blocking ambiguity, or completed work. Never ask "Should I continue" or write progress summaries.
 
-Read project glossary once at start with `ai-path get glossary --name GLOSSARY.md`. Name its path in each implementer brief so tasks use the preferred terms. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+Read the project glossary once at start with `ai-path get glossary --name GLOSSARY.md`. Name its path in each implementer brief so tasks use the preferred terms. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
 ## Entry gate
 
@@ -114,7 +114,7 @@ Never use `HEAD~1` as BASE. Never ignore escalation. Never retry the same model 
 
 Run task check after every task. Never skip it. Never accept a report without a verdict. Require spec compliance and task quality.
 
-Send a diff file from `artefact review freeze --plan PLAN_DIR --range BASE..HEAD`. The payload path is the `file:` line of the output. Never dispatch a reviewer without it. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
+Send a diff file from `artefact review freeze --plan PLAN_DIR --range BASE..HEAD`. Payload path: the `file:` line. Never dispatch a reviewer without it. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
 
 Code blocks with target source must name the file first. Do not add open-ended requests. Do not pre-judge findings. Resolve every "Cannot check from diff" item before completion. Use `task-reviewer-prompt.md`.
 

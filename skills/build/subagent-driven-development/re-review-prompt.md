@@ -102,7 +102,7 @@ Subagent (general-purpose):
   only to evaluate a named chronology risk. Do not read it by default.
 - `[FIX_BASE_SHA]` — the head the previous review saw
 - `[HEAD_SHA]` — current commit
-- `[DIFF_FILE]` — the path `artefact review freeze --plan PLAN_DIR --range FIX_BASE..HEAD` printed (its `file:` line)
+- `[DIFF_FILE]` — the path `scripts/review-package PLAN_DIR FIX_BASE HEAD` printed
 
 **Re-reviewer returns:** per-finding verdicts (ADDRESSED / NOT ADDRESSED),
 new breakage in the fix diff, out-of-scope observations, and a round verdict.
