@@ -126,7 +126,6 @@ skill-msg question --id Q4 \
   --default B
 ```
 
-Present the menu exactly as written — concise, with every option coming
 Discarding the work happens only in response to your
 human partner explicitly asking for it (see "If your human partner asks to
 discard the work" below). A reply that names only a letter or a bare number
