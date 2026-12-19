@@ -497,5 +497,15 @@ run review freeze --range "$base..$head"
 check "dirty tree recorded exits 0" "$code" "0"
 contains "dirty" "$out" "identity records dirty tree"
 
+# root commit freeze
+repo
+git config user.email t@example.com; git config user.name t
+printf 'a\n' > a.txt; git add a.txt; git commit -q -m root; rootsha=$(git rev-parse HEAD)
+run review freeze --commit "$rootsha"
+check "freeze root commit exits 0" "$code" "0"
+file=$(sed -n 's/^file: //p' <<<"$out")
+contains "diff --git" "$(cat "$file")" "root commit payload holds diff"
+contains "root" "$(cat "$file")" "root commit payload holds subject"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

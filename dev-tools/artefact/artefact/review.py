@@ -86,7 +86,7 @@ def cmd_review_freeze(args) -> int:
             return 2
         short = _short(root, commit_val)
         identity = f"commit {short}" + (" dirty" if dirty else "")
-        parent_check = subprocess.run(["git", "rev-parse", "--verify", f"{commit_val}^{{commit}}"],
+        parent_check = subprocess.run(["git", "rev-parse", "--verify", f"{commit_val}^"],
                                      cwd=root, capture_output=True, text=True)
         if parent_check.returncode == 0:
             parent = f"{commit_val}^"
