@@ -18,8 +18,8 @@ failed expansion, turns the report clean when it is not.
   as unverified. Do not stop the run.
 
 A spec recovered by `work-queue recover-spec` carries a `base`. That base is the commit the
-recovery ran at, not the commit its gate passed at. This check still runs on it. Read a
-`moved` result as `CLASS: review`.
+recovery ran at, not the commit its gate passed at. This check still runs on it. A
+`CLASS: review` result means work landed while the file was missing.
 
 ## 2. Run the drift check
 
@@ -75,8 +75,9 @@ CLASS: mechanical | semantic
 MOVED: <up to three paths>
 DECISION: <the spec line the code contradicts; semantic only>
 NEXT: <one command>
-BASE: and MOVED: copy from the drift report.
 ```
+
+Copy `BASE:` and `MOVED:` from the drift report.
 
 ## 6a. Mechanical: amend in place, with a yes
 
