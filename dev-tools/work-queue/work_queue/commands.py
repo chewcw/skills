@@ -12,7 +12,7 @@ import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import artefacts, errors, gates, labels, tracker
+from . import __version__, artefacts, errors, gates, labels, tracker
 
 # Where a human parks work. `park` and `create --park` share one list, so the two
 # cannot drift into accepting different labels.
@@ -481,6 +481,114 @@ def _frontier_rows(stage):
     return rows
 
 
+def _close_out_line(n: int) -> str:
+    """The line appended to a spec when it reaches the plan rung."""
+    return (
+        f"Issue #{n}: once the plan is sealed, run work-queue move --issue {n} "
+        f"--to agent:build --plan <plan dir>/00-index.md"
+    )
+
+
+def _ensure_close_out(path: str, n: int) -> str:
+    """Append the close-out line to `path` if it is not already there.
+
+    Returns the close-out line. The file is rewritten in place, preserving its
+    existing newline style, including CRLF.
+    """
+    line = _close_out_line(n)
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    nl = "\r\n" if b"\r\n" in raw else "\n"
+    text = raw.decode()
+
+    # Already present as a whole line: change nothing.
+    if any(existing == line for existing in text.split(nl)):
+        return line
+
+    lines = text.split(nl) if text != "" else []
+
+    heading_idx = None
+    for i, existing in enumerate(lines):
+        if existing.strip() == "## Further Notes":
+            heading_idx = i
+            break
+
+    if heading_idx is None:
+        # Append a blank line, the heading, a blank line, and the close-out line.
+        if text == "":
+            new_text = "## Further Notes" + nl + nl + line + nl
+        elif text.endswith(nl):
+            new_text = text + nl + "## Further Notes" + nl + nl + line + nl
+        else:
+            new_text = text + nl + nl + "## Further Notes" + nl + nl + line + nl
+        with open(path, "w", newline="") as handle:
+            handle.write(new_text)
+        return line
+
+    # Find the next level-2 heading after the Further Notes heading.
+    next_heading = None
+    for j in range(heading_idx + 1, len(lines)):
+        if lines[j].startswith("## "):
+            next_heading = j
+            break
+    if next_heading is None:
+        next_heading = len(lines)
+
+    # Trim trailing blank lines in the section so the line lands at its end.
+    end = next_heading
+    while end > heading_idx + 1 and lines[end - 1].strip() == "":
+        end -= 1
+
+    insert_at = end
+    if insert_at > heading_idx + 1 and lines[insert_at - 1].strip() != "":
+        lines.insert(insert_at, "")
+        insert_at += 1
+    lines.insert(insert_at, line)
+    # Keep a blank line before a following heading.
+    if next_heading != len(lines) and insert_at + 1 < len(lines) and lines[insert_at + 1].strip() != "":
+        lines.insert(insert_at + 1, "")
+
+    new_text = nl.join(lines)
+    with open(path, "w", newline="") as handle:
+        handle.write(new_text)
+    return line
+
+
+def _normalize_spec_for_duplicate(text: str, n: int) -> str:
+    """Strip the close-out artefacts _ensure_close_out adds, for duplicate checks.
+
+    Removes the exact close-out line and an empty trailing ``## Further Notes``
+    heading with its surrounding blank lines, and normalizes line endings. Used only
+    to decide whether a spec was already published; it is not a general cleaner.
+    """
+    close_line = _close_out_line(n)
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = text.split("\n")
+    lines = [ln for ln in lines if ln != close_line]
+
+    # Drop trailing blank lines.
+    while lines and lines[-1].strip() == "":
+        lines.pop()
+    # Drop an empty trailing Further Notes heading.
+    while lines and lines[-1].strip() == "## Further Notes":
+        lines.pop()
+        while lines and lines[-1].strip() == "":
+            lines.pop()
+
+    # Collapse runs of three or more blank lines to two.
+    collapsed = []
+    blank_run = 0
+    for ln in lines:
+        if ln.strip() == "":
+            blank_run += 1
+            if blank_run > 2:
+                continue
+        else:
+            blank_run = 0
+        collapsed.append(ln)
+    return "\n".join(collapsed)
+
+
 def cmd_move(args, dry):
     n = _opt(args, "--issue")
     to = _opt(args, "--to")
@@ -521,6 +629,8 @@ def cmd_move(args, dry):
         labels.ensure_labels(dry)
         labels.add_label(n, to, dry)
         print(f"#{n} → {to}")
+    if to == "agent:plan" and spec and not dry:
+        _ensure_close_out(spec, int(n))
     return 0
 
 
@@ -919,6 +1029,14 @@ def create_issue(
     return num
 
 
+def _route_fail(path: str, n: int, missing: str) -> None:
+    """Report a partial publish and the exact retry command, then exit 3."""
+    errors.drift(
+        f"publish incomplete for #{n}: {missing}. "
+        f"Retry: work-queue publish-spec --spec {path} --issue {n}"
+    )
+
+
 def cmd_publish_spec(args, dry) -> int:
     path = _opt(args, "--spec") or ""
     issue = _opt(args, "--issue")
@@ -955,10 +1073,8 @@ def cmd_publish_spec(args, dry) -> int:
     _unknown(args, known)
 
     if (issue is not None) == new:
-        errors.die("usage: work-queue publish-spec --spec F (--issue N | --new)")
-    if priority and not new:
-        errors.die("--priority applies only with --new; set an existing issue priority with: work-queue priority --issue N --to priority:<value>")
-    if priority and not labels.is_priority(priority):
+        errors.die("usage: work-queue publish-spec --spec F (--new --kind K --priority P | --issue N [--kind K] [--priority P])")
+    if priority and not new and not labels.is_priority(priority):
         errors.die("--priority must be one of: " + " ".join(labels.PRIORITIES))
     if not Path(path).is_file():
         errors.die("no such spec file: " + path)
@@ -966,6 +1082,9 @@ def cmd_publish_spec(args, dry) -> int:
     topic = topic or artefacts.frontmatter_field(path, "topic")
     if not topic:
         errors.die(f"spec has no 'topic': {path}")
+    status = artefacts.frontmatter_field(path, "status")
+    if status != "ready":
+        errors.die(f"spec status is '{status or 'missing'}', not 'ready': {path}")
     gate = artefacts.frontmatter_field(path, "gate")
     if not gates.gate_passed(path):
         if gate.startswith("failed"):
@@ -986,56 +1105,175 @@ def cmd_publish_spec(args, dry) -> int:
     body = artefacts.body_without_frontmatter(path)
     if not artefacts.first_heading(body):
         errors.die(f"spec body has no heading: {path}")
+    if not gates._has_heading(path, ["Problem Statement"]):
+        errors.die(f"spec has no '## Problem Statement': {path}")
     marked = "<!-- spec: " + topic + " -->\n\n" + body
     size = len(marked.encode())
     if size > 65536:
         errors.die(f"marked spec is {size} bytes; the limit is 65536 bytes: {path}")
 
+    # Validate kind and priority before any tracker write.
     if new:
         if not kind or not labels.is_item_kind(kind):
             errors.die("--kind is required and must be one of: " + " ".join(labels.ITEM_KINDS))
-        if any(labels.is_queue(label) for label in supplied_labels):
-            gates.gate_spec_file(path, "")
-        rung = ""
-        extra_labels = []
-        for label in supplied_labels:
-            if not rung and labels.is_queue(label):
-                rung = label
-            else:
-                extra_labels.append(label)
-        if rung.startswith("agent:") and not priority:
-            errors.die("--priority is required when the new issue lands on an agent lane: " + " ".join(labels.PRIORITIES))
+        if not priority or not labels.is_priority(priority):
+            errors.die("--priority is required and must be one of: " + " ".join(labels.PRIORITIES))
+    else:
+        if kind and not labels.is_item_kind(kind):
+            errors.die("--kind must be one of: " + " ".join(labels.ITEM_KINDS))
+        if priority and not labels.is_priority(priority):
+            errors.die("--priority must be one of: " + " ".join(labels.PRIORITIES))
+        # Read the existing labels before any write, including before dry-run.
+        current_issue_labels = labels.labels_of(int(issue))
+        if current_issue_labels is None:
+            errors.envfail(f"could not read the labels of #{issue}")
+        existing_kind = labels.kind_in(current_issue_labels)
+        existing_priority = labels.priority_in(current_issue_labels)
+        if kind:
+            if existing_kind and kind != existing_kind:
+                errors.die(
+                    f"already has {existing_kind}"
+                )
+        else:
+            kind = existing_kind
+        if priority:
+            if existing_priority and priority != existing_priority:
+                errors.die(
+                    f"already has {existing_priority}"
+                )
+        else:
+            priority = existing_priority
+        if not kind:
+            errors.die(
+                f"#{issue} is missing a kind label; fix with: work-queue kind --issue {issue} "
+                f"--to kind:bug|kind:feature|kind:task"
+            )
+        if not priority:
+            errors.die(
+                f"#{issue} is missing a priority label; fix with: work-queue priority --issue {issue} "
+                f"--to priority:urgent|high|normal|low"
+            )
+
+    # --label accepts extra labels only.
+    for label in supplied_labels:
+        if label in labels.vocab_names():
+            errors.die("--label accepts extra labels only: " + label)
+
+    extra_labels = list(supplied_labels)
+
+    # Dry run: validate and print the plan, write nothing.
+    if dry:
+        target = "a new issue" if new else "#" + str(issue)
+        print(f"would: publish {path} to {target}")
+        print(f"would: apply labels: " + " ".join(["agent:plan", kind, priority] + extra_labels).strip())
+        print("would: post the triage marker if absent")
+        print("would: append the close-out line to " + path)
+        return 0
+
+    triage_status = "posted"
+    close_line = ""
+
+    if new:
         tracker.get().preflight()
-        num = create_issue(topic, marked, kind, rung, extra_labels, dry, priority or "")
-        if dry:
-            return 0
+        num = create_issue(topic, marked, kind, "agent:plan", extra_labels, False, priority)
         if not num:
             errors.die("could not create a spec issue")
         spec_in = "body"
+        # Write the frontmatter as soon as the spec is published.
+        artefacts.set_frontmatter_fields(path, {"issue": str(num), "spec_in": spec_in})
     else:
         num = str(issue)
         tracker.get().preflight()
         bodies = tracker.get().comment_bodies(num)
         if bodies is None:
             errors.envfail(f"could not read the comments of #{num}")
+        issue_obj_for_body = tracker.get().get_issue(num)
+        issue_body = (issue_obj_for_body.get("body") if issue_obj_for_body else "") or ""
         newest = ""
         for text in bodies:
             if text.startswith("<!-- spec:"):
                 newest = text
-        if newest.strip() == marked.strip():
-            if not dry:
-                print(f"#{num} already carries this spec comment; nothing posted")
-            return 0
-        _post_comment(num, marked, gates.SPEC_MARK, dry)
-        if dry:
-            return 0
-        spec_in = "comment"
-
-    if not dry:
+        if _normalize_spec_for_duplicate(issue_body, int(num)).strip() == _normalize_spec_for_duplicate(marked, int(num)).strip():
+            spec_in = "body"
+        elif _normalize_spec_for_duplicate(newest, int(num)).strip() == _normalize_spec_for_duplicate(marked, int(num)).strip():
+            print(f"#{num} already carries this spec comment; nothing posted")
+            spec_in = "comment"
+        else:
+            _post_comment(num, marked, gates.SPEC_MARK, False)
+            spec_in = "comment"
+        # Write the frontmatter as soon as the spec is published.
         artefacts.set_frontmatter_fields(path, {"issue": str(num), "spec_in": spec_in})
+        # Route the existing issue onto the plan rung and release any claim.
+        labels.apply_queue_label(num, "agent:plan", False)
+        labels.clear_assignees(num, False)
+        current_labels_now = labels.labels_of(num) or ""
+        if kind and not labels.kind_in(current_labels_now):
+            labels.add_label(num, kind, False)
+        if priority and not labels.priority_in(current_labels_now):
+            labels.add_label(num, priority, False)
+        for label in extra_labels:
+            if label:
+                labels.add_label(num, label, False)
 
-    print(f"recorded issue: {num} and spec_in: {spec_in} in {path}")
-    print(f"next: work-queue move --issue {num} --to agent:plan --spec {path}")
+    # Post the triage marker once when absent.
+    if gates.comment_count(num, gates.TRIAGE_MARK) == 0:
+        marker_body = (
+            "<!-- triage: route=agent:plan | reject=- -->\n"
+            "Routed to agent:plan with a published spec: " + kind + ", " + priority + ".\n"
+            "> *This was generated by AI during triage.*"
+        )
+        try:
+            _post_comment(num, marker_body, gates.TRIAGE_MARK, False)
+        except SystemExit:
+            _route_fail(path, int(num), "triage marker")
+        if gates.comment_count(num, gates.TRIAGE_MARK) == 0:
+            _route_fail(path, int(num), "triage marker")
+        triage_status = "posted"
+    else:
+        triage_status = "already present"
+
+    close_line = _ensure_close_out(path, int(num))
+
+    # Final route checks before exit 0.
+    current_labels = labels.labels_of(num) or ""
+    queue_present = [name for name in labels.vocab_names() if labels.is_queue(name) and labels.has_label(current_labels, name)]
+    if len(queue_present) != 1 or queue_present[0] != "agent:plan":
+        _route_fail(path, int(num), "agent:plan rung")
+    kinds = [k for k in labels.ITEM_KINDS if labels.has_label(current_labels, k)]
+    if len(kinds) != 1:
+        _route_fail(path, int(num), "kind label")
+    priorities = [p for p in labels.PRIORITIES if labels.has_label(current_labels, p)]
+    if len(priorities) != 1:
+        _route_fail(path, int(num), "priority label")
+    if artefacts.frontmatter_field(path, "issue") != str(num):
+        _route_fail(path, int(num), "frontmatter issue")
+    issue_obj = tracker.get().get_issue(num)
+    spec_ok = False
+    if issue_obj is not None and str(issue_obj.get("body") or "").lstrip().startswith(gates.SPEC_MARK):
+        spec_ok = True
+    if not spec_ok and gates.comment_count(num, gates.SPEC_MARK) > 0:
+        spec_ok = True
+    if not spec_ok:
+        _route_fail(path, int(num), "spec marker")
+    if gates.comment_count(num, gates.TRIAGE_MARK) == 0:
+        _route_fail(path, int(num), "triage marker")
+    if not any(line == close_line for line in Path(path).read_text().splitlines()):
+        _route_fail(path, int(num), "close-out line")
+
+    url = ""
+    if issue_obj is not None:
+        url = issue_obj.get("url") or ""
+    if not url:
+        _route_fail(path, int(num), "issue URL")
+
+    print(f"issue: {url}")
+    print(f"spec: {path}")
+    print("route: agent:plan")
+    print(f"triage: {triage_status}")
+    print(f"close-out: {close_line}")
+    print("next: writing-plans")
+    print(f"work-queue: {__version__}")
+    print("stop: publish complete; wait for a user request before planning or coding")
     return 0
 
 

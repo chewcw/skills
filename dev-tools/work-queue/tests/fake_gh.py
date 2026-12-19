@@ -103,6 +103,7 @@ def issue_json(i):
         "labels": [{"name": x} for x in i["labels"]],
         "assignees": [{"login": x} for x in i["assignees"]],
         "comments": [{"body": c["body"]} for c in i["comments"]],
+        "url": f"https://github.com/o/r/issues/{i['number']}",
     }
 
 

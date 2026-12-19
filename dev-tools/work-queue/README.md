@@ -63,10 +63,12 @@ transient failure is visible even when the retry succeeds.
     work-queue reconcile            repair drift from the artefacts
     work-queue triage --issue N     context for the router; decides nothing
     work-queue promote --file F     turn an inbox capture into an issue
-    work-queue publish-spec --spec F (--issue N | --new) [--topic T] [--kind K] [--label L] [--priority P] [--outside-reason TEXT]
+    work-queue publish-spec --spec F (--new --kind K --priority P | --issue N [--kind K] [--priority P]) [--topic T] [--label L] [--outside-reason TEXT]
     work-queue recover-spec --issue N [--write]
     work-queue search --query TEXT [--match keyword|regex] [--state open|closed|all] [--json [FIELDS]]
     work-queue migrate --map FILE   one-shot old->new label mapping
+
+publish-spec publishes a ready spec and routes it in one command. A new issue requires --kind and --priority. An existing issue uses its labels; flags fill a missing label and a conflicting flag is refused. --label accepts extra labels only. The command posts the triage marker when absent, moves the issue to agent:plan, appends the close-out line, verifies the result, and prints the report.
 
 Exit codes: 0 ok, 1 refused (gate or lost claim), 2 gh missing, not authenticated, or no repo
 resolved, 3 a label did not land or drift was found.

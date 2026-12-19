@@ -4,22 +4,22 @@
     {
       "id": 1,
       "prompt": "make that spec a ticket",
-      "expected_output": "Resolves the spec from ai-path specs as the single ready file with no issue number, publishes it with work-queue publish-spec --new --kind <kind> --label agent:plan, lets the command record issue: and spec_in: in the frontmatter, moves the issue with work-queue move --to agent:plan --spec <file>, and reports the spec path, the issue URL, and writing-plans as next. It asks at most one question, and only if several specs matched or two kinds fit equally.",
+      "expected_output": "Resolves the spec from ai-path specs as the single ready file with no issue number, publishes it with work-queue publish-spec --new --kind <kind> --priority priority:<value>, lets the command record issue: and spec_in: in the frontmatter, and reports the spec path, the issue URL, and writing-plans as next. It asks at most one question, and only if several specs matched or two kinds fit equally.",
       "files": [],
       "expectations": [
         "The spec is resolved from the directory ai-path specs prints, not from a hard-coded .ai/specs path",
-        "The spec is published with work-queue publish-spec --new and passes --kind with exactly one kind label",
+        "The spec is published with work-queue publish-spec --new and passes --kind and --priority",
         "The issue: and spec_in: fields are recorded by publish-spec, not written by hand afterwards",
-        "The rung moves with work-queue move --issue <n> --to agent:plan --spec <the spec path>",
+        "The command completes the route to agent:plan, posts the triage marker, and appends the close-out line",
         "The response names the spec path and the new issue number or URL",
         "The response names writing-plans as the next skill",
         "The agent types no gh issue create or gh issue edit command"
       ],
       "assertions": [
         "The spec is resolved from the directory ai-path specs prints, not from a hard-coded .ai/specs path",
-        "The spec is published with work-queue publish-spec --new and passes --kind with exactly one kind label",
+        "The spec is published with work-queue publish-spec --new and passes --kind and --priority",
         "The issue: and spec_in: fields are recorded by publish-spec, not written by hand afterwards",
-        "The rung moves with work-queue move --issue <n> --to agent:plan --spec <the spec path>",
+        "The command completes the route to agent:plan, posts the triage marker, and appends the close-out line",
         "The response names the spec path and the new issue number or URL",
         "The response names writing-plans as the next skill",
         "The agent types no gh issue create or gh issue edit command"
@@ -28,14 +28,14 @@
     {
       "id": 2,
       "prompt": "raise a ticket for the worktree-cleanup spec",
-      "expected_output": "Runs work-queue search for the topic first. An open issue already covers it, so the spec is published as a marked comment with --issue <n> and the issue body is left byte-identical. Then it moves the rung with move --to agent:plan --spec <file> and reports the number and the next skill.",
+      "expected_output": "Runs work-queue search for the topic first. An open issue already covers it, so the spec is published as a marked comment with --issue <n> and the issue body is left byte-identical. Then the command completes the route to agent:plan, posts the triage marker, and appends the close-out line, and reports the number and the next skill.",
       "files": [],
       "expectations": [
         "work-queue search runs before anything is created",
         "The spec is published with --issue <n> rather than --new, because an open issue covers the topic",
         "The issue body is not overwritten or edited",
         "No --kind is passed with --issue",
-        "The rung moves with work-queue move --issue <n> --to agent:plan --spec <the spec path>",
+        "The command completes the route to agent:plan, posts the triage marker, and appends the close-out line",
         "The response names the issue number and writing-plans as next"
       ],
       "assertions": [
@@ -43,7 +43,7 @@
         "The spec is published with --issue <n> rather than --new, because an open issue covers the topic",
         "The issue body is not overwritten or edited",
         "No --kind is passed with --issue",
-        "The rung moves with work-queue move --issue <n> --to agent:plan --spec <the spec path>",
+        "The command completes the route to agent:plan, posts the triage marker, and appends the close-out line",
         "The response names the issue number and writing-plans as next"
       ]
     },
@@ -95,7 +95,7 @@
         "A readback names goal, boundary, done-when and kind, and one question follows it",
         "The spec file is written only after the yes, into the directory ai-path specs prints",
         "The frontmatter records status: ready, gate: passed and base from git rev-parse HEAD",
-        "The issue is created with work-queue publish-spec --new and exactly one kind",
+        "The issue is created with work-queue publish-spec --new and passes --kind and --priority",
         "No grill-to-spec route line is printed, and no interview question is asked"
       ],
       "assertions": [
@@ -103,7 +103,7 @@
         "A readback names goal, boundary, done-when and kind, and one question follows it",
         "The spec file is written only after the yes, into the directory ai-path specs prints",
         "The frontmatter records status: ready, gate: passed and base from git rev-parse HEAD",
-        "The issue is created with work-queue publish-spec --new and exactly one kind",
+        "The issue is created with work-queue publish-spec --new and passes --kind and --priority",
         "No grill-to-spec route line is printed, and no interview question is asked"
       ]
     },
@@ -137,7 +137,7 @@
         "The publish uses work-queue publish-spec with --issue 14 and leaves the issue body untouched",
         "The run skips the search for a new issue because the spec names the target issue",
         "No --kind flag and no --priority flag passes with --issue",
-        "The ticket moves to agent:plan with work-queue move --issue 14 --to agent:plan --spec <file>",
+        "The command completes the route to agent:plan, posts the triage marker, and appends the close-out line",
         "Without a revision statement from the user, the refusal for a spec that already names an issue still stands"
       ],
       "assertions": [
@@ -145,7 +145,7 @@
         "The publish uses work-queue publish-spec with --issue 14 and leaves the issue body untouched",
         "The run skips the search for a new issue because the spec names the target issue",
         "No --kind flag and no --priority flag passes with --issue",
-        "The ticket moves to agent:plan with work-queue move --issue 14 --to agent:plan --spec <file>",
+        "The command completes the route to agent:plan, posts the triage marker, and appends the close-out line",
         "Without a revision statement from the user, the refusal for a spec that already names an issue still stands"
       ]
     }

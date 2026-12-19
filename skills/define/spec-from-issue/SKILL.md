@@ -124,16 +124,15 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
 
    `$spec` lives for one shell. Keep the run in one shell, or write the ref into the scratch dir.
 
-7. **Publish and move**, only with `gate: passed` and `status: ready` on disk.
-
-The claimed issue priority label is the source for the move to `agent:plan`. An unattended run parks the issue at `human:triage` with reason `priority undecided` when the move gate refuses it for a missing priority. The run publishes no new agent-rung issue in that case.
+7. **Publish and route**, only with `gate: passed` and `status: ready` on disk.
 
    ```bash
    work-queue publish-spec --spec "$spec" --topic <topic> --issue <n>
-   work-queue move --issue <n> --to agent:plan --spec "$spec"
    ```
 
-   `move` applies the file rules again and releases the claim. `publish-spec` records the number and the shape in the spec's own `issue:` and `spec_in:` fields, so there is nothing to write back by hand. Report the spec path, the issue URL, and the next skill: `writing-plans`.
+   `publish-spec` records the number and the shape in the spec's own `issue:` and `spec_in:` fields. It fills missing labels, posts the triage marker, moves to `agent:plan`, appends the close-out line, and prints the report. So there is nothing to write back by hand. Report the spec path, the issue URL, and the next skill: `writing-plans`.
+
+   The claimed issue priority label is the source for the move to `agent:plan`. A missing priority refusal happens before publication. The unattended run still parks the issue at `human:triage` with reason `priority undecided`. The run publishes no new agent-rung issue in that case.
 
 ## Re-entering a draft
 
