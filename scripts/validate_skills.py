@@ -647,7 +647,7 @@ STE_BASELINE: dict[str, int] = {
     "skills/output/prototype/SKILL.md": 16,
     "skills/output/prototype/references/tokens.md": 4,
     "skills/writing/asd-ste100/README.md": 21,
-    "skills/writing/asd-ste100/SKILL.md": 41,
+    "skills/writing/asd-ste100/SKILL.md": 40,
     "skills/writing/asd-ste100/references/writing-rules.md": 9,
     "skills/writing/clear-writing/SKILL.md": 4,
     "skills/writing/unslop/SKILL.md": 9,
