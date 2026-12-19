@@ -1004,7 +1004,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.24.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.25.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
