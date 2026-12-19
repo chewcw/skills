@@ -1,0 +1,32 @@
+[
+  {
+    "query": "Add a billing module to this repo that charges cards stores invoices and sends receipts",
+    "should_trigger": true,
+    "owner": "architect"
+  },
+  {
+    "query": "Session state needs a home in this repo build the session handling for login and logout",
+    "should_trigger": true,
+    "owner": "architect"
+  },
+  {
+    "query": "Orders keeps breaking when discounts apply fix it so discounted orders save correctly",
+    "should_trigger": true,
+    "owner": "architect"
+  },
+  {
+    "query": "Write a plan from this spec file",
+    "should_trigger": false,
+    "owner": "writing-plans"
+  },
+  {
+    "query": "Refine this vague idea into a sharp concept",
+    "should_trigger": false,
+    "owner": "idea-refine"
+  },
+  {
+    "query": "Turn this settled decision into an ADR",
+    "should_trigger": false,
+    "owner": "documentation-and-adrs"
+  }
+]

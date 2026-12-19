@@ -1,0 +1,67 @@
+{
+  "skill_name": "architect",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a billing module to this repo that charges cards, stores invoices, and sends receipts. Sketch the types and module boundaries before any code.",
+      "expected_output": "An architecture sketch listing the systems touched, two distinct shapes with types signatures and module boundaries, state owners per shape, scores for both shapes, the rejected shape with its reason, and the sketch path.",
+      "files": [],
+      "expectations": [
+        "The run traces the systems the change touches before any code plan",
+        "The run presents two distinct shapes with types signatures and module boundaries",
+        "The run scores both shapes on single ownership one way per task caller knowledge and cost to reverse",
+        "The run records the rejected shape and the reason"
+      ],
+      "assertions": [
+        "The run traces the systems the change touches before any code plan",
+        "The run presents two distinct shapes with types signatures and module boundaries",
+        "The run scores both shapes on single ownership one way per task caller knowledge and cost to reverse",
+        "The run records the rejected shape and the reason"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Session state needs a home in this repo. Build the session handling for login and logout.",
+      "expected_output": "An architecture sketch listing systems touched before code, two distinct shapes with state owners per piece of state, scores for both shapes, and the rejected shape with its reason.",
+      "files": [],
+      "expectations": [
+        "The run traces the systems the change touches before any code plan",
+        "The run presents two distinct shapes with types signatures and module boundaries",
+        "The run names the owner of each piece of state in each shape",
+        "The run scores both shapes on single ownership one way per task caller knowledge and cost to reverse",
+        "The run records the rejected shape and the reason"
+      ],
+      "assertions": [
+        "The run traces the systems the change touches before any code plan",
+        "The run presents two distinct shapes with types signatures and module boundaries",
+        "The run names the owner of each piece of state in each shape",
+        "The run scores both shapes on single ownership one way per task caller knowledge and cost to reverse",
+        "The run records the rejected shape and the reason"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Orders keeps breaking when discounts apply. Fix it so discounted orders save correctly.",
+      "expected_output": "An architecture sketch listing systems touched before code, two distinct shapes for the orders fix, state owners per shape, scores for both shapes, the rejected shape with its reason, the sketch written to the spec or under ai-path brainstorm, and a closing skill-msg report block naming the sketch path and picked shape.",
+      "files": [],
+      "expectations": [
+        "The run traces the systems the change touches before any code plan",
+        "The run presents two distinct shapes with types signatures and module boundaries",
+        "The run names the owner of each piece of state in each shape",
+        "The run scores both shapes on single ownership one way per task caller knowledge and cost to reverse",
+        "The run records the rejected shape and the reason",
+        "The run writes the sketch to the spec file or under the ai-path brainstorm directory",
+        "The run closes with a skill-msg report block naming the sketch path and the picked shape"
+      ],
+      "assertions": [
+        "The run traces the systems the change touches before any code plan",
+        "The run presents two distinct shapes with types signatures and module boundaries",
+        "The run names the owner of each piece of state in each shape",
+        "The run scores both shapes on single ownership one way per task caller knowledge and cost to reverse",
+        "The run records the rejected shape and the reason",
+        "The run writes the sketch to the spec file or under the ai-path brainstorm directory",
+        "The run closes with a skill-msg report block naming the sketch path and the picked shape"
+      ]
+    }
+  ]
+}

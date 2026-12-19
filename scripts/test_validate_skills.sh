@@ -33,7 +33,9 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/ship/retrospective" \
   "$tmp/skills/define/spec-to-issue" \
   "$tmp/skills/ship/finish-branch" \
-  "$tmp/skills/define/spec-from-issue"
+  "$tmp/skills/define/spec-from-issue" \
+  "$tmp/skills/plan/architect" \
+  "$tmp/skills/plan/arena"
 # The fake executing-plans fixture carries no flat site, while the real
 # INTERP_BASELINE freezes one. Drop that entry from every temp gate copy.
 # After Task 5 deletes the entry upstream there is nothing to strip.
@@ -228,12 +230,33 @@ description: writes a spec from an issue
 Report the URL from `work-queue url --issue <n>`.
 MD
 
+cat > "$tmp/skills/plan/architect/SKILL.md" <<'MD'
+---
+name: architect
+description: writes a spec
+---
+
+skill-msg report
+ai-path brainstorm
+MD
+
+cat > "$tmp/skills/plan/arena/SKILL.md" <<'MD'
+---
+name: arena
+description: proves a change
+---
+
+skill-msg report
+ai-path evidence
+artefact proof run
+MD
+
 cp -R "$tmp/skills" "$pristine/skills"
 restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "12 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "14 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -513,6 +536,41 @@ restore
 drop_needle ship/retrospective/SKILL.md "child of the retro parent"
 run_gate; check "a lost retro link needle exits 1" "$code" "1"
 check_contains "the refusal names the retro skill" "$out" "ship/retrospective/SKILL.md"
+
+# Architect and arena closing-command needles fail when lost.
+echo "architect and arena closing commands"
+reset_gate
+restore
+drop_needle plan/architect/SKILL.md "skill-msg report"
+run_gate; check "a lost architect report needle exits 1" "$code" "1"
+check_contains "the refusal names the architect skill" "$out" "plan/architect/SKILL.md"
+check_contains "the refusal names the lost token" "$out" "skill-msg report"
+reset_gate
+restore
+drop_needle plan/architect/SKILL.md "ai-path brainstorm"
+run_gate; check "a lost architect brainstorm needle exits 1" "$code" "1"
+check_contains "the refusal names the architect skill" "$out" "plan/architect/SKILL.md"
+check_contains "the refusal names the lost token" "$out" "ai-path brainstorm"
+reset_gate
+restore
+drop_needle plan/arena/SKILL.md "skill-msg report"
+run_gate; check "a lost arena report needle exits 1" "$code" "1"
+check_contains "the refusal names the arena skill" "$out" "plan/arena/SKILL.md"
+check_contains "the refusal names the lost token" "$out" "skill-msg report"
+reset_gate
+restore
+drop_needle plan/arena/SKILL.md "ai-path evidence"
+run_gate; check "a lost arena evidence needle exits 1" "$code" "1"
+check_contains "the refusal names the arena skill" "$out" "plan/arena/SKILL.md"
+check_contains "the refusal names the lost token" "$out" "ai-path evidence"
+reset_gate
+restore
+drop_needle plan/arena/SKILL.md "artefact proof run"
+run_gate; check "a lost arena proof needle exits 1" "$code" "1"
+check_contains "the refusal names the arena skill" "$out" "plan/arena/SKILL.md"
+check_contains "the refusal names the lost token" "$out" "artefact proof run"
+reset_gate
+restore
 
 # Nested skill: a SKILL.md below another SKILL.md must fail the gate.
 echo "nested skill"
