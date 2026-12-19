@@ -29,6 +29,7 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/intake/triage" \
   "$tmp/skills/intake/capture" \
   "$tmp/skills/review/code-review" \
+  "$tmp/skills/review/code-review/references" \
   "$tmp/skills/ship/retrospective" \
   "$tmp/skills/define/spec-to-issue" \
   "$tmp/skills/ship/finish-branch" \
@@ -87,6 +88,7 @@ Run `git ls-remote --tags origin` before the first dispatch.
 Record one ledger line for it.
 Amend a mechanical mismatch in the task brief. Stop on a semantic one.
 Use `artefact plan progress` for every ledger write. Run `artefact plan verify <plan-dir>` before Task 1.
+Freeze the diff with `artefact review freeze` before dispatching the reviewer.
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/implementer-prompt.md" <<'MD'
@@ -162,6 +164,15 @@ description: reviews a diff
 
 Link each finding ticket as a child of the review parent.
 When no reviewer can be dispatched, self-review the diff.
+MD
+
+cat > "$tmp/skills/review/code-review/references/review-playbook.md" <<'MD'
+# Review playbook
+
+Freeze with `artefact review freeze`.
+Check with `artefact review check-ledger`.
+Settle with `artefact review settle`.
+Status with `artefact review status`.
 MD
 
 cat > "$tmp/skills/ship/retrospective/SKILL.md" <<'MD'
