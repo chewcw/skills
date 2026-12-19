@@ -42,6 +42,7 @@ reset_gate() {
 import pathlib, sys
 p = pathlib.Path(sys.argv[1]); t = p.read_text()
 for line in ('    "skills/build/executing-plans/SKILL.md": 1,\n',
+             '    "skills/define/grill-to-spec/SKILL.md": 1,\n',
              '    "skills/intake/triage/SKILL.md": 12,\n',
              '    "skills/intake/capture/SKILL.md": 7,\n'):
     t = t.replace(line, '', 1)
@@ -560,6 +561,34 @@ check_contains "the refusal names the lost behaviour contract" "$out" "behaviour
 check_contains "the refusal names the heading" "$out" "### 7. Record the triage decision"
 restore
 run_gate; check "restored tree passes after the triage record cases" "$code" "0"
+
+# Vendored spec-format drift: the gate compares bodies from the first heading.
+echo "vendored spec-format copies"
+restore
+mkdir -p "$tmp/skills/define/grill-to-spec/references" \
+         "$tmp/skills/define/spec-from-issue/references" \
+         "$tmp/skills/define/spec-to-issue/references"
+cat > "$tmp/skills/define/grill-to-spec/SKILL.md" <<'MD'
+---
+name: grill-to-spec
+description: writes a spec from a chat
+---
+
+Stops at the spec file.
+MD
+for s in define/grill-to-spec define/spec-from-issue define/spec-to-issue; do
+  printf '<!-- provenance for %s -->\n\n# The spec format\n\nWrong header for %s.\n\n## Shared\n\nShared body.\n' "$s" "$s" \
+    > "$tmp/skills/$s/references/spec-format.md"
+done
+run_gate; check "different top headers pass" "$code" "0"
+check_contains "the shared spec-format body passes" "$out" "every duplicated script is identical"
+printf '\nDrift.\n' >> "$tmp/skills/define/spec-to-issue/references/spec-format.md"
+run_gate; check "a drifted spec-format copy exits 1" "$code" "1"
+check_contains "the spec-format refusal names the file" "$out" "spec-format.md"
+check_contains "the spec-format refusal names the copy" "$out" "define/spec-to-issue"
+out=$(python3 "$tmp/scripts/validate_skills.py" --skill grill-to-spec 2>&1); check "the fast command names the drift" "$?" "1"
+check_contains "the fast command reports spec-format drift" "$out" "spec-format.md"
+restore
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
