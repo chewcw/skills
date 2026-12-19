@@ -180,8 +180,8 @@ Subagent (general-purpose):
 - `[BASE_SHA]` — commit before this task
 - `[HEAD_SHA]` — current commit
 - `[DIFF_FILE]` — REQUIRED: the path the controller wrote the review
-  package to (`scripts/review-package PLAN_DIR BASE HEAD` prints the unique
-  path it wrote. The package never enters the controller's context)
+  package to (`artefact review freeze --plan PLAN_DIR --range BASE..HEAD` prints the path
+  on the `file:` line of its output. The package never enters the controller's context)
 
 **Reviewer returns:** Spec Compliance verdict (✅/❌/⚠️), Strengths, Issues
 (Critical/Important/Minor), Task quality verdict
