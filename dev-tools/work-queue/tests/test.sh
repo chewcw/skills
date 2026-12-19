@@ -2115,6 +2115,33 @@ cmp -s "$tmp/before.json" "$FAKEGH_STATE" && ok "a dry parent run wrote nothing"
 FAKEGH_DROP_SUBISSUES=1 "$queue" link --issue 4 --parent 1 >/dev/null 2>&1
 check "a dropped parent write exits 3" "$?" "3"
 
+echo "T80 close refuses while a linked child is open"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" link --issue 2 --parent 1 >/dev/null 2>&1
+"$queue" link --issue 3 --parent 1 >/dev/null 2>&1
+before=$(md5sum < "$FAKEGH_STATE")
+out=$("$queue" close --issue 1 --reason done 2>&1); check "an open child refuses the close" "$?" "1"
+contains "#1 has open children" "$out" "the refusal names the parent"
+contains "#2" "$out" "the refusal names one open child"
+contains "#3" "$out" "the refusal names the other open child"
+check "the parent stayed open" "$(field 1 state)" "OPEN"
+check "no comment landed on the parent" "$(last_comment 1)" ""
+check "the refusal changed nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+out=$("$queue" close --issue 1 --reason deferred --note later 2>&1); check "a deferred parent with open children is refused" "$?" "1"
+check "no deferred label landed" "$(labels_of_issue 1)" ""
+out=$("$queue" close --issue 1 --reason wontfix --concept probe --note x 2>&1); check "a wontfix parent with open children is refused" "$?" "1"
+check "a refused wontfix writes no out-of-scope file" "$(ls .ai/out-of-scope 2>/dev/null | wc -l | tr -d ' ')" "0"
+FAKEGH_FAIL_READS=sub-issues "$queue" close --issue 1 --reason done >/dev/null 2>&1
+check "a failed child-list read exits 2" "$?" "2"
+FAKEGH_FAIL_READS=labels "$queue" close --issue 1 --reason done >/dev/null 2>&1
+check "a failed child read exits 2" "$?" "2"
+check "a failed read changed nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+"$queue" close --issue 5 --reason done >/dev/null 2>&1
+check "a childless issue closes as before" "$?" "0"
+check "the childless issue closed" "$(field 5 state)" "CLOSED"
+"$queue" close --issue 1 --reason done --dry-run >/dev/null 2>&1
+check "a dry run with an open child is refused too" "$?" "1"
+
 echo "T60 the reference and the help name the link command"
 out=$("$queue" docs 2>&1)
 check "docs exit" "$?" "0"

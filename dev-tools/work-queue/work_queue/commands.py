@@ -699,6 +699,23 @@ def _done_evidence(n, pr, branch, base):
     )
 
 
+def _refuse_open_children(n):
+    """Refuse to close `n` while any linked child is still open. Reads only."""
+    children = tracker.get().linked_children(n)
+    if children is None:
+        errors.envfail(f"could not read the children of #{n}")
+    open_children = []
+    for c in children:
+        issue = tracker.get().get_issue(c)
+        if issue is None:
+            errors.envfail(f"could not read #{c}")
+        if issue["state"] == "open":
+            open_children.append(c)
+    if open_children:
+        errors.die(
+            f"#{n} has open children: " + ", ".join(f"#{c}" for c in open_children))
+
+
 def cmd_close(args, dry):
     n = _opt(args, "--issue")
     reason = _opt(args, "--reason")
@@ -721,6 +738,8 @@ def cmd_close(args, dry):
         errors.die("--pr, --branch, and --base only apply to a planned issue closing as done")
     if gated:
         _done_evidence(n, pr, branch, base)
+
+    _refuse_open_children(n)
 
     folded = reason
     if reason == "dup" and of:
