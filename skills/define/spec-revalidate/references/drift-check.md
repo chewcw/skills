@@ -18,31 +18,27 @@ failed expansion, turns the report clean when it is not.
   as unverified. Do not stop the run.
 
 A spec recovered by `work-queue recover-spec` carries a `base`. That base is the commit the
-recovery ran at, not the commit its gate passed at. This check still runs on it. Read a
-`moved` result as work that landed while the file was missing.
+recovery ran at, not the commit its gate passed at. This check still runs on it. A
+`CLASS: review` result means work landed while the file was missing.
 
-## 2. Check the base is on this branch
-
-```bash
-git merge-base --is-ancestor <base> HEAD && echo on-branch || echo diverged
-```
-
-`diverged` means the branch split from the base instead of descending from it. Report that
-and stop. A log range across a fork counts commits the spec never saw.
-
-## 3. Count the commits that moved the touched paths
+## 2. Run the drift check
 
 ```bash
-git log --oneline <base>..HEAD -- <path> [<path> ...]
+artefact spec drift <spec>
 ```
 
-Empty output means the spec still holds. Stop here and plan.
+Add `--plan-index <file>` when a plan index exists. Read the report block. Map its class:
 
-Non-empty output: read what changed.
+- `unverified`: the spec predates this check. Say that once and continue.
+- `clean`: the spec still holds. Stop here and plan.
+- `semantic-stop`: report and stop.
+- `review`: read the moved-path diff.
 
 ```bash
-git diff --stat <base>..HEAD -- <path> [<path> ...]
+git diff <base>..HEAD -- <paths>
 ```
+
+Then go to the classify step.
 
 ## 4. Check the symbols the spec cites
 
@@ -53,7 +49,7 @@ resolve.
 git grep -n '<symbol>' -- <path>
 ```
 
-No output means the symbol is gone. That is drift even when step 3 came back clean,
+No output means the symbol is gone. That is drift even when step 2 came back clean,
 because a spec can rely on a symbol that lives outside every path it listed. Add the
 missing path to `touches` before you move on.
 
@@ -80,6 +76,8 @@ MOVED: <up to three paths>
 DECISION: <the spec line the code contradicts; semantic only>
 NEXT: <one command>
 ```
+
+Copy `BASE:` and `MOVED:` from the drift report.
 
 ## 6a. Mechanical: amend in place, with a yes
 

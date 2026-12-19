@@ -487,6 +487,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "Stop on a semantic one",
             "artefact plan progress",
             "artefact plan verify",
+            "artefact review freeze",
         ],
         "implementer-prompt.md": [
             "Write your full report to [REPORT_FILE] in the plan's scratch dir",
@@ -534,6 +535,12 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "child of the review parent",
             "no reviewer can be dispatched",
         ],
+        "references/review-playbook.md": [
+            "artefact review freeze",
+            "artefact review check-ledger",
+            "artefact review settle",
+            "artefact review status",
+        ],
     },
     "retrospective": {
         "SKILL.md": [
@@ -552,6 +559,16 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "SKILL.md": [
             "work-queue url --issue <n>",
         ],
+    },
+    "spec-revalidate": {
+        "SKILL.md": ["artefact spec drift"],
+        "references/drift-check.md": ["artefact spec drift"],
+    },
+    "security-review": {
+        "SKILL.md": ["artefact review freeze"],
+    },
+    "dual-blind-review": {
+        "SKILL.md": ["artefact review freeze", "artefact review check-ledger"],
     },
 }
 

@@ -1,6 +1,7 @@
 ---
 name: dual-blind-review
 description: Runs an explicit blind dual adversarial review on a concrete target. Examples are a diff, a PR, a feature, a file, an architecture change, or a config change. Two independent judges work without seeing each other's findings. The skill applies at most two scoped fix-and-rejudge rounds, then returns one final verdict. Trigger it when the user asks to start this review now on a specific target. Trigger phrases include "judgment day," "dual review," "adversarial review," "blind review," and "double-blind review". Trigger it also when the user clearly describes the same mechanism, which is two blind reviewers and only fixing what both confirm. Do not trigger it for an ordinary single-reviewer request. Do not trigger it for a question about what adversarial or dual review means. Do not trigger it for a request to recall a past run. Do not trigger it when the phrase appears in an unrelated context, such as a scheduling "judgment day" unrelated to code.
+compatibility: Requires artefact on PATH or via uvx. Run with uvx --from chewcw-artefact@latest artefact
 ---
 
 # Dual blind review
@@ -124,9 +125,8 @@ applies.
 
 ## Execution steps
 
-1. **Confirm the target and freeze it.** State exactly what you review: files,
-   diff range, spec version. Treat that snapshot as fixed for the rest of the
-   process.
+1. **Confirm the target and freeze it.** State exactly what you review: files, diff range,
+   spec version. Freeze the target now with `artefact review freeze`. Treat the snapshot as fixed.
 2. **Define shared review criteria once.** Both judges need the same brief. The
    brief says what to look for, such as correctness, security, or architecture,
    as relevant to this target. It also says what counts as severe and what
@@ -136,10 +136,10 @@ applies.
    judge gets the frozen target and the shared criteria. Each judge gets nothing
    about the other judge. Each judge returns a structured findings report (see
    Judge Report Format below) and nothing more.
-4. **Merge into one ledger.** Combine the two reports yourself once both are in.
-   Mark each finding in one of three ways. `confirmed` means both judges
-   independently raised substantially the same issue. `suspect` means only one
-   judge raised it. `contradiction` means the judges disagree about the same
+4. **Merge into one ledger.** Combine both reports yourself. Run
+   `artefact review check-ledger` on the merged ledger. Mark each finding one of
+   three ways. `confirmed` means both judges raised the same issue. `suspect`
+   means one judge raised it. `contradiction` means the judges disagree on the
    point. Route each per the Decision Gates table above.
 5. **Round one fix, if needed.** Ask the user before you fix. Apply only what is
    confirmed and severe. Leave suspects and suggestions alone.

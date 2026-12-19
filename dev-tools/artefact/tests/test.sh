@@ -345,5 +345,226 @@ contains "artefact plan seal .ai/plans/p" "$out" "pre-commit prints re-seal comm
 run plan seal .ai/plans/p
 out=$("$hd/pre-commit" 2>&1); code=$?; check "re-sealed plan passes pre-commit" "$code" "0"
 
+# specs path + spec check
+mkspec() { rm -rf .ai/specs; mkdir -p .ai/specs
+  { printf -- '---\ntopic: demo\nstatus: ready\ngate: passed\nrepo: example/repo\nissue: 0\nrevision: 1\nbase: 1234567890abcdef1234567890abcdef12345678\ntouches: []\n---\n'
+    for h in 'Problem Statement' Solution 'User Stories' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
+      printf '\n## %s\n\nbody\n' "$h"
+    done; } > .ai/specs/demo.md
+}
+repo; mkspec
+out=$(PYTHONPATH="$here/.." python3 -c 'from artefact import paths; print(paths.specs_dir())')
+check "specs dir defaults to .ai/specs" "$out" "$(pwd -P)/.ai/specs"
+printf 'specs = notes/specs\n' > .ai-paths
+out=$(PYTHONPATH="$here/.." python3 -c 'from artefact import paths; print(paths.specs_dir())')
+check "specs dir reads .ai-paths" "$out" "$(pwd -P)/notes/specs"
+repo; mkspec
+run spec check .ai/specs/demo.md
+check "valid spec exits 0" "$code" "0"
+check "valid spec prints nothing" "$out" ""
+for f in topic status gate repo issue revision base touches; do
+  repo; mkspec
+  grep -v "^$f:" .ai/specs/demo.md > "$tmp/spec.md"; cp "$tmp/spec.md" .ai/specs/demo.md
+  run spec check .ai/specs/demo.md
+  check "missing $f exits 1" "$code" "1"
+  contains "FIELD-MISSING" "$out" "missing $f names FIELD-MISSING"
+done
+repo; mkspec; sed -i 's/^status: ready/status: bogus/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "bad status exits 1" "$code" "1"
+contains "FIELD-BAD" "$out" "bad status names FIELD-BAD"
+repo; mkspec; sed -i 's/^gate: passed/gate: failed — x: y/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "ready with failed gate exits 1" "$code" "1"
+contains "GATE-PAIR" "$out" "ready with failed gate names GATE-PAIR"
+repo; mkspec; sed -i -e 's/^status: ready/status: draft/' -e 's/^gate: passed/gate: failed — x: y/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "failed gate without needs-triage exits 1" "$code" "1"
+for h in 'Problem Statement' Solution 'User Stories' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
+  repo; mkspec; sed -i "s/^## $h$/heading removed/" .ai/specs/demo.md
+  run spec check .ai/specs/demo.md
+  check "missing section $h exits 1" "$code" "1"
+  contains "SECTION-MISSING" "$out" "missing $h names SECTION-MISSING"
+done
+for tok in TBD TODO FIXME '???'; do
+  repo; mkspec; printf '\n%s\n' "$tok" >> .ai/specs/demo.md
+  run spec check .ai/specs/demo.md
+  check "placeholder $tok exits 1" "$code" "1"
+  contains "PLACEHOLDER" "$out" "$tok names PLACEHOLDER"
+done
+repo; mkspec; printf '\n~~~text\nTBD\nTODO\nFIXME\n???\n~~~\n' >> .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "placeholders inside a fence exit 0" "$code" "0"
+repo; run spec check .ai/specs/demo.md
+check "missing spec exits 2" "$code" "2"
+repo; mkspec; cp .ai/specs/demo.md "$tmp/outside.md"
+run spec check "$tmp/outside.md"
+check "spec outside specs dir exits 1" "$code" "1"
+contains "OUTSIDE-SPECS" "$out" "outside file names OUTSIDE-SPECS"
+run spec check "$tmp/outside.md" --outside-reason "example design"
+check "outside reason exits 0" "$code" "0"
+repo; mkspec; sed -i 's/^status: ready/status: bogus/' .ai/specs/demo.md
+before=$(sha256sum .ai/specs/demo.md | cut -d' ' -f1)
+run spec check .ai/specs/demo.md
+check "spec check does not edit the spec" "$(sha256sum .ai/specs/demo.md | cut -d' ' -f1)" "$before"
+
+# spec drift
+driftrepo() { repo
+  git config user.email t@example.com; git config user.name t
+  printf 'a\n' > a.txt; mkdir -p src; printf 'b\n' > src/b.txt
+  git add .; git commit -q -m init
+  mkdir -p .ai/specs
+  { printf -- '---\ntopic: demo\nstatus: ready\ngate: passed\nrepo: r/r\nissue: 0\nrevision: 1\nbase: %s\ntouches:\n  - src/b.txt\n---\n' "$(git rev-parse HEAD)"
+  } > .ai/specs/demo.md
+}
+driftrepo
+run spec drift .ai/specs/demo.md
+check "clean drift exits 0" "$code" "0"
+contains "CLASS: clean" "$out" "clean class"
+contains "ANCESTOR: yes" "$out" "ancestor yes"
+driftrepo; printf 'c\n' >> src/b.txt; git add .; git commit -q -m change
+run spec drift .ai/specs/demo.md
+check "moved path exits 1" "$code" "1"
+contains "CLASS: review" "$out" "review class"
+contains "MOVED: src/b.txt" "$out" "moved path named"
+before=$(sha256sum .ai/specs/demo.md | cut -d' ' -f1)
+run spec drift .ai/specs/demo.md
+check "spec drift does not edit the spec" "$(sha256sum .ai/specs/demo.md | cut -d' ' -f1)" "$before"
+driftrepo; sed -i '/^base:/d' .ai/specs/demo.md
+run spec drift .ai/specs/demo.md
+check "no base exits 0" "$code" "0"
+contains "CLASS: unverified" "$out" "unverified class"
+driftrepo; sed -i -e 's/^touches:$/touches: []/' -e '/^  - src\/b.txt$/d' .ai/specs/demo.md
+run spec drift .ai/specs/demo.md
+check "empty touches exits 0" "$code" "0"
+contains "MOVED: none" "$out" "empty touches reports none"
+driftrepo; sed -i -e 's/^touches:$/touches: []/' -e '/^  - src\/b.txt$/d' .ai/specs/demo.md
+printf 'c\n' >> src/b.txt; git add .; git commit -q -m change
+run spec drift .ai/specs/demo.md
+check "empty touches later commit exits 0" "$code" "0"
+contains "MOVED: none" "$out" "empty touches later commit reports none"
+contains "0 commits over none" "$out" "empty touches later commit zero commits"
+driftrepo; git checkout -q --orphan fork; git commit -q -m orphan
+run spec drift .ai/specs/demo.md
+check "diverged base exits 1" "$code" "1"
+contains "CLASS: semantic-stop" "$out" "semantic-stop class"
+driftrepo; mkdir -p .ai/plans
+{ printf -- '---\nspec: .ai/specs/demo.md@1\nbase: %s\n---\n' "$(git rev-parse HEAD)"; } > .ai/plans/index.md
+run spec drift .ai/specs/demo.md --plan-index .ai/plans/index.md
+check "matching plan index exits 0" "$code" "0"
+{ printf -- '---\nspec: .ai/specs/demo.md@2\nbase: %s\n---\n' "$(git rev-parse HEAD)"; } > .ai/plans/index.md
+run spec drift .ai/specs/demo.md --plan-index .ai/plans/index.md
+check "plan revision mismatch exits 1" "$code" "1"
+contains "CLASS: review" "$out" "revision mismatch reports review"
+
+# review freeze
+freerepo() { repo
+  git config user.email t@example.com; git config user.name t
+  printf 'a\n' > a.txt; git add a.txt; git commit -q -m one; base=$(git rev-parse HEAD)
+  printf 'b\n' >> a.txt; git add a.txt; git commit -q -m two; head=$(git rev-parse HEAD)
+}
+freerepo
+run review freeze --range "$base..$head"
+check "freeze range exits 0" "$code" "0"
+file=$(sed -n 's/^file: //p' <<<"$out")
+check "printed hash matches payload" "$(sed -n 's/^hash: //p' <<<"$out")" "$(sha256sum "$file" | cut -d' ' -f1)"
+contains "diff --git" "$(cat "$file")" "payload holds the diff"
+contains "two" "$(cat "$file")" "payload holds the commit list"
+freerepo
+run review freeze --commit "$head"
+check "freeze commit exits 0" "$code" "0"
+contains "two" "$(cat "$(sed -n 's/^file: //p' <<<"$out")")" "commit payload holds the commit"
+freerepo
+run review freeze --files a.txt
+check "freeze files exits 0" "$code" "0"
+contains "a.txt" "$(cat "$(sed -n 's/^file: //p' <<<"$out")")" "file payload names the file"
+freerepo
+printf 'diff --git a/x b/x\n' > "$tmp/p.diff"
+run review freeze --diff "$tmp/p.diff"
+check "freeze pasted diff exits 0" "$code" "0"
+contains "diff --git a/x b/x" "$(cat "$(sed -n 's/^file: //p' <<<"$out")")" "pasted diff is verbatim"
+freerepo
+run review freeze --range nope..nope
+check "bad ref exits 2" "$code" "2"
+run review freeze --diff "$tmp/missing.diff"
+check "missing diff exits 2" "$code" "2"
+freerepo; mkdir -p .ai/plans/p
+run review freeze --range "$base..$head" --plan .ai/plans/p
+file=$(sed -n 's/^file: //p' <<<"$out")
+case "$file" in "$(pwd -P)"/.ai/sdd/p/*) ok "plan freeze writes to scratch" ;; *) bad "plan freeze writes to scratch" "$file" ;; esac
+freerepo; printf 'dirty\n' >> a.txt
+run review freeze --range "$base..$head"
+check "dirty tree recorded exits 0" "$code" "0"
+contains "dirty" "$out" "identity records dirty tree"
+
+# root commit freeze
+repo
+git config user.email t@example.com; git config user.name t
+printf 'a\n' > a.txt; git add a.txt; git commit -q -m root; rootsha=$(git rev-parse HEAD)
+run review freeze --commit "$rootsha"
+check "freeze root commit exits 0" "$code" "0"
+file=$(sed -n 's/^file: //p' <<<"$out")
+contains "diff --git" "$(cat "$file")" "root commit payload holds diff"
+contains "root" "$(cat "$file")" "root commit payload holds subject"
+
+# dev-tools/artefact/tests/test.sh
+ledger() { cat > "$tmp/ledger.txt" <<'MD'
+- Critical, src/a.ts:10, null deref on empty list
+- Important, src/b.ts:20, missing error path
+- Minor, src/c.ts:30, rename this variable
+MD
+}
+repo; ledger
+run review check-ledger "$tmp/ledger.txt"
+check "clean ledger exits 0" "$code" "0"
+contains "Critical" "$out" "counts Critical"
+contains "Important" "$out" "counts Important"
+printf -- '- blocking, src/a.ts:1, one\n- required, src/a.ts:2, two\n- important, src/a.ts:3, three\n- nit, src/a.ts:4, four\n- optional, src/a.ts:5, five\n- suggestion, src/a.ts:6, six\n' > "$tmp/foreign.txt"
+run review check-ledger "$tmp/foreign.txt"
+check "foreign severities exit 0" "$code" "0"
+printf 'praise, src/a.ts:1, nice work\n' > "$tmp/bad.txt"
+run review check-ledger "$tmp/bad.txt"
+check "praise exits 1" "$code" "1"
+printf 'learning, src/a.ts:1, learned something\n' > "$tmp/bad.txt"
+run review check-ledger "$tmp/bad.txt"
+check "learning exits 1" "$code" "1"
+printf 'Critical, src/a.ts, no line number\n' > "$tmp/bad.txt"
+run review check-ledger "$tmp/bad.txt"
+check "missing location line exits 1" "$code" "1"
+run review check-ledger --file "$tmp/bad.txt"
+check "location line tolerated with --file" "$code" "0"
+printf 'Critical, src/a.ts:1, TODO\n' > "$tmp/bad.txt"
+run review check-ledger "$tmp/bad.txt"
+check "placeholder remainder exits 1" "$code" "1"
+printf 'Important, src/a.ts:1, missing check CWE-79\n' > "$tmp/cwe.txt"
+run review check-ledger "$tmp/cwe.txt"
+contains "CWE-79" "$out" "CWE id preserved"
+run review check-ledger "$tmp/nope.txt"
+check "missing ledger exits 2" "$code" "2"
+ledger
+run review settle "$tmp/ledger.txt" --finding 1 --disposition addressed --evidence "fixed in a1b2"
+check "settle exits 0" "$code" "0"
+check "settle appends one line" "$(wc -l < "$tmp/ledger.txt.settled.jsonl" | tr -d ' ')" "1"
+python3 - "$tmp/ledger.txt.settled.jsonl" <<'PY'
+import json, sys
+row = json.loads(open(sys.argv[1]).read().splitlines()[0])
+assert row["finding"] == 1 and row["disposition"] == "addressed"
+assert row["evidence"] == "fixed in a1b2" and len(row["tree"]) == 40 and row["timestamp"]
+PY
+check "settle record fields hold" "$?" "0"
+run review settle "$tmp/ledger.txt" --finding 9 --disposition addressed --evidence x
+check "unknown finding exits 1" "$code" "1"
+run review settle "$tmp/ledger.txt" --finding 2 --disposition addressed --evidence ""
+check "empty evidence exits 1" "$code" "1"
+run review settle "$tmp/ledger.txt" --finding 1 --disposition refuted --evidence "again"
+check "second disposition exits 1" "$code" "1"
+run review settle "$tmp/ledger.txt" --finding 1 --disposition refuted --evidence "again" --force
+check "second disposition with --force exits 0" "$code" "0"
+check "settle never edits the ledger" "$(wc -l < "$tmp/ledger.txt" | tr -d ' ')" "3"
+run review status "$tmp/ledger.txt"
+check "status exits 0" "$code" "0"
+contains "addressed" "$out" "status shows the disposition"
+contains "open" "$out" "status shows open findings"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

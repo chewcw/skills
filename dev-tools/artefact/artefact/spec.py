@@ -1,0 +1,258 @@
+from __future__ import annotations
+import re
+import sys
+from pathlib import Path
+from . import paths
+
+
+_REQUIRED_FIELDS = ("topic", "status", "gate", "repo", "issue", "revision", "base", "touches")
+_REQUIRED_SECTIONS = ("Problem Statement", "Solution", "User Stories", "Implementation Decisions",
+                     "Seams", "Testing Decisions", "Out of Scope", "Further Notes", "Revisions")
+_PLACEHOLDER_RE = re.compile(r"(?<![A-Za-z0-9_])(TBD|TODO|FIXME)(?![A-Za-z0-9_])|\?\?\?")
+
+
+def parse_frontmatter(text: str) -> tuple[dict, int]:
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}, 0
+    end = None
+    for i in range(1, len(lines)):
+        if lines[i].strip() == "---":
+            end = i
+            break
+    if end is None:
+        return {}, 0
+    data: dict = {}
+    i = 1
+    while i < end:
+        line = lines[i]
+        if ":" in line:
+            key, value = line.split(":", 1)
+            key = key.strip()
+            value = value.strip()
+            if key == "touches":
+                if value == "[]":
+                    data[key] = []
+                    i += 1
+                    continue
+                if value == "":
+                    collected: list[str] = []
+                    i += 1
+                    while i < end and lines[i].strip().startswith("- "):
+                        item = lines[i].strip()[2:].strip()
+                        if item.startswith(("'", '"')) and item.endswith(("'", '"')) and len(item) >= 2:
+                            item = item[1:-1]
+                        collected.append(item)
+                        i += 1
+                    data[key] = collected
+                    continue
+                data[key] = value
+            else:
+                data[key] = value
+        i += 1
+    body_start = end + 2
+    return data, body_start
+
+
+def _field_line(lines: list[str], name: str) -> int:
+    for i, line in enumerate(lines, 1):
+        stripped = line.lstrip()
+        if stripped.startswith(f"{name}:"):
+            return i
+    return 1
+
+
+def cmd_spec_check(args) -> int:
+    path_str = args.file
+    p = Path(path_str)
+    if not p.is_file():
+        print(f"error: spec file not found: {path_str}", file=sys.stderr)
+        return 2
+    text = p.read_text()
+    lines = text.splitlines()
+    fm, _ = parse_frontmatter(text)
+    display = path_str
+    findings: list[str] = []
+
+    specs_dir = paths.specs_dir().resolve()
+    try:
+        resolved = p.resolve()
+        inside = resolved == specs_dir or resolved.is_relative_to(specs_dir)
+    except (ValueError, AttributeError):
+        inside = str(resolved).startswith(str(specs_dir) + "/") or resolved == specs_dir
+    if not inside and not getattr(args, "outside_reason", ""):
+        findings.append(f"{display}:1: OUTSIDE-SPECS file sits outside the specs directory; add --outside-reason TEXT")
+
+    for name in _REQUIRED_FIELDS:
+        if name not in fm:
+            findings.append(f"{display}:1: FIELD-MISSING {name}")
+
+    # values
+    if "status" in fm:
+        if fm["status"] not in {"draft", "ready", "needs-triage", "local-only"}:
+            findings.append(f"{display}:{_field_line(lines, 'status')}: FIELD-BAD status must be one of draft, ready, needs-triage, local-only")
+    if "revision" in fm:
+        val = fm["revision"]
+        if not (isinstance(val, str) and re.fullmatch(r"[1-9][0-9]*", val)):
+            findings.append(f"{display}:{_field_line(lines, 'revision')}: FIELD-BAD revision must be a positive integer")
+    if "touches" in fm:
+        if not isinstance(fm["touches"], list):
+            findings.append(f"{display}:{_field_line(lines, 'touches')}: FIELD-BAD touches must be a list")
+    if "base" in fm:
+        val = fm["base"]
+        if not (isinstance(val, str) and re.fullmatch(r"[0-9a-fA-F]{7,40}", val)):
+            findings.append(f"{display}:{_field_line(lines, 'base')}: FIELD-BAD base must be a hex string of 7 to 40 characters")
+    if "issue" in fm:
+        val = fm["issue"]
+        ok_issue = val == "0" or val == "none"
+        if not ok_issue:
+            if not (isinstance(val, str) and re.fullmatch(r"[1-9][0-9]*", val)):
+                ok_issue = False
+            else:
+                ok_issue = True
+        if not ok_issue:
+            findings.append(f"{display}:{_field_line(lines, 'issue')}: FIELD-BAD issue must be 0, none, or a positive integer")
+
+    # gate pair
+    status = fm.get("status")
+    gate = fm.get("gate")
+    gate_line = _field_line(lines, "gate") if "gate" in fm else 1
+    status_line = _field_line(lines, "status") if "status" in fm else 1
+    if status == "ready" and isinstance(gate, str) and not gate.startswith("passed"):
+        findings.append(f"{display}:{gate_line}: GATE-PAIR status ready requires gate starting with passed")
+    if isinstance(gate, str) and gate.startswith("failed") and status != "needs-triage":
+        findings.append(f"{display}:{status_line}: GATE-PAIR gate starting with failed requires status needs-triage")
+
+    # sections
+    headings_present = set()
+    for line in lines:
+        m = re.match(r"##\s+(.+?)\s*$", line)
+        if m:
+            headings_present.add(m.group(1).strip())
+    for h in _REQUIRED_SECTIONS:
+        if h not in headings_present:
+            findings.append(f"{display}:1: SECTION-MISSING {h}")
+
+    # placeholders outside fences
+    fence = False
+    for i, line in enumerate(lines, 1):
+        stripped = line.strip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        m = _PLACEHOLDER_RE.search(line)
+        if m:
+            token = m.group(0)
+            findings.append(f"{display}:{i}: PLACEHOLDER {token}")
+
+    for f in findings:
+        print(f)
+    return 1 if findings else 0
+
+
+def _git(args):
+    import subprocess
+    return subprocess.run(["git"] + args, capture_output=True, text=True)
+
+
+def _short_sha(ref):
+    r = _git(["rev-parse", "--short", ref])
+    out = (r.stdout or "").strip()
+    return out if out else ref
+
+
+def cmd_spec_drift(args) -> int:
+    path_str = args.file
+    p = Path(path_str)
+    if not p.is_file():
+        print(f"error: spec file not found: {path_str}", file=sys.stderr)
+        return 2
+    text = p.read_text()
+    fm, _ = parse_frontmatter(text)
+
+    base = fm.get("base", "")
+    touches = fm.get("touches", [])
+    if not isinstance(touches, list):
+        if touches in (None, "", "none"):
+            touches = []
+        else:
+            touches = [str(touches)]
+    revision = fm.get("revision", "")
+
+    plan_index = getattr(args, "plan_index", "") or ""
+    mismatch = False
+    if plan_index:
+        idx_p = Path(plan_index)
+        if idx_p.is_file():
+            idx_fm, _ = parse_frontmatter(idx_p.read_text())
+            index_spec = idx_fm.get("spec", "")
+            index_base = idx_fm.get("base", "")
+            rev = ""
+            s = str(index_spec)
+            if "@" in s:
+                rev = s.rsplit("@", 1)[-1]
+            if rev and str(rev) != str(revision):
+                mismatch = True
+            if index_base not in (None, "", "none"):
+                base = index_base
+
+    no_base = base in (None, "", "none")
+
+    moved = []
+    commit_count = 0
+    ancestor = None
+    if not no_base:
+        ar = _git(["merge-base", "--is-ancestor", str(base), "HEAD"])
+        ancestor = (ar.returncode == 0)
+        if ancestor and touches:
+            lr = _git(["log", "--oneline", f"{base}..HEAD", "--"] + [str(t) for t in touches])
+            commit_count = len([ln for ln in (lr.stdout or "").splitlines() if ln.strip()])
+            dr = _git(["diff", "--name-only", f"{base}..HEAD", "--"] + [str(t) for t in touches])
+            moved = [ln.strip() for ln in (dr.stdout or "").splitlines() if ln.strip()]
+
+    if no_base:
+        cls = "unverified"
+    elif not ancestor:
+        cls = "semantic-stop"
+    elif mismatch:
+        cls = "review"
+    elif not touches:
+        cls = "clean"
+    elif moved:
+        cls = "review"
+    else:
+        cls = "clean"
+
+    if cls in ("clean", "unverified"):
+        code = 0
+    else:
+        code = 1
+    if mismatch:
+        code = 1
+        cls = "review"
+
+    short = "none" if no_base else _short_sha(str(base))
+    paths_display = ", ".join(str(t) for t in touches) if touches else "none"
+    moved_display = ", ".join(moved[:3]) if moved else "none"
+    ancestor_display = "unknown" if no_base else ("yes" if ancestor else "no")
+
+    if cls == "review" and mismatch:
+        nxt = "re-plan the affected tasks"
+    elif cls == "review":
+        nxt = "review the moved paths"
+    elif cls == "semantic-stop":
+        nxt = "rebase or update base"
+    elif cls == "unverified":
+        nxt = "set base in the spec frontmatter"
+    else:
+        nxt = "none"
+
+    print(f"DRIFT: {path_str}")
+    print(f"BASE: {short}, {commit_count} commits over {paths_display}")
+    print(f"ANCESTOR: {ancestor_display}")
+    print(f"MOVED: {moved_display}")
+    print(f"CLASS: {cls}")
+    print(f"NEXT: {nxt}")
+    return code
