@@ -30,7 +30,9 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/intake/capture" \
   "$tmp/skills/review/code-review" \
   "$tmp/skills/ship/retrospective" \
-  "$tmp/skills/define/spec-to-issue"
+  "$tmp/skills/define/spec-to-issue" \
+  "$tmp/skills/ship/finish-branch" \
+  "$tmp/skills/define/spec-from-issue"
 # The fake executing-plans fixture carries no flat site, while the real
 # INTERP_BASELINE freezes one. Drop that entry from every temp gate copy.
 # After Task 5 deletes the entry upstream there is nothing to strip.
@@ -139,6 +141,7 @@ description: routes inbound reports
 ---
 
 Link each child as a child of one umbrella parent. Link each ticketed proposal as a child of the retro parent.
+Report the URL from `work-queue url --issue <n>`.
 MD
 
 cat > "$tmp/skills/intake/capture/SKILL.md" <<'MD'
@@ -184,6 +187,31 @@ description: publishes a spec onto an issue
 <!-- triage: route=agent:plan | reject=- -->
 
 Park the issue at human:triage when no priority value is present. Reason: priority undecided.
+- issue URL: `work-queue url --issue <n>`
+MD
+
+cat > "$tmp/skills/ship/finish-branch/SKILL.md" <<'MD'
+---
+name: finish-branch
+description: finishes a branch
+---
+
+```bash
+skill-msg question --id Q4a --title "Capture a demo?" --option "Yes" --option "No" --default B
+skill-msg question --id Q4 \
+  --option "Merge back to <base-branch> locally" \
+  --option "Push as new branch and create a Pull Request" \
+  --default C
+```
+MD
+
+cat > "$tmp/skills/define/spec-from-issue/SKILL.md" <<'MD'
+---
+name: spec-from-issue
+description: writes a spec from an issue
+---
+
+Report the URL from `work-queue url --issue <n>`.
 MD
 
 cp -R "$tmp/skills" "$pristine/skills"
@@ -191,7 +219,7 @@ restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "10 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "12 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -399,6 +427,26 @@ restore
 drop_needle build/git-worktrees/SKILL.md "No \`.ai/\` link is created"
 run_gate; check "a lost no-link needle exits 1" "$code" "1"
 check_contains "the refusal names the worktree skill" "$out" "git-worktrees/SKILL.md"
+
+# Message and URL contract needles fail when lost.
+echo "message and URL contracts"
+reset_gate
+for pair in \
+  "ship/finish-branch/SKILL.md|skill-msg question --id Q4a" \
+  "ship/finish-branch/SKILL.md|--option \"Push as new branch and create a Pull Request\"" \
+  "intake/triage/SKILL.md|work-queue url --issue <n>" \
+  "define/spec-from-issue/SKILL.md|work-queue url --issue <n>" \
+  "define/spec-to-issue/SKILL.md|work-queue url --issue <n>"; do
+  file=${pair%%|*}
+  needle=${pair#*|}
+  restore
+  drop_needle "$file" "$needle"
+  run_gate
+  check "missing needle fails the gate: $needle" "$code" "1"
+  check_contains "failure names the lost needle: $needle" "$out" "$needle"
+done
+reset_gate
+restore
 
 # Vendored contract drift: the gate must refuse when one issue-publishing.md copy drifts.
 echo "vendored reference copies"
