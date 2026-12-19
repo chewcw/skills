@@ -1037,6 +1037,19 @@ def _route_fail(path: str, n: int, missing: str) -> None:
     )
 
 
+def _apply_route_labels(num, kind, priority, extra_labels, dry):
+    labels.apply_queue_label(num, "agent:plan", dry)
+    labels.clear_assignees(num, dry)
+    current = labels.labels_of(num) or ""
+    if kind and not labels.kind_in(current):
+        labels.add_label(num, kind, dry)
+    if priority and not labels.priority_in(current):
+        labels.add_label(num, priority, dry)
+    for label in extra_labels:
+        if label:
+            labels.add_label(num, label, dry)
+
+
 def cmd_publish_spec(args, dry) -> int:
     path = _opt(args, "--spec") or ""
     issue = _opt(args, "--issue")
@@ -1194,12 +1207,20 @@ def cmd_publish_spec(args, dry) -> int:
 
     if new:
         tracker.get().preflight()
-        num = create_issue(topic, marked, kind, "agent:plan", extra_labels, False, priority)
-        if not num:
-            errors.die("could not create a spec issue")
+        labels.ensure_labels(False)
         spec_in = "body"
-        # Write the frontmatter as soon as the spec is published.
-        artefacts.set_frontmatter_fields(path, {"issue": str(num), "spec_in": spec_in})
+        if matches:
+            num = str(matches[0])
+            # Record the issue before labels attach so a failed label step can retry it.
+            artefacts.set_frontmatter_fields(path, {"issue": num, "spec_in": spec_in})
+            _apply_route_labels(num, kind, priority, extra_labels, False)
+            print(f"adopted existing issue #{num}")
+        else:
+            num = create_issue(topic, marked, kind, "agent:plan", extra_labels, False, priority)
+            if not num:
+                errors.die("could not create a spec issue")
+            # Write the frontmatter as soon as the spec is published.
+            artefacts.set_frontmatter_fields(path, {"issue": str(num), "spec_in": spec_in})
     else:
         num = str(issue)
         tracker.get().preflight()
@@ -1223,16 +1244,7 @@ def cmd_publish_spec(args, dry) -> int:
         # Write the frontmatter as soon as the spec is published.
         artefacts.set_frontmatter_fields(path, {"issue": str(num), "spec_in": spec_in})
         # Route the existing issue onto the plan rung and release any claim.
-        labels.apply_queue_label(num, "agent:plan", False)
-        labels.clear_assignees(num, False)
-        current_labels_now = labels.labels_of(num) or ""
-        if kind and not labels.kind_in(current_labels_now):
-            labels.add_label(num, kind, False)
-        if priority and not labels.priority_in(current_labels_now):
-            labels.add_label(num, priority, False)
-        for label in extra_labels:
-            if label:
-                labels.add_label(num, label, False)
+        _apply_route_labels(num, kind, priority, extra_labels, False)
 
     # Post the triage marker once when absent.
     if gates.comment_count(num, gates.TRIAGE_MARK) == 0:

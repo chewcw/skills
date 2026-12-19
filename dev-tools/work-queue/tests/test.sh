@@ -2594,5 +2594,43 @@ check "the publish exits 2" "$rc" "2"
 contains "could not read the open issues" "$out" "the refusal names the failed read"
 check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
 
+clear_issue_labels() { # $1 issue number
+  python3 - "$FAKEGH_STATE" "$1" <<'INNER'
+import json, sys
+p, n = sys.argv[1], int(sys.argv[2])
+d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == n:
+        i["labels"] = []
+json.dump(d, open(p, "w"), indent=1)
+INNER
+}
+
+echo "T73 publish-spec --new adopts the open issue that carries the same marked spec"
+newrepo; seed; "$queue" init >/dev/null
+spec_new adopt-me .ai/specs/adopt-me.md
+"$queue" publish-spec --spec .ai/specs/adopt-me.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
+check "the first publish exits 0" "$?" "0"
+num=$(spec_issue adopt-me)
+clear_issue_labels "$num"
+spec_new adopt-me .ai/specs/adopt-me.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$("$queue" publish-spec --spec .ai/specs/adopt-me.md --new --kind kind:feature --priority priority:normal --dry-run 2>&1); check "the dry run exits 0" "$?" "0"
+contains "would: publish .ai/specs/adopt-me.md to #$num" "$out" "the dry run names the adopted issue"
+check "the dry run created no issue" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+check "the dry run wrote no frontmatter" "$(grep -c '^issue: 0$' .ai/specs/adopt-me.md)" "1"
+out=$("$queue" publish-spec --spec .ai/specs/adopt-me.md --new --kind kind:feature --priority priority:normal 2>&1); rc=$?
+check "the retry exits 0" "$rc" "0"
+contains "adopted existing issue #$num" "$out" "the retry names the adopted issue"
+check "no second issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+has "agent:plan" "$(labels_of_issue "$num")" "the rung landed on the adopted issue"
+has "kind:feature" "$(labels_of_issue "$num")" "the kind landed on the adopted issue"
+has "priority:normal" "$(labels_of_issue "$num")" "the priority landed on the adopted issue"
+check "the frontmatter names the adopted issue" "$(grep -c "^issue: $num$" .ai/specs/adopt-me.md)" "1"
+check "the frontmatter records the body shape" "$(grep -c '^spec_in: body$' .ai/specs/adopt-me.md)" "1"
+check "the triage marker posted once" "$(jq -r --argjson n "$num" '.issues[] | select(.number==$n) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
+check "the close-out line landed once" "$(grep -c "^Issue #$num: once the plan is sealed" .ai/specs/adopt-me.md)" "1"
+contains "route: agent:plan" "$out" "the route report still prints"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
