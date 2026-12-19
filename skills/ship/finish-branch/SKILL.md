@@ -1,7 +1,7 @@
 ---
 name: finish-branch
 description: Use this skill when a feature branch holds finished work and you must decide what happens to it next. The choices are merge it into main, push it and open a PR, keep the branch, or get rid of it. Then tidy up the branch or worktree. Triggers include "the feature is done", "merge it into main", "get rid of it", "it didn't pan out", and "clean up after yourself". Not for writing a commit message, a PR description, or release notes. Not for reviewing a diff.
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Finish branch
@@ -69,16 +69,16 @@ Once per branch, after Step 1 is green and before the menu. Capture happens here
 the merge in Step 5 or the cleanup in Step 6 can delete the worktree, and a bundle recorded
 against a different head commit is not evidence for this code.
 
-```
-Tests are green. Before the integration menu:
+Print the question block with:
 
-  ❓ **Q4a** — Capture a demo of this branch for the PR?
-
-    - **A.** Yes — run demo-evidence now (it will ask which surface)
-    - **B.** No — skip, no evidence in the PR [default]
-    - **C.** Decide later — I will not capture; you can ask any time before the PR opens
-
-  Reply with the question id and a letter, for example `Q4a B`. Silence takes the default.
+```bash
+skill-msg question --id Q4a \
+  --title "Capture a demo of this branch for the PR?" \
+  --lead "Tests are green. Before the integration menu:" \
+  --option "Yes — run demo-evidence now (it will ask which surface)" \
+  --option "No — skip, no evidence in the PR" \
+  --option "Decide later — I will not capture; you can ask any time before the PR opens" \
+  --default B
 ```
 
 - **No answer yet? Take Q4a option B and continue to Step 4 (`Q4`).** The capture is never a gate.
@@ -101,33 +101,32 @@ branch and head commit.
 
 **Normal repo and named-branch worktree — present exactly these 3 options:**
 
-```
-Implementation complete. What would you like to do?
+Print the menu with:
 
-❓ **Q4** — Integration choice
-
-- **A.** Merge back to <base-branch> locally
-- **B.** Push and create a Pull Request
-- **C.** Keep the branch as-is (I'll handle it later) [default]
-
-Reply with the question id and a letter, for example `Q4 A`.
+```bash
+skill-msg question --id Q4 \
+  --title "Integration choice" \
+  --lead "Implementation complete. What would you like to do?" \
+  --option "Merge back to <base-branch> locally" \
+  --option "Push and create a Pull Request" \
+  --option "Keep the branch as-is (I'll handle it later)" \
+  --default C
 ```
 
 **Detached HEAD — present exactly these 2 options:**
 
+Print the menu with:
+
+```bash
+skill-msg question --id Q4 \
+  --title "Integration choice" \
+  --lead "Implementation complete. You're on a detached HEAD (externally managed workspace)." \
+  --option "Push as new branch and create a Pull Request" \
+  --option "Keep as-is (I'll handle it later)" \
+  --default B
 ```
-Implementation complete. You're on a detached HEAD (externally managed workspace).
 
-❓ **Q4** — Integration choice
-
-- **A.** Push as new branch and create a Pull Request
-- **B.** Keep as-is (I'll handle it later) [default]
-
-Reply with the question id and a letter, for example `Q4 A`.
-```
-
-Present the menu exactly as written — concise, with every option coming
-from the list above. Discarding the work happens only in response to your
+Discarding the work happens only in response to your
 human partner explicitly asking for it (see "If your human partner asks to
 discard the work" below). A reply that names only a letter or a bare number
 answers neither question. Name the pending ids (`Q4a`, `Q4`) and ask again.
@@ -248,7 +247,7 @@ your report:
     uvx --from chewcw-work-queue@latest work-queue docs
 
 Commands in this skill show the bare name. Run each with the uvx prefix unless
-`work-queue` is already on PATH. Install locally (`uv tool install
+the tool is already on PATH. Install locally (`uv tool install
 chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
 one job. The labels, gates and drift rules are printed by `work-queue docs`.
 

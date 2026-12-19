@@ -43,6 +43,7 @@ transient failure is visible even when the retry succeeds.
 ## Commands
 
     work-queue docs                 print the pipeline reference: labels, rules, gates
+    work-queue url --issue N   print the canonical issue URL
     work-queue init                 create or repair the label vocabulary
     work-queue list --stage LABEL   open issues at that rung, frontier only
     work-queue claim --stage LABEL  take one item, print its artefact

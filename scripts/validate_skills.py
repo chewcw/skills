@@ -435,6 +435,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "work-queue kind --issue <n> --to kind:<value>",
             "work-queue priority --issue <n> --to priority:<value>",
             "priority undecided",
+            "work-queue url --issue <n>",
         ],
     },
     "git-worktrees": {
@@ -496,6 +497,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "SKILL.md": [
             "child of one umbrella parent",
             "child of the retro parent",
+            "work-queue url --issue <n>",
         ],
     },
     "capture": {
@@ -512,6 +514,19 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "retrospective": {
         "SKILL.md": [
             "child of the retro parent",
+        ],
+    },
+    "finish-branch": {
+        "SKILL.md": [
+            "skill-msg question --id Q4a",
+            "skill-msg question --id Q4",
+            '--option "Merge back to <base-branch> locally"',
+            '--option "Push as new branch and create a Pull Request"',
+        ],
+    },
+    "spec-from-issue": {
+        "SKILL.md": [
+            "work-queue url --issue <n>",
         ],
     },
 }

@@ -120,6 +120,8 @@ An edge between two issues goes through it as well:
 
 - **No blank content.** Every verb that takes a body refuses a missing, empty or
   whitespace-only file, and refuses a body with no heading.
+- **`url --issue N` prints the canonical issue URL.** It resolves the issue through the
+  tracker and prints one `https://github.com/<owner>/<name>/issues/<N>` line. It writes nothing.
 - **Every write is read back.** A label, a comment or a body that did not land exits 3.
 - **A marker is never alone.** A comment whose only content is a marker renders as a blank
   bubble, so `comment --marker` refuses it.
