@@ -1,7 +1,7 @@
 ---
 name: executing-plans
 description: Use this skill to run a written implementation plan in this session. Work through its tasks one at a time, with a review checkpoint between tasks. The signal against subagent-driven-development is that one session does every task and pauses at each checkpoint. Subagent-driven-development instead sends one fresh subagent for each independent task. This skill also triggers on "run the plan", "execute the plan at .ai/plans/...", and "run task 2 of the plan".
-compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
+compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Executing Plans
@@ -109,7 +109,7 @@ work-queue claim --stage agent:build --issue <n>
 
 Exit 1 means another runner holds it. Stop. `claim` prints the plan directory. If that directory disagrees with the plan you were handed, stop and ask. Two plans for one issue is drift. `work-queue verify` will report it either way.
 
-Record each finished task in the plan's scratch ledger, `$(ai-path sdd --name <plan-name>)/progress.md` — where `<plan-name>` is the plan directory name, falling back to `.ai/sdd/<plan-name>/progress.md` where neither `ai-path` nor `uvx` is available. Resolve that path to an absolute path before any `cd`. A relative path breaks after a directory move. Never create `progress.md` in the plan directory. That directory is the sealed artefact.
+The ledger is `$(ai-path sdd --name <plan-name>)/progress.md`. Write every ledger entry with `artefact plan progress --plan <plan-dir>`. Never create `progress.md` in the plan directory. That directory is the sealed artefact.
 
 When every task is done and the work is merged or handed off, close the loop:
 
@@ -318,7 +318,7 @@ skip condition applied.
 1. Read the plan directory (`$(ai-path plans)/<plan-name>`): start with `00-index.md` (goal, constraints, conventions, task table)
 2. Review critically — identify any questions or concerns about the plan
 3. If concerns: Raise them with your human partner before starting
-4. If no concerns: Create todos for the plan's tasks and proceed
+4. If no concerns: Run `artefact plan verify <plan-dir>`. Fix the failed files as it prints, then create todos for the plan's tasks and proceed
 
 ### Step 3: Execute Tasks
 
@@ -327,7 +327,7 @@ For each task:
 2. Read that task's file (`NN-<task>.md`) plus the index's Global Constraints and Conventions. Never load all task files at once
 3. Follow each step exactly (the task file has bite-sized steps)
 4. Run verifications as specified
-5. Mark as completed
+5. Record `artefact plan progress --plan <plan-dir> --task <N> --status complete --note "<summary>"`, then mark as completed
 
 The plan index Decisions line may name an Accepted ADR. A conflict with that ADR stops the task. A missing ADR file stops the task too. Escalate both cases to the human. Edit no ADR file.
 

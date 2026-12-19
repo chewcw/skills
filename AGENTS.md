@@ -74,8 +74,8 @@
   - `git fetch --tags`, then `git tag --list '<tool>-v*'` to list the tool tag series.
   - Pick the next number above the highest tag. Stop and report if the computed tag already exists.
   - Write `__version__` in `dev-tools/<tool>/<pkg>/__init__.py`. Update the `--version` assertion in `dev-tools/<tool>/tests/test.sh`. Run the tool tests. Then commit.
-- Then tag per tool so CI publishes to PyPI (one workflow per tag prefix: `release-ai-path.yml` on `ai-path-v*`, `release-work-queue.yml` on `work-queue-v*`):
-  - `git tag ai-path-v<next>`, `git tag work-queue-v<next>` — tag only the tool you changed.
+- Then tag per tool so CI publishes to PyPI (one workflow per tag prefix: `release-ai-path.yml` on `ai-path-v*`, `release-work-queue.yml` on `work-queue-v*`, `release-artefact.yml` on `artefact-v*`):
+  - `git tag ai-path-v<next>`, `git tag work-queue-v<next>`, `git tag artefact-v<next>` — tag only the tool you changed.
   - The gate (`bump_tool_ref.py --check`, `--audit`) fails on a hand-edited install reference or a pin.
 
 ## Prompt budget

@@ -58,6 +58,7 @@ description: writes plans
 Status lives in `$(ai-path sdd --name <plan-name>)/progress.md`.
 Record status there, never in this plan directory.
 Never write execution state into the plan directory.
+Plan commands: `artefact plan create`, `artefact plan check`, `artefact plan seal`, `artefact plan verify`, `artefact plan archive`.
 Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
 MD
 
@@ -82,6 +83,7 @@ Without `executing-plans`, read the version yourself.
 Run `git ls-remote --tags origin` before the first dispatch.
 Record one ledger line for it.
 Amend a mechanical mismatch in the task brief. Stop on a semantic one.
+Use `artefact plan progress` for every ledger write. Run `artefact plan verify <plan-dir>` before Task 1.
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/implementer-prompt.md" <<'MD'
@@ -109,6 +111,7 @@ Record one ledger line for the read. Never retag a spent number.
 Record status in `$(ai-path sdd --name <plan-name>)/progress.md`. Never create `progress.md` in the plan directory.
 A worktree's `.ai/` is a symlink to the main checkout's. Never delete or move it.
 If missing, or no reviewer can be dispatched, self-review the diff.
+Use `artefact plan progress` for every ledger write. Run `artefact plan verify <plan-dir>` before Task 1.
 MD
 
 cat > "$tmp/skills/build/git-worktrees/SKILL.md" <<'MD'

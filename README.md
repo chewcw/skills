@@ -32,8 +32,9 @@ one has to be able to work alone.
 
     uv tool install chewcw-work-queue
     uv tool install chewcw-ai-path
+    uv tool install chewcw-artefact
 
-The commands are `work-queue` and `ai-path`; the distribution names carry the `chewcw-` prefix.
+The commands are `work-queue`, `ai-path`, and `artefact`; the distribution names carry the `chewcw-` prefix.
 `uv tool install` writes its shim to `~/.local/bin`, which has to be on `PATH`.
 
 Skills install `@latest` and carry no version. The tool is resolved again on every run, so the
@@ -56,6 +57,7 @@ One command, no install:
     bash scripts/test_bump_tool_ref.sh
     bash dev-tools/work-queue/tests/test.sh
     bash dev-tools/ai-path/tests/test.sh
+    bash dev-tools/artefact/tests/test.sh
 
 `gate.yml` runs the tool suites on Python 3.9, 3.11 and 3.14, the skill checks on 3.11, and a
 packaging job that installs each tool into a bare interpreter.
@@ -68,7 +70,7 @@ packaging job that installs each tool into a bare interpreter.
 
 No skill changes. Skills install `@latest` and name no version, so a release never touches them.
 
-Each tool publishes from its own workflow file: PyPI keys a trusted publisher on the workflow
+Each tool publishes from its own workflow file: `release-ai-path.yml`, `release-work-queue.yml`, and `release-artefact.yml`. PyPI keys a trusted publisher on the workflow
 filename, and the release files share the `pypi` environment. Authentication is OIDC, so no token is
 stored.
 

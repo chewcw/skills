@@ -1,7 +1,7 @@
 ---
 name: test-driven-development
 description: Write the failing test before the code it demands. Pass the entry gate before any code at all. Use this skill for any implementation, such as a bug fix, a small change, a refactor, or a quick ask. Use it when you execute plan steps, where it governs the test cycle in a writing-plans task file. It decides how one test is written. It does not decide which behaviours get tests, or at what level. That is test-plan. The entry gate asks file-or-inline before the first line of code. Its exemption is a printed plan path or a queue claim receipt. Trigger words include "add a test", "fix this bug", "write tests for this", "just make this change", and "no plan, just do it". It also answers a green run that proves nothing, such as "the test passed on its first run". A first-run pass is a bug in the test. It owns the regression guard after a bug fix. Trigger phrases are "the bug is fixed, make sure it stays fixed" and "add a test so this cannot come back". The fix is not done until a test fails without it.
-compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Test-Driven Development
@@ -33,17 +33,14 @@ Runs before the first line of production code, in every session, at every size. 
 the one rung above the cycle: the cycle says how code gets written, the gate says
 whether this session is allowed to write it.
 
-**The exemption comes first.** Work backed by a plan file or a claimed queue item passes.
-Print the receipt in one line, then go on:
+**The exemption comes first.** Work backed by a plan that passes `artefact plan verify <plan-dir>`, or by a claimed queue item, passes. Print one receipt line, then go on:
 
 ```
-gate: exempt — plan .ai/plans/2026-12-08-login/00-index.md
+gate: exempt — plan verify .ai/plans/2026-12-08-login
 gate: exempt — claim #6 at agent:build
 ```
 
-A receipt is a path you read from disk, or the `artefact:` line of a `work-queue claim`
-that is yours. A feeling that the work is plan-backed is not a receipt. When there is
-no receipt, the gate fires.
+A receipt is a passing `artefact plan verify`, a plan path from disk, or the `artefact:` line of a `work-queue claim` that is yours. With no receipt, the gate fires.
 
 **Otherwise, ask.** One message, two branches, one recommendation. Scale it to the size
 of the ask: a one-line typo fix gets one short sentence, not a page.

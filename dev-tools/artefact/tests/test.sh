@@ -1,0 +1,349 @@
+#!/usr/bin/env bash
+# dev-tools/artefact/tests/test.sh
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+art="$here/../bin/artefact"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+pass=0 fail=0
+ok() { pass=$((pass + 1)); printf '  ok   %s\n' "$1"; }
+bad() { fail=$((fail + 1)); printf '  FAIL %s — %s\n' "$1" "${2:-}"; }
+check() { [ "$2" = "$3" ] && ok "$1" || bad "$1" "expected [$3] got [$2]"; }
+contains() { case "$2" in *"$1"*) ok "$3" ;; *) bad "$3" "no '$1' in: $2" ;; esac; }
+run() { out=$("$art" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
+repo() { rm -rf "$tmp/r"; mkdir -p "$tmp/r"; git -C "$tmp/r" init -q; cd "$tmp/r" || exit 1; }
+py_paths() { PYTHONPATH="$here/.." python3 -c 'from artefact import paths
+print(paths.plans_dir()); print(paths.sdd_dir()); print(paths.seal_name())'; }
+
+repo
+out=$(py_paths)
+check "default plans path" "$(sed -n '1p' <<<"$out")" "$(pwd -P)/.ai/plans"
+check "default sdd path" "$(sed -n '2p' <<<"$out")" "$(pwd -P)/.ai/sdd"
+check "default seal name" "$(sed -n '3p' <<<"$out")" "SEAL.sha256"
+
+repo
+printf 'plans = notes/plans\nsdd = notes/sdd\nseal = CHECKSUMS\n' > .ai-paths
+out=$(py_paths)
+check "file plans path" "$(sed -n '1p' <<<"$out")" "$(pwd -P)/notes/plans"
+check "file sdd path" "$(sed -n '2p' <<<"$out")" "$(pwd -P)/notes/sdd"
+check "file seal name" "$(sed -n '3p' <<<"$out")" "CHECKSUMS"
+
+repo
+printf 'plans = notes/plans\n' > .ai-paths
+out=$(QUEUE_PLANS_DIR="$tmp/envplans" py_paths)
+check "environment beats file" "$(sed -n '1p' <<<"$out")" "$tmp/envplans"
+
+repo
+mkdir -p "$tmp/bin"
+printf '#!/usr/bin/env bash\nprintf "QUEUE_PLANS_DIR=/fake/plans\\nAI_SDD_DIR=/fake/sdd\\nQUEUE_SEAL_FILE=FAKE.SHA\\n"\n' > "$tmp/bin/ai-path"
+chmod +x "$tmp/bin/ai-path"
+out=$(PATH="$tmp/bin:$PATH" py_paths)
+check "ai-path plans env" "$(sed -n '1p' <<<"$out")" "/fake/plans"
+check "ai-path sdd env" "$(sed -n '2p' <<<"$out")" "/fake/sdd"
+check "ai-path seal env" "$(sed -n '3p' <<<"$out")" "FAKE.SHA"
+
+mkdir -p "$tmp/plain"; cd "$tmp/plain" || exit 1
+out=$(PYTHONPATH="$here/.." python3 -c 'from artefact import paths
+try:
+    paths.plans_dir()
+except paths.Refused as error:
+    print(error)')
+contains "not inside a git repository" "$out" "a relative path outside a repo is refused"
+
+repo
+out=$("$art" --version); check "version exits 0" "$?" "0"
+check "version prints package version" "$out" "$(PYTHONPATH="$here/.." python3 -c 'from artefact import __version__; print(__version__)')"
+run --help
+contains "plan" "$out" "help names plan"
+run plan create --name demo
+check "create exits 0" "$code" "0"
+pdir=$(sed -n '1p' <<<"$out")
+check "create prints index path" "$(sed -n '2p' <<<"$out")" "$pdir/00-index.md"
+contains "demo" "$pdir" "created directory uses the slug"
+[[ "$(basename "$pdir")" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}-demo$ ]] && ok "created directory basename has timestamp-slug separator" || bad "created directory basename has timestamp-slug separator" "basename: $(basename "$pdir")"
+[ -d "$pdir" ] && ok "plan directory exists" || bad "plan directory exists"
+[ ! -e "$pdir/00-index.md" ] && ok "create writes no index" || bad "create writes no index"
+run plan create --name Bad_Name
+check "invalid slug exits 1" "$code" "1"
+contains "lowercase letters, digits, and hyphens" "$err" "invalid slug names allowed characters"
+out=$(PYTHONPATH="$here/.." python3 - <<'PY'
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+from artefact import paths, plan
+out, err = StringIO(), StringIO()
+with redirect_stdout(out), redirect_stderr(err):
+    first = plan.create("demo", now="2026-01-02-030405")
+    second = plan.create("demo", now="2026-01-02-030405")
+print(first, second)
+expected = paths.plans_dir() / "2026-01-02-030405-demo"
+print(expected.name if expected.is_dir() else f"missing:{expected.name}")
+print(err.getvalue())
+PY
+)
+check "first fixed-time create succeeds" "$(sed -n '1p' <<<"$out")" "0 1"
+check "fixed-time create uses timestamp-slug name" "$(sed -n '2p' <<<"$out")" "2026-01-02-030405-demo"
+contains "exists" "$out" "duplicate fixed-time create names the collision"
+mkdir -p "$tmp/plain"; cd "$tmp/plain"
+run plan create --name demo
+check "create outside repo exits 2" "$code" "2"
+contains "not inside a git repository" "$err" "outside repo names the reason"
+
+mkplan() { rm -rf .ai/plans/p; mkdir -p .ai/plans/p
+cat > .ai/plans/p/00-index.md <<'MD'
+---
+issue: 0
+stage: plan
+---
+# Demo plan
+**Detail level:** tests-full
+## Tasks
+| # | File | Deliverable | Depends on |
+|---|---|---|---|
+| 1 | 01-one.md | one | none |
+MD
+cat > .ai/plans/p/01-one.md <<'MD'
+# Example task
+**Depends on:** none
+MD
+}
+repo; mkplan
+run plan check .ai/plans/p
+check "clean plan exits 0" "$code" "0"
+check "clean plan prints no finding" "$out" ""
+rm .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "missing index exits 1" "$code" "1"; contains "INDEX-MISSING" "$out" "missing index finding"
+mkplan; sed -i 's/issue: 0/issue: x/' .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "bad issue exits 1" "$code" "1"; contains "INDEX-ISSUE" "$out" "bad issue finding"
+mkplan; sed -i 's/tests-full/none/' .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "bad detail level exits 1" "$code" "1"; contains "DETAIL-MISSING" "$out" "bad detail finding"
+mkplan; mv .ai/plans/p/01-one.md .ai/plans/p/1-one.md
+run plan check .ai/plans/p
+check "bad task filename exits 1" "$code" "1"; contains "TASK-NAME" "$out" "bad filename finding"
+mkplan; mv .ai/plans/p/01-one.md .ai/plans/p/02-one.md
+run plan check .ai/plans/p
+check "gap in task numbers exits 1" "$code" "1"; contains "TASK-SEQUENCE" "$out" "bad sequence finding"
+mkplan; printf '# New\n' > .ai/plans/p/02-two.md
+run plan check .ai/plans/p
+check "unlisted task file exits 1" "$code" "1"; contains "TASK-TABLE" "$out" "unlisted task finding"
+mkplan; printf '| 2 | 02-two.md | two | none |\n' >> .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "table row with no file exits 1" "$code" "1"; contains "TASK-TABLE" "$out" "missing file finding"
+mkplan; printf '| 1 | 01-one.md | one again | none |\n' >> .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "duplicate task row exits 1" "$code" "1"; contains "TASK-TABLE" "$out" "duplicate task finding"
+mkplan; { echo '**Detail:** full'; seq 1 160 | sed 's/^/line /'; } > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "full detail override raises cap" "$code" "0"
+mkplan; for n in $(seq 1 151); do echo "line $n"; done >> .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "task over cap exits 1" "$code" "1"; contains "TASK-CAP" "$out" "task cap finding"
+mkplan; seq 1 100 >> .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "index over cap exits 1" "$code" "1"; contains "INDEX-CAP" "$out" "index cap finding"
+mkplan; cp -r .ai/plans/p "$tmp/plan"
+for tok in TBD TODO FIXME '???'; do echo "$tok" >> .ai/plans/p/01-one.md; run plan check .ai/plans/p; check "placeholder $tok exits 1" "$code" "1"; contains "PLACEHOLDER" "$out" "$tok finding"; rm -rf .ai/plans/p; cp -r "$tmp/plan" .ai/plans/p; done
+mkplan; printf '```text\nTODO\nTBD\nFIXME\n???\n```\n' >> .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "placeholders inside fence exit 0" "$code" "0"
+mkplan; printf 'TODOLIST is not a placeholder token\n' >> .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "placeholder token inside identifier exits 0" "$code" "0"
+mkplan; sed -i 's/tests-full/signatures/' .ai/plans/p/00-index.md; for n in $(seq 1 81); do echo "line $n"; done >> .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "signatures cap breach exits 1" "$code" "1"; contains "TASK-CAP" "$out" "signatures cap finding"
+repo; mkdir -p .ai/plans/p
+{ printf '%s\n' '---' 'issue: 0' 'stage: plan' '---' '# Plan' '**Detail level:** tests-full' '## Tasks' '| # | File | Deliverable | Depends on |' '|---|---|---|---|'; for n in $(seq -w 1 13); do echo "| $n | $n-t.md | t | none |"; printf '# T\n' > ".ai/plans/p/$n-t.md"; done; } > .ai/plans/p/00-index.md
+run plan check .ai/plans/p
+check "thirteen tasks exit 0" "$code" "0"
+contains "warning: 13 tasks" "$out" "more than twelve tasks warns"
+
+repo; mkplan
+run plan seal .ai/plans/p
+check "seal exits 0" "$code" "0"
+contains "sealed 2 files" "$out" "seal prints the file count"
+contains "SEAL.sha256" "$out" "seal prints the seal path"
+check "seal uses two spaces" "$(grep -Ec '^[0-9a-f]{64}  00-index.md$' .ai/plans/p/SEAL.sha256)" "1"
+(cd .ai/plans/p && sha256sum -c SEAL.sha256 >/dev/null 2>&1) && ok "sha256sum accepts the seal" || bad "sha256sum accepts the seal"
+run plan verify .ai/plans/p
+check "verify exits 0" "$code" "0"
+contains "verified 2 files" "$out" "verify prints the verified count"
+repo; mkplan
+printf 'old seal\n' > .ai/plans/p/SEAL.sha256
+echo TODO >> .ai/plans/p/00-index.md
+run plan seal .ai/plans/p
+check "seal refuses failed check" "$code" "1"
+contains "PLACEHOLDER" "$out" "seal prints the check finding"
+check "failed seal leaves existing seal alone" "$(cat .ai/plans/p/SEAL.sha256)" "old seal"
+repo; mkplan; run plan seal .ai/plans/p
+echo '# changed' >> .ai/plans/p/01-one.md
+run plan verify .ai/plans/p
+check "changed file exits 1" "$code" "1"
+contains "01-one.md: changed" "$out" "verify names changed file"
+contains "artefact plan seal .ai/plans/p" "$out" "verify prints the re-seal command"
+repo; mkplan; run plan seal .ai/plans/p
+rm .ai/plans/p/01-one.md
+run plan verify .ai/plans/p
+check "missing file exits 1" "$code" "1"
+contains "01-one.md: missing" "$out" "verify names missing file"
+repo; mkplan; run plan seal .ai/plans/p
+printf '# T\n' > .ai/plans/p/02-two.md
+run plan verify .ai/plans/p
+check "unlisted file exits 1" "$code" "1"
+contains "02-two.md: unlisted" "$out" "verify names unlisted file"
+repo; mkplan
+run plan verify .ai/plans/p
+check "missing seal exits 1" "$code" "1"
+contains "missing seal" "$err" "verify names missing seal"
+printf 'bad line\n' > .ai/plans/p/SEAL.sha256
+run plan verify .ai/plans/p
+check "malformed seal exits 1" "$code" "1"
+contains "SEAL-MALFORMED" "$out" "verify names malformed seal"
+
+mkissue() { mkdir -p ".ai/plans/$1"; printf -- '---\nissue: %s\nstage: plan\n---\n' "$2" > ".ai/plans/$1/00-index.md"; echo keep > ".ai/plans/$1/note.txt"; }
+repo; mkdir -p .ai/plans/archive
+mkissue 2026-01-01-000000-old 191; mkissue keep 191; mkissue other 5; mkissue archive/already 191
+run plan archive --issue 191 --keep .ai/plans/keep
+check "archive exits 0" "$code" "0"
+contains "moved" "$out" "archive prints the move"
+[ -d .ai/plans/archive/2026-01-01-000000-old ] && ok "old plan moved" || bad "old plan moved"
+[ -d .ai/plans/keep ] && ok "keep plan stays" || bad "keep plan stays"
+[ -d .ai/plans/other ] && ok "other issue stays" || bad "other issue stays"
+check "archived content unchanged" "$(cat .ai/plans/archive/2026-01-01-000000-old/note.txt)" "keep"
+mkissue dry 191
+run plan archive --issue 191 --keep .ai/plans/keep --dry-run
+contains "would move" "$out" "dry run names the move"
+[ -d .ai/plans/dry ] && ok "dry run moves nothing" || bad "dry run moves nothing"
+repo; mkdir -p .ai/plans/archive/a .ai/plans/archive/b
+mkissue a 191; mkissue b 191; mkissue c 191
+run plan archive --issue 191 --keep .ai/plans/keep
+check "collision exits 1" "$code" "1"
+contains "archive/a" "$err" "collision names first target"; contains "archive/b" "$err" "collision names second target"
+[ -d .ai/plans/a ] && [ -d .ai/plans/b ] && [ -d .ai/plans/c ] && ok "collisions move nothing" || bad "collisions move nothing"
+repo; mkdir -p .ai/plans/2026-01-01-000000-demo
+run plan progress --plan .ai/plans/2026-01-01-000000-demo --init --isolation "new branch feat/demo in place"
+ledger="$(pwd -P)/.ai/sdd/2026-01-01-000000-demo/progress.md"
+check "init exits 0" "$code" "0"; check "init prints ledger path" "$out" "$ledger"
+contains "Isolation: new branch feat/demo in place" "$(cat "$ledger")" "init writes isolation"
+run plan progress --plan .ai/plans/2026-01-01-000000-demo --task 1 --status complete --note "done"
+check "task mode prints ledger path" "$out" "$ledger"
+contains "Task 1: complete — done" "$(cat "$ledger")" "task complete line"
+run plan progress --plan .ai/plans/2026-01-01-000000-demo --task 2 --status blocked --note "waiting"
+contains "Task 2: blocked — waiting" "$(cat "$ledger")" "task blocked line"
+out=$(printf 'report body\n' | "$art" plan progress --plan .ai/plans/2026-01-01-000000-demo --report --task 1 2>"$tmp/err"); code=$?
+check "report exits 0" "$code" "0"
+check "report mode prints ledger path" "$out" "$ledger"
+contains "Task 1 report:" "$(cat "$ledger")" "report marker written"
+contains "report body" "$(cat "$ledger")" "report body written"
+mkdir -p .ai/plans/2026-01-01-000001-claim
+run plan progress --plan .ai/plans/2026-01-01-000001-claim --init --isolation "in place" --claim-issue 191 --artefact .ai/plans/2026-01-01-000001-claim/00-index.md
+ledger2="$(pwd -P)/.ai/sdd/2026-01-01-000001-claim/progress.md"
+contains "Claim: #191 at agent:build, artefact: .ai/plans/2026-01-01-000001-claim/00-index.md" "$(cat "$ledger2")" "init writes claim line"
+printf '# SDD ledger — plan: /other/plan\n' > "$ledger"
+run plan progress --plan .ai/plans/2026-01-01-000000-demo --task 3 --status complete
+check "mismatched ledger exits 1" "$code" "1"; contains "another plan" "$err" "mismatch names the other plan"
+repo; mkdir -p .ai/plans/inside; printf 'sdd = .ai/plans/inside\n' > .ai-paths
+run plan progress --plan .ai/plans/inside --init --isolation x
+check "scratch inside plan exits 1" "$code" "1"; contains "inside the plan directory" "$err" "inside-plan refusal"
+
+repo; git config user.email t@example.com; git config user.name t
+git commit --allow-empty -q -m init
+echo a > tracked.txt; git add tracked.txt; git commit -q -m add
+run proof run -- printf hello
+check "proof run exits 0" "$code" "0"
+contains "Verified:" "$out" "proof prints Verified header"
+contains "- Command: printf hello" "$out" "proof prints the command"
+contains "- Exit: 0" "$out" "proof prints the exit status"
+contains "- Tree:" "$out" "proof prints the tree fingerprint"
+receipt="$(pwd -P)/.ai/sdd/_proof/proof.json"
+contains "$receipt" "$out" "proof prints the output path"
+python3 - "$receipt" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+assert r["command"] == "printf hello"
+assert r["exit_code"] == 0 and r["status"] == "passed"
+assert len(r["fingerprint"]) == 64 and "hello" in r["output"]
+assert r["output_tail"][-1] == "hello"
+PY
+check "receipt fields hold" "$?" "0"
+run proof require
+check "proof require exits 0" "$code" "0"
+contains "proof ok" "$out" "proof require prints ok"
+echo b > tracked.txt
+run proof require
+check "tracked edit makes receipt stale" "$code" "1"
+contains "stale" "$err" "stale reason"; contains "artefact proof run -- printf hello" "$err" "rerun form"
+git checkout -- tracked.txt
+echo u > untracked.txt
+run proof require
+check "untracked file makes receipt stale" "$code" "1"
+contains "stale" "$err" "untracked file names stale"
+rm untracked.txt
+run proof run -- false
+check "failed command exits 1" "$code" "1"
+contains "- Exit: 1" "$out" "failed proof prints exit 1"
+run proof require
+check "failed receipt exits 1" "$code" "1"
+contains "failed" "$err" "require names failed command"
+contains "artefact proof run -- false" "$err" "failed rerun names command"
+mkdir -p .ai/plans/p
+run proof run --plan .ai/plans/p -- true
+check "plan proof exits 0" "$code" "0"
+[ -f .ai/sdd/p/proof.json ] && ok "plan receipt in scratch" || bad "plan receipt in scratch"
+run proof require --plan .ai/plans/p
+check "plan require exits 0" "$code" "0"
+rm -f .ai/sdd/_proof/proof.json
+run proof require
+check "missing receipt exits 1" "$code" "1"
+contains "missing" "$err" "missing receipt reason"; contains "artefact proof run" "$err" "missing rerun form"
+
+repo; git config user.email t@example.com; git config user.name t; git commit --allow-empty -q -m init
+export PATH="$here/../bin:$PATH"
+run hooks install
+check "hooks install exits 0" "$code" "0"
+hd="$(git rev-parse --git-path hooks)"; case "$hd" in /*) ;; *) hd="$(pwd -P)/$hd" ;; esac
+for h in commit-msg pre-commit; do
+  [ -x "$hd/$h" ] && ok "$h is executable" || bad "$h is executable"
+  contains "# managed by artefact" "$(head -3 "$hd/$h")" "$h has managed marker"
+done
+repo; mkdir -p .git/hooks
+printf '#!/bin/sh\necho foreign\n' > .git/hooks/commit-msg; chmod +x .git/hooks/commit-msg
+run hooks install
+check "unmanaged hook exits 1" "$code" "1"
+contains "not managed" "$err" "unmanaged hook names condition"; contains "--force" "$err" "unmanaged hook names fix"
+check "unmanaged hook left alone" "$(cat .git/hooks/commit-msg)" "#!/bin/sh
+echo foreign"
+[ ! -e .git/hooks/pre-commit ] && ok "pre-commit not written on refusal" || bad "pre-commit not written on refusal"
+run hooks install --force
+check "force replaces hook" "$code" "0"; contains "# managed by artefact" "$(head -3 .git/hooks/commit-msg)" "forced hook has marker"
+repo; run hooks install
+hd="$(git rev-parse --git-path hooks)"; case "$hd" in /*) ;; *) hd="$(pwd -P)/$hd" ;; esac
+msg="$tmp/msg"
+printf '%051d\n' 0 > "$msg"
+out=$("$hd/commit-msg" "$msg" 2>&1); code=$?; check "long title exits 1" "$code" "1"; contains "50" "$out" "long title names limit"
+printf 'Title.\n' > "$msg"
+out=$("$hd/commit-msg" "$msg" 2>&1); code=$?; check "period title exits 1" "$code" "1"; contains "trailing period" "$out" "period refusal"
+python3 - "$msg" <<'PY'
+import sys
+open(sys.argv[1], "w").write("Good title\n" + "b" * 73 + "\n")
+PY
+out=$("$hd/commit-msg" "$msg" 2>&1); code=$?; check "long body exits 1" "$code" "1"; contains "72" "$out" "long body names limit"
+python3 - "$msg" <<'PY'
+import sys
+open(sys.argv[1], "w").write("Good title\nhttps://example.com/" + "b" * 80 + "\n")
+PY
+out=$("$hd/commit-msg" "$msg" 2>&1); code=$?; check "URL body line passes" "$code" "0"
+repo; mkplan; run hooks install
+hd="$(git rev-parse --git-path hooks)"; case "$hd" in /*) ;; *) hd="$(pwd -P)/$hd" ;; esac
+run plan seal .ai/plans/p; git add .ai/plans/p
+out=$("$hd/pre-commit" 2>&1); code=$?; check "sealed plan passes pre-commit" "$code" "0"
+echo '# changed' >> .ai/plans/p/01-one.md; git add .ai/plans/p/01-one.md
+out=$("$hd/pre-commit" 2>&1); code=$?; check "changed sealed plan fails pre-commit" "$code" "1"
+contains "artefact plan seal .ai/plans/p" "$out" "pre-commit prints re-seal command"
+run plan seal .ai/plans/p
+out=$("$hd/pre-commit" 2>&1); code=$?; check "re-sealed plan passes pre-commit" "$code" "0"
+
+printf '\n%d passed, %d failed\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]

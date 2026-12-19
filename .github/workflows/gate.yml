@@ -78,6 +78,8 @@ jobs:
         run: bash dev-tools/ai-path/tests/test.sh
       - name: work-queue
         run: bash dev-tools/work-queue/tests/test.sh
+      - name: artefact
+        run: bash dev-tools/artefact/tests/test.sh
 
   packaging:
     runs-on: ubuntu-latest
@@ -89,7 +91,9 @@ jobs:
       - name: install it the way a stranger would
         run: |
           python3 -m venv /tmp/v
-          /tmp/v/bin/pip install ./dev-tools/work-queue ./dev-tools/ai-path
+          /tmp/v/bin/pip install ./dev-tools/work-queue ./dev-tools/ai-path ./dev-tools/artefact  # chewcw-artefact
           /tmp/v/bin/work-queue --version
           /tmp/v/bin/ai-path --version
+          /tmp/v/bin/artefact --version
+          /tmp/v/bin/artefact plan --help >/dev/null
           /tmp/v/bin/work-queue docs | head -3

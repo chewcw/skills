@@ -420,6 +420,11 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "Never write execution state into the plan directory",
             "cd \"$(git rev-parse --show-toplevel)\"",
             "absolute checkout path",
+            "artefact plan create",
+            "artefact plan check",
+            "artefact plan seal",
+            "artefact plan verify",
+            "artefact plan archive",
         ],
     },
     "spec-to-issue": {
@@ -455,6 +460,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "Record one ledger line for it",
             "Amend a mechanical",
             "Stop on a semantic one",
+            "artefact plan progress",
+            "artefact plan verify",
         ],
         "implementer-prompt.md": [
             "Write your full report to [REPORT_FILE] in the plan's scratch dir",
@@ -475,6 +482,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "Never retag",
             "Never delete or move it",
             "no reviewer can be dispatched",
+            "artefact plan progress",
+            "artefact plan verify",
         ],
     },
     "intent-to-scopes": {

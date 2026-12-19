@@ -1,7 +1,7 @@
 ---
 name: writing-plans
 description: Use when you have a spec or requirements for a multi-step task, before touching code. Produces a split plan (short index plus one self-contained file per task) that fits small context windows. Also audits the comments in every code block it drafts or revises, so the plan never ships comments that only make sense to the author.
-compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Writing Plans
@@ -31,7 +31,7 @@ Moved to references/plan-details.md.
 
 **Test scope:** this file decides what each test says, not which behaviours get tests, their level, or whether the suite catches bugs. `test-plan` runs before task files. If missing, answer its three questions in the index header: level per criterion, untestable criteria, mutation decision. Say once you did it inline.
 
-**Save plans to:** `$(ai-path plans)/YYYY-MM-DD-HHMMSS-<feature-name>/`. Do NOT add `.ai/` to `.gitignore`: the user decides whether to commit.
+**Save plans to:** run `artefact plan create --name <feature-name>`. Use the directory and index path it prints. Do NOT add `.ai/` to `.gitignore`: the user decides whether to commit.
 
 ```
 00-index.md      goal, constraints, conventions, task table (max ~100 lines)
@@ -75,15 +75,7 @@ work-queue claim --stage agent:plan --issue <n>
 
 `claim` prints the spec path. Read the spec, not the issue thread. Exit 1 means another runner holds it: stop.
 
-**After sealing**, archive old plans for this issue, name the new plan in the claim, then move the rung.
-
-1. Find plan directories under `$(ai-path plans)`. Skip `archive/`.
-2. Match `issue: <n>` in each `00-index.md` frontmatter.
-3. Exclude the plan directory you just sealed.
-4. Move each match to `$(ai-path plans)/archive/<old directory name>`.
-5. If the archive target exists, stop and report it. Do not overwrite.
-6. Edit no file and delete no file in the old plan.
-7. If no match, archive nothing. Continue.
+**After sealing**, archive old plans for this issue: run `artefact plan archive --issue <n> --keep <new plan dir>`. Then name the new plan in the claim, then move the rung.
 
 ```bash
 work-queue record --issue <n> --artefact "$(ai-path plans)/<dir>/00-index.md"
@@ -126,27 +118,23 @@ Moved to references/plan-details.md. Items 1 to 13 are there.
 
 14. **Command runs:** A run step whose expected output states the repo state is current-state. Run each before sealing and match its output to the expectation. On mismatch, fix the command or expected output in the plan file. Rerun the fixed command. Seal only after a clean rerun. A later-class command runs only after this plan's edits. Write `Later-class:` in that step. A commit step is later-class. Do not run a later-class command at plan time. Give its step one basis line: a run of the same command shape on an existing target, or why none can serve. A command with no basis line fails this review. Keep each expected output to a stable part when full output varies: an exit code, a count, or a named substring. Never drop an expected output to pass this item. A code block with target code joins this item only when its step tells the reader to run it.
 
-Fix issues inline. When clean, seal the plan.
+Fix issues inline. Run `artefact plan check <dir>`. When it passes, run `artefact plan seal <dir>`.
 
 ## Plan Integrity Seal (stale-context guard)
 
 **Seal (after Self-Review passes, before presenting):**
-```bash
-cd "$(ai-path plans)/<dir>" && sha256sum [0-9][0-9]-*.md > SEAL.sha256
-```
-(macOS: `shasum -a 256`.) Item 14 must pass first. Tell the user: "Review and edit the files directly. I will check them from disk before executing." Any later plan edit requires re-sealing with the same command.
+
+Run `artefact plan seal <dir>`. Item 14 must pass first. Tell the user: "Review and edit the files directly. I will check them from disk before executing." Any later plan edit requires running `artefact plan seal <dir>` again.
 
 **Check (before any execution):**
-```bash
-cd "$(ai-path plans)/<dir>" && sha256sum -c SEAL.sha256
-```
-The shell reads the files, so verification loads no task files. If all lines say `OK`, proceed. If any say `FAILED`:
+
+Run `artefact plan verify <dir>`. The command reads the files, so no task files load. If all files pass, proceed. If it names changed, missing, or unlisted files:
 1. Discard any in-memory copy of those files. Read only the failed files from disk.
 2. Run a scoped re-review of those files: placeholder scan, interface consistency with neighbors, comment audit on touched code blocks, size caps.
 3. Present defects as one batched question. Do not change the user's edits without approval.
-4. Re-seal, then proceed.
+4. Run `artefact plan seal <dir>`, then proceed.
 
-If `SEAL.sha256` is missing, read the plan, run full Self-Review, seal it, then proceed. Never write a plan file from memory.
+If `SEAL.sha256` is missing or malformed, run `artefact plan seal <dir>`.
 
 Moved to references/plan-details.md.
 
@@ -155,7 +143,7 @@ Moved to references/plan-details.md.
 
 ## Execution Handoff
 
-Run the seal check first, then move the issue to `agent:build` if it has one (see Queue). Then offer:
+Run `artefact plan verify <dir>` first, then move the issue to `agent:build` if it has one (see Queue). Then offer:
 
 **"Plan complete and saved to `$(ai-path plans)/<dir>/`. Two execution options:**
 

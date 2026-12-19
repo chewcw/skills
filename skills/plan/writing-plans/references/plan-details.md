@@ -120,16 +120,7 @@ work-queue claim --stage agent:plan --issue <n>
 
 `claim` prints the spec path. Read the spec, not the issue thread. If it exits 1 the item belongs to another runner: stop.
 
-**After sealing**, archive an old plan for this issue.
-Then name the new plan in the claim, then move the rung.
-
-1. Find plan directories under `$(ai-path plans)`. Skip the `archive/` directory.
-2. Read the frontmatter in each `00-index.md`. Match `issue: <n>`.
-3. Exclude the new plan directory that you just sealed.
-4. Move each matched old directory to `$(ai-path plans)/archive/<old directory name>`.
-5. If the archive target already exists, stop and report it. Do not overwrite it.
-6. Edit no file in the old plan. Delete no file in the old plan.
-7. If no old plan matches, archive nothing. Continue.
+**After sealing**, archive old plans for this issue: run `artefact plan archive --issue <n> --keep <new plan dir>`. Then name the new plan in the claim, then move the rung.
 
 The archive sits outside the `*/00-index.md` lookup the queue uses.
 The queue then reports the new plan.
@@ -312,24 +303,20 @@ After writing the complete plan, check it against the spec yourself. No subagent
 **Blocks this failure:** the user edits plan files on disk after you save them. Your session still holds the old copy. You or an executor then overwrite or run the old version. The disk is the source of truth.
 
 **Seal (after Self-Review passes, before presenting):**
-```bash
-cd "$(ai-path plans)/<dir>" && sha256sum [0-9][0-9]-*.md > SEAL.sha256
-```
-(macOS: `shasum -a 256`.) Item 14 must pass before this seal. A mismatch fix changes a plan file, so the fix and the rerun come before the seal. Tell the user: "Review and edit the files directly. I will check them from disk before executing." Any later edit to a plan file requires re-sealing with the same command.
+
+Run `artefact plan seal <dir>`. Item 14 must pass before this seal. A mismatch fix changes a plan file, so the fix and the rerun come before the seal. Tell the user: "Review and edit the files directly. I will check them from disk before executing." Any later edit to a plan file requires running `artefact plan seal <dir>` again.
 
 `issue:` is how the queue traces this plan back to the issue: `0` when the plan has no issue, the number otherwise. A missing or wrong value makes `work-queue verify` report the issue as having no plan.
 
 **Check (before any execution):**
-```bash
-cd "$(ai-path plans)/<dir>" && sha256sum -c SEAL.sha256
-```
-The shell reads the files, so verification does not load task files into context. If all lines say `OK`, proceed. If any say `FAILED`:
+
+Run `artefact plan verify <dir>`. The command reads the files, so no task files load. If all files pass, proceed. If it names changed, missing, or unlisted files:
 1. Discard any in-memory copy of those files. Read only the failed files from disk.
 2. Run a scoped re-review of those files: placeholder scan, interface consistency with neighbors, comment audit on touched code blocks, size caps.
 3. Present defects as one batched question. Do not change the user's edits without approval.
-4. Re-seal, then proceed.
+4. Run `artefact plan seal <dir>`, then proceed.
 
-If `SEAL.sha256` is missing (old or hand-made plan), read the plan, run full Self-Review, seal it, then proceed. Never write or overwrite a plan file from memory.
+If `SEAL.sha256` is missing or malformed, run `artefact plan seal <dir>`.
 
 ## Output Clarity
 

@@ -1,7 +1,7 @@
 ---
 name: ship
 description: Produce the shipping artifacts for finished work. These are the PR description from the commit range, the changelog entry, and the release notes. Verify the merge landed green. Clean up the branch and worktree after it merges. Use it when a PR is about to be created (finish-branch option 2). Use it when the user says "open the PR", "write the release notes", or "ship it". Use it when someone asks for a changelog entry or the changelog for a feature, or after a merge to verify the result. It owns the changelog, the PR description, and the release notes. The tag, publish, and deploy belong to release.
-compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Ship
@@ -21,6 +21,7 @@ always wait for an explicit human request in this session.
 ## Preconditions
 
 - If the chat names no finished work to ship (branch, PR, or commit range), stop and ask: "What should I ship? Give me the branch or PR." Do not guess from `git log`. Default: stop. Never guess from git log.
+- Run `artefact proof require` before a merge, PR, or done report. On failure, run the rerun command it prints.
 - Run `verify-completion` first if it has not run on this tree in
 this session. A red suite stops everything here.
 
@@ -28,10 +29,7 @@ Stop rule: this skill writes text. It never runs `git tag`, `npm publish`, or an
 
 **When the human then asks for the release itself**, that is the `release` skill, not this one: version, tag, publish, deploy, rollout, rollback plan. Say which one you are switching to. If `release` is not installed, do the same steps by hand from this file's stop rule and say so.
 
-**Running the tools.** This skill shows bare names (`work-queue …`, `ai-path …`). Run each
-command with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …`,
-`uvx --from chewcw-ai-path@latest ai-path …` — unless the name is already on PATH. No
-local install is needed first.
+**Running the tools.** This skill shows bare names (`work-queue …`, `ai-path …`, `artefact …`). Run each command with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …`, `uvx --from chewcw-ai-path@latest ai-path …`, `uvx --from chewcw-artefact@latest artefact …` — unless the name is already on PATH.
 
 ## 1. PR Description
 
@@ -246,7 +244,6 @@ was copied or counted as identical.
 
 | Excuse | Reality |
 |--------|---------|
-| "The commits speak for themselves" | Reviewers and release readers do not read 14 commits. The description is the diff's contract with strangers. |
 | "I remember what this feature is for" | You have session context. The PR reader does not. Write from the plan/spec/issue, the same rule as comment-context-audit. |
 | "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it now or not at all. |
 | "It merged, we're done" | A red merge commit poisons every branch that forks from it. Verify once. |

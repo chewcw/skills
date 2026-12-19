@@ -1,7 +1,7 @@
 ---
 name: subagent-driven-development
 description: Use this skill to run a sealed implementation plan in this session. Each task gets one fresh subagent with a clean context. The plan can also have several tasks that do not depend on each other. Use executing-plans instead when one session runs every task, with review checkpoints between them.
-compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Subagent-Driven Development
@@ -65,13 +65,9 @@ Use `<scratch-dir>/progress.md` for the ledger. Never create `progress.md` in th
 
 Read the first line. Keep it only if it names this plan. Resume at the first task without `Task <N>: complete`. If the last line names a fix round, resume at the next round. Leave another plan's ledger and stray `$(ai-path sdd)/progress.md` in place.
 
-Create:
+Start the ledger with `artefact plan progress --plan <plan-dir> --init --isolation "<mode>"`. Add `--claim-issue <n> --artefact <path>` for a non-zero issue. Copy the claim path from output. A resumed ledger without Line 3 stops dispatch until the claim runs.
 
-1. `# SDD ledger — plan: <plan directory path>`
-2. `Isolation: <worktree path | new branch <name> in place | in place on <branch>>`
-3. `Claim: #<n> at agent:build, artefact: <path>` for a non-zero issue
-
-Copy the claim path from output. A resumed ledger without Line 3 stops dispatch until the claim runs.
+Before Task 1, run `artefact plan verify <plan-dir>`. On failure, follow the re-read, re-review, and re-seal steps it prints.
 
 After compaction, trust the ledger and `git log`. `git clean -fdx` destroys scratch, so recover from `git log`.
 
@@ -81,7 +77,7 @@ Read the index once. Note its context and constraints. Create one todo per task.
 
 Scan task files once before Task 1. Present one batched question with each finding beside the plan text. Ask which rule governs before execution. If clean, proceed.
 
-Before the first dispatch, run the plan facts step from `executing-plans`. Without `executing-plans`, run `git ls-remote --tags origin` and the registry read. Record one ledger line for it. Amend a mechanical mismatch in the task brief. Stop on a semantic one because it needs plan revision.
+Before the first dispatch, run the plan facts step from `executing-plans`. Without `executing-plans`, run `git ls-remote --tags origin` and the registry read. Record one ledger line for it with `artefact plan progress`. Amend a mechanical mismatch in the task brief. Stop on a semantic one because it needs plan revision.
 
 ## Model Selection
 
@@ -140,7 +136,7 @@ At round 5, stop and adjudicate. Park wrong or unused findings with a ruling. A 
 
 Close the task when clean or all findings have parked rulings.
 
-Append `Task <N>: complete (commits <base7>..<head7>, review clean)`. After a tripped breaker, append `Task <N>: complete (commits <base7>..<head7>, <K> parked)`. Mark the todo complete. Never move on with an open Critical or Important issue.
+Record `artefact plan progress --plan <plan-dir> --task <N> --status complete --note "commits <base7>..<head7>, review clean"`. After a tripped breaker, use `--note "commits <base7>..<head7>, <K> parked"`. Mark the todo complete. Never move on with an open Critical or Important issue.
 
 ## Final Check
 
