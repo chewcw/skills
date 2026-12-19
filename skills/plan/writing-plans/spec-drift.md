@@ -86,10 +86,7 @@ Print the amendment as a unified diff of the spec lines that change. Ask once. O
 
 - apply those lines.
 - set `base` to `git rev-parse HEAD`.
-- add one row to `## Revisions` as the first row under the header, with the same
-  `revision` number, today's date, the new base, and one line on what moved.
-
-Do not bump `revision`. A rename is not a direction change.
+Do not add a `## Revisions` row. Do not bump `revision`. A rename is not a direction change.
 
 Example of the shape, from a spec line that named a function:
 
