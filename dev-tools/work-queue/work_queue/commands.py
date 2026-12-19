@@ -1211,6 +1211,13 @@ def cmd_publish_spec(args, dry) -> int:
         spec_in = "body"
         if matches:
             num = str(matches[0])
+            current_adopt_labels = labels.labels_of(int(num)) or ""
+            existing_kind = labels.kind_in(current_adopt_labels)
+            existing_priority = labels.priority_in(current_adopt_labels)
+            if existing_kind and existing_kind != kind:
+                errors.die(f"#{num} already has {existing_kind}")
+            if existing_priority and existing_priority != priority:
+                errors.die(f"#{num} already has {existing_priority}")
             # Record the issue before labels attach so a failed label step can retry it.
             artefacts.set_frontmatter_fields(path, {"issue": num, "spec_in": spec_in})
             _apply_route_labels(num, kind, priority, extra_labels, False)

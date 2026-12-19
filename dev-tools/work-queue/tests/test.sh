@@ -2632,5 +2632,38 @@ check "the triage marker posted once" "$(jq -r --argjson n "$num" '.issues[] | s
 check "the close-out line landed once" "$(grep -c "^Issue #$num: once the plan is sealed" .ai/specs/adopt-me.md)" "1"
 contains "route: agent:plan" "$out" "the route report still prints"
 
+# dev-tools/work-queue/tests/test.sh
+echo "T79b a label vocabulary failure creates no issue"
+newrepo; seed; "$queue" init >/dev/null
+spec_new vocab-fail .ai/specs/vocab-fail.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$(FAKEGH_FAIL_LABEL=agent:plan FAKEGH_FAIL_LABEL_TIMES=2 "$queue" publish-spec --spec .ai/specs/vocab-fail.md --new --kind kind:feature --priority priority:high 2>&1); rc=$?
+check "the publish exits 2" "$rc" "2"
+contains "could not create or update label 'agent:plan'" "$out" "the error names the label"
+check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+
+echo "T79c an adopted issue with a different kind label is refused"
+newrepo; seed; "$queue" init >/dev/null
+spec_new conflict .ai/specs/conflict.md
+"$queue" publish-spec --spec .ai/specs/conflict.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
+check "the first publish exits 0" "$?" "0"
+num=$(spec_issue conflict)
+python3 - "$FAKEGH_STATE" "$num" <<'PY'
+import json, sys
+p, n = sys.argv[1], int(sys.argv[2])
+d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == n:
+        i["labels"] = ["kind:bug"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+spec_new conflict .ai/specs/conflict.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$("$queue" publish-spec --spec .ai/specs/conflict.md --new --kind kind:feature --priority priority:normal 2>&1); rc=$?
+check "the publish exits 1" "$rc" "1"
+contains "already has kind:bug" "$out" "the refusal names the existing kind"
+check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+check "the frontmatter still names no issue" "$(grep -c '^issue: 0$' .ai/specs/conflict.md)" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
