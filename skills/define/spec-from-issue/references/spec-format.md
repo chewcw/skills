@@ -33,18 +33,13 @@ touches:                 # the existing code this spec assumes, as git pathspecs
 
 `status` and `gate` are the file's own verdict, and they are what tells a failed draft from a finished spec:
 
-- **`status: draft`** while the spec is being written. A run that stops before the gate leaves a draft, which is visibly unfinished even with no label to read.
-- **`status: ready`** and **`gate: passed`** together, written in the same edit, only after every line in `gate.md` passes.
-- **`status: needs-triage`** and **`gate: failed — <line>: <what is missing>`** after a line misses. The failing line stays in the file, so the next run answers that line instead of guessing which one stopped the last one.
-- **`status: superseded`** when the design ran and stopped, or the need is gone. A revert whose cause is the design lands here. Add `superseded-by:` when a replacement spec exists. This status is never `ready`, so the queue sends the issue back to `agent:spec`.
-
-Never leave `gate: failed` under `status: ready`. `work-queue move --to agent:plan` refuses that pair, and so does `reconcile`.
+Run `artefact spec check <file>` to validate the fields and the required sections. It prints one `path:line: CODE message` line per finding and exits 0 when clean, 1 on findings, and 2 when the file is missing. It never edits the file.
 
 ## Base and revision
 
-`base` is the commit the spec was last checked against. The gate writes it once from `git rev-parse HEAD`. A planner compares it against the current HEAD before it writes anything. A spec with no `base` predates the check: say so once and treat it as unverified.
+`base` is the commit the spec was last compared against. The gate writes it once from `git rev-parse HEAD`. A planner compares it against the current HEAD before it writes anything. A spec with no `base` predates this step: say so once and treat it as unverified.
 
-`touches` lists the existing code the spec assumes, as git pathspecs. A directory, a bare filename, and a wildcard all work. `touches: []` means the spec assumes no existing code, and the path check is skipped.
+`touches` lists the existing code the spec assumes, as git pathspecs. A directory, a bare filename, and a wildcard all work. `touches: []` means the spec assumes no existing code, and the path scan is skipped.
 
 `revision` starts at 1 and moves only when a change contradicts a decision the spec made. A rename, a moved file, or a changed signature is mechanical. Amend the line that named it, set `base` to the new HEAD, and add no `## Revisions` row. Do not change `revision`. A clarification is not a revision.
 A revert caused by a weak build is not a revision either. The spec still says what it said, so the plan is what changes.
