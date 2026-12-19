@@ -2131,16 +2131,24 @@ out=$("$queue" close --issue 1 --reason deferred --note later 2>&1); check "a de
 check "no deferred label landed" "$(labels_of_issue 1)" ""
 out=$("$queue" close --issue 1 --reason wontfix --concept probe --note x 2>&1); check "a wontfix parent with open children is refused" "$?" "1"
 check "a refused wontfix writes no out-of-scope file" "$(ls .ai/out-of-scope 2>/dev/null | wc -l | tr -d ' ')" "0"
-FAKEGH_FAIL_READS=sub-issues "$queue" close --issue 1 --reason done >/dev/null 2>&1
-check "a failed child-list read exits 2" "$?" "2"
-FAKEGH_FAIL_READS=labels "$queue" close --issue 1 --reason done >/dev/null 2>&1
-check "a failed child read exits 2" "$?" "2"
+out=$(FAKEGH_FAIL_READS=sub-issues "$queue" close --issue 1 --reason done 2>&1); check "a failed child-list read exits 2" "$?" "2"
+contains "could not read the children of #1" "$out" "the failed child-list read names the parent"
+out=$(FAKEGH_FAIL_READS=labels "$queue" close --issue 1 --reason done 2>&1); check "a failed child read exits 2" "$?" "2"
+contains "could not read #2" "$out" "the failed child read names the child"
 check "a failed read changed nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+out=$(cd "$here/.." && PATH="$PATH" python3 -c 'from work_queue.github import GitHubTracker; print(GitHubTracker().get_issue(6)["state"])')
+check "an issue read carries its state" "$out" "closed"
 "$queue" close --issue 5 --reason done >/dev/null 2>&1
 check "a childless issue closes as before" "$?" "0"
 check "the childless issue closed" "$(field 5 state)" "CLOSED"
 "$queue" close --issue 1 --reason done --dry-run >/dev/null 2>&1
 check "a dry run with an open child is refused too" "$?" "1"
+"$queue" close --issue 2 --reason done >/dev/null 2>&1
+check "the child #2 closed" "$(field 2 state)" "CLOSED"
+"$queue" close --issue 3 --reason done >/dev/null 2>&1
+check "the child #3 closed" "$(field 3 state)" "CLOSED"
+out=$("$queue" close --issue 1 --reason done 2>&1); check "a parent with a closed linked child closes normally" "$?" "0"
+check "the parent closed" "$(field 1 state)" "CLOSED"
 
 echo "T60 the reference and the help name the link command"
 out=$("$queue" docs 2>&1)

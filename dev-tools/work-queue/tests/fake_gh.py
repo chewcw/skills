@@ -269,7 +269,12 @@ def main():
             i = find(d, a[2])
             if not i:
                 fail("GraphQL: Could not resolve to an Issue with the number of %s." % a[2])
-            out(issue_json(i), jq_of(a))
+            item = issue_json(i)
+            json_fields = opt(a, "--json")
+            if json_fields:
+                keys = [k.strip() for k in json_fields.split(",") if k.strip()]
+                item = {k: item.get(k) for k in keys}
+            out(item, jq_of(a))
 
         if sub == "list":
             state = opt(a, "--state", "open")

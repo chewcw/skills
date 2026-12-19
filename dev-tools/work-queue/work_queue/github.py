@@ -418,7 +418,7 @@ def default_branch():
 
 def get_issue(n):
     """One issue as a parsed record, or None when the read failed."""
-    issue = json_of(["issue", "view", str(n), "--json", "number,title,body,labels,assignees,comments,url"])
+    issue = json_of(["issue", "view", str(n), "--json", "number,state,title,body,labels,assignees,comments,url"])
     return issue if isinstance(issue, dict) else None
 
 
