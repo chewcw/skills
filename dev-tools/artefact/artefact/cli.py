@@ -1,7 +1,7 @@
 # dev-tools/artefact/artefact/cli.py
 import argparse
 import sys
-from . import __version__, hooks, paths, plan, proof
+from . import __version__, hooks, paths, plan, proof, spec
 
 
 class Parser(argparse.ArgumentParser):
@@ -56,6 +56,12 @@ def main(argv=None):
     hooks_sub.required = True
     hooks_install_p = hooks_sub.add_parser("install")
     hooks_install_p.add_argument("--force", action="store_true")
+    spec_p = sub.add_parser("spec")
+    spec_sub = spec_p.add_subparsers(dest="action")
+    spec_sub.required = True
+    spec_check_p = spec_sub.add_parser("check")
+    spec_check_p.add_argument("file")
+    spec_check_p.add_argument("--outside-reason", default="")
     args = parser.parse_args(argv)
     try:
         if args.group == "plan" and args.action == "create":
@@ -76,6 +82,8 @@ def main(argv=None):
             return proof.require(args.plan)
         if args.group == "hooks" and args.action == "install":
             return hooks.install(args.force)
+        if args.group == "spec" and args.action == "check":
+            return spec.cmd_spec_check(args)
     except paths.Refused as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

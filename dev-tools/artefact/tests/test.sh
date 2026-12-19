@@ -345,5 +345,68 @@ contains "artefact plan seal .ai/plans/p" "$out" "pre-commit prints re-seal comm
 run plan seal .ai/plans/p
 out=$("$hd/pre-commit" 2>&1); code=$?; check "re-sealed plan passes pre-commit" "$code" "0"
 
+# specs path + spec check
+mkspec() { rm -rf .ai/specs; mkdir -p .ai/specs
+  { printf -- '---\ntopic: demo\nstatus: ready\ngate: passed\nrepo: example/repo\nissue: 0\nrevision: 1\nbase: 1234567890abcdef1234567890abcdef12345678\ntouches: []\n---\n'
+    for h in 'Problem Statement' Solution 'User Stories' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
+      printf '\n## %s\n\nbody\n' "$h"
+    done; } > .ai/specs/demo.md
+}
+repo; mkspec
+out=$(PYTHONPATH="$here/.." python3 -c 'from artefact import paths; print(paths.specs_dir())')
+check "specs dir defaults to .ai/specs" "$out" "$(pwd -P)/.ai/specs"
+printf 'specs = notes/specs\n' > .ai-paths
+out=$(PYTHONPATH="$here/.." python3 -c 'from artefact import paths; print(paths.specs_dir())')
+check "specs dir reads .ai-paths" "$out" "$(pwd -P)/notes/specs"
+repo; mkspec
+run spec check .ai/specs/demo.md
+check "valid spec exits 0" "$code" "0"
+check "valid spec prints nothing" "$out" ""
+for f in topic status gate repo issue revision base touches; do
+  repo; mkspec
+  grep -v "^$f:" .ai/specs/demo.md > "$tmp/spec.md"; cp "$tmp/spec.md" .ai/specs/demo.md
+  run spec check .ai/specs/demo.md
+  check "missing $f exits 1" "$code" "1"
+  contains "FIELD-MISSING" "$out" "missing $f names FIELD-MISSING"
+done
+repo; mkspec; sed -i 's/^status: ready/status: bogus/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "bad status exits 1" "$code" "1"
+contains "FIELD-BAD" "$out" "bad status names FIELD-BAD"
+repo; mkspec; sed -i 's/^gate: passed/gate: failed — x: y/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "ready with failed gate exits 1" "$code" "1"
+contains "GATE-PAIR" "$out" "ready with failed gate names GATE-PAIR"
+repo; mkspec; sed -i -e 's/^status: ready/status: draft/' -e 's/^gate: passed/gate: failed — x: y/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "failed gate without needs-triage exits 1" "$code" "1"
+for h in 'Problem Statement' Solution 'User Stories' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
+  repo; mkspec; sed -i "s/^## $h$/heading removed/" .ai/specs/demo.md
+  run spec check .ai/specs/demo.md
+  check "missing section $h exits 1" "$code" "1"
+  contains "SECTION-MISSING" "$out" "missing $h names SECTION-MISSING"
+done
+for tok in TBD TODO FIXME '???'; do
+  repo; mkspec; printf '\n%s\n' "$tok" >> .ai/specs/demo.md
+  run spec check .ai/specs/demo.md
+  check "placeholder $tok exits 1" "$code" "1"
+  contains "PLACEHOLDER" "$out" "$tok names PLACEHOLDER"
+done
+repo; mkspec; printf '\n~~~text\nTBD\nTODO\nFIXME\n???\n~~~\n' >> .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "placeholders inside a fence exit 0" "$code" "0"
+repo; run spec check .ai/specs/demo.md
+check "missing spec exits 2" "$code" "2"
+repo; mkspec; cp .ai/specs/demo.md "$tmp/outside.md"
+run spec check "$tmp/outside.md"
+check "spec outside specs dir exits 1" "$code" "1"
+contains "OUTSIDE-SPECS" "$out" "outside file names OUTSIDE-SPECS"
+run spec check "$tmp/outside.md" --outside-reason "example design"
+check "outside reason exits 0" "$code" "0"
+repo; mkspec; sed -i 's/^status: ready/status: bogus/' .ai/specs/demo.md
+before=$(sha256sum .ai/specs/demo.md | cut -d' ' -f1)
+run spec check .ai/specs/demo.md
+check "spec check does not edit the spec" "$(sha256sum .ai/specs/demo.md | cut -d' ' -f1)" "$before"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
