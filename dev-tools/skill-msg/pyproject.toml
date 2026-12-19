@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chewcw-skill-msg"
+dynamic = ["version"]
+description = "Deterministic message blocks for agent skills"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "Chew Choon Wei" }]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+
+[project.scripts]
+skill-msg = "skill_msg.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "skill_msg.__version__"}
+
+[tool.setuptools]
+packages = ["skill_msg"]
