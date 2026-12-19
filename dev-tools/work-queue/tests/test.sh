@@ -2665,5 +2665,26 @@ contains "already has kind:bug" "$out" "the refusal names the existing kind"
 check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
 check "the frontmatter still names no issue" "$(grep -c '^issue: 0$' .ai/specs/conflict.md)" "1"
 
+# dev-tools/work-queue/tests/test.sh
+echo "T79d a dropped label reports the route retry and records the issue"
+newrepo; seed; "$queue" init >/dev/null
+spec_new partial-fail .ai/specs/partial-fail.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$(FAKEGH_DROP_LABELS=agent:plan "$queue" publish-spec --spec .ai/specs/partial-fail.md --new --kind kind:feature --priority priority:high 2>&1); rc=$?
+check "the publish exits 3" "$rc" "3"
+contains "publish incomplete for #20: labels" "$out" "the error names the missing step"
+contains "Retry: work-queue publish-spec --spec .ai/specs/partial-fail.md --issue 20 --kind kind:feature --priority priority:high" "$out" "the error names the retry command"
+num=$(spec_issue partial-fail)
+check "the issue exists" "$(jq '.issues | length' "$FAKEGH_STATE")" "$((before + 1))"
+check "the frontmatter names the issue before labels attach" "$(grep -c "^issue: $num$" .ai/specs/partial-fail.md)" "1"
+check "the frontmatter records the body shape" "$(grep -c '^spec_in: body$' .ai/specs/partial-fail.md)" "1"
+out=$("$queue" publish-spec --spec .ai/specs/partial-fail.md --issue "$num" --kind kind:feature --priority priority:high 2>&1); rc=$?
+check "the retry exits 0" "$rc" "0"
+has "agent:plan" "$(labels_of_issue "$num")" "the rung landed on retry"
+has "kind:feature" "$(labels_of_issue "$num")" "the kind landed on retry"
+has "priority:high" "$(labels_of_issue "$num")" "the priority landed on retry"
+check "one triage marker after retry" "$(jq -r --argjson n "$num" '.issues[] | select(.number==$n) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
+check "no spec comment posted" "$(jq -r --argjson n "$num" '.issues[] | select(.number==$n) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

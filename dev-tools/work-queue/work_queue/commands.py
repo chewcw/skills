@@ -1010,6 +1010,7 @@ def create_issue(
     extra_labels: list,
     dry: bool,
     priority_label: str = "",
+    on_created=None,
 ) -> str:
     if dry:
         print(f"would: gh issue create --title {title} --body-file <tmp>", file=sys.stderr)
@@ -1017,6 +1018,8 @@ def create_issue(
     num = tracker.get().create_issue(title, body_text, dry)
     if not num:
         return ""
+    if on_created is not None:
+        on_created(num)
     if rung:
         labels.apply_queue_label(num, rung, dry)
     if kind_label:
@@ -1027,6 +1030,15 @@ def create_issue(
         if label:
             labels.add_label(num, label, dry)
     return num
+
+
+def _label_fail(path: str, n: int, kind: str, priority: str) -> None:
+    """Report a partial publish and the exact retry command, then exit 3."""
+    errors.drift(
+        f"publish incomplete for #{n}: labels. "
+        f"Retry: work-queue publish-spec --spec {path} --issue {n} "
+        f"--kind {kind} --priority {priority}"
+    )
 
 
 def _route_fail(path: str, n: int, missing: str) -> None:
@@ -1220,14 +1232,27 @@ def cmd_publish_spec(args, dry) -> int:
                 errors.die(f"#{num} already has {existing_priority}")
             # Record the issue before labels attach so a failed label step can retry it.
             artefacts.set_frontmatter_fields(path, {"issue": num, "spec_in": spec_in})
-            _apply_route_labels(num, kind, priority, extra_labels, False)
+            try:
+                _apply_route_labels(num, kind, priority, extra_labels, False)
+            except SystemExit:
+                _label_fail(path, int(num), kind, priority)
             print(f"adopted existing issue #{num}")
         else:
-            num = create_issue(topic, marked, kind, "agent:plan", extra_labels, False, priority)
+            def record(created_num: str) -> None:
+                artefacts.set_frontmatter_fields(path, {"issue": created_num, "spec_in": "body"})
+
+            try:
+                num = create_issue(
+                    topic, marked, kind, "agent:plan", extra_labels, False, priority,
+                    on_created=record,
+                )
+            except SystemExit:
+                created = artefacts.frontmatter_field(path, "issue")
+                if created and created not in ("0", "none"):
+                    _label_fail(path, int(created), kind, priority)
+                raise
             if not num:
                 errors.die("could not create a spec issue")
-            # Write the frontmatter as soon as the spec is published.
-            artefacts.set_frontmatter_fields(path, {"issue": str(num), "spec_in": spec_in})
     else:
         num = str(issue)
         tracker.get().preflight()
@@ -1251,7 +1276,10 @@ def cmd_publish_spec(args, dry) -> int:
         # Write the frontmatter as soon as the spec is published.
         artefacts.set_frontmatter_fields(path, {"issue": str(num), "spec_in": spec_in})
         # Route the existing issue onto the plan rung and release any claim.
-        _apply_route_labels(num, kind, priority, extra_labels, False)
+        try:
+            _apply_route_labels(num, kind, priority, extra_labels, False)
+        except SystemExit:
+            _label_fail(path, int(num), kind, priority)
 
     # Post the triage marker once when absent.
     if gates.comment_count(num, gates.TRIAGE_MARK) == 0:
