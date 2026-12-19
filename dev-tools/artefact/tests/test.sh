@@ -457,5 +457,45 @@ run spec drift .ai/specs/demo.md --plan-index .ai/plans/index.md
 check "plan revision mismatch exits 1" "$code" "1"
 contains "CLASS: review" "$out" "revision mismatch reports review"
 
+# review freeze
+freerepo() { repo
+  git config user.email t@example.com; git config user.name t
+  printf 'a\n' > a.txt; git add a.txt; git commit -q -m one; base=$(git rev-parse HEAD)
+  printf 'b\n' >> a.txt; git add a.txt; git commit -q -m two; head=$(git rev-parse HEAD)
+}
+freerepo
+run review freeze --range "$base..$head"
+check "freeze range exits 0" "$code" "0"
+file=$(sed -n 's/^file: //p' <<<"$out")
+check "printed hash matches payload" "$(sed -n 's/^hash: //p' <<<"$out")" "$(sha256sum "$file" | cut -d' ' -f1)"
+contains "diff --git" "$(cat "$file")" "payload holds the diff"
+contains "two" "$(cat "$file")" "payload holds the commit list"
+freerepo
+run review freeze --commit "$head"
+check "freeze commit exits 0" "$code" "0"
+contains "two" "$(cat "$(sed -n 's/^file: //p' <<<"$out")")" "commit payload holds the commit"
+freerepo
+run review freeze --files a.txt
+check "freeze files exits 0" "$code" "0"
+contains "a.txt" "$(cat "$(sed -n 's/^file: //p' <<<"$out")")" "file payload names the file"
+freerepo
+printf 'diff --git a/x b/x\n' > "$tmp/p.diff"
+run review freeze --diff "$tmp/p.diff"
+check "freeze pasted diff exits 0" "$code" "0"
+contains "diff --git a/x b/x" "$(cat "$(sed -n 's/^file: //p' <<<"$out")")" "pasted diff is verbatim"
+freerepo
+run review freeze --range nope..nope
+check "bad ref exits 2" "$code" "2"
+run review freeze --diff "$tmp/missing.diff"
+check "missing diff exits 2" "$code" "2"
+freerepo; mkdir -p .ai/plans/p
+run review freeze --range "$base..$head" --plan .ai/plans/p
+file=$(sed -n 's/^file: //p' <<<"$out")
+case "$file" in "$(pwd -P)"/.ai/sdd/p/*) ok "plan freeze writes to scratch" ;; *) bad "plan freeze writes to scratch" "$file" ;; esac
+freerepo; printf 'dirty\n' >> a.txt
+run review freeze --range "$base..$head"
+check "dirty tree recorded exits 0" "$code" "0"
+contains "dirty" "$out" "identity records dirty tree"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

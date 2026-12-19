@@ -1,7 +1,7 @@
 # dev-tools/artefact/artefact/cli.py
 import argparse
 import sys
-from . import __version__, hooks, paths, plan, proof, spec
+from . import __version__, hooks, paths, plan, proof, review, spec
 
 
 class Parser(argparse.ArgumentParser):
@@ -65,6 +65,15 @@ def main(argv=None):
     spec_drift_p = spec_sub.add_parser("drift")
     spec_drift_p.add_argument("file")
     spec_drift_p.add_argument("--plan-index", default="")
+    review_p = sub.add_parser("review")
+    review_sub = review_p.add_subparsers(dest="action")
+    review_sub.required = True
+    review_freeze_p = review_sub.add_parser("freeze")
+    review_freeze_p.add_argument("--range", default=None)
+    review_freeze_p.add_argument("--commit", default=None)
+    review_freeze_p.add_argument("--files", nargs="+", default=None)
+    review_freeze_p.add_argument("--diff", default=None)
+    review_freeze_p.add_argument("--plan", default=None)
     args = parser.parse_args(argv)
     try:
         if args.group == "plan" and args.action == "create":
@@ -89,6 +98,8 @@ def main(argv=None):
             return spec.cmd_spec_check(args)
         if args.group == "spec" and args.action == "drift":
             return spec.cmd_spec_drift(args)
+        if args.group == "review" and args.action == "freeze":
+            return review.cmd_review_freeze(args)
     except paths.Refused as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
