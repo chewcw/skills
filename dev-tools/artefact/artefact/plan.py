@@ -1,4 +1,5 @@
 # dev-tools/artefact/artefact/plan.py
+from __future__ import annotations
 import hashlib
 import re
 import sys
