@@ -191,7 +191,7 @@ work-queue publish-spec --spec <file> --issue <n>
 
 The command checks the spec and labels before a write. It publishes, records `issue:` and `spec_in:`, fills missing kind and priority labels, and posts the triage marker `<!-- triage: route=agent:plan | reject=- -->` when absent. It moves to `agent:plan`, appends the close-out line, and checks the finished route.
 
-Exit 3 names the missing step and the retry command. Run the retry command. Do not post duplicate comments or close-out lines.
+Exit 3 names the missing step and the retry command. Run it. A rerun adopts the open same-body issue, posting no duplicates.
 
 ### 7. Report and stop
 
