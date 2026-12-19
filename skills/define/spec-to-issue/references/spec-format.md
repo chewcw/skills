@@ -44,7 +44,7 @@ Never leave `gate: failed` under `status: ready`. `work-queue move --to agent:pl
 
 `touches` lists the existing code the spec assumes, as git pathspecs. A directory, a bare filename, and a wildcard all work. `touches: []` means the spec assumes no existing code, and the path check is skipped.
 
-`revision` starts at 1 and moves only when a change contradicts a decision the spec made. A rename, a moved file, or a changed signature is mechanical. Amend the line that named it, set `base` to the new HEAD, and add a `## Revisions` row. Do not change `revision`. A clarification is not a revision.
+`revision` starts at 1 and moves only when a change contradicts a decision the spec made. A rename, a moved file, or a changed signature is mechanical. Amend the line that named it, set `base` to the new HEAD, and add no `## Revisions` row. Do not change `revision`. A clarification is not a revision.
 
 The plan index records the pair it was planned from, so a later spec bump is a comparison and not a memory test: `spec: <path>@<rev>` and `base: <sha>`.
 
@@ -100,7 +100,7 @@ issue once the plan exists.
 
 ## Revisions
 
-Newest first. One row per change to `base`, and one per `revision` bump.
+Newest first. One row per `revision` bump.
 
 | Rev | Date | Base | What changed |
 |-----|------|------|--------------|
