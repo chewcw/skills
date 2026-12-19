@@ -9,7 +9,9 @@ without changing the body. FAKEGH_DROP_COMMENTS makes `issue comment` report
 success without adding the comment. FAKEGH_DROP_DEPS makes an edge write report
 success and store nothing. FAKEGH_DROP_SUBISSUES makes a sub-issue write report
 success without adding the child. FAKEGH_NO_REPO makes `repo view` fail, which is how we
-test the no-tracker exit. FAKEGH_FAIL_LABEL names one label whose create exits 4 with a 403 message; FAKEGH_FAIL_LABEL_TIMES is how many attempts fail first (default 1). The fake matches plain words, not the real search syntax.
+test the no-tracker exit. FAKEGH_FAIL_LABEL names one label whose create exits 4 with a 403 message; FAKEGH_FAIL_LABEL_TIMES is how many attempts fail first (default 1).
+FAKEGH_FAIL_READS names one failing read: `parent` fails the parent read and `sub-issues` fails the child-list read.
+The fake matches plain words, not the real search syntax.
 """
 import json
 import os
@@ -186,6 +188,8 @@ def main():
             issue = find(d, parts[4])
             if issue is None:
                 fail("Not Found")
+            if method == "GET" and "sub-issues" in FAILS:
+                fail("fake gh: forced read failure (sub-issues)")
             children = issue.setdefault("children", [])
             if method == "POST":
                 target = payload.get("sub_issue_id")
@@ -200,6 +204,17 @@ def main():
                     children.append(child)
                     save(d)
             out([issue_json(find(d, x)) for x in children], jq_of(a))
+        if len(parts) >= 6 and parts[5] == "parent":
+            if "parent" in FAILS:
+                fail("fake gh: forced read failure (parent)")
+            issue = find(d, parts[4])
+            if issue is None:
+                fail("Not Found")
+            keeper = next((i for i in d["issues"]
+                           if issue["number"] in i.get("children", [])), None)
+            if keeper is None:
+                fail("gh: No parent issue found (HTTP 404)")
+            out(issue_json(keeper), jq_of(a))
         # repos/o/r/issues/<n>/comments
         if "comments" in FAILS and method == "GET":
             fail("fake gh: forced read failure (comments)")

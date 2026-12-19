@@ -162,6 +162,22 @@ class GitHubTracker:
             return None
         return [int(x) for x in text.split() if x.isdigit()]
 
+    def linked_parent(self, n):
+        """The issue that holds `n` as a child. 0 when none, None on a failed read.
+
+        GitHub answers 404 when an issue has no parent. That answer is the only
+        zero. Any other failure must not read as "no parent", because the close
+        walk would stop on a live containment edge.
+        """
+        r = run(["api", issue_path(n, "/parent", QUEUE_REPO), "--jq", ".number"])
+        if r.returncode != 0:
+            text = r.stderr or ""
+            if "HTTP 404" in text or "No parent issue found" in text or "Not Found" in text:
+                return 0
+            return None
+        text = (r.stdout or "").strip()
+        return int(text) if text.isdigit() else None
+
     def create_issue(self, title: str, body: str, dry: bool) -> Optional[str]:
         if dry:
             print("would: gh issue create --title " + title + " --body-file <tmp>", file=sys.stderr)
