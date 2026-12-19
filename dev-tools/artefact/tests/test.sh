@@ -507,5 +507,64 @@ file=$(sed -n 's/^file: //p' <<<"$out")
 contains "diff --git" "$(cat "$file")" "root commit payload holds diff"
 contains "root" "$(cat "$file")" "root commit payload holds subject"
 
+# dev-tools/artefact/tests/test.sh
+ledger() { cat > "$tmp/ledger.txt" <<'MD'
+- Critical, src/a.ts:10, null deref on empty list
+- Important, src/b.ts:20, missing error path
+- Minor, src/c.ts:30, rename this variable
+MD
+}
+repo; ledger
+run review check-ledger "$tmp/ledger.txt"
+check "clean ledger exits 0" "$code" "0"
+contains "Critical" "$out" "counts Critical"
+contains "Important" "$out" "counts Important"
+printf -- '- blocking, src/a.ts:1, one\n- required, src/a.ts:2, two\n- important, src/a.ts:3, three\n- nit, src/a.ts:4, four\n- optional, src/a.ts:5, five\n- suggestion, src/a.ts:6, six\n' > "$tmp/foreign.txt"
+run review check-ledger "$tmp/foreign.txt"
+check "foreign severities exit 0" "$code" "0"
+printf 'praise, src/a.ts:1, nice work\n' > "$tmp/bad.txt"
+run review check-ledger "$tmp/bad.txt"
+check "praise exits 1" "$code" "1"
+printf 'learning, src/a.ts:1, learned something\n' > "$tmp/bad.txt"
+run review check-ledger "$tmp/bad.txt"
+check "learning exits 1" "$code" "1"
+printf 'Critical, src/a.ts, no line number\n' > "$tmp/bad.txt"
+run review check-ledger "$tmp/bad.txt"
+check "missing location line exits 1" "$code" "1"
+run review check-ledger --file "$tmp/bad.txt"
+check "location line tolerated with --file" "$code" "0"
+printf 'Critical, src/a.ts:1, TODO\n' > "$tmp/bad.txt"
+run review check-ledger "$tmp/bad.txt"
+check "placeholder remainder exits 1" "$code" "1"
+printf 'Important, src/a.ts:1, missing check CWE-79\n' > "$tmp/cwe.txt"
+run review check-ledger "$tmp/cwe.txt"
+contains "CWE-79" "$out" "CWE id preserved"
+run review check-ledger "$tmp/nope.txt"
+check "missing ledger exits 2" "$code" "2"
+ledger
+run review settle "$tmp/ledger.txt" --finding 1 --disposition addressed --evidence "fixed in a1b2"
+check "settle exits 0" "$code" "0"
+check "settle appends one line" "$(wc -l < "$tmp/ledger.txt.settled.jsonl" | tr -d ' ')" "1"
+python3 - "$tmp/ledger.txt.settled.jsonl" <<'PY'
+import json, sys
+row = json.loads(open(sys.argv[1]).read().splitlines()[0])
+assert row["finding"] == 1 and row["disposition"] == "addressed"
+assert row["evidence"] == "fixed in a1b2" and len(row["tree"]) == 40 and row["timestamp"]
+PY
+check "settle record fields hold" "$?" "0"
+run review settle "$tmp/ledger.txt" --finding 9 --disposition addressed --evidence x
+check "unknown finding exits 1" "$code" "1"
+run review settle "$tmp/ledger.txt" --finding 2 --disposition addressed --evidence ""
+check "empty evidence exits 1" "$code" "1"
+run review settle "$tmp/ledger.txt" --finding 1 --disposition refuted --evidence "again"
+check "second disposition exits 1" "$code" "1"
+run review settle "$tmp/ledger.txt" --finding 1 --disposition refuted --evidence "again" --force
+check "second disposition with --force exits 0" "$code" "0"
+check "settle never edits the ledger" "$(wc -l < "$tmp/ledger.txt" | tr -d ' ')" "3"
+run review status "$tmp/ledger.txt"
+check "status exits 0" "$code" "0"
+contains "addressed" "$out" "status shows the disposition"
+contains "open" "$out" "status shows open findings"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

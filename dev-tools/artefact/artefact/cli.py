@@ -74,6 +74,18 @@ def main(argv=None):
     review_freeze_p.add_argument("--files", nargs="+", default=None)
     review_freeze_p.add_argument("--diff", default=None)
     review_freeze_p.add_argument("--plan", default=None)
+    review_check_ledger_p = review_sub.add_parser("check-ledger")
+    review_check_ledger_p.add_argument("file")
+    review_check_ledger_p.add_argument("--file", action="store_true", dest="file_flag")
+    review_settle_p = review_sub.add_parser("settle")
+    review_settle_p.add_argument("ledger")
+    review_settle_p.add_argument("--finding", type=int, required=True)
+    review_settle_p.add_argument("--disposition", required=True,
+                                choices=["addressed", "refuted", "deferred", "parked", "blocked"])
+    review_settle_p.add_argument("--evidence", required=True)
+    review_settle_p.add_argument("--force", action="store_true")
+    review_status_p = review_sub.add_parser("status")
+    review_status_p.add_argument("ledger")
     args = parser.parse_args(argv)
     try:
         if args.group == "plan" and args.action == "create":
@@ -100,6 +112,12 @@ def main(argv=None):
             return spec.cmd_spec_drift(args)
         if args.group == "review" and args.action == "freeze":
             return review.cmd_review_freeze(args)
+        if args.group == "review" and args.action == "check-ledger":
+            return review.cmd_review_check_ledger(args)
+        if args.group == "review" and args.action == "settle":
+            return review.cmd_review_settle(args)
+        if args.group == "review" and args.action == "status":
+            return review.cmd_review_status(args)
     except paths.Refused as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
