@@ -82,6 +82,8 @@ jobs:
         run: bash dev-tools/skill-msg/tests/test.sh
       - name: artefact
         run: bash dev-tools/artefact/tests/test.sh
+      - name: ste-lint
+        run: bash dev-tools/ste-lint/tests/test.sh
 
   packaging:
     runs-on: ubuntu-latest
@@ -93,10 +95,12 @@ jobs:
       - name: install it the way a stranger would
         run: |
           python3 -m venv /tmp/v
-          /tmp/v/bin/pip install ./dev-tools/work-queue ./dev-tools/ai-path ./dev-tools/artefact ./dev-tools/skill-msg  # chewcw-artefact
+          /tmp/v/bin/pip install ./dev-tools/work-queue ./dev-tools/ai-path ./dev-tools/artefact ./dev-tools/skill-msg ./dev-tools/ste-lint  # chewcw-artefact
           /tmp/v/bin/work-queue --version
           /tmp/v/bin/ai-path --version
           /tmp/v/bin/artefact --version
           /tmp/v/bin/skill-msg --version
+          /tmp/v/bin/ste-lint --version
+          /tmp/v/bin/ste-lint --selftest >/dev/null
           /tmp/v/bin/artefact plan --help >/dev/null
           /tmp/v/bin/work-queue docs | head -3
