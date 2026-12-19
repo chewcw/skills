@@ -2,7 +2,7 @@
 
 <!-- Vendored from `grill-to-spec/references/spec-format.md`. Keep every copy in sync when the template changes: this one and the `spec-to-issue` copy. This copy keeps `spec-from-issue` installable on its own. -->
 
-Same template as `grill-to-spec` (interview). This skill (AFK) reads this local copy. If the template changes, update both files.
+Same template as `grill-to-spec` (interview). This skill (AFK) reads this local copy. If the template changes, update both files. The publishing contract is `issue-publishing.md`.
 
 ## File
 
@@ -125,7 +125,7 @@ Newest first. One row per `revision` bump.
 
 Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is what makes the issue look specced. A draft that wears one is a failed draft. A later reader will mistake it for a ready spec.
 
-`work-queue publish-spec`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched. Contract: `issue-publishing.md`.
+`work-queue publish-spec`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched.
 
 ```bash
 work-queue search --query "group enable logging"

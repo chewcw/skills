@@ -98,6 +98,8 @@ python3 scripts/validate_skills.py            # all skills
 python3 scripts/validate_skills.py --skill triage   # one skill
 ```
 
+For an edit to a skill, run `python3 scripts/validate_skills.py --skill <name>` as the edit-time check. It compares the vendored reference bodies across all skills, so a drifted copy fails in about 0.1 seconds.
+
 It checks, per skill: no file refs escape the skill folder (`../`, `skills/...`,
 `other-skill/...` prefixes), every referenced `references/`/`scripts/`/`assets/`/
 `examples/` file exists, scripts parse (`bash -n`, `node --check`, `py_compile`),

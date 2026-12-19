@@ -368,24 +368,37 @@ def vendored_contract_body(path: Path) -> bytes:
     return b"".join(lines[i:])
 
 
-def vendored_copies_check(repo_files: list[Path]) -> list[str]:
+def spec_format_body(path: Path) -> bytes:
+    """The shared body of a vendored spec-format copy.
+
+    A spec-format copy may open with its own title and intro, but the shared
+    body starts at its first `## ` heading.
+    """
+    lines = path.read_bytes().splitlines(keepends=True)
+    for i, line in enumerate(lines):
+        if line.startswith(b"## "):
+            return b"".join(lines[i:])
+    return b"".join(lines)
+
+
+def vendored_copies_check(repo_files: list[Path],
+                          reference_files: list[Path] | None = None) -> list[str]:
     """A script shipped under two skills must be the same script.
 
     Vendoring by copy is the repo rule, so the copies drift on the first bug fix
     and the behaviour then depends on which skill happened to be installed. The
     leading comment block may differ: a vendored copy names its source there.
+
+    The same rule applies to the contract and spec-format
+    reference copies: `issue-publishing.md` drops its provenance comment,
+    `spec-format.md` drops everything before its first `## ` heading.
     """
+    if reference_files is None:
+        reference_files = repo_files
     groups: dict[str, list[Path]] = {}
     for p in repo_files:
         if p.parent.name == "scripts":
             groups.setdefault(p.name, []).append(p)
-    # Second grouping: the publishing contract vendored into each skill's
-    # references/. Copies carry an HTML provenance line at the top that must
-    # not count as drift.
-    contracts: dict[str, list[Path]] = {}
-    for p in repo_files:
-        if p.name == "issue-publishing.md" and p.parent.name == "references":
-            contracts.setdefault(p.name, []).append(p)
     errors = []
     for name, paths in sorted(groups.items()):
         if len(paths) < 2:
@@ -393,10 +406,21 @@ def vendored_copies_check(repo_files: list[Path]) -> list[str]:
         if len({body_after_header(p) for p in paths}) > 1:
             listing = ", ".join(p.relative_to(REPO).as_posix() for p in paths)
             errors.append(f"vendored `{name}` copies differ: {listing}")
-    for name, paths in sorted(contracts.items()):
+    # Second grouping: the publishing contract and the spec-format template
+    # vendored into each skill's references/. Copies carry provenance or a
+    # title there that must not count as drift.
+    ref_extractors = {
+        "issue-publishing.md": vendored_contract_body,
+        "spec-format.md": spec_format_body,
+    }
+    references: dict[str, list[Path]] = {}
+    for p in reference_files:
+        if p.parent.name == "references" and p.name in ref_extractors:
+            references.setdefault(p.name, []).append(p)
+    for name, paths in sorted(references.items()):
         if len(paths) < 2:
             continue
-        if len({vendored_contract_body(p) for p in paths}) > 1:
+        if len({ref_extractors[name](p) for p in paths}) > 1:
             listing = ", ".join(p.relative_to(REPO).as_posix() for p in paths)
             errors.append(f"vendored `{name}` copies differ: {listing}")
     return errors
@@ -763,7 +787,8 @@ def default_check(skill: Path) -> list[str]:
 
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--skill") + 1] if "--skill" in argv else None
-    skills = find_skills()
+    all_skills = find_skills()
+    skills = all_skills
     if only:
         skills = [s for s in skills
                   if s.relative_to(REPO).as_posix() == only or s.name == only]
@@ -815,7 +840,9 @@ def main(argv: list[str]) -> int:
         print(f"ok   {len(repo_files)} script files parse")
 
     print("--- vendored copies ---")
-    vend_errs = vendored_copies_check([p for s in skills for p in scan_files(s)])
+    vend_errs = vendored_copies_check(
+        [p for s in skills for p in scan_files(s)],
+        [p for s in all_skills for p in scan_files(s)])
     if vend_errs:
         failures += 1
         for e in vend_errs:
