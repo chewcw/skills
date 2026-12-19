@@ -206,11 +206,11 @@ def cmd_spec_drift(args) -> int:
     if not no_base:
         ar = _git(["merge-base", "--is-ancestor", str(base), "HEAD"])
         ancestor = (ar.returncode == 0)
-        if ancestor:
+        if ancestor and touches:
             lr = _git(["log", "--oneline", f"{base}..HEAD", "--"] + [str(t) for t in touches])
             commit_count = len([ln for ln in (lr.stdout or "").splitlines() if ln.strip()])
-        dr = _git(["diff", "--name-only", f"{base}..HEAD", "--"] + [str(t) for t in touches])
-        moved = [ln.strip() for ln in (dr.stdout or "").splitlines() if ln.strip()]
+            dr = _git(["diff", "--name-only", f"{base}..HEAD", "--"] + [str(t) for t in touches])
+            moved = [ln.strip() for ln in (dr.stdout or "").splitlines() if ln.strip()]
 
     if no_base:
         cls = "unverified"

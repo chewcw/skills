@@ -438,6 +438,12 @@ driftrepo; sed -i -e 's/^touches:$/touches: []/' -e '/^  - src\/b.txt$/d' .ai/sp
 run spec drift .ai/specs/demo.md
 check "empty touches exits 0" "$code" "0"
 contains "MOVED: none" "$out" "empty touches reports none"
+driftrepo; sed -i -e 's/^touches:$/touches: []/' -e '/^  - src\/b.txt$/d' .ai/specs/demo.md
+printf 'c\n' >> src/b.txt; git add .; git commit -q -m change
+run spec drift .ai/specs/demo.md
+check "empty touches later commit exits 0" "$code" "0"
+contains "MOVED: none" "$out" "empty touches later commit reports none"
+contains "0 commits over none" "$out" "empty touches later commit zero commits"
 driftrepo; git checkout -q --orphan fork; git commit -q -m orphan
 run spec drift .ai/specs/demo.md
 check "diverged base exits 1" "$code" "1"
