@@ -2,7 +2,7 @@
 
 <!-- Vendored from `grill-to-spec/references/spec-format.md`. Keep every copy in sync when the template changes: this one, the `grill-to-spec` original, and the `spec-from-issue` copy. This copy keeps `spec-to-issue` installable on its own. -->
 
-Read here for the frontmatter fields `publish-spec` and `move` check. The template itself belongs to the skills that write a spec. This skill publishes one, so the section to read is the frontmatter.
+Read here for the frontmatter fields `publish-spec` and `move` check. The template itself belongs to the skills that write a spec. This skill publishes one, so the section to read is the frontmatter. The publishing contract is `issue-publishing.md`.
 
 ## File
 
@@ -13,8 +13,9 @@ Run `uvx --from chewcw-ai-path@latest ai-path specs`, or the bare `ai-path specs
 ```yaml
 ---
 topic: <topic>
-status: draft            # draft, ready, needs-triage, or local-only
+status: draft            # draft, ready, needs-triage, local-only, or superseded
 gate: passed             # or: failed — <the line that missed>: <what is missing>
+superseded-by: <specs-dir>/YYYY-MM-DD-HHMMSS-<topic>-design.md   # only with superseded. The spec that replaced this
 repo: <owner/name>
 issue: 0                 # scope ticket pointer: issue number after publishing; 0 = not published; none = no ticket wanted
 spec_in: comment         # or body, when the spec is the issue body
@@ -35,6 +36,7 @@ touches:                 # the existing code this spec assumes, as git pathspecs
 - **`status: draft`** while the spec is being written. A run that stops before the gate leaves a draft, which is visibly unfinished even with no label to read.
 - **`status: ready`** and **`gate: passed`** together, written in the same edit, only after every line in `gate.md` passes.
 - **`status: needs-triage`** and **`gate: failed — <line>: <what is missing>`** after a line misses. The failing line stays in the file, so the next run answers that line instead of guessing which one stopped the last one.
+- **`status: superseded`** when the design ran and stopped, or the need is gone. A revert whose cause is the design lands here. Add `superseded-by:` when a replacement spec exists. This status is never `ready`, so the queue sends the issue back to `agent:spec`.
 
 Never leave `gate: failed` under `status: ready`. `work-queue move --to agent:plan` refuses that pair, and so does `reconcile`.
 
@@ -45,6 +47,7 @@ Never leave `gate: failed` under `status: ready`. `work-queue move --to agent:pl
 `touches` lists the existing code the spec assumes, as git pathspecs. A directory, a bare filename, and a wildcard all work. `touches: []` means the spec assumes no existing code, and the path check is skipped.
 
 `revision` starts at 1 and moves only when a change contradicts a decision the spec made. A rename, a moved file, or a changed signature is mechanical. Amend the line that named it, set `base` to the new HEAD, and add no `## Revisions` row. Do not change `revision`. A clarification is not a revision.
+A revert caused by a weak build is not a revision either. The spec still says what it said, so the plan is what changes.
 
 The plan index records the pair it was planned from, so a later spec bump is a comparison and not a memory test: `spec: <path>@<rev>` and `base: <sha>`.
 
@@ -122,7 +125,7 @@ Newest first. One row per `revision` bump.
 
 Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is what makes the issue look specced. A draft that wears one is a failed draft. A later reader will mistake it for a ready spec.
 
-`work-queue publish-spec`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched. Contract: `issue-publishing.md`.
+`work-queue publish-spec`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched.
 
 ```bash
 work-queue search --query "group enable logging"
