@@ -570,6 +570,19 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "dual-blind-review": {
         "SKILL.md": ["artefact review freeze", "artefact review check-ledger"],
     },
+    "architect": {
+        "SKILL.md": [
+            "skill-msg report",
+            "ai-path brainstorm",
+        ],
+    },
+    "arena": {
+        "SKILL.md": [
+            "skill-msg report",
+            "ai-path evidence",
+            "artefact proof run",
+        ],
+    },
 }
 
 QUALIFIED_PROGRESS_FILES: dict[str, list[str]] = {
