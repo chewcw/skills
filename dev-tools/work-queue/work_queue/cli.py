@@ -42,6 +42,7 @@ USAGE = {
     "wait": "wait --pr N [--timeout SECS] [--interval SECS]",
     "reconcile": "reconcile",
     "triage": "triage --issue N",
+    "url": "url --issue N   print the canonical issue URL",
     "migrate": "migrate --map FILE",
     "promote": "promote --file F",
     "docs": "docs                                   print the pipeline reference",
@@ -99,6 +100,7 @@ DISPATCH["reconcile"] = verify.cmd_reconcile
 DISPATCH["promote"] = commands.cmd_promote
 DISPATCH["icebox"] = commands.cmd_icebox
 DISPATCH["triage"] = commands.cmd_triage
+DISPATCH["url"] = commands.cmd_url
 DISPATCH["migrate"] = commands.cmd_migrate
 
 

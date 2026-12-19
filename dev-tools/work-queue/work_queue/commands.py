@@ -1647,3 +1647,17 @@ def cmd_wait(args, dry):
             )
             return 1
         time.sleep(min(interval, remaining))
+
+
+def cmd_url(args, dry):
+    n = _opt(args, "--issue")
+    _unknown(args, {"--issue", n})
+    if not n or not n.isdigit():
+        errors.die("usage: work-queue url --issue N")
+    tracker.get().preflight()
+    issue = tracker.get().get_issue(n)
+    url = (issue or {}).get("url") or ""
+    if not url:
+        errors.die(f"no URL resolved for #{n}")
+    print(url)
+    return 0

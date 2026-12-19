@@ -2530,5 +2530,17 @@ contains "publish-spec --new requires --kind and --priority" "$out" "the docs st
 contains "Scheduled work chosen by an explicit value" "$out" "the docs stop calling normal an automatic value"
 contains "publish-spec publishes a ready spec, records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line" "$out" "the docs state the full route"
 
+echo "T79 url prints the canonical issue URL"
+newrepo; seed
+before=$(cat "$FAKEGH_STATE")
+out=$("$queue" url --issue 2 2>"$tmp/err"); check "url exits 0" "$?" "0"
+check "url prints the issue URL" "$out" "https://github.com/o/r/issues/2"
+check "url writes nothing" "$(cat "$FAKEGH_STATE")" "$before"
+out=$("$queue" url --issue abc 2>&1); check "non-numeric issue exits 1" "$?" "1"
+contains "usage: work-queue url --issue N" "$out" "usage line names the command"
+out=$("$queue" url 2>&1); check "missing issue exits 1" "$?" "1"
+out=$(FAKEGH_NO_REPO=1 "$queue" url --issue 2 2>&1); check "no repo exits 2" "$?" "2"
+out=$("$queue" docs 2>&1); contains "url --issue N" "$out" "url is listed in docs"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
