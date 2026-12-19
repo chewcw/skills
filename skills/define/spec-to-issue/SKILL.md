@@ -198,14 +198,14 @@ Exit 3 names the missing step and the retry command. Run the retry command. Do n
 Report the command fields:
 
 - spec path
-- issue URL
+- issue URL: `work-queue url --issue <n>`
 - route
 - triage marker status
 - close-out line
 - `next: writing-plans`
 - `work-queue --version`
 
-Stop here. Do not start `writing-plans`, edit code, run tests, or dispatch implementers. Wait for a separate user request before planning or coding.
+Stop here. Do not start `writing-plans`, edit code, run tests, or dispatch implementers. Wait for a separate user request.
 
 ## When the tracker is not there
 

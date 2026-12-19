@@ -311,7 +311,7 @@ When the brief names a retro file, also link ticketed proposals from that retro 
 
 ### 5. Report
 
-Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, `grill-to-spec` for an interview, `intent-to-scopes` for slicing, `writing-plans` once a spec exists.
+Issue URL from `work-queue url --issue <n>`, route and next skill: `spec-from-issue` for AFK, `grill-to-spec` for an interview, `intent-to-scopes` for slicing, `writing-plans` once a spec exists.
 
 ## Failure cases
 
@@ -362,7 +362,7 @@ Issue number and URL, the route, and the next skill: `spec-from-issue` for AFK, 
 - [ ] Rejection went through `work-queue close`, which wrote the out-of-scope file, and the
   close comment links it
 - [ ] No log or trace inlined in the body; large evidence is linked
-- [ ] Report named issue URL, route, and next skill
+- [ ] Report named `work-queue url`, route, next skill
 
 ## Next skill
 

@@ -130,7 +130,7 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
    work-queue publish-spec --spec "$spec" --topic <topic> --issue <n>
    ```
 
-   `publish-spec` records the number and the shape in the spec's own `issue:` and `spec_in:` fields. It fills missing labels, posts the triage marker, moves to `agent:plan`, appends the close-out line, and prints the report. So there is nothing to write back by hand. Report the spec path, the issue URL, and the next skill: `writing-plans`.
+   `publish-spec` records the number and the shape in the spec's own `issue:` and `spec_in:` fields. It fills missing labels, posts the triage marker, moves to `agent:plan`, appends the close-out line, and prints the report. There is nothing to write back by hand. Report the spec path and URL: `work-queue url --issue <n>`. Next skill: `writing-plans`.
 
    The claimed issue priority label is the source for the move to `agent:plan`. A missing priority refusal happens before publication. The unattended run still parks the issue at `human:triage` with reason `priority undecided`. The run publishes no new agent-rung issue in that case.
 
