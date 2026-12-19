@@ -19,8 +19,8 @@ A skill is one folder containing SKILL.md. Copying that folder alone to
      See CONTRACTS below; `scripts/test_validate_skills.sh` proves each
      check can fail.
   6. STE prose check: a skill file is a prompt, so a semicolon or a 30-word
-     sentence is a parse hazard. Uses the vendored linter in
-     `scripts/ste_lint.py` and a per-file baseline that may only go down.
+     sentence is a parse hazard. Uses the `ste-lint` tool source in
+     `dev-tools/ste-lint/` and a per-file baseline that may only go down.
      See STE_BASELINE below.
 
 Stdlib only: python3 scripts/validate_skills.py [--skill <name>]
@@ -620,8 +620,8 @@ def contract_check(skill: Path) -> list[str]:
 
 
 # STE prose check (point 6). A skill file is a prompt: a semicolon or a 30-word
-# sentence is a parse hazard, not a style opinion. scripts/ste_lint.py is a
-# vendored copy of the asd-ste100 skill's linter (provenance in its header).
+# sentence is a parse hazard, not a style opinion. The linter lives in the
+# ste-lint tool at dev-tools/ste-lint/ (provenance in its README).
 # Baseline = the hard count a file may not exceed. Entries freeze today's debt
 # in the stages that are not cleaned yet, so a file can only improve. A cleaned
 # file has no entry, which means zero.
@@ -655,15 +655,13 @@ STE_BASELINE: dict[str, int] = {
 
 
 def load_ste_linter():
-    """Import the vendored linter, or None when the helper is missing."""
-    import importlib.util
-    path = REPO / "scripts" / "ste_lint.py"
-    if not path.exists():
+    """Import the ste-lint tool module, or None when the helper is missing."""
+    import importlib
+    tool_dir = REPO / "dev-tools" / "ste-lint"
+    if not (tool_dir / "ste_lint" / "cli.py").exists():
         return None
-    spec = importlib.util.spec_from_file_location("ste_lint", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    sys.path.insert(0, str(tool_dir))
+    return importlib.import_module("ste_lint.cli")
 
 
 STE_LINT = load_ste_linter()
@@ -833,7 +831,7 @@ def main(argv: list[str]) -> int:
 
     if STE_LINT is None:
         failures += 1
-        print("FAIL scripts/ste_lint.py: missing; the STE prose check cannot run")
+        print("FAIL dev-tools/ste-lint/ste_lint/cli.py: missing; the STE prose check cannot run")
 
     print("--- nested skills ---")
     nest_errs = nested_skill_check()
