@@ -51,7 +51,9 @@ p.write_text(t)
 PY
 }
 reset_gate
-cp "$here/ste_lint.py" "$tmp/scripts/ste_lint.py"
+mkdir -p "$tmp/dev-tools/ste-lint/ste_lint"
+cp "$here/../dev-tools/ste-lint/ste_lint/__init__.py" "$tmp/dev-tools/ste-lint/ste_lint/__init__.py"
+cp "$here/../dev-tools/ste-lint/ste_lint/cli.py" "$tmp/dev-tools/ste-lint/ste_lint/cli.py"
 
 cat > "$tmp/skills/plan/writing-plans/SKILL.md" <<'MD'
 ---
