@@ -24,6 +24,7 @@ TOOLS = [
     ("chewcw-ai-path", "ai-path"),
     ("chewcw-artefact", "artefact"),
     ("chewcw-skill-msg", "skill-msg"),
+    ("chewcw-ste-lint", "ste-lint"),
 ]
 
 # The two forms a skill uses to reach a tool: `uv tool install X` and `uvx --from X`.
@@ -37,7 +38,7 @@ AUDIT_SKIP_DIRS = {".git", ".ai", ".pi", ".freebuff", "node_modules", "__pycache
                    ".venv", "dist", "build", ".worktrees"}
 AUDIT_SUFFIXES = {".md", ".yml", ".yaml", ".toml", ".sh", ".py", ".json", ".cfg", ".txt"}
 COMPAT_RE = re.compile(r"^compatibility: .*$")
-PIN_RE = re.compile(r"chewcw-(?:work-queue|ai-path|artefact|skill-msg)==\d")
+PIN_RE = re.compile(r"chewcw-(?:work-queue|ai-path|artefact|skill-msg|ste-lint)==\d")
 
 
 def compat_line(tools):

@@ -1,0 +1,25 @@
+# dev-tools/ste-lint/pyproject.toml
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chewcw-ste-lint"
+dynamic = ["version"]
+description = "Deterministic STE linter for agent skills"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [{ name = "Chew Choon Wei" }]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+
+[project.scripts]
+ste-lint = "ste_lint.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "ste_lint.__version__"}
+
+[tool.setuptools]
+packages = ["ste_lint"]
