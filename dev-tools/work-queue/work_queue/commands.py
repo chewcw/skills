@@ -666,11 +666,10 @@ def cmd_revise_spec(args, dry):
     status = artefacts.frontmatter_field(path, "status")
     gate = artefacts.frontmatter_field(path, "gate")
     rejection = "failed — rejected by human: " + reason
-    if status == "draft" and gate == rejection:
-        pass
-    elif status == "draft" and gate.startswith("failed — rejected by human:"):
-        errors.die(f"spec already records 'gate: {gate}': {path}")
-    else:
+    already_marked = status == "draft" and gate == rejection
+    if not already_marked:
+        if status == "draft" and gate.startswith("failed — rejected by human:"):
+            errors.die(f"spec already records 'gate: {gate}': {path}")
         if status != "ready":
             errors.die(f"spec status is '{status or 'missing'}', not 'ready': {path}")
         if not gates.gate_passed(path):
@@ -680,18 +679,25 @@ def cmd_revise_spec(args, dry):
     gates.gate_kind(n)
     gates.gate_priority(n)
     gates.gate_answered(n)
-    gates.gate_scope(n, projected_status="draft")
+    gates.gate_scope(n, projected_status="draft", announce=False)
     revision = artefacts.frontmatter_field(path, "revision") or "1"
     body = _rejection_body(topic, revision, reason)
     bodies = tracker.get().comment_bodies(n)
     if bodies is None:
         errors.envfail(f"could not read the comments of #{n}")
-    need_file = not (status == "draft" and gate == rejection)
+    need_file = not already_marked
     need_comment = not any(str(text).strip() == body.strip() for text in bodies)
     current = labels.labels_of(n)
     if current is None:
         errors.envfail(f"could not read the labels of #{n}")
-    need_move = not labels.has_label(current, "agent:spec")
+    has_spec = labels.has_label(current, "agent:spec")
+    stray_queue = [
+        name
+        for name in labels.vocab_names()
+        if labels.is_queue(name) and name != "agent:spec" and labels.has_label(current, name)
+    ]
+    need_move = not has_spec
+    need_label_cleanup = has_spec and bool(stray_queue)
     retry = f'Retry: work-queue revise-spec --issue {n} --spec {path} --reason "{reason}"'
     if dry:
         if need_file:
@@ -704,34 +710,53 @@ def cmd_revise_spec(args, dry):
             print(f"already: rejection comment on #{n}")
         if need_move:
             print(f"would: move #{n} to agent:spec and clear the assignee")
+        elif need_label_cleanup:
+            print(f"would: clear stray queue labels on #{n}")
         else:
             print(f"already: #{n} at agent:spec")
         return 0
-    real_drift = errors.drift
 
-    def _drift(msg):
-        if "Retry:" not in msg:
-            msg = f"{msg}. {retry}"
-        real_drift(msg)
+    def _revise_drift(msg):
+        errors.drift(f"{msg}. {retry}")
 
-    errors.drift = _drift
-    try:
-        if need_file:
+    def _retry_line():
+        print(retry, file=sys.stderr)
+
+    if need_file:
+        try:
             artefacts.set_frontmatter_fields(path, {"status": "draft", "gate": rejection})
-            if artefacts.frontmatter_field(path, "status") != "draft" or artefacts.frontmatter_field(path, "gate") != rejection:
-                errors.drift(f"spec rejection did not land in {path}")
-        if need_comment:
+        except (OSError, ValueError) as e:
+            _revise_drift(f"could not write {path}: {e}")
+        if artefacts.frontmatter_field(path, "status") != "draft" or artefacts.frontmatter_field(path, "gate") != rejection:
+            _revise_drift(f"spec rejection did not land in {path}")
+    if need_comment:
+        try:
             _post_comment(n, body, gates.SPEC_REJECT_MARK, False)
-        if need_move:
+        except SystemExit as e:
+            if e.code == 3:
+                _retry_line()
+            raise
+    if need_move:
+        try:
             labels.apply_queue_label(n, "agent:spec", False)
             labels.clear_assignees(n, False)
-            assignees = labels.assignees_of(n)
-            if assignees is None:
-                errors.drift(f"could not read back the assignees of #{n}")
-            if assignees:
-                errors.drift(f"#{n} still carries an assignee after revision")
-    finally:
-        errors.drift = real_drift
+        except SystemExit as e:
+            if e.code == 3:
+                _retry_line()
+            raise
+        assignees = labels.assignees_of(n)
+        if assignees is None:
+            _revise_drift(f"could not read back the assignees of #{n}")
+        if assignees:
+            _revise_drift(f"#{n} still carries an assignee after revision")
+    elif need_label_cleanup:
+        try:
+            for name in stray_queue:
+                labels.remove_label(n, name, False)
+        except SystemExit as e:
+            if e.code == 3:
+                _retry_line()
+            raise
     print(f"spec: {path}")
     print(f"gate: {rejection}")
     print("comment: posted" if need_comment else "comment: already present")

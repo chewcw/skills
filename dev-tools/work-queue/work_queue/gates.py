@@ -88,7 +88,7 @@ def comment_count(n, prefix):
     return count
 
 
-def gate_scope(n, projected_status=""):
+def gate_scope(n, projected_status="", announce=None):
     """A scope ticket needs material to write a spec from, or a triage marker."""
     body = _body(n)
     if not re.search(r"^#+ *(Outcome|Boundary)", body, re.I | re.M):
@@ -98,12 +98,14 @@ def gate_scope(n, projected_status=""):
                 "nothing to write a spec from"
             )
     path = artefacts.spec_path_for(n)
-    status = projected_status or (
-        artefacts.frontmatter_field(path, "status") if path else ""
-    )
+    status = projected_status or (artefacts.frontmatter_field(path, "status") if path else "")
     if status == "ready":
+        if not path:
+            errors.die(f"#{n} already has a ready spec; move it to agent:plan instead")
         errors.die(f"#{n} already has a ready spec at {path}; move it to agent:plan instead")
-    if path and not projected_status:
+    if announce is None:
+        announce = projected_status == ""
+    if path and announce:
         print(f"#{n} returns to agent:spec to finish the draft at {path} (status: {status or 'missing'})")
 
 

@@ -2869,11 +2869,18 @@ hasnt "agent:plan" "$(labels_of_issue 2)" "old label cleared"
 check "assignee cleared" "$(field 2 assignees)" ""
 check "rejection is not a spec or triage marker" "$(jq -r '[([.issues[] | select(.number==2) | .comments[] | select(.body | startswith("<!-- spec:"))] | length), ([.issues[] | select(.number==2) | .comments[] | select(.body | startswith("<!-- triage:"))] | length)] | join(" ")' "$FAKEGH_STATE")" "1 0"
 
-echo "T90 revise-spec names the retry command on a dropped write"
+echo "T90 revise-spec names the retry command on a failed write"
 revise_fixture
 out=$(FAKEGH_DROP_COMMENTS=1 "$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" 2>&1)
 check "dropped comment exits 3" "$?" "3"
 contains 'Retry: work-queue revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved"' "$out" "output names the retry command"
+revise_fixture
+chmod 444 .ai/specs/two.md
+out=$("$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" 2>&1)
+check "read-only spec exits 3" "$?" "3"
+contains 'Retry: work-queue revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved"' "$out" "local write failure names the retry command"
+contains "drift:" "$out" "local write failure is reported as drift"
+chmod 644 .ai/specs/two.md
 
 # dev-tools/work-queue/tests/test.sh
 
@@ -2958,7 +2965,7 @@ contains "already records" "$out" "different reason names the recorded gate"
 check "different reason changes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 check "different reason keeps one comment" "$(reject_count)" "1"
 
-echo "T94 revise-spec skips the move when the issue is already at agent:spec"
+echo "T94 revise-spec retries when the issue is already at agent:spec"
 revise_fixture
 jq '(.issues[] | select(.number==2) | .labels) = ((.issues[] | select(.number==2) | .labels) - ["agent:plan"] + ["agent:spec"])' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 out=$("$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" 2>&1)
@@ -2966,6 +2973,15 @@ check "move-only retry exits 0" "$?" "0"
 check "move-only retry marks the file" "$(grep -c '^status: draft$' .ai/specs/two.md)" "1"
 check "move-only retry posts one comment" "$(reject_count)" "1"
 check "move-only retry keeps the assignee" "$(field 2 assignees)" "chew-test"
+revise_fixture
+jq '(.issues[] | select(.number==2) | .labels) = ((.issues[] | select(.number==2) | .labels) + ["agent:spec"])' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" 2>&1)
+check "partial-move cleanup exits 0" "$?" "0"
+check "partial-move cleanup marks the file" "$(grep -c '^status: draft$' .ai/specs/two.md)" "1"
+check "partial-move cleanup posts one comment" "$(reject_count)" "1"
+has "agent:spec" "$(labels_of_issue 2)" "partial-move cleanup keeps agent:spec"
+hasnt "agent:plan" "$(labels_of_issue 2)" "partial-move cleanup removes stale queue label"
+check "partial-move cleanup keeps the assignee" "$(field 2 assignees)" "chew-test"
 
 echo "T95 a repeat after a live claim keeps the assignee"
 revise_fixture
@@ -2989,6 +3005,20 @@ contains "revise-spec --issue N --spec PATH --reason TEXT" "$out" "the docs give
 readme=$(cat "$here/../README.md")
 contains "revise-spec --issue N --spec PATH --reason TEXT" "$readme" "the README lists revise-spec"
 contains "records a human rejection of a ready spec" "$readme" "the README explains revise-spec"
+
+echo "T97 gate_scope guards an empty path on a projected ready status"
+newrepo; seed
+"$queue" init >/dev/null
+out=$(PYTHONPATH="$here/.." python3 -c "
+from work_queue import gates
+try:
+    gates.gate_scope('2', projected_status='ready')
+    print('no-exit')
+except SystemExit as e:
+    print('exit=' + str(e.code))
+" 2>&1)
+check "projected ready with no path exits 1" "$(printf '%s\n' "$out" | grep '^exit=' | tail -1)" "exit=1"
+contains "already has a ready spec; move it to agent:plan instead" "$out" "projected ready names no empty path"
 
 echo "T79 url prints the canonical issue URL"
 newrepo; seed
