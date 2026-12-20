@@ -2,7 +2,7 @@
 name: master-plan
 description: Turn one requirement into a handoff pack another team and their agent can build from without interviewing you. It produces a scope statement and a requirement registry with IDs. It adds a pinned architecture, a design, and a phase split with a deliverable-oriented WBS and dictionary. It also adds a delegated/open list. All of it lives under `docs/plan/<YYYY-MM-DD-HHMMSS>-<initiative>/v1.0/`, sealed at handoff. It is a technical plan, not a project plan. It holds no estimates, no delivery dates, no budget, and no staffing, because the receiving team sizes its own work. Later changes go in a new version folder with a root changelog and diff. Use it when the user says "we have a requirement, plan the development", "write a master plan", or "scope this out for the dev team". Use it also for "make a WBS" or "produce a scope statement". Use it also when someone asks for scopes, work packages, a requirements list, architecture, or a phase split ahead of handing work to developers.
 disable-model-invocation: true
-compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Master Plan
@@ -99,6 +99,8 @@ At the initiative root, beside the version folders: `CURRENT` (which version is 
 **Phase 1 — Five facts.** One question at a time, in the shape `references/questions.md` gives. Boundary first. Twelve questions maximum for the whole run. Past twelve it becomes an `A#`. Never ask for a delivery date, a budget, a headcount, or how long the work takes. Those are the receiving team's to decide, and `references/questions.md` says why in full.
 
 **Phase 2 — Draft.** All seven documents. Every guess carries `[ASSUMPTION A#]`, every gap carries `OPEN O#` with an owner and a date, every handed-away decision carries `[DELEGATED D#]`. Every `WP-` names its `Spec` section. Each graph-shaped section carries its `mermaid` block, drawn from the text rather than from memory. Nothing states an effort: no dev-days, no range, no total, no "roughly three weeks". Capacity stays: `2.1M rows`, `50 rps`, and a 90-day window are what the receiver sizes from. A blank section is a defect. A sized one is a different defect.
+
+Render the index skeleton first with `artefact format --kind pack-index --target file`. Fill it from `references/pack-format.md` and the index page template rules.
 
 **Phase 3 — Correction pass.** Name the three to five draft claims with the highest downstream impact and ask about those only. Everything unflagged stands unless the human volunteers a change.
 
@@ -197,4 +199,3 @@ Default: no seal. The version folder stays open and unsealed.
 - Writing a vocabulary of thirty terms. It is a glossary for words whose meaning narrows inside this initiative, ten at most. The rest is a dictionary nobody reads.
 - Filling `§ Current state` with the history of the problem. Three bullets: who uses it, what exists, what must not break.
 - Recording a dependency as an `O#`. "Is the sandbox ready?" reads as an unknown. "Sandbox account, Sam, P1" reads as a thing to chase, and the phase it blocks is visible.
-- Skipping the read-back because the author is also the reader. Then the pack was never read the way its receiver will read it, and the first real reader is the one who quotes from it.

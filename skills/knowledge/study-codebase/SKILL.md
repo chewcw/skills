@@ -1,7 +1,7 @@
 ---
 name: study-codebase
 description: "Produces personal study knowledge docs for any existing codebase. Use when the user wants to learn or grasp an unfamiliar repository — \"study this codebase\", \"learn this repo\", \"explore this codebase\", \"understand how this project works\", \"make study notes\", \"generate .study docs\" — or lands on a repo they don't know and wants to know how it fits together, even if they never say \"study\". Also use for targeted deep dives: \"study just the auth flow\", \"explain the payment module\". Produces an interactive HTML study doc (primary deliverable — sidebar, and citations that open straight to the line in VS Code via a configurable repo root) plus a portable Markdown mirror."
-compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Study Codebase
@@ -22,7 +22,7 @@ Generate a personal study kit for any existing codebase: an **interactive HTML s
 - **Define before you use.** The first time a domain term, acronym, internal service name, or pattern name appears, give a one-clause plain-English gloss ("the `Reconciler` — the background loop that re-syncs desired vs. actual state") before you rely on it elsewhere.
 - **Say what a thing *is for*, not just what it's *called*.** "`UserService.create()` — validates the signup form, hashes the password, and inserts the row" beats "`UserService.create()` — creates user."
 - **Match the shape to the content.** Use prose for one connected idea, explanation, or context. Use a list when the content can be counted: steps, options, conditions, causes, or facts. Use a numbered list for a sequence or procedure. Use bullets for genuinely parallel items, not artificial fragmentation. Use a table when items vary across two or more dimensions, such as comparisons or configurations. Keep each list item self-contained: one action, condition, or fact. Never split one sentence across items. Make the sentence that introduces a list a complete sentence that ends in a colon.
-- **Break chained clauses into lists.** A sentence that joins independent ideas with semicolons forces the reader to hold each idea in memory while parsing the next. Rewrite it as a list unless the ideas are one connected thought. Do not use `;` to chain two or more independent clauses. Treat more than one semicolon in a sentence, or a clause longer than about 25 words, as a signal to use a list. Keep semicolons only where they do real work: separating list items that already contain commas, and inside code or quoted text. Keep causal, conditional, and contrastive links in prose when the relationship between the clauses is the point.
+- **Break chained clauses into lists.** A sentence that joins independent ideas with semicolons forces the reader to hold each idea in memory while parsing the next. Rewrite it as a list unless the ideas are one connected thought. Do not use `;` to chain two or more independent clauses. Keep semicolons only where they do real work: separating list items that already contain commas, and inside code or quoted text. Keep causal, conditional, and contrastive links in prose when the relationship between the clauses is the point.
 - **Prefer short prose paragraphs over bare fact lists** wherever you're describing *how something works* or *why it's shaped this way* — tables are still right for scannable reference data (indexes, dependency lists), but a flow, a mental model, or a design rationale reads better as 2-4 sentences a human can follow start to finish.
 - **Narrate flows as a story, not just a call chain.** Before or after the hop-by-hop trace, write a short paragraph that says what's actually happening and why it matters, in order, the way you'd explain it to someone watching over your shoulder.
 - **Never assume the reader remembers this codebase's conventions.** If a pattern ("repository pattern", "event sourcing", a project-specific abbreviation) is load-bearing for understanding a section, explain it in a sentence at first use even if it's also covered in Concepts — a cross-reference link doesn't substitute for the reader actually understanding the sentence they're on.
@@ -167,6 +167,8 @@ Resolve the study directory with `ai-path study` and create it if missing. The d
 HTML is the source of truth — the mirror is generated from it, never the other way around.
 
 ### Phase 7 — Build the markdown mirror
+
+Render the mirror skeleton with `artefact format --kind study-doc --target file`. Fill each section from `references/section-templates.md`.
 
 Run `python3 scripts/build_mirror.py <study-dir>/study.html` (from the skill directory; output defaults to `study.md` next to the HTML). The script converts sections to `##` headings, citation chips to `[label](vscode://file/{REPO_ROOT}/relpath:line)` links, mermaid divs to ` ```mermaid ` fenced blocks, and tables to GFM tables. Re-run it after any HTML change. If you hand-write the mirror instead, follow the `{REPO_ROOT}` convention in `references/citation-format.md` and add the file-links note at the top.
 
