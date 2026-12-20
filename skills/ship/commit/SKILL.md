@@ -26,7 +26,14 @@ Run these before writing the message — do not ask the user for what git alread
 
 - Title: maximum 50 characters. Imperative mood, no trailing period. The installed `commit-msg` hook enforces this limit and the body limit. Follow the format seen in the recent log where consistent.
 - Body (only when the change needs explanation beyond the title): wrap at 72 characters. The hook exempts lines that contain a URL. Say what and why, not how.
-- Keep the message self-contained — understandable from the repo alone.
+- Keep the message self-contained. A reader with only this repo must understand it.
+- Do not write "per the plan", "as discussed", or "as specified".
+- Do not write "final fix" when the message does not name prior attempts.
+- Do not write ticket or session IDs with no lookup path in the repo.
+- State what changed and why in the message itself.
+
+Bad title: `fix stuff as discussed`
+Good title: `Fix session race before write lock fires`
 
 ## Create the commit
 

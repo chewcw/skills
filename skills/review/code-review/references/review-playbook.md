@@ -59,9 +59,9 @@ In order of authority when a contract exists:
 3. **Correctness** — bugs, unhandled errors, edge cases the contract implies.
 4. **Security** — secrets in the diff, injection on changed paths, authz changes. One
    pass, only changed code.
-5. **Self-containedness** — could a reader with only this repo understand the new comments
-   and commit messages? Run the `comment-context-audit` short test when it is installed.
-   otherwise ask the question yourself, one line per comment.
+5. **Comments and commit text** — does each new comment match a `no-comments` exception?
+   Do commit messages follow the `commit` skill ban list? Run each short test when the
+   skill is installed. Otherwise ask both questions yourself, one line per hit.
 6. **Test quality** — do the new tests assert behavior, could each fail, are any
    skipped or empty.
 

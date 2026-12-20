@@ -13,7 +13,6 @@ flags before deciding it's a real hit.
 
 Usage:
     python scan_comments.py <path> | python suspicious_patterns.py
-    git log --format='{"hash":"%H","text":"%s"}' | python suspicious_patterns.py
 """
 import json
 import re
@@ -42,6 +41,13 @@ PATTERNS = [
     r"\bmisc changes\b",
     r"\bwip\b",
     r"\bper spec\b",
+    r"eslint-disable",
+    r"@ts-ignore",
+    r"@ts-expect-error",
+    r"\bIMPORTANT\b",
+    r"\bdo not remove\b",
+    r"\btoo risky\b",
+    r"\bfine for now\b",
 ]
 
 COMPILED = [re.compile(p, re.IGNORECASE) for p in PATTERNS]

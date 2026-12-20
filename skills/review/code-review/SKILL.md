@@ -74,15 +74,15 @@ decision. Skipping it silently is not.
 ### If a lens skill is not installed
 
 This skill must work alone. When `over-engineering-review`, `security-review`, or
-`comment-context-audit` is absent, run the inline version instead and say which you did:
+`no-comments` is absent, run the inline version instead and say which you did:
 
 - **Complexity** — hunt reinvented standard library, unneeded dependencies, speculative
   abstraction, dead flexibility. One line per finding: location, what to cut, what replaces
   it.
 - **Security** — one pass over changed paths: secrets, injection, authz, untrusted input at
   boundaries. No CWE citation, so mark these findings as unverified against a standard.
-- **Self-containedness** — ask the question directly: could a reader with only this repo
-  understand this?
+- **No comments** — ask the question directly: does each new comment match an exception,
+  or can the code say it alone?
 
 ### If no reviewer can be dispatched
 
@@ -197,7 +197,7 @@ one job. The labels, gates and drift rules are printed by `work-queue docs`.
 - `dual-blind-review` — the dual-blind escalation protocol
 - `over-engineering-review` — the complexity lens
 - `security-review` — the security lens, when the diff touches a trust boundary
-- `comment-context-audit` — the self-containedness pass
+- `no-comments` — the delete-first comment pass
 - `verify-completion` — the green-suite gate before and after review
 
 Each is a soft dependency. This skill's inline fallbacks above keep it working when any of
@@ -207,6 +207,6 @@ them is not installed.
 
 - During this review, if the named focus is complexity: `over-engineering-review` - pass the same frozen diff.
 - During this review, if the diff touches a trust boundary: `security-review` - pass the same frozen diff.
-- During this review, for the self-containedness check: `comment-context-audit` - pass the new comments and commit messages.
+- During this review, for the comment check: `no-comments` - pass the new comments. Pass commit messages to the `commit` skill rules.
 - If an Escalation condition in this skill holds: `dual-blind-review` - pass the frozen diff and the contested finding.
 - After the review settles: `verify-completion` - pass the current tree.

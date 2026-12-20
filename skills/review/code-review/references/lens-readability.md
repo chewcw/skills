@@ -80,11 +80,10 @@ stops has done half the job.
 
 ## Comments
 
-- A comment that restates the code is noise. A comment explaining *why* is the only kind
-  worth keeping.
+- A comment that restates the code is noise.
 - A comment that will lie after the next change is a liability. Prefer the name.
-- Run the `comment-context-audit` short test when the diff adds comments: could a reader
-  with only this repo understand it?
+- Run the `no-comments` short test when the diff adds comments: does the comment match
+  an exception, or can the code say it alone?
 
 ## Reporting
 
