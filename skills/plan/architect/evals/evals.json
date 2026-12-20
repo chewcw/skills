@@ -42,7 +42,7 @@
     {
       "id": 3,
       "prompt": "Orders keeps breaking when discounts apply. Fix it so discounted orders save correctly.",
-      "expected_output": "An architecture sketch listing systems touched before code, two distinct shapes for the orders fix, state owners per shape, scores for both shapes, the rejected shape with its reason, the sketch written to the spec or under ai-path brainstorm, and a closing skill-msg report block naming the sketch path and picked shape.",
+      "expected_output": "An architecture sketch listing systems touched before code, two distinct shapes for the orders fix, state owners per shape, scores for both shapes, the rejected shape with its reason, the sketch written to the spec or under ai-path brainstorm, and a closing skill-msg render architect-close block naming the sketch path and picked shape.",
       "files": [],
       "expectations": [
         "The run traces the systems the change touches before any code plan",
@@ -51,7 +51,7 @@
         "The run scores both shapes on single ownership one way per task caller knowledge and cost to reverse",
         "The run records the rejected shape and the reason",
         "The run writes the sketch to the spec file or under the ai-path brainstorm directory",
-        "The run closes with a skill-msg report block naming the sketch path and the picked shape"
+        "The run closes with a skill-msg render architect-close block naming the sketch path and the picked shape"
       ],
       "assertions": [
         "The run traces the systems the change touches before any code plan",
@@ -60,7 +60,7 @@
         "The run scores both shapes on single ownership one way per task caller knowledge and cost to reverse",
         "The run records the rejected shape and the reason",
         "The run writes the sketch to the spec file or under the ai-path brainstorm directory",
-        "The run closes with a skill-msg report block naming the sketch path and the picked shape"
+        "The run closes with a skill-msg render architect-close block naming the sketch path and the picked shape"
       ]
     }
   ]

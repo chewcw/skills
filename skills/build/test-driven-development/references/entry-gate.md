@@ -19,10 +19,7 @@ The gate has exactly one exemption, and it is a string you can print:
 
 Print one line and continue:
 
-```
-gate: exempt — plan .ai/plans/2026-12-08-login/00-index.md
-gate: exempt — claim #6 at agent:build
-```
+Render the line with `skill-msg render test-driven-development-gate-receipt`, passing `receipt`.
 
 Nothing else exempts. "The task is obviously plan-backed", "the plan is in chat", "the
 human already said yes earlier in the session" are not receipts. When you cannot print
@@ -32,13 +29,7 @@ a path or a claim line, the gate fires.
 
 One message. Two branches. One recommendation. Shorter text for a smaller ask:
 
-```
-No plan and no claim backs this change.
-- File: I create the issue, route it, and stop. The queue builds it later.
-- Inline: I write a short spec-and-plan note to .ai/inline/ and build it here.
-Recommendation: file — adds a dependency and changes a public CLI flag.
-Which one?
-```
+Render the ask with `skill-msg render test-driven-development-entry-gate`, passing `recommendation` and `reason`.
 
 Then stop and wait. Do not start either branch until the answer names one.
 

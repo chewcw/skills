@@ -6,6 +6,8 @@ compatibility: Requires ai-path and skill-msg on PATH or via uvx. Run with uvx -
 
 # Architect
 
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+
 ## Defaults
 
 Every question here names one default, marked `[default]` on one option. Silence takes it. So does a run with no human present. Say which default you took, and why, in one line.
@@ -52,13 +54,7 @@ For a large or contested design, point to `arena`. If `arena` is not installed, 
 
 ## Close step
 
-Print the closing block with:
-
-```bash
-uvx --from chewcw-skill-msg@latest skill-msg report --title "Architect close" --line "sketch: <path>" --line "picked: <shape>"
-```
-
-`skill-msg report` names the sketch path and the picked shape as report lines. If neither `skill-msg` nor `uvx` is available, print the same block by hand. Write `## Architect close` and one bullet per line. Say once that you fell back.
+Print the closing block with `skill-msg render architect-close`, passing `sketch` and `picked`.
 
 ## Next skill
 

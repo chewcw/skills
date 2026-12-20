@@ -1967,6 +1967,31 @@ out=$(PYTHONPATH="$here/.." python3 "$here/test_contract.py" github 2>&1)
 check "the github backend satisfies the contract" "$?" "0"
 contains "0 failed (github)" "$out" "no failure on the github backend"
 
+# dev-tools/work-queue/tests/test.sh
+echo "T89 the github contract refuses a direct run without the fake setup"
+newrepo
+mkdir -p "$tmp/stub"
+cat > "$tmp/stub/gh" <<SH
+#!/usr/bin/env bash
+touch "$tmp/gh-was-called"
+exit 1
+SH
+chmod +x "$tmp/stub/gh"
+rm -f "$tmp/gh-was-called"
+out=$(env -u FAKEGH_STATE PATH="$tmp/stub:$PATH" PYTHONPATH="$here/.." python3 "$here/test_contract.py" github 2>&1); rc=$?
+check "github contract without FAKEGH_STATE exits 2" "$rc" "2"
+contains "FAKEGH_STATE" "$out" "refusal names FAKEGH_STATE"
+contains "tests/test.sh" "$out" "refusal names the safe command"
+check "no tracker call without FAKEGH_STATE" "$([ -e "$tmp/gh-was-called" ] && echo yes || echo no)" "no"
+printf '{"issues": [], "labels": []}\n' > "$tmp/stub-state.json"
+out=$(FAKEGH_STATE="$tmp/stub-state.json" PATH="$tmp/stub:$PATH" PYTHONPATH="$here/.." python3 "$here/test_contract.py" github 2>&1); rc=$?
+check "github contract with a non-fake gh exits 2" "$rc" "2"
+contains "fake wrapper" "$out" "refusal names the fake wrapper"
+check "no tracker call with a non-fake gh" "$([ -e "$tmp/gh-was-called" ] && echo yes || echo no)" "no"
+out=$(env -u FAKEGH_STATE PATH="$tmp/stub:$PATH" PYTHONPATH="$here/.." python3 "$here/test_contract.py" memory 2>&1); rc=$?
+check "memory contract runs without the fake setup" "$rc" "0"
+contains "0 failed (memory)" "$out" "memory contract passes"
+
 echo "T42 no provider grammar outside github.py"
 check "no gh argument literal outside github.py" \
   "$(grep -rn '\["issue"\|\["label"\|\["pr"\|\["api"\|"repos/"\|"--jq"\|"OPEN"\|"MERGED"' "$here/../work_queue/"*.py | grep -v 'work_queue/github.py' | wc -l | tr -d ' ')" "0"

@@ -1,10 +1,12 @@
 ---
 name: ship
 description: Produce the shipping artifacts for finished work. These are the PR description from the commit range, the changelog entry, and the release notes. Verify the merge landed green. Clean up the branch and worktree after it merges. Use it when a PR is about to be created (finish-branch option 2). Use it when the user says "open the PR", "write the release notes", or "ship it". Use it when someone asks for a changelog entry or the changelog for a feature, or after a merge to verify the result. It owns the changelog, the PR description, and the release notes. The tag, publish, and deploy belong to release.
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Ship
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -42,30 +44,16 @@ Write it from repo evidence:
 
 Structure:
 
+Render the PR body with `skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for a matching bundle.
+
+When `finish-branch` passes `merge_strategy`, insert after `## How` and before `## Tests`:
+
 ```
-## What
-One paragraph: the outcome, in behavior terms.
-
-## Why
-The problem, one or two sentences. Link the issue number; the plan's
-`issue:` field has it.
-
-## How
-Three to five bullets: load-bearing decisions only. Not a file list.
-
 ## Merge
-Only when a strategy was handed off:
-`Preferred merge strategy: <value> (<selected by human|recommended>).`
-
-## Tests
-The exact command run and the counts from the last green run.
-
-## Review
-One line: the review loop used and any open findings, or `clean`.
-
-## Evidence
-Only for a matching evidence bundle. See section 1b.
+Preferred merge strategy: <value> (<selected by human|recommended>).
 ```
+
+With no handed-off strategy, insert nothing.
 
 Create it with:
 
@@ -83,7 +71,7 @@ Match the repo PR template if one exists. Trace every claim to an artifact.
 
 Some changes were captured running. When a bundle matches **this branch and this head commit**,
 the pull request carries what was verified and what was not, plus the media. When nothing matches,
-this section is absent: no heading, no empty paragraph.
+pass no `evidence` value and the template renders `(empty)`.
 
 Find it:
 

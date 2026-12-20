@@ -1,10 +1,12 @@
 ---
 name: verify-completion
 description: Prove the work is done before claiming it is done. Use it at the end of any task, plan execution, bug fix, or feature. Use it before reporting success to the human, before moving to the next rung, and before calling finish-branch. Trigger phrases are "done", "complete", or "all tests pass". It also answers any pre-merge claim about the suite, such as "the tests passed", "we can merge", or "the suite is green". The claim is verified here before finish-branch is reached. It is never assumed.
-compatibility: Requires artefact and ai-path on PATH or via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires artefact and ai-path and skill-msg on PATH or via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Verify completion
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -73,12 +75,7 @@ in one line what was and was not covered.
 
 ## The Report
 
-End every completion report with the `Verified:` lines printed by `artefact proof run`, then add:
-
-```
-- Contract: <source file>, all <K> criteria verified against tests
-- Not covered: <one line, or "nothing">
-```
+End every completion report with the `Verified:` lines printed by `artefact proof run`, then render the block with `skill-msg render verify-completion-report`, passing `source_file`, `criteria`, and `not_covered`.
 
 No block, no "done". A report that lacks the block is unfinished work wearing
 a finished costume.

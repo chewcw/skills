@@ -2,10 +2,12 @@
 name: triage
 description: Triage inbound work you did not create. Three entries. A human report pasted in chat with no issue yet, where the skill creates the GitHub issue itself after the human approves the route. And an issue already filed, where it routes that one. Verifies the claim, reads out-of-scope, recommends a route and waits, then moves it through work-queue. Use when a human hands over work with no route yet — a bug, a feature ask, or a question with no answer yet (whether something is feasible, possible, doable, already supported, or worth doing, said as a question or as a doubt), or when they say "triage this", "file this bug", "log this feature", or name an issue that needs a route. Human-started — invoke it as /skill:triage; no phrase here selects it on its own. A merged change that a human reverted also enters here.
 disable-model-invocation: true
-compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires work-queue and ai-path and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Triage
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -137,14 +139,7 @@ A confirmed reproduction makes a much stronger brief than a guess.
 
 Show this, then wait:
 
-```text
-Category: bug | enhancement | question
-Priority: normal   (urgent | high | normal | low)
-Route: agent:spec | agent:plan | intent | human:info | human:question | close
-Why: <one line, with what you found in code or out-of-scope>
-Issue title: <name>
-Body sketch: Outcome + Boundary in two lines, or the question and what would answer it
-```
+Render the brief with `skill-msg render triage-brief`, passing `category`, `priority`, `route`, `why`, `issue_title`, and `body_sketch`.
 
 Default: the recommended route at priority normal. Silence takes it. Filing waits for a human.
 
@@ -193,7 +188,13 @@ and stop. Silence is not permission to create one.
 
 **One report, several pieces of work.** Create one umbrella parent first when one verified report names several separate pieces of work. Write one umbrella body from the report. Create it with the kind the Category line decides. Pass no priority flag on the umbrella create call. Give it no queue label at creation. The fail-closed Action parks it at `human:triage`. It is a container and never moves to a rung. Create one child issue per piece through the steps below. Link each child as a child of one umbrella parent after creation and before its route move. Report a failed link by child and parent number. The child route still runs.
 
-2. Write the body to `/tmp/triage-<slug>.md` with the template below. Then check it before you create anything:
+2. Write the body to `/tmp/triage-<slug>.md`.
+
+Render the body with `skill-msg render triage-issue-body`, passing `outcome`, `boundary_does`, `boundary_does_not`, `established_facts` once per fact, `open_points` once per point, and `reporter_words`.
+
+The output is `/tmp/triage-<slug>.md`.
+
+Then check it before you create anything:
 
 ```bash
 test -s /tmp/triage-<slug>.md || { echo "body file is empty, stop"; exit 1; }
@@ -201,26 +202,6 @@ grep -qiE '^#+ *(Outcome|Question)' /tmp/triage-<slug>.md || { echo "no Outcome 
 ```
 
 A missing file or a blank file means stop. Do not run `work-queue create` with an empty `--body-file`. That is how an issue ends up with a blank description.
-
-```markdown
-## Outcome
-<one or two sentences: what done looks like>
-
-## Boundary
-- Does: <the narrow thing>
-- Does not: <the adjacent thing left out>
-
-## Triage Notes
-
-**What we've established so far:**
-- <verified fact, with code path or version>
-
-**What we still need:**
-- <open point, or "nothing">
-
-## Further Notes
-<the reporter's words, one or two lines. A log, trace or screenshot goes as a link or attachment, never inlined>
-```
 
 3. Create it with no queue label. A new issue that carries no `agent:` / `human:` label gets `human:triage` from the fail-closed Action, which is correct, so do not fight it by labelling at creation:
 
@@ -295,11 +276,7 @@ Use the moves in `references/routes.md`, one per route. Four things that file do
 - **`intent` is not a label.** Park it: `park --issue <N> --to human:triage --reason "<why it needs slicing>"`, then ask a human to run `/skill:intent-to-scopes` with the issue as input. Do not spec it yourself.
 - **A marker alone renders as a blank bubble.** GitHub hides HTML comments, so a marker posted by itself shows as an empty comment. Post it with two visible lines under it, always:
 
-```text
-<!-- triage: route=agent:spec | reject=- -->
-Routed to agent:spec: <one line, same as Why in step 3>.
-> *This was generated by AI during triage.*
-```
+Render the comment with `skill-msg render triage-marker-comment`, passing `route`, `reject` as `-`, and `why_line`.
 
 **Mark a retro proposal routed.** Do this only when the brief names a retro file and proposal as its source.
 Do it after the create, kind, move, or park step succeeds.
@@ -311,7 +288,7 @@ When the brief names a retro file, also link ticketed proposals from that retro 
 
 ### 5. Report
 
-Issue URL from `work-queue url --issue <n>`, route and next skill: `spec-from-issue` for AFK, `grill-to-spec` for an interview, `intent-to-scopes` for slicing, `writing-plans` once a spec exists.
+Render the report with `skill-msg render triage-report`, passing `issue_url` from `work-queue url --issue <n>`, `route`, `next`, and `work_queue_version`. Next skill: `spec-from-issue` for AFK, `grill-to-spec` for an interview, `intent-to-scopes` for slicing, `writing-plans` once a spec exists.
 
 ## Failure cases
 

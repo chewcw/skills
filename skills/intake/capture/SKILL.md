@@ -1,10 +1,12 @@
 ---
 name: capture
 description: File a finding you are not going to fix now. Use when a build task, a review, or a debugging run turns up something outside its own boundary and the finding must not be lost or silently widen the task. It creates the issue and parks it at human:triage with no decision attached. Not for a report a human handed you, which goes to triage, and not for a bug that blocks the current task, which goes to systematic-debugging.
-compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires work-queue and ai-path and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Capture
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 File the finding and keep working. Nothing here decides a route, writes a scope, or
 changes the repository.
@@ -95,18 +97,7 @@ A matching issue means add nothing. Say `already filed as #N` and stop.
 
 Write to `/tmp/capture-<slug>.md`. Three headings, no more.
 
-```markdown
-## What
-<the observation, one or two lines>
-
-## Where seen
-- Task or step: <plan task, skill step>
-- Command: `<command>`
-- Output: <one or two lines, or "none">
-
-## Why not now
-<one line naming what the finding interrupts>
-```
+Render the body with `skill-msg render capture-issue-body`, passing `observation`, `where`, `command`, `output`, and `why_not_now`.
 
 Check it before you create anything:
 

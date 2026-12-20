@@ -547,14 +547,6 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "child of the retro parent",
         ],
     },
-    "finish-branch": {
-        "SKILL.md": [
-            "skill-msg question --id Q4a",
-            "skill-msg question --id Q4",
-            '--option "Merge back to <base-branch> locally"',
-            '--option "Push as new branch and create a Pull Request"',
-        ],
-    },
     "spec-from-issue": {
         "SKILL.md": [
             "work-queue url --issue <n>",
@@ -572,18 +564,87 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     },
     "architect": {
         "SKILL.md": [
-            "skill-msg report",
             "ai-path brainstorm",
         ],
     },
     "arena": {
         "SKILL.md": [
-            "skill-msg report",
             "ai-path evidence",
             "artefact proof run",
         ],
     },
 }
+
+MESSAGE_CALLS: dict[str, dict[str, list[str]]] = {
+    "architect": {"SKILL.md": ["architect-close"]}, "arena": {"SKILL.md": ["arena-close"]},
+    "writing-plans": {"SKILL.md": ["writing-plans-execution-handoff"]},
+    "executing-plans": {"SKILL.md": ["executing-plans-isolation", "executing-plans-isolation-protected", "executing-plans-isolated-line"]},
+    "git-worktrees": {"SKILL.md": ["git-worktrees-workspace-on-branch", "git-worktrees-workspace-detached"]},
+    "test-driven-development": {
+        "SKILL.md": ["test-driven-development-entry-gate", "test-driven-development-gate-receipt"],
+        "references/entry-gate.md": ["test-driven-development-entry-gate", "test-driven-development-gate-receipt"],
+    },
+    "grill-to-spec": {"SKILL.md": ["grill-to-spec-design-question", "grill-to-spec-spec-gate", "grill-to-spec-design-closed"]},
+    "intent-to-scopes": {"SKILL.md": ["intent-to-scopes-design-question", "intent-to-scopes-slice-set", "intent-to-scopes-publish-report"]},
+    "spec-from-issue": {"SKILL.md": ["spec-from-issue-report"]}, "spec-to-issue": {"SKILL.md": ["spec-to-issue-report"]},
+    "capture": {"SKILL.md": ["capture-issue-body"]},
+    "triage": {
+        "SKILL.md": ["triage-brief", "triage-issue-body", "triage-marker-comment", "triage-report"],
+        "references/routes.md": ["triage-question-body", "triage-needs-info", "triage-marker-comment", "triage-close-comment"],
+    },
+    "code-review": {"references/review-playbook.md": ["code-review-finding"]},
+    "dual-blind-review": {"SKILL.md": ["dual-blind-review-judge-report", "dual-blind-review-verdict"]},
+    "security-review": {"SKILL.md": ["security-review-threat-model", "security-review-finding"]},
+    "verify-completion": {"SKILL.md": ["verify-completion-report"]}, "demo-evidence": {"SKILL.md": ["demo-evidence-surface", "demo-evidence-report"]},
+    "finish-branch": {"SKILL.md": ["finish-branch-q4a", "finish-branch-q4", "finish-branch-q4-detached", "finish-branch-tests-failing", "finish-branch-discard", "finish-branch-keep", "finish-branch-summary"]},
+    "ship": {"SKILL.md": ["pr-body"]},
+}
+
+MESSAGE_NOTE = (
+    "If neither `skill-msg` nor `uvx` is available, say once that you "
+    "fell back and print the same block by hand."
+)
+
+
+def message_check(skill: Path) -> list[str]:
+    """Fail when a template call, fallback sentence, or removed command drifts."""
+    errors: list[str] = []
+    name = skill.name
+    for rel, types in MESSAGE_CALLS.get(name, {}).items():
+        path = skill / rel
+        rel_path = path.relative_to(REPO).as_posix()
+        if not path.exists():
+            errors.append(f"{rel_path}: message contract file missing")
+            continue
+        text = path.read_text(encoding="utf-8")
+        for template in types:
+            needle = f"skill-msg render {template}"
+            if not re.search(re.escape(needle) + r"(?![A-Za-z0-9-])", text):
+                errors.append(f"{rel_path}: message contract lost `{needle}`")
+    if name in MESSAGE_CALLS:
+        path = skill / "SKILL.md"
+        rel_path = path.relative_to(REPO).as_posix()
+        if not path.exists():
+            errors.append(f"{rel_path}: message contract file missing")
+        else:
+            text = " ".join(path.read_text(encoding="utf-8").split())
+            if " ".join(MESSAGE_NOTE.split()) not in text:
+                errors.append(
+                    f"{rel_path}: message contract lost fallback sentence "
+                    f"`{MESSAGE_NOTE}`")
+    for path in sorted(scan_files(skill)):
+        if path.suffix != ".md":
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for removed in ("skill-msg question", "skill-msg report"):
+            if removed in text:
+                errors.append(
+                    f"{path.relative_to(REPO).as_posix()}: removed command "
+                    f"`{removed}`; use `skill-msg render <type>`")
+    return errors
 
 QUALIFIED_PROGRESS_FILES: dict[str, list[str]] = {
     "writing-plans": ["SKILL.md"],
@@ -747,11 +808,7 @@ def interp_check(skill: Path) -> list[str]:
 
 
 # Unmarked option sets allowed per file, as an equality like STE_BASELINE.
-# The grill-to-spec entry freezes a placeholder template whose angle-bracket
-# options cannot carry a default. When that template is cleaned, delete the
-# entry to give the slack back.
 DEFAULT_BASELINE: dict[str, int] = {
-    "skills/define/grill-to-spec/SKILL.md": 1,
 }
 
 OPTION_RES = (
@@ -830,6 +887,7 @@ def main(argv: list[str]) -> int:
         errs = check_skill(skill)
         errs += frontmatter_check(skill)
         errs += contract_check(skill)
+        errs += message_check(skill)
         errs += ste_check(skill)
         errs += interp_check(skill)
         errs += default_check(skill)

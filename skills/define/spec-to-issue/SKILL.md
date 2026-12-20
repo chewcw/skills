@@ -1,10 +1,12 @@
 ---
 name: spec-to-issue
 description: Turn a spec into a GitHub issue and move it to agent:plan. Use it when the user says "make that spec a ticket", "raise a ticket for this", or "publish the spec". Use it also when a spec was settled in chat and the user says "file this". It reads a settled conversation back in five lines, then writes the file and files it. Refuses a spec whose gate failed, or one not marked ready. Not for the interview itself (grill-to-spec), writing a spec from a ticket (spec-from-issue), or writing a plan (writing-plans).
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Spec to issue
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -87,7 +89,7 @@ FILE IT: <path> as kind:<kind> on agent:plan? yes, or name the loose point.
 
 Wait for the yes. Then write the file, and go to step 2:
 
-Default: the readback is accepted when all six checks pass. The publish itself still waits for a human.
+The publish waits for a human.
 
 - The directory is what `ai-path specs` prints. The name follows `references/spec-format.md`.
 - The frontmatter records `status: ready`, `gate: passed`, `revision: 1`, `base: $(git rev-parse HEAD)`, and `touches: []` unless the chat named real files.
@@ -124,7 +126,7 @@ Read the frontmatter and stop on the first miss. Each refusal names what is miss
 | `gate:` | `passed`, or `passed — <note>` | `gate: failed — …` is a refused spec: name the failing line and stop. A spec with no `gate:` line never ran the gate: route to `grill-to-spec` and stop |
 | `issue:` | absent, `0`, or `none` | the spec already has a ticket. Report the number, and whether that issue is open. One revision exception applies. A ready spec may publish onto the issue it names when the user says it is a revision. Without that statement, this refusal stands |
 
-A spec that already names an issue is published work, outside the revision exception. Report the number and hand off to `writing-plans`. Do not publish a second time outside that exception.
+A spec that already names an issue is published work. Report the number and hand off to `writing-plans`.
 
 A body with no `## Problem Statement` heading is not a spec this queue can move (`move` refuses it). Say which section is missing and stop.
 
@@ -142,7 +144,7 @@ Two outcomes:
 - **An open issue covers the topic** — the spec becomes a marked comment on it, by the `--issue <n>` shape. The body is never touched: it holds the reporter's or the ticket's words.
 - **Nothing covers it** — the spec becomes a new issue, by the `--new` shape.
 
-Never create a second issue for a topic an open one already covers. When the search result is ambiguous, name the candidate issue and ask. That question is worth one turn. A duplicate issue costs a triage round.
+Never create a second issue for a topic an open one already covers. When the search result is ambiguous, name the candidate issue and ask.
 
 Default: no new issue. Name the closest candidate and stop.
 
@@ -195,15 +197,7 @@ Exit 3 names the missing step and the retry command. Run it. A rerun adopts the 
 
 ### 7. Report and stop
 
-Report the command fields:
-
-- spec path
-- issue URL: `work-queue url --issue <n>`
-- route
-- triage marker status
-- close-out line
-- `next: writing-plans`
-- `work-queue --version`
+Render the report with `skill-msg render spec-to-issue-report`, passing `spec_path`, `issue_url` from `work-queue url --issue <n>`, `route`, `triage_marker`, `close_out`, and `work_queue_version`.
 
 Stop here. Do not start `writing-plans`, edit code, run tests, or dispatch implementers. Wait for a separate user request.
 

@@ -36,6 +36,9 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/define/spec-from-issue" \
   "$tmp/skills/plan/architect" \
   "$tmp/skills/plan/arena"
+for d in build/test-driven-development/references define/grill-to-spec review/dual-blind-review review/security-review review/verify-completion ship/demo-evidence ship/ship intake/triage/references; do
+  mkdir -p "$tmp/skills/$d"
+done
 # The fake executing-plans fixture carries no flat site, while the real
 # INTERP_BASELINE freezes one. Drop that entry from every temp gate copy.
 # After Task 5 deletes the entry upstream there is nothing to strip.
@@ -47,6 +50,7 @@ p = pathlib.Path(sys.argv[1]); t = p.read_text()
 for line in ('    "skills/build/executing-plans/SKILL.md": 1,\n',
              '    "skills/define/grill-to-spec/SKILL.md": 1,\n',
              '    "skills/intake/triage/SKILL.md": 12,\n',
+             '    "skills/intake/triage/references/routes.md": 6,\n',
              '    "skills/intake/capture/SKILL.md": 7,\n'):
     t = t.replace(line, '', 1)
 p.write_text(t)
@@ -211,14 +215,6 @@ cat > "$tmp/skills/ship/finish-branch/SKILL.md" <<'MD'
 name: finish-branch
 description: finishes a branch
 ---
-
-```bash
-skill-msg question --id Q4a --title "Capture a demo?" --option "Yes" --option "No" --default B
-skill-msg question --id Q4 \
-  --option "Merge back to <base-branch> locally" \
-  --option "Push as new branch and create a Pull Request" \
-  --default C
-```
 MD
 
 cat > "$tmp/skills/define/spec-from-issue/SKILL.md" <<'MD'
@@ -236,7 +232,6 @@ name: architect
 description: writes a spec
 ---
 
-skill-msg report
 ai-path brainstorm
 MD
 
@@ -246,17 +241,37 @@ name: arena
 description: proves a change
 ---
 
-skill-msg report
 ai-path evidence
 artefact proof run
 MD
+
+MSG_NOTE='Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.'
+add_msg() {
+  dir=$1; shift
+  printf '\n%s\n' "$MSG_NOTE" >> "$tmp/skills/$dir/SKILL.md"
+  for t in "$@"; do printf 'skill-msg render %s\n' "$t" >> "$tmp/skills/$dir/SKILL.md"; done
+}
+add_call() { printf 'skill-msg render %s\n' "$2" >> "$tmp/skills/$1"; }
+for spec in build/test-driven-development define/grill-to-spec review/dual-blind-review review/security-review review/verify-completion ship/demo-evidence ship/ship; do name=${spec##*/}; printf '%s\n' '---' "name: $name" "description: fake $name" '---' > "$tmp/skills/$spec/SKILL.md"; done
+printf 'artefact review freeze\n' >> "$tmp/skills/review/security-review/SKILL.md"
+printf 'artefact review freeze\nartefact review check-ledger\n' >> "$tmp/skills/review/dual-blind-review/SKILL.md"
+printf '# Entry gate\n' > "$tmp/skills/build/test-driven-development/references/entry-gate.md"
+printf '# Routes\n' > "$tmp/skills/intake/triage/references/routes.md"
+add_msg plan/architect architect-close; add_msg plan/arena arena-close; add_msg plan/writing-plans writing-plans-execution-handoff
+add_msg build/executing-plans executing-plans-isolation executing-plans-isolation-protected executing-plans-isolated-line; add_msg build/git-worktrees git-worktrees-workspace-on-branch git-worktrees-workspace-detached
+add_msg build/test-driven-development test-driven-development-entry-gate test-driven-development-gate-receipt; add_msg define/grill-to-spec grill-to-spec-design-question grill-to-spec-spec-gate grill-to-spec-design-closed
+add_msg define/intent-to-scopes intent-to-scopes-design-question intent-to-scopes-slice-set intent-to-scopes-publish-report; add_msg define/spec-from-issue spec-from-issue-report; add_msg define/spec-to-issue spec-to-issue-report
+add_msg intake/capture capture-issue-body; add_msg intake/triage triage-brief triage-issue-body triage-marker-comment triage-report; add_msg review/code-review
+add_msg review/dual-blind-review dual-blind-review-judge-report dual-blind-review-verdict; add_msg review/security-review security-review-threat-model security-review-finding; add_msg review/verify-completion verify-completion-report
+add_msg ship/demo-evidence demo-evidence-surface demo-evidence-report; add_msg ship/ship pr-body; add_msg ship/finish-branch finish-branch-q4a finish-branch-q4 finish-branch-q4-detached finish-branch-tests-failing finish-branch-discard finish-branch-keep finish-branch-summary
+add_call build/test-driven-development/references/entry-gate.md test-driven-development-entry-gate; add_call build/test-driven-development/references/entry-gate.md test-driven-development-gate-receipt; add_call intake/triage/references/routes.md triage-question-body; add_call intake/triage/references/routes.md triage-needs-info; add_call intake/triage/references/routes.md triage-marker-comment; add_call intake/triage/references/routes.md triage-close-comment; add_call review/code-review/references/review-playbook.md code-review-finding
 
 cp -R "$tmp/skills" "$pristine/skills"
 restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "14 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "21 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -469,8 +484,6 @@ check_contains "the refusal names the worktree skill" "$out" "git-worktrees/SKIL
 echo "message and URL contracts"
 reset_gate
 for pair in \
-  "ship/finish-branch/SKILL.md|skill-msg question --id Q4a" \
-  "ship/finish-branch/SKILL.md|--option \"Push as new branch and create a Pull Request\"" \
   "intake/triage/SKILL.md|work-queue url --issue <n>" \
   "define/spec-from-issue/SKILL.md|work-queue url --issue <n>" \
   "define/spec-to-issue/SKILL.md|work-queue url --issue <n>"; do
@@ -541,22 +554,10 @@ check_contains "the refusal names the retro skill" "$out" "ship/retrospective/SK
 echo "architect and arena closing commands"
 reset_gate
 restore
-drop_needle plan/architect/SKILL.md "skill-msg report"
-run_gate; check "a lost architect report needle exits 1" "$code" "1"
-check_contains "the refusal names the architect skill" "$out" "plan/architect/SKILL.md"
-check_contains "the refusal names the lost token" "$out" "skill-msg report"
-reset_gate
-restore
 drop_needle plan/architect/SKILL.md "ai-path brainstorm"
 run_gate; check "a lost architect brainstorm needle exits 1" "$code" "1"
 check_contains "the refusal names the architect skill" "$out" "plan/architect/SKILL.md"
 check_contains "the refusal names the lost token" "$out" "ai-path brainstorm"
-reset_gate
-restore
-drop_needle plan/arena/SKILL.md "skill-msg report"
-run_gate; check "a lost arena report needle exits 1" "$code" "1"
-check_contains "the refusal names the arena skill" "$out" "plan/arena/SKILL.md"
-check_contains "the refusal names the lost token" "$out" "skill-msg report"
 reset_gate
 restore
 drop_needle plan/arena/SKILL.md "ai-path evidence"
@@ -571,6 +572,56 @@ check_contains "the refusal names the arena skill" "$out" "plan/arena/SKILL.md"
 check_contains "the refusal names the lost token" "$out" "artefact proof run"
 reset_gate
 restore
+
+drop_exact_line() { # $1 file under the temp repo, $2 exact line content to delete
+  python3 - "$tmp/skills/$1" "$2" <<'NOPY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+needle = sys.argv[2]
+p.write_text("".join(l for l in p.read_text().splitlines(keepends=True) if l.strip() != needle))
+NOPY
+}
+
+echo "message contract guard"
+for pair in \
+  "plan/architect/SKILL.md|architect-close" "plan/arena/SKILL.md|arena-close" \
+  "plan/writing-plans/SKILL.md|writing-plans-execution-handoff" \
+  "build/executing-plans/SKILL.md|executing-plans-isolation" "build/executing-plans/SKILL.md|executing-plans-isolation-protected" "build/executing-plans/SKILL.md|executing-plans-isolated-line" \
+  "build/git-worktrees/SKILL.md|git-worktrees-workspace-on-branch" "build/git-worktrees/SKILL.md|git-worktrees-workspace-detached" \
+  "build/test-driven-development/SKILL.md|test-driven-development-entry-gate" "build/test-driven-development/SKILL.md|test-driven-development-gate-receipt" "build/test-driven-development/references/entry-gate.md|test-driven-development-entry-gate" "build/test-driven-development/references/entry-gate.md|test-driven-development-gate-receipt" \
+  "define/grill-to-spec/SKILL.md|grill-to-spec-design-question" "define/grill-to-spec/SKILL.md|grill-to-spec-spec-gate" "define/grill-to-spec/SKILL.md|grill-to-spec-design-closed" \
+  "define/intent-to-scopes/SKILL.md|intent-to-scopes-design-question" "define/intent-to-scopes/SKILL.md|intent-to-scopes-slice-set" "define/intent-to-scopes/SKILL.md|intent-to-scopes-publish-report" \
+  "define/spec-from-issue/SKILL.md|spec-from-issue-report" "define/spec-to-issue/SKILL.md|spec-to-issue-report" "intake/capture/SKILL.md|capture-issue-body" \
+  "intake/triage/SKILL.md|triage-brief" "intake/triage/SKILL.md|triage-issue-body" "intake/triage/SKILL.md|triage-marker-comment" "intake/triage/SKILL.md|triage-report" \
+  "intake/triage/references/routes.md|triage-question-body" "intake/triage/references/routes.md|triage-needs-info" "intake/triage/references/routes.md|triage-marker-comment" "intake/triage/references/routes.md|triage-close-comment" \
+  "review/code-review/references/review-playbook.md|code-review-finding" "review/dual-blind-review/SKILL.md|dual-blind-review-judge-report" "review/dual-blind-review/SKILL.md|dual-blind-review-verdict" \
+  "review/security-review/SKILL.md|security-review-threat-model" "review/security-review/SKILL.md|security-review-finding" "review/verify-completion/SKILL.md|verify-completion-report" \
+  "ship/demo-evidence/SKILL.md|demo-evidence-surface" "ship/demo-evidence/SKILL.md|demo-evidence-report" \
+  "ship/finish-branch/SKILL.md|finish-branch-q4a" "ship/finish-branch/SKILL.md|finish-branch-q4" "ship/finish-branch/SKILL.md|finish-branch-q4-detached" "ship/finish-branch/SKILL.md|finish-branch-tests-failing" "ship/finish-branch/SKILL.md|finish-branch-discard" "ship/finish-branch/SKILL.md|finish-branch-keep" "ship/finish-branch/SKILL.md|finish-branch-summary" \
+  "ship/ship/SKILL.md|pr-body"; do
+  file=${pair%%|*}; tpl=${pair#*|}
+  restore
+  drop_exact_line "$file" "skill-msg render $tpl"
+  run_gate
+  check "missing message call fails: $file $tpl" "$code" "1"
+  check_contains "failure names lost call: $tpl" "$out" "skill-msg render $tpl"
+done
+restore
+drop_needle plan/writing-plans/SKILL.md "say once that you fell back"
+run_gate; check "missing fallback sentence fails the gate" "$code" "1"
+check_contains "failure names fallback sentence" "$out" "fallback sentence"
+restore
+printf 'skill-msg question --id Q4a\n' >> "$tmp/skills/ship/finish-branch/SKILL.md"
+run_gate; check "removed question command fails the gate" "$code" "1"
+check_contains "failure names removed question" "$out" "skill-msg question"
+restore
+printf 'skill-msg report\n' >> "$tmp/skills/plan/architect/SKILL.md"
+run_gate; check "removed report command fails the gate" "$code" "1"
+check_contains "failure names removed report" "$out" "skill-msg report"
+reset_gate
+restore
+run_gate; check "restored tree passes after message contract cases" "$code" "0"
 
 # Nested skill: a SKILL.md below another SKILL.md must fail the gate.
 echo "nested skill"
@@ -647,6 +698,7 @@ description: writes a spec from a chat
 
 Stops at the spec file.
 MD
+add_msg define/grill-to-spec grill-to-spec-design-question grill-to-spec-spec-gate grill-to-spec-design-closed
 for s in define/grill-to-spec define/spec-from-issue define/spec-to-issue; do
   printf '<!-- provenance for %s -->\n\n# The spec format\n\nWrong header for %s.\n\n## Shared\n\nShared body.\n' "$s" "$s" \
     > "$tmp/skills/$s/references/spec-format.md"

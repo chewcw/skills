@@ -1,10 +1,12 @@
 ---
 name: dual-blind-review
 description: 'Blind dual adversarial review of one target: a diff, a PR, a feature, a file, an architecture change, or a config change. Two independent judges work without seeing each other''s findings. It caps at two fix-and-rejudge rounds, then one verdict. Trigger it when the user asks to start this review on a specific target. Trigger phrases include "judgment day," "dual review," "adversarial review," "blind review," and "double-blind review". Trigger it also when the user describes the same mechanism, which is two blind reviewers and only fixing what both confirm. Do not trigger it for an ordinary single-reviewer request. Do not trigger it for a question about what adversarial or dual review means. Do not trigger it for a request to recall a past run. Do not trigger it when the phrase appears in an unrelated context, such as a scheduling "judgment day" unrelated to code. For generating rival attempts at one task, use arena when installed. When it is not installed, make each attempt by hand and review the set here.'
-compatibility: Requires artefact on PATH or via uvx. Run with uvx --from chewcw-artefact@latest artefact
+compatibility: Requires artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Dual blind review
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -159,28 +161,8 @@ applies.
 Each judge should return something like this. Keep it structured, so merging is
 mechanical and not interpretive:
 
-```
-## Judge [A/B] Findings — [target identity]
-
-### Severe
-- [finding]: [what's wrong, where, why it matters]
-
-### Suggestion / Minor
-- [finding]: [brief description]
-
-### Notes
-- [anything about scope, assumptions, or things the judge couldn't verify]
-```
+Render each judge report with `skill-msg render dual-blind-review-judge-report`, passing `judge`, `target`, and each `severe`, `suggestions`, or `notes` line.
 
 ## Output contract
 
-At the end of the run, or when escalating early per a decision gate, report:
-
-- **Target identity** — what was reviewed
-- **Round reached** — 1 or 2
-- **Counts** — confirmed / suspect / contradiction / suggestion findings
-- **What was fixed** — the corrections applied, if any, and in which round
-- **Outstanding items** — anything unresolved, if escalating
-- **Final line** — exactly one of:
-  - `JUDGMENT: APPROVED ✅`
-  - `JUDGMENT: ESCALATED ⚠️`
+At the end of the run, or when escalating early per a decision gate, render the verdict with `skill-msg render dual-blind-review-verdict`. Pass `target`, `round`, `counts`, `fixed`, `outstanding`, and `final_line` as `JUDGMENT: APPROVED ✅` or `JUDGMENT: ESCALATED ⚠️`.
