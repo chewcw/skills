@@ -141,7 +141,7 @@ Ask only when `Q4` gets the merge choice or the push-and-PR choice, and only onc
 Normally that is `Q4` option A or B. On a detached HEAD it is `Q4` option A.
 
 Before you ask, inspect the branch with `git log --oneline <base>..<branch>` and `git shortlog -sn <base>..<branch>`.
-Decide whether commits form one logical change. Count the authors.
+Decide if commits form one logical change. Count authors.
 
 `Recommendation: <squash|rebase merge|merge commit> — <one-line reason from the branch shape>.`
 
@@ -156,10 +156,10 @@ The recommendation is advisory. The human can choose another strategy, and that
 answer wins.
 
 Store the answer as `merge_strategy` for this run: `squash`, `rebase merge`, or `merge commit`.
-Silence stores the recommendation (`recommended`). An explicit answer is `selected by human`.
+Say `Recommended <value> because <reason>. Selected: <value>.` Silence stores the recommendation (`recommended`). An explicit answer is `selected by human`.
 
 **Verify that the forge allows the strategy before the PR opens.** Many repositories disable rebase merge or squash merge.
-Read the repo settings with `gh repo view --json` where the forge offers them.
+Read them with `gh repo view --json` where offered.
 
 **Say what follows the merge up front:**
 
@@ -167,7 +167,7 @@ Read the repo settings with `gh repo view --json` where the forge offers them.
 |---|---|
 | Merge commit, rebase, fast-forward | the branch is an ancestor of base. `--delete-branch` deletes it |
 | Squash | an identical patch on base proves the work landed. `--delete-branch` still deletes it |
-| Squash with conflicts resolved differently on base, or the branch gained a commit after the squash | content differs. The branch is kept and a human decides |
+| Squash with conflicts resolved differently on base, or the branch gained a commit after the squash | content differs. A human decides |
 
 
 ## Step 5: Execute Choice
