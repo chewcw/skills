@@ -98,5 +98,16 @@ contains "missing type prints one error line" "$err" "error:"
 run nonsense
 check "unknown command exits 2" "$code" "2"
 
+# A newline-ended value on the last body line must not create a second
+# trailing newline. Command substitution strips trailing newlines, so capture
+# to a file and recover the exact bytes with an "x" sentinel.
+"$sm" render zz-test --value title=T --value item=i --value tag=$'x\n' >"$tmp/nl" 2>"$tmp/nl-err"
+nl_code=$?
+if [ "$nl_code" -eq 0 ]; then ok "trailing-newline render exits 0"; else bad "trailing-newline render exits 0" "code $nl_code: $(cat "$tmp/nl-err")"; fi
+nl_captured=$(cat "$tmp/nl"; echo x)
+nl_captured=${nl_captured%x}
+nl_want=$'## T\n- note: (empty)\ni\nx\n'
+check "newline-ended last value keeps one trailing newline" "$nl_captured" "$nl_want"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

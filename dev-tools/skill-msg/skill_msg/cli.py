@@ -250,5 +250,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    sys.stdout.write(text + "\n")
+    # Rendered text may already end in newline from a value or a trailing
+    # blank body line; the output contract is exactly one trailing newline.
+    sys.stdout.write(text.rstrip("\n") + "\n")
     return 0
