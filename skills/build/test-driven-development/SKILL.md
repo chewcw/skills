@@ -64,7 +64,7 @@ architectural decision, more than about thirty minutes of work, ambiguous requir
 a new dependency, or a change to a public contract. Otherwise recommend **inline**. The
 human may overrule in either direction, and the ask never proceeds on its own.
 
-Render inline and gate bodies first with `artefact format --kind inline --target file` and `artefact format --kind gate --target issue`.
+Render inline and gate bodies first with `artefact format --kind inline --target file --body-only` and `artefact format --kind gate --target issue`.
 
 Then follow `references/entry-gate.md` for both branches: the exact file branch, the
 inline short form, the routes copy, and the unattended rule. That file is the whole

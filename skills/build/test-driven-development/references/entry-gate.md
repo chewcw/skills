@@ -115,7 +115,7 @@ gets built.
 
 One short file, then the work happens here.
 
-Render the inline body first with `artefact format --kind inline --target file`. Fill the skeleton. Feed it to the same `ai-path ai-write inline` command as before. The tool writes the frontmatter. Never type it.
+Render the inline body first with `artefact format --kind inline --target file --body-only`. Fill only the body. Feed only the filled body to the same `ai-path ai-write inline` command as before. The tool writes the frontmatter. Never type it.
 
 Fallback sections, for a run with no tool. Inline: Objective, Boundary, Success criteria, Testing, Tasks. Gate body: Outcome, Boundary, Notes. Inbox file: What, Where seen, Why not now.
 
@@ -156,7 +156,7 @@ routing decision needs a person.
 repository), park nothing. Write the ask through `ai-path ai-write inbox`, say once that
 you fell back, and stop:
 
-Render the inbox body with `artefact format --kind inbox --target file`. Fill the skeleton. Feed it to the same `ai-path ai-write inbox` command as before.
+Render the inbox body with `artefact format --kind inbox --target file --body-only`. Fill it. Write it to `/tmp/gate-<slug>.md`. Then feed that filled body file to the same `ai-path ai-write inbox` command as before.
 
 ```bash
 ai-path ai-write inbox --name <YYYY-MM-DD-HHMMSS>-<slug>.md --field title="<name>" < /tmp/gate-<slug>.md
