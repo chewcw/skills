@@ -146,12 +146,11 @@ If no ready spec names the ticket, the fit test above applies.
    The file becomes a draft. The ticket moves to `agent:spec`. This skill claims the ticket.
    Wait for an explicit yes. A no ends the run.
 2. **Record the rejection.** Ask for a one-line reason.
-   Set `status: draft`.
-   Set `gate: failed — rejected by human: <one-line reason>`.
-   Keep `issue:` and `spec_in:` unchanged. Add no new status value.
-3. **Move and claim.** Demote the file first.
-   If the ticket is not at `agent:spec`, run `work-queue move --issue <n> --to agent:spec`.
-   Then run `work-queue claim --stage agent:spec --issue <n>`.
+   Run `work-queue revise-spec --issue <n> --spec <file> --reason "<reason>"`.
+   The command writes the draft status, the rejected gate line, and the rejection comment.
+   It moves the ticket to `agent:spec`.
+   A refused command stops the run.
+3. **Claim.** Run `work-queue claim --stage agent:spec --issue <n>`.
 4. **Ask the outcome question first.** Restate the outcome from the old spec.
    Ask if that outcome is still the target. Then ask what is wrong.
    Open a frontier over affected decisions only. Do not run Phase A again.
