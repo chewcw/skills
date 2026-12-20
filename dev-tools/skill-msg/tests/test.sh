@@ -40,7 +40,7 @@ values:
 TPL
 
 run --version
-check "version prints" "$out" "0.1.1"
+check "version prints" "$out" "0.2.0"
 
 run render zz-test --value title=Hello --value note=a=b --value item=--x --value item=second
 want=$(cat <<'BLOCK'
