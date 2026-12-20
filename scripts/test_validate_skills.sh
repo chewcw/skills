@@ -303,6 +303,39 @@ add_msg review/dual-blind-review dual-blind-review-judge-report dual-blind-revie
 add_msg ship/demo-evidence demo-evidence-surface demo-evidence-report; add_msg ship/ship pr-body; add_msg ship/finish-branch finish-branch-q4a finish-branch-q4 finish-branch-q4-detached finish-branch-tests-failing finish-branch-discard finish-branch-keep finish-branch-summary
 add_call build/test-driven-development/references/entry-gate.md test-driven-development-entry-gate; add_call build/test-driven-development/references/entry-gate.md test-driven-development-gate-receipt; add_call intake/triage/references/routes.md triage-question-body; add_call intake/triage/references/routes.md triage-needs-info; add_call intake/triage/references/routes.md triage-marker-comment; add_call intake/triage/references/routes.md triage-close-comment; add_call review/code-review/references/review-playbook.md code-review-finding
 
+# Format-contract fixtures for skills whose fake SKILL.md was overwritten above.
+printf '%s\n' \
+  'Render with `artefact format --kind inline --target file`.' \
+  'Render with `artefact format --kind gate --target issue`.' \
+  'Fallback, for a run with no tool. Inline sections: Objective, Boundary, Success criteria, Testing, Tasks. Fields: topic, status, repo, date. Gate sections: Outcome, Boundary, Notes.' \
+  >> "$tmp/skills/build/test-driven-development/SKILL.md"
+printf '%s\n' \
+  'artefact format --kind gate --target issue' \
+  'artefact format --kind inbox --target file --body-only' \
+  'Fallback sections, for a run with no tool. Gate sections: Outcome, Boundary, Notes. Inbox sections: What, Where seen, Why not now. Fields: status, captured, title, kind.' \
+  >> "$tmp/skills/build/test-driven-development/references/entry-gate.md"
+
+mkdir -p "$tmp/skills/define/grill-to-spec/references"
+printf '%s\n' \
+  'Render with `artefact format --kind spec --target file`.' \
+  >> "$tmp/skills/define/grill-to-spec/SKILL.md"
+cat > "$tmp/skills/define/grill-to-spec/references/spec-format.md" <<'MD'
+# The spec format
+
+Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+MD
+
+printf '%s\n' \
+  'Render with `artefact format --kind evidence-summary --target file`.' \
+  'Fallback, for a run with no tool. Tokens: Medium: Surface: Checked: Not checked: Run:' \
+  >> "$tmp/skills/ship/demo-evidence/SKILL.md"
+
+printf '%s\n' \
+  'Render with `artefact format --kind pr-body --target issue`.' \
+  'Fallback, for a run with no tool. Headings: What, Why, How, Merge, Tests, Review, Evidence.' \
+  >> "$tmp/skills/ship/ship/SKILL.md"
+
 cp -R "$tmp/skills" "$pristine/skills"
 restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
