@@ -2875,6 +2875,56 @@ out=$(FAKEGH_DROP_COMMENTS=1 "$queue" revise-spec --issue 2 --spec .ai/specs/two
 check "dropped comment exits 3" "$?" "3"
 contains 'Retry: work-queue revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved"' "$out" "output names the retry command"
 
+# dev-tools/work-queue/tests/test.sh
+
+echo "T91 revise-spec refuses a spec, reason, kind, priority, or scope it cannot demote"
+revise_fixture
+refuse_revise() {
+  local label=$1 want=$2 spec=$3; shift 3
+  local bs bf out
+  bs=$(md5sum < "$FAKEGH_STATE")
+  bf=$(md5sum < "$spec")
+  out=$("$queue" revise-spec "$@" 2>&1)
+  check "$label exits 1" "$?" "1"
+  contains "$want" "$out" "$label names the cause"
+  check "$label leaves the tracker" "$(md5sum < "$FAKEGH_STATE")" "$bs"
+  check "$label leaves the spec" "$(md5sum < "$spec")" "$bf"
+}
+refuse_revise "wrong issue" "not #3" .ai/specs/two.md --issue 3 --spec .ai/specs/two.md --reason x
+refuse_revise "blank reason" "must not be empty" .ai/specs/two.md --issue 2 --spec .ai/specs/two.md --reason "   "
+cp .ai/specs/two.md "$tmp/two.orig"
+sed 's/^status: ready$/status: draft/' .ai/specs/two.md > "$tmp/two.edit" && cp "$tmp/two.edit" .ai/specs/two.md
+refuse_revise "draft status" "not 'ready'" .ai/specs/two.md --issue 2 --spec .ai/specs/two.md --reason x
+cp "$tmp/two.orig" .ai/specs/two.md
+sed 's/^gate: passed$/gate: failed — line: missing/' .ai/specs/two.md > "$tmp/two.edit" && cp "$tmp/two.edit" .ai/specs/two.md
+refuse_revise "failed gate" "records 'gate:" .ai/specs/two.md --issue 2 --spec .ai/specs/two.md --reason x
+cp "$tmp/two.orig" .ai/specs/two.md
+mkdir -p docs; printf 'x\n' > docs/outside.md
+refuse_revise "outside spec" "outside the specs directory" docs/outside.md --issue 2 --spec docs/outside.md --reason x
+rm -f docs/outside.md
+sed '/^topic:/d' .ai/specs/two.md > "$tmp/two.edit" && cp "$tmp/two.edit" .ai/specs/two.md
+refuse_revise "missing topic" "no 'topic'" .ai/specs/two.md --issue 2 --spec .ai/specs/two.md --reason x
+cp "$tmp/two.orig" .ai/specs/two.md
+cp "$FAKEGH_STATE" "$tmp/state.orig"
+jq '(.issues[] | select(.number==2) | .labels) -= ["kind:feature"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+refuse_revise "missing kind" "no kind label" .ai/specs/two.md --issue 2 --spec .ai/specs/two.md --reason x
+cp "$tmp/state.orig" "$FAKEGH_STATE"
+jq '(.issues[] | select(.number==2) | .labels) -= ["priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+refuse_revise "missing priority" "no priority label" .ai/specs/two.md --issue 2 --spec .ai/specs/two.md --reason x
+cp "$tmp/state.orig" "$FAKEGH_STATE"
+
+echo "T92 revise-spec dry run plans the writes and changes nothing"
+revise_fixture
+before_state=$(md5sum < "$FAKEGH_STATE")
+before_spec=$(md5sum < .ai/specs/two.md)
+out=$("$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" --dry-run 2>&1)
+check "dry run exits 0" "$?" "0"
+contains "would: mark .ai/specs/two.md" "$out" "dry run names the file write"
+contains "would: post rejection comment on #2" "$out" "dry run names the comment"
+contains "would: move #2 to agent:spec" "$out" "dry run names the move"
+check "dry run leaves the tracker" "$(md5sum < "$FAKEGH_STATE")" "$before_state"
+check "dry run leaves the spec" "$(md5sum < .ai/specs/two.md)" "$before_spec"
+
 echo "T79 url prints the canonical issue URL"
 newrepo; seed
 before=$(cat "$FAKEGH_STATE")

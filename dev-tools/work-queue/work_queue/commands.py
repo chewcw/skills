@@ -654,11 +654,36 @@ def cmd_revise_spec(args, dry):
     tracker.get().preflight()
     if not Path(path).is_file():
         errors.die(f"no such spec file: {path}")
+    gates.gate_spec_location(path)
+    if not reason:
+        errors.die("--reason is required and must not be empty")
     topic = artefacts.frontmatter_field(path, "topic")
+    if not topic:
+        errors.die(f"spec has no 'topic': {path}")
+    owned = artefacts.frontmatter_field(path, "issue")
+    if owned != n:
+        errors.die(f"{path} names issue {owned or 'none'}, not #{n}")
+    status = artefacts.frontmatter_field(path, "status")
+    if status != "ready":
+        errors.die(f"spec status is '{status or 'missing'}', not 'ready': {path}")
+    gate = artefacts.frontmatter_field(path, "gate")
+    if not gates.gate_passed(path):
+        if gate.startswith("failed"):
+            errors.die(f"spec records 'gate: {gate}': {path}")
+        errors.die(f"spec has no gate verdict: {path}")
+    gates.gate_kind(n)
+    gates.gate_priority(n)
+    gates.gate_answered(n)
+    gates.gate_scope(n, projected_status="draft")
     revision = artefacts.frontmatter_field(path, "revision") or "1"
     rejection = "failed — rejected by human: " + reason
     body = _rejection_body(topic, revision, reason)
     retry = f'Retry: work-queue revise-spec --issue {n} --spec {path} --reason "{reason}"'
+    if dry:
+        print(f"would: mark {path} with gate: {rejection}")
+        print(f"would: post rejection comment on #{n}")
+        print(f"would: move #{n} to agent:spec and clear the assignee")
+        return 0
     real_drift = errors.drift
 
     def _drift(msg):
