@@ -1,10 +1,12 @@
 ---
 name: ship
-description: Produce the shipping artifacts for finished work. These are the PR description from the commit range, the changelog entry, and the release notes. Verify the merge landed green. Clean up the branch and worktree after it merges. Use it when a PR is about to be created (finish-branch option 2). Use it when the user says "open the PR", "write the release notes", or "ship it". Use it when someone asks for a changelog entry or the changelog for a feature, or after a merge to verify the result. It owns the changelog, the PR description, and the release notes. The tag, publish, and deploy belong to release.
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+description: Produce the shipping artifacts for finished work. These are the PR description from the commit range, the changelog entry, and the release notes. Verify the merge landed green. Clean up the branch and worktree after it merges. Use it when a PR is about to be created (finish-branch option 2). Use it when the user says "open the PR", "write the release notes", or "ship it". Use it when someone asks for a changelog entry or the changelog for a feature, or after a merge to verify. It owns the changelog, the PR description, and the release notes. The tag, publish, and deploy belong to release.
+compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Ship
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -14,22 +16,22 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The work is verified and reviewed. This skill makes it legible to everyone
+The work is verified and reviewed. This skill makes it legible.
 outside the session. It is mechanics only. Tagging, publishing, and deploying
-always wait for an explicit human request in this session.
+wait for an explicit human request.
 
 ## Preconditions
 
 - If the chat names no finished work to ship (branch, PR, or commit range), stop and ask: "What should I ship? Give me the branch or PR." Do not guess from `git log`. Default: stop. Never guess from git log.
-- Run `artefact proof require` before a merge, PR, or done report. On failure, run the rerun command it prints.
+- Run `artefact proof require` before a merge, PR, or done report. On failure, run its rerun command.
 - Run `verify-completion` first if it has not run on this tree in
-this session. A red suite stops everything here.
+this session. A red suite stops everything.
 
-Stop rule: this skill writes text. It never runs `git tag`, `npm publish`, or any deploy command. Those wait for an explicit human request in this session. Say the draft is ready and stop.
+Stop rule: this skill writes text. It never runs `git tag`, `npm publish`, or any deploy. Those wait for an explicit human request. Say the draft is ready.
 
-**When the human then asks for the release itself**, that is the `release` skill, not this one: version, tag, publish, deploy, rollout, rollback plan. Say which one you are switching to. If `release` is not installed, do the same steps by hand from this file's stop rule and say so.
+**If the human asks for release, that is the `release` skill. Say which release skill you are switching to. Do the steps by hand from this file's stop rule.
 
-**Running the tools.** This skill shows bare names (`work-queue …`, `ai-path …`, `artefact …`). Run each command with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …`, `uvx --from chewcw-ai-path@latest ai-path …`, `uvx --from chewcw-artefact@latest artefact …` — unless the name is already on PATH.
+**Running the tools.** This skill shows bare names (`work-queue …`, `ai-path …`, `artefact …`). Run each command with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …`, `uvx --from chewcw-ai-path@latest ai-path …`, `uvx --from chewcw-artefact@latest artefact …` — unless already on PATH.
 
 ## 1. PR Description
 
@@ -42,17 +44,27 @@ Write it from repo evidence:
 
 Structure:
 
-Render the PR body skeleton with `artefact format --kind pr-body --target issue`. Fill it from repo evidence. Merge and Evidence stay optional. Keep the creation command below unchanged.
+Render the PR body with `skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for a matching bundle.
+
+If `skill-msg` is not available, render the PR body skeleton with `artefact format --kind pr-body --target issue`. Fill it from repo evidence. Merge and Evidence stay optional. Keep the creation command below unchanged.
 
 Under What, one paragraph on the outcome in behavior terms.
 Under Why, one or two sentences linking the issue number.
 Under How, three to five load-bearing bullets, not a file list.
 Under Tests, the exact command and counts from the last green run.
 Under Review, the loop used and any open findings, or `clean`.
-Merge records `Preferred merge strategy: <value> (<selected by human|recommended>)` only when handed off.
-Evidence only for a matching evidence bundle. See section 1b.
+Evidence only for a matching bundle. See section 1b
+
+When `finish-branch` passes `merge_strategy`, insert after `## How` and before `## Tests`:
+
+```
+## Merge
+Preferred merge strategy: <value> (<selected by human|recommended>).
+```
 
 Fallback headings, for a run with no tool: What, Why, How, Tests, Review. Merge and Evidence only when this step already calls for them.
+
+With no handed-off strategy, insert nothing.
 
 Create it with:
 
@@ -60,17 +72,17 @@ Create it with:
 gh pr create --base <base-branch> --title "<what>" --body "$(cat PR_BODY.md)"
 ```
 
-The command sets no merge method. The section records a preference only.
+The command sets no merge method.
 
-When no `gh` CLI exists, use the forge creation URL from push output.
+When no `gh` CLI exists, use creation URL from push output.
 
-Match the repo PR template if one exists. Trace every claim to an artifact.
+Trace every claim to an artifact.
 
 ## 1b. Demo Evidence (only when a bundle matches)
 
 Some changes were captured running. When a bundle matches **this branch and this head commit**,
 the pull request carries what was verified and what was not, plus the media. When nothing matches,
-this section is absent: no heading, no empty paragraph.
+pass no `evidence` value and the template renders `(empty)`.
 
 Find it:
 
@@ -175,7 +187,7 @@ Only if the repo keeps one (`CHANGELOG.md` or `changelog/`):
 When the human asks for a release: draft the notes from the changelog range
 and the merged PRs since the last tag (`git tag` + `git log <last-tag>..HEAD
 --oneline`). Show the draft. The human cuts the tag and publishes. This
-skill never runs `git tag`, `npm publish`, or any deploy command itself.
+skill never runs `git tag`, `npm publish`, or any deploy itself.
 
 ## Secrets pass
 

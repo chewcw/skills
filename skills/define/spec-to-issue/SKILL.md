@@ -1,10 +1,12 @@
 ---
 name: spec-to-issue
 description: Turn a spec into a GitHub issue and move it to agent:plan. Use it when the user says "make that spec a ticket", "raise a ticket for this", or "publish the spec". Use it also when a spec was settled in chat and the user says "file this". It reads a settled conversation back in five lines, then writes the file and files it. Refuses a spec whose gate failed, or one not marked ready. Not for the interview itself (grill-to-spec), writing a spec from a ticket (spec-from-issue), or writing a plan (writing-plans).
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Spec to issue
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -18,9 +20,7 @@ The last step of the spec rung. `spec-from-issue` turns a ticket into a spec. `g
 
 **Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to agent:plan."
 
-**Running the tools.** This skill shows bare names (`work-queue …`). Run each command
-with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …` — unless the
-name is already on PATH. No local install is needed first.
+**Running the tools.** Run each bare command with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …` — unless the name is already on PATH.
 
 **Read first**
 
@@ -87,7 +87,7 @@ FILE IT: <path> as kind:<kind> on agent:plan? yes, or name the loose point.
 
 Wait for the yes. Then write the file, and go to step 2:
 
-Default: the readback is accepted when all six checks pass. The publish itself still waits for a human.
+The publish waits for a human.
 
 - Render the skeleton with `artefact format --kind spec --target file`, then fill it. Render the issue body with `artefact format --kind spec --target issue`. With no tool, draft from the fallback list in `references/spec-format.md` and say once that you fell back.
 - The directory is what `ai-path specs` prints. The name follows `references/spec-format.md`.
@@ -149,7 +149,7 @@ Default: no new issue. Name the closest candidate and stop.
 
 ### 4. Decide the kind, once
 
-The readback named the kind, so the chat path asks no kind question. The table below is for a file that arrived with no kind.
+The readback named the kind. The table below is for a file that arrived with no kind.
 
 `--new` requires exactly one `kind:`. It is a claim about what the work is, so read it from the spec rather than picking the first value that fits:
 
@@ -190,21 +190,13 @@ work-queue publish-spec --spec <file> --issue <n> --dry-run
 work-queue publish-spec --spec <file> --issue <n>
 ```
 
-The command checks the spec and labels before a write. It publishes, records `issue:` and `spec_in:`, fills missing kind and priority labels, and posts the triage marker `<!-- triage: route=agent:plan | reject=- -->` when absent. It moves to `agent:plan`, appends the close-out line, and checks the finished route.
+The command checks the spec and labels before a write. It publishes, records `issue:` and `spec_in:`, fills missing labels, and posts the triage marker `<!-- triage: route=agent:plan | reject=- -->` when absent. It moves to `agent:plan`, appends the close-out line, and checks the finished route.
 
 Exit 3 names the missing step and the retry command. Run it. A rerun adopts the open same-body issue, posting no duplicates.
 
 ### 7. Report and stop
 
-Report:
-
-- spec path
-- issue URL: `work-queue url --issue <n>`
-- route
-- triage marker status
-- close-out line
-- `next: writing-plans`
-- `work-queue --version`
+Render the report with `skill-msg render spec-to-issue-report`, passing `spec_path`, `issue_url` from `work-queue url --issue <n>`, `route`, `triage_marker`, `close_out`, and `work_queue_version`.
 
 Stop here. Do not start `writing-plans`, edit code, run tests, or dispatch implementers. Wait for a separate user request.
 
@@ -216,7 +208,7 @@ Stop here. Do not start `writing-plans`, edit code, run tests, or dispatch imple
 gh auth status
 ```
 
-Say which of the four is missing. Write nothing that pretends otherwise. The spec file keeps `issue: 0`, the rung stays where it is, and the file is still valid input for a later run.
+Say which of the four is missing. Write nothing that pretends otherwise. The spec file keeps `issue: 0` and stays valid input for a later run.
 
 ## What this skill must not do
 

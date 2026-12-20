@@ -1,10 +1,12 @@
 ---
 name: writing-plans
 description: Use when you have a spec or requirements for a multi-step task, before touching code. Produces a split plan (short index plus one self-contained file per task) that fits small context windows. Also audits the comments in every code block it drafts or revises, so the plan never ships comments that only make sense to the author.
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Writing Plans
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -147,13 +149,7 @@ Moved to references/plan-details.md.
 
 Run `artefact plan verify <dir>` first, then move the issue to `agent:build` if it has one (see Queue). Then offer:
 
-**"Plan complete and saved to `$(ai-path plans)/<dir>/`. Two execution options:**
-
-**1. Subagent-Driven (recommended)**: fresh subagent per task, review between tasks. [default]
-
-**2. Inline Execution**: execute in this session with executing-plans, checkpoints between tasks.
-
-**Which approach?"**
+Print the handoff with `skill-msg render writing-plans-execution-handoff`, passing `plan_path` as `$(ai-path plans)/<dir>/`.
 
 **Executor contract (both options):**
 - Claim the issue at `agent:build` before Task 1 when `issue:` is non-zero. Both options claim. Each execution skill states its exact claim form.

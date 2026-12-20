@@ -2,10 +2,12 @@
 name: intent-to-scopes
 description: Interview the user about a vague, product-level idea. Then write one intent file and cut the idea into a small set of bounded slices, published as scope tickets at `agent:spec`. This skill is upstream of grill-to-spec, which turns one scope ticket into a spec. It also re-triages the artifacts already built from an intent that has since changed. Use it when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"). Use it when the user has a vision but no agreed boundary. Use it when the intent changed and the specs below it may be stale.
 disable-model-invocation: true
-compatibility: Requires work-queue and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Intent to scopes
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -231,31 +233,7 @@ Loop until an explicit yes. Do not cut slices on a maybe.
 
 **Step 2. Write each question so it stands on its own.** A one-line question with a one-word guess is not enough at this rung. A Phase B answer decides a slice boundary, and a boundary read wrong costs a whole spec. Each question carries a body, read in this order, as short paragraphs:
 
-````
-❓ **Q3 — One migration command, or one per dialect?**
-
-**What we already know**
-- <settled fact, from the repo or from an earlier answer, restated so it needs no scrolling>
-
-**The decision**
-<the boundary question, in plain words, one sentence>
-
-**The options**
-
-**A. <short name>**
-- Shape: <what it makes the slice set look like>
-- Cost: <what that gives up>
-- Slices touched: <creates, changes, or merges which slice>
-
-**B. <short name>**
-- Shape: <the other shape>
-- Cost: <what that gives up>
-- Slices touched: <same>
-
-**➡️ A. <short name>**
-<the reason, in words, on its own line>
-**Default:** the ➡️ option, recorded as an assumption.
-````
+Render each Phase B question with `skill-msg render intent-to-scopes-design-question`.
 
 Rules for the body:
 
@@ -285,41 +263,7 @@ Over about 7 candidates, the idea is not one effort. Cut the destination, not th
 
 **Step 6. Present the set, then gate B.**
 
-```markdown
-Slices, in order. Risk first, not ease.
-
-### 1. <name>
-
-**Outcome**
-<what a user can do or see>
-
-**Does not do**
-<the adjacent thing it deliberately leaves alone>
-
-**Blocked by**
-nothing
-
-### 2. <name>
-
-**Outcome**
-<what a user can do or see>
-
-**Does not do**
-<the adjacent thing it deliberately leaves alone>
-
-**Blocked by**
-<slice name>
-
-### Kept out of the slice set
-
-**Fog**  
-<number> areas, listed in the intent file, not ticketed yet.
-
-**Out of scope**  
-<what the intent rules out>
-
-Cut it or keep it? (yes / change)
-```
+Render the slice set with `skill-msg render intent-to-scopes-slice-set`.
 
 **Gate B.** Only a plain yes passes. If they want to add a slice, add it and re-test all five boxes. If they want a slice renamed or split, do it and re-present the set.
 
@@ -332,23 +276,7 @@ Write no implementation code, and no spec, in this phase.
 3. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Then add the blocking edges in a second pass, because issues need numbers before they can reference each other.
 4. **Report** in this shape, one item per line:
 
-```markdown
-**Intent file**  
-`intent/<slug>.md` (read it with `ai-path get intent --name <slug>.md`)
-
-**Epic**  
-#<n> — <title>
-
-**Slices**  
-- #<n> <name>
-- #<n> <name>
-
-**Pick up next**  
-`grill-to-spec` on <slice name>, after loading the intent file.
-
-**Partial?**  
-<say so here if the file was written but the issue failed; otherwise omit this block>
-```
+Render the report with `skill-msg render intent-to-scopes-publish-report`, passing `slug`, `epic_number`, `epic_title`, `slices` once per slice, `next_slice`, and `partial` when the file was written but the issue failed.
 
 If `$asd-ste100` is available, apply Strict mode to the intent's constraints and refusals. Preserve facts, conditions, and exact values. Keep paths and commands unchanged.
 

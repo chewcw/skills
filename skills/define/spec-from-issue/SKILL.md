@@ -1,10 +1,12 @@
 ---
 name: spec-from-issue
 description: Write a spec from what the issue already carries, with no interview. Use it when an item is labeled agent:spec. Use it when you pick up spec work unattended or in an AFK run. Use it when a scope ticket or a triaged report needs to become a spec file another agent can plan from. Parks to human:triage instead of guessing when a readiness criterion cannot be answered from the material.
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Spec from an issue
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -31,7 +33,7 @@ Nobody is available to answer a question here. That is the whole design constrai
 | `references/gate.md` | the readiness lines and the citation rule |
 
 
-Run with uvx first, no local install needed. Confirm with
+Run with uvx first. Confirm with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
 your report:
 
@@ -39,8 +41,7 @@ your report:
 
 Commands in this skill show the bare name. Run each with the uvx prefix unless
 `work-queue` is already on PATH. Install locally (`uv tool install
-chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
-one job. The labels, gates and drift rules are printed by `work-queue docs`.
+chewcw-work-queue@latest`) only when uvx is missing or the job runs it many times. The labels, gates and drift rules are printed by `work-queue docs`.
 
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
 use what it prints:
@@ -59,7 +60,7 @@ use `.ai/specs/` and say once that you fell back. The kinds are
 
    Before any claim, scan for a rejected draft.
    Find a spec file that names this issue.
-   Look in the directory `ai-path specs` prints and in the issue thread.
+   Look in `ai-path specs` and the issue thread.
    Read the `gate:` line first.
    If the `gate:` line starts `failed — rejected by human:`, report the spec path and stop.
    Make no claim in this case. Name the revise entry in `grill-to-spec`.
@@ -77,7 +78,7 @@ use `.ai/specs/` and say once that you fell back. The kinds are
    - **An existing spec file** naming this issue, in `ai-path specs` or in the thread. Read its `status:` and `gate:` before the body:
      - `status: ready` with `gate: passed`, or with no `gate:` at all (a spec written before the field existed) — the rung is done. Report the path and stop.
      If the material says a human rejected this spec, name the revise entry in `grill-to-spec`.
-     A human runs that entry. Do not re-interview here. Do not publish here.
+     A human runs that entry. Do not re-interview or publish here.
      - anything else — a draft or a failed run. It is input, not a settled spec. Go to *Re-entering a draft* before anything else.
 
    Nothing usable in any of these is a V9 finding, not a prompt to invent: park it.
@@ -100,7 +101,7 @@ use `.ai/specs/` and say once that you fell back. The kinds are
    ❌ scope fits one plan — nothing in the ticket says how large this is
    ```
 
-   A line with no citation is a failed line. Do not reason your way to a pass: the point of the citation is that a second reader can confirm it.
+   A line with no citation is a failed line. Do not reason your way to a pass.
 
    Write the verdict into the file in the same pass. When every line passes, write `gate: passed` and `status: ready`. When any line misses, write `gate: failed — <line>: <what is missing>` and `status: needs-triage`.
 
@@ -125,7 +126,7 @@ use `.ai/specs/` and say once that you fell back. The kinds are
    work-queue publish-spec --spec "$spec" --topic <topic> --issue <n>
    ```
 
-   `publish-spec` records the number and the shape in the spec's own `issue:` and `spec_in:` fields. It fills missing labels, posts the triage marker, moves to `agent:plan`, appends the close-out line, and prints the report. There is nothing to write back by hand. Report the spec path and URL: `work-queue url --issue <n>`. Next skill: `writing-plans`.
+   `publish-spec` records `issue:` and `spec_in:`, fills labels, posts the triage marker, moves to `agent:plan`, appends the close-out line, and prints the report. Render the report with `skill-msg render spec-from-issue-report`, passing `spec_path`, `issue_url` from `work-queue url --issue <n>`, and `work_queue_version`. Next skill: `writing-plans`.
 
    The claimed issue priority label is the source for the move to `agent:plan`. A missing priority refusal happens before publication. The unattended run still parks the issue at `human:triage` with reason `priority undecided`. The run publishes no new agent-rung issue in that case.
 

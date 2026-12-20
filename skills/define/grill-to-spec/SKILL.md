@@ -2,10 +2,12 @@
 name: grill-to-spec
 description: Interview the user, then write a spec. It grills in two phases. The first phase settles the intent, one question at a time. The second runs a design frontier in rounds. It turns the settled understanding into a dated design file in the specs directory, and stops there. The `spec-to-issue` skill files that file and moves the issue to `agent:plan`. Use it when the user says "grill me", "interview me", "stress-test this", or "spec this out". Use it also when the user gives a vague feature ask with no plan yet.
 disable-model-invocation: true
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Grill to Spec
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -268,34 +270,7 @@ Before the frontier closes, read the ADRs in the directory `ai-path decisions` p
 
 Ask the whole frontier, numbered, each with your recommended answer. Use one turn if it fits. Use consecutive turns if the list is hard to read:
 
-````
-❓ **Q2** — **<the decision, asked as a question>**
-
-**What happens today**
-1. <step, with file:line>
-2. <step, with file:line>
-
-<one or two lines: what that means today>
-
-**Where it breaks**
-<the concrete failure, and the two different situations that look the same>
-
-**The options**
-- **A.** <what it changes>. Cost: <what it gives up>.
-- **B.** <what it changes>. Cost: <what it gives up>.
-
-**Why now**
-<what gets locked in if this waits>
-
-**What each answer looks like**
-```
-B: <real output>
-A: <real output>
-```
-
-**➡️ B** — <the reason, in words, and what it keeps intact>
-**Default:** the ➡️ option, recorded in the spec as an assumption.
-````
+Render each design question with `skill-msg render grill-to-spec-design-question`.
 
 Word each question so that a plain "yes" accepts your recommendation.
 
@@ -399,10 +374,7 @@ Then wait. Their answers push the frontier outward. Recompute it and ask the nex
 
 **Gate B.** Same two conditions as Gate A: a plain go, and a stated confidence above 0.8 that the tree is closed. One line first, then ask:
 
-```
-Design tree is closed. <N> decisions settled. CONFIDENCE: ~<n>% — <what still feels loose, if anything>
-Write the spec now? (yes / change something)
-```
+Render the gate with `skill-msg render grill-to-spec-spec-gate`, passing `decisions`, `confidence`, and `loose` when something is still uncertain.
 
 A yes here is the last cheap moment to catch a wrong reading. A no sends you back to the frontier, not into the spec.
 
@@ -432,7 +404,7 @@ Write no implementation code in this phase.
    ```
 
    On the all-pass path the claim stays on the ticket. `spec-to-issue` releases it when it moves the rung.
-8. **Report** the spec path, the gate verdict in one line, and the next step: `next: spec-to-issue, on <file>`. Name no issue number on the no-ticket path, because there is none yet. Name the issue number on the revise path.
+8. **Report** with `skill-msg render grill-to-spec-design-closed`, passing `spec_path` and `gate_verdict`. Name no issue number on the no-ticket path, because there is none yet. Name the issue number on the revise path.
 
 If `$asd-ste100` is available, read it first and apply Strict mode to requirements and procedures, STE-flavored mode to prose. Preserve facts, conditions, scope, certainty, and exact values. Keep code, commands, and paths unchanged.
 

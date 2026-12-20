@@ -1,10 +1,12 @@
 ---
 name: security-review
 description: Review a diff, feature, or design for security defects before merge. First threat-model the trust boundaries it touches. Then check the changed code against OWASP categories. Then check the dependencies it adds. Use it when the diff touches auth, sessions, permissions, money, user input, file or SQL access, secrets, crypto, or an external integration. Use it when a reviewer says "run the security lens". Use it when the code-review loop needs its security finding to cite a CWE instead of an opinion. Not a penetration test and not a compliance audit.
-compatibility: Requires work-queue and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Security Review
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -64,13 +66,7 @@ Not the whole system. Only the boundaries the changed code sits on or creates.
 
 Write these five lines before reading the code for defects:
 
-```
-Assets:      what this change can expose, corrupt, or disable
-Actors:      who can reach it — anonymous, user, admin, service, internal job
-Boundaries:  where trust changes — network edge, process edge, tenant edge, privilege edge
-Entrypoints: the exact functions or routes that take untrusted input
-Change in posture: does this widen or narrow any of the above?
-```
+Render the threat model with `skill-msg render security-review-threat-model`, passing `assets`, `actors`, `boundaries`, `entrypoints`, and `change_in_posture`.
 
 If you cannot name an actor for an entrypoint, that is itself a finding: an
 unreachable-by-design path and a forgotten-auth path look identical in code.
@@ -122,9 +118,7 @@ padding-audit a lockfile that did not move.
 
 Same ledger shape as `code-review`, one line each. The addition is the id.
 
-```
-severity (Critical / Important / Minor), file:line, CWE-<n>, what, why it is reachable
-```
+Render each finding with `skill-msg render security-review-finding`, passing `severity`, `location`, `cwe`, `what`, and `why_reachable`.
 
 Use `artefact review check-ledger` on findings.
 

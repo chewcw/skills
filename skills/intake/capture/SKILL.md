@@ -1,10 +1,12 @@
 ---
 name: capture
 description: File a finding you are not going to fix now. Use when a build task, a review, or a debugging run turns up something outside its own boundary and the finding must not be lost or silently widen the task. It creates the issue and parks it at human:triage with no decision attached. Not for a report a human handed you, which goes to triage, and not for a bug that blocks the current task, which goes to systematic-debugging.
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Capture
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 File the finding and keep working. Nothing here decides a route, writes a scope, or
 changes the repository.
@@ -93,9 +95,9 @@ A matching issue means add nothing. Say `already filed as #N` and stop.
 
 ### 3. Write the body
 
-Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback headings in this file and say once that you fell back to hand drafting.
+Render the body with `skill-msg render capture-issue-body`, passing `observation`, `where`, `command`, `output`, and `why_not_now`.
 
-Render the body skeleton with `artefact format --kind inbox --target issue`. Fill it. Write it to the same temp path as before.
+If `skill-msg` is not available, render the body skeleton with `artefact format --kind inbox --target issue` and fill it. With no tool, draft from the fallback headings in this file and say once that you fell back.
 
 Fallback headings, for a run with no tool: What, Where seen, Why not now.
 

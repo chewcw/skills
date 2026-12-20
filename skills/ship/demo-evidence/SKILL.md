@@ -1,10 +1,12 @@
 ---
 name: demo-evidence
 description: Capture what a change looks like when it runs, on whichever surface it lives. Hand the pull request a short summary plus the media. Use it when an agent finishes a change and a reviewer would otherwise read a large diff to believe it works. Use it when a change is visual, so the diff shows a renamed class rather than the moved button. Use it when the user says "show me it working", "record a demo", "prove this runs", or "add evidence to the PR". Not for visual regression testing. Not for a committed screenshot. Not for a run with no visible surface, where the run records its absence in one line.
-compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Demo Evidence
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -46,10 +48,7 @@ request on changes that only touch a migration.
 Ask once per run, in one line, with your best guess attached and the command you are about to
 run:
 
-```
-Which surface shows this change? I read it as `terminal` because the diff touches the CLI's
-output. If that is right I will run `script -qec "<the command>" <file>`. If not, name another.
-```
+Render the question with `skill-msg render demo-evidence-surface`, passing `surface` and `command`.
 
 The surfaces, and the capture method for each, are in `references/surfaces.md`. Read it before
 asking. Repeating the answer back with the command attached is the whole safety net: a wrong
@@ -141,11 +140,7 @@ du -h "$(ai-path evidence)"/*/ | sort -h | tail -5
 
 Run `replay.sh` once first. It must exit 0 and rewrite the captures. Fix the script, not the captures, when it fails. Three lines and stop. The bundle path, the medium, and what was not captured:
 
-```
-Evidence: .ai/evidence/2026-12-08-1432-blocked-count
-Medium: terminal transcript, 4 KB
-Not captured: the page-limit warning, which needs a repository with 800 issues.
-```
+Render the report with `skill-msg render demo-evidence-report`, passing `bundle_path`, `medium`, and `not_captured`.
 
 Do not commit anything. Do not add the bundle to `.gitignore`. The artefact tree is already
 ignored by the `ai-path` convention. Say once that `ship` will attach it, and name the skill only
