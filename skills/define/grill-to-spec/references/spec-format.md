@@ -11,6 +11,7 @@ Run `uvx --from chewcw-ai-path@latest ai-path specs`, or the bare `ai-path specs
 Run `artefact format --kind spec --target file` for the canonical skeleton. The tool owns field names, order, and seed values.
 Run `artefact format --kind spec --check <file>` before the gate. Run `--write` to reorder fields, headings, and revision rows.
 Fallback list, for a run with no tool: `topic`, `status`, `gate`, `repo`, `issue`, `revision`, `base`, `touches`.
+Optional fields, when present: `intent`, `spec_in`, `superseded-by`.
 
 `verify` in the work queue reads `issue:` and `status:`. A wrong value there makes the issue look unspecced, so write both even when the spec was not published.
 

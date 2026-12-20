@@ -48,11 +48,12 @@ One command, no install:
     artefact review settle LEDGER --finding N --disposition VALUE --evidence TEXT [--force]
     artefact review status LEDGER
     artefact --version
-    artefact format --kind KIND --target file|issue
+    artefact format --kind KIND --target file|issue [--body-only]
     artefact format --kind KIND --check FILE
     artefact format --kind KIND --write FILE
 
 Kinds print with `artefact format --kind <kind> --target file` for every registered kind.
+`--body-only` renders the body without frontmatter. It works only with render. Combined with `--check` or `--write`, the command exits 2.
 Findings print as `path:line: CODE message`. Exit codes are 0, 1, and 2.
 The tool needs only local files.
 

@@ -150,6 +150,16 @@ Do not release the claim and claim again. A repeat `work-queue claim --stage age
 
 The index and task skeletons come from `artefact format`. Fallback index sections in order: Global Constraints, Conventions, Tasks. Fallback task blocks in order: Depends on, Files, Interfaces, step list, Non-goals. Global Constraints hold project-wide requirements from the spec, one line each, exact values verbatim. Every task carries these lines.
 
+Index header metadata, each with its prompt:
+- **Summary (30 seconds):** [what this builds, the approach, the key constraints]
+- **Goal:** [one sentence]
+- **Architecture:** [2-3 sentences]
+- **Tech Stack:** [key technologies]
+- **Detail level:** tests-full | full | signatures
+- **Test plan:** [`test-plan`] — [level per criterion, criteria no test can reach, mutation decision]
+- **Decisions:** [ADR ids that govern this plan, or `none`]
+- **Spec:** [<spec topic>]
+
 Omit the `spec:` field, the `base:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. `spec:` is the spec file and the revision it was planned from, and `base:` is the commit its task code blocks were written against. `**Spec:**` is the same spec's topic in words. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec. Do not derive it.
 
 The task table has no status column. Status lives in `$(ai-path sdd --name <plan-name>)/progress.md` (fallback `.ai/sdd/<plan-name>/progress.md`), so plan files stay unchanged during execution and the seal stays valid.
@@ -163,9 +173,28 @@ version file and the version assertions, runs the tool tests, commits, and tags.
 
 A task file must be executable by an agent that has read only `00-index.md` and that file.
 
-The index and task skeletons come from `artefact format`. Fallback lists are in the index replacement above. Each task runs five steps in order. Write the failing test. Run it and see failure. Write the minimal implementation. Run it and see pass. Commit. The `Files:` list labels each path `Create`, `Copy`, `Modify`, or `Test`.
+The index and task skeletons come from `artefact format`. Fallback lists are in the index replacement above. Each task runs five steps in order. Write the failing test. Run it and see failure. Write the minimal implementation. Run it and see pass. Commit.
 
-Steps are one action each (2-5 minutes). Checkboxes display the steps. The executor tracks real status in the scratch dir's `progress.md` (see Index template). In `signatures` mode, Step 1 is a case list instead of test code.
+The `Files:` list labels each path `Create`, `Copy`, `Modify`, or `Test`.
+A `Copy:` line states that the brief holds the file in full.
+It also states the expected line count, the first line, and the last line.
+
+Interfaces name Consumes and Produces.
+Copy signatures here.
+Do not point at other task files.
+
+Each step is a checkbox: `- [ ] **Step N: ...**`.
+Step 1: Write the failing test. In `signatures` mode, write a case list instead.
+Step 2: Run the test and check it fails. Display `Run:` and `Expected: FAIL with "<reason>"`.
+Step 3: Write the minimal implementation.
+In `tests-full` or `signatures`, give signatures and 2-5 behavior bullets, with edge cases.
+In `full`, give complete code.
+Step 4: Run the test and check it passes. Display `Run:` and `Expected: PASS`.
+Step 5: Commit.
+
+Steps are one action each (2-5 minutes).
+Checkboxes display the steps.
+The executor tracks real status in the scratch dir's `progress.md` (see Index template).
 
 ## Code blocks (when the plan has any)
 

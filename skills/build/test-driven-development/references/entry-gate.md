@@ -117,7 +117,10 @@ One short file, then the work happens here.
 
 Render the inline body first with `artefact format --kind inline --target file --body-only`. Fill only the body. Feed only the filled body to the same `ai-path ai-write inline` command as before. The tool writes the frontmatter. Never type it.
 
-Fallback sections, for a run with no tool. Inline: Objective, Boundary, Success criteria, Testing, Tasks. Gate body: Outcome, Boundary, Notes. Inbox file: What, Where seen, Why not now.
+Fallback sections, for a run with no tool.
+Inline fields: topic, status, repo, date. Sections: Objective, Boundary, Success criteria, Testing, Tasks.
+Gate body sections: Outcome, Boundary, Notes.
+Inbox fields: status, captured, title, kind. Sections: What, Where seen, Why not now.
 
 Rules for the file:
 
