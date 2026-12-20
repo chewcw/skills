@@ -109,5 +109,35 @@ nl_captured=${nl_captured%x}
 nl_want=$'## T\n- note: (empty)\ni\nx\n'
 check "newline-ended last value keeps one trailing newline" "$nl_captured" "$nl_want"
 
+run render --help
+check "render help exits 0" "$code" "0"
+contains "render help prints usage" "$out" "usage: skill-msg render [-h] [--value NAME=VALUE] type"
+contains "render help lists the header" "$out" "types:"
+contains "render help lists a type" "$out" "  zz-test: Test shape"
+
+cat > "$tpl/zz-other.md" <<'TPL'
+---
+description: Other shape
+values: {}
+---
+
+Fixed.
+TPL
+run render --help
+contains "render help discovers a new template" "$out" "  zz-other: Other shape"
+
+run render zz-test --help
+want=$(cat <<'BLOCK'
+zz-test: Test shape
+
+values:
+  title  Short title  [required, scalar]
+  note  Optional note  [optional, scalar]
+  item  Repeated item  [required, list]
+  tag  Optional tag line  [optional, list]
+BLOCK
+)
+check "type help lists placeholders" "$out" "$want"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

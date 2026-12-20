@@ -181,6 +181,42 @@ def render_template(
     return "\n".join(rendered)
 
 
+def render_help() -> str:
+    lines = [
+        "usage: skill-msg render [-h] [--value NAME=VALUE] type",
+        "",
+        "types:",
+    ]
+    paths = sorted(TEMPLATES_DIR.glob("*.md"), key=lambda p: p.stem)
+    for path in paths:
+        meta, _ = parse_template(path)
+        lines.append(f"  {path.stem}: {meta.get('description', '')}")
+    return "\n".join(lines)
+
+
+def type_help(name: str) -> str:
+    if not TYPE_RE.fullmatch(name):
+        raise Refused(f"unknown type: {name}")
+    path = TEMPLATES_DIR / f"{name}.md"
+    if not path.is_file():
+        raise Refused(f"unknown type: {name}")
+
+    meta, _ = parse_template(path)
+    lines = [
+        f"{name}: {meta.get('description', '')}",
+        "",
+        "values:",
+    ]
+    for value_name, field in meta.get("values", {}).items():
+        required = "optional" if field.get("optional") else "required"
+        kind = "list" if field.get("list") else "scalar"
+        lines.append(
+            f"  {value_name}  {field.get('description', '')}  "
+            f"[{required}, {kind}]"
+        )
+    return "\n".join(lines)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = Parser(prog="skill-msg")
     parser.add_argument("--version", action="version", version=__version__)
@@ -196,6 +232,23 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+
+    if argv and argv[0] == "render" and (
+        "-h" in argv[1:] or "--help" in argv[1:]
+    ):
+        rest = [a for a in argv[1:] if a not in ("-h", "--help")]
+        try:
+            if not rest:
+                sys.stdout.write(render_help() + "\n")
+            else:
+                sys.stdout.write(type_help(rest[0]) + "\n")
+        except Refused as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        return 0
+
     parser = build_parser()
     args = parser.parse_args(argv)
 
