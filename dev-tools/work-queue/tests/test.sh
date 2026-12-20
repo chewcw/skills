@@ -2869,6 +2869,12 @@ hasnt "agent:plan" "$(labels_of_issue 2)" "old label cleared"
 check "assignee cleared" "$(field 2 assignees)" ""
 check "rejection is not a spec or triage marker" "$(jq -r '[([.issues[] | select(.number==2) | .comments[] | select(.body | startswith("<!-- spec:"))] | length), ([.issues[] | select(.number==2) | .comments[] | select(.body | startswith("<!-- triage:"))] | length)] | join(" ")' "$FAKEGH_STATE")" "1 0"
 
+echo "T90 revise-spec names the retry command on a dropped write"
+revise_fixture
+out=$(FAKEGH_DROP_COMMENTS=1 "$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" 2>&1)
+check "dropped comment exits 3" "$?" "3"
+contains 'Retry: work-queue revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved"' "$out" "output names the retry command"
+
 echo "T79 url prints the canonical issue URL"
 newrepo; seed
 before=$(cat "$FAKEGH_STATE")

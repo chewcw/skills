@@ -658,17 +658,29 @@ def cmd_revise_spec(args, dry):
     revision = artefacts.frontmatter_field(path, "revision") or "1"
     rejection = "failed — rejected by human: " + reason
     body = _rejection_body(topic, revision, reason)
-    artefacts.set_frontmatter_fields(path, {"status": "draft", "gate": rejection})
-    if artefacts.frontmatter_field(path, "status") != "draft" or artefacts.frontmatter_field(path, "gate") != rejection:
-        errors.drift(f"spec rejection did not land in {path}")
-    _post_comment(n, body, gates.SPEC_REJECT_MARK, False)
-    labels.apply_queue_label(n, "agent:spec", False)
-    labels.clear_assignees(n, False)
-    assignees = labels.assignees_of(n)
-    if assignees is None:
-        errors.drift(f"could not read back the assignees of #{n}")
-    if assignees:
-        errors.drift(f"#{n} still carries an assignee after revision")
+    retry = f'Retry: work-queue revise-spec --issue {n} --spec {path} --reason "{reason}"'
+    real_drift = errors.drift
+
+    def _drift(msg):
+        if "Retry:" not in msg:
+            msg = f"{msg}. {retry}"
+        real_drift(msg)
+
+    errors.drift = _drift
+    try:
+        artefacts.set_frontmatter_fields(path, {"status": "draft", "gate": rejection})
+        if artefacts.frontmatter_field(path, "status") != "draft" or artefacts.frontmatter_field(path, "gate") != rejection:
+            errors.drift(f"spec rejection did not land in {path}")
+        _post_comment(n, body, gates.SPEC_REJECT_MARK, False)
+        labels.apply_queue_label(n, "agent:spec", False)
+        labels.clear_assignees(n, False)
+        assignees = labels.assignees_of(n)
+        if assignees is None:
+            errors.drift(f"could not read back the assignees of #{n}")
+        if assignees:
+            errors.drift(f"#{n} still carries an assignee after revision")
+    finally:
+        errors.drift = real_drift
     print(f"spec: {path}")
     print(f"gate: {rejection}")
     print("comment: posted")
