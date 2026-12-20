@@ -244,7 +244,7 @@ was copied or counted as identical.
 
 | Excuse | Reality |
 |--------|---------|
-| "I remember what this feature is for" | You have session context. The PR reader does not. Write from the plan/spec/issue, the same rule as comment-context-audit. |
+| "I remember what this feature is for" | You have session context. The PR reader does not. Write from the plan/spec/issue, the same rule as `no-comments`. |
 | "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it now or not at all. |
 | "It merged, we're done" | A red merge commit poisons every branch that forks from it. Verify once. |
 | "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch still holds the commit. |
