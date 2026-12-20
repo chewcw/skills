@@ -5,9 +5,10 @@ import sys
 from pathlib import Path
 from .spec import _PLACEHOLDER_RE, _REQUIRED_FIELDS, _REQUIRED_SECTIONS
 
-_SPEC_FIELDS = [("topic", "<topic>"), ("status", "draft"), ("gate", "passed"),
-                ("repo", "<owner/name>"), ("issue", "0"), ("revision", "1"),
-                ("base", "<sha>"), ("touches", "[]")]
+_SPEC_SEED_MAP = {"topic": "<topic>", "status": "draft", "gate": "passed",
+                  "repo": "<owner/name>", "issue": "0", "revision": "1",
+                  "base": "<sha>", "touches": "[]"}
+_SPEC_FIELDS = [(name, _SPEC_SEED_MAP[name]) for name in _REQUIRED_FIELDS]
 _SPEC_TABLES = {"Revisions": (["Rev", "Date", "Base", "What changed"], 0)}
 _SPEC_SEEDS = {"Revisions": "| Rev | Date | Base | What changed |\n| --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | <sha> | first gate |"}
 _INTENT_TABLES = {"Revisions": (["Rev", "Date", "What changed", "Why", "Affected"], 0)}
@@ -16,7 +17,8 @@ _INTENT_SEEDS = {"Revisions": "| Rev | Date | What changed | Why | Affected |\n|
 _RETRO_FIELDS = [("proposals", "[]")]
 KINDS = {
     "spec:file": {"fields": _SPEC_FIELDS, "headings": list(_REQUIRED_SECTIONS),
-                  "tables": _SPEC_TABLES, "seeds": _SPEC_SEEDS, "preamble": ""},
+                  "tables": _SPEC_TABLES, "seeds": _SPEC_SEEDS, "preamble": "",
+                  "optional_fields": ["intent", "spec_in", "superseded-by"]},
     "spec:issue": {"fields": [], "headings": list(_REQUIRED_SECTIONS),
                    "tables": _SPEC_TABLES, "seeds": _SPEC_SEEDS, "preamble": "<!-- spec: <topic> -->"},
     "intent:file": {"fields": [("slug", "<slug>"), ("revision", "1"), ("updated", "YYYY-MM-DD"), ("epic", "0"), ("triage", "done")],
@@ -32,9 +34,10 @@ KINDS = {
     "intent-epic:issue": {"fields": [], "headings": [], "tables": {}, "seeds": {},
                           "contains": ["**Intent file**", "**Epic**", "**Slices**", "**Pick up next**"],
                           "preamble": "**Intent file**  \n`<intent-slug>.md`\n\n**Epic**  \n#<n> — <title>\n\n**Slices**  \n- #<n> <name>\n\n**Pick up next**  \n<next skill and slice name>"},
-    "plan-index:file": {"fields": [("issue", "0"), ("spec", "<path>@<rev>"), ("base", "<sha>"), ("stage", "plan")],
+    "plan-index:file": {"fields": [("issue", "0"), ("stage", "plan")],
                         "headings": ["Global Constraints", "Conventions", "Tasks"],
                         "tables": {}, "seeds": {},
+                        "optional_fields": ["spec", "base", "intent"],
                         "preamble": "# <Feature Name> Implementation Plan\n\n**Summary (30 seconds):** <what this builds>\n\n**Goal:** <one sentence>"},
     "plan-task:file": {"fields": [], "headings": [], "tables": {}, "seeds": {},
                        "contains": ["**Depends on:**", "**Files:**", "**Interfaces:**", "**Non-goals:**"],
@@ -126,7 +129,6 @@ KINDS["gate:issue"] = {
     "preamble": ""}
 KINDS["scope:file"] = KINDS["scope:issue"]
 KINDS["gate:file"] = KINDS["gate:issue"]
-assert [n for n, _ in _SPEC_FIELDS] == list(_REQUIRED_FIELDS)
 _KEY_RE = re.compile(r"^([A-Za-z0-9_-]+):")
 _HEAD_RE = re.compile(r"^##\s+(.+?)\s*$")
 _FIXABLE = {"FIELD-ORDER", "SECTION-ORDER", "TABLE-ORDER"}
@@ -148,10 +150,10 @@ def _fm_blocks(lines):
         line = lines[i]
         match = _KEY_RE.match(line)
         if match is not None:
-            current = []
+            current = [line]
             blocks.append([match.group(1), current])
         elif current is None:
-            if not blocks:
+            if not blocks or blocks[-1][0] != "":
                 blocks.append(["", []])
             blocks[-1][1].append(line)
         else:
@@ -163,8 +165,9 @@ def _sections(lines):
     before = []
     sections = []
     current = None
-    for line in lines:
-        match = _HEAD_RE.match(line)
+    skip = _fence_skip(lines)
+    for i, line in enumerate(lines):
+        match = _HEAD_RE.match(line) if not skip[i] else None
         if match is not None:
             current = [match.group(1), [line]]
             sections.append(current)
@@ -241,9 +244,10 @@ def _key_line(lines, name):
 
 
 def _frontmatter_findings(found, blocks, defn, lines):
-    if not defn["fields"]:
-        return
     fields = [name for name, _ in defn["fields"]]
+    optional = list(defn.get("optional_fields", []))
+    if not fields and not optional:
+        return
     if blocks is None:
         for name in fields:
             found.append((1, "FIELD-MISSING", name))
@@ -253,42 +257,46 @@ def _frontmatter_findings(found, blocks, defn, lines):
     for name in fields:
         if name not in present_set:
             found.append((1, "FIELD-MISSING", name))
-    known = set(fields)
-    expected = [name for name in fields if name in present_set]
-    actual = [name for name in present if name in known]
-    if actual != expected:
+    known = set(fields) | set(optional)
+    optional_set = set(optional)
+    present_known = [name for name in present if name in known]
+    expected_known = [name for name in fields if name in present_set]
+    expected_known.extend(name for name in present if name in optional_set)
+    if present_known != expected_known:
         found.append((1, "FIELD-ORDER", "frontmatter fields out of definition order"))
     for name in present:
         if name not in known:
             found.append((_key_line(lines, name), "FIELD-UNKNOWN", name))
     # duplicate keys
-    if blocks is not None:
-        end = None
-        if lines and lines[0].strip() == "---":
-            for i in range(1, len(lines)):
-                if lines[i].strip() == "---":
-                    end = i
-                    break
-        if end is not None:
-            counts = {}
-            for i in range(1, end):
-                match = _KEY_RE.match(lines[i])
-                if match is not None:
-                    name = match.group(1)
-                    counts[name] = counts.get(name, 0) + 1
-                    if counts[name] > 1:
-                        found.append((i + 1, "FIELD-DUPLICATE", name))
+    end = None
+    if lines and lines[0].strip() == "---":
+        for i in range(1, len(lines)):
+            if lines[i].strip() == "---":
+                end = i
+                break
+    if end is not None:
+        counts = {}
+        for i in range(1, end):
+            match = _KEY_RE.match(lines[i])
+            if match is not None:
+                name = match.group(1)
+                counts[name] = counts.get(name, 0) + 1
+                if counts[name] > 1:
+                    found.append((i + 1, "FIELD-DUPLICATE", name))
 
 
 def _section_findings(found, numbered, defn):
     if defn.get("free_headings"):
         return
     body = [line for _, line in numbered]
+    skip = _fence_skip(body)
     defined = list(defn["headings"])
     defined_set = set(defined)
     optional = set(defn.get("optional", []))
     positions = []
     for i, line in enumerate(body):
+        if skip[i]:
+            continue
         match = _HEAD_RE.match(line)
         if match is not None:
             positions.append((i, match.group(1)))
@@ -316,37 +324,58 @@ def _section_findings(found, numbered, defn):
 def _table_findings(found, numbered, defn):
     body = [line for _, line in numbered]
     _, sections = _sections(body)
-    starts = {}
+    skip = _fence_skip(body)
+    heading_positions = []
     for i, line in enumerate(body):
+        if skip[i]:
+            continue
         match = _HEAD_RE.match(line)
         if match is not None:
-            starts[match.group(1)] = i
-    blocks = {}
-    for name, block_lines in sections:
-        if name not in blocks:
-            blocks[name] = block_lines
+            heading_positions.append((match.group(1), i))
+    first = {}
+    for (name, offset), (sname, block_lines) in zip(heading_positions, sections):
+        if name == sname and name not in first:
+            first[name] = (offset, block_lines)
     for heading, (columns, sort_column) in defn["tables"].items():
-        under = []
-        block = blocks.get(heading)
-        if block is not None:
-            offset = starts[heading]
-            under = [(offset + i, line) for i, line in _rows(block)]
-        if not under or _cells(under[0][1]) != columns:
+        entry = first.get(heading)
+        if entry is None:
+            found.append((1, "TABLE-SHAPE", heading))
+            continue
+        offset, block = entry
+        rows = _rows(block)
+        under = [(offset + i, line) for i, line in rows]
+        if len(under) < 3:
             line = numbered[under[0][0]][0] if under else 1
             found.append((line, "TABLE-SHAPE", heading))
             continue
+        header = _cells(under[0][1])
+        sep = _cells(under[1][1])
+        if header != columns or any(cell != "---" for cell in sep):
+            found.append((numbered[under[0][0]][0], "TABLE-SHAPE", heading))
+            continue
         data = under[2:]
+        bad = False
         values = []
+        sortable = sort_column < len(columns)
         for i, line in data:
             cells = _cells(line)
-            if len(cells) > sort_column:
+            if sortable:
+                if len(cells) <= sort_column:
+                    found.append((numbered[i][0], "TABLE-SHAPE", heading))
+                    bad = True
+                    break
                 value = _num(cells[sort_column])
-                if value is not None:
-                    values.append(value)
-        ordered = all(values[i] >= values[i + 1] for i in range(len(values) - 1))
-        if not ordered:
-            line = numbered[data[0][0]][0] if data else 1
-            found.append((line, "TABLE-ORDER", heading))
+                if value is None:
+                    found.append((numbered[i][0], "TABLE-SHAPE", heading))
+                    bad = True
+                    break
+                values.append(value)
+        if bad:
+            continue
+        if sortable:
+            ordered = all(values[i] >= values[i + 1] for i in range(len(values) - 1))
+            if not ordered:
+                found.append((numbered[data[0][0]][0], "TABLE-ORDER", heading))
 
 
 def _contains_findings(found, lines, defn):
@@ -425,46 +454,46 @@ def normalize(text, defn):
     lines = text.splitlines()
     blocks, body = _fm_blocks(lines)
     out_blocks = []
-    if defn.get("fields"):
-        # rebuild frontmatter grouping by key, retaining full blocks
-        fm_lines = []
-        end = None
-        if lines and lines[0].strip() == "---":
-            for i in range(1, len(lines)):
-                if lines[i].strip() == "---":
-                    end = i
-                    break
-        if end is not None:
-            fm_lines = lines[1:end]
-        groups = {}
-        order = []
-        current = None
-        for line in fm_lines:
-            match = _KEY_RE.match(line)
-            if match is not None:
-                current = match.group(1)
-                if current not in groups:
-                    groups[current] = []
-                    order.append(current)
-                groups[current].append(line)
-            else:
-                if current is None:
-                    if order:
-                        groups[order[-1]].append(line)
+    if defn.get("fields") or defn.get("optional_fields"):
+        if blocks is None:
+            fm_out = ["---"]
+            for name, seed in defn["fields"]:
+                fm_out.append(f"{name}: {seed}")
+            fm_out.append("---")
+            out_blocks.append(fm_out)
+        else:
+            groups = {}
+            order = []
+            leading = []
+            for name, block_lines in blocks:
+                if name == "":
+                    leading.extend(block_lines)
+                    continue
+                if name not in groups:
+                    groups[name] = list(block_lines)
+                    order.append(name)
                 else:
-                    groups[current].append(line)
-        fm_out = ["---"]
-        for name, _ in defn["fields"]:
-            if name in groups:
-                fm_out.extend(groups[name])
-            else:
-                fm_out.append(f"{name}: {_dict_seed(defn, name)}")
-        fm_out.append("---")
-        out_blocks.append(fm_out)
+                    groups[name].extend(block_lines)
+            fm_out = ["---"]
+            fm_out.extend(leading)
+            required = [name for name, _ in defn["fields"]]
+            optional = list(defn.get("optional_fields", []))
+            for name in required:
+                if name in groups:
+                    fm_out.extend(groups[name])
+                else:
+                    fm_out.append(f"{name}: {_dict_seed(defn, name)}")
+            for name in order:
+                if name in optional and name in groups:
+                    fm_out.extend(groups[name])
+            fm_out.append("---")
+            out_blocks.append(fm_out)
     # sections
     before, sections = _sections(body)
     preamble = _trim(before)
-    if any(line.strip() for line in preamble):
+    while preamble and not preamble[0].strip():
+        preamble.pop(0)
+    if preamble:
         out_blocks.append(preamble)
     present = {}
     for name, block_lines in sections:
@@ -528,7 +557,11 @@ def cmd_format(args):
         return 2
     key = f"{args.kind}:{args.target}"
     if key not in KINDS:
-        print(f"error: unknown kind: {args.kind} (target {args.target})", file=sys.stderr)
+        kind_exists = any(k.startswith(f"{args.kind}:") for k in KINDS)
+        if kind_exists:
+            print(f"error: unknown target: {args.target} (kind {args.kind})", file=sys.stderr)
+        else:
+            print(f"error: unknown kind: {args.kind} (target {args.target})", file=sys.stderr)
         return 2
     defn = KINDS[key]
     if check:
