@@ -22,3 +22,6 @@ version = {attr = "skill_msg.__version__"}
 
 [tool.setuptools]
 packages = ["skill_msg"]
+
+[tool.setuptools.package-data]
+skill_msg = ["templates/*.md"]

@@ -1,7 +1,7 @@
 # skill-msg
 
-One command that prints fixed message blocks for agent skills. Python 3, standard
-library only, no third-party dependency.
+One command that prints fixed message blocks from template files. Python 3,
+standard library only, no third-party dependency.
 
 ## Install
 
@@ -15,17 +15,36 @@ From PyPI:
 
 ## Commands
 
-    skill-msg question --id ID --title TEXT --option TEXT ... --default LETTER [--lead TEXT]
-    skill-msg report --title TEXT --line TEXT ...
+    skill-msg render <type> --value <name>=<value> [--value <name>=<value> ...]
+    skill-msg render --help
+    skill-msg render <type> --help
     skill-msg --version
 
-`question` prints the `❓ **<id>** — <title>` heading, the lettered options with
-`[default]` on the chosen option, and the reply hint. The default letter picks the
-example in the reply hint. The command takes two to nine options and exactly one
-default.
+`render` reads `skill_msg/templates/<type>.md` and prints the template body with
+each `{{name}}` replaced once by a supplied value. Values may span lines and may
+contain braces. A missing optional scalar renders `(empty)`. A list placeholder
+repeats its whole template line for each value. An optional list with no values
+renders `(empty)` in place of the line content. Output ends with one newline.
 
-`report` prints `## <title>` and one bullet per `--line`, in order.
+## Template files
 
-Exit codes: 0 ok, 1 refusal (empty id or title, wrong option count, unknown default
-letter, no report lines), 2 missing required flag or unknown command. Every refusal
-prints one `error: <reason>` line on stderr.
+Each file starts with frontmatter, then a blank line, then the body:
+
+    ---
+    description: One line shown by render --help
+    values:
+      title:
+        description: Short title shown in help and errors
+      items:
+        description: One bullet per value
+        optional: true
+        list: true
+    ---
+
+`optional: true` and `list: true` are optional. The file name without `.md` is
+the type name. Adding a file exposes the type and its help with no Python change.
+
+Exit codes: 0 ok, 1 refusal (unknown type, missing required value, unknown value
+name, duplicate scalar value, empty value, malformed value, bad template), 2
+missing required argument or unknown command. Every refusal prints one
+`error: <reason>` line on stderr.
