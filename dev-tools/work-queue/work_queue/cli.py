@@ -30,6 +30,7 @@ USAGE = {
     "edit-body": "edit-body --issue N --body-file F",
     "publish-spec": "publish-spec --spec F (--new --kind K --priority P | --issue N [--kind K] [--priority P]) [--topic T] [--label L] [--outside-reason TEXT]",
     "recover-spec": "recover-spec --issue N [--write]",
+    "revise-spec": "revise-spec --issue N --spec PATH --reason TEXT",
     "icebox": "icebox",
     "move": "move --issue N --to LABEL [--spec F] [--plan F] [--reason TEXT] [--outside-reason TEXT]",
     "park": "park --issue N --to human:triage|human:info|human:question --reason TEXT",
@@ -88,6 +89,7 @@ DISPATCH["edit-body"] = commands.cmd_edit_body
 DISPATCH["publish-spec"] = commands.cmd_publish_spec
 DISPATCH["recover-spec"] = commands.cmd_recover_spec
 DISPATCH["move"] = commands.cmd_move
+DISPATCH["revise-spec"] = commands.cmd_revise_spec
 DISPATCH["close"] = commands.cmd_close
 DISPATCH["reopen"] = commands.cmd_reopen
 DISPATCH["park"] = commands.cmd_park
