@@ -71,6 +71,7 @@ With no named files, scope is the diff against `main`, plus the working tree.
 
 1. Spawn one fresh sub-agent. Give the sub-agent the scope.
 2. Give the sub-agent the prompt in `references/comment-sicko.md`.
+Give the sub-agent `references/why.md` too. The prompt names the `why` skill. That file holds the vendored text for that step.
 3. The sub-agent writes no application code. The sub-agent reports only.
 4. Each flag names one touched file, one comment, and one exact symbol.
 5. Check each flag against the exceptions above.

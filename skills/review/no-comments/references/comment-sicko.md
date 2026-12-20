@@ -1,4 +1,5 @@
 <!-- Vendored from cursor/plugins pstack/agents/comment-sicko.md. Keep both copies in sync. -->
+<!-- The prompt below names the why skill. In this skill, follow why.md for that step. -->
 
 ```text
 MIT License
