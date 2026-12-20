@@ -830,5 +830,35 @@ grep -v '^## Decision' "$tmp/fmt-adr.md" > "$tmp/fmt-adr-drift.md"
 run format --kind adr --check "$tmp/fmt-adr-drift.md"
 contains "SECTION-MISSING Decision" "$out" "adr drift names SECTION-MISSING"
 
+# dev-tools/artefact/tests/test.sh
+repo
+for k in pack-index evidence-summary study-doc; do
+  run format --kind "$k" --target file
+  check "render $k exits 0" "$code" "0"
+  printf '%s\n' "$out" > "$tmp/fmt-$k.md"
+  run format --kind "$k" --check "$tmp/fmt-$k.md"
+  check "rendered $k passes check" "$code" "0"
+done
+run format --kind pr-body --target issue
+check "render pr body exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-pr.md"
+run format --kind pr-body --check "$tmp/fmt-pr.md"
+check "rendered pr body passes check" "$code" "0"
+contains "| Role | Read | You decide | You build or accept | You must not decide |" "$(cat "$tmp/fmt-pack-index.md")" "pack render has role table"
+grep -v '^## Merge' "$tmp/fmt-pr.md" > "$tmp/fmt-pr2.md"
+run format --kind pr-body --check "$tmp/fmt-pr2.md"
+check "pr body without merge passes" "$code" "0"
+grep -v '^## Classes' "$tmp/fmt-study-doc.md" > "$tmp/fmt-study2.md"
+run format --kind study-doc --check "$tmp/fmt-study2.md"
+check "study without classes passes" "$code" "0"
+grep -v '^## Decisions' "$tmp/fmt-pack-index.md" > "$tmp/fmt-pack-drift.md"
+run format --kind pack-index --check "$tmp/fmt-pack-drift.md"
+check "pack drift exits 1" "$code" "1"
+contains "SECTION-MISSING Decisions" "$out" "pack drift names SECTION-MISSING"
+grep -v '^Run:' "$tmp/fmt-evidence-summary.md" > "$tmp/fmt-ev-drift.md"
+run format --kind evidence-summary --check "$tmp/fmt-ev-drift.md"
+check "evidence drift exits 1" "$code" "1"
+contains "CONTAINS-MISSING" "$out" "evidence drift names CONTAINS-MISSING"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

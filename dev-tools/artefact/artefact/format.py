@@ -62,8 +62,36 @@ KINDS = {
     "glossary:file": {"fields": [], "headings": [], "tables": {}, "seeds": {},
                      "contains": ["| Term | Definition | Avoid |"], "free_headings": True,
                      "preamble": "# <Project> glossary\n\n## Terms\n\n| Term | Definition | Avoid |\n| --- | --- | --- |\n| <term> | <definition> | <avoid> |"},
+    "pack-index:file": {"fields": [("pack", "<slug>"), ("title", "<initiative title>"), ("status", "draft"),
+               ("version", "1.0"), ("date", "YYYY-MM-DD"), ("requester", "<name or role>"),
+               ("tech_lead", "<name, role, or DELEGATED>"), ("source_artifacts", "<artifact>"),
+               ("questions_asked", "0")],
+    "headings": ["Read this if you are", "Decisions", "Load-bearing assumptions", "Vocabulary",
+                 "Where things live", "Changed since the last seal", "Hand this to an agent",
+                 "Phases", "Trace summary", "Start here", "What you owe back"],
+    "tables": {"Read this if you are": (["Role", "Read", "You decide", "You build or accept", "You must not decide"], 99),
+               "Decisions": (["#", "Decision or acceptance", "Who owns it", "Default if unanswered", "Where"], 0),
+               "Vocabulary": (["Term", "Here it means"], 99),
+               "Phases": (["Phase", "Outcome", "Work packages"], 99)},
+    "seeds": {"Read this if you are": "| Role | Read | You decide | You build or accept | You must not decide |\n| --- | --- | --- | --- | --- |\n| Requester | 01, 02, 06 | the boundary, and any change after the seal | the outcome | module layout (`D1`), provider choice |",
+              "Decisions": "| # | Decision or acceptance | Who owns it | Default if unanswered | Where |\n| --- | --- | --- | --- | --- |\n| 1 | <decision> | <role> | <default> | <where> |",
+              "Vocabulary": "| Term | Here it means |\n| --- | --- |\n| invoice | <the monthly statement, not the line item: one invoice holds many lines> |",
+              "Phases": "| Phase | Outcome | Work packages |\n| --- | --- | --- |\n| P1 | <one line> | WP-1, WP-2 |"},
+    "preamble": "# <Initiative title>"},
+    "evidence-summary:file": {"fields": [], "headings": [], "tables": {}, "seeds": {},
+    "contains": ["Medium:", "Surface:", "Checked:", "Not checked:", "Run:"],
+    "preamble": "Medium: <medium>\nSurface: <surface>\nChecked: <what was checked>\nNot checked: <what was not checked>\nRun: <reproduction command>"},
+    "study-doc:file": {"fields": [],
+    "headings": ["Overview", "Architecture", "Flows", "Concepts", "Business Logic", "Function Index", "Classes"],
+    "optional": ["Classes"], "tables": {}, "seeds": {}, "preamble": "# <Study title>"},
+    "pr-body:issue": {"fields": [],
+    "headings": ["What", "Why", "How", "Merge", "Tests", "Review", "Evidence"],
+    "optional": ["Merge", "Evidence"], "tables": {},
+    "seeds": {"Evidence": "```text\n<command output capture>\n```"},
+    "preamble": ""},
 }
 KINDS["slice:file"] = KINDS["slice:issue"]
+KINDS["pr-body:file"] = KINDS["pr-body:issue"]
 KINDS["intent-epic:file"] = KINDS["intent-epic:issue"]
 KINDS["plan-issue:file"] = KINDS["plan-issue:issue"]
 KINDS["brainstorm:file"] = KINDS["spec:file"]
@@ -257,6 +285,7 @@ def _section_findings(found, numbered, defn):
     body = [line for _, line in numbered]
     defined = list(defn["headings"])
     defined_set = set(defined)
+    optional = set(defn.get("optional", []))
     positions = []
     for i, line in enumerate(body):
         match = _HEAD_RE.match(line)
@@ -265,7 +294,7 @@ def _section_findings(found, numbered, defn):
     present = [name for _, name in positions]
     present_set = set(present)
     for name in defined:
-        if name not in present_set:
+        if name not in present_set and name not in optional:
             found.append((1, "SECTION-MISSING", name))
     expected = [name for name in defined if name in present_set]
     actual = [name for name in present if name in defined_set]
