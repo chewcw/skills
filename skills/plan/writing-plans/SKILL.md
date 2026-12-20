@@ -1,6 +1,6 @@
 ---
 name: writing-plans
-description: Use when you have a spec or requirements for a multi-step task, before touching code. Produces a split plan (short index plus one self-contained file per task) that fits small context windows. Also audits the comments in every code block it drafts or revises, so the plan never ships comments that only make sense to the author.
+description: Use when you have a spec or requirements for a multi-step task, before touching code. Produces a split plan (short index plus one self-contained file per task) that fits small context windows. Also audits the comments in every code block it drafts or revises, so the plan never ships comments that only make sense.
 compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
@@ -43,7 +43,7 @@ Moved to references/plan-details.md.
 SEAL.sha256      integrity seal (written last)
 ```
 
-`progress.md` is not here. Status lives in the plan's scratch dir (see Index template, Conventions): `$(ai-path sdd --name <plan-name>)/progress.md`, falling back to `.ai/sdd/<plan-name>/progress.md` where neither `ai-path` nor `uvx` is available. Never write it into the plan directory: that dir is the sealed artefact.
+`progress.md` is not here. Status lives in scratch dir: `$(ai-path sdd --name <plan-name>)/progress.md`, fallback `.ai/sdd/<plan-name>/progress.md` where neither `ai-path` nor `uvx` is available. Never write it into the plan directory: that dir is sealed artefact.
 
 ## Plan language
 Moved to references/plan-details.md.
@@ -95,9 +95,9 @@ Moved to references/plan-details.md. Run `work-queue recover-spec --issue <n> --
 
 ## Index template (`00-index.md`)
 Moved to references/plan-details.md.
-Render the index with `artefact format --kind plan-index --target file`. Render each task with `artefact format --kind plan-task --target file`. With no tool, draft from the fallback lists and say once that you fell back.
+Render the index with `artefact format --kind plan-index --target file`. Render each task with `artefact format --kind plan-task --target file`. Draft from fallback lists and say once that you fell back.
 ```markdown
-> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in the scratch dir's `progress.md` (`ai-path sdd --name <plan-name>`, where `<plan-name>` is this plan's directory name; fallback `.ai/sdd/<plan-name>/progress.md`), never in this plan directory.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in scratch dir's `progress.md` (`ai-path sdd --name <plan-name>`, where `<plan-name>` is this directory name; fallback `.ai/sdd/<plan-name>/progress.md`), never in this plan directory.
 ```
 
 ## Conventions
@@ -120,7 +120,7 @@ After writing the complete plan, check it against the spec yourself. No subagent
 
 Moved to references/plan-details.md. Items 1 to 13 are there.
 
-14. **Command runs:** A run step whose expected output states the repo state is current-state. Run each before sealing and match its output to the expectation. On mismatch, fix the command or expected output in the plan file. Rerun the fixed command. Seal only after a clean rerun. A later-class command runs only after this plan's edits. Write `Later-class:` in that step. A commit step is later-class. Do not run a later-class command at plan time. Give its step one basis line: a run of the same command shape on an existing target, or why none can serve. A command with no basis line fails this review. Keep each expected output to a stable part when full output varies: an exit code, a count, or a named substring. Never drop an expected output to pass this item. A code block with target code joins this item only when its step tells the reader to run it.
+14. **Command runs:** A run step whose expected output states repo state is current-state. Run each before sealing and match its output to the expectation. On mismatch, fix the command or expected output in the plan file. Rerun the fixed command. Seal only after a clean rerun. A later-class command runs only after this plan's edits. Write `Later-class:` in that step. A commit step is later-class. Do not run a later-class command at plan time. Give its step one basis line: a run of the same command shape on an existing target, or why none can serve. A command with no basis line fails this review. Keep each expected output to a stable part when full output varies: an exit code, a count, or a named substring. Never drop an expected output to pass this item. A code block with target code joins this item only when its step tells reader to run it.
 
 Fix issues inline. Run `artefact plan check <dir>`. When it passes, run `artefact plan seal <dir>`.
 

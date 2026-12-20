@@ -22,16 +22,16 @@ wait for an explicit human request.
 
 ## Preconditions
 
-- If the chat names no finished work to ship (branch, PR, or commit range), stop and ask: "What should I ship? Give me the branch or PR." Do not guess from `git log`. Default: stop. Never guess from git log.
+- If the chat names no finished work to ship (branch, PR, or commit range), stop and ask: "What should I ship? Give me the branch or PR." Do not guess from `git log`.
 - Run `artefact proof require` before a merge, PR, or done report. On failure, run its rerun command.
 - Run `verify-completion` first if it has not run on this tree in
 this session. A red suite stops everything.
 
-Stop rule: this skill writes text. It never runs `git tag`, `npm publish`, or any deploy. Those wait for an explicit human request. Say the draft is ready.
+Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or any deploy. Say the draft is ready.
 
 **If the human asks for release, that is the `release` skill. Say which release skill you are switching to. Do the steps by hand from this file's stop rule.
 
-**Running the tools.** This skill shows bare names (`work-queue …`, `ai-path …`, `artefact …`). Run each command with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …`, `uvx --from chewcw-ai-path@latest ai-path …`, `uvx --from chewcw-artefact@latest artefact …` — unless already on PATH.
+**Running the tools.** Commands use bare names (`work-queue …`, `ai-path …`, `artefact …`). Run each with the uvx prefix (for example `uvx --from chewcw-work-queue@latest work-queue …`) unless on PATH.
 
 ## 1. PR Description
 

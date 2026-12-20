@@ -201,7 +201,7 @@ grep -qiE '^#+ *(Outcome|Question)' /tmp/triage-<slug>.md || { echo "no Outcome 
 
 A missing or blank file means stop. Do not run `work-queue create` with an empty `--body-file`.
 
-With no `skill-msg` or `artefact`, draft from the fallback headings and say once that you fell back.
+With no `skill-msg` or `artefact`, draft from the fallback headings and say once you fell back.
 
 Fallback headings, for a run with no tool: Outcome, Boundary, Triage Notes.
 
@@ -286,15 +286,15 @@ Set proposal entry to `status: routed` and its `issue:` to issue number.
 Legacy retro with no frontmatter gets frontmatter first.
 List every body proposal in order as `open`, then set this one routed.
 A failed create or a failed move changes no retro file.
-When the brief names a retro file, also link ticketed proposals from that retro under one parent in the filing run. Create the retro parent on the first ticketed proposal when the retro frontmatter records no parent. Record the parent number under a file-level `parent:` key in the retro frontmatter. Link each ticketed proposal as a child of the retro parent. Report a failed link by child and parent number. Leave every retro entry alone on a failed link.
+When the brief names a retro file, link ticketed proposals from that retro under one parent. Create the retro parent on the first ticketed proposal when retro frontmatter records no parent. Record the parent number under a file-level `parent:` key in retro frontmatter. Link each ticketed proposal as a child of the retro parent. Report a failed link by child and parent number. Leave every retro entry alone on a failed link.
 
 ### 5. Report
 
-Render the report with `skill-msg render triage-report`, passing `issue_url` from `work-queue url --issue <n>`, `route`, `next`, and `work_queue_version`. Next skill: `spec-from-issue` for AFK, `grill-to-spec` for an interview, `intent-to-scopes` for slicing, `writing-plans` once a spec exists.
+Render the report with `skill-msg render triage-report`, passing `issue_url` from `work-queue url --issue <n>`, `route`, `next`, and `work_queue_version`. Next: `spec-from-issue` (AFK), `grill-to-spec` (interview), `intent-to-scopes` (slicing), `writing-plans` (spec exists).
 
 ## Failure cases
 
-- **The report is huge.** A pasted log or trace belongs as a link or attachment in `## Further Notes`, never inlined. A scope body is a few hundred bytes, so the 65536-byte limit is not a real risk here. Do not split or truncate the report to get under it: keep the link and say the body is short on purpose.
+- **The report is huge.** A pasted log or trace belongs as a link or attachment in `## Further Notes`, never inlined. A scope body is a few hundred bytes, so the 65536-byte limit is not a risk. Do not split or truncate the report to get under it: keep the link and say the body is short.
 - **Exit 1 (gate refusal).** Say which check failed and what is missing. Never work around it by editing the label.
 - **Exit 2 (no tracker).** `work-queue` cannot run: no `gh`, not authenticated, or no repository. Write nothing to the tracker, keep the brief in chat, set `status: local-only`, say it in one line, and stop. The contract is `work-queue docs` → No tracker.
 - **Exit 3 (label did not land).** Report it. Do not retry blind and do not report success.
