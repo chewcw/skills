@@ -6,6 +6,8 @@ compatibility: Requires ai-path and artefact and skill-msg on PATH or via uvx. R
 
 # Arena
 
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+
 ## Defaults
 
 Every question here names one default, marked [default] on one option.
@@ -69,8 +71,7 @@ Hold the rubric, labels with hashes, judge scores, graft list, dropouts, proof o
 
 ## Close step
 
-Print the closing block through skill-msg report.
-Run: uvx --from chewcw-skill-msg@latest skill-msg report --title "Arena close" --line "artifact: <path>" --line "evidence: <path>"
+Print the closing block with `skill-msg render arena-close`, passing `artifact` and `evidence`.
 Paste the command output block in the final message verbatim. Paraphrase is a failure of this step.
 
 ## Non-goals
