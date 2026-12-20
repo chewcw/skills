@@ -2,7 +2,7 @@
 """One assertion list, run against whichever backend the argument names.
 
     python3 tests/test_contract.py memory
-    python3 tests/test_contract.py github     (needs tests/fake_gh.py on PATH as `gh`)
+    python3 tests/test_contract.py github     (needs tests/fake_gh.py on PATH as `gh` and FAKEGH_STATE set; exits 2 otherwise)
 
 The list states what any tracker must do. A backend that fails here cannot be swapped in.
 """
@@ -10,6 +10,7 @@ The list states what any tracker must do. A backend that fails here cannot be sw
 import json
 import os
 import re
+import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -36,6 +37,36 @@ def check(name, got, want):
     ok(name) if got == want else bad(name, f"expected [{want}] got [{got}]")
 
 
+def require_fake_gh():
+    here = os.path.dirname(os.path.abspath(__file__))
+    fake = os.path.realpath(os.path.join(here, "fake_gh.py"))
+    missing = []
+    if not os.environ.get("FAKEGH_STATE"):
+        missing.append("FAKEGH_STATE is not set")
+    found = shutil.which("gh")
+    if not found:
+        missing.append("gh is not on PATH")
+    else:
+        resolved = os.path.realpath(found)
+        matched = resolved == fake
+        if not matched:
+            try:
+                with open(found, encoding="utf-8", errors="replace") as f:
+                    text = f.read()
+            except OSError:
+                text = ""
+            matched = fake in text or os.path.join(here, "fake_gh.py") in text
+        if not matched:
+            missing.append("gh on PATH is not the fake wrapper for tests/fake_gh.py")
+    if missing:
+        sys.stderr.write(
+            "refusing to run the github contract: "
+            + ", ".join(missing)
+            + ". Run tests/test.sh.\n"
+        )
+        sys.exit(2)
+
+
 def build(which, drop_labels=False):
     """The backend under test. The fault switch mirrors FAKEGH_DROP_LABELS."""
     if which == "memory":
@@ -44,6 +75,7 @@ def build(which, drop_labels=False):
             t.issues[2] = {"number": 2, "state": "open", "title": "seed", "body": "",
                            "labels": [], "assignees": [], "url": "https://example.test/2", "comments": []}
         return t
+    require_fake_gh()
     os.environ["FAKEGH_DROP_LABELS"] = "probe:dropped" if drop_labels else ""
     from work_queue.github import GitHubTracker
 
