@@ -2,7 +2,7 @@
 name: triage
 description: Triage inbound work you did not create. Three entries. A human report pasted in chat with no issue yet, where the skill creates the GitHub issue itself after the human approves the route. And an issue already filed, where it routes that one. Verifies the claim, reads out-of-scope, recommends a route and waits, then moves it through work-queue. Use when a human hands over work with no route yet — a bug, a feature ask, or a question with no answer yet (whether something is feasible, possible, doable, already supported, or worth doing, said as a question or as a doubt), or when they say "triage this", "file this bug", "log this feature", or name an issue that needs a route. Human-started — invoke it as /skill:triage; no phrase here selects it on its own. A merged change that a human reverted also enters here.
 disable-model-invocation: true
-compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Triage
@@ -202,25 +202,11 @@ grep -qiE '^#+ *(Outcome|Question)' /tmp/triage-<slug>.md || { echo "no Outcome 
 
 A missing file or a blank file means stop. Do not run `work-queue create` with an empty `--body-file`. That is how an issue ends up with a blank description.
 
-```markdown
-## Outcome
-<one or two sentences: what done looks like>
+Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback headings in this file and say once that you fell back to hand drafting.
 
-## Boundary
-- Does: <the narrow thing>
-- Does not: <the adjacent thing left out>
+Render the body skeleton with `artefact format --kind scope --target issue`. Fill Outcome, Boundary, and Triage Notes from the verified report. Keep Further Notes for the reporter words.
 
-## Triage Notes
-
-**What we've established so far:**
-- <verified fact, with code path or version>
-
-**What we still need:**
-- <open point, or "nothing">
-
-## Further Notes
-<the reporter's words, one or two lines. A log, trace or screenshot goes as a link or attachment, never inlined>
-```
+Fallback headings, for a run with no tool: Outcome, Boundary, Triage Notes, Further Notes.
 
 3. Create it with no queue label. A new issue that carries no `agent:` / `human:` label gets `human:triage` from the fail-closed Action, which is correct, so do not fight it by labelling at creation:
 

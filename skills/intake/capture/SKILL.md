@@ -1,7 +1,7 @@
 ---
 name: capture
 description: File a finding you are not going to fix now. Use when a build task, a review, or a debugging run turns up something outside its own boundary and the finding must not be lost or silently widen the task. It creates the issue and parks it at human:triage with no decision attached. Not for a report a human handed you, which goes to triage, and not for a bug that blocks the current task, which goes to systematic-debugging.
-compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Capture
@@ -93,20 +93,11 @@ A matching issue means add nothing. Say `already filed as #N` and stop.
 
 ### 3. Write the body
 
-Write to `/tmp/capture-<slug>.md`. Three headings, no more.
+Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback headings in this file and say once that you fell back to hand drafting.
 
-```markdown
-## What
-<the observation, one or two lines>
+Render the body skeleton with `artefact format --kind inbox --target issue`. Fill it. Write it to the same temp path as before.
 
-## Where seen
-- Task or step: <plan task, skill step>
-- Command: `<command>`
-- Output: <one or two lines, or "none">
-
-## Why not now
-<one line naming what the finding interrupts>
-```
+Fallback headings, for a run with no tool: What, Where seen, Why not now.
 
 Check it before you create anything:
 
