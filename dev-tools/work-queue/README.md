@@ -69,6 +69,9 @@ transient failure is visible even when the retry succeeds.
     work-queue search --query TEXT [--match keyword|regex] [--state open|closed|all] [--json [FIELDS]]
     work-queue migrate --map FILE   one-shot old->new label mapping
 
+The `close` command refuses while a linked child is open. It closes a parent in
+the same run when all children are closed, and stops at a planned parent.
+
 publish-spec publishes a ready spec and routes it in one command. A new issue requires --kind and --priority. An existing issue uses its labels; flags fill a missing label and a conflicting flag is refused. --label accepts extra labels only. The command posts the triage marker when absent, moves the issue to agent:plan, appends the close-out line, verifies the result, and prints the report.
 
 `publish-spec --new` is safe to retry. It adopts an open issue whose body is the same marked spec and records the issue in the spec file before it attaches labels. A label failure exits 3 naming the retry command.

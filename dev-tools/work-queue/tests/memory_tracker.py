@@ -131,6 +131,13 @@ class MemoryTracker:
     def linked_children(self, parent):
         return list(self.children.get(int(parent), []))
 
+    def linked_parent(self, n):
+        """The issue that holds `n` as a child, or zero when it has none."""
+        for parent, kids in self.children.items():
+            if int(n) in kids:
+                return int(parent)
+        return 0
+
     def post_comment(self, n, body, dry):
         if dry:
             return

@@ -1004,7 +1004,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.26.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.27.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -2114,6 +2114,144 @@ contains "would link #4 as a child of #1" "$out" "a dry parent run says what it 
 cmp -s "$tmp/before.json" "$FAKEGH_STATE" && ok "a dry parent run wrote nothing" || bad "a dry parent run wrote nothing"
 FAKEGH_DROP_SUBISSUES=1 "$queue" link --issue 4 --parent 1 >/dev/null 2>&1
 check "a dropped parent write exits 3" "$?" "3"
+
+echo "T80 close refuses while a linked child is open"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" link --issue 2 --parent 1 >/dev/null 2>&1
+"$queue" link --issue 3 --parent 1 >/dev/null 2>&1
+before=$(md5sum < "$FAKEGH_STATE")
+out=$("$queue" close --issue 1 --reason done 2>&1); check "an open child refuses the close" "$?" "1"
+contains "#1 has open children" "$out" "the refusal names the parent"
+contains "#2" "$out" "the refusal names one open child"
+contains "#3" "$out" "the refusal names the other open child"
+check "the parent stayed open" "$(field 1 state)" "OPEN"
+check "no comment landed on the parent" "$(last_comment 1)" ""
+check "the refusal changed nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+out=$("$queue" close --issue 1 --reason deferred --note later 2>&1); check "a deferred parent with open children is refused" "$?" "1"
+check "no deferred label landed" "$(labels_of_issue 1)" ""
+out=$("$queue" close --issue 1 --reason wontfix --concept probe --note x 2>&1); check "a wontfix parent with open children is refused" "$?" "1"
+check "a refused wontfix writes no out-of-scope file" "$(ls .ai/out-of-scope 2>/dev/null | wc -l | tr -d ' ')" "0"
+out=$(FAKEGH_FAIL_READS=sub-issues "$queue" close --issue 1 --reason done 2>&1); check "a failed child-list read exits 2" "$?" "2"
+contains "could not read the children of #1" "$out" "the failed child-list read names the parent"
+out=$(FAKEGH_FAIL_READS=labels "$queue" close --issue 1 --reason done 2>&1); check "a failed child read exits 2" "$?" "2"
+contains "could not read #2" "$out" "the failed child read names the child"
+check "a failed read changed nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+out=$(cd "$here/.." && PATH="$PATH" python3 -c 'from work_queue.github import GitHubTracker; print(GitHubTracker().get_issue(6)["state"])')
+check "an issue read carries its state" "$out" "closed"
+"$queue" close --issue 5 --reason done >/dev/null 2>&1
+check "a childless issue closes as before" "$?" "0"
+check "the childless issue closed" "$(field 5 state)" "CLOSED"
+"$queue" close --issue 1 --reason done --dry-run >/dev/null 2>&1
+check "a dry run with an open child is refused too" "$?" "1"
+"$queue" close --issue 2 --reason done >/dev/null 2>&1
+check "the child #2 closed" "$(field 2 state)" "CLOSED"
+"$queue" close --issue 3 --reason done >/dev/null 2>&1
+check "the child #3 closed" "$(field 3 state)" "CLOSED"
+out=$("$queue" close --issue 1 --reason done 2>&1); check "a parent with a closed linked child closes normally" "$?" "0"
+check "the parent closed" "$(field 1 state)" "CLOSED"
+
+echo "T81 close cascades to a parent once its children are all closed"
+newrepo; seed; "$queue" init >/dev/null
+for c in 2 3 5; do "$queue" link --issue $c --parent 1 >/dev/null 2>&1; done
+"$queue" close --issue 2 --reason done >/dev/null 2>&1
+check "the parent stays open while a sibling is open" "$(field 1 state)" "OPEN"
+"$queue" close --issue 3 --reason wontfix --note "not needed" >/dev/null 2>&1
+check "the parent still stays open" "$(field 1 state)" "OPEN"
+out=$("$queue" close --issue 5 --reason deferred --note later 2>&1)
+check "the last child close exits 0" "$?" "0"
+check "the parent closed as done" "$(field 1 state) $(field 1 state_reason) $(last_comment 1 | grep -c 'all child issues are closed')" "CLOSED completed 1"
+contains "#1 closed (done, all children closed)" "$out" "the cascade line names the parent"
+check "no deferred label on the parent" "$(labels_of_issue 1)" ""
+check "no out-of-scope file for the parent" "$(ls .ai/out-of-scope | tr '\n' ' ')" "blocked-slice.md "
+
+echo "T82 a planned parent stops the cascade and stays open"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-x; printf -- '---\nissue: 1\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+"$queue" link --issue 2 --parent 1 >/dev/null 2>&1
+out=$("$queue" close --issue 2 --reason done 2>&1)
+check "the child close exits 0" "$?" "0"
+check "the child closed and the planned parent stayed open" "$(field 2 state) $(field 1 state)" "CLOSED OPEN"
+contains "#1 left open: it has a plan and needs landing evidence" "$out" "the run names the planned parent"
+
+echo "T83 a failed cascade read exits 2 and a dry run writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" link --issue 2 --parent 1 >/dev/null 2>&1
+before=$(md5sum < "$FAKEGH_STATE")
+FAKEGH_FAIL_READS=parent "$queue" close --issue 2 --reason done >/dev/null 2>&1
+check "a failed parent read exits 2" "$?" "2"
+FAKEGH_FAIL_READS=labels "$queue" close --issue 2 --reason done >/dev/null 2>&1
+check "a failed parent state read exits 2" "$?" "2"
+out=$("$queue" close --issue 2 --reason done --dry-run 2>&1)
+check "a cascade dry run exits 0" "$?" "0"
+contains "#1 closed (done, all children closed)" "$out" "the dry run names the parent"
+check "the reads and the dry run changed nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
+echo "T84 close refuses a non-numeric issue number without a traceback"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" close --issue '#5' --reason done 2>&1); check "a non-numeric issue exits 1" "$?" "1"
+contains "--issue N must be a number" "$out" "the refusal names the numeric requirement"
+check "no traceback for a bad issue number" "$(printf '%s' "$out" | grep -c Traceback)" "0"
+
+echo "T85 close cascade walks up through every completed parent"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" link --issue 3 --parent 2 >/dev/null 2>&1
+"$queue" link --issue 2 --parent 1 >/dev/null 2>&1
+out=$("$queue" close --issue 3 --reason done 2>&1)
+check "a three-level close exits 0" "$?" "0"
+check "the chain closed to the root" "$(field 3 state) $(field 2 state) $(field 1 state)" "CLOSED CLOSED CLOSED"
+contains "#1 closed (done, all children closed)" "$out" "the run names the root"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" close --issue 2 --reason done >/dev/null 2>&1
+"$queue" link --issue 4 --parent 3 >/dev/null 2>&1
+"$queue" link --issue 3 --parent 2 >/dev/null 2>&1
+"$queue" close --issue 4 --reason done >/dev/null 2>&1
+check "the walk stops at a closed parent" "$(field 4 state) $(field 3 state) $(field 2 state)" "CLOSED CLOSED CLOSED"
+check "the closed parent gained no second comment" "$(last_comment 2)" "Closing: done"
+
+echo "T86 the upward walk stops on a repeated parent"
+newrepo
+out=$(PYTHONPATH="$here/.." python3 - <<'PY'
+from work_queue import commands
+
+class Cycle:
+    def get_issue(self, n):
+        return {"number": n, "state": "open"}
+    def linked_children(self, n):
+        return {1: [], 2: [1], 3: [2]}[n]
+    def linked_parent(self, n):
+        return {1: 2, 2: 3, 3: 2}[n]
+
+commands.tracker.get = lambda: Cycle()
+print(commands._containment_plan(1))
+PY
+)
+check "the repeated parent ends the walk" "$out" "([2, 3], 0)"
+
+echo "T87 the reference and the README name the containment rules"
+out=$("$queue" docs 2>&1)
+check "docs exit" "$?" "0"
+contains "A close is refused with exit 1" "$out" "the reference states the open-child refusal"
+contains "while any linked child is still open" "$out" "the refusal names the child state"
+contains 'closes in the same run with reason `done`' "$out" "the reference states the cascade reason"
+contains "A planned parent stays" "$out" "the reference states the planned-parent stop"
+readme=$(cat "$here/../README.md")
+contains "refuses while a linked child is open" "$readme" "the README names the open-child refusal"
+contains "stops at a planned parent" "$readme" "the README names the planned-parent stop"
+
+echo "T88 a pre-write label or assignee read failure writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+before=$(md5sum < "$FAKEGH_STATE")
+out=$(FAKEGH_FAIL_READS=labels "$queue" close --issue 5 --reason done 2>&1); check "a failed pre-write read exits 2" "$?" "2"
+contains "could not read the labels of #5" "$out" "the pre-read failure names the target"
+check "the target stayed open" "$(field 5 state)" "OPEN"
+check "no comment landed" "$(last_comment 5)" ""
+check "the failed pre-read changed nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+newrepo; seed; "$queue" init >/dev/null
+before=$(md5sum < "$FAKEGH_STATE")
+out=$(FAKEGH_FAIL_READS=labels "$queue" close --issue 5 --reason wontfix --concept probe --note x 2>&1); check "a failed wontfix pre-read exits 2" "$?" "2"
+check "no out-of-scope file was written" "$(ls .ai/out-of-scope 2>/dev/null | wc -l | tr -d ' ')" "0"
+check "the wontfix target stayed open" "$(field 5 state)" "OPEN"
+check "the wontfix pre-read changed nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 
 echo "T60 the reference and the help name the link command"
 out=$("$queue" docs 2>&1)

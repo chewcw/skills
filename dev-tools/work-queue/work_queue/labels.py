@@ -141,12 +141,19 @@ def remove_label(n, label, dry):
         errors.drift(f"'{label}' is still on #{n}")
 
 
-def clear_assignees(n, dry):
-    """The assignee is the claim token, so a transition has to release it."""
-    issue = tracker.get().get_issue(n)
-    if issue is None:
-        errors.drift(f"could not read the assignees of #{n}")
-    for login in issue["assignees"]:
+def clear_assignees(n, dry, assignees=None):
+    """The assignee is the claim token, so a transition has to release it.
+
+    `assignees` is a pre-read snapshot from before the first write. The close
+    path reads labels and assignees up front and passes them in, so a failed
+    read writes nothing. Other callers pass nothing and keep the read here.
+    """
+    if assignees is None:
+        issue = tracker.get().get_issue(n)
+        if issue is None:
+            errors.drift(f"could not read the assignees of #{n}")
+        assignees = issue["assignees"]
+    for login in assignees:
         if not login:
             continue
         tracker.get().remove_assignee(n, login, dry)

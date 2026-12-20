@@ -699,6 +699,72 @@ def _done_evidence(n, pr, branch, base):
     )
 
 
+def _child_state(n):
+    issue = tracker.get().get_issue(n)
+    if issue is None:
+        errors.envfail(f"could not read #{n}")
+    return issue["state"]
+
+
+def _containment_plan(n):
+    """Read containment edges and plan the close walk for `n`.
+
+    Returns (cascade, left_open). Refuses exit 1 on an open child. A failed
+    read exits 2. left_open is a planned parent that stops the walk, or 0.
+    """
+    n = int(n)
+    children = tracker.get().linked_children(n)
+    if children is None:
+        errors.envfail(f"could not read the children of #{n}")
+    open_children = [c for c in children if _child_state(c) == "open"]
+    if open_children:
+        names = ", ".join(f"#{c}" for c in open_children)
+        errors.die(f"#{n} has open children: {names}")
+    cascade = []
+    closed = {n}
+    seen = {n}
+    current = n
+    while True:
+        parent = tracker.get().linked_parent(current)
+        if parent is None:
+            errors.envfail(f"could not read the parent of #{current}")
+        if parent == 0 or parent in seen:
+            return cascade, 0
+        seen.add(parent)
+        issue = tracker.get().get_issue(parent)
+        if issue is None:
+            errors.envfail(f"could not read #{parent}")
+        if issue["state"] != "open":
+            return cascade, 0
+        kids = tracker.get().linked_children(parent)
+        if kids is None:
+            errors.envfail(f"could not read the children of #{parent}")
+        # Check a plan before the sibling guard so a planned parent is still named.
+        if artefacts.plan_dir_for(parent):
+            return cascade, parent
+        if any(c not in closed and _child_state(c) == "open" for c in kids):
+            return cascade, 0
+        cascade.append(parent)
+        closed.add(parent)
+        current = parent
+
+
+def _apply_close(n, reason, body, dry, snapshot):
+    current, assignees = snapshot
+    tracker.get().post_comment(n, body, dry)
+    tracker.get().close_issue(n, reason, dry)
+    labels.clear_assignees(n, dry, assignees=assignees)
+
+    for name in labels.vocab_names():
+        if labels.is_queue(name) and labels.has_label(current, name):
+            labels.remove_label(n, name, dry)
+    if reason == "deferred":
+        labels.ensure_labels(dry)
+        labels.add_label(n, "deferred", dry)
+    else:
+        labels.remove_label(n, "deferred", dry)
+
+
 def cmd_close(args, dry):
     n = _opt(args, "--issue")
     reason = _opt(args, "--reason")
@@ -707,6 +773,8 @@ def cmd_close(args, dry):
     concept = _opt(args, "--concept")
     if not n:
         errors.die("--issue N is required")
+    if not n.isdigit():
+        errors.die("--issue N must be a number")
     if reason not in ("done", "wontfix", "dup", "deferred"):
         errors.die("--reason must be done, wontfix, dup or deferred")
     tracker.get().preflight()
@@ -721,6 +789,21 @@ def cmd_close(args, dry):
         errors.die("--pr, --branch, and --base only apply to a planned issue closing as done")
     if gated:
         _done_evidence(n, pr, branch, base)
+
+    cascade, left_open = _containment_plan(n)
+
+    # Read labels and assignees for the target and every cascade parent before
+    # the first write. A failed read exits 2 with nothing written, including
+    # the wontfix rejection file.
+    snapshots = {}
+    for x in [n] + cascade:
+        current = labels.labels_of(x)
+        if current is None:
+            errors.envfail(f"could not read the labels of #{x}")
+        assignees = labels.assignees_of(x)
+        if assignees is None:
+            errors.envfail(f"could not read the assignees of #{x}")
+        snapshots[x] = (current, assignees)
 
     folded = reason
     if reason == "dup" and of:
@@ -742,22 +825,13 @@ def cmd_close(args, dry):
         record_rejection(n, slug, note or "no reason given", dry)
         body += f"\n- recorded in {Path(artefacts.resolved('out-of-scope', '.ai/out-of-scope'), slug + '.md').as_posix()}"
 
-    tracker.get().post_comment(n, body, dry)
-    tracker.get().close_issue(n, reason, dry)
-    labels.clear_assignees(n, dry)
-
-    current = labels.labels_of(n)
-    if current is None:
-        errors.envfail(f"could not read the labels of #{n}")
-    for name in labels.vocab_names():
-        if labels.is_queue(name) and labels.has_label(current, name):
-            labels.remove_label(n, name, dry)
-    if reason == "deferred":
-        labels.ensure_labels(dry)
-        labels.add_label(n, "deferred", dry)
-    else:
-        labels.remove_label(n, "deferred", dry)
+    _apply_close(n, reason, body, dry, snapshots[n])
     print(f"#{n} closed ({reason})")
+    for p in cascade:
+        _apply_close(p, "done", "Closing: done\n- all child issues are closed", dry, snapshots[p])
+        print(f"#{p} closed (done, all children closed)")
+    if left_open:
+        print(f"#{left_open} left open: it has a plan and needs landing evidence")
     return 0
 
 
