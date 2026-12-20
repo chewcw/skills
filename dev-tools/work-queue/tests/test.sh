@@ -2192,6 +2192,41 @@ out=$("$queue" close --issue '#5' --reason done 2>&1); check "a non-numeric issu
 contains "--issue N must be a number" "$out" "the refusal names the numeric requirement"
 check "no traceback for a bad issue number" "$(printf '%s' "$out" | grep -c Traceback)" "0"
 
+echo "T85 close cascade walks up through every completed parent"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" link --issue 3 --parent 2 >/dev/null 2>&1
+"$queue" link --issue 2 --parent 1 >/dev/null 2>&1
+out=$("$queue" close --issue 3 --reason done 2>&1)
+check "a three-level close exits 0" "$?" "0"
+check "the chain closed to the root" "$(field 3 state) $(field 2 state) $(field 1 state)" "CLOSED CLOSED CLOSED"
+contains "#1 closed (done, all children closed)" "$out" "the run names the root"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" close --issue 2 --reason done >/dev/null 2>&1
+"$queue" link --issue 4 --parent 3 >/dev/null 2>&1
+"$queue" link --issue 3 --parent 2 >/dev/null 2>&1
+"$queue" close --issue 4 --reason done >/dev/null 2>&1
+check "the walk stops at a closed parent" "$(field 4 state) $(field 3 state) $(field 2 state)" "CLOSED CLOSED CLOSED"
+check "the closed parent gained no second comment" "$(last_comment 2)" "Closing: done"
+
+echo "T86 the upward walk stops on a repeated parent"
+newrepo
+out=$(PYTHONPATH="$here/.." python3 - <<'PY'
+from work_queue import commands
+
+class Cycle:
+    def get_issue(self, n):
+        return {"number": n, "state": "open"}
+    def linked_children(self, n):
+        return {1: [], 2: [1], 3: [2]}[n]
+    def linked_parent(self, n):
+        return {1: 2, 2: 3, 3: 2}[n]
+
+commands.tracker.get = lambda: Cycle()
+print(commands._containment_plan(1))
+PY
+)
+check "the repeated parent ends the walk" "$out" "([2, 3], 0)"
+
 echo "T60 the reference and the help name the link command"
 out=$("$queue" docs 2>&1)
 check "docs exit" "$?" "0"

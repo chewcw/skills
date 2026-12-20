@@ -720,24 +720,32 @@ def _containment_plan(n):
     if open_children:
         names = ", ".join(f"#{c}" for c in open_children)
         errors.die(f"#{n} has open children: {names}")
-    parent = tracker.get().linked_parent(n)
-    if parent is None:
-        errors.envfail(f"could not read the parent of #{n}")
-    if parent == 0:
-        return [], 0
-    issue = tracker.get().get_issue(parent)
-    if issue is None:
-        errors.envfail(f"could not read #{parent}")
-    if issue["state"] != "open":
-        return [], 0
-    kids = tracker.get().linked_children(parent)
-    if kids is None:
-        errors.envfail(f"could not read the children of #{parent}")
-    if any(c != n and _child_state(c) == "open" for c in kids):
-        return [], 0
-    if artefacts.plan_dir_for(parent):
-        return [], parent
-    return [parent], 0
+    cascade = []
+    closed = {n}
+    seen = {n}
+    current = n
+    while True:
+        parent = tracker.get().linked_parent(current)
+        if parent is None:
+            errors.envfail(f"could not read the parent of #{current}")
+        if parent == 0 or parent in seen:
+            return cascade, 0
+        seen.add(parent)
+        issue = tracker.get().get_issue(parent)
+        if issue is None:
+            errors.envfail(f"could not read #{parent}")
+        if issue["state"] != "open":
+            return cascade, 0
+        kids = tracker.get().linked_children(parent)
+        if kids is None:
+            errors.envfail(f"could not read the children of #{parent}")
+        if any(c not in closed and _child_state(c) == "open" for c in kids):
+            return cascade, 0
+        if artefacts.plan_dir_for(parent):
+            return cascade, parent
+        cascade.append(parent)
+        closed.add(parent)
+        current = parent
 
 
 def _apply_close(n, reason, body, dry):
