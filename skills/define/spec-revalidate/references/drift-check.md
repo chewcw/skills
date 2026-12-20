@@ -27,6 +27,8 @@ recovery ran at, not the commit its gate passed at. This check still runs on it.
 artefact spec drift <spec>
 ```
 
+A landing caller adds `--target <ref>` for the branch the work lands on. Fetch that ref first. Without `--target`, the compare ref is `HEAD`.
+
 Add `--plan-index <file>` when a plan index exists. Read the report block. Map its class:
 
 - `unverified`: the spec predates this check. Say that once and continue.

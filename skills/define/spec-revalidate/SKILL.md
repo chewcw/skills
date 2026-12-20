@@ -46,6 +46,8 @@ Run `artefact format --kind spec --check <spec-file>`. A finding is a format def
 `references/drift-check.md` holds the procedure. It runs `artefact spec drift <file>`.
 Read that file and follow it. Do not restate it from memory.
 
+A landing caller passes `--target <ref>` for the branch the work lands on. The check steps stay the same.
+
 It ends in one of three places: the spec still holds, a mechanical amendment needs a yes,
 or the class is semantic and the run stops.
 

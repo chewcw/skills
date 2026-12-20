@@ -10,8 +10,8 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
-Silence takes it. So does a run with no human present.
+Every question names one default, marked `[default]`.
+Silence takes it, and so does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
@@ -66,6 +66,14 @@ Fallback headings, for a run with no tool: What, Why, How, Tests, Review. Merge 
 
 With no handed-off strategy, insert nothing.
 
+Run the drift gate before PR creation.
+
+1. Resolve the spec file from the plan index `spec:` field. With no plan, resolve the spec file that names this issue in the specs directory.
+2. Refresh the target. Run `git fetch origin <base-branch>` when `origin` exists. The target ref is `origin/<base-branch>` after that run. Without that run, the target ref is `<base-branch>`. The `<base-branch>` here is the `--base` value in the create command below.
+3. Run `artefact spec drift <spec-file> --target <target-ref>`.
+4. On exit 1, stop. Do not create the PR. Leave the branch in place.
+5. On exit 0, continue. A `CLASS: unverified` result proceeds. Name the class in the PR report.
+
 Create it with:
 
 ```bash
@@ -80,9 +88,7 @@ Trace every claim to an artifact.
 
 ## 1b. Demo Evidence (only when a bundle matches)
 
-Some changes were captured running. When a bundle matches **this branch and this head commit**,
-the pull request carries what was verified and what was not, plus the media. When nothing matches,
-pass no `evidence` value and the template renders `(empty)`.
+When a bundle matches **this branch and this head commit**, the pull request carries what was verified and what was not, plus the media. When nothing matches, pass no `evidence` value. The template renders `(empty)`.
 
 Find it:
 
@@ -96,19 +102,12 @@ for m in "$(ai-path evidence)"/*/manifest.json; do
 done
 ```
 
-A bundle for a different commit is not evidence for this code. Ignore it and say nothing in the
-PR. `demo-evidence` writes a new directory every run, so the newest matching directory is the one
-to use.
+A bundle for a different commit is not evidence for this code. Ignore it. Say nothing in the PR. `demo-evidence` writes a new directory each run. Use the newest matching directory.
 
 When neither `ai-path` nor `uvx` is available, look under `.ai/evidence/` and say once that you fell back. When
 `demo-evidence` was never run, this section ends here.
 
-Do not ask the human about a capture in this section. The offer belongs to `finish-branch` Step 4a,
-where the branch state is still intact. If the human asks why the PR carries no evidence, answer in
-one line that no bundle matched this branch and head, and that Step 4a is where a capture is offered.
-A capture taken now, after the PR exists, needs a `gh pr edit` to land.
-Attach images and video with `--attach`. Paste text files into the edited body.
-Do this only when the human asks for it.
+Do not ask the human about a capture. The offer belongs to `finish-branch` Step 4a, while the branch state is intact. If the human asks why the PR carries no evidence, answer in one line. No bundle matched this branch and head. Step 4a offers the capture. A capture now, after the PR exists, needs `gh pr edit` to land. Attach images and video with `--attach`. Paste text files into the edited body. Do this only when the human asks.
 
 Append to the PR body, before the `## Review` block:
 
@@ -120,8 +119,7 @@ Append to the PR body, before the `## Review` block:
 **Reproduce:** `bash <bundle-relative path>/replay.sh`
 ```
 
-Text files go in the body, not in `--attach`. The `gh` flag uploads images and video only.
-It rejects `.txt` files. Renaming a text file does not help, because the upload server rejects text content types too.
+Text files go in the body, not in `--attach`. The `gh` flag uploads images and video only. It rejects `.txt` files. Renaming a text file does not help. The upload server rejects text content types too.
 
 For each text file the manifest lists, such as `capture.txt`, paste its contents under `## Evidence`:
 
@@ -136,7 +134,7 @@ For each text file the manifest lists, such as `capture.txt`, paste its contents
 Clean the contents before you paste them:
 
 - Strip ANSI escape codes and carriage returns.
-- Drop the first `Script started on ...` line that `script` writes.
+- Drop the first `Script started on ...` line `script` writes.
 - Cap the pasted text at 12,000 characters per file.
 - If you cut text, say how much.
 - If the text contains a triple backtick, use a four-backtick fence.
@@ -150,21 +148,16 @@ gh pr create --base <base-branch> --title "<what>" --body-file PR_BODY.md \
   --attach "<bundle>/clip.mp4"
 ```
 
-A body reference that names the attached file, such as `![before](shot-display.png)`, is rewritten
-to the uploaded address, so write the file name as the bundle holds it and let the flag resolve it.
-Alt text follows the path after `#`: `--attach "<bundle>/shot.png#The blocked count"`. Video renders
-as a player and takes no alt text. Up to 50 files per command.
+A body reference that names the attached file, such as `![before](shot-display.png)`, turns into the uploaded address. Write the file name as the bundle holds it. Let the flag resolve it. Alt text follows the path after `#` (`--attach "<bundle>/shot.png#The blocked count"`). Video renders as a player. It takes no alt text. Up to 50 files per command.
 
 Four rules:
 
 - **A still image before a clip.** A reviewer on a phone wants the point, not a download.
-- **Report the size** of anything over a megabyte, and fall back to a link when a file breaks the
-  budget.
+- **Report the size** of anything over a megabyte. Fall back to a link when a file breaks the budget.
 - **Never commit the bundle.** It stays in the ignored tree. Nothing in this section writes git.
 - **Evidence gates nothing.** A pull request without a bundle is complete and ships the same way.
 
-If a fix after the pull request opened adds a new run, attach images and video on the edit.
-Apply the text rule above on edits too. Paste new text files into the edited body:
+If a fix after the pull request opened adds a new run, attach images and video on the edit. Apply the text rule. Paste new text files into the edited body:
 
 ```bash
 gh pr edit <n> --body-file PR_BODY.md --attach "<bundle>/shot-display.png"
@@ -179,8 +172,7 @@ Only if the repo keeps one (`CHANGELOG.md` or `changelog/`):
 - Add one entry per user-visible change, under the unreleased/tip heading.
 - Behavior language, not commit language ("Search now matches partial
   words", not "fix search regex bug").
-- Internal-only changes (refactors, test moves) get no entry. If the file
-  format is unclear from existing entries, follow the most recent ones.
+- Internal-only changes get no entry. If the format is unclear, follow the most recent entries.
 
 ## 3. Release Notes (only on explicit human request)
 
@@ -202,12 +194,9 @@ A hit stops the push. Delete the secret, clean history for that file, and scan a
 
 ## 4. Post-Merge: hand it to finish-branch
 
-A merge ends the branch, not only the review. The verification and the cleanup
-both belong to `finish-branch` step 6, which owns branch state so that one
-decision has one owner. Do not run the cleanup script from here.
+A merge ends the branch, not only the review. Verification and cleanup belong to `finish-branch` step 6. It owns branch state, so one decision has one owner. Do not run the cleanup script from here.
 
-**Read the spec against main before anything else.** Open the spec, and read each user
-story against the merged tree. A failed step means the landing is not done.
+**Read the spec against main before anything else.** Open the spec. Read each user story against the merged tree. A failed step means the landing is not done.
 
     Revert. Then triage the cause. Do not clean up the branch.
 
@@ -236,14 +225,13 @@ merge that rewrites every commit. A branch that gained a commit after the squash
 `kept (content not on <base>)` and stays. When the
 local base is only behind `origin/<base>`, the line says so and names the pull.
 
-Do not say all agent state lives in the main checkout unless those lines show it
-was copied or counted as identical.
+Do not claim all agent state lives in the main checkout unless those lines show it copied or identical.
 
 ## Common Rationalizations
 
 | Excuse | Reality |
 |--------|---------|
-| "I remember what this feature is for" | You have session context. The PR reader does not. Write from the plan/spec/issue, the same rule as `no-comments`. |
+| "I remember what this feature is for" | You have session context. The PR reader does not. Write from the plan, spec, or issue. Same rule as `no-comments`. |
 | "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it now or not at all. |
 | "It merged, we're done" | A red merge commit poisons every branch that forks from it. Verify once. |
 | "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch still holds the commit. |

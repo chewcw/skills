@@ -106,6 +106,8 @@ Rules:
 
 A `done` close on an item with a plan is gated. The caller names the landing proof: `--pr <n>` for a merged pull request, or `--branch <name> [--base <name>]` for a branch provably on the base (merged, rebased, or squashed with an exact patch match). Without proof the close exits 1 and changes nothing on the tracker. Closes with reason `wontfix`, `dup`, or `deferred` are not gated.
 
+The landing gate runs before that proof matters. `finish-branch` runs the drift check before a merge or a PR hand-off, and `ship` runs it at PR creation. The check compares the spec base and touches against the landing target ref. A non-zero result blocks the landing. This gate adds no refusal to the close above.
+
 The `close` command applies two containment rules. A close is refused with exit 1
 while any linked child is still open. The refusal names the open child numbers
 and changes nothing. After a close, each open parent whose children are all closed
