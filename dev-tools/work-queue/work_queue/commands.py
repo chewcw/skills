@@ -688,6 +688,10 @@ def cmd_revise_spec(args, dry):
         errors.envfail(f"could not read the comments of #{n}")
     need_file = not (status == "draft" and gate == rejection)
     need_comment = not any(str(text).strip() == body.strip() for text in bodies)
+    current = labels.labels_of(n)
+    if current is None:
+        errors.envfail(f"could not read the labels of #{n}")
+    need_move = not labels.has_label(current, "agent:spec")
     retry = f'Retry: work-queue revise-spec --issue {n} --spec {path} --reason "{reason}"'
     if dry:
         if need_file:
@@ -698,7 +702,10 @@ def cmd_revise_spec(args, dry):
             print(f"would: post rejection comment on #{n}")
         else:
             print(f"already: rejection comment on #{n}")
-        print(f"would: move #{n} to agent:spec and clear the assignee")
+        if need_move:
+            print(f"would: move #{n} to agent:spec and clear the assignee")
+        else:
+            print(f"already: #{n} at agent:spec")
         return 0
     real_drift = errors.drift
 
@@ -715,13 +722,14 @@ def cmd_revise_spec(args, dry):
                 errors.drift(f"spec rejection did not land in {path}")
         if need_comment:
             _post_comment(n, body, gates.SPEC_REJECT_MARK, False)
-        labels.apply_queue_label(n, "agent:spec", False)
-        labels.clear_assignees(n, False)
-        assignees = labels.assignees_of(n)
-        if assignees is None:
-            errors.drift(f"could not read back the assignees of #{n}")
-        if assignees:
-            errors.drift(f"#{n} still carries an assignee after revision")
+        if need_move:
+            labels.apply_queue_label(n, "agent:spec", False)
+            labels.clear_assignees(n, False)
+            assignees = labels.assignees_of(n)
+            if assignees is None:
+                errors.drift(f"could not read back the assignees of #{n}")
+            if assignees:
+                errors.drift(f"#{n} still carries an assignee after revision")
     finally:
         errors.drift = real_drift
     print(f"spec: {path}")

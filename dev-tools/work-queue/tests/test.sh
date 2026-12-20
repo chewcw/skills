@@ -2958,6 +2958,27 @@ contains "already records" "$out" "different reason names the recorded gate"
 check "different reason changes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 check "different reason keeps one comment" "$(reject_count)" "1"
 
+echo "T94 revise-spec skips the move when the issue is already at agent:spec"
+revise_fixture
+jq '(.issues[] | select(.number==2) | .labels) = ((.issues[] | select(.number==2) | .labels) - ["agent:plan"] + ["agent:spec"])' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" 2>&1)
+check "move-only retry exits 0" "$?" "0"
+check "move-only retry marks the file" "$(grep -c '^status: draft$' .ai/specs/two.md)" "1"
+check "move-only retry posts one comment" "$(reject_count)" "1"
+check "move-only retry keeps the assignee" "$(field 2 assignees)" "chew-test"
+
+echo "T95 a repeat after a live claim keeps the assignee"
+revise_fixture
+"$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+check "claim at agent:spec exits 0" "$?" "0"
+check "claim assigned the issue" "$(field 2 assignees)" "chew-test"
+out=$("$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" 2>&1)
+check "repeat after live claim exits 0" "$?" "0"
+contains "comment: already present" "$out" "repeat sees the existing comment"
+check "repeat kept the assignee" "$(field 2 assignees)" "chew-test"
+check "repeat kept one comment" "$(reject_count)" "1"
+
 echo "T79 url prints the canonical issue URL"
 newrepo; seed
 before=$(cat "$FAKEGH_STATE")
