@@ -566,5 +566,520 @@ check "status exits 0" "$code" "0"
 contains "addressed" "$out" "status shows the disposition"
 contains "open" "$out" "status shows open findings"
 
+repo
+run --help
+contains "format" "$out" "help names format"
+run format --kind spec --target file
+check "render spec file exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-render.md"
+check "render starts with frontmatter" "$(head -n 1 "$tmp/fmt-render.md")" "---"
+check "render topic is first field" "$(sed -n 2p "$tmp/fmt-render.md")" "topic: <topic>"
+run format --kind spec --check "$tmp/fmt-render.md"
+check "rendered spec passes check" "$code" "0"
+run format --kind spec --target issue
+check "render spec issue exits 0" "$code" "0"
+contains "<!-- spec: <topic> -->" "$out" "issue render starts with marker"
+run format --kind nope --target file
+check "unknown kind exits 2" "$code" "2"
+contains "unknown kind" "$err" "unknown kind names the error"
+run format --kind spec --target bogus
+check "unknown target exits 2" "$code" "2"
+contains "unknown target" "$err" "unknown target names the error"
+contains "kind spec" "$err" "unknown target names the kind"
+run format --kind spec --check "$tmp/no-such-file.md"
+check "missing file exits 2" "$code" "2"
+grep -v '^gate:' "$tmp/fmt-render.md" > "$tmp/fmt-drift.md"
+run format --kind spec --check "$tmp/fmt-drift.md"
+check "missing field exits 1" "$code" "1"
+contains "FIELD-MISSING gate" "$out" "missing gate names FIELD-MISSING"
+sed 's/^## Solution$/## SWAPH/; s/^## User Stories$/## Solution/; s/^## SWAPH$/## User Stories/' "$tmp/fmt-render.md" > "$tmp/fmt-swap.md"
+run format --kind spec --check "$tmp/fmt-swap.md"
+contains "SECTION-ORDER" "$out" "swap names SECTION-ORDER"
+sed 's/| 1 | YYYY-MM-DD | <sha> | first gate |/| 0 | YYYY-MM-DD | <sha> | zeroth gate |\n| 1 | YYYY-MM-DD | <sha> | first gate |/' "$tmp/fmt-render.md" > "$tmp/fmt-table.md"
+run format --kind spec --check "$tmp/fmt-table.md"
+contains "TABLE-ORDER" "$out" "ascending rows name TABLE-ORDER"
+# table scoping: a table in an earlier section must not hide the Revisions table
+sed 's/^## Seams$/| A | B |\n| --- | --- |\n| 1 | x |\n\n## Seams/' "$tmp/fmt-render.md" > "$tmp/fmt-early.md"
+run format --kind spec --check "$tmp/fmt-early.md"
+check "earlier section table still passes check" "$code" "0"
+check "earlier section table prints no findings" "$out" ""
+sed 's/| 1 | YYYY-MM-DD | <sha> | first gate |/| 0 | YYYY-MM-DD | <sha> | zeroth gate |\n| 1 | YYYY-MM-DD | <sha> | first gate |/' "$tmp/fmt-early.md" > "$tmp/fmt-early-order.md"
+run format --kind spec --check "$tmp/fmt-early-order.md"
+check "ascending revisions rows exit 1" "$code" "1"
+contains "TABLE-ORDER" "$out" "ascending revisions rows name TABLE-ORDER"
+
+# dev-tools/artefact/tests/test.sh
+repo
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-render.md"
+sed 's/^## Solution$/## SWAPH/; s/^## User Stories$/## Solution/; s/^## SWAPH$/## User Stories/' "$tmp/fmt-render.md" > "$tmp/fmt-write.md"
+run format --kind spec --write "$tmp/fmt-write.md"
+check "write on swapped exits 0" "$code" "0"
+cmp -s "$tmp/fmt-write.md" "$tmp/fmt-render.md"
+check "write restores section order" "$?" "0"
+awk 'NR==2{a=$0;next} NR==3{print; print a; next}1' "$tmp/fmt-render.md" > "$tmp/fmt-write.md"
+run format --kind spec --write "$tmp/fmt-write.md"
+check "write on field order exits 0" "$code" "0"
+cmp -s "$tmp/fmt-write.md" "$tmp/fmt-render.md"
+check "write restores field order" "$?" "0"
+sed 's/| 1 | YYYY-MM-DD | <sha> | first gate |/| 0 | YYYY-MM-DD | <sha> | zeroth gate |\n| 1 | YYYY-MM-DD | <sha> | first gate |/' "$tmp/fmt-render.md" > "$tmp/fmt-write.md"
+run format --kind spec --check "$tmp/fmt-write.md"
+contains "TABLE-ORDER" "$out" "ascending rows name TABLE-ORDER"
+run format --kind spec --write "$tmp/fmt-write.md"
+check "write fixes table order" "$code" "0"
+run format --kind spec --check "$tmp/fmt-write.md"
+check "written table passes check" "$code" "0"
+grep -v '^gate:' "$tmp/fmt-render.md" > "$tmp/fmt-drift.md"
+cp "$tmp/fmt-drift.md" "$tmp/fmt-write.md"
+run format --kind spec --write "$tmp/fmt-write.md"
+check "write on missing field exits 1" "$code" "1"
+cmp -s "$tmp/fmt-write.md" "$tmp/fmt-drift.md"
+check "failed write leaves file unchanged" "$?" "0"
+cp "$tmp/fmt-render.md" "$tmp/fmt-write.md"
+printf '\n## Appendix\n\nextra\n' >> "$tmp/fmt-write.md"
+cp "$tmp/fmt-write.md" "$tmp/fmt-drift.md"
+run format --kind spec --write "$tmp/fmt-write.md"
+check "write on unknown section exits 1" "$code" "1"
+contains "SECTION-UNKNOWN" "$out" "unknown section names SECTION-UNKNOWN"
+cmp -s "$tmp/fmt-write.md" "$tmp/fmt-drift.md"
+check "unknown section write unchanged" "$?" "0"
+run format --kind spec --check "$tmp/fmt-render.md" --write "$tmp/fmt-write.md"
+check "both modes exit 2" "$code" "2"
+run format --kind spec --write "$tmp/no-such-file.md"
+check "write missing file exits 2" "$code" "2"
+cp "$tmp/fmt-render.md" "$tmp/fmt-write.md"
+run format --kind spec --write "$tmp/fmt-write.md"
+check "write on clean exits 0" "$code" "0"
+cmp -s "$tmp/fmt-write.md" "$tmp/fmt-render.md"
+check "write on clean changes nothing" "$?" "0"
+
+# content after a defined table survives --write
+cp "$tmp/fmt-render.md" "$tmp/fmt-after.md"
+printf '\nnote after table\n' >> "$tmp/fmt-after.md"
+cp "$tmp/fmt-after.md" "$tmp/fmt-after-in.md"
+run format --kind spec --write "$tmp/fmt-after-in.md"
+check "write with trailing prose exits 0" "$code" "0"
+cmp -s "$tmp/fmt-after-in.md" "$tmp/fmt-after.md"
+check "content after table survives write" "$?" "0"
+
+# duplicate section is fatal
+cp "$tmp/fmt-render.md" "$tmp/fmt-dupsec.md"
+printf '\n## Problem Statement\n\ndup\n' >> "$tmp/fmt-dupsec.md"
+cp "$tmp/fmt-dupsec.md" "$tmp/fmt-dupsec-in.md"
+run format --kind spec --write "$tmp/fmt-dupsec-in.md"
+check "duplicate section write exits 1" "$code" "1"
+contains "SECTION-DUPLICATE" "$out" "duplicate section names SECTION-DUPLICATE"
+cmp -s "$tmp/fmt-dupsec-in.md" "$tmp/fmt-dupsec.md"
+check "duplicate section write unchanged" "$?" "0"
+
+# duplicate frontmatter key is fatal
+cp "$tmp/fmt-render.md" "$tmp/fmt-dupkey.md"
+sed 's/^topic: <topic>$/topic: <topic>\ntopic: dup/' "$tmp/fmt-render.md" > "$tmp/fmt-dupkey.md"
+cp "$tmp/fmt-dupkey.md" "$tmp/fmt-dupkey-in.md"
+run format --kind spec --write "$tmp/fmt-dupkey-in.md"
+check "duplicate key write exits 1" "$code" "1"
+contains "FIELD-DUPLICATE" "$out" "duplicate key names FIELD-DUPLICATE"
+cmp -s "$tmp/fmt-dupkey-in.md" "$tmp/fmt-dupkey.md"
+check "duplicate key write unchanged" "$?" "0"
+
+# equal adjacent sort values pass
+sed 's/| 1 | YYYY-MM-DD | <sha> | first gate |/| 1 | YYYY-MM-DD | <sha> | first gate |\n| 1 | YYYY-MM-DD | <sha> | second gate |/' "$tmp/fmt-render.md" > "$tmp/fmt-equal.md"
+run format --kind spec --check "$tmp/fmt-equal.md"
+check "equal sort values pass check" "$code" "0"
+cp "$tmp/fmt-equal.md" "$tmp/fmt-equal-in.md"
+run format --kind spec --write "$tmp/fmt-equal-in.md"
+check "equal sort values write exits 0" "$code" "0"
+cmp -s "$tmp/fmt-equal-in.md" "$tmp/fmt-equal.md"
+check "equal sort values write unchanged" "$?" "0"
+
+# no-headings kind via module API
+out=$(PYTHONPATH="$here/.." python3 -c '
+from artefact import format as f
+defn = {"fields": [], "headings": [], "tables": {}, "seeds": {}, "preamble": ""}
+text = "a\n\n\n\nb\n\n"
+out = f.normalize(text, defn)
+assert out == "a\n\nb\n", repr(out)
+assert f.normalize(out, defn) == out
+assert f.findings(out, defn) == []
+print("ok")
+'); code=$?
+check "no-headings kind normalizes idempotently" "$code" "0"
+
+# dev-tools/artefact/tests/test.sh
+repo
+run format --kind intent --target file
+check "render intent exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-intent.md"
+check "intent slug is first field" "$(sed -n 2p "$tmp/fmt-intent.md")" "slug: <slug>"
+contains "| Rev | Date | What changed | Why | Affected |" "$out" "intent render has revisions columns"
+contains "- [<name>](<url>): <one line>" "$out" "intent render has slices index shape"
+run format --kind intent --check "$tmp/fmt-intent.md"
+check "rendered intent passes check" "$code" "0"
+run format --kind slice --target issue
+check "render slice exits 0" "$code" "0"
+contains "intent/<slug>.md" "$out" "slice render has intent pointer shape"
+printf '%s\n' "$out" > "$tmp/fmt-slice.md"
+run format --kind slice --check "$tmp/fmt-slice.md"
+check "rendered slice passes check" "$code" "0"
+run format --kind intent-epic --target issue
+check "render epic exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-epic.md"
+run format --kind intent-epic --check "$tmp/fmt-epic.md"
+check "rendered epic passes check" "$code" "0"
+grep -v 'Slices' "$tmp/fmt-epic.md" > "$tmp/fmt-epic-drift.md"
+run format --kind intent-epic --check "$tmp/fmt-epic-drift.md"
+check "epic missing block exits 1" "$code" "1"
+contains "CONTAINS-MISSING" "$out" "epic drift names CONTAINS-MISSING"
+
+# dev-tools/artefact/tests/test.sh
+repo
+run format --kind plan-index --target file
+check "render plan index exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-index.md"
+check "index issue is first field" "$(sed -n 2p "$tmp/fmt-index.md")" "issue: 0"
+contains "## Global Constraints" "$out" "index render has constraints"
+run format --kind plan-index --check "$tmp/fmt-index.md"
+check "rendered index passes check" "$code" "0"
+run format --kind plan-task --target file
+check "render plan task exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-task.md"
+run format --kind plan-task --check "$tmp/fmt-task.md"
+check "rendered task passes check" "$code" "0"
+run format --kind plan-issue --target issue
+check "render plan issue exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-planissue.md"
+run format --kind plan-issue --check "$tmp/fmt-planissue.md"
+check "rendered plan issue passes check" "$code" "0"
+grep -v '^## Tasks' "$tmp/fmt-index.md" > "$tmp/fmt-index-drift.md"
+run format --kind plan-index --check "$tmp/fmt-index-drift.md"
+check "index missing section exits 1" "$code" "1"
+contains "SECTION-MISSING Tasks" "$out" "index drift names SECTION-MISSING"
+
+repo
+run format --kind brainstorm --target file
+check "render brainstorm exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-brain.md"
+contains "## Revisions" "$(cat "$tmp/fmt-brain.md")" "brainstorm render has spec sections"
+run format --kind inline --target file
+check "render inline exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-inline.md"
+run format --kind inline --check "$tmp/fmt-inline.md"
+check "rendered inline passes check" "$code" "0"
+run format --kind inbox --target file
+check "render inbox exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-inbox.md"
+contains "## Where seen" "$out" "inbox render has where seen"
+run format --kind inbox --check "$tmp/fmt-inbox.md"
+check "rendered inbox passes check" "$code" "0"
+run format --kind inbox --target issue
+check "render inbox issue exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-inboxissue.md"
+run format --kind inbox --target issue --check "$tmp/fmt-inboxissue.md"
+check "rendered inbox issue passes check" "$code" "0"
+run format --kind scope --target issue
+check "render scope exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-scope.md"
+contains "## Triage Notes" "$out" "scope render has triage notes"
+run format --kind scope --check "$tmp/fmt-scope.md"
+check "rendered scope passes check" "$code" "0"
+run format --kind gate --target issue
+check "render gate exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-gate.md"
+run format --kind gate --check "$tmp/fmt-gate.md"
+check "rendered gate passes check" "$code" "0"
+grep -v '^## Testing' "$tmp/fmt-inline.md" > "$tmp/fmt-inline-drift.md"
+run format --kind inline --check "$tmp/fmt-inline-drift.md"
+check "inline missing section exits 1" "$code" "1"
+contains "SECTION-MISSING Testing" "$out" "inline drift names SECTION-MISSING"
+
+# body-only render (fix round)
+run format --kind inline --target file --body-only
+check "body-only render inline exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-inline-body.md"
+check "body-only first line is heading" "$(sed -n '1p' <<<"$out")" "# <the change, one line>"
+body_fence=$(printf '%s\n' "$out" | grep -cx -- '---' || true)
+check "body-only has no fence" "$body_fence" "0"
+run format --kind inline --target file --body-only --check "$tmp/fmt-inline.md"
+check "body-only with check exits 2" "$code" "2"
+contains "error:" "$err" "body-only check prints error"
+
+# inbox frontmatter order (fix round)
+run format --kind inbox --target file
+check "inbox render exits 0 (order)" "$code" "0"
+check "inbox frontmatter line 2 status" "$(sed -n '2p' <<<"$out")" "status: local-only"
+check "inbox frontmatter line 3 captured" "$(sed -n '3p' <<<"$out")" "captured: YYYY-MM-DD"
+check "inbox frontmatter line 4 title" "$(sed -n '4p' <<<"$out")" "title: <name>"
+check "inbox frontmatter line 5 kind" "$(sed -n '5p' <<<"$out")" "kind: task"
+
+# dev-tools/artefact/tests/test.sh
+repo
+for k in retro-incident retro-cycle adr release-notes glossary; do
+  run format --kind "$k" --target file
+  check "render $k exits 0" "$code" "0"
+  printf '%s\n' "$out" > "$tmp/fmt-$k.md"
+  run format --kind "$k" --check "$tmp/fmt-$k.md"
+  check "rendered $k passes check" "$code" "0"
+done
+contains "## Decision" "$(cat "$tmp/fmt-adr.md")" "adr render has decision section"
+contains "| Term | Definition | Avoid |" "$(cat "$tmp/fmt-glossary.md")" "glossary render has term table"
+contains "**Guardrail proposal**" "$(cat "$tmp/fmt-retro-incident.md")" "incident render has guardrail"
+grep -v 'Guardrail proposal' "$tmp/fmt-retro-incident.md" > "$tmp/fmt-retro-drift.md"
+run format --kind retro-incident --check "$tmp/fmt-retro-drift.md"
+check "incident drift exits 1" "$code" "1"
+contains "CONTAINS-MISSING" "$out" "incident drift names CONTAINS-MISSING"
+sed 's/| Term | Definition | Avoid |/| Term | Definition | Never |/' "$tmp/fmt-glossary.md" > "$tmp/fmt-gloss-drift.md"
+run format --kind glossary --check "$tmp/fmt-gloss-drift.md"
+check "glossary header drift exits 1" "$code" "1"
+grep -v '^## Decision' "$tmp/fmt-adr.md" > "$tmp/fmt-adr-drift.md"
+run format --kind adr --check "$tmp/fmt-adr-drift.md"
+contains "SECTION-MISSING Decision" "$out" "adr drift names SECTION-MISSING"
+
+# dev-tools/artefact/tests/test.sh
+repo
+for k in pack-index evidence-summary study-doc; do
+  run format --kind "$k" --target file
+  check "render $k exits 0" "$code" "0"
+  printf '%s\n' "$out" > "$tmp/fmt-$k.md"
+  run format --kind "$k" --check "$tmp/fmt-$k.md"
+  check "rendered $k passes check" "$code" "0"
+done
+run format --kind pr-body --target issue
+check "render pr body exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-pr.md"
+run format --kind pr-body --check "$tmp/fmt-pr.md"
+check "rendered pr body passes check" "$code" "0"
+contains "| Role | Read | You decide | You build or accept | You must not decide |" "$(cat "$tmp/fmt-pack-index.md")" "pack render has role table"
+grep -v '^## Merge' "$tmp/fmt-pr.md" > "$tmp/fmt-pr2.md"
+run format --kind pr-body --check "$tmp/fmt-pr2.md"
+check "pr body without merge passes" "$code" "0"
+grep -v '^## Classes' "$tmp/fmt-study-doc.md" > "$tmp/fmt-study2.md"
+run format --kind study-doc --check "$tmp/fmt-study2.md"
+check "study without classes passes" "$code" "0"
+grep -v '^## Decisions' "$tmp/fmt-pack-index.md" > "$tmp/fmt-pack-drift.md"
+run format --kind pack-index --check "$tmp/fmt-pack-drift.md"
+check "pack drift exits 1" "$code" "1"
+contains "SECTION-MISSING Decisions" "$out" "pack drift names SECTION-MISSING"
+contains "**Summary (30 seconds):**" "$(cat "$tmp/fmt-pack-index.md")" "pack render has summary label"
+contains "**This pack is:**" "$(cat "$tmp/fmt-pack-index.md")" "pack render has this pack is label"
+contains "**This pack is not:**" "$(cat "$tmp/fmt-pack-index.md")" "pack render has this pack is not label"
+grep -vF '**This pack is:**' "$tmp/fmt-pack-index.md" > "$tmp/fmt-pack-nopackis.md"
+run format --kind pack-index --check "$tmp/fmt-pack-nopackis.md"
+check "pack without this pack is exits 1" "$code" "1"
+contains "CONTAINS-MISSING" "$out" "pack without this pack is names CONTAINS-MISSING"
+grep -v '^Run:' "$tmp/fmt-evidence-summary.md" > "$tmp/fmt-ev-drift.md"
+run format --kind evidence-summary --check "$tmp/fmt-ev-drift.md"
+check "evidence drift exits 1" "$code" "1"
+contains "CONTAINS-MISSING" "$out" "evidence drift names CONTAINS-MISSING"
+
+# negative findings (final-fix-wave)
+repo
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-neg.md"
+awk 'NR==2{a=$0;next} NR==3{print; print a; next}1' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-fieldorder.md"
+run format --kind spec --check "$tmp/fmt-neg-fieldorder.md"
+check "field order exits 1" "$code" "1"
+contains "FIELD-ORDER" "$out" "field order names FIELD-ORDER"
+
+awk 'NR==2{print; print "bogus: x"; next}1' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-fieldunknown.md"
+run format --kind spec --check "$tmp/fmt-neg-fieldunknown.md"
+check "field unknown exits 1" "$code" "1"
+contains "FIELD-UNKNOWN" "$out" "field unknown names FIELD-UNKNOWN"
+
+sed 's/| Rev | Date | Base | What changed |/| Rev | Date | Nope | What changed |/' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-badheader.md"
+run format --kind spec --check "$tmp/fmt-neg-badheader.md"
+check "bad header exits 1" "$code" "1"
+contains "TABLE-SHAPE" "$out" "bad header names TABLE-SHAPE"
+
+sed '/^| --- | --- | --- | --- |$/d' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-nosep.md"
+run format --kind spec --check "$tmp/fmt-neg-nosep.md"
+check "missing separator exits 1" "$code" "1"
+contains "TABLE-SHAPE" "$out" "missing separator names TABLE-SHAPE"
+
+sed '/^| 1 | YYYY-MM-DD | <sha> | first gate |$/d' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-nodata.md"
+run format --kind spec --check "$tmp/fmt-neg-nodata.md"
+check "no data rows exits 1" "$code" "1"
+contains "TABLE-SHAPE" "$out" "no data rows names TABLE-SHAPE"
+
+sed 's/| 1 | YYYY-MM-DD | <sha> | first gate |/| x | YYYY-MM-DD | <sha> | first gate |/' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-nonnumeric.md"
+run format --kind spec --check "$tmp/fmt-neg-nonnumeric.md"
+check "non-numeric sort cell exits 1" "$code" "1"
+contains "TABLE-SHAPE" "$out" "non-numeric sort cell names TABLE-SHAPE"
+
+sed 's/first gate/TBD/' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-placeholder.md"
+run format --kind spec --check "$tmp/fmt-neg-placeholder.md"
+check "placeholder exits 1" "$code" "1"
+contains "PLACEHOLDER" "$out" "placeholder names PLACEHOLDER"
+
+# optional frontmatter fields (spec)
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-opt.md"
+awk 'NR==1{print; print "intent: foo"; next}1' "$tmp/fmt-opt.md" > "$tmp/fmt-opt-before.md"
+run format --kind spec --check "$tmp/fmt-opt-before.md"
+check "optional before required exits 1" "$code" "1"
+contains "FIELD-ORDER" "$out" "optional before required names FIELD-ORDER"
+cp "$tmp/fmt-opt-before.md" "$tmp/fmt-opt-before-write.md"
+run format --kind spec --write "$tmp/fmt-opt-before-write.md"
+check "optional before required write exits 0" "$code" "0"
+run format --kind spec --check "$tmp/fmt-opt-before-write.md"
+check "optional moved passes check" "$code" "0"
+contains "intent: foo" "$(cat "$tmp/fmt-opt-before-write.md")" "optional field preserved after write"
+awk '/^touches:/{print; print "intent: foo"; next}1' "$tmp/fmt-opt.md" > "$tmp/fmt-opt-after.md"
+run format --kind spec --check "$tmp/fmt-opt-after.md"
+check "optional after required passes" "$code" "0"
+run format --kind spec --write "$tmp/fmt-opt-after.md"
+check "optional after required write stable" "$code" "0"
+contains "intent: foo" "$(cat "$tmp/fmt-opt-after.md")" "optional field preserved when after required"
+run format --kind plan-index --target file
+printf '%s\n' "$out" > "$tmp/fmt-plan-opt.md"
+awk '/^stage:/{print; print "intent: foo"; print "spec: x.md"; next}1' "$tmp/fmt-plan-opt.md" > "$tmp/fmt-plan-opt2.md"
+run format --kind plan-index --check "$tmp/fmt-plan-opt2.md"
+check "plan-index optional fields pass check" "$code" "0"
+run format --kind plan-index --write "$tmp/fmt-plan-opt2.md"
+check "plan-index optional fields write exits 0" "$code" "0"
+contains "intent: foo" "$(cat "$tmp/fmt-plan-opt2.md")" "plan-index optional intent preserved"
+contains "spec: x.md" "$(cat "$tmp/fmt-plan-opt2.md")" "plan-index optional spec preserved"
+
+# fenced headings are ignored
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-fence.md"
+awk 'f==0 && /^## Problem Statement/{print "```"; print "## Not A Real Section"; print "## Revisions"; print "```"; print ""; f=1}1' "$tmp/fmt-fence.md" > "$tmp/fmt-fence2.md"
+run format --kind spec --check "$tmp/fmt-fence2.md"
+check "fenced headings ignored by check" "$code" "0"
+cp "$tmp/fmt-fence2.md" "$tmp/fmt-fence3.md"
+run format --kind spec --write "$tmp/fmt-fence3.md"
+check "fenced headings write exits 0" "$code" "0"
+run format --kind spec --check "$tmp/fmt-fence3.md"
+check "fenced headings still pass after write" "$code" "0"
+
+# leading frontmatter comment preserved
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-comment.md"
+awk 'NR==1{print; print "# keep this comment"; next}1' "$tmp/fmt-comment.md" > "$tmp/fmt-comment2.md"
+run format --kind spec --check "$tmp/fmt-comment2.md"
+check "leading frontmatter comment passes check" "$code" "0"
+run format --kind spec --write "$tmp/fmt-comment2.md"
+check "leading frontmatter comment write exits 0" "$code" "0"
+grep -q "# keep this comment" "$tmp/fmt-comment2.md"
+check "leading frontmatter comment preserved" "$?" "0"
+
+# duplicate heading does not mis-offset table findings
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-dup.md"
+cat >> "$tmp/fmt-dup.md" << 'MD'
+
+## Revisions
+
+| Rev | Date | Base | What changed |
+| --- | --- | --- | --- |
+| 1 | YYYY-MM-DD | <sha> | first gate |
+MD
+run format --kind spec --check "$tmp/fmt-dup.md"
+check "duplicate heading exits 1" "$code" "1"
+contains "SECTION-DUPLICATE" "$out" "duplicate heading names SECTION-DUPLICATE"
+if printf '%s\n' "$out" | grep -q "TABLE-SHAPE"; then
+  bad "duplicate heading no table mis-offset" "unexpected TABLE-SHAPE: $out"
+else
+  ok "duplicate heading no table mis-offset"
+fi
+
+# golden fixtures
+repo
+fixture_dir="$here/fixtures/format"
+missing=$(PYTHONPATH="$here/.." python3 -c "
+from artefact.format import KINDS
+from pathlib import Path
+d = Path('$fixture_dir')
+missing = []
+for k in sorted(KINDS):
+    name = k.replace(':', '--') + '.md'
+    if not (d / name).is_file():
+        missing.append(name)
+print('\n'.join(missing))
+")
+[ -z "$missing" ] && ok "every kind has a fixture" || bad "every kind has a fixture" "missing: $missing"
+
+for f in "$fixture_dir"/*.md; do
+  [ -f "$f" ] || continue
+  base=$(basename "$f")
+  if [[ "$base" == *--file.md ]]; then
+    kind=${base%--file.md}
+    target=file
+  elif [[ "$base" == *--issue.md ]]; then
+    kind=${base%--issue.md}
+    target=issue
+  else
+    bad "fixture name parses" "unexpected name: $base"
+    continue
+  fi
+  run format --kind "$kind" --target "$target"
+  check "fixture render exits 0 $base" "$code" "0"
+  printf '%s\n' "$out" > "$tmp/fmt-fixture-render.md"
+  cmp -s "$tmp/fmt-fixture-render.md" "$f"
+  check "fixture render matches $base" "$?" "0"
+
+  run format --kind "$kind" --target "$target" --check "$f"
+  check "fixture check passes $base" "$code" "0"
+
+  PYTHONPATH="$here/.." python3 -c "
+from artefact.format import KINDS
+from pathlib import Path
+kind='$kind'; target='$target'; src=Path('$f'); dst=Path('$tmp/fmt-fixture-drift.md')
+defn = KINDS[f'{kind}:{target}']
+text = src.read_text()
+if defn.get('headings'):
+    lines = text.splitlines(keepends=True)
+    idxs = []
+    fence = False
+    for i, l in enumerate(lines):
+        s = l.strip()
+        if s.startswith(chr(96)*3) or s.startswith('~~~'):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        if l.startswith('## '):
+            idxs.append(i)
+    if len(idxs) < 2:
+        raise SystemExit('need 2 headings')
+    a, b = idxs[0], idxs[1]
+    c = idxs[2] if len(idxs) > 2 else len(lines)
+    new = lines[:a] + lines[b:c] + lines[a:b] + lines[c:]
+    dst.write_text(''.join(new))
+else:
+    needle = defn.get('contains', [])[0]
+    lines = text.splitlines(keepends=True)
+    out = []
+    removed = False
+    for l in lines:
+        if not removed and needle in l:
+            removed = True
+            continue
+        out.append(l)
+    dst.write_text(''.join(out))
+" 2>"$tmp/fmt-fixture-drift.err" || { bad "fixture drift build $base" "$(cat "$tmp/fmt-fixture-drift.err")"; continue; }
+
+  run format --kind "$kind" --target "$target" --check "$tmp/fmt-fixture-drift.md"
+  check "fixture drift check exits 1 $base" "$code" "1"
+
+  run format --kind "$kind" --target "$target" --write "$tmp/fmt-fixture-drift.md"
+  if [ "$code" = "0" ]; then
+    cmp -s "$tmp/fmt-fixture-drift.md" "$f"
+    check "fixture drift write restores $base" "$?" "0"
+    run format --kind "$kind" --target "$target" --write "$tmp/fmt-fixture-drift.md"
+    check "fixture second write exits 0 $base" "$code" "0"
+    cmp -s "$tmp/fmt-fixture-drift.md" "$f"
+    check "fixture second write stable $base" "$?" "0"
+  else
+    check "fixture drift write refuses fatal $base" "$code" "1"
+    cmp -s "$tmp/fmt-fixture-drift.md" "$f"
+    [ "$?" -ne 0 ] && ok "fixture fatal drift left file changed only by drift build $base" || bad "fixture fatal drift left file changed only by drift build $base"
+    cp "$f" "$tmp/fmt-fixture-clean.md"
+    run format --kind "$kind" --target "$target" --write "$tmp/fmt-fixture-clean.md"
+    check "fixture clean write exits 0 $base" "$code" "0"
+    cmp -s "$tmp/fmt-fixture-clean.md" "$f"
+    check "fixture clean write stable $base" "$?" "0"
+  fi
+done
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

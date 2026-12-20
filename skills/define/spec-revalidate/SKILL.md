@@ -41,6 +41,8 @@ cannot compare anything must not stop.
 
 ## The check
 
+Run `artefact format --kind spec --check <spec-file>`. A finding is a format defect in the spec under review. Name it in the report. Do not rewrite the spec from this skill.
+
 `references/drift-check.md` holds the procedure. It runs `artefact spec drift <file>`.
 Read that file and follow it. Do not restate it from memory.
 

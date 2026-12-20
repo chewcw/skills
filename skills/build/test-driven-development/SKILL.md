@@ -50,26 +50,30 @@ Default: file. A missing answer files the work instead of building it.
 
 The inline directory is the path `ai-path inline` prints. Where neither `ai-path` nor `uvx` is available, use `.ai/inline/` and say once that you fell back to it.
 
+Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback lists and say once that you fell back.
+
 Recommend **file** when any of these is true: more than one file or module, an
 architectural decision, more than about thirty minutes of work, ambiguous requirements,
 a new dependency, or a change to a public contract. Otherwise recommend **inline**. The
 human may overrule in either direction, and the ask never proceeds on its own.
 
+Render inline and gate bodies first with `artefact format --kind inline --target file --body-only` and `artefact format --kind gate --target issue`.
+
 Then follow `references/entry-gate.md` for both branches: the exact file branch, the
-inline short form, the routes copy, and the unattended rule. That file is the whole
+inline short form, the routes copy, and the unattended rule. That file holds the
 procedure. This section is the trigger.
 
-**No silent implementation.** There is no size that skips the ask, and no reading of the
-request that counts as an answer. "Just do it" is an answer to the ask, given after the
-ask. A session that writes production code without a printed receipt and without an
+**No silent implementation.** No size skips the ask, and no reading of the
+request counts as an answer. "Just do it" is an answer to the ask, given after the
+ask. Writing production code without a printed receipt and without an
 answer has already broken this gate.
 
 ## The Cycle
 
 One behavior at a time. Three moves, in order:
 
-1. **Red.** Write one test that names one behavior the code must have. State
-   it in the test title as behavior, not as a task or spec identifier. Run it.
+1. **Red.** Write one test for one behavior the code must have. Name the
+   behavior in the test title, not a task or spec identifier. Run it.
    Watch it fail. Check that it fails for the *expected reason* (assertion or the
    missing symbol — not an import error, not a typo in the test itself).
 2. **Green.** Write the smallest change that makes that test pass. Nothing
@@ -109,32 +113,31 @@ Subagents and plan executors drift toward fake TDD. These rules are the guard:
   ran and output you read. "It should pass" is not a result.
 - **A test that passes on its first run is a bug in the test.** Stop. Either
   the behavior already exists (delete the test or test the actual gap) or the
-  test asserts nothing (an assert that cannot fail, a mock checking itself,
-  a test of a stub). Fix the test before any implementation.
+  test asserts nothing (an unfailable assert, a self-checking mock, a stub
+  test). Fix the test before any implementation.
 - **A fix is not done until the test fails without it.** After fixing a bug,
   the guard test goes in and you prove it by reverting the fix or disabling the
   new branch: the test must go red. A guard test written after the fix and
   never seen failing is untested, and it is the one most likely to assert
   nothing. "Make sure it stays fixed" is a request for that test, not for a
   re-run of the suite.
-- **Never write test and implementation in one step.** If you catch yourself
-  with both on screen before the red run, delete the implementation part and
-  run the test first.
+- **Never write test and implementation in one step.** If both are on screen
+  before the red run, delete the implementation and run the test first.
 - **A missing, skipped, or xfail test is an open defect**, not progress.
   Report it. Never hide it in a passing suite.
 - **Test behavior, not implementation.** Assert on outputs and effects.
-  Asserting on internal calls or private state is a test of the guess, not
+  Asserting on internal calls or private state tests the guess, not
   the behavior.
 
 ## Common Rationalizations
 
 | Excuse | Reality |
 |--------|---------|
-| "It's a trivial change" | Trivial changes ship bugs too. The cycle is one red step — cheaper than the revert. |
+| "It's a trivial change" | Trivial changes ship bugs too. The cycle is one red step, cheaper than the revert. |
 | "There's no test framework here" | Write the smallest executable check that can fail (a script, an assert). One-off is allowed. Absent is not. |
-| "I'll add tests after it works" | Tests written after the code encode the code's behavior, including its bugs. The red step is where behavior gets decided. |
+| "I'll add tests after it works" | Tests written after the code encode the code's behavior, including its bugs. The red step decides behavior. |
 | "The bug is flaky, I can't reproduce it" | Then Phase 1 is incomplete. Return to `systematic-debugging`. Do not fix blind. |
-| "The plan already has the test code" | Good — run it first anyway. The red run is not optional. The plan's Step 2 exists because unrun tests lie. |
+| "The plan already has the test code" | Good. Run it first anyway. The red run is not optional. Step 2 exists because unrun tests lie. |
 
 ## Common Rationalizations, at the gate
 
@@ -143,10 +146,10 @@ skill this gate replaced. That skill is no longer installed. The gate is the who
 
 | Excuse | Reality |
 |--------|---------|
-| "This is simple, I don't need a spec" | Simple work does not need a *long* note, but it still needs the ask answered. One line is a fine inline note. |
-| "I'll write the spec after I code it" | That is documentation, not entry. The point is to decide before code, not to describe it after. |
-| "The spec will slow us down" | Fifteen minutes of the ask beats hours of rework on work the human would not have approved. |
-| "Requirements will change anyway" | Then file it and let the queue re-plan. An unanswered ask is not a shortcut past that. |
+| "This is simple, I don't need a spec" | Simple work needs a short note, but it still needs the ask answered. One line is enough. |
+| "I'll write the spec after I code it" | That is documentation, not entry. Decide before code, not after. |
+| "The spec will slow us down" | Fifteen minutes of the ask beats hours of rework the human would not have approved. |
+| "Requirements will change anyway" | Then file it and let the queue re-plan. An unanswered ask is no shortcut. |
 | "The user knows what they want" | Then the ask costs one line to answer. A clear request still has an unstated entry decision. |
 | "It's one big feature, and splitting it is overhead" | Big is exactly what recommends **file**. Size steers the recommendation. It never steers the ask. |
 | "I'll decompose during planning" | Planning is a later rung. The gate decides whether planning happens at all. |

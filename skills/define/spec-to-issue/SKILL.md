@@ -20,16 +20,14 @@ The last step of the spec rung. `spec-from-issue` turns a ticket into a spec. `g
 
 **Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to agent:plan."
 
-**Running the tools.** This skill shows bare names (`work-queue …`). Run each command
-with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …` — unless the
-name is already on PATH. No local install is needed first.
+**Running the tools.** Run each bare command with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …` — unless the name is already on PATH.
 
 **Read first**
 
 - `references/issue-publishing.md` — the marker, comment-versus-body, the byte limit, the failure cases.
 - `references/spec-format.md` — the frontmatter fields this skill checks and writes.
 
-Read the project glossary with `ai-path get glossary --name GLOSSARY.md` when you write the issue body. Use its terms for the title and body. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+Read the project glossary with `ai-path get glossary --name GLOSSARY.md` when you write the issue body. Use its terms for the title and body. With no `ai-path` or `uvx`, use `docs/glossary/GLOSSARY.md` and say once that you fell back. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
 ## Fit check
 
@@ -91,6 +89,7 @@ Wait for the yes. Then write the file, and go to step 2:
 
 The publish waits for a human.
 
+- Render the skeleton with `artefact format --kind spec --target file`, then fill it. Render the issue body with `artefact format --kind spec --target issue`. With no tool, draft from the fallback list in `references/spec-format.md` and say once that you fell back.
 - The directory is what `ai-path specs` prints. The name follows `references/spec-format.md`.
 - The frontmatter records `status: ready`, `gate: passed`, `revision: 1`, `base: $(git rev-parse HEAD)`, and `touches: []` unless the chat named real files.
 - The body holds the words the user already said. Add no decision of your own.
@@ -109,13 +108,13 @@ Write nothing before the yes. Ask no second question. A no that names a loose po
   resolve.
 
   Do not re-derive the list by reading frontmatter yourself. `V13` is the same rule
-  `verify` enforces, so a spec that does not appear there is not a candidate.
+  `verify` enforces, so a missing spec is not a candidate.
 
-- **None found.** Say so in one line and stop. There is nothing to publish. The chat path above is the only case where this skill writes a spec. Otherwise the run stops.
+- **None found.** Say so in one line and stop. There is nothing to publish. The chat path above is the only case where this skill writes a spec.
 
 ### 2. Check it can be published
 
-On the chat path the fields are already right, because step 1 wrote them from the six checks. The table below is the check for a file that came from somewhere else.
+On the chat path the fields are already right, because step 1 wrote them from the six checks. The table below checks a file that came from somewhere else.
 
 Read the frontmatter and stop on the first miss. Each refusal names what is missing.
 
@@ -126,14 +125,14 @@ Read the frontmatter and stop on the first miss. Each refusal names what is miss
 | `gate:` | `passed`, or `passed — <note>` | `gate: failed — …` is a refused spec: name the failing line and stop. A spec with no `gate:` line never ran the gate: route to `grill-to-spec` and stop |
 | `issue:` | absent, `0`, or `none` | the spec already has a ticket. Report the number, and whether that issue is open. One revision exception applies. A ready spec may publish onto the issue it names when the user says it is a revision. Without that statement, this refusal stands |
 
-A spec that already names an issue is published work. Report the number and hand off to `writing-plans`.
+A spec that already names an issue is published work. Report the number and hand off to `writing-plans`. Do not publish a second time, except the revision path above.
 
 A body with no `## Problem Statement` heading is not a spec this queue can move (`move` refuses it). Say which section is missing and stop.
 
 ### 3. Look for an issue that already covers it
 
 On the revision path, the spec names the target issue.
-Skip the search in this step. Use the `--issue <n>` shape in step 6.
+Skip this search. Use the `--issue <n>` shape in step 6.
 
 ```bash
 work-queue search --query "<topic, in words>"
@@ -144,13 +143,13 @@ Two outcomes:
 - **An open issue covers the topic** — the spec becomes a marked comment on it, by the `--issue <n>` shape. The body is never touched: it holds the reporter's or the ticket's words.
 - **Nothing covers it** — the spec becomes a new issue, by the `--new` shape.
 
-Never create a second issue for a topic an open one already covers. When the search result is ambiguous, name the candidate issue and ask.
+Never create a second issue for a topic an open one already covers. When the search result is ambiguous, name the candidate issue and ask. One question beats a duplicate issue.
 
 Default: no new issue. Name the closest candidate and stop.
 
 ### 4. Decide the kind, once
 
-The readback named the kind, so the chat path asks no kind question. The table below is for a file that arrived with no kind.
+The readback named the kind. The table below is for a file that arrived with no kind.
 
 `--new` requires exactly one `kind:`. It is a claim about what the work is, so read it from the spec rather than picking the first value that fits:
 
@@ -160,7 +159,7 @@ The readback named the kind, so the chat path asks no kind question. The table b
 | changing what a user sees or can do | `kind:feature` |
 | internal work with no visible behaviour change | `kind:task` |
 
-Two of these fit equally well: ask one question with the two options and their consequence. A wrong kind is a wrong claim about the work, travelling with the issue afterwards.
+If two fit equally well, ask one question with the two options and their consequence. A wrong kind travels with the issue.
 
 An existing issue already has its kind. Do not pass `--kind` with `--issue`.
 
@@ -175,11 +174,11 @@ An existing issue already has its kind. Do not pass `--kind` with `--issue`.
   An existing `priority:` label is the source. Pass no `--priority` flag with `--issue`.
   If the issue has no `priority:` label, ask one question and pass `--priority priority:<value>`.
 
-- **New issue at `agent:plan`.** The source is a settled value the caller already holds. With no source, ask one question for the value and stop when no answer arrives. Never invent `priority:normal`.
+- **New issue at `agent:plan`.** The source is a settled value the caller already holds. With no source, ask once for the value and stop on no answer. Never invent `priority:normal`.
 
 ### 6. Publish and route
 
-Dry first, then run it:
+Dry run first:
 
 ```bash
 # a new issue: the spec is the body, kind and rung attached at creation
@@ -191,7 +190,7 @@ work-queue publish-spec --spec <file> --issue <n> --dry-run
 work-queue publish-spec --spec <file> --issue <n>
 ```
 
-The command checks the spec and labels before a write. It publishes, records `issue:` and `spec_in:`, fills missing kind and priority labels, and posts the triage marker `<!-- triage: route=agent:plan | reject=- -->` when absent. It moves to `agent:plan`, appends the close-out line, and checks the finished route.
+The command checks the spec and labels before a write. It publishes, records `issue:` and `spec_in:`, fills missing labels, and posts the triage marker `<!-- triage: route=agent:plan | reject=- -->` when absent. It moves to `agent:plan`, appends the close-out line, and checks the finished route.
 
 Exit 3 names the missing step and the retry command. Run it. A rerun adopts the open same-body issue, posting no duplicates.
 
@@ -209,7 +208,7 @@ Stop here. Do not start `writing-plans`, edit code, run tests, or dispatch imple
 gh auth status
 ```
 
-Say which of the four is missing. Write nothing that pretends otherwise. The spec file keeps `issue: 0`, the rung stays where it is, and the file is still valid input for a later run.
+Say which of the four is missing. Write nothing that pretends otherwise. The spec file keeps `issue: 0` and stays valid input for a later run.
 
 ## What this skill must not do
 

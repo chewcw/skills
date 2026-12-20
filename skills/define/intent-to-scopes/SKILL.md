@@ -2,7 +2,7 @@
 name: intent-to-scopes
 description: Interview the user about a vague, product-level idea. Then write one intent file and cut the idea into a small set of bounded slices, published as scope tickets at `agent:spec`. This skill is upstream of grill-to-spec, which turns one scope ticket into a spec. It also re-triages the artifacts already built from an intent that has since changed. Use it when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"). Use it when the user has a vision but no agreed boundary. Use it when the intent changed and the specs below it may be stale.
 disable-model-invocation: true
-compatibility: Requires work-queue and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires work-queue and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Intent to scopes
@@ -125,7 +125,7 @@ Enough to decide, no more. A question that needs two screens is either two quest
 
 **Step 0. Load what is already settled.** Read the repo, existing docs, `AGENTS.md` / `CLAUDE.md`, prior `ai-path intent` files, and open issues. If an intent file already covers this idea, say so and ask whether to revise it or start a second one. Two intents for one product is usually a mistake.
 
-Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in the intent and slice names. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in the intent and slice names. With no `ai-path` or `uvx`, use `docs/glossary/GLOSSARY.md` and say once that you fell back. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
 If that intent file has `triage: open` in its frontmatter, stop. A revision landed and its downstream artifacts have not been triaged yet. Run Phase D first. Do not slice against a revision whose effects are still unresolved.
 
@@ -271,7 +271,7 @@ Render the slice set with `skill-msg render intent-to-scopes-slice-set`.
 
 Write no implementation code, and no spec, in this phase.
 
-1. **Write the intent file** with `ai-path put intent --name <slug>.md` using the template below. Keep the whole file under about 150 lines: every later slice session loads it in one read. A revision bump passes `--force`, because it rewrites the same name.
+1. **Write the intent file** with `ai-path put intent --name <slug>.md`. Render the shapes first: `artefact format --kind intent --target file` (intent), `artefact format --kind intent-epic --target issue` (epic body), `artefact format --kind slice --target issue` (each slice). Keep the file under about 150 lines: every later slice session loads it in one read. A revision bump passes `--force`. With no tool, draft from the fallback list in this file and say once that you fell back.
 2. **Write the epic body** as an index only, and the revision comment as the whole file. See the issue contract.
 3. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Then add the blocking edges in a second pass, because issues need numbers before they can reference each other.
 4. **Report** in this shape, one item per line:
@@ -280,85 +280,7 @@ Render the report with `skill-msg render intent-to-scopes-publish-report`, passi
 
 If `$asd-ste100` is available, apply Strict mode to the intent's constraints and refusals. Preserve facts, conditions, and exact values. Keep paths and commands unchanged.
 
-### Intent file template
-
-```markdown
----
-slug: <slug>
-revision: 1    # bump on a direction change, never on a reworded sentence
-updated: YYYY-MM-DD
-epic: 0        # issue number; 0 = not yet published
-triage: done   # open while a revision's downstream artifacts are untriaged
----
-
-# <Name>
-
-## What it is
-One short paragraph. No feature list; that is what slices are for.
-
-## Who it is for
-Who, and what they do today without this.
-
-## Why now
-What changed. One or two lines.
-
-## Success
-How we know it worked. Observable, not aspirational.
-
-## Non-negotiables
-What cannot be traded away. Platform, data, licence, latency, safety, taste.
-
-## Never
-Refusals. Things we will not build, will not depend on, will not promise.
-Each with one line of why, so a later slice does not reopen it.
-
-## Hard limits
-The binding constraint: time, money, a platform, a dependency, one person's hours.
-
-## Fog
-Areas we can see but cannot phrase sharply yet. Not tickets. Name the area and
-the question that will sharpen it. Graduate or delete as slices land.
-
-## Slices
-Index only: one line each, link to the ticket.
-
-- [<name>](<url>): <one line>
-
-## Out of scope
-Work the intent rules out. Never graduates. If it ever comes back, that is a
-new intent, not a resumed one.
-
-## Revisions
-Newest first. One row per revision bump. This is the index triage reads, so name
-the affected slices and sections.
-
-| Rev | Date | What changed | Why | Affected |
-|-----|------|--------------|-----|----------|
-| 1 | YYYY-MM-DD | intent created | — | all slices |
-```
-
-### Slice ticket template
-
-```markdown
-## Outcome
-<one or two sentences: what a user can do or see when this is done>
-
-## Boundary
-- Does: <the narrow thing this slice covers>
-- Does not: <the adjacent thing it deliberately leaves alone>
-
-## Depends on
-- #<N> <name>
-
-## Intent
-`intent/<slug>.md` at revision <N> — serves **<section name>**. The intent
-is settled; do not reopen it here. If this slice contradicts it, stop and say
-so. If the file's revision is higher than <N>, the slice may be stale: report
-it and stop.
-
-## Why this slice exists
-<one line: what it proves, unblocks, or de-risks>
-```
+Fallback, for a run with no tool. Intent sections in order: What it is, Who it is for, Why now, Success, Non-negotiables, Never, Hard limits, Fog, Slices, Out of scope, Revisions. Intent fields: `slug`, `revision`, `updated`, `epic`, `triage`. Slice sections in order: Outcome, Boundary, Depends on, Intent, Why this slice exists. Epic body blocks in order: Intent file, Epic, Slices, Pick up next.
 
 Omit **Depends on** when nothing blocks the slice.
 

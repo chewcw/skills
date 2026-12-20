@@ -1,7 +1,7 @@
 ---
 name: study-codebase
 description: "Produces personal study knowledge docs for any existing codebase. Use when the user wants to learn or grasp an unfamiliar repository — \"study this codebase\", \"learn this repo\", \"explore this codebase\", \"understand how this project works\", \"make study notes\", \"generate .study docs\" — or lands on a repo they don't know and wants to know how it fits together, even if they never say \"study\". Also use for targeted deep dives: \"study just the auth flow\", \"explain the payment module\". Produces an interactive HTML study doc (primary deliverable — sidebar, and citations that open straight to the line in VS Code via a configurable repo root) plus a portable Markdown mirror."
-compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Study Codebase
@@ -18,7 +18,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 Generate a personal study kit for any existing codebase: an **interactive HTML study doc** in `<study-dir>/` (primary deliverable), plus a portable **Markdown mirror**. Docs teach how the system works — architecture, flows, concepts, business logic, where important code lives — every claim tied to exact `file:line` citations. Audience: future-you, possibly returning to this codebase after months away, or a teammate who has never opened it. Docs must be scannable, accurate, fast to ground in — and, just as important, genuinely easy to follow without already knowing the codebase. NOT a CLAUDE.md/AGENTS.md generator, docs site, or quiz generator.
 
-**Writing voice — teach, don't just index.** The single biggest failure mode of a study doc is writing it the way you'd write it *after* you already understand the system: terse noun-phrase table cells, unexplained jargon, a chain of arrows with no sentence around it. That's an index, not a study doc. Write instead like you're explaining the codebase out loud to a smart colleague who has zero context on this specific project:
+**Writing voice — teach, don't just index.** The biggest failure mode of a study doc is writing it the way you'd write it after you understand the system: terse noun-phrase table cells, unexplained jargon, a chain of arrows with no sentence around it. That's an index, not a study doc. Write instead like you're explaining the codebase to a smart colleague with zero context on this project:
 - **Define before you use.** The first time a domain term, acronym, internal service name, or pattern name appears, give a one-clause plain-English gloss ("the `Reconciler` — the background loop that re-syncs desired vs. actual state") before you rely on it elsewhere.
 - **Say what a thing *is for*, not just what it's *called*.** "`UserService.create()` — validates the signup form, hashes the password, and inserts the row" beats "`UserService.create()` — creates user."
 - **Match the shape to the content.** Use prose for one connected idea, explanation, or context. Use a list when the content can be counted: steps, options, conditions, causes, or facts. Use a numbered list for a sequence or procedure. Use bullets for genuinely parallel items, not artificial fragmentation. Use a table when items vary across two or more dimensions, such as comparisons or configurations. Keep each list item self-contained: one action, condition, or fact. Never split one sentence across items. Make the sentence that introduces a list a complete sentence that ends in a colon.
@@ -168,6 +168,8 @@ HTML is the source of truth — the mirror is generated from it, never the other
 
 ### Phase 7 — Build the markdown mirror
 
+Render the mirror skeleton with `artefact format --kind study-doc --target file`. Fill each section from `references/section-templates.md`.
+
 Run `python3 scripts/build_mirror.py <study-dir>/study.html` (from the skill directory; output defaults to `study.md` next to the HTML). The script converts sections to `##` headings, citation chips to `[label](vscode://file/{REPO_ROOT}/relpath:line)` links, mermaid divs to ` ```mermaid ` fenced blocks, and tables to GFM tables. Re-run it after any HTML change. If you hand-write the mirror instead, follow the `{REPO_ROOT}` convention in `references/citation-format.md` and add the file-links note at the top.
 
 ### Phase 8 — Self-review & iterate (do not skip)
@@ -207,8 +209,8 @@ Report: what was generated, the path to `study.html`, reading order (start at Ov
 
 - **Accuracy over completeness.** Every path, line number, field, endpoint, function name must exist in code. Never invent. Unverifiable: write "unknown — see source at chip" or flag as gap.
 - **Flag gaps, don't fill them.** "Could not determine the test runner" beats a wrong answer.
-- **Teach, don't just index.** Every section should be understandable by someone who has never seen this codebase, without them first reading a different section or already knowing the domain. Define terms and acronyms at first use, explain what a piece of code is *for* (not just its name), and narrate flows and design decisions in short prose sentences, not just bare fact fragments. A reader should never hit a claim and think "okay, but *why*?" without an answer nearby. See the "Writing voice" note above — apply it in every section, not just the ones that call it out by name.
-- **Reach for a diagram whenever one would save the reader work.** Flows get sequence diagrams, state-shaped logic gets state diagrams, schemas get ER diagrams, class hierarchies get class diagrams, in addition to the architecture dependency diagram — see Phase 6 for the full mapping. A study doc with only one diagram in the whole thing is under-diagrammed for anything beyond a trivial codebase.
+- **Teach, don't just index.** Every section should be understandable by someone who has never seen this codebase, without them first reading a different section or already knowing the domain. Define terms and acronyms at first use, explain what a piece of code is *for* (not just its name), and narrate flows and design decisions in short prose sentences, not just bare fact fragments. A reader should never hit a claim and think "okay, but *why*?" without an answer nearby. Apply it in every section.
+- **Reach for a diagram whenever one would save the reader work.** Flows get sequence diagrams, state-shaped logic gets state diagrams, schemas get ER diagrams, class hierarchies get class diagrams, in addition to the architecture dependency diagram — see Phase 6 for the full mapping. A study doc with one diagram total is under-diagrammed.
 - **Cite every code claim** with a citation chip (`<a class="cite" data-relpath="..." data-line="..." data-label="...">`). Relative paths only — the sidebar root field turns them into working `vscode://` links. Don't improvise a different chip shape; the JS, CSS, and mirror script depend on it.
 - **Class-bearing repos get a Classes section; every class mention is a jump link.** When the repo's dominant language has classes (or structs-with-methods), author per-type blocks with `class-`/`struct-` ids and link to them from everywhere the type is named (`<a href="#class-…">`). No invented or duplicate ids — the reviewer enforces this.
 - **No secrets.** Note that a config/secrets file exists and where; never write actual credential values, tokens, keys.

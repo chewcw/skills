@@ -32,8 +32,10 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/review/code-review/references" \
   "$tmp/skills/ship/retrospective" \
   "$tmp/skills/define/spec-to-issue" \
+  "$tmp/skills/define/spec-to-issue/references" \
   "$tmp/skills/ship/finish-branch" \
   "$tmp/skills/define/spec-from-issue" \
+  "$tmp/skills/define/spec-from-issue/references" \
   "$tmp/skills/plan/architect" \
   "$tmp/skills/plan/arena"
 for d in build/test-driven-development/references define/grill-to-spec review/dual-blind-review review/security-review review/verify-completion ship/demo-evidence ship/ship intake/triage/references; do
@@ -60,6 +62,8 @@ reset_gate
 mkdir -p "$tmp/dev-tools/ste-lint/ste_lint"
 cp "$here/../dev-tools/ste-lint/ste_lint/__init__.py" "$tmp/dev-tools/ste-lint/ste_lint/__init__.py"
 cp "$here/../dev-tools/ste-lint/ste_lint/cli.py" "$tmp/dev-tools/ste-lint/ste_lint/cli.py"
+mkdir -p "$tmp/dev-tools/artefact/artefact"
+cp "$here/../dev-tools/artefact/artefact/"*.py "$tmp/dev-tools/artefact/artefact/"
 
 cat > "$tmp/skills/plan/writing-plans/SKILL.md" <<'MD'
 ---
@@ -71,6 +75,9 @@ Status lives in `$(ai-path sdd --name <plan-name>)/progress.md`.
 Record status there, never in this plan directory.
 Never write execution state into the plan directory.
 Plan commands: `artefact plan create`, `artefact plan check`, `artefact plan seal`, `artefact plan verify`, `artefact plan archive`.
+Render with `artefact format --kind plan-index --target file` and `artefact format --kind plan-task --target file`.
+Fallback sections in order: Global Constraints, Conventions, Tasks. Fields: issue, stage.
+Fallback task blocks: **Depends on:**, **Files:**, **Interfaces:**, **Non-goals:**.
 Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
 MD
 
@@ -143,6 +150,12 @@ description: cuts intents into slices
 ---
 
 Link each slice as a child of the epic. Tracked as sub-issues of this epic.
+Render with `artefact format --kind intent --target file` and `artefact format --kind slice --target issue` and `artefact format --kind intent-epic --target issue`.
+Fallback, for a run with no tool.
+Fields: slug, revision, updated, epic, triage.
+Sections: What it is, Who it is for, Why now, Success, Non-negotiables, Never, Hard limits, Fog, Slices, Out of scope, Revisions.
+Slice sections: Outcome, Boundary, Depends on, Intent, Why this slice exists.
+Epic body tokens: **Intent file**, **Epic**, **Slices**, **Pick up next**.
 MD
 
 cat > "$tmp/skills/intake/triage/SKILL.md" <<'MD'
@@ -153,6 +166,8 @@ description: routes inbound reports
 
 Link each child as a child of one umbrella parent. Link each ticketed proposal as a child of the retro parent.
 Report the URL from `work-queue url --issue <n>`.
+Render with `artefact format --kind scope --target issue`.
+Fallback, for a run with no tool. Sections: Outcome, Boundary, Triage Notes, Further Notes.
 MD
 
 cat > "$tmp/skills/intake/capture/SKILL.md" <<'MD'
@@ -162,6 +177,8 @@ description: files findings for later
 ---
 
 Link each finding as a child of the review parent.
+Render with `artefact format --kind inbox --target issue`.
+Fallback, for a run with no tool. Sections: What, Where seen, Why not now.
 MD
 
 cat > "$tmp/skills/review/code-review/SKILL.md" <<'MD'
@@ -190,6 +207,10 @@ description: records cycle lessons
 ---
 
 Link each ticketed proposal as a child of the retro parent.
+Render with `artefact format --kind retro-incident --target file` and `artefact format --kind retro-cycle --target file`.
+Fallback, for a run with no tool. Fields: proposals.
+Incident tokens: **What broke**, **Root cause**, **How it got in**, **Guardrail proposal**.
+Cycle tokens: **Went well**, **Went wrong**, **Root pattern**, **Proposals**.
 MD
 
 cat > "$tmp/skills/define/spec-to-issue/SKILL.md" <<'MD'
@@ -208,6 +229,14 @@ description: publishes a spec onto an issue
 
 Park the issue at human:triage when no priority value is present. Reason: priority undecided.
 - issue URL: `work-queue url --issue <n>`
+Render with `artefact format --kind spec --target issue`.
+MD
+
+cat > "$tmp/skills/define/spec-to-issue/references/spec-format.md" <<'MD'
+# The spec format
+
+Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 MD
 
 cat > "$tmp/skills/ship/finish-branch/SKILL.md" <<'MD'
@@ -224,6 +253,14 @@ description: writes a spec from an issue
 ---
 
 Report the URL from `work-queue url --issue <n>`.
+Render with `artefact format --kind spec --target file`.
+MD
+
+cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
+# The spec format
+
+Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 MD
 
 cat > "$tmp/skills/plan/architect/SKILL.md" <<'MD'
@@ -265,6 +302,39 @@ add_msg intake/capture capture-issue-body; add_msg intake/triage triage-brief tr
 add_msg review/dual-blind-review dual-blind-review-judge-report dual-blind-review-verdict; add_msg review/security-review security-review-threat-model security-review-finding; add_msg review/verify-completion verify-completion-report
 add_msg ship/demo-evidence demo-evidence-surface demo-evidence-report; add_msg ship/ship pr-body; add_msg ship/finish-branch finish-branch-q4a finish-branch-q4 finish-branch-q4-detached finish-branch-tests-failing finish-branch-discard finish-branch-keep finish-branch-summary
 add_call build/test-driven-development/references/entry-gate.md test-driven-development-entry-gate; add_call build/test-driven-development/references/entry-gate.md test-driven-development-gate-receipt; add_call intake/triage/references/routes.md triage-question-body; add_call intake/triage/references/routes.md triage-needs-info; add_call intake/triage/references/routes.md triage-marker-comment; add_call intake/triage/references/routes.md triage-close-comment; add_call review/code-review/references/review-playbook.md code-review-finding
+
+# Format-contract fixtures for skills whose fake SKILL.md was overwritten above.
+printf '%s\n' \
+  'Render with `artefact format --kind inline --target file`.' \
+  'Render with `artefact format --kind gate --target issue`.' \
+  'Fallback, for a run with no tool. Inline sections: Objective, Boundary, Success criteria, Testing, Tasks. Fields: topic, status, repo, date. Gate sections: Outcome, Boundary, Notes.' \
+  >> "$tmp/skills/build/test-driven-development/SKILL.md"
+printf '%s\n' \
+  'artefact format --kind gate --target issue' \
+  'artefact format --kind inbox --target file --body-only' \
+  'Fallback sections, for a run with no tool. Gate sections: Outcome, Boundary, Notes. Inbox sections: What, Where seen, Why not now. Fields: status, captured, title, kind.' \
+  >> "$tmp/skills/build/test-driven-development/references/entry-gate.md"
+
+mkdir -p "$tmp/skills/define/grill-to-spec/references"
+printf '%s\n' \
+  'Render with `artefact format --kind spec --target file`.' \
+  >> "$tmp/skills/define/grill-to-spec/SKILL.md"
+cat > "$tmp/skills/define/grill-to-spec/references/spec-format.md" <<'MD'
+# The spec format
+
+Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+MD
+
+printf '%s\n' \
+  'Render with `artefact format --kind evidence-summary --target file`.' \
+  'Fallback, for a run with no tool. Tokens: Medium: Surface: Checked: Not checked: Run:' \
+  >> "$tmp/skills/ship/demo-evidence/SKILL.md"
+
+printf '%s\n' \
+  'Render with `artefact format --kind pr-body --target issue`.' \
+  'Fallback, for a run with no tool. Headings: What, Why, How, Merge, Tests, Review, Evidence.' \
+  >> "$tmp/skills/ship/ship/SKILL.md"
 
 cp -R "$tmp/skills" "$pristine/skills"
 restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
@@ -684,6 +754,47 @@ check_contains "the refusal names the heading" "$out" "### 7. Record the triage 
 restore
 run_gate; check "restored tree passes after the triage record cases" "$code" "0"
 
+# format fallback contract: missing heading and full template fence
+echo "format fallback contract"
+restore
+# mutated fallback heading: writing-plans fallback is missing Tasks
+cat > "$tmp/skills/plan/writing-plans/SKILL.md" <<'MD'
+---
+name: writing-plans
+description: writes plans
+---
+
+Status lives in `$(ai-path sdd --name <plan-name>)/progress.md`.
+Record status there, never in this plan directory.
+Never write execution state into the plan directory.
+Plan commands: `artefact plan create`, `artefact plan check`, `artefact plan seal`, `artefact plan verify`, `artefact plan archive`.
+Render with `artefact format --kind plan-index --target file` and `artefact format --kind plan-task --target file`.
+Fallback sections in order: Global Constraints, Conventions. Fields: issue, stage.
+Fallback task blocks: **Depends on:**, **Files:**, **Interfaces:**, **Non-goals:**.
+Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
+MD
+run_gate; check "a mutated fallback heading exits 1" "$code" "1"
+check_contains "the refusal names the missing heading" "$out" "fallback missing heading"
+restore
+
+# full template fence: spec-format.md contains a fenced template with 4+ kind headings
+cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
+# The spec format
+
+Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+
+```markdown
+## Problem Statement
+## Solution
+## User Stories
+## Implementation Decisions
+```
+MD
+run_gate; check "a full template fence exits 1" "$code" "1"
+check_contains "the refusal names full template" "$out" "full template reintroduced"
+restore
+
 # Vendored spec-format drift: the gate compares bodies from the first heading.
 echo "vendored spec-format copies"
 restore
@@ -697,11 +808,22 @@ description: writes a spec from a chat
 ---
 
 Stops at the spec file.
+Render with `artefact format --kind spec --target file`.
 MD
 add_msg define/grill-to-spec grill-to-spec-design-question grill-to-spec-spec-gate grill-to-spec-design-closed
 for s in define/grill-to-spec define/spec-from-issue define/spec-to-issue; do
-  printf '<!-- provenance for %s -->\n\n# The spec format\n\nWrong header for %s.\n\n## Shared\n\nShared body.\n' "$s" "$s" \
-    > "$tmp/skills/$s/references/spec-format.md"
+  cat > "$tmp/skills/$s/references/spec-format.md" <<MD
+<!-- provenance for $s -->
+
+# The spec format
+
+Wrong header for $s.
+
+## Shared
+
+Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+MD
 done
 run_gate; check "different top headers pass" "$code" "0"
 check_contains "the shared spec-format body passes" "$out" "every duplicated script is identical"

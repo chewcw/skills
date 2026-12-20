@@ -10,22 +10,10 @@ Run `uvx --from chewcw-ai-path@latest ai-path specs`, or the bare `ai-path specs
 
 ## Frontmatter
 
-```yaml
----
-topic: <topic>
-status: draft            # draft, ready, needs-triage, local-only, or superseded
-gate: passed             # or: failed — <the line that missed>: <what is missing>
-superseded-by: <specs-dir>/YYYY-MM-DD-HHMMSS-<topic>-design.md   # only with superseded. The spec that replaced this
-repo: <owner/name>
-issue: 0                 # scope ticket pointer: issue number after publishing; 0 = not published; none = no ticket wanted
-spec_in: comment         # or body, when the spec is the issue body
-intent: <slug>@<rev>     # fill from the intent file loaded or linked at spec start; omit only when no intent file exists
-revision: 1              # 1 at the gate; bump on a direction change, not on a rewording
-base: 3f2a1cd            # git rev-parse HEAD when the gate passed
-touches:                 # the existing code this spec assumes, as git pathspecs
-  - src/auth/session.ts
----
-```
+Run `artefact format --kind spec --target file` for the canonical skeleton. The tool owns field names, order, and seed values.
+Run `artefact format --kind spec --check <file>` before the gate. Run `--write` to reorder fields, headings, and revision rows.
+Fallback list, for a run with no tool: `topic`, `status`, `gate`, `repo`, `issue`, `revision`, `base`, `touches`.
+Optional fields, when present: `intent`, `spec_in`, `superseded-by`.
 
 `verify` in the work queue reads `issue:` and `status:`. A wrong value there makes the issue look unspecced, so write both even when the spec was not published.
 
@@ -48,62 +36,9 @@ The plan index records the pair it was planned from, so a later spec bump is a c
 
 ## Body
 
-```markdown
-## Problem Statement
-
-The problem, from the user's perspective.
-
-## Solution
-
-The solution, from the user's perspective.
-
-## User Stories
-
-A long numbered list. `As an <actor>, I want a <feature>, so that <benefit>.`
-Cover every aspect, not the three obvious ones.
-
-## Implementation Decisions
-
-Modules built or modified. Interfaces changed. Architectural decisions.
-Schema changes. API contracts. Specific interactions.
-Cite each architectural decision by its ADR id when one governs it. Add one line on what the decision means for this feature. Do not copy the ADR rationale into the spec.
-For each dev tool this spec changes, record the bump kind: `patch`, `minor`, or `major`.
-Write one line per tool. Patch covers a fix, a message, or a doc change. Minor covers a new
-command, a flag, or behaviour that callers depend on. Major covers a break, such as a removed
-or renamed public name or a changed default.
-No file paths, no code snippets — they go stale.
-Exception: a prototype snippet that pins a decision better than prose can
-(state machine, reducer, schema, type shape). Inline it, trim to the decision.
-
-## Seams
-
-Where the feature is tested, at the highest existing seam that works.
-New seams get one line of justification. Fewer is better.
-
-## Testing Decisions
-
-What makes a good test here (external behaviour only, not implementation detail).
-Which modules get tests. The existing test that serves as prior art.
-Commands to run them.
-
-## Out of Scope
-
-What this deliberately does not do.
-
-## Further Notes
-
-Anything else the implementer needs. Open risks, order hints, links.
-When the spec was published: the issue number, and the command that moves the
-issue once the plan exists.
-
-## Revisions
-
-Newest first. One row per `revision` bump.
-
-| Rev | Date | Base | What changed |
-|-----|------|------|--------------|
-| 1 | YYYY-MM-DD | <sha> | first gate |
-```
+The render command prints the section skeleton in order. Fill each section from the writing rules below.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+The Revisions table columns are Rev, Date, Base, What changed. Rows stay newest first.
 
 ## Writing rules
 
@@ -115,6 +50,18 @@ Newest first. One row per `revision` bump.
   tool. Record the bump kind instead, one line per tool. The release step resolves the
   number from the latest tag at release time. A current version is a fact about today, so
   it stays allowed as provenance.
+
+### Per-section guidance
+
+- **Problem Statement.** The problem, from the user's perspective.
+- **Solution.** The solution, from the user's perspective.
+- **User Stories.** A long numbered list. `As an <actor>, I want a <feature>, so that <benefit>.` Cover every aspect, not the three obvious ones.
+- **Implementation Decisions.** Modules built or modified. Interfaces changed. Architectural decisions. Schema changes. API contracts. Specific interactions. Cite each architectural decision by its ADR id when one governs it. Add one line on what the decision means for this feature. Do not copy the ADR rationale into the spec. For each dev tool this spec changes, record the bump kind: patch, minor, or major. Write one line per tool. Patch covers a fix, a message, or a doc change. Minor covers a new command, a flag, or behaviour that callers depend on. Major covers a break, such as a removed or renamed public name or a changed default. No file paths, no code snippets. Exception: a prototype snippet that pins a decision better than prose can. Inline it and trim to the decision.
+- **Seams.** Where the feature is tested, at the highest existing seam that works. New seams get one line of justification. Fewer is better.
+- **Testing Decisions.** What makes a good test here: external behaviour only, not implementation detail. Which modules get tests. The existing test that serves as prior art. Commands to run them.
+- **Out of Scope.** What this deliberately does not do.
+- **Further Notes.** Anything else the implementer needs. Open risks, order hints, links. When the spec was published: the issue number, and the command that moves the issue once the plan exists.
+- **Revisions.** Newest first. One row per revision bump.
 
 ## Publishing
 

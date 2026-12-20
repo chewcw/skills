@@ -1,7 +1,7 @@
 ---
 name: glossary
 description: Reads and maintains the project glossary as one file of project terms, definitions and avoided synonyms. Use when asked what a term means, to add or change a term, to reconcile terms, or when another skill hands over a settled term. Triggers include glossary, terminology, what does X mean, define a term, rename a term, and reconcile terms.
-compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Glossary
@@ -30,9 +30,9 @@ If `GLOSSARY.md` or `TERMINOLOGY.md` already exists outside that path, ask which
 
 One optional section appears per bounded context. Each table has three columns.
 
-| Term | Definition | Avoid |
-|---|---|---|
-| Order | A customer's confirmed request to buy one or more items. | Purchase, transaction |
+Render the glossary skeleton with `artefact format --kind glossary --target file`. Add one section per bounded context. Keep rows alphabetical inside a section.
+
+Fallback header, for a run with no tool: Term, Definition, Avoid.
 
 Rules for the file:
 - Each row holds one concept. The `Term` cell is the only preferred name.

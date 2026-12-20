@@ -46,6 +46,8 @@ In every one of these, the bullets come first and the block second. The text rea
 
 ## Layout
 
+The index page shape comes from `artefact format --kind pack-index --target file`. The other six pages keep their shapes in their page files under `references/pack/`. The pack validator still checks the whole version folder.
+
 ```
 <plan-pack-dir>/<YYYY-MM-DD-HHMMSS>-<initiative>/
   CURRENT                      the live version, its seal hash, who approved it

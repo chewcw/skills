@@ -1,7 +1,7 @@
 ---
 name: capture
 description: File a finding you are not going to fix now. Use when a build task, a review, or a debugging run turns up something outside its own boundary and the finding must not be lost or silently widen the task. It creates the issue and parks it at human:triage with no decision attached. Not for a report a human handed you, which goes to triage, and not for a bug that blocks the current task, which goes to systematic-debugging.
-compatibility: Requires work-queue and ai-path and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Capture
@@ -95,9 +95,11 @@ A matching issue means add nothing. Say `already filed as #N` and stop.
 
 ### 3. Write the body
 
-Write to `/tmp/capture-<slug>.md`. Three headings, no more.
-
 Render the body with `skill-msg render capture-issue-body`, passing `observation`, `where`, `command`, `output`, and `why_not_now`.
+
+If `skill-msg` is not available, render the body skeleton with `artefact format --kind inbox --target issue` and fill it. With no tool, draft from the fallback headings in this file and say once that you fell back.
+
+Fallback headings, for a run with no tool: What, Where seen, Why not now.
 
 Check it before you create anything:
 

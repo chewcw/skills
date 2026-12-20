@@ -2,7 +2,7 @@
 name: triage
 description: Triage inbound work you did not create. Three entries. A human report pasted in chat with no issue yet, where the skill creates the GitHub issue itself after the human approves the route. And an issue already filed, where it routes that one. Verifies the claim, reads out-of-scope, recommends a route and waits, then moves it through work-queue. Use when a human hands over work with no route yet — a bug, a feature ask, or a question with no answer yet (whether something is feasible, possible, doable, already supported, or worth doing, said as a question or as a doubt), or when they say "triage this", "file this bug", "log this feature", or name an issue that needs a route. Human-started — invoke it as /skill:triage; no phrase here selects it on its own. A merged change that a human reverted also enters here.
 disable-model-invocation: true
-compatibility: Requires work-queue and ai-path and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Triage
@@ -156,15 +156,13 @@ The route table, with what each route means and when it applies, is in `referenc
 
 The queue is the `work-queue` command. If uvx and the bare name are both missing, install one first; do not
 fall back to `gh issue edit`, because a label applied by hand is the drift the queue exists to
-prevent. The labels, the gates and the drift rules are printed by `work-queue docs` — that is the
-only place they are described, and it ships with the tool.
+prevent. The labels, the gates and the drift rules are printed by `work-queue docs`.
 
 Hard rules, in the order they cost you time:
 
 - **Never apply a label by hand.** `move` creates the label if the repo lacks it, applies it,
   deletes the other queue labels, and reads back.
-- **Exactly one queue label per open issue.** A repo with no queue labels is a fresh repo, not a
-  repo without the workflow: run `work-queue init` once, then continue.
+- **Exactly one queue label per open issue.** A repo with no queue labels is a fresh repo: run `work-queue init` once, then continue.
 - **`agent:spec`, `agent:plan` and `agent:build` each need evidence**: a scope, a published spec
   with `status: ready`, a verified seal. `move` refuses without it and names the gap.
 - **An issue at `agent:*` carries one `kind:` label.** `human:triage` may carry none until a human
@@ -174,7 +172,7 @@ Hard rules, in the order they cost you time:
   report it, never retry blind.
 - **`reconcile` never invents an artefact.** It demotes to `human:triage` and says what is missing.
 
-One consequence of entry A: a brand-new issue cannot already be named by a spec, so `agent:plan` is never its route. Offer it only in entry B.
+One consequence of entry A: a issue cannot already be named by a spec, so `agent:plan` is never its route. Offer it only in entry B.
 
 ### 4. Route it
 
@@ -186,13 +184,13 @@ and stop. Silence is not permission to create one.
 
 1. Run `work-queue init` once, so the labels exist.
 
-**One report, several pieces of work.** Create one umbrella parent first when one verified report names several separate pieces of work. Write one umbrella body from the report. Create it with the kind the Category line decides. Pass no priority flag on the umbrella create call. Give it no queue label at creation. The fail-closed Action parks it at `human:triage`. It is a container and never moves to a rung. Create one child issue per piece through the steps below. Link each child as a child of one umbrella parent after creation and before its route move. Report a failed link by child and parent number. The child route still runs.
+**One report, several pieces of work.** Create one umbrella parent first for several pieces of work. Write one umbrella body from the report. Create it with the kind the Category line decides. Pass no priority flag on the umbrella create call. Give it no queue label at creation. The fail-closed Action parks it at `human:triage`. It is a container and never moves to a rung. Create one child issue per piece through the steps below. Link each child as a child of one umbrella parent after creation and before its route move. Report a failed link by child and parent number. The child route still runs.
 
 2. Write the body to `/tmp/triage-<slug>.md`.
 
 Render the body with `skill-msg render triage-issue-body`, passing `outcome`, `boundary_does`, `boundary_does_not`, `established_facts` once per fact, `open_points` once per point, and `reporter_words`.
 
-The output is `/tmp/triage-<slug>.md`.
+If `skill-msg` is not available, render the body skeleton with `artefact format --kind scope --target issue`. Fill Outcome, Boundary, and Triage Notes from the report. Keep Further Notes for reporter words. Logs, traces, and screenshots go as links or attachments, never inlined.
 
 Then check it before you create anything:
 
@@ -201,9 +199,13 @@ test -s /tmp/triage-<slug>.md || { echo "body file is empty, stop"; exit 1; }
 grep -qiE '^#+ *(Outcome|Question)' /tmp/triage-<slug>.md || { echo "no Outcome and no Question, stop"; exit 1; }
 ```
 
-A missing file or a blank file means stop. Do not run `work-queue create` with an empty `--body-file`. That is how an issue ends up with a blank description.
+A missing or blank file means stop. Do not run `work-queue create` with an empty `--body-file`.
 
-3. Create it with no queue label. A new issue that carries no `agent:` / `human:` label gets `human:triage` from the fail-closed Action, which is correct, so do not fight it by labelling at creation:
+With no `skill-msg` or `artefact`, draft from the fallback headings and say once you fell back.
+
+Fallback headings, for a run with no tool: Outcome, Boundary, Triage Notes.
+
+3. Create it with no queue label. A new issue that carries no `agent:` / `human:` label gets `human:triage` from the fail-closed Action, which is correct. Do not label at creation:
 
 ```bash
 work-queue create --title "<name>" --body-file /tmp/triage-<slug>.md --priority priority:<value>
@@ -231,9 +233,9 @@ because a rung without a priority is a frontier with no order:
 work-queue priority --issue <N> --to priority:<value>
 ```
 
-A route to `human:info`, `human:question` or a close sets no priority: those are not queue items
+A route to `human:info`, `human:question` or close sets no priority: those are not queue items
 and the axis is only asked of `agent:` labels. The parked issue gains it when a human routes it
-onward, and that run shows the same `Priority:` line in its own brief.
+onward, and that run shows the `Priority:` line.
 
 **One route skips the kind: `human:question`.** Nobody can say what the work is before the answer
 arrives, and a guessed kind is the guess this route exists to avoid. Park it instead:
@@ -278,21 +280,21 @@ Use the moves in `references/routes.md`, one per route. Four things that file do
 
 Render the comment with `skill-msg render triage-marker-comment`, passing `route`, `reject` as `-`, and `why_line`.
 
-**Mark a retro proposal routed.** Do this only when the brief names a retro file and proposal as its source.
+**Mark a retro proposal routed.** Do this only when brief names a retro file and proposal as its source.
 Do it after the create, kind, move, or park step succeeds.
-Set that proposal entry to `status: routed` and its `issue:` to the issue number.
-A legacy retro with no frontmatter gets frontmatter first.
+Set proposal entry to `status: routed` and its `issue:` to issue number.
+Legacy retro with no frontmatter gets frontmatter first.
 List every body proposal in order as `open`, then set this one routed.
 A failed create or a failed move changes no retro file.
-When the brief names a retro file, also link ticketed proposals from that retro under one parent in the filing run. Create the retro parent on the first ticketed proposal when the retro frontmatter records no parent. Record the parent number under a file-level `parent:` key in the retro frontmatter. Link each ticketed proposal as a child of the retro parent. Report a failed link by child and parent number. Leave every retro entry alone on a failed link.
+When the brief names a retro file, link ticketed proposals from that retro under one parent. Create the retro parent on the first ticketed proposal when retro frontmatter records no parent. Record the parent number under a file-level `parent:` key in retro frontmatter. Link each ticketed proposal as a child of the retro parent. Report a failed link by child and parent number. Leave every retro entry alone on a failed link.
 
 ### 5. Report
 
-Render the report with `skill-msg render triage-report`, passing `issue_url` from `work-queue url --issue <n>`, `route`, `next`, and `work_queue_version`. Next skill: `spec-from-issue` for AFK, `grill-to-spec` for an interview, `intent-to-scopes` for slicing, `writing-plans` once a spec exists.
+Render the report with `skill-msg render triage-report`, passing `issue_url` from `work-queue url --issue <n>`, `route`, `next`, and `work_queue_version`. Next: `spec-from-issue` (AFK), `grill-to-spec` (interview), `intent-to-scopes` (slicing), `writing-plans` (spec exists).
 
 ## Failure cases
 
-- **The report is huge.** A pasted log or trace belongs as a link or attachment in `## Further Notes`, never inlined. A scope body is a few hundred bytes, so the 65536-byte limit is not a real risk here. Do not split or truncate the report to get under it: keep the link and say the body is short on purpose.
+- **The report is huge.** A pasted log or trace belongs as a link or attachment in `## Further Notes`, never inlined. A scope body is a few hundred bytes, so the 65536-byte limit is not a risk. Do not split or truncate the report to get under it: keep the link and say the body is short.
 - **Exit 1 (gate refusal).** Say which check failed and what is missing. Never work around it by editing the label.
 - **Exit 2 (no tracker).** `work-queue` cannot run: no `gh`, not authenticated, or no repository. Write nothing to the tracker, keep the brief in chat, set `status: local-only`, say it in one line, and stop. The contract is `work-queue docs` → No tracker.
 - **Exit 3 (label did not land).** Report it. Do not retry blind and do not report success.
