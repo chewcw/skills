@@ -11,7 +11,8 @@ _SPEC_FIELDS = [("topic", "<topic>"), ("status", "draft"), ("gate", "passed"),
 _SPEC_TABLES = {"Revisions": (["Rev", "Date", "Base", "What changed"], 0)}
 _SPEC_SEEDS = {"Revisions": "| Rev | Date | Base | What changed |\n| --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | <sha> | first gate |"}
 _INTENT_TABLES = {"Revisions": (["Rev", "Date", "What changed", "Why", "Affected"], 0)}
-_INTENT_SEEDS = {"Revisions": "| Rev | Date | What changed | Why | Affected |\n| --- | --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | intent created | — | all slices |"}
+_INTENT_SEEDS = {"Revisions": "| Rev | Date | What changed | Why | Affected |\n| --- | --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | intent created | — | all slices |",
+              "Slices": "Index only: one line each, link to the ticket.\n\n- [<name>](<url>): <one line>"}
 KINDS = {
     "spec:file": {"fields": _SPEC_FIELDS, "headings": list(_REQUIRED_SECTIONS),
                   "tables": _SPEC_TABLES, "seeds": _SPEC_SEEDS, "preamble": ""},
@@ -24,7 +25,8 @@ KINDS = {
                     "headings": ["Outcome", "Boundary", "Depends on", "Intent", "Why this slice exists"],
                     "tables": {},
                     "seeds": {"Boundary": "- Does: <the narrow thing>\n- Does not: <the adjacent thing left out>",
-                              "Depends on": "- #<N> <name>"},
+                              "Depends on": "- #<N> <name>",
+                              "Intent": "`intent/<slug>.md` at revision <N> — serves **<section name>**. The intent is settled. Do not reopen it here. If this slice contradicts it, stop and say so. If the file's revision is higher than <N>, the slice may be stale. Report it and stop."},
                     "preamble": ""},
     "intent-epic:issue": {"fields": [], "headings": [], "tables": {}, "seeds": {},
                           "contains": ["**Intent file**", "**Epic**", "**Slices**", "**Pick up next**"],
