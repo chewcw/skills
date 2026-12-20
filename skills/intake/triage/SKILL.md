@@ -188,7 +188,13 @@ and stop. Silence is not permission to create one.
 
 **One report, several pieces of work.** Create one umbrella parent first when one verified report names several separate pieces of work. Write one umbrella body from the report. Create it with the kind the Category line decides. Pass no priority flag on the umbrella create call. Give it no queue label at creation. The fail-closed Action parks it at `human:triage`. It is a container and never moves to a rung. Create one child issue per piece through the steps below. Link each child as a child of one umbrella parent after creation and before its route move. Report a failed link by child and parent number. The child route still runs.
 
-2. Write the body to `/tmp/triage-<slug>.md` with the template below. Then check it before you create anything:
+2. Write the body to `/tmp/triage-<slug>.md`.
+
+Render the body with `skill-msg render triage-issue-body`, passing `outcome`, `boundary_does`, `boundary_does_not`, `established_facts` once per fact, `open_points` once per point, and `reporter_words`.
+
+The output is `/tmp/triage-<slug>.md`.
+
+Then check it before you create anything:
 
 ```bash
 test -s /tmp/triage-<slug>.md || { echo "body file is empty, stop"; exit 1; }
@@ -196,8 +202,6 @@ grep -qiE '^#+ *(Outcome|Question)' /tmp/triage-<slug>.md || { echo "no Outcome 
 ```
 
 A missing file or a blank file means stop. Do not run `work-queue create` with an empty `--body-file`. That is how an issue ends up with a blank description.
-
-Render the body with `skill-msg render triage-issue-body`, passing `outcome`, `boundary_does`, `boundary_does_not`, `established_facts` once per fact, `open_points` once per point, and `reporter_words`.
 
 3. Create it with no queue label. A new issue that carries no `agent:` / `human:` label gets `human:triage` from the fail-closed Action, which is correct, so do not fight it by labelling at creation:
 
