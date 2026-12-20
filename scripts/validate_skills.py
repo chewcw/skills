@@ -619,7 +619,7 @@ def message_check(skill: Path) -> list[str]:
         text = path.read_text(encoding="utf-8")
         for template in types:
             needle = f"skill-msg render {template}"
-            if needle not in text:
+            if not re.search(re.escape(needle) + r"(?![A-Za-z0-9-])", text):
                 errors.append(f"{rel_path}: message contract lost `{needle}`")
     if name in MESSAGE_CALLS:
         path = skill / "SKILL.md"

@@ -573,6 +573,16 @@ check_contains "the refusal names the lost token" "$out" "artefact proof run"
 reset_gate
 restore
 
+drop_exact_line() { # $1 file under the temp repo, $2 exact line content to delete
+  python3 - "$tmp/skills/$1" "$2" <<'NOPY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+needle = sys.argv[2]
+p.write_text("".join(l for l in p.read_text().splitlines(keepends=True) if l.strip() != needle))
+NOPY
+}
+
 echo "message contract guard"
 for pair in \
   "plan/architect/SKILL.md|architect-close" "plan/arena/SKILL.md|arena-close" \
@@ -592,7 +602,7 @@ for pair in \
   "ship/ship/SKILL.md|pr-body"; do
   file=${pair%%|*}; tpl=${pair#*|}
   restore
-  drop_needle "$file" "skill-msg render $tpl"
+  drop_exact_line "$file" "skill-msg render $tpl"
   run_gate
   check "missing message call fails: $file $tpl" "$code" "1"
   check_contains "failure names lost call: $tpl" "$out" "skill-msg render $tpl"
