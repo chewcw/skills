@@ -1,7 +1,7 @@
 ---
 name: spec-to-issue
 description: Turn a spec into a GitHub issue and move it to agent:plan. Use it when the user says "make that spec a ticket", "raise a ticket for this", or "publish the spec". Use it also when a spec was settled in chat and the user says "file this". It reads a settled conversation back in five lines, then writes the file and files it. Refuses a spec whose gate failed, or one not marked ready. Not for the interview itself (grill-to-spec), writing a spec from a ticket (spec-from-issue), or writing a plan (writing-plans).
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback list in `references/spec-format.md` and say once that you fell back to hand drafting.
 ---
 
 # Spec to issue
@@ -89,6 +89,7 @@ Wait for the yes. Then write the file, and go to step 2:
 
 Default: the readback is accepted when all six checks pass. The publish itself still waits for a human.
 
+- Render the skeleton with `artefact format --kind spec --target file`, then fill it. The issue body shape comes from `artefact format --kind spec --target issue`.
 - The directory is what `ai-path specs` prints. The name follows `references/spec-format.md`.
 - The frontmatter records `status: ready`, `gate: passed`, `revision: 1`, `base: $(git rev-parse HEAD)`, and `touches: []` unless the chat named real files.
 - The body holds the words the user already said. Add no decision of your own.
