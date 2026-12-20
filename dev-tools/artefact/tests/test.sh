@@ -649,5 +649,57 @@ check "write on clean exits 0" "$code" "0"
 cmp -s "$tmp/fmt-write.md" "$tmp/fmt-render.md"
 check "write on clean changes nothing" "$?" "0"
 
+# content after a defined table survives --write
+cp "$tmp/fmt-render.md" "$tmp/fmt-after.md"
+printf '\nnote after table\n' >> "$tmp/fmt-after.md"
+cp "$tmp/fmt-after.md" "$tmp/fmt-after-in.md"
+run format --kind spec --write "$tmp/fmt-after-in.md"
+check "write with trailing prose exits 0" "$code" "0"
+cmp -s "$tmp/fmt-after-in.md" "$tmp/fmt-after.md"
+check "content after table survives write" "$?" "0"
+
+# duplicate section is fatal
+cp "$tmp/fmt-render.md" "$tmp/fmt-dupsec.md"
+printf '\n## Problem Statement\n\ndup\n' >> "$tmp/fmt-dupsec.md"
+cp "$tmp/fmt-dupsec.md" "$tmp/fmt-dupsec-in.md"
+run format --kind spec --write "$tmp/fmt-dupsec-in.md"
+check "duplicate section write exits 1" "$code" "1"
+contains "SECTION-DUPLICATE" "$out" "duplicate section names SECTION-DUPLICATE"
+cmp -s "$tmp/fmt-dupsec-in.md" "$tmp/fmt-dupsec.md"
+check "duplicate section write unchanged" "$?" "0"
+
+# duplicate frontmatter key is fatal
+cp "$tmp/fmt-render.md" "$tmp/fmt-dupkey.md"
+sed 's/^topic: <topic>$/topic: <topic>\ntopic: dup/' "$tmp/fmt-render.md" > "$tmp/fmt-dupkey.md"
+cp "$tmp/fmt-dupkey.md" "$tmp/fmt-dupkey-in.md"
+run format --kind spec --write "$tmp/fmt-dupkey-in.md"
+check "duplicate key write exits 1" "$code" "1"
+contains "FIELD-DUPLICATE" "$out" "duplicate key names FIELD-DUPLICATE"
+cmp -s "$tmp/fmt-dupkey-in.md" "$tmp/fmt-dupkey.md"
+check "duplicate key write unchanged" "$?" "0"
+
+# equal adjacent sort values pass
+sed 's/| 1 | YYYY-MM-DD | <sha> | first gate |/| 1 | YYYY-MM-DD | <sha> | first gate |\n| 1 | YYYY-MM-DD | <sha> | second gate |/' "$tmp/fmt-render.md" > "$tmp/fmt-equal.md"
+run format --kind spec --check "$tmp/fmt-equal.md"
+check "equal sort values pass check" "$code" "0"
+cp "$tmp/fmt-equal.md" "$tmp/fmt-equal-in.md"
+run format --kind spec --write "$tmp/fmt-equal-in.md"
+check "equal sort values write exits 0" "$code" "0"
+cmp -s "$tmp/fmt-equal-in.md" "$tmp/fmt-equal.md"
+check "equal sort values write unchanged" "$?" "0"
+
+# no-headings kind via module API
+out=$(PYTHONPATH="$here/.." python3 -c '
+from artefact import format as f
+defn = {"fields": [], "headings": [], "tables": {}, "seeds": {}, "preamble": ""}
+text = "a\n\n\n\nb\n\n"
+out = f.normalize(text, defn)
+assert out == "a\n\nb\n", repr(out)
+assert f.normalize(out, defn) == out
+assert f.findings(out, defn) == []
+print("ok")
+'); code=$?
+check "no-headings kind normalizes idempotently" "$code" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

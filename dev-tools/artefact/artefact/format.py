@@ -151,6 +151,23 @@ def _frontmatter_findings(found, blocks, defn, lines):
     for name in present:
         if name not in known:
             found.append((_key_line(lines, name), "FIELD-UNKNOWN", name))
+    # duplicate keys
+    if blocks is not None:
+        end = None
+        if lines and lines[0].strip() == "---":
+            for i in range(1, len(lines)):
+                if lines[i].strip() == "---":
+                    end = i
+                    break
+        if end is not None:
+            counts = {}
+            for i in range(1, end):
+                match = _KEY_RE.match(lines[i])
+                if match is not None:
+                    name = match.group(1)
+                    counts[name] = counts.get(name, 0) + 1
+                    if counts[name] > 1:
+                        found.append((i + 1, "FIELD-DUPLICATE", name))
 
 
 def _section_findings(found, numbered, defn):
@@ -176,6 +193,11 @@ def _section_findings(found, numbered, defn):
     for i, name in positions:
         if name not in defined_set:
             found.append((numbered[i][0], "SECTION-UNKNOWN", name))
+    seen_headings = set()
+    for i, name in positions:
+        if name in seen_headings:
+            found.append((numbered[i][0], "SECTION-DUPLICATE", name))
+        seen_headings.add(name)
 
 
 def _table_findings(found, numbered, defn):
@@ -208,7 +230,7 @@ def _table_findings(found, numbered, defn):
                 value = _num(cells[sort_column])
                 if value is not None:
                     values.append(value)
-        ordered = all(values[i] > values[i + 1] for i in range(len(values) - 1))
+        ordered = all(values[i] >= values[i + 1] for i in range(len(values) - 1))
         if not ordered:
             line = numbered[data[0][0]][0] if data else 1
             found.append((line, "TABLE-ORDER", heading))
@@ -266,6 +288,9 @@ def render(defn):
 
 
 def normalize(text, defn):
+    if not defn.get("headings"):
+        result = re.sub(r"\n{3,}", "\n\n", text)
+        return result.strip("\n") + "\n"
     lines = text.splitlines()
     blocks, body = _fm_blocks(lines)
     out_blocks = []
@@ -336,9 +361,10 @@ def normalize(text, defn):
                         return (0, -val)
                     ordered = sorted(parsed, key=sort_key)
                     new_data = ["| " + " | ".join(cells) + " |" for _, _, cells in ordered]
+                    header = "| " + " | ".join(columns) + " |"
                     sep = "| " + " | ".join(["---"] * len(columns)) + " |"
-                    tbl = [sep] + new_data
-                    bl = _trim(bl[:rows[0][0] + 1] + tbl + bl[rows[-1][0] + 2:])
+                    tbl = [header, sep] + new_data
+                    bl = _trim(bl[:rows[0][0]] + tbl + bl[rows[-1][0] + 1:])
         out_blocks.append(bl)
     # join blocks with one blank line
     out_lines = []
@@ -347,11 +373,7 @@ def normalize(text, defn):
             out_lines.append("")
         out_lines.extend(block)
     result = "\n".join(out_lines)
-    if not defn.get("headings"):
-        result = re.sub(r"\n{3,}", "\n\n", result)
-        result = result.strip("\n") + "\n"
-    else:
-        result = result.rstrip("\n") + "\n"
+    result = result.rstrip("\n") + "\n"
     return result
 
 
