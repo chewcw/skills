@@ -582,6 +582,10 @@ contains "<!-- spec: <topic> -->" "$out" "issue render starts with marker"
 run format --kind nope --target file
 check "unknown kind exits 2" "$code" "2"
 contains "unknown kind" "$err" "unknown kind names the error"
+run format --kind spec --target bogus
+check "unknown target exits 2" "$code" "2"
+contains "unknown target" "$err" "unknown target names the error"
+contains "kind spec" "$err" "unknown target names the kind"
 run format --kind spec --check "$tmp/no-such-file.md"
 check "missing file exits 2" "$code" "2"
 grep -v '^gate:' "$tmp/fmt-render.md" > "$tmp/fmt-drift.md"
@@ -866,6 +870,216 @@ grep -v '^Run:' "$tmp/fmt-evidence-summary.md" > "$tmp/fmt-ev-drift.md"
 run format --kind evidence-summary --check "$tmp/fmt-ev-drift.md"
 check "evidence drift exits 1" "$code" "1"
 contains "CONTAINS-MISSING" "$out" "evidence drift names CONTAINS-MISSING"
+
+# negative findings (final-fix-wave)
+repo
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-neg.md"
+awk 'NR==2{a=$0;next} NR==3{print; print a; next}1' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-fieldorder.md"
+run format --kind spec --check "$tmp/fmt-neg-fieldorder.md"
+check "field order exits 1" "$code" "1"
+contains "FIELD-ORDER" "$out" "field order names FIELD-ORDER"
+
+awk 'NR==2{print; print "bogus: x"; next}1' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-fieldunknown.md"
+run format --kind spec --check "$tmp/fmt-neg-fieldunknown.md"
+check "field unknown exits 1" "$code" "1"
+contains "FIELD-UNKNOWN" "$out" "field unknown names FIELD-UNKNOWN"
+
+sed 's/| Rev | Date | Base | What changed |/| Rev | Date | Nope | What changed |/' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-badheader.md"
+run format --kind spec --check "$tmp/fmt-neg-badheader.md"
+check "bad header exits 1" "$code" "1"
+contains "TABLE-SHAPE" "$out" "bad header names TABLE-SHAPE"
+
+sed '/^| --- | --- | --- | --- |$/d' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-nosep.md"
+run format --kind spec --check "$tmp/fmt-neg-nosep.md"
+check "missing separator exits 1" "$code" "1"
+contains "TABLE-SHAPE" "$out" "missing separator names TABLE-SHAPE"
+
+sed '/^| 1 | YYYY-MM-DD | <sha> | first gate |$/d' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-nodata.md"
+run format --kind spec --check "$tmp/fmt-neg-nodata.md"
+check "no data rows exits 1" "$code" "1"
+contains "TABLE-SHAPE" "$out" "no data rows names TABLE-SHAPE"
+
+sed 's/| 1 | YYYY-MM-DD | <sha> | first gate |/| x | YYYY-MM-DD | <sha> | first gate |/' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-nonnumeric.md"
+run format --kind spec --check "$tmp/fmt-neg-nonnumeric.md"
+check "non-numeric sort cell exits 1" "$code" "1"
+contains "TABLE-SHAPE" "$out" "non-numeric sort cell names TABLE-SHAPE"
+
+sed 's/first gate/TBD/' "$tmp/fmt-neg.md" > "$tmp/fmt-neg-placeholder.md"
+run format --kind spec --check "$tmp/fmt-neg-placeholder.md"
+check "placeholder exits 1" "$code" "1"
+contains "PLACEHOLDER" "$out" "placeholder names PLACEHOLDER"
+
+# optional frontmatter fields (spec)
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-opt.md"
+awk 'NR==1{print; print "intent: foo"; next}1' "$tmp/fmt-opt.md" > "$tmp/fmt-opt-before.md"
+run format --kind spec --check "$tmp/fmt-opt-before.md"
+check "optional before required exits 1" "$code" "1"
+contains "FIELD-ORDER" "$out" "optional before required names FIELD-ORDER"
+cp "$tmp/fmt-opt-before.md" "$tmp/fmt-opt-before-write.md"
+run format --kind spec --write "$tmp/fmt-opt-before-write.md"
+check "optional before required write exits 0" "$code" "0"
+run format --kind spec --check "$tmp/fmt-opt-before-write.md"
+check "optional moved passes check" "$code" "0"
+contains "intent: foo" "$(cat "$tmp/fmt-opt-before-write.md")" "optional field preserved after write"
+awk '/^touches:/{print; print "intent: foo"; next}1' "$tmp/fmt-opt.md" > "$tmp/fmt-opt-after.md"
+run format --kind spec --check "$tmp/fmt-opt-after.md"
+check "optional after required passes" "$code" "0"
+run format --kind spec --write "$tmp/fmt-opt-after.md"
+check "optional after required write stable" "$code" "0"
+contains "intent: foo" "$(cat "$tmp/fmt-opt-after.md")" "optional field preserved when after required"
+run format --kind plan-index --target file
+printf '%s\n' "$out" > "$tmp/fmt-plan-opt.md"
+awk '/^stage:/{print; print "intent: foo"; print "spec: x.md"; next}1' "$tmp/fmt-plan-opt.md" > "$tmp/fmt-plan-opt2.md"
+run format --kind plan-index --check "$tmp/fmt-plan-opt2.md"
+check "plan-index optional fields pass check" "$code" "0"
+run format --kind plan-index --write "$tmp/fmt-plan-opt2.md"
+check "plan-index optional fields write exits 0" "$code" "0"
+contains "intent: foo" "$(cat "$tmp/fmt-plan-opt2.md")" "plan-index optional intent preserved"
+contains "spec: x.md" "$(cat "$tmp/fmt-plan-opt2.md")" "plan-index optional spec preserved"
+
+# fenced headings are ignored
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-fence.md"
+awk 'f==0 && /^## Problem Statement/{print "```"; print "## Not A Real Section"; print "## Revisions"; print "```"; print ""; f=1}1' "$tmp/fmt-fence.md" > "$tmp/fmt-fence2.md"
+run format --kind spec --check "$tmp/fmt-fence2.md"
+check "fenced headings ignored by check" "$code" "0"
+cp "$tmp/fmt-fence2.md" "$tmp/fmt-fence3.md"
+run format --kind spec --write "$tmp/fmt-fence3.md"
+check "fenced headings write exits 0" "$code" "0"
+run format --kind spec --check "$tmp/fmt-fence3.md"
+check "fenced headings still pass after write" "$code" "0"
+
+# leading frontmatter comment preserved
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-comment.md"
+awk 'NR==1{print; print "# keep this comment"; next}1' "$tmp/fmt-comment.md" > "$tmp/fmt-comment2.md"
+run format --kind spec --check "$tmp/fmt-comment2.md"
+check "leading frontmatter comment passes check" "$code" "0"
+run format --kind spec --write "$tmp/fmt-comment2.md"
+check "leading frontmatter comment write exits 0" "$code" "0"
+grep -q "# keep this comment" "$tmp/fmt-comment2.md"
+check "leading frontmatter comment preserved" "$?" "0"
+
+# duplicate heading does not mis-offset table findings
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-dup.md"
+cat >> "$tmp/fmt-dup.md" << 'MD'
+
+## Revisions
+
+| Rev | Date | Base | What changed |
+| --- | --- | --- | --- |
+| 1 | YYYY-MM-DD | <sha> | first gate |
+MD
+run format --kind spec --check "$tmp/fmt-dup.md"
+check "duplicate heading exits 1" "$code" "1"
+contains "SECTION-DUPLICATE" "$out" "duplicate heading names SECTION-DUPLICATE"
+if printf '%s\n' "$out" | grep -q "TABLE-SHAPE"; then
+  bad "duplicate heading no table mis-offset" "unexpected TABLE-SHAPE: $out"
+else
+  ok "duplicate heading no table mis-offset"
+fi
+
+# golden fixtures
+repo
+fixture_dir="$here/fixtures/format"
+missing=$(PYTHONPATH="$here/.." python3 -c "
+from artefact.format import KINDS
+from pathlib import Path
+d = Path('$fixture_dir')
+missing = []
+for k in sorted(KINDS):
+    name = k.replace(':', '--') + '.md'
+    if not (d / name).is_file():
+        missing.append(name)
+print('\n'.join(missing))
+")
+[ -z "$missing" ] && ok "every kind has a fixture" || bad "every kind has a fixture" "missing: $missing"
+
+for f in "$fixture_dir"/*.md; do
+  [ -f "$f" ] || continue
+  base=$(basename "$f")
+  if [[ "$base" == *--file.md ]]; then
+    kind=${base%--file.md}
+    target=file
+  elif [[ "$base" == *--issue.md ]]; then
+    kind=${base%--issue.md}
+    target=issue
+  else
+    bad "fixture name parses" "unexpected name: $base"
+    continue
+  fi
+  run format --kind "$kind" --target "$target"
+  check "fixture render exits 0 $base" "$code" "0"
+  printf '%s\n' "$out" > "$tmp/fmt-fixture-render.md"
+  cmp -s "$tmp/fmt-fixture-render.md" "$f"
+  check "fixture render matches $base" "$?" "0"
+
+  run format --kind "$kind" --target "$target" --check "$f"
+  check "fixture check passes $base" "$code" "0"
+
+  PYTHONPATH="$here/.." python3 -c "
+from artefact.format import KINDS
+from pathlib import Path
+kind='$kind'; target='$target'; src=Path('$f'); dst=Path('$tmp/fmt-fixture-drift.md')
+defn = KINDS[f'{kind}:{target}']
+text = src.read_text()
+if defn.get('headings'):
+    lines = text.splitlines(keepends=True)
+    idxs = []
+    fence = False
+    for i, l in enumerate(lines):
+        s = l.strip()
+        if s.startswith(chr(96)*3) or s.startswith('~~~'):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        if l.startswith('## '):
+            idxs.append(i)
+    if len(idxs) < 2:
+        raise SystemExit('need 2 headings')
+    a, b = idxs[0], idxs[1]
+    c = idxs[2] if len(idxs) > 2 else len(lines)
+    new = lines[:a] + lines[b:c] + lines[a:b] + lines[c:]
+    dst.write_text(''.join(new))
+else:
+    needle = defn.get('contains', [])[0]
+    lines = text.splitlines(keepends=True)
+    out = []
+    removed = False
+    for l in lines:
+        if not removed and needle in l:
+            removed = True
+            continue
+        out.append(l)
+    dst.write_text(''.join(out))
+" 2>"$tmp/fmt-fixture-drift.err" || { bad "fixture drift build $base" "$(cat "$tmp/fmt-fixture-drift.err")"; continue; }
+
+  run format --kind "$kind" --target "$target" --check "$tmp/fmt-fixture-drift.md"
+  check "fixture drift check exits 1 $base" "$code" "1"
+
+  run format --kind "$kind" --target "$target" --write "$tmp/fmt-fixture-drift.md"
+  if [ "$code" = "0" ]; then
+    cmp -s "$tmp/fmt-fixture-drift.md" "$f"
+    check "fixture drift write restores $base" "$?" "0"
+    run format --kind "$kind" --target "$target" --write "$tmp/fmt-fixture-drift.md"
+    check "fixture second write exits 0 $base" "$code" "0"
+    cmp -s "$tmp/fmt-fixture-drift.md" "$f"
+    check "fixture second write stable $base" "$?" "0"
+  else
+    check "fixture drift write refuses fatal $base" "$code" "1"
+    cmp -s "$tmp/fmt-fixture-drift.md" "$f"
+    [ "$?" -ne 0 ] && ok "fixture fatal drift left file changed only by drift build $base" || bad "fixture fatal drift left file changed only by drift build $base"
+    cp "$f" "$tmp/fmt-fixture-clean.md"
+    run format --kind "$kind" --target "$target" --write "$tmp/fmt-fixture-clean.md"
+    check "fixture clean write exits 0 $base" "$code" "0"
+    cmp -s "$tmp/fmt-fixture-clean.md" "$f"
+    check "fixture clean write stable $base" "$?" "0"
+  fi
+done
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
