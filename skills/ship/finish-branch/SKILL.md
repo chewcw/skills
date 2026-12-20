@@ -134,19 +134,15 @@ Wait for their answer. The integration decision is theirs.
 
 Default: the keep option, C on a normal repo and B on a detached HEAD. Silence takes it.
 
-## Step 4b: Merge strategy, asked at the merge, not stored
+## Step 4b: Merge strategy
 
-There is no repo-wide default and there should not be. The right strategy
-follows from the shape of this one branch. Ask about the strategy only when
-`Q4` gets the merge choice or the push-and-PR choice, and only once per branch.
-In a normal repo that is `Q4` option A or B. On a detached HEAD it is `Q4` option A.
+The right strategy follows from this branch.
+Ask only when `Q4` gets the merge choice or the push-and-PR choice, and only once per branch.
+Normally that is `Q4` option A or B. On a detached HEAD it is `Q4` option A.
 
-Before you ask, inspect the branch. Read the commit count on `<base>..<branch>`
-and the commit subjects. Decide whether the commits form one logical change,
-and whether each commit is individually meaningful. Count the authors.
-Use `git log --oneline <base>..<branch>` and `git shortlog -sn <base>..<branch>`.
+Before you ask, inspect the branch with `git log --oneline <base>..<branch>` and `git shortlog -sn <base>..<branch>`.
+Decide if commits form one logical change. Count authors.
 
-State one recommendation and its reason before you ask the human to choose:
 `Recommendation: <squash|rebase merge|merge commit> — <one-line reason from the branch shape>.`
 
 | Signal | If yes |
@@ -157,64 +153,66 @@ State one recommendation and its reason before you ask the human to choose:
 
 If more than one is yes, the later row wins: branch shape beats commit shape.
 The recommendation is advisory. The human can choose another strategy, and that
-answer wins. Silence takes the recommendation.
+answer wins.
 
-**Verify that the forge allows it before the PR is opened.** Many repositories disable
-rebase merge or squash merge. Discovering that after the PR exists wastes a
-round trip. Read the repo settings (`gh repo view --json` fields where the forge
-offers them) or just say the strategy you will choose and let the human verify.
+Store the answer as `merge_strategy` for this run: `squash`, `rebase merge`, or `merge commit`.
+Say `Recommended <value> because <reason>. Selected: <value>.` Silence stores the recommendation (`recommended`). An explicit answer is `selected by human`.
 
-**What follows the merge depends on the choice, so say it up front:**
+**Verify that the forge allows the strategy before the PR opens.** Many repositories disable rebase merge or squash merge.
+Read them with `gh repo view --json` where offered.
+
+**Say what follows the merge up front:**
 
 | Strategy | Cleanup after the merge |
 |---|---|
-| Merge commit, rebase, fast-forward | the branch is an ancestor of base, so `--delete-branch` deletes it |
-| Squash | the branch is not an ancestor, but an identical patch on base proves the work landed, so `--delete-branch` still deletes it |
-| Squash with conflicts resolved differently on base, or the branch gained a commit after the squash | content differs, the branch is kept, and a human decides |
+| Merge commit, rebase, fast-forward | the branch is an ancestor of base. `--delete-branch` deletes it |
+| Squash | an identical patch on base proves the work landed. `--delete-branch` still deletes it |
+| Squash with conflicts resolved differently on base, or the branch gained a commit after the squash | content differs. A human decides |
 
-That is not a caveat bolted on afterwards: it is the contract the cleanup script
-implements. State it while the human is choosing, not in the report afterwards.
 
 ## Step 5: Execute Choice
 
 ### `Q4` option A: Merge Locally
 
 ```bash
-# Get main repo root for CWD safety
 MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
 cd "$MAIN_ROOT"
-
-# Merge first — verify success before removing anything
-git checkout <base-branch>
-git pull
-git merge <feature-branch>
-
-# Verify tests on merged result
-<test command>
 ```
 
-If tests fail on the merged result: stop, leave the worktree and branch in
-place, and investigate — nothing has been pushed, so the merge is local
-and recoverable.
+Apply `merge_strategy`. Run one row.
 
-Once the merged result is green: run Step 6. Its `--delete-branch` deletes the
-feature branch after the worktree is gone, which is the order git requires.
+| `merge_strategy` | Action |
+|---|---|
+| `merge commit` | `git checkout <base-branch>`, `git pull`, then `git merge <feature-branch>` |
+| `squash` | `git checkout <base-branch>`, `git pull`, then `git merge --squash <feature-branch>`, then `git commit -m "<message>"` |
+| `rebase merge` | In the feature worktree, run `git rebase <base-branch>`. Run the test command. From the main root, `git checkout <base-branch>`, `git pull`, then `git merge --ff-only <feature-branch>` |
+
+- Squash: use a clear message from the branch subjects. If none is clear, stop and ask the human.
+- Rebase conflict: stop. Do not clean up.
+
+If tests fail on the merged result, stop. Leave the worktree and branch in place and investigate.
+Nothing is pushed, so the merge is local and recoverable.
+
+Once the merged result is green, report `Merge strategy: <merge_strategy> (<selected by human|recommended>).`
+Then run Step 6.
 
 ### Push and Create PR (`Q4` option B, or `Q4` option A on a detached HEAD)
 
 ```bash
 git push -u origin <feature-branch>
-# From a detached HEAD, name the new branch on the remote:
 # git push origin HEAD:refs/heads/<new-branch>
 ```
 
 Then hand PR creation to the `ship` skill, sections 1 and 1b. It builds the body from repo evidence.
+
+Pass `merge_strategy` and its source to `ship`. If the human skipped the strategy question, pass the recommendation as `recommended`.
+Report `Merge strategy: <merge_strategy> (<selected by human|recommended>).` in the final report line for this path.
 It attaches images and video with `gh pr create --attach`. That flag uploads the file and rewrites the body ref to the permanent URL.
 
-If `ship` is not installed, build the body the same way by hand. Still use `--attach` for images and video only.
-Put text file contents in the body in a fenced text block. Never paste a local file path into the body as evidence.
+If `ship` is not installed, build the body by hand the same way. Use `--attach` for images and video only.
+Paste text file contents into the body. Never paste a local file path as evidence. Add the same Merge section that section 1 of ship defines.
 
-If you think a flag is missing, run `gh pr create --help` and `gh --version` first and trust that output over memory. Report the URL to your human partner.
+Run `gh pr create --help` and `gh --version` before you trust a flag from memory. Report the URL to your human partner.
 
 Keep the worktree — your human partner iterates on PR feedback there.
 

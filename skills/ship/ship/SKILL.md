@@ -33,7 +33,7 @@ Stop rule: this skill writes text. It never runs `git tag`, `npm publish`, or an
 
 ## 1. PR Description
 
-Write it from evidence already in the repo, not from chat memory:
+Write it from repo evidence:
 
 - `git log --oneline <base>..HEAD` — the commit list.
 - `git diff --stat <base>..HEAD` — the scope.
@@ -51,18 +51,20 @@ The problem, one or two sentences. Link the issue number; the plan's
 `issue:` field has it.
 
 ## How
-Three to five bullets, the load-bearing decisions only (an approach worth
-recording, a trade-off, a constraint honored). Not a file list.
+Three to five bullets: load-bearing decisions only. Not a file list.
+
+## Merge
+Only when a strategy was handed off:
+`Preferred merge strategy: <value> (<selected by human|recommended>).`
 
 ## Tests
 The exact command run and the counts from the last green run.
 
 ## Review
-One line: loop used (code-review / dual-blind-review), open findings parked with
-rulings, or "clean".
+One line: the review loop used and any open findings, or `clean`.
 
 ## Evidence
-Only when a bundle matches this branch and head commit. See section 1b.
+Only for a matching evidence bundle. See section 1b.
 ```
 
 Create it with:
@@ -71,10 +73,11 @@ Create it with:
 gh pr create --base <base-branch> --title "<what>" --body "$(cat PR_BODY.md)"
 ```
 
+Keep the `gh pr create` command unchanged. It sets no merge method. The section records a preference only.
+
 When no `gh` CLI exists, use the forge creation URL from push output.
 
-Match the repo's PR template if one exists. Every claim in the description
-must trace to an artifact — no "improves performance" without the number.
+Match the repo PR template if one exists. Trace every claim to an artifact.
 
 ## 1b. Demo Evidence (only when a bundle matches)
 
