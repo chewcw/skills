@@ -19,6 +19,7 @@ KINDS = {
 assert [n for n, _ in _SPEC_FIELDS] == list(_REQUIRED_FIELDS)
 _KEY_RE = re.compile(r"^([A-Za-z0-9_-]+):")
 _HEAD_RE = re.compile(r"^##\s+(.+?)\s*$")
+_FIXABLE = {"FIELD-ORDER", "SECTION-ORDER", "TABLE-ORDER"}
 
 
 def _fm_blocks(lines):
@@ -264,13 +265,115 @@ def render(defn):
     return "\n".join(out) + "\n"
 
 
+def normalize(text, defn):
+    lines = text.splitlines()
+    blocks, body = _fm_blocks(lines)
+    out_blocks = []
+    if defn.get("fields"):
+        # rebuild frontmatter grouping by key, retaining full blocks
+        fm_lines = []
+        end = None
+        if lines and lines[0].strip() == "---":
+            for i in range(1, len(lines)):
+                if lines[i].strip() == "---":
+                    end = i
+                    break
+        if end is not None:
+            fm_lines = lines[1:end]
+        groups = {}
+        order = []
+        current = None
+        for line in fm_lines:
+            match = _KEY_RE.match(line)
+            if match is not None:
+                current = match.group(1)
+                if current not in groups:
+                    groups[current] = []
+                    order.append(current)
+                groups[current].append(line)
+            else:
+                if current is None:
+                    if order:
+                        groups[order[-1]].append(line)
+                else:
+                    groups[current].append(line)
+        fm_out = ["---"]
+        for name, _ in defn["fields"]:
+            if name in groups:
+                fm_out.extend(groups[name])
+            else:
+                fm_out.append(f"{name}: {_dict_seed(defn, name)}")
+        fm_out.append("---")
+        out_blocks.append(fm_out)
+    # sections
+    before, sections = _sections(body)
+    preamble = _trim(before)
+    if any(line.strip() for line in preamble):
+        out_blocks.append(preamble)
+    present = {}
+    for name, block_lines in sections:
+        if name not in present:
+            present[name] = block_lines
+    for heading in defn.get("headings", []):
+        if heading not in present:
+            continue
+        bl = _trim(list(present[heading]))
+        if heading in defn.get("tables", {}):
+            rows = _rows(bl)
+            if rows:
+                columns, sort_column = defn["tables"][heading]
+                if _cells(rows[0][1]) == columns:
+                    data = rows[2:]
+                    parsed = []
+                    for idx, (ri, line) in enumerate(data):
+                        cells = _cells(line)
+                        val = _num(cells[sort_column]) if sort_column < len(cells) else None
+                        parsed.append((val, idx, cells))
+                    def sort_key(item):
+                        val, idx, cells = item
+                        if val is None:
+                            return (1, idx)
+                        return (0, -val)
+                    ordered = sorted(parsed, key=sort_key)
+                    new_data = ["| " + " | ".join(cells) + " |" for _, _, cells in ordered]
+                    sep = "| " + " | ".join(["---"] * len(columns)) + " |"
+                    tbl = [sep] + new_data
+                    bl = _trim(bl[:rows[0][0] + 1] + tbl + bl[rows[-1][0] + 2:])
+        out_blocks.append(bl)
+    # join blocks with one blank line
+    out_lines = []
+    for i, block in enumerate(out_blocks):
+        if i > 0:
+            out_lines.append("")
+        out_lines.extend(block)
+    result = "\n".join(out_lines)
+    if not defn.get("headings"):
+        result = re.sub(r"\n{3,}", "\n\n", result)
+        result = result.strip("\n") + "\n"
+    else:
+        result = result.rstrip("\n") + "\n"
+    return result
+
+
+def _dict_seed(defn, name):
+    for n, seed in defn.get("fields", []):
+        if n == name:
+            return seed
+    return ""
+
+
 def cmd_format(args):
+    both = (getattr(args, "check", "") or "") and (getattr(args, "write", "") or "")
+    if both:
+        print("error: use only one of --check and --write", file=sys.stderr)
+        return 2
     key = f"{args.kind}:{args.target}"
     if key not in KINDS:
         print(f"error: unknown kind: {args.kind} (target {args.target})", file=sys.stderr)
         return 2
     defn = KINDS[key]
     check = getattr(args, "check", "") or ""
+    write = getattr(args, "write", "") or ""
     if check:
         path = Path(check)
         if not path.is_file():
@@ -280,5 +383,21 @@ def cmd_format(args):
         for line, code, message in found:
             print(f"{check}:{line}: {code} {message}")
         return 1 if found else 0
+    if write:
+        path = Path(write)
+        if not path.is_file():
+            print(f"error: file not found: {write}", file=sys.stderr)
+            return 2
+        text = path.read_text()
+        found = findings(text, defn)
+        fatal = any(code not in _FIXABLE for _, code, _ in found)
+        if fatal:
+            for line, code, message in found:
+                print(f"{write}:{line}: {code} {message}")
+            return 1
+        new = normalize(text, defn)
+        if new != text:
+            path.write_text(new)
+        return 0
     sys.stdout.write(render(defn))
     return 0
