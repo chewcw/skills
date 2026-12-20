@@ -93,6 +93,7 @@ Moved to references/plan-details.md. Run `work-queue recover-spec --issue <n> --
 
 ## Index template (`00-index.md`)
 Moved to references/plan-details.md.
+Render the index skeleton with `artefact format --kind plan-index --target file`. Render each task skeleton with `artefact format --kind plan-task --target file`. With no tool, draft from the fallback lists and say once that you fell back to hand drafting.
 ```markdown
 > **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in the scratch dir's `progress.md` (`ai-path sdd --name <plan-name>`, where `<plan-name>` is this plan's directory name; fallback `.ai/sdd/<plan-name>/progress.md`), never in this plan directory.
 ```

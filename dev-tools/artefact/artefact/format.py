@@ -31,9 +31,23 @@ KINDS = {
     "intent-epic:issue": {"fields": [], "headings": [], "tables": {}, "seeds": {},
                           "contains": ["**Intent file**", "**Epic**", "**Slices**", "**Pick up next**"],
                           "preamble": "**Intent file**  \n`<intent-slug>.md`\n\n**Epic**  \n#<n> — <title>\n\n**Slices**  \n- #<n> <name>\n\n**Pick up next**  \n<next skill and slice name>"},
+    "plan-index:file": {"fields": [("issue", "0"), ("spec", "<path>@<rev>"), ("base", "<sha>"), ("stage", "plan")],
+                        "headings": ["Global Constraints", "Conventions", "Tasks"],
+                        "tables": {}, "seeds": {},
+                        "preamble": "# <Feature Name> Implementation Plan\n\n**Summary (30 seconds):** <what this builds>\n\n**Goal:** <one sentence>"},
+    "plan-task:file": {"fields": [], "headings": [], "tables": {}, "seeds": {},
+                       "contains": ["**Depends on:**", "**Files:**", "**Interfaces:**", "**Non-goals:**"],
+                       "preamble": "# Task N: <component name>\n\n**Depends on:** none\n\n**Files:**\n\n**Interfaces:**\n\n**Non-goals:** <what this task must not do>"},
+    "plan-issue:issue": {"fields": [],
+                         "headings": ["Outcome", "Boundary", "Plan", "Depends on"],
+                         "tables": {},
+                         "seeds": {"Boundary": "- Does: <the narrow thing>\n- Does not: <the adjacent thing left out>",
+                                   "Plan": "- Plan: `<plan-dir>/00-index.md`\n- Verify: `artefact plan verify <plan-dir>`"},
+                         "preamble": ""},
 }
 KINDS["slice:file"] = KINDS["slice:issue"]
 KINDS["intent-epic:file"] = KINDS["intent-epic:issue"]
+KINDS["plan-issue:file"] = KINDS["plan-issue:issue"]
 assert [n for n, _ in _SPEC_FIELDS] == list(_REQUIRED_FIELDS)
 _KEY_RE = re.compile(r"^([A-Za-z0-9_-]+):")
 _HEAD_RE = re.compile(r"^##\s+(.+?)\s*$")

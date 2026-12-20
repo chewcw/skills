@@ -727,5 +727,29 @@ run format --kind intent-epic --check "$tmp/fmt-epic-drift.md"
 check "epic missing block exits 1" "$code" "1"
 contains "CONTAINS-MISSING" "$out" "epic drift names CONTAINS-MISSING"
 
+# dev-tools/artefact/tests/test.sh
+repo
+run format --kind plan-index --target file
+check "render plan index exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-index.md"
+check "index issue is first field" "$(sed -n 2p "$tmp/fmt-index.md")" "issue: 0"
+contains "## Global Constraints" "$out" "index render has constraints"
+run format --kind plan-index --check "$tmp/fmt-index.md"
+check "rendered index passes check" "$code" "0"
+run format --kind plan-task --target file
+check "render plan task exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-task.md"
+run format --kind plan-task --check "$tmp/fmt-task.md"
+check "rendered task passes check" "$code" "0"
+run format --kind plan-issue --target issue
+check "render plan issue exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-planissue.md"
+run format --kind plan-issue --check "$tmp/fmt-planissue.md"
+check "rendered plan issue passes check" "$code" "0"
+grep -v '^## Tasks' "$tmp/fmt-index.md" > "$tmp/fmt-index-drift.md"
+run format --kind plan-index --check "$tmp/fmt-index-drift.md"
+check "index missing section exits 1" "$code" "1"
+contains "SECTION-MISSING Tasks" "$out" "index drift names SECTION-MISSING"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

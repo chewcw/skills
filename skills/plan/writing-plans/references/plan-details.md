@@ -148,43 +148,7 @@ Do not release the claim and claim again. A repeat `work-queue claim --stage age
 
 ## Index template (`00-index.md`)
 
-```markdown
----
-issue: <n>
-spec: <path>@<rev>
-intent: <slug>@<rev>
-base: <sha>
-stage: plan
----
-
-# [Feature Name] Implementation Plan
-
-**Summary (30 seconds):** [what this builds, the approach, the key constraints]
-
-> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in the scratch dir's `progress.md` (`ai-path sdd --name <plan-name>`, where `<plan-name>` is this plan's directory name; fallback `.ai/sdd/<plan-name>/progress.md`), never in this plan directory.
-
-**Goal:** [one sentence]
-**Architecture:** [2-3 sentences]
-**Tech Stack:** [key technologies]
-**Detail level:** tests-full | full | signatures
-**Test plan:** [`test-plan`] — [level per criterion, criteria no test can reach, mutation decision]
-**Decisions:** [ADR ids that govern this plan, or `none`]
-**Spec:** [<spec topic>]
-
-## Global Constraints
-[Project-wide requirements from the spec, one line each, exact values verbatim. Every task includes these.]
-[Bump kind per dev tool this plan changes: patch, minor, or major. Copy it from the spec. Never write the next version or the next tag in this plan.]
-
-## Conventions
-- The plan's scratch directory is `$(ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, the `progress.md` ledger, and review packages there. Use `/tmp` for screenshots and throwaway probes only. Never write execution state into the plan directory.
-- Run every command from the worktree root. Never name that root by an absolute checkout path. A command that changes to the root starts with `cd "$(git rev-parse --show-toplevel)"`.
-[Naming, patterns, test framework, error handling, commit style. Stated here once. Task files never repeat them.]
-
-## Tasks
-| # | File | Deliverable | Depends on |
-|---|------|-------------|------------|
-| 1 | 01-<name>.md | [one line] | none |
-```
+The index and task skeletons come from `artefact format`. Fallback index sections in order: Global Constraints, Conventions, Tasks. Fallback task blocks in order: Depends on, Files, Interfaces, step list, Non-goals.
 
 Omit the `spec:` field, the `base:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. `spec:` is the spec file and the revision it was planned from, and `base:` is the commit its task code blocks were written against. `**Spec:**` is the same spec's topic in words. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec. Do not derive it.
 
@@ -199,61 +163,7 @@ version file and the version assertions, runs the tool tests, commits, and tags.
 
 A task file must be executable by an agent that has read only `00-index.md` and that file.
 
-````markdown
-# Task N: [Component Name]
-
-**Depends on:** [task numbers]
-**Detail:** [only if this task overrides the plan level]
-
-**Files:**
-- Create: `exact/path/to/file.py`
-- Copy: `exact/path/to/file.md` — the brief holds it in full. Expect 122 lines, first line `# The drift check`, last line `- Never writes to the repo beyond the amendment in 6a.`
-- Modify: `exact/path/to/existing.py:123-145`
-- Test: `tests/exact/path/to/test.py`
-
-**Interfaces** (signatures copied here; do not point at other task files):
-- Consumes: [exact signatures from earlier tasks]
-- Produces: [exact names, parameter and return types that later tasks rely on]
-
-- [ ] **Step 1: Write the failing test**
-
-```python
-# tests/path/test_file.py
-def test_specific_behavior():
-    result = function(input)
-    assert result == expected
-```
-
-- [ ] **Step 2: Run test to verify it fails**
-
-Run: `pytest tests/path/test_file.py::test_specific_behavior -v`
-Expected: FAIL with "function not defined"
-
-- [ ] **Step 3: Write minimal implementation**
-
-`tests-full` / `signatures`: signature plus 2-5 behavior bullets, with edge cases. Code only for non-obvious logic.
-`full`: complete code.
-
-```python
-# src/path/file.py
-def function(input):
-    return expected
-```
-
-- [ ] **Step 4: Run test to verify it passes**
-
-Run: `pytest tests/path/test_file.py::test_specific_behavior -v`
-Expected: PASS
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add tests/path/test_file.py src/path/file.py
-git commit -m "feat: add specific feature"
-```
-
-**Non-goals:** [what this task must not do]
-````
+The index and task skeletons come from `artefact format`. Fallback index sections in order: Global Constraints, Conventions, Tasks. Fallback task blocks in order: Depends on, Files, Interfaces, step list, Non-goals.
 
 Steps are one action each (2-5 minutes). Checkboxes display the steps. The executor tracks real status in the scratch dir's `progress.md` (see Index template). In `signatures` mode, Step 1 is a case list instead of test code.
 
