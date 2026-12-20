@@ -6,6 +6,8 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg on PAT
 
 # Finish branch
 
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+
 ## Defaults
 
 Every question here names one default, marked `[default]` on one option.
@@ -28,13 +30,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 Run the full suite with `artefact proof run -- <test command>` (`npm test` / `cargo test` / `pytest` / `go test ./...`). Its `Verified:` lines record the proof.
 
-**If tests fail**, report the failures and stop — the menu comes after a green suite:
-
-```
-Tests failing (<N> failures). Must fix before completing:
-
-[Show failures]
-```
+**If tests fail**, report the failures and stop — the menu comes after a green suite. Render the report with `skill-msg render finish-branch-tests-failing`, passing `failures` and `details`.
 
 **If tests pass:** continue to Step 2. Run `artefact proof require` before the menu, any merge, any PR, or any done report. On failure, run the rerun command it prints and re-run Step 1.
 
@@ -69,17 +65,7 @@ Once per branch, after Step 1 is green and before the menu. Capture happens here
 the merge in Step 5 or the cleanup in Step 6 can delete the worktree, and a bundle recorded
 against a different head commit is not evidence for this code.
 
-Print the question block with:
-
-```bash
-skill-msg question --id Q4a \
-  --title "Capture a demo of this branch for the PR?" \
-  --lead "Tests are green. Before the integration menu:" \
-  --option "Yes — run demo-evidence now (it will ask which surface)" \
-  --option "No — skip, no evidence in the PR" \
-  --option "Decide later — I will not capture; you can ask any time before the PR opens" \
-  --default B
-```
+Print the question with `skill-msg render finish-branch-q4a`.
 
 - **No answer yet? Take Q4a option B and continue to Step 4 (`Q4`).** The capture is never a gate.
   Do not block the integration decision on this question.
@@ -101,30 +87,11 @@ branch and head commit.
 
 **Normal repo and named-branch worktree — present exactly these 3 options:**
 
-Print the menu with:
-
-```bash
-skill-msg question --id Q4 \
-  --title "Integration choice" \
-  --lead "Implementation complete. What would you like to do?" \
-  --option "Merge back to <base-branch> locally" \
-  --option "Push and create a Pull Request" \
-  --option "Keep the branch as-is (I'll handle it later)" \
-  --default C
-```
+Print the menu with `skill-msg render finish-branch-q4`, passing `base_branch`.
 
 **Detached HEAD — present exactly these 2 options:**
 
-Print the menu with:
-
-```bash
-skill-msg question --id Q4 \
-  --title "Integration choice" \
-  --lead "Implementation complete. You're on a detached HEAD (externally managed workspace)." \
-  --option "Push as new branch and create a Pull Request" \
-  --option "Keep as-is (I'll handle it later)" \
-  --default B
-```
+Print the menu with `skill-msg render finish-branch-q4-detached`.
 
 Discarding the work happens only in response to your
 human partner explicitly asking for it (see "If your human partner asks to
@@ -218,7 +185,7 @@ Keep the worktree — your human partner iterates on PR feedback there.
 
 ### Keep As-Is (`Q4` option C, or `Q4` option B on a detached HEAD)
 
-Report: "Keeping branch <name>. Worktree preserved at <path>."
+Render the report with `skill-msg render finish-branch-keep`, passing `name` and `path`.
 
 ## Close the Queue Loop
 
@@ -252,16 +219,7 @@ one job. The labels, gates and drift rules are printed by `work-queue docs`.
 ### If your human partner asks to discard the work
 
 This path exists only as a response to an explicit request to throw the
-work away. Verify first:
-
-```
-This will permanently delete:
-- Branch <name>
-- All commits: <commit-list>
-- Worktree at <path>
-
-Type 'discard' to confirm.
-```
+work away. Verify first with `skill-msg render finish-branch-discard`, passing `name`, `commit_list`, and `path`.
 
 Wait for that exact confirmation. When it arrives:
 
@@ -353,6 +311,10 @@ this session is resumed. Either way the command is the same one.
 ## Retrospective hook
 
 Once per branch, after the merge or PR choice is done. Run the retrospective skill. It stores one file with `ai-path put retros`. Link parked findings and the fix-round count. Skip it for trivial one-file changes.
+
+## Report
+
+After cleanup and the retrospective hook, render the run report with `skill-msg render finish-branch-summary`. Pass `(empty)` for a required field that does not apply. Omit `retrospective_path` and `retrospective_proposal` when there is no retrospective.
 
 ## Quick Reference
 
