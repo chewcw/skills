@@ -277,6 +277,8 @@ def main():
             out(item, jq_of(a))
 
         if sub == "list":
+            if "issue-list" in FAILS:
+                fail("fake gh: forced read failure (issue-list)")
             state = opt(a, "--state", "open")
             label = opt(a, "--label")
             search = opt(a, "--search")

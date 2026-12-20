@@ -2,7 +2,7 @@
 
 Deterministic verification and proof commands for plan and proof artefacts. Python 3.9, standard library only, `git` as the only external call, no network access and no `gh` dependency.
 
-A skill asks this command to create, check, seal, verify, archive, and track plans, and to run and require proof evidence.
+A skill asks this command to create, check, seal, verify, archive, and track plans, to run and require proof evidence, to validate a spec, and to freeze and settle a review.
 
 ## Install
 
@@ -38,9 +38,18 @@ One command, no install:
     artefact proof run [--plan DIR] [--name LABEL] -- <command>
     artefact proof require [--plan DIR]
     artefact hooks install [--force]
+    artefact spec check FILE [--outside-reason TEXT]
+    artefact spec drift FILE [--plan-index FILE]
+    artefact review freeze --range A..B [--plan DIR]
+    artefact review freeze --commit SHA [--plan DIR]
+    artefact review freeze --files PATH... [--plan DIR]
+    artefact review freeze --diff FILE [--plan DIR]
+    artefact review check-ledger FILE [--file]
+    artefact review settle LEDGER --finding N --disposition VALUE --evidence TEXT [--force]
+    artefact review status LEDGER
     artefact --version
 
-Plan commands: `plan create/check/seal/verify/archive/progress`. Proof commands: `proof run/require`. Hook command: `hooks install`.
+Plan commands: `plan create/check/seal/verify/archive/progress`. Proof commands: `proof run/require`. Hook command: `hooks install`. Spec commands: `spec check/drift`. Review commands: `review freeze/check-ledger/settle/status`.
 
 ## Path resolution
 

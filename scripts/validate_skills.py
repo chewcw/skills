@@ -19,8 +19,8 @@ A skill is one folder containing SKILL.md. Copying that folder alone to
      See CONTRACTS below; `scripts/test_validate_skills.sh` proves each
      check can fail.
   6. STE prose check: a skill file is a prompt, so a semicolon or a 30-word
-     sentence is a parse hazard. Uses the vendored linter in
-     `scripts/ste_lint.py` and a per-file baseline that may only go down.
+     sentence is a parse hazard. Uses the `ste-lint` tool source in
+     `dev-tools/ste-lint/` and a per-file baseline that may only go down.
      See STE_BASELINE below.
 
 Stdlib only: python3 scripts/validate_skills.py [--skill <name>]
@@ -368,24 +368,37 @@ def vendored_contract_body(path: Path) -> bytes:
     return b"".join(lines[i:])
 
 
-def vendored_copies_check(repo_files: list[Path]) -> list[str]:
+def spec_format_body(path: Path) -> bytes:
+    """The shared body of a vendored spec-format copy.
+
+    A spec-format copy may open with its own title and intro, but the shared
+    body starts at its first `## ` heading.
+    """
+    lines = path.read_bytes().splitlines(keepends=True)
+    for i, line in enumerate(lines):
+        if line.startswith(b"## "):
+            return b"".join(lines[i:])
+    return b"".join(lines)
+
+
+def vendored_copies_check(repo_files: list[Path],
+                          reference_files: list[Path] | None = None) -> list[str]:
     """A script shipped under two skills must be the same script.
 
     Vendoring by copy is the repo rule, so the copies drift on the first bug fix
     and the behaviour then depends on which skill happened to be installed. The
     leading comment block may differ: a vendored copy names its source there.
+
+    The same rule applies to the contract and spec-format
+    reference copies: `issue-publishing.md` drops its provenance comment,
+    `spec-format.md` drops everything before its first `## ` heading.
     """
+    if reference_files is None:
+        reference_files = repo_files
     groups: dict[str, list[Path]] = {}
     for p in repo_files:
         if p.parent.name == "scripts":
             groups.setdefault(p.name, []).append(p)
-    # Second grouping: the publishing contract vendored into each skill's
-    # references/. Copies carry an HTML provenance line at the top that must
-    # not count as drift.
-    contracts: dict[str, list[Path]] = {}
-    for p in repo_files:
-        if p.name == "issue-publishing.md" and p.parent.name == "references":
-            contracts.setdefault(p.name, []).append(p)
     errors = []
     for name, paths in sorted(groups.items()):
         if len(paths) < 2:
@@ -393,10 +406,21 @@ def vendored_copies_check(repo_files: list[Path]) -> list[str]:
         if len({body_after_header(p) for p in paths}) > 1:
             listing = ", ".join(p.relative_to(REPO).as_posix() for p in paths)
             errors.append(f"vendored `{name}` copies differ: {listing}")
-    for name, paths in sorted(contracts.items()):
+    # Second grouping: the publishing contract and the spec-format template
+    # vendored into each skill's references/. Copies carry provenance or a
+    # title there that must not count as drift.
+    ref_extractors = {
+        "issue-publishing.md": vendored_contract_body,
+        "spec-format.md": spec_format_body,
+    }
+    references: dict[str, list[Path]] = {}
+    for p in reference_files:
+        if p.parent.name == "references" and p.name in ref_extractors:
+            references.setdefault(p.name, []).append(p)
+    for name, paths in sorted(references.items()):
         if len(paths) < 2:
             continue
-        if len({vendored_contract_body(p) for p in paths}) > 1:
+        if len({ref_extractors[name](p) for p in paths}) > 1:
             listing = ", ".join(p.relative_to(REPO).as_posix() for p in paths)
             errors.append(f"vendored `{name}` copies differ: {listing}")
     return errors
@@ -463,6 +487,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "Stop on a semantic one",
             "artefact plan progress",
             "artefact plan verify",
+            "artefact review freeze",
         ],
         "implementer-prompt.md": [
             "Write your full report to [REPORT_FILE] in the plan's scratch dir",
@@ -510,6 +535,12 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "child of the review parent",
             "no reviewer can be dispatched",
         ],
+        "references/review-playbook.md": [
+            "artefact review freeze",
+            "artefact review check-ledger",
+            "artefact review settle",
+            "artefact review status",
+        ],
     },
     "retrospective": {
         "SKILL.md": [
@@ -527,6 +558,29 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "spec-from-issue": {
         "SKILL.md": [
             "work-queue url --issue <n>",
+        ],
+    },
+    "spec-revalidate": {
+        "SKILL.md": ["artefact spec drift"],
+        "references/drift-check.md": ["artefact spec drift"],
+    },
+    "security-review": {
+        "SKILL.md": ["artefact review freeze"],
+    },
+    "dual-blind-review": {
+        "SKILL.md": ["artefact review freeze", "artefact review check-ledger"],
+    },
+    "architect": {
+        "SKILL.md": [
+            "skill-msg report",
+            "ai-path brainstorm",
+        ],
+    },
+    "arena": {
+        "SKILL.md": [
+            "skill-msg report",
+            "ai-path evidence",
+            "artefact proof run",
         ],
     },
 }
@@ -579,8 +633,8 @@ def contract_check(skill: Path) -> list[str]:
 
 
 # STE prose check (point 6). A skill file is a prompt: a semicolon or a 30-word
-# sentence is a parse hazard, not a style opinion. scripts/ste_lint.py is a
-# vendored copy of the asd-ste100 skill's linter (provenance in its header).
+# sentence is a parse hazard, not a style opinion. The linter lives in the
+# ste-lint tool at dev-tools/ste-lint/ (provenance in its README).
 # Baseline = the hard count a file may not exceed. Entries freeze today's debt
 # in the stages that are not cleaned yet, so a file can only improve. A cleaned
 # file has no entry, which means zero.
@@ -606,7 +660,7 @@ STE_BASELINE: dict[str, int] = {
     "skills/output/prototype/SKILL.md": 16,
     "skills/output/prototype/references/tokens.md": 4,
     "skills/writing/asd-ste100/README.md": 21,
-    "skills/writing/asd-ste100/SKILL.md": 41,
+    "skills/writing/asd-ste100/SKILL.md": 40,
     "skills/writing/asd-ste100/references/writing-rules.md": 9,
     "skills/writing/clear-writing/SKILL.md": 4,
     "skills/writing/unslop/SKILL.md": 9,
@@ -614,15 +668,13 @@ STE_BASELINE: dict[str, int] = {
 
 
 def load_ste_linter():
-    """Import the vendored linter, or None when the helper is missing."""
-    import importlib.util
-    path = REPO / "scripts" / "ste_lint.py"
-    if not path.exists():
+    """Import the ste-lint tool module, or None when the helper is missing."""
+    import importlib
+    tool_dir = REPO / "dev-tools" / "ste-lint"
+    if not (tool_dir / "ste_lint" / "cli.py").exists():
         return None
-    spec = importlib.util.spec_from_file_location("ste_lint", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    sys.path.insert(0, str(tool_dir))
+    return importlib.import_module("ste_lint.cli")
 
 
 STE_LINT = load_ste_linter()
@@ -763,7 +815,8 @@ def default_check(skill: Path) -> list[str]:
 
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--skill") + 1] if "--skill" in argv else None
-    skills = find_skills()
+    all_skills = find_skills()
+    skills = all_skills
     if only:
         skills = [s for s in skills
                   if s.relative_to(REPO).as_posix() == only or s.name == only]
@@ -791,7 +844,7 @@ def main(argv: list[str]) -> int:
 
     if STE_LINT is None:
         failures += 1
-        print("FAIL scripts/ste_lint.py: missing; the STE prose check cannot run")
+        print("FAIL dev-tools/ste-lint/ste_lint/cli.py: missing; the STE prose check cannot run")
 
     print("--- nested skills ---")
     nest_errs = nested_skill_check()
@@ -815,7 +868,9 @@ def main(argv: list[str]) -> int:
         print(f"ok   {len(repo_files)} script files parse")
 
     print("--- vendored copies ---")
-    vend_errs = vendored_copies_check([p for s in skills for p in scan_files(s)])
+    vend_errs = vendored_copies_check(
+        [p for s in skills for p in scan_files(s)],
+        [p for s in all_skills for p in scan_files(s)])
     if vend_errs:
         failures += 1
         for e in vend_errs:

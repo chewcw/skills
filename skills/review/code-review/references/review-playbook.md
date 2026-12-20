@@ -108,7 +108,7 @@ With a contract, the payload has five paths, always all five:
 
 | Path | Why |
 |---|---|
-| 1. The diff — a file holding `git diff BASE..HEAD` (`git diff -U10`) | the target, frozen |
+| 1. The diff — the file printed on the `file:` line of `artefact review freeze --range BASE..HEAD` (or `--commit`, `--files`, `--diff`) | the target, frozen |
 | 2. The plan task file, or the spec file, or the human's ask pasted verbatim | the contract |
 | 3. Test command + the implementer's test-run output | the evidence, so the reviewer checks claims, not reruns |
 | 4. Repo conventions the reviewer must judge against (plan Global Constraints / spec conventions section) | the local standard |
@@ -129,7 +129,8 @@ Reviewer output: a findings ledger, one line each — `severity (Critical / Impo
 Minor), file:line, what, why`. Praise is not findings. Keep one short strengths line at
 most. Foreign severity words map in, they do not replace the three: `blocking` is
 Critical, `required` and `important` are Important, `nit` / `optional` / `suggestion` are
-Minor, `learning` and `praise` are dropped.
+Minor, `learning` and `praise` are dropped. Check the ledger with `artefact review check-ledger <file>`. A malformed line or a
+non-finding severity fails the check.
 
 Order the ledger by leverage: correctness and security first, then structural and missed
 simplifications, then everything else. If there is one structural problem and ten nits,
@@ -208,7 +209,7 @@ other**: each declares the other out of scope.
 ## Example payload
 
 ```
-review-package: /tmp/review-abc/diff.txt  # holds log, stat, full diff with -U10
+frozen: <the file: path from artefact review freeze>  # holds log, stat, full diff with -U10
 basis: contract — a plan file under $(ai-path plans)  # or a spec file, a pasted ask,
        # a named lens, or the implied baseline
 tests: npm test -- --runInBand  # exact command plus tail output
@@ -254,6 +255,11 @@ Commands in this skill show the bare name. Run each with the uvx prefix unless
 `work-queue` is already on PATH. Install locally (`uv tool install
 chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
 one job. The labels, gates and drift rules are printed by `work-queue docs`.
+
+Record each disposition with `artefact review settle <ledger> --finding N --disposition VALUE
+--evidence TEXT`. A reproduced fix maps to `addressed`. A refutation with evidence maps to
+`refuted`. A deferred Minor maps to `deferred`. An out-of-scope park maps to `parked`. A
+blocked finding maps to `blocked`. Show state with `artefact review status <ledger>`.
 
 ## The Loop
 

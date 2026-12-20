@@ -1,7 +1,7 @@
 ---
 name: spec-from-issue
 description: Write a spec from what the issue already carries, with no interview. Use it when an item is labeled agent:spec. Use it when you pick up spec work unattended or in an AFK run. Use it when a scope ticket or a triaged report needs to become a spec file another agent can plan from. Parks to human:triage instead of guessing when a readiness criterion cannot be answered from the material.
-compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Spec from an issue

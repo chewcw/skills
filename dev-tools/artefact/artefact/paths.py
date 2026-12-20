@@ -4,7 +4,8 @@ from pathlib import Path
 PLAN_INDEX = "00-index.md"
 _KEYS = {"plans": ("QUEUE_PLANS_DIR", ".ai/plans", True),
          "sdd": ("AI_SDD_DIR", ".ai/sdd", True),
-         "seal": ("QUEUE_SEAL_FILE", "SEAL.sha256", False)}
+         "seal": ("QUEUE_SEAL_FILE", "SEAL.sha256", False),
+         "specs": ("QUEUE_SPECS_DIR", ".ai/specs", True)}
 class Refused(Exception):
     pass
 def _git_root():
@@ -53,6 +54,8 @@ def _value(key):
     return value
 def plans_dir():
     return Path(_value("plans"))
+def specs_dir():
+    return Path(_value("specs"))
 def sdd_dir(name=""):
     base = Path(_value("sdd"))
     if name and ("/" in name or name in (".", "..")):

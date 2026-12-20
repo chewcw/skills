@@ -26,6 +26,7 @@ Moved to references/plan-details.md.
 - Do not search for specs, list spec dirs, or guess a candidate.
 - With `work-queue`, run `work-queue verify 2>&1 | grep '^V3'`. If the spec's issue appears, stop and name it. Without it, skip and say once.
 - Before planning, run `spec-revalidate`. If missing, follow `spec-drift.md`. A spec with `base` behind HEAD over `touches` stops the run until the user answers. With no `base`, say so once and treat it as unverified.
+- If the shape is contested or spans modules, run `architect` first. If `architect` is not installed, sketch two shapes inline in this plan.
 
 **Context:** `git-worktrees` at execution time is the single source of truth for placement. If missing, fall back to `.worktrees/<branch-name>` at the project root.
 

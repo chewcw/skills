@@ -89,6 +89,8 @@ work-queue: <version>
 
 ## Failure cases
 
+- **A failure after the issue exists.** `publish-spec --new` records `issue:` and `spec_in:` in the spec file before labels attach. A label failure exits 3 and the error names the retry command with `--kind` and `--priority`. A rerun of `--new` adopts the open issue whose body is the same marked spec body. Two or more matching open issues exit 1. Do not create or delete an issue by hand.
+
 - **A failed gate.** Exit 1 when the frontmatter records `gate: failed — …`. That is not a bug to work around: the marker is what makes an issue look specced, so a refused draft does not get one. Answer the recorded line, re-run the gate, then publish.
 
 - **Over 65536 bytes.** GitHub rejects the body or comment. The command stops with an error. Do not truncate: keep the file, open the issue with a link to it, and say the body did not fit.

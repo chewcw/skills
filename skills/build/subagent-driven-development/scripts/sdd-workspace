@@ -18,8 +18,8 @@
 # inside the plan resolves to its plan directory, so the index and any task
 # file yield the same workspace.
 #
-# Single source of truth for the workspace location, so task-brief and
-# review-package cannot drift to different directories.
+# Single source of truth for the workspace location, so
+# task-brief cannot drift from the review payload directory.
 #
 # Usage: sdd-workspace PLAN
 #        sdd-workspace --archive PLAN

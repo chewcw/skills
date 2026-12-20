@@ -1072,6 +1072,7 @@ def create_issue(
     extra_labels: list,
     dry: bool,
     priority_label: str = "",
+    on_created=None,
 ) -> str:
     if dry:
         print(f"would: gh issue create --title {title} --body-file <tmp>", file=sys.stderr)
@@ -1079,6 +1080,8 @@ def create_issue(
     num = tracker.get().create_issue(title, body_text, dry)
     if not num:
         return ""
+    if on_created is not None:
+        on_created(num)
     if rung:
         labels.apply_queue_label(num, rung, dry)
     if kind_label:
@@ -1091,12 +1094,34 @@ def create_issue(
     return num
 
 
+def _label_fail(path: str, n: int, kind: str, priority: str) -> None:
+    """Report a partial publish and the exact retry command, then exit 3."""
+    errors.drift(
+        f"publish incomplete for #{n}: labels. "
+        f"Retry: work-queue publish-spec --spec {path} --issue {n} "
+        f"--kind {kind} --priority {priority}"
+    )
+
+
 def _route_fail(path: str, n: int, missing: str) -> None:
     """Report a partial publish and the exact retry command, then exit 3."""
     errors.drift(
         f"publish incomplete for #{n}: {missing}. "
         f"Retry: work-queue publish-spec --spec {path} --issue {n}"
     )
+
+
+def _apply_route_labels(num, kind, priority, extra_labels, dry):
+    labels.apply_queue_label(num, "agent:plan", dry)
+    labels.clear_assignees(num, dry)
+    current = labels.labels_of(num) or ""
+    if kind and not labels.kind_in(current):
+        labels.add_label(num, kind, dry)
+    if priority and not labels.priority_in(current):
+        labels.add_label(num, priority, dry)
+    for label in extra_labels:
+        if label:
+            labels.add_label(num, label, dry)
 
 
 def cmd_publish_spec(args, dry) -> int:
@@ -1223,9 +1248,28 @@ def cmd_publish_spec(args, dry) -> int:
 
     extra_labels = list(supplied_labels)
 
+    # Read the open issues before the dry run so both runs make the same decision.
+    matches = []
+    if new:
+        open_issues = tracker.get().list_issues(state="open")
+        if open_issues is None:
+            errors.envfail("could not read the open issues")
+        matches = [
+            item["number"] for item in open_issues
+            if (item.get("body") or "").strip() == marked.strip()
+        ]
+        if len(matches) > 1:
+            errors.die(
+                "several open issues carry this spec body: "
+                + ", ".join(f"#{n}" for n in matches)
+            )
+
     # Dry run: validate and print the plan, write nothing.
     if dry:
-        target = "a new issue" if new else "#" + str(issue)
+        if new and matches:
+            target = "#" + str(matches[0])
+        else:
+            target = "a new issue" if new else "#" + str(issue)
         print(f"would: publish {path} to {target}")
         print(f"would: apply labels: " + " ".join(["agent:plan", kind, priority] + extra_labels).strip())
         print("would: post the triage marker if absent")
@@ -1237,12 +1281,40 @@ def cmd_publish_spec(args, dry) -> int:
 
     if new:
         tracker.get().preflight()
-        num = create_issue(topic, marked, kind, "agent:plan", extra_labels, False, priority)
-        if not num:
-            errors.die("could not create a spec issue")
+        labels.ensure_labels(False)
         spec_in = "body"
-        # Write the frontmatter as soon as the spec is published.
-        artefacts.set_frontmatter_fields(path, {"issue": str(num), "spec_in": spec_in})
+        if matches:
+            num = str(matches[0])
+            current_adopt_labels = labels.labels_of(int(num)) or ""
+            existing_kind = labels.kind_in(current_adopt_labels)
+            existing_priority = labels.priority_in(current_adopt_labels)
+            if existing_kind and existing_kind != kind:
+                errors.die(f"#{num} already has {existing_kind}")
+            if existing_priority and existing_priority != priority:
+                errors.die(f"#{num} already has {existing_priority}")
+            # Record the issue before labels attach so a failed label step can retry it.
+            artefacts.set_frontmatter_fields(path, {"issue": num, "spec_in": spec_in})
+            try:
+                _apply_route_labels(num, kind, priority, extra_labels, False)
+            except SystemExit:
+                _label_fail(path, int(num), kind, priority)
+            print(f"adopted existing issue #{num}")
+        else:
+            def record(created_num: str) -> None:
+                artefacts.set_frontmatter_fields(path, {"issue": created_num, "spec_in": "body"})
+
+            try:
+                num = create_issue(
+                    topic, marked, kind, "agent:plan", extra_labels, False, priority,
+                    on_created=record,
+                )
+            except SystemExit:
+                created = artefacts.frontmatter_field(path, "issue")
+                if created and created not in ("0", "none"):
+                    _label_fail(path, int(created), kind, priority)
+                raise
+            if not num:
+                errors.die("could not create a spec issue")
     else:
         num = str(issue)
         tracker.get().preflight()
@@ -1266,16 +1338,10 @@ def cmd_publish_spec(args, dry) -> int:
         # Write the frontmatter as soon as the spec is published.
         artefacts.set_frontmatter_fields(path, {"issue": str(num), "spec_in": spec_in})
         # Route the existing issue onto the plan rung and release any claim.
-        labels.apply_queue_label(num, "agent:plan", False)
-        labels.clear_assignees(num, False)
-        current_labels_now = labels.labels_of(num) or ""
-        if kind and not labels.kind_in(current_labels_now):
-            labels.add_label(num, kind, False)
-        if priority and not labels.priority_in(current_labels_now):
-            labels.add_label(num, priority, False)
-        for label in extra_labels:
-            if label:
-                labels.add_label(num, label, False)
+        try:
+            _apply_route_labels(num, kind, priority, extra_labels, False)
+        except SystemExit:
+            _label_fail(path, int(num), kind, priority)
 
     # Post the triage marker once when absent.
     if gates.comment_count(num, gates.TRIAGE_MARK) == 0:

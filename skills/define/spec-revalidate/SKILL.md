@@ -1,7 +1,7 @@
 ---
 name: spec-revalidate
 description: Check whether a spec still describes the code before a plan is written or a sealed plan is claimed. Reads the spec's base commit and touched paths, then compares both against HEAD. Classifies the drift as mechanical or semantic. Use before planning, before claiming a sealed plan, or when a spec looks stale. Not for writing a spec, a plan, or a code fix.
-compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
+compatibility: Requires work-queue and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Spec revalidate
@@ -34,16 +34,21 @@ From a plan index, when a caller starts from a plan:
 - `spec: <path>@<rev>`, the spec and the revision the plan was written from.
 - `base: <sha>`, the commit the task code blocks were written against.
 
+When the caller starts from a plan, pass `--plan-index <plan>/00-index.md`.
+
 A plan with neither field is older than this check. Warn once and carry on. A run that
 cannot compare anything must not stop.
 
 ## The check
 
-`references/drift-check.md` holds the procedure. Read that file and follow it. Do not
-restate it from memory.
+`references/drift-check.md` holds the procedure. It runs `artefact spec drift <file>`.
+Read that file and follow it. Do not restate it from memory.
 
 It ends in one of three places: the spec still holds, a mechanical amendment needs a yes,
 or the class is semantic and the run stops.
+
+`CLASS: clean` and `CLASS: unverified` mean the spec still holds. `CLASS: review` goes to
+the mechanical-or-semantic read. `CLASS: semantic-stop` stops.
 
 ## The report
 

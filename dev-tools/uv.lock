@@ -1,16 +1,26 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.9"
 
 [manifest]
 members = [
     "chewcw-ai-path",
+    "chewcw-artefact",
+    "chewcw-skill-msg",
     "chewcw-work-queue",
 ]
 
 [[package]]
 name = "chewcw-ai-path"
 source = { editable = "ai-path" }
+
+[[package]]
+name = "chewcw-artefact"
+source = { editable = "artefact" }
+
+[[package]]
+name = "chewcw-skill-msg"
+source = { editable = "skill-msg" }
 
 [[package]]
 name = "chewcw-work-queue"

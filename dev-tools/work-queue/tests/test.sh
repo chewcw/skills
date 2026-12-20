@@ -1004,7 +1004,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.24.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.26.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -2652,6 +2652,171 @@ out=$("$queue" docs 2>&1)
 contains "publish-spec --new requires --kind and --priority" "$out" "the docs state the new flags"
 contains "Scheduled work chosen by an explicit value" "$out" "the docs stop calling normal an automatic value"
 contains "publish-spec publishes a ready spec, records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line" "$out" "the docs state the full route"
+
+# dev-tools/work-queue/tests/test.sh
+spec_new() { # $1 topic, $2 path
+  printf -- '---\ntopic: %s\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' "$1" > "$2"
+}
+spec_issue() { # $1 topic
+  jq -r --arg t "$1" '[.issues[] | select(.body | startswith("<!-- spec: " + $t + " -->"))] | .[0].number' "$FAKEGH_STATE"
+}
+close_issue_state() { # $1 issue number
+  python3 - "$FAKEGH_STATE" "$1" <<'PY'
+import json, sys
+p, n = sys.argv[1], int(sys.argv[2])
+d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == n:
+        i["state"] = "CLOSED"
+json.dump(d, open(p, "w"), indent=1)
+PY
+}
+
+echo "T74 two open issues with the same marked body are refused"
+newrepo; seed; "$queue" init >/dev/null
+spec_new two-copies .ai/specs/two-copies.md
+"$queue" publish-spec --spec .ai/specs/two-copies.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
+check "the first publish exits 0" "$?" "0"
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+source = next(i for i in d["issues"] if i["body"].startswith("<!-- spec: two-copies -->"))
+d["issues"].append(dict(source, number=40, labels=[], comments=[]))
+json.dump(d, open(p, "w"), indent=1)
+PY
+spec_new two-copies .ai/specs/two-copies.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$("$queue" publish-spec --spec .ai/specs/two-copies.md --new --kind kind:feature --priority priority:normal 2>&1); rc=$?
+check "the publish exits 1" "$rc" "1"
+contains "several open issues carry this spec body" "$out" "the refusal names the clash"
+contains "#40" "$out" "the refusal names the extra issue"
+check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+check "the frontmatter still names no issue" "$(grep -c '^issue: 0$' .ai/specs/two-copies.md)" "1"
+
+echo "T75 a closed issue with the same marked body does not block a new issue"
+newrepo; seed; "$queue" init >/dev/null
+spec_new closed-copy .ai/specs/closed-copy.md
+"$queue" publish-spec --spec .ai/specs/closed-copy.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
+check "the first publish exits 0" "$?" "0"
+num=$(spec_issue closed-copy)
+close_issue_state "$num"
+spec_new closed-copy .ai/specs/closed-copy.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$("$queue" publish-spec --spec .ai/specs/closed-copy.md --new --kind kind:feature --priority priority:normal 2>&1); rc=$?
+check "the publish exits 0" "$rc" "0"
+check "a new issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$((before + 1))"
+case "$out" in *"adopted existing issue"*) bad "no adoption line for a closed copy" "$out" ;; *) ok "no adoption line for a closed copy" ;; esac
+
+echo "T79 an unreadable open-issue list stops the publish"
+newrepo; seed; "$queue" init >/dev/null
+spec_new unreadable .ai/specs/unreadable.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$(FAKEGH_FAIL_READS=issue-list "$queue" publish-spec --spec .ai/specs/unreadable.md --new --kind kind:feature --priority priority:normal 2>&1); rc=$?
+check "the publish exits 2" "$rc" "2"
+contains "could not read the open issues" "$out" "the refusal names the failed read"
+check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+
+clear_issue_labels() { # $1 issue number
+  python3 - "$FAKEGH_STATE" "$1" <<'INNER'
+import json, sys
+p, n = sys.argv[1], int(sys.argv[2])
+d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == n:
+        i["labels"] = []
+json.dump(d, open(p, "w"), indent=1)
+INNER
+}
+
+echo "T73 publish-spec --new adopts the open issue that carries the same marked spec"
+newrepo; seed; "$queue" init >/dev/null
+spec_new adopt-me .ai/specs/adopt-me.md
+"$queue" publish-spec --spec .ai/specs/adopt-me.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
+check "the first publish exits 0" "$?" "0"
+num=$(spec_issue adopt-me)
+clear_issue_labels "$num"
+spec_new adopt-me .ai/specs/adopt-me.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$("$queue" publish-spec --spec .ai/specs/adopt-me.md --new --kind kind:feature --priority priority:normal --dry-run 2>&1); check "the dry run exits 0" "$?" "0"
+contains "would: publish .ai/specs/adopt-me.md to #$num" "$out" "the dry run names the adopted issue"
+check "the dry run created no issue" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+check "the dry run wrote no frontmatter" "$(grep -c '^issue: 0$' .ai/specs/adopt-me.md)" "1"
+out=$("$queue" publish-spec --spec .ai/specs/adopt-me.md --new --kind kind:feature --priority priority:normal 2>&1); rc=$?
+check "the retry exits 0" "$rc" "0"
+contains "adopted existing issue #$num" "$out" "the retry names the adopted issue"
+check "no second issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+has "agent:plan" "$(labels_of_issue "$num")" "the rung landed on the adopted issue"
+has "kind:feature" "$(labels_of_issue "$num")" "the kind landed on the adopted issue"
+has "priority:normal" "$(labels_of_issue "$num")" "the priority landed on the adopted issue"
+check "the frontmatter names the adopted issue" "$(grep -c "^issue: $num$" .ai/specs/adopt-me.md)" "1"
+check "the frontmatter records the body shape" "$(grep -c '^spec_in: body$' .ai/specs/adopt-me.md)" "1"
+check "the triage marker posted once" "$(jq -r --argjson n "$num" '.issues[] | select(.number==$n) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
+check "the close-out line landed once" "$(grep -c "^Issue #$num: once the plan is sealed" .ai/specs/adopt-me.md)" "1"
+contains "route: agent:plan" "$out" "the route report still prints"
+
+# dev-tools/work-queue/tests/test.sh
+echo "T79b a label vocabulary failure creates no issue"
+newrepo; seed; "$queue" init >/dev/null
+spec_new vocab-fail .ai/specs/vocab-fail.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$(FAKEGH_FAIL_LABEL=agent:plan FAKEGH_FAIL_LABEL_TIMES=2 "$queue" publish-spec --spec .ai/specs/vocab-fail.md --new --kind kind:feature --priority priority:high 2>&1); rc=$?
+check "the publish exits 2" "$rc" "2"
+contains "could not create or update label 'agent:plan'" "$out" "the error names the label"
+check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+
+echo "T79c an adopted issue with a different kind label is refused"
+newrepo; seed; "$queue" init >/dev/null
+spec_new conflict .ai/specs/conflict.md
+"$queue" publish-spec --spec .ai/specs/conflict.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
+check "the first publish exits 0" "$?" "0"
+num=$(spec_issue conflict)
+python3 - "$FAKEGH_STATE" "$num" <<'PY'
+import json, sys
+p, n = sys.argv[1], int(sys.argv[2])
+d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == n:
+        i["labels"] = ["kind:bug"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+spec_new conflict .ai/specs/conflict.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$("$queue" publish-spec --spec .ai/specs/conflict.md --new --kind kind:feature --priority priority:normal 2>&1); rc=$?
+check "the publish exits 1" "$rc" "1"
+contains "already has kind:bug" "$out" "the refusal names the existing kind"
+check "no issue was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+check "the frontmatter still names no issue" "$(grep -c '^issue: 0$' .ai/specs/conflict.md)" "1"
+
+# dev-tools/work-queue/tests/test.sh
+echo "T79d a dropped label reports the route retry and records the issue"
+newrepo; seed; "$queue" init >/dev/null
+spec_new partial-fail .ai/specs/partial-fail.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$(FAKEGH_DROP_LABELS=agent:plan "$queue" publish-spec --spec .ai/specs/partial-fail.md --new --kind kind:feature --priority priority:high 2>&1); rc=$?
+check "the publish exits 3" "$rc" "3"
+contains "publish incomplete for #20: labels" "$out" "the error names the missing step"
+contains "Retry: work-queue publish-spec --spec .ai/specs/partial-fail.md --issue 20 --kind kind:feature --priority priority:high" "$out" "the error names the retry command"
+num=$(spec_issue partial-fail)
+check "the issue exists" "$(jq '.issues | length' "$FAKEGH_STATE")" "$((before + 1))"
+check "the frontmatter names the issue before labels attach" "$(grep -c "^issue: $num$" .ai/specs/partial-fail.md)" "1"
+check "the frontmatter records the body shape" "$(grep -c '^spec_in: body$' .ai/specs/partial-fail.md)" "1"
+out=$("$queue" publish-spec --spec .ai/specs/partial-fail.md --issue "$num" --kind kind:feature --priority priority:high 2>&1); rc=$?
+check "the retry exits 0" "$rc" "0"
+has "agent:plan" "$(labels_of_issue "$num")" "the rung landed on retry"
+has "kind:feature" "$(labels_of_issue "$num")" "the kind landed on retry"
+has "priority:high" "$(labels_of_issue "$num")" "the priority landed on retry"
+check "one triage marker after retry" "$(jq -r --argjson n "$num" '.issues[] | select(.number==$n) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
+check "no spec comment posted" "$(jq -r --argjson n "$num" '.issues[] | select(.number==$n) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "0"
+
+# dev-tools/work-queue/tests/test.sh
+echo "T79e the docs and README state the retry rule"
+out=$("$queue" docs 2>&1)
+contains "A retry adopts its open issue." "$out" "the reference names the adoption rule"
+contains "recorded in the spec file before labels attach" "$out" "the reference names the write order"
+readme=$(cat "$here/../README.md")
+contains "is safe to retry. It adopts an open issue whose body is the same marked spec" "$readme" "the README calls the command retry safe"
+contains "records the issue in the spec file before it attaches labels" "$readme" "the README names the write order"
 
 echo "T79 url prints the canonical issue URL"
 newrepo; seed

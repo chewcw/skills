@@ -74,8 +74,8 @@
   - `git fetch --tags`, then `git tag --list '<tool>-v*'` to list the tool tag series.
   - Pick the next number above the highest tag. Stop and report if the computed tag already exists.
   - Write `__version__` in `dev-tools/<tool>/<pkg>/__init__.py`. Update the `--version` assertion in `dev-tools/<tool>/tests/test.sh`. Run the tool tests. Then commit.
-- Then tag per tool so CI publishes to PyPI (one workflow per tag prefix: `release-ai-path.yml` on `ai-path-v*`, `release-work-queue.yml` on `work-queue-v*`, `release-artefact.yml` on `artefact-v*`, `release-skill-msg.yml` on `skill-msg-v*`):
-  - `git tag ai-path-v<next>`, `git tag work-queue-v<next>`, `git tag artefact-v<next>`, `git tag skill-msg-v<next>` — tag only the tool you changed.
+- Then tag per tool so CI publishes to PyPI (one workflow per tag prefix: `release-ai-path.yml` on `ai-path-v*`, `release-work-queue.yml` on `work-queue-v*`, `release-artefact.yml` on `artefact-v*`, `release-skill-msg.yml` on `skill-msg-v*`, `release-ste-lint.yml` on `ste-lint-v*`):
+  - `git tag ai-path-v<next>`, `git tag work-queue-v<next>`, `git tag artefact-v<next>`, `git tag skill-msg-v<next>`, `git tag ste-lint-v<next>` — tag only the tool you changed.
   - The gate (`bump_tool_ref.py --check`, `--audit`) fails on a hand-edited install reference or a pin.
 
 ## Prompt budget
@@ -98,6 +98,8 @@ python3 scripts/validate_skills.py            # all skills
 python3 scripts/validate_skills.py --skill triage   # one skill
 ```
 
+For an edit to a skill, run `python3 scripts/validate_skills.py --skill <name>` as the edit-time check. It compares the vendored reference bodies across all skills, so a drifted copy fails in about 0.1 seconds.
+
 It checks, per skill: no file refs escape the skill folder (`../`, `skills/...`,
 `other-skill/...` prefixes), every referenced `references/`/`scripts/`/`assets/`/
 `examples/` file exists, scripts parse (`bash -n`, `node --check`, `py_compile`),
@@ -111,8 +113,8 @@ each contract check can fail; CI runs it. Exit 0 required.
 
 Every skill's prose is also checked as a prompt, not as documentation: no
 semicolons, no sentence over 25 words, no rotating synonyms for one action.
-The check runs the vendored `scripts/ste_lint.py` (a copy of the `asd-ste100`
-skill's linter — keep both in sync) against `STE_BASELINE` in
+The check runs the `ste-lint` tool source in `dev-tools/ste-lint/` against
+`STE_BASELINE` in
 `scripts/validate_skills.py`. A file with no entry must score zero. An entry is
 a frozen count for a file not cleaned yet, and it may only go down. Cleaning a
 file means fixing its findings and deleting its baseline line. The same test

@@ -14,7 +14,7 @@ out="" err="" code=0
 run() { out=$("$sm" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
 
 run --version
-check "version prints" "$out" "0.1.0"
+check "version prints" "$out" "0.1.1"
 
 run question --id Q4 --title "Integration choice" \
   --option "Merge locally" --option "Push and create a PR" --option "Keep as-is" --default C

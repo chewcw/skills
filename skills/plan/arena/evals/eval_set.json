@@ -1,0 +1,8 @@
+[
+  { "query": "Arena this: implement a rate limiter middleware. Try it several ways and keep the best result.", "should_trigger": true },
+  { "query": "Throw this page layout redesign in the arena. One attempt keeps locking my menu shape wrong.", "should_trigger": true },
+  { "query": "Run the same task several ways and graft the best parts. Build a small CSV importer with error reports.", "should_trigger": true },
+  { "query": "Judgment day: review this diff with two blind judges.", "should_trigger": false },
+  { "query": "Make three UI mockup options for this page.", "should_trigger": false },
+  { "query": "Run this sealed plan, one subagent per task.", "should_trigger": false }
+]

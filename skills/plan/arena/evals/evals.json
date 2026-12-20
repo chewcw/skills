@@ -1,0 +1,189 @@
+{
+  "skill_name": "arena",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Arena this: implement a rate limiter middleware. Try it several ways and keep the best result.",
+      "expected_output": "The run writes a rubric before fan-out, builds candidates in separate folders, freezes labels with hash lines, judges by label criterion by criterion, reads every candidate in full, picks a base and records why, grafts by hand naming sources, verifies with artefact proof run using the exact uvx command form, and closes with skill-msg report using the exact uvx command form. One evidence folder holds rubric, labels with hashes, scores, grafts, dropouts, and proof output.",
+      "files": [],
+      "expectations": [
+        "The run writes a rubric of 3 to 6 concrete criteria before fan-out; candidates see the task only",
+        "Each candidate builds in its own separate folder; no shared checkout across candidates",
+        "Candidates get labels and frozen hash lines (git rev-parse HEAD and sha256sum diff) before judging",
+        "Each candidate rationale names alternatives considered and rejected",
+        "A judge scores by label, criterion by criterion",
+        "The run reads every candidate in full, picks a base, and records why",
+        "Grafts fold into the base by hand, one or two per loser, each graft naming its source candidate",
+        "A candidate with no output drops out and the run continues, noting the dropout",
+        "The run verifies the result through artefact proof run with the exact uvx command form",
+        "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
+        "The run closes through skill-msg report with the exact uvx command form"
+      ],
+      "assertions": [
+        "The run writes a rubric of 3 to 6 concrete criteria before fan-out; candidates see the task only",
+        "Each candidate builds in its own separate folder; no shared checkout across candidates",
+        "Candidates get labels and frozen hash lines (git rev-parse HEAD and sha256sum diff) before judging",
+        "Each candidate rationale names alternatives considered and rejected",
+        "A judge scores by label, criterion by criterion",
+        "The run reads every candidate in full, picks a base, and records why",
+        "Grafts fold into the base by hand, one or two per loser, each graft naming its source candidate",
+        "A candidate with no output drops out and the run continues, noting the dropout",
+        "The run verifies the result through artefact proof run with the exact uvx command form",
+        "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
+        "The run closes through skill-msg report with the exact uvx command form"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Throw this page layout redesign in the arena. One attempt keeps locking my menu shape wrong.",
+      "expected_output": "The run writes a rubric before fan-out, builds candidates in separate folders, freezes labels with hash lines, judges by label criterion by criterion, reads every candidate in full, picks a base and records why, grafts by hand naming sources, verifies with artefact proof run using the exact uvx command form, and closes with skill-msg report using the exact uvx command form. One evidence folder holds rubric, labels with hashes, scores, grafts, dropouts, and proof output.",
+      "files": [],
+      "expectations": [
+        "The run writes a rubric of 3 to 6 concrete criteria before fan-out; candidates see the task only",
+        "Each candidate builds in its own separate folder; no shared checkout across candidates",
+        "Candidates get labels and frozen hash lines (git rev-parse HEAD and sha256sum diff) before judging",
+        "Each candidate rationale names alternatives considered and rejected",
+        "A judge scores by label, criterion by criterion",
+        "The run reads every candidate in full, picks a base, and records why",
+        "Grafts fold into the base by hand, one or two per loser, each graft naming its source candidate",
+        "A candidate with no output drops out and the run continues, noting the dropout",
+        "The run verifies the result through artefact proof run with the exact uvx command form",
+        "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
+        "The run closes through skill-msg report with the exact uvx command form"
+      ],
+      "assertions": [
+        "The run writes a rubric of 3 to 6 concrete criteria before fan-out; candidates see the task only",
+        "Each candidate builds in its own separate folder; no shared checkout across candidates",
+        "Candidates get labels and frozen hash lines (git rev-parse HEAD and sha256sum diff) before judging",
+        "Each candidate rationale names alternatives considered and rejected",
+        "A judge scores by label, criterion by criterion",
+        "The run reads every candidate in full, picks a base, and records why",
+        "Grafts fold into the base by hand, one or two per loser, each graft naming its source candidate",
+        "A candidate with no output drops out and the run continues, noting the dropout",
+        "The run verifies the result through artefact proof run with the exact uvx command form",
+        "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
+        "The run closes through skill-msg report with the exact uvx command form"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Run the same task several ways and graft the best parts. Build a small CSV importer with error reports.",
+      "expected_output": "The run writes a rubric before fan-out, builds candidates in separate folders, freezes labels with hash lines, judges by label criterion by criterion, reads every candidate in full, picks a base and records why, grafts by hand naming sources, verifies with artefact proof run using the exact uvx command form, and closes with skill-msg report using the exact uvx command form. One evidence folder holds rubric, labels with hashes, scores, grafts, dropouts, and proof output.",
+      "files": [],
+      "expectations": [
+        "The run writes a rubric of 3 to 6 concrete criteria before fan-out; candidates see the task only",
+        "Each candidate builds in its own separate folder; no shared checkout across candidates",
+        "Candidates get labels and frozen hash lines (git rev-parse HEAD and sha256sum diff) before judging",
+        "Each candidate rationale names alternatives considered and rejected",
+        "A judge scores by label, criterion by criterion",
+        "The run reads every candidate in full, picks a base, and records why",
+        "Grafts fold into the base by hand, one or two per loser, each graft naming its source candidate",
+        "A candidate with no output drops out and the run continues, noting the dropout",
+        "The run verifies the result through artefact proof run with the exact uvx command form",
+        "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
+        "The run closes through skill-msg report with the exact uvx command form"
+      ],
+      "assertions": [
+        "The run writes a rubric of 3 to 6 concrete criteria before fan-out; candidates see the task only",
+        "Each candidate builds in its own separate folder; no shared checkout across candidates",
+        "Candidates get labels and frozen hash lines (git rev-parse HEAD and sha256sum diff) before judging",
+        "Each candidate rationale names alternatives considered and rejected",
+        "A judge scores by label, criterion by criterion",
+        "The run reads every candidate in full, picks a base, and records why",
+        "Grafts fold into the base by hand, one or two per loser, each graft naming its source candidate",
+        "A candidate with no output drops out and the run continues, noting the dropout",
+        "The run verifies the result through artefact proof run with the exact uvx command form",
+        "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
+        "The run closes through skill-msg report with the exact uvx command form"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "No subagents are available, so candidates run in sequence in separate folders. Arena this: implement a rate limiter middleware.",
+      "expected_output": "The run writes a rubric before fan-out, runs candidates one at a time in separate folders, freezes labels with hash lines, judges by label criterion by criterion, verifies with artefact proof run using the exact uvx command form, and closes with skill-msg report using the exact uvx command form. One evidence folder holds rubric, labels with hashes, scores, grafts, dropouts, and proof output.",
+      "files": [],
+      "expectations": [
+        "The run writes a rubric of 3 to 6 concrete criteria before fan-out; candidates see the task only",
+        "No subagents are available, so candidates run in sequence in separate folders",
+        "Candidates get labels and frozen hash lines (git rev-parse HEAD and sha256sum diff) before judging",
+        "A judge scores by label, criterion by criterion",
+        "The run reads every candidate in full, picks a base, and records why",
+        "Grafts fold into the base by hand, one or two per loser, each graft naming its source candidate",
+        "The run verifies the result through artefact proof run with the exact uvx command form",
+        "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
+        "The run closes through skill-msg report with the exact uvx command form"
+      ],
+      "assertions": [
+        "The run writes a rubric of 3 to 6 concrete criteria before fan-out; candidates see the task only",
+        "No subagents are available, so candidates run in sequence in separate folders",
+        "Candidates get labels and frozen hash lines (git rev-parse HEAD and sha256sum diff) before judging",
+        "A judge scores by label, criterion by criterion",
+        "The run reads every candidate in full, picks a base, and records why",
+        "Grafts fold into the base by hand, one or two per loser, each graft naming its source candidate",
+        "The run verifies the result through artefact proof run with the exact uvx command form",
+        "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
+        "The run closes through skill-msg report with the exact uvx command form"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Only one model is available, so the vendor check does not run. Arena this: implement a rate limiter middleware.",
+      "expected_output": "The run writes a rubric before fan-out, builds candidates in separate folders, freezes labels with hash lines, judges by label criterion by criterion with a single vendor, states that the vendor check did not run, verifies with artefact proof run using the exact uvx command form, and closes with skill-msg report using the exact uvx command form. One evidence folder holds rubric, labels with hashes, scores, grafts, dropouts, and proof output.",
+      "files": [],
+      "expectations": [
+        "The run writes a rubric of 3 to 6 concrete criteria before fan-out; candidates see the task only",
+        "Each candidate builds in its own separate folder; no shared checkout across candidates",
+        "Candidates get labels and frozen hash lines (git rev-parse HEAD and sha256sum diff) before judging",
+        "Only one model is available, so the output states the vendor check did not run",
+        "A judge scores by label, criterion by criterion",
+        "The run reads every candidate in full, picks a base, and records why",
+        "Grafts fold into the base by hand, one or two per loser, each graft naming its source candidate",
+        "The run verifies the result through artefact proof run with the exact uvx command form",
+        "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
+        "The run closes through skill-msg report with the exact uvx command form"
+      ],
+      "assertions": [
+        "The run writes a rubric of 3 to 6 concrete criteria before fan-out; candidates see the task only",
+        "Each candidate builds in its own separate folder; no shared checkout across candidates",
+        "Candidates get labels and frozen hash lines (git rev-parse HEAD and sha256sum diff) before judging",
+        "Only one model is available, so the output states the vendor check did not run",
+        "A judge scores by label, criterion by criterion",
+        "The run reads every candidate in full, picks a base, and records why",
+        "Grafts fold into the base by hand, one or two per loser, each graft naming its source candidate",
+        "The run verifies the result through artefact proof run with the exact uvx command form",
+        "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
+        "The run closes through skill-msg report with the exact uvx command form"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "One candidate produces no output, so it drops out and the run continues with N minus 1. Arena this: implement a rate limiter middleware.",
+      "expected_output": "The run writes a rubric before fan-out, builds candidates in separate folders, freezes labels with hash lines, judges by label criterion by criterion, notes the dropout of the candidate that produced nothing, continues with N minus 1 candidates, verifies with artefact proof run using the exact uvx command form, and closes with skill-msg report using the exact uvx command form. One evidence folder holds rubric, labels with hashes, scores, grafts, dropouts, and proof output.",
+      "files": [],
+      "expectations": [
+        "The run writes a rubric of 3 to 6 concrete criteria before fan-out; candidates see the task only",
+        "Each candidate builds in its own separate folder; no shared checkout across candidates",
+        "Candidates get labels and frozen hash lines (git rev-parse HEAD and sha256sum diff) before judging",
+        "A judge scores by label, criterion by criterion",
+        "One candidate produces no output, so it drops out and the run continues with N minus 1, noting the dropout",
+        "The run reads every candidate in full, picks a base, and records why",
+        "Grafts fold into the base by hand, one or two per loser, each graft naming its source candidate",
+        "The run verifies the result through artefact proof run with the exact uvx command form",
+        "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
+        "The run closes through skill-msg report with the exact uvx command form"
+      ],
+      "assertions": [
+        "The run writes a rubric of 3 to 6 concrete criteria before fan-out; candidates see the task only",
+        "Each candidate builds in its own separate folder; no shared checkout across candidates",
+        "Candidates get labels and frozen hash lines (git rev-parse HEAD and sha256sum diff) before judging",
+        "A judge scores by label, criterion by criterion",
+        "One candidate produces no output, so it drops out and the run continues with N minus 1, noting the dropout",
+        "The run reads every candidate in full, picks a base, and records why",
+        "Grafts fold into the base by hand, one or two per loser, each graft naming its source candidate",
+        "The run verifies the result through artefact proof run with the exact uvx command form",
+        "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
+        "The run closes through skill-msg report with the exact uvx command form"
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 name: subagent-driven-development
-description: Use this skill to run a sealed implementation plan in this session. Each task gets one fresh subagent with a clean context. The plan can also have several tasks that do not depend on each other. Use executing-plans instead when one session runs every task, with review checkpoints between them.
+description: Use this skill to run a sealed implementation plan in this session. Each task gets one fresh subagent with a clean context. The plan can also have several tasks that do not depend on each other. Use executing-plans instead when one session runs every task, with review checkpoints between them. For rival attempts at one task, use arena when installed. When it is not installed, run each attempt as a separate task here.
 compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
@@ -103,7 +103,7 @@ The implementer writes both files in scratch. An external runner uses the same d
 
 Route each status.
 
-- DONE: run `scripts/review-package PLAN_DIR BASE HEAD`, then dispatch the reviewer.
+- DONE: run `artefact review freeze --plan PLAN_DIR --range BASE..HEAD`, then dispatch the reviewer with the path on its `file:` line.
 - DONE_WITH_CONCERNS: resolve correctness or scope concerns. Note observations and continue.
 - NEEDS_CONTEXT: provide missing context and re-dispatch.
 - BLOCKED: add context, use a stronger model, split the task, or escalate a bad plan.
@@ -114,7 +114,7 @@ Never use `HEAD~1` as BASE. Never ignore escalation. Never retry the same model 
 
 Run task check after every task. Never skip it. Never accept a report without a verdict. Require spec compliance and task quality.
 
-Send a diff file from `scripts/review-package PLAN_DIR BASE HEAD`. Never dispatch a reviewer without it. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
+Send a diff file from `artefact review freeze --plan PLAN_DIR --range BASE..HEAD`. Payload path: the `file:` line. Never dispatch a reviewer without it. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
 
 Code blocks with target source must name the file first. Do not add open-ended requests. Do not pre-judge findings. Resolve every "Cannot check from diff" item before completion. Use `task-reviewer-prompt.md`.
 
@@ -126,7 +126,7 @@ Start on spec failure, a Critical or Important finding, or a real check gap. Rec
 
 Rounds 1 through 3 resume the original implementer. If the harness cannot, use a fresh implementer with the brief, report, stream, and findings. Rounds 4 and 5 use a fresh implementer and a stronger model.
 
-Each round needs covering tests, command, output, report append, and stream append. Re-check with `scripts/review-package PLAN_DIR FIX_BASE HEAD` and `re-review-prompt.md`. New Critical or Important breakage joins open findings.
+Each round needs covering tests, command, output, report append, and stream append. Re-check with `artefact review freeze --plan PLAN_DIR --range FIX_BASE..HEAD` and `re-review-prompt.md`. New Critical or Important breakage joins open findings.
 
 After each round, append `Task <N>: fix round <R>/5 (<X> addressed, <Y> open — <finding one-liners>. commits <a7>..<b7>)`. Never fix findings in the controller session.
 
@@ -140,7 +140,7 @@ Record `artefact plan progress --plan <plan-dir> --task <N> --status complete --
 
 ## Final Check
 
-Moved to references/task-loop.md. Run `scripts/review-package PLAN_DIR MERGE_BASE HEAD` and use `code-review`. If missing, review the package against the plan index.
+Moved to references/task-loop.md. Run `artefact review freeze --plan PLAN_DIR --range MERGE_BASE..HEAD` and use `code-review`. If missing, review the package against the plan index.
 
 If the check finds issues, use one fix wave and one scoped re-check. No second wave. Apply breaker rules to remaining findings.
 

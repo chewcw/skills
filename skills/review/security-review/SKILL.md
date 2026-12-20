@@ -1,7 +1,7 @@
 ---
 name: security-review
 description: Review a diff, feature, or design for security defects before merge. First threat-model the trust boundaries it touches. Then check the changed code against OWASP categories. Then check the dependencies it adds. Use it when the diff touches auth, sessions, permissions, money, user input, file or SQL access, secrets, crypto, or an external integration. Use it when a reviewer says "run the security lens". Use it when the code-review loop needs its security finding to cite a CWE instead of an opinion. Not a penetration test and not a compliance audit.
-compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue
+compatibility: Requires work-queue and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Security Review
@@ -56,8 +56,7 @@ or generated code. Say which of those applied — do not skip silently.
 | `dual-blind-review` | escalation when a security finding is contested or stakes are high |
 
 Do not re-derive the diff. Take the one `code-review` already froze. If you are
-here without a review loop running, freeze your own: `git diff -U10 BASE..HEAD`
-into a file, and treat that as the target for every step below.
+here without a review loop running, freeze your own: run `artefact review freeze --range BASE..HEAD` and use the `file:` path.
 
 ## Step 1 — Threat model what the diff touches
 
@@ -126,6 +125,8 @@ Same ledger shape as `code-review`, one line each. The addition is the id.
 ```
 severity (Critical / Important / Minor), file:line, CWE-<n>, what, why it is reachable
 ```
+
+Use `artefact review check-ledger` on findings.
 
 - **Severity by reachability, not by category.** A SQL injection behind
   `is_admin` and an internal-only cron is not the same as one on the public

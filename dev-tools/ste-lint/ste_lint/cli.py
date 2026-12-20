@@ -6,18 +6,21 @@ flags hedges or modality (may/might/could): the skill treats confidence as
 content, and a linter that pressures hedges out would rewrite claims.
 
 Usage:
-    ste-lint.py FILE [FILE ...]
-    echo "text" | ste-lint.py [--json]
-    ste-lint.py --baseline 5 FILE      # pass unless hard violations exceed 5
-    ste-lint.py --disable passive-voice,present-perfect FILE
-    ste-lint.py --selftest
+    ste-lint FILE [FILE ...]
+    echo "text" | ste-lint [--json]
+    ste-lint --baseline 5 FILE      # pass unless hard violations exceed 5
+    ste-lint --disable passive-voice,present-perfect FILE
+    ste-lint --selftest
 
 Exit 1 when hard ("advisory-free") violations exceed the baseline (default 0).
 Advisory findings (passive voice, compound tenses) never fail the run.
 """
+import argparse
 import json
 import re
 import sys
+
+from ste_lint import __version__
 
 # ponytail: regex heuristics, not a parser. No noun-cluster rule — needs POS
 # tagging to avoid constant false positives; add spaCy-backed rule if ever needed.
@@ -446,41 +449,41 @@ def selftest():
     print("selftest OK")
 
 
-def main(argv):
-    if "--selftest" in argv:
+def build_parser():
+    parser = argparse.ArgumentParser(prog="ste-lint")
+    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("files", nargs="*", metavar="FILE")
+    parser.add_argument("--json", action="store_true", dest="as_json")
+    parser.add_argument("--baseline", type=int, default=0)
+    parser.add_argument("--disable", default="")
+    parser.add_argument("--selftest", action="store_true")
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    if args.selftest:
         selftest()
         return 0
-    as_json = "--json" in argv
-    baseline = 0
-    disabled = set()
-    paths = []
-    i = 0
-    while i < len(argv):
-        a = argv[i]
-        if a == "--baseline":
-            i += 1
-            baseline = int(argv[i])
-        elif a == "--disable":
-            i += 1
-            disabled = set(argv[i].split(","))
-        elif not a.startswith("--"):
-            paths.append(a)
-        i += 1
-
+    disabled = set(args.disable.split(",")) if args.disable else set()
     findings, words_total = [], 0
-    if paths:
-        for p in paths:
-            f, w = lint(open(p, encoding="utf-8").read(), filename=p)
-            findings.extend(f)
-            words_total += w
+    if args.files:
+        for p in args.files:
+            try:
+                text = open(p, encoding="utf-8").read()
+            except (OSError, UnicodeDecodeError) as exc:
+                print(f"ste-lint: {p}: {exc}", file=sys.stderr)
+                return 2
+            found, words = lint(text, filename=p)
+            findings.extend(found)
+            words_total += words
     else:
         findings, words_total = lint(sys.stdin.read())
-
     findings = [f for f in findings if f["rule"] not in disabled]
     hard_count = sum(1 for f in findings if f["level"] == "advisory-free")
-    report(findings, words_total, as_json, hard_count, baseline)
-    return 1 if hard_count > baseline else 0
+    report(findings, words_total, args.as_json, hard_count, args.baseline)
+    return 1 if hard_count > args.baseline else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main())

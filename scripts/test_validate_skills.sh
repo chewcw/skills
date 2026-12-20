@@ -29,10 +29,13 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/intake/triage" \
   "$tmp/skills/intake/capture" \
   "$tmp/skills/review/code-review" \
+  "$tmp/skills/review/code-review/references" \
   "$tmp/skills/ship/retrospective" \
   "$tmp/skills/define/spec-to-issue" \
   "$tmp/skills/ship/finish-branch" \
-  "$tmp/skills/define/spec-from-issue"
+  "$tmp/skills/define/spec-from-issue" \
+  "$tmp/skills/plan/architect" \
+  "$tmp/skills/plan/arena"
 # The fake executing-plans fixture carries no flat site, while the real
 # INTERP_BASELINE freezes one. Drop that entry from every temp gate copy.
 # After Task 5 deletes the entry upstream there is nothing to strip.
@@ -42,6 +45,7 @@ reset_gate() {
 import pathlib, sys
 p = pathlib.Path(sys.argv[1]); t = p.read_text()
 for line in ('    "skills/build/executing-plans/SKILL.md": 1,\n',
+             '    "skills/define/grill-to-spec/SKILL.md": 1,\n',
              '    "skills/intake/triage/SKILL.md": 12,\n',
              '    "skills/intake/capture/SKILL.md": 7,\n'):
     t = t.replace(line, '', 1)
@@ -49,7 +53,9 @@ p.write_text(t)
 PY
 }
 reset_gate
-cp "$here/ste_lint.py" "$tmp/scripts/ste_lint.py"
+mkdir -p "$tmp/dev-tools/ste-lint/ste_lint"
+cp "$here/../dev-tools/ste-lint/ste_lint/__init__.py" "$tmp/dev-tools/ste-lint/ste_lint/__init__.py"
+cp "$here/../dev-tools/ste-lint/ste_lint/cli.py" "$tmp/dev-tools/ste-lint/ste_lint/cli.py"
 
 cat > "$tmp/skills/plan/writing-plans/SKILL.md" <<'MD'
 ---
@@ -86,6 +92,7 @@ Run `git ls-remote --tags origin` before the first dispatch.
 Record one ledger line for it.
 Amend a mechanical mismatch in the task brief. Stop on a semantic one.
 Use `artefact plan progress` for every ledger write. Run `artefact plan verify <plan-dir>` before Task 1.
+Freeze the diff with `artefact review freeze` before dispatching the reviewer.
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/implementer-prompt.md" <<'MD'
@@ -163,6 +170,15 @@ Link each finding ticket as a child of the review parent.
 When no reviewer can be dispatched, self-review the diff.
 MD
 
+cat > "$tmp/skills/review/code-review/references/review-playbook.md" <<'MD'
+# Review playbook
+
+Freeze with `artefact review freeze`.
+Check with `artefact review check-ledger`.
+Settle with `artefact review settle`.
+Status with `artefact review status`.
+MD
+
 cat > "$tmp/skills/ship/retrospective/SKILL.md" <<'MD'
 ---
 name: retrospective
@@ -214,12 +230,33 @@ description: writes a spec from an issue
 Report the URL from `work-queue url --issue <n>`.
 MD
 
+cat > "$tmp/skills/plan/architect/SKILL.md" <<'MD'
+---
+name: architect
+description: writes a spec
+---
+
+skill-msg report
+ai-path brainstorm
+MD
+
+cat > "$tmp/skills/plan/arena/SKILL.md" <<'MD'
+---
+name: arena
+description: proves a change
+---
+
+skill-msg report
+ai-path evidence
+artefact proof run
+MD
+
 cp -R "$tmp/skills" "$pristine/skills"
 restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "12 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "14 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -500,6 +537,41 @@ drop_needle ship/retrospective/SKILL.md "child of the retro parent"
 run_gate; check "a lost retro link needle exits 1" "$code" "1"
 check_contains "the refusal names the retro skill" "$out" "ship/retrospective/SKILL.md"
 
+# Architect and arena closing-command needles fail when lost.
+echo "architect and arena closing commands"
+reset_gate
+restore
+drop_needle plan/architect/SKILL.md "skill-msg report"
+run_gate; check "a lost architect report needle exits 1" "$code" "1"
+check_contains "the refusal names the architect skill" "$out" "plan/architect/SKILL.md"
+check_contains "the refusal names the lost token" "$out" "skill-msg report"
+reset_gate
+restore
+drop_needle plan/architect/SKILL.md "ai-path brainstorm"
+run_gate; check "a lost architect brainstorm needle exits 1" "$code" "1"
+check_contains "the refusal names the architect skill" "$out" "plan/architect/SKILL.md"
+check_contains "the refusal names the lost token" "$out" "ai-path brainstorm"
+reset_gate
+restore
+drop_needle plan/arena/SKILL.md "skill-msg report"
+run_gate; check "a lost arena report needle exits 1" "$code" "1"
+check_contains "the refusal names the arena skill" "$out" "plan/arena/SKILL.md"
+check_contains "the refusal names the lost token" "$out" "skill-msg report"
+reset_gate
+restore
+drop_needle plan/arena/SKILL.md "ai-path evidence"
+run_gate; check "a lost arena evidence needle exits 1" "$code" "1"
+check_contains "the refusal names the arena skill" "$out" "plan/arena/SKILL.md"
+check_contains "the refusal names the lost token" "$out" "ai-path evidence"
+reset_gate
+restore
+drop_needle plan/arena/SKILL.md "artefact proof run"
+run_gate; check "a lost arena proof needle exits 1" "$code" "1"
+check_contains "the refusal names the arena skill" "$out" "plan/arena/SKILL.md"
+check_contains "the refusal names the lost token" "$out" "artefact proof run"
+reset_gate
+restore
+
 # Nested skill: a SKILL.md below another SKILL.md must fail the gate.
 echo "nested skill"
 reset_gate
@@ -560,6 +632,34 @@ check_contains "the refusal names the lost behaviour contract" "$out" "behaviour
 check_contains "the refusal names the heading" "$out" "### 7. Record the triage decision"
 restore
 run_gate; check "restored tree passes after the triage record cases" "$code" "0"
+
+# Vendored spec-format drift: the gate compares bodies from the first heading.
+echo "vendored spec-format copies"
+restore
+mkdir -p "$tmp/skills/define/grill-to-spec/references" \
+         "$tmp/skills/define/spec-from-issue/references" \
+         "$tmp/skills/define/spec-to-issue/references"
+cat > "$tmp/skills/define/grill-to-spec/SKILL.md" <<'MD'
+---
+name: grill-to-spec
+description: writes a spec from a chat
+---
+
+Stops at the spec file.
+MD
+for s in define/grill-to-spec define/spec-from-issue define/spec-to-issue; do
+  printf '<!-- provenance for %s -->\n\n# The spec format\n\nWrong header for %s.\n\n## Shared\n\nShared body.\n' "$s" "$s" \
+    > "$tmp/skills/$s/references/spec-format.md"
+done
+run_gate; check "different top headers pass" "$code" "0"
+check_contains "the shared spec-format body passes" "$out" "every duplicated script is identical"
+printf '\nDrift.\n' >> "$tmp/skills/define/spec-to-issue/references/spec-format.md"
+run_gate; check "a drifted spec-format copy exits 1" "$code" "1"
+check_contains "the spec-format refusal names the file" "$out" "spec-format.md"
+check_contains "the spec-format refusal names the copy" "$out" "define/spec-to-issue"
+out=$(python3 "$tmp/scripts/validate_skills.py" --skill grill-to-spec 2>&1); check "the fast command names the drift" "$?" "1"
+check_contains "the fast command reports spec-format drift" "$out" "spec-format.md"
+restore
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
