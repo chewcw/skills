@@ -59,7 +59,7 @@ KINDS["inline:file"] = {
               "Tasks": "- [ ] 1. <one action> — Verify: `<command>`"},
     "preamble": "# <the change, one line>"}
 KINDS["inbox:file"] = {
-    "fields": [("title", "<name>"), ("kind", "task"), ("status", "local-only"), ("captured", "YYYY-MM-DD")],
+    "fields": [("status", "local-only"), ("captured", "YYYY-MM-DD"), ("title", "<name>"), ("kind", "task")],
     "headings": ["What", "Where seen", "Why not now"],
     "tables": {},
     "seeds": {"Where seen": "- Task or step: <plan task, skill step>\n- Command: `<command>`\n- Output: <one or two lines, or \"none\">"},
@@ -343,9 +343,9 @@ def findings(text, defn):
     return found
 
 
-def render(defn):
+def render(defn, body_only=False):
     blocks = []
-    if defn["fields"]:
+    if defn["fields"] and not body_only:
         frontmatter = ["---"]
         for name, seed in defn["fields"]:
             frontmatter.append(f"{name}: {seed}")
@@ -466,17 +466,21 @@ def _dict_seed(defn, name):
 
 
 def cmd_format(args):
-    both = (getattr(args, "check", "") or "") and (getattr(args, "write", "") or "")
+    body_only = getattr(args, "body_only", False)
+    check = getattr(args, "check", "") or ""
+    write = getattr(args, "write", "") or ""
+    both = check and write
     if both:
         print("error: use only one of --check and --write", file=sys.stderr)
+        return 2
+    if body_only and (check or write):
+        print("error: --body-only cannot be used with --check or --write", file=sys.stderr)
         return 2
     key = f"{args.kind}:{args.target}"
     if key not in KINDS:
         print(f"error: unknown kind: {args.kind} (target {args.target})", file=sys.stderr)
         return 2
     defn = KINDS[key]
-    check = getattr(args, "check", "") or ""
-    write = getattr(args, "write", "") or ""
     if check:
         path = Path(check)
         if not path.is_file():
@@ -502,5 +506,5 @@ def cmd_format(args):
         if new != text:
             path.write_text(new)
         return 0
-    sys.stdout.write(render(defn))
+    sys.stdout.write(render(defn, body_only=body_only))
     return 0

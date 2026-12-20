@@ -156,6 +156,8 @@ routing decision needs a person.
 repository), park nothing. Write the ask through `ai-path ai-write inbox`, say once that
 you fell back, and stop:
 
+Render the inbox body with `artefact format --kind inbox --target file`. Fill the skeleton. Feed it to the same `ai-path ai-write inbox` command as before.
+
 ```bash
 ai-path ai-write inbox --name <YYYY-MM-DD-HHMMSS>-<slug>.md --field title="<name>" < /tmp/gate-<slug>.md
 ```

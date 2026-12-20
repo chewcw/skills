@@ -788,5 +788,24 @@ run format --kind inline --check "$tmp/fmt-inline-drift.md"
 check "inline missing section exits 1" "$code" "1"
 contains "SECTION-MISSING Testing" "$out" "inline drift names SECTION-MISSING"
 
+# body-only render (fix round)
+run format --kind inline --target file --body-only
+check "body-only render inline exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-inline-body.md"
+check "body-only first line is heading" "$(sed -n '1p' <<<"$out")" "# <the change, one line>"
+body_fence=$(printf '%s\n' "$out" | grep -cx -- '---' || true)
+check "body-only has no fence" "$body_fence" "0"
+run format --kind inline --target file --body-only --check "$tmp/fmt-inline.md"
+check "body-only with check exits 2" "$code" "2"
+contains "error:" "$err" "body-only check prints error"
+
+# inbox frontmatter order (fix round)
+run format --kind inbox --target file
+check "inbox render exits 0 (order)" "$code" "0"
+check "inbox frontmatter line 2 status" "$(sed -n '2p' <<<"$out")" "status: local-only"
+check "inbox frontmatter line 3 captured" "$(sed -n '3p' <<<"$out")" "captured: YYYY-MM-DD"
+check "inbox frontmatter line 4 title" "$(sed -n '4p' <<<"$out")" "title: <name>"
+check "inbox frontmatter line 5 kind" "$(sed -n '5p' <<<"$out")" "kind: task"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

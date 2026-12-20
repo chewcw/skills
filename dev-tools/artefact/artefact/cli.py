@@ -70,6 +70,7 @@ def main(argv=None):
     format_p.add_argument("--target", default="file")
     format_p.add_argument("--check", default="")
     format_p.add_argument("--write", default="")
+    format_p.add_argument("--body-only", action="store_true")
     review_p = sub.add_parser("review")
     review_sub = review_p.add_subparsers(dest="action")
     review_sub.required = True
