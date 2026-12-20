@@ -48,6 +48,18 @@ The Revisions table columns are Rev, Date, Base, What changed. Rows stay newest 
   number from the latest tag at release time. A current version is a fact about today, so
   it stays allowed as provenance.
 
+### Per-section guidance
+
+- **Problem Statement.** The problem, from the user's perspective.
+- **Solution.** The solution, from the user's perspective.
+- **User Stories.** A long numbered list. `As an <actor>, I want a <feature>, so that <benefit>.` Cover every aspect, not the three obvious ones.
+- **Implementation Decisions.** Modules built or modified. Interfaces changed. Architectural decisions. Schema changes. API contracts. Specific interactions. Cite each architectural decision by its ADR id when one governs it. Add one line on what the decision means for this feature. Do not copy the ADR rationale into the spec. For each dev tool this spec changes, record the bump kind: patch, minor, or major. Write one line per tool. Patch covers a fix, a message, or a doc change. Minor covers a new command, a flag, or behaviour that callers depend on. Major covers a break, such as a removed or renamed public name or a changed default. No file paths, no code snippets. Exception: a prototype snippet that pins a decision better than prose can. Inline it and trim to the decision.
+- **Seams.** Where the feature is tested, at the highest existing seam that works. New seams get one line of justification. Fewer is better.
+- **Testing Decisions.** What makes a good test here: external behaviour only, not implementation detail. Which modules get tests. The existing test that serves as prior art. Commands to run them.
+- **Out of Scope.** What this deliberately does not do.
+- **Further Notes.** Anything else the implementer needs. Open risks, order hints, links. When the spec was published: the issue number, and the command that moves the issue once the plan exists.
+- **Revisions.** Newest first. One row per revision bump.
+
 ## Publishing
 
 Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is what makes the issue look specced. A draft that wears one is a failed draft. A later reader will mistake it for a ready spec.
