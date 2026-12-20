@@ -701,5 +701,29 @@ print("ok")
 '); code=$?
 check "no-headings kind normalizes idempotently" "$code" "0"
 
+# dev-tools/artefact/tests/test.sh
+repo
+run format --kind intent --target file
+check "render intent exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-intent.md"
+check "intent slug is first field" "$(sed -n 2p "$tmp/fmt-intent.md")" "slug: <slug>"
+contains "| Rev | Date | What changed | Why | Affected |" "$out" "intent render has revisions columns"
+run format --kind intent --check "$tmp/fmt-intent.md"
+check "rendered intent passes check" "$code" "0"
+run format --kind slice --target issue
+check "render slice exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-slice.md"
+run format --kind slice --check "$tmp/fmt-slice.md"
+check "rendered slice passes check" "$code" "0"
+run format --kind intent-epic --target issue
+check "render epic exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-epic.md"
+run format --kind intent-epic --check "$tmp/fmt-epic.md"
+check "rendered epic passes check" "$code" "0"
+grep -v 'Slices' "$tmp/fmt-epic.md" > "$tmp/fmt-epic-drift.md"
+run format --kind intent-epic --check "$tmp/fmt-epic-drift.md"
+check "epic missing block exits 1" "$code" "1"
+contains "CONTAINS-MISSING" "$out" "epic drift names CONTAINS-MISSING"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

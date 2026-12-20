@@ -10,12 +10,28 @@ _SPEC_FIELDS = [("topic", "<topic>"), ("status", "draft"), ("gate", "passed"),
                 ("base", "<sha>"), ("touches", "[]")]
 _SPEC_TABLES = {"Revisions": (["Rev", "Date", "Base", "What changed"], 0)}
 _SPEC_SEEDS = {"Revisions": "| Rev | Date | Base | What changed |\n| --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | <sha> | first gate |"}
+_INTENT_TABLES = {"Revisions": (["Rev", "Date", "What changed", "Why", "Affected"], 0)}
+_INTENT_SEEDS = {"Revisions": "| Rev | Date | What changed | Why | Affected |\n| --- | --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | intent created | — | all slices |"}
 KINDS = {
     "spec:file": {"fields": _SPEC_FIELDS, "headings": list(_REQUIRED_SECTIONS),
                   "tables": _SPEC_TABLES, "seeds": _SPEC_SEEDS, "preamble": ""},
     "spec:issue": {"fields": [], "headings": list(_REQUIRED_SECTIONS),
                    "tables": _SPEC_TABLES, "seeds": _SPEC_SEEDS, "preamble": "<!-- spec: <topic> -->"},
+    "intent:file": {"fields": [("slug", "<slug>"), ("revision", "1"), ("updated", "YYYY-MM-DD"), ("epic", "0"), ("triage", "done")],
+                    "headings": ["What it is", "Who it is for", "Why now", "Success", "Non-negotiables", "Never", "Hard limits", "Fog", "Slices", "Out of scope", "Revisions"],
+                    "tables": _INTENT_TABLES, "seeds": _INTENT_SEEDS, "preamble": "# <Name>"},
+    "slice:issue": {"fields": [],
+                    "headings": ["Outcome", "Boundary", "Depends on", "Intent", "Why this slice exists"],
+                    "tables": {},
+                    "seeds": {"Boundary": "- Does: <the narrow thing>\n- Does not: <the adjacent thing left out>",
+                              "Depends on": "- #<N> <name>"},
+                    "preamble": ""},
+    "intent-epic:issue": {"fields": [], "headings": [], "tables": {}, "seeds": {},
+                          "contains": ["**Intent file**", "**Epic**", "**Slices**", "**Pick up next**"],
+                          "preamble": "**Intent file**  \n`<intent-slug>.md`\n\n**Epic**  \n#<n> — <title>\n\n**Slices**  \n- #<n> <name>\n\n**Pick up next**  \n<next skill and slice name>"},
 }
+KINDS["slice:file"] = KINDS["slice:issue"]
+KINDS["intent-epic:file"] = KINDS["intent-epic:issue"]
 assert [n for n, _ in _SPEC_FIELDS] == list(_REQUIRED_FIELDS)
 _KEY_RE = re.compile(r"^([A-Za-z0-9_-]+):")
 _HEAD_RE = re.compile(r"^##\s+(.+?)\s*$")
@@ -236,6 +252,23 @@ def _table_findings(found, numbered, defn):
             found.append((line, "TABLE-ORDER", heading))
 
 
+def _contains_findings(found, lines, defn):
+    needles = defn.get("contains", [])
+    if not needles:
+        return
+    last = -1
+    for needle in needles:
+        pos = None
+        for i in range(last + 1, len(lines)):
+            if needle in lines[i]:
+                pos = i
+                break
+        if pos is None:
+            found.append((1, "CONTAINS-MISSING", needle))
+        else:
+            last = pos
+
+
 def _placeholder_findings(found, lines):
     fence = False
     for i, line in enumerate(lines, 1):
@@ -258,6 +291,7 @@ def findings(text, defn):
     _frontmatter_findings(found, blocks, defn, lines)
     _section_findings(found, numbered, defn)
     _table_findings(found, numbered, defn)
+    _contains_findings(found, lines, defn)
     _placeholder_findings(found, lines)
     return found
 
