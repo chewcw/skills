@@ -524,6 +524,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "Tracked as sub-issues of this epic",
             "artefact format --kind intent --target file",
             "artefact format --kind slice --target issue",
+            "artefact format --kind intent-epic --target issue",
             "Fallback, for a run with no tool",
         ],
     },
@@ -611,6 +612,12 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "test-driven-development": {
         "SKILL.md": [
             "artefact format --kind inline --target file",
+            "artefact format --kind gate --target issue",
+        ],
+        "references/entry-gate.md": [
+            "artefact format --kind gate --target issue",
+            "artefact format --kind inbox --target file --body-only",
+            "Fallback sections, for a run with no tool",
         ],
     },
     "release": {
@@ -743,6 +750,24 @@ def load_ste_linter():
 
 
 STE_LINT = load_ste_linter()
+
+
+def load_format_kinds():
+    """Import artefact format kind definitions, or None when missing."""
+    import importlib
+    tool_dir = REPO / "dev-tools" / "artefact"
+    if not (tool_dir / "artefact" / "format.py").exists():
+        return None
+    if str(tool_dir) not in sys.path:
+        sys.path.insert(0, str(tool_dir))
+    try:
+        mod = importlib.import_module("artefact.format")
+    except Exception:
+        return None
+    return mod.KINDS
+
+
+FORMAT_KINDS = load_format_kinds()
 
 
 def ste_check(skill: Path) -> list[str]:
@@ -878,6 +903,192 @@ def default_check(skill: Path) -> list[str]:
     return errors
 
 
+def _fenced_blocks(text: str) -> list[str]:
+    blocks = []
+    current = []
+    fence = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if fence is None:
+            if stripped.startswith("```") or stripped.startswith("~~~"):
+                fence = stripped[:3]
+                current = []
+            continue
+        if stripped.startswith(fence):
+            blocks.append("\n".join(current))
+            fence = None
+            current = []
+            continue
+        current.append(line)
+    return blocks
+
+
+def _contains_token_present(token: str, text: str) -> bool:
+    stripped = token.strip("*").strip(":").strip()
+    if stripped and stripped in text:
+        return True
+    words = [w for w in re.split(r"[^A-Za-z0-9]+", stripped) if len(w) > 2]
+    return bool(words) and all(w in text for w in words)
+
+
+def _has_all_fallback_markers(path: Path, defn: dict) -> bool:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    if "fallback" not in text.lower():
+        return False
+    for h in defn.get("headings", []):
+        if h not in text:
+            return False
+    for n, _ in defn.get("fields", []):
+        if n not in text:
+            return False
+    for c in defn.get("contains", []):
+        if not _contains_token_present(c, text):
+            return False
+    return True
+
+
+def _has_fallback_markers(path: Path, defn: dict) -> bool:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    if "fallback" not in text.lower():
+        return False
+    for h in defn.get("headings", []):
+        if h in text:
+            return True
+    for n, _ in defn.get("fields", []):
+        if n in text:
+            return True
+    for c in defn.get("contains", []):
+        if _contains_token_present(c, text):
+            return True
+    return False
+
+
+def _designated_fallback_file(skill: Path, needle_rel: str, kind_key: str, defn: dict) -> Path | None:
+    kind_name = kind_key.split(":", 1)[0]
+    if kind_name in ("spec", "brainstorm"):
+        cand = skill / "references" / "spec-format.md"
+        if cand.exists():
+            return cand
+    needle_file = skill / needle_rel
+    if needle_file.exists() and _has_all_fallback_markers(needle_file, defn):
+        return needle_file
+    refs = skill / "references"
+    if refs.is_dir():
+        for p in sorted(refs.rglob("*.md")):
+            if _has_all_fallback_markers(p, defn):
+                return p
+    if needle_file.exists() and _has_fallback_markers(needle_file, defn):
+        return needle_file
+    if refs.is_dir():
+        for p in sorted(refs.rglob("*.md")):
+            if _has_fallback_markers(p, defn):
+                return p
+    if needle_file.exists():
+        return needle_file
+    return None
+
+
+def format_contract_check(skill: Path) -> list[str]:
+    """Fail when a format fallback drifts or a full template returns."""
+    if FORMAT_KINDS is None:
+        return []
+    specs = CONTRACTS.get(skill.name, {})
+    errors: list[str] = []
+    checked_fallbacks: set[Path] = set()
+    for rel, needles in specs.items():
+        for needle in needles:
+            m = re.search(r"artefact format --kind\s+(\S+)\s+--target\s+(\S+)", needle)
+            if not m:
+                continue
+            kind_key = f"{m.group(1)}:{m.group(2)}"
+            defn = FORMAT_KINDS.get(kind_key)
+            if defn is None:
+                continue
+            fallback = _designated_fallback_file(skill, rel, kind_key, defn)
+            if fallback is None:
+                errors.append(
+                    f"{(skill / rel).relative_to(REPO).as_posix()}: "
+                    f"format kind {kind_key} has no designated fallback file")
+                continue
+            rel_fb = fallback.relative_to(REPO).as_posix()
+            try:
+                fb_text = fallback.read_text(encoding="utf-8")
+            except OSError:
+                errors.append(f"{rel_fb}: cannot read fallback file for {kind_key}")
+                continue
+            for heading in defn.get("headings", []):
+                if heading not in fb_text:
+                    errors.append(
+                        f"{rel_fb}: fallback missing heading `{heading}` for {kind_key}")
+            fields = [n for n, _ in defn.get("fields", [])]
+            if fields:
+                for field in fields:
+                    if field not in fb_text:
+                        errors.append(
+                            f"{rel_fb}: fallback missing field `{field}` for {kind_key}")
+            for token in defn.get("contains", []):
+                if not _contains_token_present(token, fb_text):
+                    errors.append(
+                        f"{rel_fb}: fallback missing token `{token}` for {kind_key}")
+            if fallback in checked_fallbacks:
+                continue
+            checked_fallbacks.add(fallback)
+            headings = list(defn.get("headings", []))
+            if len(headings) >= 4:
+                for block in _fenced_blocks(fb_text):
+                    count = sum(1 for line in block.splitlines()
+                                if line.startswith("## ") and line[3:].strip() in headings)
+                    if count >= 4:
+                        errors.append(
+                            f"{rel_fb}: fenced block contains {count} kind headings for {kind_key}; full template reintroduced")
+                        break
+    # also scan reference/guidance files in skills with format contracts
+    if specs:
+        refs = skill / "references"
+        if refs.is_dir():
+            for p in sorted(refs.rglob("*.md")):
+                if p in checked_fallbacks:
+                    continue
+                try:
+                    fb_text = p.read_text(encoding="utf-8")
+                except OSError:
+                    continue
+                rel_fb = p.relative_to(REPO).as_posix()
+                # check against any kind referenced by this skill
+                for rel, needles in specs.items():
+                    for needle in needles:
+                        m = re.search(r"artefact format --kind\s+(\S+)\s+--target\s+(\S+)", needle)
+                        if not m:
+                            continue
+                        kind_key = f"{m.group(1)}:{m.group(2)}"
+                        defn = FORMAT_KINDS.get(kind_key)
+                        if defn is None:
+                            continue
+                        headings = list(defn.get("headings", []))
+                        if len(headings) < 4:
+                            continue
+                        for block in _fenced_blocks(fb_text):
+                            count = sum(1 for line in block.splitlines()
+                                        if line.startswith("## ") and line[3:].strip() in headings)
+                            if count >= 4:
+                                errors.append(
+                                    f"{rel_fb}: fenced block contains {count} kind headings for {kind_key}; full template reintroduced")
+                                break
+                        else:
+                            continue
+                        break
+                    else:
+                        continue
+                    break
+    return errors
+
+
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--skill") + 1] if "--skill" in argv else None
     all_skills = find_skills()
@@ -895,6 +1106,7 @@ def main(argv: list[str]) -> int:
         errs = check_skill(skill)
         errs += frontmatter_check(skill)
         errs += contract_check(skill)
+        errs += format_contract_check(skill)
         errs += ste_check(skill)
         errs += interp_check(skill)
         errs += default_check(skill)
@@ -910,6 +1122,10 @@ def main(argv: list[str]) -> int:
     if STE_LINT is None:
         failures += 1
         print("FAIL dev-tools/ste-lint/ste_lint/cli.py: missing; the STE prose check cannot run")
+
+    if FORMAT_KINDS is None:
+        failures += 1
+        print("FAIL dev-tools/artefact/artefact/format.py: missing; the format contract check cannot run")
 
     print("--- nested skills ---")
     nest_errs = nested_skill_check()
