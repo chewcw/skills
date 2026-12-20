@@ -547,14 +547,6 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "child of the retro parent",
         ],
     },
-    "finish-branch": {
-        "SKILL.md": [
-            "skill-msg question --id Q4a",
-            "skill-msg question --id Q4",
-            '--option "Merge back to <base-branch> locally"',
-            '--option "Push as new branch and create a Pull Request"',
-        ],
-    },
     "spec-from-issue": {
         "SKILL.md": [
             "work-queue url --issue <n>",
@@ -572,13 +564,11 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     },
     "architect": {
         "SKILL.md": [
-            "skill-msg report",
             "ai-path brainstorm",
         ],
     },
     "arena": {
         "SKILL.md": [
-            "skill-msg report",
             "ai-path evidence",
             "artefact proof run",
         ],

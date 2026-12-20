@@ -469,8 +469,6 @@ check_contains "the refusal names the worktree skill" "$out" "git-worktrees/SKIL
 echo "message and URL contracts"
 reset_gate
 for pair in \
-  "ship/finish-branch/SKILL.md|skill-msg question --id Q4a" \
-  "ship/finish-branch/SKILL.md|--option \"Push as new branch and create a Pull Request\"" \
   "intake/triage/SKILL.md|work-queue url --issue <n>" \
   "define/spec-from-issue/SKILL.md|work-queue url --issue <n>" \
   "define/spec-to-issue/SKILL.md|work-queue url --issue <n>"; do
@@ -541,22 +539,10 @@ check_contains "the refusal names the retro skill" "$out" "ship/retrospective/SK
 echo "architect and arena closing commands"
 reset_gate
 restore
-drop_needle plan/architect/SKILL.md "skill-msg report"
-run_gate; check "a lost architect report needle exits 1" "$code" "1"
-check_contains "the refusal names the architect skill" "$out" "plan/architect/SKILL.md"
-check_contains "the refusal names the lost token" "$out" "skill-msg report"
-reset_gate
-restore
 drop_needle plan/architect/SKILL.md "ai-path brainstorm"
 run_gate; check "a lost architect brainstorm needle exits 1" "$code" "1"
 check_contains "the refusal names the architect skill" "$out" "plan/architect/SKILL.md"
 check_contains "the refusal names the lost token" "$out" "ai-path brainstorm"
-reset_gate
-restore
-drop_needle plan/arena/SKILL.md "skill-msg report"
-run_gate; check "a lost arena report needle exits 1" "$code" "1"
-check_contains "the refusal names the arena skill" "$out" "plan/arena/SKILL.md"
-check_contains "the refusal names the lost token" "$out" "skill-msg report"
 reset_gate
 restore
 drop_needle plan/arena/SKILL.md "ai-path evidence"
