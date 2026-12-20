@@ -2150,6 +2150,42 @@ check "the child #3 closed" "$(field 3 state)" "CLOSED"
 out=$("$queue" close --issue 1 --reason done 2>&1); check "a parent with a closed linked child closes normally" "$?" "0"
 check "the parent closed" "$(field 1 state)" "CLOSED"
 
+echo "T81 close cascades to a parent once its children are all closed"
+newrepo; seed; "$queue" init >/dev/null
+for c in 2 3 5; do "$queue" link --issue $c --parent 1 >/dev/null 2>&1; done
+"$queue" close --issue 2 --reason done >/dev/null 2>&1
+check "the parent stays open while a sibling is open" "$(field 1 state)" "OPEN"
+"$queue" close --issue 3 --reason wontfix --note "not needed" >/dev/null 2>&1
+check "the parent still stays open" "$(field 1 state)" "OPEN"
+out=$("$queue" close --issue 5 --reason deferred --note later 2>&1)
+check "the last child close exits 0" "$?" "0"
+check "the parent closed as done" "$(field 1 state) $(field 1 state_reason) $(last_comment 1 | grep -c 'all child issues are closed')" "CLOSED completed 1"
+contains "#1 closed (done, all children closed)" "$out" "the cascade line names the parent"
+check "no deferred label on the parent" "$(labels_of_issue 1)" ""
+check "no out-of-scope file for the parent" "$(ls .ai/out-of-scope | tr '\n' ' ')" "blocked-slice.md "
+
+echo "T82 a planned parent stops the cascade and stays open"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-x; printf -- '---\nissue: 1\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+"$queue" link --issue 2 --parent 1 >/dev/null 2>&1
+out=$("$queue" close --issue 2 --reason done 2>&1)
+check "the child close exits 0" "$?" "0"
+check "the child closed and the planned parent stayed open" "$(field 2 state) $(field 1 state)" "CLOSED OPEN"
+contains "#1 left open: it has a plan and needs landing evidence" "$out" "the run names the planned parent"
+
+echo "T83 a failed cascade read exits 2 and a dry run writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" link --issue 2 --parent 1 >/dev/null 2>&1
+before=$(md5sum < "$FAKEGH_STATE")
+FAKEGH_FAIL_READS=parent "$queue" close --issue 2 --reason done >/dev/null 2>&1
+check "a failed parent read exits 2" "$?" "2"
+FAKEGH_FAIL_READS=labels "$queue" close --issue 2 --reason done >/dev/null 2>&1
+check "a failed parent state read exits 2" "$?" "2"
+out=$("$queue" close --issue 2 --reason done --dry-run 2>&1)
+check "a cascade dry run exits 0" "$?" "0"
+contains "#1 closed (done, all children closed)" "$out" "the dry run names the parent"
+check "the reads and the dry run changed nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
 echo "T60 the reference and the help name the link command"
 out=$("$queue" docs 2>&1)
 check "docs exit" "$?" "0"

@@ -699,21 +699,63 @@ def _done_evidence(n, pr, branch, base):
     )
 
 
-def _refuse_open_children(n):
-    """Refuse to close `n` while any linked child is still open. Reads only."""
+def _child_state(n):
+    issue = tracker.get().get_issue(n)
+    if issue is None:
+        errors.envfail(f"could not read #{n}")
+    return issue["state"]
+
+
+def _containment_plan(n):
+    """Read containment edges and plan the close walk for `n`.
+
+    Returns (cascade, left_open). Refuses exit 1 on an open child. A failed
+    read exits 2. left_open is a planned parent that stops the walk, or 0.
+    """
+    n = int(n)
     children = tracker.get().linked_children(n)
     if children is None:
         errors.envfail(f"could not read the children of #{n}")
-    open_children = []
-    for c in children:
-        issue = tracker.get().get_issue(c)
-        if issue is None:
-            errors.envfail(f"could not read #{c}")
-        if issue["state"] == "open":
-            open_children.append(c)
+    open_children = [c for c in children if _child_state(c) == "open"]
     if open_children:
-        errors.die(
-            f"#{n} has open children: " + ", ".join(f"#{c}" for c in open_children))
+        names = ", ".join(f"#{c}" for c in open_children)
+        errors.die(f"#{n} has open children: {names}")
+    parent = tracker.get().linked_parent(n)
+    if parent is None:
+        errors.envfail(f"could not read the parent of #{n}")
+    if parent == 0:
+        return [], 0
+    issue = tracker.get().get_issue(parent)
+    if issue is None:
+        errors.envfail(f"could not read #{parent}")
+    if issue["state"] != "open":
+        return [], 0
+    kids = tracker.get().linked_children(parent)
+    if kids is None:
+        errors.envfail(f"could not read the children of #{parent}")
+    if any(c != n and _child_state(c) == "open" for c in kids):
+        return [], 0
+    if artefacts.plan_dir_for(parent):
+        return [], parent
+    return [parent], 0
+
+
+def _apply_close(n, reason, body, dry):
+    tracker.get().post_comment(n, body, dry)
+    tracker.get().close_issue(n, reason, dry)
+    labels.clear_assignees(n, dry)
+
+    current = labels.labels_of(n)
+    if current is None:
+        errors.envfail(f"could not read the labels of #{n}")
+    for name in labels.vocab_names():
+        if labels.is_queue(name) and labels.has_label(current, name):
+            labels.remove_label(n, name, dry)
+    if reason == "deferred":
+        labels.ensure_labels(dry)
+        labels.add_label(n, "deferred", dry)
+    else:
+        labels.remove_label(n, "deferred", dry)
 
 
 def cmd_close(args, dry):
@@ -739,7 +781,7 @@ def cmd_close(args, dry):
     if gated:
         _done_evidence(n, pr, branch, base)
 
-    _refuse_open_children(n)
+    cascade, left_open = _containment_plan(n)
 
     folded = reason
     if reason == "dup" and of:
@@ -761,22 +803,13 @@ def cmd_close(args, dry):
         record_rejection(n, slug, note or "no reason given", dry)
         body += f"\n- recorded in {Path(artefacts.resolved('out-of-scope', '.ai/out-of-scope'), slug + '.md').as_posix()}"
 
-    tracker.get().post_comment(n, body, dry)
-    tracker.get().close_issue(n, reason, dry)
-    labels.clear_assignees(n, dry)
-
-    current = labels.labels_of(n)
-    if current is None:
-        errors.envfail(f"could not read the labels of #{n}")
-    for name in labels.vocab_names():
-        if labels.is_queue(name) and labels.has_label(current, name):
-            labels.remove_label(n, name, dry)
-    if reason == "deferred":
-        labels.ensure_labels(dry)
-        labels.add_label(n, "deferred", dry)
-    else:
-        labels.remove_label(n, "deferred", dry)
+    _apply_close(n, reason, body, dry)
     print(f"#{n} closed ({reason})")
+    for p in cascade:
+        _apply_close(p, "done", "Closing: done\n- all child issues are closed", dry)
+        print(f"#{p} closed (done, all children closed)")
+    if left_open:
+        print(f"#{left_open} left open: it has a plan and needs landing evidence")
     return 0
 
 
