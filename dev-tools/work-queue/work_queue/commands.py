@@ -739,23 +739,22 @@ def _containment_plan(n):
         kids = tracker.get().linked_children(parent)
         if kids is None:
             errors.envfail(f"could not read the children of #{parent}")
-        if any(c not in closed and _child_state(c) == "open" for c in kids):
-            return cascade, 0
+        # Check a plan before the sibling guard so a planned parent is still named.
         if artefacts.plan_dir_for(parent):
             return cascade, parent
+        if any(c not in closed and _child_state(c) == "open" for c in kids):
+            return cascade, 0
         cascade.append(parent)
         closed.add(parent)
         current = parent
 
 
-def _apply_close(n, reason, body, dry):
+def _apply_close(n, reason, body, dry, snapshot):
+    current, assignees = snapshot
     tracker.get().post_comment(n, body, dry)
     tracker.get().close_issue(n, reason, dry)
-    labels.clear_assignees(n, dry)
+    labels.clear_assignees(n, dry, assignees=assignees)
 
-    current = labels.labels_of(n)
-    if current is None:
-        errors.envfail(f"could not read the labels of #{n}")
     for name in labels.vocab_names():
         if labels.is_queue(name) and labels.has_label(current, name):
             labels.remove_label(n, name, dry)
@@ -793,6 +792,19 @@ def cmd_close(args, dry):
 
     cascade, left_open = _containment_plan(n)
 
+    # Read labels and assignees for the target and every cascade parent before
+    # the first write. A failed read exits 2 with nothing written, including
+    # the wontfix rejection file.
+    snapshots = {}
+    for x in [n] + cascade:
+        current = labels.labels_of(x)
+        if current is None:
+            errors.envfail(f"could not read the labels of #{x}")
+        assignees = labels.assignees_of(x)
+        if assignees is None:
+            errors.envfail(f"could not read the assignees of #{x}")
+        snapshots[x] = (current, assignees)
+
     folded = reason
     if reason == "dup" and of:
         folded = f"dup of #{of}"
@@ -813,10 +825,10 @@ def cmd_close(args, dry):
         record_rejection(n, slug, note or "no reason given", dry)
         body += f"\n- recorded in {Path(artefacts.resolved('out-of-scope', '.ai/out-of-scope'), slug + '.md').as_posix()}"
 
-    _apply_close(n, reason, body, dry)
+    _apply_close(n, reason, body, dry, snapshots[n])
     print(f"#{n} closed ({reason})")
     for p in cascade:
-        _apply_close(p, "done", "Closing: done\n- all child issues are closed", dry)
+        _apply_close(p, "done", "Closing: done\n- all child issues are closed", dry, snapshots[p])
         print(f"#{p} closed (done, all children closed)")
     if left_open:
         print(f"#{left_open} left open: it has a plan and needs landing evidence")

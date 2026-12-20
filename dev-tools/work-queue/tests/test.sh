@@ -2238,6 +2238,21 @@ readme=$(cat "$here/../README.md")
 contains "refuses while a linked child is open" "$readme" "the README names the open-child refusal"
 contains "stops at a planned parent" "$readme" "the README names the planned-parent stop"
 
+echo "T88 a pre-write label or assignee read failure writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+before=$(md5sum < "$FAKEGH_STATE")
+out=$(FAKEGH_FAIL_READS=labels "$queue" close --issue 5 --reason done 2>&1); check "a failed pre-write read exits 2" "$?" "2"
+contains "could not read the labels of #5" "$out" "the pre-read failure names the target"
+check "the target stayed open" "$(field 5 state)" "OPEN"
+check "no comment landed" "$(last_comment 5)" ""
+check "the failed pre-read changed nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+newrepo; seed; "$queue" init >/dev/null
+before=$(md5sum < "$FAKEGH_STATE")
+out=$(FAKEGH_FAIL_READS=labels "$queue" close --issue 5 --reason wontfix --concept probe --note x 2>&1); check "a failed wontfix pre-read exits 2" "$?" "2"
+check "no out-of-scope file was written" "$(ls .ai/out-of-scope 2>/dev/null | wc -l | tr -d ' ')" "0"
+check "the wontfix target stayed open" "$(field 5 state)" "OPEN"
+check "the wontfix pre-read changed nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
 echo "T60 the reference and the help name the link command"
 out=$("$queue" docs 2>&1)
 check "docs exit" "$?" "0"
