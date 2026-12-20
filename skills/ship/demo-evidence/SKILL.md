@@ -1,7 +1,7 @@
 ---
 name: demo-evidence
 description: Capture what a change looks like when it runs, on whichever surface it lives. Hand the pull request a short summary plus the media. Use it when an agent finishes a change and a reviewer would otherwise read a large diff to believe it works. Use it when a change is visual, so the diff shows a renamed class rather than the moved button. Use it when the user says "show me it working", "record a demo", "prove this runs", or "add evidence to the PR". Not for visual regression testing. Not for a committed screenshot. Not for a run with no visible surface, where the run records its absence in one line.
-compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Demo Evidence
@@ -115,13 +115,9 @@ exactly as written above.
 `summary.md` opens with the medium name on its own line, so a bundle of text files is legible
 alone. Then five lines or fewer:
 
-```markdown
-Medium: terminal transcript
-Surface: terminal
-Checked: `queue list` prints the new blocked count.
-Not checked: the count under a page limit.
-Run: `script -qec "work-queue list --stage agent:build" capture.txt` on branch fix/count.
-```
+Render the summary skeleton with `artefact format --kind evidence-summary --target file`. Fill the five labeled lines. Keep the bundle to the same four things.
+
+Fallback lines, for a run with no tool: Medium, Surface, Checked, Not checked, Run.
 
 ### 5. Respect the budget
 

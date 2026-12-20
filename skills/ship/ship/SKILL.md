@@ -42,30 +42,9 @@ Write it from repo evidence:
 
 Structure:
 
-```
-## What
-One paragraph: the outcome, in behavior terms.
+Render the PR body skeleton with `artefact format --kind pr-body --target issue`. Fill it from repo evidence. Merge and Evidence stay optional. Keep the creation command below unchanged.
 
-## Why
-The problem, one or two sentences. Link the issue number; the plan's
-`issue:` field has it.
-
-## How
-Three to five bullets: load-bearing decisions only. Not a file list.
-
-## Merge
-Only when a strategy was handed off:
-`Preferred merge strategy: <value> (<selected by human|recommended>).`
-
-## Tests
-The exact command run and the counts from the last green run.
-
-## Review
-One line: the review loop used and any open findings, or `clean`.
-
-## Evidence
-Only for a matching evidence bundle. See section 1b.
-```
+Fallback headings, for a run with no tool: What, Why, How, Tests, Review. Merge and Evidence only when this step already calls for them.
 
 Create it with:
 
@@ -184,6 +163,8 @@ Only if the repo keeps one (`CHANGELOG.md` or `changelog/`):
   format is unclear from existing entries, follow the most recent ones.
 
 ## 3. Release Notes (only on explicit human request)
+
+Draft the notes skeleton with `artefact format --kind release-notes --target file`, then fill it from the changelog range.
 
 When the human asks for a release: draft the notes from the changelog range
 and the merged PRs since the last tag (`git tag` + `git log <last-tag>..HEAD

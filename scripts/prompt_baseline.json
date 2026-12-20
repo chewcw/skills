@@ -12,7 +12,7 @@
     "skills/define/spec-from-issue/SKILL.md": 1793,
     "skills/define/spec-to-issue/SKILL.md": 2261,
     "skills/intake/triage/SKILL.md": 3664,
-    "skills/knowledge/documentation-and-adrs/SKILL.md": 1923,
+    "skills/knowledge/documentation-and-adrs/SKILL.md": 1741,
     "skills/knowledge/study-codebase/SKILL.md": 4843,
     "skills/meta/author-skill/SKILL.md": 1798,
     "skills/output/markdown-report-reader/SKILL.md": 1777,
@@ -23,7 +23,7 @@
     "skills/review/systematic-debugging/SKILL.md": 1671,
     "skills/ship/finish-branch/SKILL.md": 3133,
     "skills/ship/release/SKILL.md": 1548,
-    "skills/ship/ship/SKILL.md": 1888,
+    "skills/ship/ship/SKILL.md": 1861,
     "skills/writing/asd-ste100/SKILL.md": 2578
   }
 }
