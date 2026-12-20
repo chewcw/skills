@@ -48,6 +48,37 @@ KINDS = {
 KINDS["slice:file"] = KINDS["slice:issue"]
 KINDS["intent-epic:file"] = KINDS["intent-epic:issue"]
 KINDS["plan-issue:file"] = KINDS["plan-issue:issue"]
+KINDS["brainstorm:file"] = KINDS["spec:file"]
+KINDS["inline:file"] = {
+    "fields": [("topic", "<topic>"), ("status", "draft"), ("repo", "<owner/name>"), ("date", "YYYY-MM-DD")],
+    "headings": ["Objective", "Boundary", "Success criteria", "Testing", "Tasks"],
+    "tables": {},
+    "seeds": {"Boundary": "- Does: <the narrow thing>\n- Does not: <the adjacent thing left out>",
+              "Success criteria": "- <observable result>",
+              "Testing": "- <the command that proves it>",
+              "Tasks": "- [ ] 1. <one action> — Verify: `<command>`"},
+    "preamble": "# <the change, one line>"}
+KINDS["inbox:file"] = {
+    "fields": [("title", "<name>"), ("kind", "task"), ("status", "local-only"), ("captured", "YYYY-MM-DD")],
+    "headings": ["What", "Where seen", "Why not now"],
+    "tables": {},
+    "seeds": {"Where seen": "- Task or step: <plan task, skill step>\n- Command: `<command>`\n- Output: <one or two lines, or \"none\">"},
+    "preamble": ""}
+KINDS["inbox:issue"] = {
+    "fields": [], "headings": ["What", "Where seen", "Why not now"], "tables": {},
+    "seeds": {"Where seen": "- Task or step: <plan task, skill step>\n- Command: `<command>`\n- Output: <one or two lines, or \"none\">"},
+    "preamble": ""}
+KINDS["scope:issue"] = {
+    "fields": [], "headings": ["Outcome", "Boundary", "Triage Notes", "Further Notes"], "tables": {},
+    "seeds": {"Boundary": "- Does: <the narrow thing>\n- Does not: <the adjacent thing left out>",
+              "Triage Notes": "**What we've established so far:**\n- <verified fact>\n\n**What we still need:**\n- <open point, or nothing>"},
+    "preamble": ""}
+KINDS["gate:issue"] = {
+    "fields": [], "headings": ["Outcome", "Boundary", "Notes"], "tables": {},
+    "seeds": {"Boundary": "- Does: <the narrow thing>\n- Does not: <the adjacent thing left out>"},
+    "preamble": ""}
+KINDS["scope:file"] = KINDS["scope:issue"]
+KINDS["gate:file"] = KINDS["gate:issue"]
 assert [n for n, _ in _SPEC_FIELDS] == list(_REQUIRED_FIELDS)
 _KEY_RE = re.compile(r"^([A-Za-z0-9_-]+):")
 _HEAD_RE = re.compile(r"^##\s+(.+?)\s*$")

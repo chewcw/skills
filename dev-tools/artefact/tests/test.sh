@@ -751,5 +751,42 @@ run format --kind plan-index --check "$tmp/fmt-index-drift.md"
 check "index missing section exits 1" "$code" "1"
 contains "SECTION-MISSING Tasks" "$out" "index drift names SECTION-MISSING"
 
+repo
+run format --kind brainstorm --target file
+check "render brainstorm exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-brain.md"
+contains "## Revisions" "$(cat "$tmp/fmt-brain.md")" "brainstorm render has spec sections"
+run format --kind inline --target file
+check "render inline exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-inline.md"
+run format --kind inline --check "$tmp/fmt-inline.md"
+check "rendered inline passes check" "$code" "0"
+run format --kind inbox --target file
+check "render inbox exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-inbox.md"
+contains "## Where seen" "$out" "inbox render has where seen"
+run format --kind inbox --check "$tmp/fmt-inbox.md"
+check "rendered inbox passes check" "$code" "0"
+run format --kind inbox --target issue
+check "render inbox issue exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-inboxissue.md"
+run format --kind inbox --target issue --check "$tmp/fmt-inboxissue.md"
+check "rendered inbox issue passes check" "$code" "0"
+run format --kind scope --target issue
+check "render scope exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-scope.md"
+contains "## Triage Notes" "$out" "scope render has triage notes"
+run format --kind scope --check "$tmp/fmt-scope.md"
+check "rendered scope passes check" "$code" "0"
+run format --kind gate --target issue
+check "render gate exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-gate.md"
+run format --kind gate --check "$tmp/fmt-gate.md"
+check "rendered gate passes check" "$code" "0"
+grep -v '^## Testing' "$tmp/fmt-inline.md" > "$tmp/fmt-inline-drift.md"
+run format --kind inline --check "$tmp/fmt-inline-drift.md"
+check "inline missing section exits 1" "$code" "1"
+contains "SECTION-MISSING Testing" "$out" "inline drift names SECTION-MISSING"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

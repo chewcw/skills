@@ -71,19 +71,7 @@ The agent files and routes. It does not implement, and it does not plan.
 work-queue search --query "<two or three concepts>"
 ```
 
-2. Write the body to `/tmp/gate-<slug>.md`. Three headings, no spec:
-
-```markdown
-## Outcome
-<one or two sentences: what done looks like>
-
-## Boundary
-- Does: <the narrow thing>
-- Does not: <the adjacent thing left out>
-
-## Notes
-<what the ask carried: the file, the symptom, the version>
-```
+2. Render the gate body with `artefact format --kind gate --target issue`. Fill the skeleton. Write it to the same temp path as before.
 
 3. Check it before creating anything:
 
@@ -127,28 +115,9 @@ gets built.
 
 One short file, then the work happens here.
 
-```bash
-ai-path ai-write inline --name <YYYY-MM-DD-HHMMSS>-<slug>.md <<'MD'
-# <the change, one line>
+Render the inline body first with `artefact format --kind inline --target file`. Fill the skeleton. Feed it to the same `ai-path ai-write inline` command as before. The tool writes the frontmatter. Never type it.
 
-## Objective
-<what the change produces, one or two lines>
-
-## Boundary
-- Does: <the narrow thing>
-- Does not: <the adjacent thing left out>
-
-## Success criteria
-- <observable result>
-
-## Testing
-- <the command that proves it>
-
-## Tasks
-- [ ] 1. <one action> — Verify: `<command>`
-- [ ] 2. <one action> — Verify: `<command>`
-MD
-```
+Fallback sections, for a run with no tool. Inline: Objective, Boundary, Success criteria, Testing, Tasks. Gate body: Outcome, Boundary, Notes. Inbox file: What, Where seen, Why not now.
 
 Rules for the file:
 

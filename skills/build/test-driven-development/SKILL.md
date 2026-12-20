@@ -57,10 +57,14 @@ Default: file. A missing answer files the work instead of building it.
 
 The inline directory is the path `ai-path inline` prints. Where neither `ai-path` nor `uvx` is available, use `.ai/inline/` and say once that you fell back to it.
 
+Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback lists in the entry gate reference and say once that you fell back to hand drafting.
+
 Recommend **file** when any of these is true: more than one file or module, an
 architectural decision, more than about thirty minutes of work, ambiguous requirements,
 a new dependency, or a change to a public contract. Otherwise recommend **inline**. The
 human may overrule in either direction, and the ask never proceeds on its own.
+
+Render inline and gate bodies first with `artefact format --kind inline --target file` and `artefact format --kind gate --target issue`.
 
 Then follow `references/entry-gate.md` for both branches: the exact file branch, the
 inline short form, the routes copy, and the unattended rule. That file is the whole
