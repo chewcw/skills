@@ -737,11 +737,7 @@ def interp_check(skill: Path) -> list[str]:
 
 
 # Unmarked option sets allowed per file, as an equality like STE_BASELINE.
-# The grill-to-spec entry freezes a placeholder template whose angle-bracket
-# options cannot carry a default. When that template is cleaned, delete the
-# entry to give the slack back.
 DEFAULT_BASELINE: dict[str, int] = {
-    "skills/define/grill-to-spec/SKILL.md": 1,
 }
 
 OPTION_RES = (
