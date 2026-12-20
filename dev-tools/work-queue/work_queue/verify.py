@@ -171,6 +171,7 @@ def findings():
                 continue
             out.append(("V10", "-", f"captured but not promoted: {path}"))
 
+    target = tracker.get().default_branch()
     for issue, path, status in artefacts.spec_index():
         if status != "ready":
             continue
@@ -180,7 +181,6 @@ def findings():
         touches = artefacts.frontmatter_list(path, "touches")
         if not base or not touches:
             continue
-        target = tracker.get().default_branch()
         if not target:
             continue
         state, count, moved = artefacts.drift_over(base, touches, target)

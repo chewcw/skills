@@ -68,9 +68,9 @@ With no handed-off strategy, insert nothing.
 
 Run the drift gate before PR creation.
 
-1. Resolve the spec file from the plan index `spec:` field. With no plan, resolve the spec file that names this issue in the specs directory.
+1. Resolve the spec file from the plan index `spec:` field. Call that index file `<plan-index-file>`. With no plan, resolve the spec file that names this issue in the specs directory.
 2. Refresh the target. Run `git fetch origin <base-branch>` when `origin` exists. The target ref is `origin/<base-branch>` after that run. Without that run, the target ref is `<base-branch>`. The `<base-branch>` here is the `--base` value in the create command below.
-3. Run `artefact spec drift <spec-file> --target <target-ref>`.
+3. Run `artefact spec drift <spec-file> --target <target-ref>`. When a plan index resolved the spec, add `--plan-index <plan-index-file>`. With no plan, omit `--plan-index`.
 4. On exit 1, stop. Do not create the PR. Leave the branch in place.
 5. On exit 0, continue. A `CLASS: unverified` result proceeds. Name the class in the PR report.
 
@@ -102,12 +102,12 @@ for m in "$(ai-path evidence)"/*/manifest.json; do
 done
 ```
 
-A bundle for a different commit is not evidence for this code. Ignore it. Say nothing in the PR. `demo-evidence` writes a new directory each run. Use the newest matching directory.
+A bundle for a different commit is not evidence for this code. Ignore it. Say nothing in the PR. Use the newest matching directory.
 
 When neither `ai-path` nor `uvx` is available, look under `.ai/evidence/` and say once that you fell back. When
 `demo-evidence` was never run, this section ends here.
 
-Do not ask the human about a capture. The offer belongs to `finish-branch` Step 4a, while the branch state is intact. If the human asks why the PR carries no evidence, answer in one line. No bundle matched this branch and head. Step 4a offers the capture. A capture now, after the PR exists, needs `gh pr edit` to land. Attach images and video with `--attach`. Paste text files into the edited body. Do this only when the human asks.
+Do not ask the human about a capture. The offer belongs to `finish-branch` Step 4a. If the human asks why the PR carries no evidence, answer in one line. No bundle matched this branch and head. Step 4a offers the capture. A capture now, after the PR exists, needs `gh pr edit` to land. Attach images and video with `--attach`. Paste text files into the edited body. Do this only when the human asks.
 
 Append to the PR body, before the `## Review` block:
 

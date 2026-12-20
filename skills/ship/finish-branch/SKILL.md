@@ -66,7 +66,6 @@ Once per branch, after Step 1 is green and before the menu. Capture happens here
 Print the question with `skill-msg render finish-branch-q4a`.
 
 - **No answer yet? Take Q4a option B and continue to Step 4 (`Q4`).** The capture never gates.
-  Do not block the integration decision on it.
 - **Q4a option A** runs `demo-evidence` before the menu. That skill asks which surface itself.
   Do not guess one here. Report a failed or partial capture in one line. The menu still appears.
 - **Q4a options B and C** capture nothing now. Option C changes one line of the final report. Say that no evidence was captured. It can still be asked for before the PR opens.
@@ -86,7 +85,7 @@ Print the menu with `skill-msg render finish-branch-q4`, passing `base_branch`.
 
 Print the menu with `skill-msg render finish-branch-q4-detached`.
 
-Discard only when your human partner explicitly asks for it. See "If your human partner asks to discard the work" below. A reply with only a letter or a bare number answers neither question. Name the pending ids (`Q4a`, `Q4`) and ask again. Wait for their answer. The integration decision is theirs.
+Discard only when your human partner explicitly asks for it. See "If your human partner asks to discard the work" below. A reply with only a letter or a bare number answers neither question. Name the pending ids (`Q4a`, `Q4`) and ask again. Wait for their answer.
 
 Default: the keep option, C on a normal repo and B on a detached HEAD. Silence takes it.
 
@@ -106,10 +105,9 @@ Decide if commits form one logical change. Count authors.
 | Might you revert this wholesale, or did several people commit to the branch? | **merge commit** |
 
 If more than one is yes, the later row wins: branch shape beats commit shape.
-The recommendation is advisory. The human can choose another strategy, and that
-answer wins.
+The recommendation is advisory. The human answer wins.
 
-Store the answer as `merge_strategy` for this run: `squash`, `rebase merge`, or `merge commit`.
+Store the answer as `merge_strategy`: `squash`, `rebase merge`, or `merge commit`.
 Say `Recommended <value> because <reason>. Selected: <value>.` Silence stores `recommended`. An explicit answer stores `selected by human`.
 
 **Verify that the forge allows the strategy before the PR opens.** Many repositories disable rebase merge or squash merge.
@@ -126,13 +124,17 @@ Read them with `gh repo view --json` where offered.
 
 ## Step 5: Execute Choice
 
+### Keep As-Is (`Q4` option C, or `Q4` option B on a detached HEAD)
+
+Render the report with `skill-msg render finish-branch-keep`, passing `name` and `path`. This choice ends the landing path here. Run no drift gate for this choice.
+
 ### Drift gate
 
-Run the drift gate before either choice executes.
+Run the drift gate before any merge, push, or PR step.
 
-1. Resolve the spec file from the plan index `spec:` field. With no plan, resolve the spec file that names this issue in the specs directory.
+1. Resolve the spec file from the plan index `spec:` field. Call that index file `<plan-index-file>`. With no plan, resolve the spec file that names this issue in the specs directory.
 2. Refresh the target. Run `git fetch origin <base-branch>` when `origin` exists. The target ref is `origin/<base-branch>` after that run. Without that run, the target ref is `<base-branch>`.
-3. Run `artefact spec drift <spec-file> --target <target-ref>`.
+3. Run `artefact spec drift <spec-file> --target <target-ref>`. When a plan index resolved the spec, add `--plan-index <plan-index-file>`. With no plan, omit `--plan-index`.
 4. On exit 1, stop. The report is the last output. Do not merge. Do not push. Do not create a PR. Leave the branch and the worktree in place.
 5. On exit 0, continue. A `CLASS: unverified` result proceeds. Name the class in the step report.
 
@@ -151,7 +153,7 @@ Apply `merge_strategy`. Run one row.
 | `squash` | `git checkout <base-branch>`, `git pull`, then `git merge --squash <feature-branch>`, then `git commit -m "<message>"` |
 | `rebase merge` | In the feature worktree, run `git rebase <base-branch>`. Run the test command. From the main root, `git checkout <base-branch>`, `git pull`, then `git merge --ff-only <feature-branch>` |
 
-- Squash: use a clear message from the branch subjects. If none is clear, stop and ask the human.
+- Squash: use a clear message from the branch subjects. If none, stop and ask the human.
 - Rebase conflict: stop. Do not clean up.
 
 If tests fail on the merged result, stop. Leave the worktree and branch in place. Investigate. Nothing is pushed. The merge is local and recoverable.
@@ -177,10 +179,6 @@ If `ship` is not installed, build the body by hand the same way. Use `--attach` 
 Run `gh pr create --help` and `gh --version` before you trust a flag from memory. Report the URL to your human partner.
 
 Keep the worktree — your human partner iterates on PR feedback there.
-
-### Keep As-Is (`Q4` option C, or `Q4` option B on a detached HEAD)
-
-Render the report with `skill-msg render finish-branch-keep`, passing `name` and `path`.
 
 ## Close the Queue Loop
 
@@ -257,11 +255,11 @@ A conflict inside `.ai/` never stops the run. The main copy stays untouched. The
 
 `--delete-branch` accepts three proofs that the branch work is on base. Ancestry proves a merge commit, a rebase, or a fast-forward. An equal patch on base proves a squash merge. An equal tree proves a rebase that rewrites every commit. It prints `deleted (squashed as <sha> on <base>)` for a patch proof and `deleted (same tree as <base>)` for a tree proof.
 
-A squash on the forge lands on `origin/<base>` first. The local base can lag a merge behind. The search falls back to `origin/<base>` where that ref exists. It then prints `deleted (squashed as <sha> on origin/<base>)`. When nothing matches and the local base lags behind, it prints `kept (local <base> is behind origin/<base>; pull and re-run)`. Pull and run it again. The script calls no network. A stale remote-tracking ref gives the old answer.
+A squash on the forge lands on `origin/<base>`. The local base can lag a merge behind. The search falls back to `origin/<base>` where that ref exists. It then prints `deleted (squashed as <sha> on origin/<base>)`. When nothing matches and the local base lags behind, it prints `kept (local <base> is behind origin/<base>; pull and re-run)`. Pull and run it again. A stale remote-tracking ref gives the old answer.
 
 A branch with a commit after the squash does not match. A squash resolved differently on base does not match either. Both print `kept (content not on <base>)`. The branch holds work base does not. Report the line as printed. Decide with your human partner. Do not reach for `git branch -D` here.
 
-**A PR that merges later:** its opening session is usually gone. Post-merge cleanup is `ship` section 4 when that skill runs, or this Step 6 if this session resumes. Either way, the command is the same.
+**A PR that merges later:** its opening session is usually gone. Post-merge cleanup is `ship` section 4 when that skill runs, or this Step 6 if this session resumes.
 
 | File | Role |
 |------|------|

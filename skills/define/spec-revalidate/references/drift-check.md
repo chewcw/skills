@@ -36,8 +36,10 @@ Add `--plan-index <file>` when a plan index exists. Read the report block. Map i
 - `semantic-stop`: report and stop.
 - `review`: read the moved-path diff.
 
+Diff `<base>` against the target ref. The target ref is the `--target` value when the caller passed one. The target ref is `HEAD` when the caller passed no target.
+
 ```bash
-git diff <base>..HEAD -- <paths>
+git diff <base>..<target-ref> -- <paths>
 ```
 
 Then go to the classify step.
