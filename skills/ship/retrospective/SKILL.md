@@ -35,7 +35,7 @@ reverted because it was not up to par.
 
 Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback blocks in this file and say once that you fell back to hand drafting.
 
-Render the skeleton with `artefact format --kind retro-incident --target file`. Fill the four blocks. Write it with `ai-path put retros` as before.
+Render the skeleton with `artefact format --kind retro-incident --target file`. Fill the four blocks. Write it with `ai-path put retros --name YYYY-MM-DD-HHMMSS-<slug>.md`, with frontmatter, then four sections, each one to three lines.
 The frontmatter carries one proposals entry for the guardrail proposal.
 The entry has `status: open` and `issue: 0`.
 An entry for a process change carries `doc:` with the owning path instead of `issue:`.
@@ -66,7 +66,7 @@ Gather evidence before opinions — from artifacts, not memory:
 - The spec and plan: which contract lines produced no code, no test, or the
   most rework.
 
-Render the skeleton with `artefact format --kind retro-cycle --target file`. Fill the four blocks. Write it with `ai-path put retros` as before.
+Render the skeleton with `artefact format --kind retro-cycle --target file`. Fill the four blocks. Write it with `ai-path put retros --name YYYY-MM-DD-HHMMSS-<slug>.md`, with four sections:
 
 Fallback blocks, for a run with no tool. Post-incident: What broke, Root cause, How it got in, Guardrail proposal. Cycle: Went well, Went wrong, Root pattern, Proposals.
 

@@ -193,18 +193,16 @@ and stop. Silence is not permission to create one.
 
 **One report, several pieces of work.** Create one umbrella parent first when one verified report names several separate pieces of work. Write one umbrella body from the report. Create it with the kind the Category line decides. Pass no priority flag on the umbrella create call. Give it no queue label at creation. The fail-closed Action parks it at `human:triage`. It is a container and never moves to a rung. Create one child issue per piece through the steps below. Link each child as a child of one umbrella parent after creation and before its route move. Report a failed link by child and parent number. The child route still runs.
 
-2. Write the body to `/tmp/triage-<slug>.md` with the template below. Then check it before you create anything:
+2. Render the body skeleton with `artefact format --kind scope --target issue` into `/tmp/triage-<slug>.md`. Fill Outcome, Boundary, and Triage Notes from the report. Keep Further Notes for reporter words. Logs, traces, and screenshots go as links or attachments, never inlined. Then check it before you create anything:
 
 ```bash
 test -s /tmp/triage-<slug>.md || { echo "body file is empty, stop"; exit 1; }
 grep -qiE '^#+ *(Outcome|Question)' /tmp/triage-<slug>.md || { echo "no Outcome and no Question, stop"; exit 1; }
 ```
 
-A missing file or a blank file means stop. Do not run `work-queue create` with an empty `--body-file`. That is how an issue ends up with a blank description.
+A missing or blank file means stop. Do not run `work-queue create` with an empty `--body-file`. That is how an issue ends up with a blank description.
 
 Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback headings in this file and say once that you fell back to hand drafting.
-
-Render the body skeleton with `artefact format --kind scope --target issue`. Fill Outcome, Boundary, and Triage Notes from the verified report. Keep Further Notes for the reporter words.
 
 Fallback headings, for a run with no tool: Outcome, Boundary, Triage Notes, Further Notes.
 
