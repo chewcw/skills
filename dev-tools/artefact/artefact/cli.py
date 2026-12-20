@@ -65,6 +65,7 @@ def main(argv=None):
     spec_drift_p = spec_sub.add_parser("drift")
     spec_drift_p.add_argument("file")
     spec_drift_p.add_argument("--plan-index", default="")
+    spec_drift_p.add_argument("--target", default="")
     format_p = sub.add_parser("format")
     format_p.add_argument("--kind", required=True)
     format_p.add_argument("--target", default="file")

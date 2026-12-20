@@ -199,20 +199,22 @@ def cmd_spec_drift(args) -> int:
                 base = index_base
 
     no_base = base in (None, "", "none")
+    target = getattr(args, "target", "") or "HEAD"
+    target_ok = _git(["rev-parse", "--verify", "--quiet", target + "^{commit}"]).returncode == 0
 
     moved = []
     commit_count = 0
     ancestor = None
     if not no_base:
-        ar = _git(["merge-base", "--is-ancestor", str(base), "HEAD"])
+        ar = _git(["merge-base", "--is-ancestor", str(base), target])
         ancestor = (ar.returncode == 0)
         if ancestor and touches:
-            lr = _git(["log", "--oneline", f"{base}..HEAD", "--"] + [str(t) for t in touches])
+            lr = _git(["log", "--oneline", f"{base}..{target}", "--"] + [str(t) for t in touches])
             commit_count = len([ln for ln in (lr.stdout or "").splitlines() if ln.strip()])
-            dr = _git(["diff", "--name-only", f"{base}..HEAD", "--"] + [str(t) for t in touches])
+            dr = _git(["diff", "--name-only", f"{base}..{target}", "--"] + [str(t) for t in touches])
             moved = [ln.strip() for ln in (dr.stdout or "").splitlines() if ln.strip()]
 
-    if no_base:
+    if no_base or not target_ok:
         cls = "unverified"
     elif not ancestor:
         cls = "semantic-stop"
@@ -236,7 +238,7 @@ def cmd_spec_drift(args) -> int:
     short = "none" if no_base else _short_sha(str(base))
     paths_display = ", ".join(str(t) for t in touches) if touches else "none"
     moved_display = ", ".join(moved[:3]) if moved else "none"
-    ancestor_display = "unknown" if no_base else ("yes" if ancestor else "no")
+    ancestor_display = "unknown" if no_base or not target_ok else ("yes" if ancestor else "no")
 
     if cls == "review" and mismatch:
         nxt = "re-plan the affected tasks"
