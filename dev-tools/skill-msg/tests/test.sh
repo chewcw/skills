@@ -139,5 +139,70 @@ BLOCK
 )
 check "type help lists placeholders" "$out" "$want"
 
+run render pr-body --value what='Adds render.' --value why='Fixes #207.' --value closes='#207' --value closes='#218' --value how='- One renderer.' --value tests='suite green' --value review='clean'
+want=$(cat <<'BLOCK'
+## What
+Adds render.
+
+## Why
+Fixes #207.
+
+## Closes
+Closes #207
+Closes #218
+
+## How
+- One renderer.
+
+## Tests
+suite green
+
+## Review
+clean
+
+## Evidence
+(empty)
+BLOCK
+)
+check "pr-body renders exact sections" "$out" "$want"
+
+run render finish-branch-summary --value branch=feat/x --value head=abc123 --value base=main --value choice=keep --value strategy='(empty)' --value result=kept --value pr='(empty)' --value issue='#12 https://github.com/owner/repo/issues/12' --value tests=green --value evidence='(empty)' --value worktree=.worktrees/feat/x --value branch_cleanup=kept --value queue='parked on PR' --value retrospective_path=.ai/retros/2026-12-20-x.md --value retrospective_proposal='Add a check' --value retrospective_proposal='Write a test' --value next=none
+want=$(cat <<'BLOCK'
+## Finish branch
+
+- branch: feat/x
+- head: abc123
+- base: main
+- choice: keep
+- strategy: (empty)
+- result: kept
+- pr: (empty)
+- issue: #12 https://github.com/owner/repo/issues/12
+- tests: green
+- evidence: (empty)
+- worktree: .worktrees/feat/x
+- branch cleanup: kept
+- queue: parked on PR
+- retrospective:
+  - path: .ai/retros/2026-12-20-x.md
+  - proposals:
+    - Add a check
+    - Write a test
+- next: none
+BLOCK
+)
+check "finish-branch-summary renders exact block" "$out" "$want"
+
+shipped=$(ls "$tpl"/*.md | grep -v '/zz-' | wc -l)
+check "inventory has 42 templates" "$shipped" "42"
+names="executing-plans-isolation executing-plans-isolation-protected writing-plans-execution-handoff finish-branch-q4a finish-branch-q4 finish-branch-q4-detached demo-evidence-surface test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report"
+run render --help
+for name in $names; do contains "render help lists $name" "$out" "$name"; done
+for path in "$tpl"/*.md; do case "$(basename "$path")" in zz-*) continue ;; esac
+  name=$(basename "$path" .md)
+  run render "$name" --help
+  check "$name help exits 0" "$code" "0"
+done
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
