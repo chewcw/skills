@@ -143,6 +143,7 @@ An edge between two issues goes through it as well:
   refuses when that issue already has a spec file, so one issue keeps one recovered file.
 - **Where the spec lives.** `publish-spec` posts or places the marked spec and completes the route in the same command. `--new` puts the spec in the issue body and `--issue` posts it as a comment. `move --to agent:plan` accepts either form.
 - publish-spec publishes a ready spec, records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line.
+- `revise-spec` records a human rejection of a ready spec. It sets `status: draft` and `gate: failed — rejected by human: <reason>`, posts one `<!-- spec-reject: topic=<topic> rev=<revision> -->` comment with the reason and the note that the previous plan no longer applies, moves the issue to `agent:spec`, and clears the assignee on that move. A retry posts no duplicate comment and leaves a new assignee in place.
 - **A retry adopts its open issue.** `publish-spec --new` reads the open issues before it creates one. An open issue whose body equals the marked spec text is adopted when it is the only match, and two or more matches exit 1. The issue number is recorded in the spec file before labels attach, and a label failure exits 3 naming the retry command. A closed issue with the same body does not block a new one.
 - **An edge is written and read back.** `link` resolves the other issue's id on the
   tracker, posts the edge, and reads the edge back. With `--parent`, the id is the
@@ -217,6 +218,7 @@ Rules:
 | A finding outside the current task | agent | `/skill:capture` → issue parked at `human:triage`, nothing is decided. Without that skill: `gh issue create`, then `kind --issue N --to kind:bug`, then `park --to human:triage`, same shape |
 | Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK), or `/skill:grill-to-spec` then `/skill:spec-to-issue` (human-started), then `move --to agent:plan --spec F` |
 | A finished spec with no issue | agent | `/skill:spec-to-issue` publishes it with work-queue publish-spec. The command records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line |
+| A human rejects a ready spec | human | `revise-spec --issue N --spec PATH --reason TEXT` sets the draft and rejection gate line, posts the reason, and moves to `agent:spec` |
 | Plan rung | agent | `/skill:writing-plans` → `move --to agent:build --plan F` |
 | Build rung | agent | `/skill:executing-plans` → `close --reason done` with `--pr` or `--branch` evidence |
 | A landed change was reverted | human | `reopen --reason "reverted by <sha>"`, then triage routes the cause: `agent:spec` to revise, `agent:plan` to rebuild, `close --reason wontfix` to drop it |

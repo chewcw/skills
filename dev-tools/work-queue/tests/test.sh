@@ -2979,6 +2979,17 @@ contains "comment: already present" "$out" "repeat sees the existing comment"
 check "repeat kept the assignee" "$(field 2 assignees)" "chew-test"
 check "repeat kept one comment" "$(reject_count)" "1"
 
+echo "T96 revise-spec docs and help name the command"
+out=$("$queue" --help 2>&1)
+contains "revise-spec --issue N --spec PATH --reason TEXT" "$out" "the help lists revise-spec"
+out=$("$queue" docs 2>&1)
+contains '`revise-spec` records a human rejection of a ready spec' "$out" "the docs name the command"
+contains "spec-reject:" "$out" "the docs name the rejection marker"
+contains "revise-spec --issue N --spec PATH --reason TEXT" "$out" "the docs give the command line"
+readme=$(cat "$here/../README.md")
+contains "revise-spec --issue N --spec PATH --reason TEXT" "$readme" "the README lists revise-spec"
+contains "records a human rejection of a ready spec" "$readme" "the README explains revise-spec"
+
 echo "T79 url prints the canonical issue URL"
 newrepo; seed
 before=$(cat "$FAKEGH_STATE")
