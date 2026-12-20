@@ -807,5 +807,28 @@ check "inbox frontmatter line 3 captured" "$(sed -n '3p' <<<"$out")" "captured: 
 check "inbox frontmatter line 4 title" "$(sed -n '4p' <<<"$out")" "title: <name>"
 check "inbox frontmatter line 5 kind" "$(sed -n '5p' <<<"$out")" "kind: task"
 
+# dev-tools/artefact/tests/test.sh
+repo
+for k in retro-incident retro-cycle adr release-notes glossary; do
+  run format --kind "$k" --target file
+  check "render $k exits 0" "$code" "0"
+  printf '%s\n' "$out" > "$tmp/fmt-$k.md"
+  run format --kind "$k" --check "$tmp/fmt-$k.md"
+  check "rendered $k passes check" "$code" "0"
+done
+contains "## Decision" "$(cat "$tmp/fmt-adr.md")" "adr render has decision section"
+contains "| Term | Definition | Avoid |" "$(cat "$tmp/fmt-glossary.md")" "glossary render has term table"
+contains "**Guardrail proposal**" "$(cat "$tmp/fmt-retro-incident.md")" "incident render has guardrail"
+grep -v 'Guardrail proposal' "$tmp/fmt-retro-incident.md" > "$tmp/fmt-retro-drift.md"
+run format --kind retro-incident --check "$tmp/fmt-retro-drift.md"
+check "incident drift exits 1" "$code" "1"
+contains "CONTAINS-MISSING" "$out" "incident drift names CONTAINS-MISSING"
+sed 's/| Term | Definition | Avoid |/| Term | Definition | Never |/' "$tmp/fmt-glossary.md" > "$tmp/fmt-gloss-drift.md"
+run format --kind glossary --check "$tmp/fmt-gloss-drift.md"
+check "glossary header drift exits 1" "$code" "1"
+grep -v '^## Decision' "$tmp/fmt-adr.md" > "$tmp/fmt-adr-drift.md"
+run format --kind adr --check "$tmp/fmt-adr-drift.md"
+contains "SECTION-MISSING Decision" "$out" "adr drift names SECTION-MISSING"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

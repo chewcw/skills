@@ -13,6 +13,7 @@ _SPEC_SEEDS = {"Revisions": "| Rev | Date | Base | What changed |\n| --- | --- |
 _INTENT_TABLES = {"Revisions": (["Rev", "Date", "What changed", "Why", "Affected"], 0)}
 _INTENT_SEEDS = {"Revisions": "| Rev | Date | What changed | Why | Affected |\n| --- | --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | intent created | — | all slices |",
               "Slices": "Index only: one line each, link to the ticket.\n\n- [<name>](<url>): <one line>"}
+_RETRO_FIELDS = [("proposals", "[]")]
 KINDS = {
     "spec:file": {"fields": _SPEC_FIELDS, "headings": list(_REQUIRED_SECTIONS),
                   "tables": _SPEC_TABLES, "seeds": _SPEC_SEEDS, "preamble": ""},
@@ -44,6 +45,23 @@ KINDS = {
                          "seeds": {"Boundary": "- Does: <the narrow thing>\n- Does not: <the adjacent thing left out>",
                                    "Plan": "- Plan: `<plan-dir>/00-index.md`\n- Verify: `artefact plan verify <plan-dir>`"},
                          "preamble": ""},
+    "retro-incident:file": {"fields": _RETRO_FIELDS, "headings": [], "tables": {}, "seeds": {},
+                          "contains": ["**What broke**", "**Root cause**", "**How it got in**", "**Guardrail proposal**"],
+                          "preamble": "- **What broke** — <the observable failure>\n- **Root cause** — <one sentence, plus misdirections>\n- **How it got in** — <the stage that missed it>\n- **Guardrail proposal** — <the smallest change>"},
+    "retro-cycle:file": {"fields": _RETRO_FIELDS, "headings": [], "tables": {}, "seeds": {},
+                       "contains": ["**Went well**", "**Went wrong**", "**Root pattern**", "**Proposals**"],
+                       "preamble": "- **Went well** — <stages with no rework>\n- **Went wrong** — <each friction with evidence>\n- **Root pattern** — <the common cause, or none found>\n- **Proposals** — <zero to three items>"},
+    "adr:file": {"fields": [], "headings": ["Status", "Date", "Context", "Decision", "Alternatives Considered", "Consequences"],
+                "tables": {},
+                "seeds": {"Status": "Proposed", "Date": "YYYY-MM-DD"},
+                "preamble": "# ADR-001: <title>"},
+    "release-notes:file": {"fields": [], "headings": ["Rollback plan", "What shipped", "Observation window", "Surprises"],
+                          "tables": {"Rollback plan": (["Question", "Answer"], 99)},
+                          "seeds": {"Rollback plan": "| Question | Answer |\n| --- | --- |\n| How do we undo this? | <exact command> |\n| What version do we return to? | <previous tag> |\n| Who can run it, right now? | <named person or role> |"},
+                          "preamble": "- Version: <version>\n- Tag: <tag>\n- Environment: <target>\n- Commit: <sha>"},
+    "glossary:file": {"fields": [], "headings": [], "tables": {}, "seeds": {},
+                     "contains": ["| Term | Definition | Avoid |"], "free_headings": True,
+                     "preamble": "# <Project> glossary\n\n## Terms\n\n| Term | Definition | Avoid |\n| --- | --- | --- |\n| <term> | <definition> | <avoid> |"},
 }
 KINDS["slice:file"] = KINDS["slice:issue"]
 KINDS["intent-epic:file"] = KINDS["intent-epic:issue"]
@@ -234,6 +252,8 @@ def _frontmatter_findings(found, blocks, defn, lines):
 
 
 def _section_findings(found, numbered, defn):
+    if defn.get("free_headings"):
+        return
     body = [line for _, line in numbered]
     defined = list(defn["headings"])
     defined_set = set(defined)
