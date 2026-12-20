@@ -178,7 +178,7 @@ Default: no seal. The version folder stays open and unsealed.
 - Decomposing into activities ("write code", "run tests") instead of deliverables. See `references/wbs-rules.md`.
 - Producing twelve pages of prose the receiving team skims, with the boundary buried in paragraph four.
 - Guessing the technical shape because the tech lead was not available, then presenting it as settled.
-- Writing "4 dev-days" into a work package, or a "12 days total" line in `00`. The number is someone else's to give. It reads as agreed once it is in a sealed pack, and the person who wrote it cannot defend it. The same holds for a deadline, a weekly capacity, or a team roster.
+- Writing "4 dev-days" into a work package, or a "12 days total" line in `00`. The number is someone else's to give. It reads as agreed once sealed, and its author cannot defend it. The same holds for a deadline, a weekly capacity, or a team roster.
 - Splitting a package because it "feels big" instead of because it holds two deliverables. That is an estimate with the number filed off.
 - Leaving the out-of-scope list empty, which reads as "nothing is excluded".
 - Sealing a pack with `O#` items that block phase one.
@@ -186,16 +186,17 @@ Default: no seal. The version folder stays open and unsealed.
   pack assumes. `references/ids.md § Namespaces` says which one owns it.
 - Editing a sealed version folder instead of opening the next version. The seal lives at the initiative root for exactly this reason: a copied folder cannot inherit it.
 - Handing over a pack whose `00` does not say what the receiver decides. They read all seven documents to find out, or they read none and ask you.
-- A picture that draws the system the author wishes existed. It has three tidy boxes, no `[ASSUMPTION A#]`, and no open question. The reader never returns to the section that holds the caveats. If the diagram cannot carry the caveat, the prose beside it must carry it.
+- A picture that draws the system the author wishes existed: three tidy boxes, no `[ASSUMPTION A#]`, no open question. The reader never returns to the section that holds the caveats. If the diagram cannot carry the caveat, the prose beside it must carry it.
 - Filling every section because the template has one. `[N/A — reason]` is a valid body for `00`, `01`, `03`, and `04`. Padding them with invented content costs more than an honest blank.
 - Deleting `2.1M rows` or `50 rps` to stay clear of the no-estimate rule. That is the number the receiving team sizes from, and a pack without it hands them scope with nothing to measure it against.
-- Pinning a provider, a schema, or a pagination style without recording what lost. The receiver rebuilds the rejected option on their own time, and the reason it lost is gone.
-- Moving stored data with no `04 § Migration`, or releasing with no `04 § Release and rollback`. The receiving team then meets both for the first time in production, on data they cannot put back.
-- Adding a node to a `mermaid` block and not to the prose. The human reads the picture, the agent reads the paragraph, and the two finish with different facts.
-- Listing nine quality categories with a target each because the list exists. Six `[no target — reason]` lines say more than nine invented targets, and cost less to defend.
-- A risk table with probability and impact columns. Nobody measured either number, and a reader treats a score as data. Trigger, mitigation, phase says what the receiver can act on.
-- Reading proof of handoff as a formality. If the receiving team never built from a clean checkout or rolled a release back, they received documents and not a system. The first real test is then production.
+- Pinning a provider, a schema, or a pagination style without recording what lost. The receiver rebuilds the rejected option, and the reason it lost is gone.
+- Moving stored data with no `04 § Migration`, or releasing with no `04 § Release and rollback`. The receiving team meets both in production, on data they cannot put back.
+- Adding a node to a `mermaid` block and not to the prose. The human reads the picture, the agent reads the paragraph, and they finish with different facts.
+- Listing nine quality categories with a target each because the list exists. Six `[no target — reason]` lines say more than nine invented targets, at less cost.
+- A risk table with probability and impact columns. Nobody measured either number. A reader treats the score as data. Trigger, mitigation, phase says what the receiver can act on.
+- Reading proof of handoff as a formality. If they never built from a clean checkout or rolled back, they received documents, not a system. The first real test is then production.
 - Letting `03 § Data` mark every entity `new` to stay clear of `MIGRATION_UNDECLARED`. Existing rows are the migration, and the flag is a fact about the data rather than a checkbox.
-- Writing a vocabulary of thirty terms. It is a glossary for words whose meaning narrows inside this initiative, ten at most. The rest is a dictionary nobody reads.
+- Writing a vocabulary of thirty terms. It is a glossary for words whose meaning narrows inside this initiative, ten at most.
 - Filling `§ Current state` with the history of the problem. Three bullets: who uses it, what exists, what must not break.
 - Recording a dependency as an `O#`. "Is the sandbox ready?" reads as an unknown. "Sandbox account, Sam, P1" reads as a thing to chase, and the phase it blocks is visible.
+- Skipping the read-back because the author is also the reader. Then the pack was never read the way its receiver will read it, and the first real reader is the one who quotes from it.
