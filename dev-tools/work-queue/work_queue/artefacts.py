@@ -150,18 +150,20 @@ def frontmatter_list(path, key):
     return out
 
 
-def drift_over(base, touches):
-    """(state, count, moved) for base..HEAD over touches in this checkout.
-    "diverged" when base is unknown or not an ancestor of HEAD, "current" when
+def drift_over(base, touches, target="HEAD"):
+    """(state, count, moved) for base..target over touches in this checkout.
+    "diverged" when base or target is unknown, or base is not an ancestor of target, "current" when
     no listed path moved, else "moved" with sorted unique paths. Local git only.
     """
     if not touches:
         return ("current", 0, [])
     if _git(["rev-parse", "--verify", "--quiet", base + "^{commit}"]).returncode != 0:
         return ("diverged", 0, [])
-    if _git(["merge-base", "--is-ancestor", base, "HEAD"]).returncode != 0:
+    if _git(["rev-parse", "--verify", "--quiet", target + "^{commit}"]).returncode != 0:
         return ("diverged", 0, [])
-    span = base + "..HEAD"
+    if _git(["merge-base", "--is-ancestor", base, target]).returncode != 0:
+        return ("diverged", 0, [])
+    span = base + ".." + target
     commits = _git(["log", "--format=%H", span, "--"] + list(touches)).stdout.split()
     if not commits:
         return ("current", 0, [])

@@ -123,7 +123,7 @@ can verify a plan.
 
 ## Drift
 
-`verify` reports V1–V14; `reconcile` repairs what needs no human judgement. A missing `kind:` is
+`verify` reports V1–V16. V15 compares the spec base and touches against the repo default branch. `reconcile` repairs what needs no human judgement. A missing `kind:` is
 reported and never guessed, because deciding what the work is takes a person.
 
 ## Testing

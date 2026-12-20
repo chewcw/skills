@@ -2082,9 +2082,17 @@ spec56 "$(git rev-parse HEAD)"
 case "$("$queue" verify 2>&1)" in *"V15 #2"*) bad "V15 clears when base is HEAD again" "" ;; *) ok "V15 clears when base is HEAD again" ;; esac
 side=$(git commit-tree HEAD^{tree} -m side)
 spec56 "$side"
-contains "base $side is not an ancestor of HEAD" "$("$queue" verify 2>&1)" "a diverged base gets the diverged line"
+contains "base $side is not an ancestor of main" "$("$queue" verify 2>&1)" "a diverged base gets the diverged line"
 spec56 none
 case "$("$queue" verify 2>&1)" in *"V15 #2"*) bad "a spec with no base gives no line" "" ;; *) ok "a spec with no base gives no line" ;; esac
+git checkout -q -b feature56
+spec56 "$(git rev-parse HEAD)"
+case "$("$queue" verify 2>&1)" in *"V15 #2"*) bad "no V15 on feature while main matches base" "" ;; *) ok "no V15 on feature while main matches base" ;; esac
+git checkout -q main
+printf 'z\n' > d.py; git add d.py; git commit -qm main-move
+git checkout -q feature56
+out=$("$queue" verify 2>&1)
+contains "V15 #2 spec .ai/specs/drift.md base moved in 1 commit(s): d.py" "$out" "V15 reads the default branch not HEAD"
 
 echo "T57 verify reports a plan written from an older spec revision"
 newrepo; seed; "$queue" init >/dev/null
