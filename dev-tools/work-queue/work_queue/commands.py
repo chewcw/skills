@@ -766,6 +766,8 @@ def cmd_close(args, dry):
     concept = _opt(args, "--concept")
     if not n:
         errors.die("--issue N is required")
+    if not n.isdigit():
+        errors.die("--issue N must be a number")
     if reason not in ("done", "wontfix", "dup", "deferred"):
         errors.die("--reason must be done, wontfix, dup or deferred")
     tracker.get().preflight()

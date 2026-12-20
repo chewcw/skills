@@ -2186,6 +2186,12 @@ check "a cascade dry run exits 0" "$?" "0"
 contains "#1 closed (done, all children closed)" "$out" "the dry run names the parent"
 check "the reads and the dry run changed nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 
+echo "T84 close refuses a non-numeric issue number without a traceback"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" close --issue '#5' --reason done 2>&1); check "a non-numeric issue exits 1" "$?" "1"
+contains "--issue N must be a number" "$out" "the refusal names the numeric requirement"
+check "no traceback for a bad issue number" "$(printf '%s' "$out" | grep -c Traceback)" "0"
+
 echo "T60 the reference and the help name the link command"
 out=$("$queue" docs 2>&1)
 check "docs exit" "$?" "0"
