@@ -48,6 +48,13 @@ One command, no install:
     artefact review settle LEDGER --finding N --disposition VALUE --evidence TEXT [--force]
     artefact review status LEDGER
     artefact --version
+    artefact format --kind KIND --target file|issue
+    artefact format --kind KIND --check FILE
+    artefact format --kind KIND --write FILE
+
+Kinds print with `artefact format --kind <kind> --target file` for every registered kind.
+Findings print as `path:line: CODE message`. Exit codes are 0, 1, and 2.
+The tool needs only local files.
 
 Plan commands: `plan create/check/seal/verify/archive/progress`. Proof commands: `proof run/require`. Hook command: `hooks install`. Spec commands: `spec check/drift`. Review commands: `review freeze/check-ledger/settle/status`.
 

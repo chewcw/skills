@@ -32,8 +32,10 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/review/code-review/references" \
   "$tmp/skills/ship/retrospective" \
   "$tmp/skills/define/spec-to-issue" \
+  "$tmp/skills/define/spec-to-issue/references" \
   "$tmp/skills/ship/finish-branch" \
   "$tmp/skills/define/spec-from-issue" \
+  "$tmp/skills/define/spec-from-issue/references" \
   "$tmp/skills/plan/architect" \
   "$tmp/skills/plan/arena"
 # The fake executing-plans fixture carries no flat site, while the real
@@ -67,6 +69,7 @@ Status lives in `$(ai-path sdd --name <plan-name>)/progress.md`.
 Record status there, never in this plan directory.
 Never write execution state into the plan directory.
 Plan commands: `artefact plan create`, `artefact plan check`, `artefact plan seal`, `artefact plan verify`, `artefact plan archive`.
+Render with `artefact format --kind plan-index --target file` and `artefact format --kind plan-task --target file`.
 Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
 MD
 
@@ -139,6 +142,8 @@ description: cuts intents into slices
 ---
 
 Link each slice as a child of the epic. Tracked as sub-issues of this epic.
+Render with `artefact format --kind intent --target file` and `artefact format --kind slice --target issue`.
+Fallback, for a run with no tool.
 MD
 
 cat > "$tmp/skills/intake/triage/SKILL.md" <<'MD'
@@ -149,6 +154,7 @@ description: routes inbound reports
 
 Link each child as a child of one umbrella parent. Link each ticketed proposal as a child of the retro parent.
 Report the URL from `work-queue url --issue <n>`.
+Render with `artefact format --kind scope --target issue`.
 MD
 
 cat > "$tmp/skills/intake/capture/SKILL.md" <<'MD'
@@ -158,6 +164,7 @@ description: files findings for later
 ---
 
 Link each finding as a child of the review parent.
+Render with `artefact format --kind inbox --target issue`.
 MD
 
 cat > "$tmp/skills/review/code-review/SKILL.md" <<'MD'
@@ -186,6 +193,7 @@ description: records cycle lessons
 ---
 
 Link each ticketed proposal as a child of the retro parent.
+Render with `artefact format --kind retro-incident --target file` and `artefact format --kind retro-cycle --target file`.
 MD
 
 cat > "$tmp/skills/define/spec-to-issue/SKILL.md" <<'MD'
@@ -204,6 +212,13 @@ description: publishes a spec onto an issue
 
 Park the issue at human:triage when no priority value is present. Reason: priority undecided.
 - issue URL: `work-queue url --issue <n>`
+Render with `artefact format --kind spec --target issue`.
+MD
+
+cat > "$tmp/skills/define/spec-to-issue/references/spec-format.md" <<'MD'
+# The spec format
+
+Fallback list, for a run with no tool.
 MD
 
 cat > "$tmp/skills/ship/finish-branch/SKILL.md" <<'MD'
@@ -228,6 +243,13 @@ description: writes a spec from an issue
 ---
 
 Report the URL from `work-queue url --issue <n>`.
+Render with `artefact format --kind spec --target file`.
+MD
+
+cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
+# The spec format
+
+Fallback list, for a run with no tool.
 MD
 
 cat > "$tmp/skills/plan/architect/SKILL.md" <<'MD'
@@ -646,9 +668,10 @@ description: writes a spec from a chat
 ---
 
 Stops at the spec file.
+Render with `artefact format --kind spec --target file`.
 MD
 for s in define/grill-to-spec define/spec-from-issue define/spec-to-issue; do
-  printf '<!-- provenance for %s -->\n\n# The spec format\n\nWrong header for %s.\n\n## Shared\n\nShared body.\n' "$s" "$s" \
+  printf '<!-- provenance for %s -->\n\n# The spec format\n\nWrong header for %s.\n\n## Shared\n\nShared body.\nFallback list, for a run with no tool.\n' "$s" "$s" \
     > "$tmp/skills/$s/references/spec-format.md"
 done
 run_gate; check "different top headers pass" "$code" "0"

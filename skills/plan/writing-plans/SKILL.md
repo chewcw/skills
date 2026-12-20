@@ -66,7 +66,7 @@ Moved to references/plan-details.md.
 
 ## Queue
 
-Prefix each `work-queue` command with uvx unless it is on PATH. `work-queue docs` prints labels, gates and drift rules.
+Prefix `work-queue` with uvx unless on PATH. `work-queue docs` prints labels, gates and drift rules.
 
 **Before writing**, if you work an issue:
 
@@ -84,7 +84,7 @@ work-queue move --issue <n> --to agent:build \
   --plan "$(ai-path plans)/<dir>/00-index.md"
 ```
 
-`record` writes the `- artefact:` line with the repo relative path, even when `ai-path` prints an absolute one. `move` verifies the seal, so an edited plan cannot reach `agent:build`.
+`record` writes the `- artefact:` line with the repo relative path, even for an absolute `ai-path`. `move` verifies the seal, so an edited plan cannot reach `agent:build`.
 
 Moved to references/plan-details.md.
 
@@ -93,14 +93,14 @@ Moved to references/plan-details.md. Run `work-queue recover-spec --issue <n> --
 
 ## Index template (`00-index.md`)
 Moved to references/plan-details.md.
-Render the index skeleton with `artefact format --kind plan-index --target file`. Render each task skeleton with `artefact format --kind plan-task --target file`. With no tool, draft from the fallback lists and say once that you fell back to hand drafting.
+Render the index with `artefact format --kind plan-index --target file`. Render each task with `artefact format --kind plan-task --target file`. With no tool, draft from the fallback lists and say once that you fell back.
 ```markdown
 > **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in the scratch dir's `progress.md` (`ai-path sdd --name <plan-name>`, where `<plan-name>` is this plan's directory name; fallback `.ai/sdd/<plan-name>/progress.md`), never in this plan directory.
 ```
 
 ## Conventions
 - The plan's scratch directory is `$(ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, the `progress.md` ledger, and review packages there. Use `/tmp` for screenshots and throwaway probes only. Never write execution state into the plan directory.
-- Run every command from the worktree root. Never name that root by an absolute checkout path. A command that changes to the root starts with `cd "$(git rev-parse --show-toplevel)"`.
+- Run every command from the worktree root. Never name that root by an absolute checkout path. Start a root change with `cd "$(git rev-parse --show-toplevel)"`.
 [Naming, patterns, test framework, error handling, commit style. Stated here once. Task files never repeat them.]
 
 ## No Placeholders

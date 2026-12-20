@@ -2,7 +2,7 @@
 name: grill-to-spec
 description: Interview the user, then write a spec. It grills in two phases. The first phase settles the intent, one question at a time. The second runs a design frontier in rounds. It turns the settled understanding into a dated design file in the specs directory, and stops there. The `spec-to-issue` skill files that file and moves the issue to `agent:plan`. Use it when the user says "grill me", "interview me", "stress-test this", or "spec this out". Use it also when the user gives a vague feature ask with no plan yet.
 disable-model-invocation: true
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback list in `references/spec-format.md` and say once that you fell back to hand drafting.
+compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Grill to Spec
@@ -184,7 +184,7 @@ Cheapest place to find the gap between what they asked for and what they want. O
 - Inspect the intent frontmatter against the ticket's pointer. `triage: open` means stop: a revision landed and its downstream artifacts are not triaged. A file `revision` higher than the ticket's record means the ticket may be stale — stop and report. Do not spec against a revision whose effects you cannot see.
 
 - The revision read here is the one the spec records.
-- Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in the questions and the spec. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue.
+- Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in the questions and the spec. With no `ai-path` or `uvx`, use `docs/glossary/GLOSSARY.md` and say once that you fell back. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue.
 
 Phase A covers only what the slice leaves open. Product-level questions belong in `intent-to-scopes`. If a settled decision looks wrong, say so in one line and ask whether to fix the intent first. Do not bend the spec around it quietly.
 
@@ -414,7 +414,7 @@ Write no implementation code in this phase.
 
 1. **Ground it in the repo.** Read the code the spec touches. Resolve real paths, build and test commands, existing patterns. The template omits file paths on purpose. *Seams* and *Testing Decisions* still need real names.
 2. **Check the seams with the user** in one short round. Existing seam before new seam. Highest seam that works. Fewest seams wins. The ideal number is one. If this changes anything from Phase B, say so.
-3. **Write the spec.** Render the skeleton first with `artefact format --kind spec --target file`. Fill it from `references/spec-format.md`, which holds the writing rules and the fallback list.
+3. **Write the spec.** Render the skeleton with `artefact format --kind spec --target file`. Fill it from `references/spec-format.md`, which holds the writing rules and the fallback list. With no tool, draft from that fallback list and say once that you fell back.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
 5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`. On a pass, also set any backing draft ADR status to Accepted. On a fail, leave that ADR status at Proposed.
@@ -440,9 +440,8 @@ If `$asd-ste100` is available, read it first and apply Strict mode to requiremen
 
 The queue is the `work-queue` command on `PATH`.
 
-Run it with uvx first — no local install needed. Check it with
-`uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
-your report:
+Run with uvx first, no local install needed. Check with
+`uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
@@ -456,16 +455,10 @@ use what it prints:
 
     uvx --from chewcw-ai-path@latest ai-path specs
 
-Run it with uvx first — no local install needed. Check it with
-`uvx --from chewcw-ai-path@latest ai-path --version`:
-
-    uvx --from chewcw-ai-path@latest ai-path specs
-
-Use the bare `ai-path` if it is already on PATH. Install locally (`uv tool install
-chewcw-ai-path@latest`) only when uvx is missing. Where neither `ai-path` nor `uvx`
-is available, use `.ai/specs/` and say once that you fell back to it. The kinds are
-`specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`.
-`ai-path docs` prints the whole map.
+Check: `uvx --from chewcw-ai-path@latest ai-path --version`. Use the bare `ai-path` if it is on PATH. Install locally (`uv tool install
+chewcw-ai-path@latest`) only when uvx is missing. With no `ai-path` or `uvx`,
+use `.ai/specs/` and say once that you fell back. Kinds: `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, `scratch`.
+`ai-path docs` prints the map.
 
 `references/spec-format.md`, and a vendored copy lives in the `spec-from-issue` skill under the same relative path. Keep both in sync. Read it rather than recalling it: the frontmatter fields are what `work-queue verify` reads.
 

@@ -2,7 +2,7 @@
 name: intent-to-scopes
 description: Interview the user about a vague, product-level idea. Then write one intent file and cut the idea into a small set of bounded slices, published as scope tickets at `agent:spec`. This skill is upstream of grill-to-spec, which turns one scope ticket into a spec. It also re-triages the artifacts already built from an intent that has since changed. Use it when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"). Use it when the user has a vision but no agreed boundary. Use it when the intent changed and the specs below it may be stale.
 disable-model-invocation: true
-compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue. Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback list in this file and say once that you fell back to hand drafting.
+compatibility: Requires work-queue and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Intent to scopes
@@ -123,7 +123,7 @@ Enough to decide, no more. A question that needs two screens is either two quest
 
 **Step 0. Load what is already settled.** Read the repo, existing docs, `AGENTS.md` / `CLAUDE.md`, prior `ai-path intent` files, and open issues. If an intent file already covers this idea, say so and ask whether to revise it or start a second one. Two intents for one product is usually a mistake.
 
-Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in the intent and slice names. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in the intent and slice names. With no `ai-path` or `uvx`, use `docs/glossary/GLOSSARY.md` and say once that you fell back. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
 If that intent file has `triage: open` in its frontmatter, stop. A revision landed and its downstream artifacts have not been triaged yet. Run Phase D first. Do not slice against a revision whose effects are still unresolved.
 
@@ -327,7 +327,7 @@ Cut it or keep it? (yes / change)
 
 Write no implementation code, and no spec, in this phase.
 
-1. **Write the intent file** with `ai-path put intent --name <slug>.md`. Render both shapes first. Run `artefact format --kind intent --target file` for the intent file. Run `artefact format --kind intent-epic --target issue` for the epic body index. Run `artefact format --kind slice --target issue` for each slice ticket. Keep the whole file under about 150 lines: every later slice session loads it in one read. A revision bump passes `--force`, because it rewrites the same name.
+1. **Write the intent file** with `ai-path put intent --name <slug>.md`. Render the shapes first: `artefact format --kind intent --target file` (intent), `artefact format --kind intent-epic --target issue` (epic body), `artefact format --kind slice --target issue` (each slice). Keep the file under about 150 lines: every later slice session loads it in one read. A revision bump passes `--force`. With no tool, draft from the fallback list in this file and say once that you fell back.
 2. **Write the epic body** as an index only, and the revision comment as the whole file. See the issue contract.
 3. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Then add the blocking edges in a second pass, because issues need numbers before they can reference each other.
 4. **Report** in this shape, one item per line:

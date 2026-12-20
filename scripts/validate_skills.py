@@ -449,6 +449,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "artefact plan seal",
             "artefact plan verify",
             "artefact plan archive",
+            "artefact format --kind plan-index --target file",
+            "artefact format --kind plan-task --target file",
         ],
     },
     "spec-to-issue": {
@@ -460,6 +462,10 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "work-queue priority --issue <n> --to priority:<value>",
             "priority undecided",
             "work-queue url --issue <n>",
+            "artefact format --kind spec --target issue",
+        ],
+        "references/spec-format.md": [
+            "Fallback list, for a run with no tool",
         ],
     },
     "git-worktrees": {
@@ -516,6 +522,9 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "SKILL.md": [
             "as a child of the epic",
             "Tracked as sub-issues of this epic",
+            "artefact format --kind intent --target file",
+            "artefact format --kind slice --target issue",
+            "Fallback, for a run with no tool",
         ],
     },
     "triage": {
@@ -523,11 +532,13 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "child of one umbrella parent",
             "child of the retro parent",
             "work-queue url --issue <n>",
+            "artefact format --kind scope --target issue",
         ],
     },
     "capture": {
         "SKILL.md": [
             "child of the review parent",
+            "artefact format --kind inbox --target issue",
         ],
     },
     "code-review": {
@@ -545,6 +556,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "retrospective": {
         "SKILL.md": [
             "child of the retro parent",
+            "artefact format --kind retro-incident --target file",
+            "artefact format --kind retro-cycle --target file",
         ],
     },
     "finish-branch": {
@@ -558,10 +571,14 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "spec-from-issue": {
         "SKILL.md": [
             "work-queue url --issue <n>",
+            "artefact format --kind spec --target file",
+        ],
+        "references/spec-format.md": [
+            "Fallback list, for a run with no tool",
         ],
     },
     "spec-revalidate": {
-        "SKILL.md": ["artefact spec drift"],
+        "SKILL.md": ["artefact spec drift", "artefact format --kind spec --check"],
         "references/drift-check.md": ["artefact spec drift"],
     },
     "security-review": {
@@ -581,6 +598,54 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "skill-msg report",
             "ai-path evidence",
             "artefact proof run",
+        ],
+    },
+    "grill-to-spec": {
+        "SKILL.md": [
+            "artefact format --kind spec --target file",
+        ],
+        "references/spec-format.md": [
+            "Fallback list, for a run with no tool",
+        ],
+    },
+    "test-driven-development": {
+        "SKILL.md": [
+            "artefact format --kind inline --target file",
+        ],
+    },
+    "release": {
+        "SKILL.md": [
+            "artefact format --kind release-notes --target file",
+        ],
+    },
+    "ship": {
+        "SKILL.md": [
+            "artefact format --kind pr-body --target issue",
+        ],
+    },
+    "demo-evidence": {
+        "SKILL.md": [
+            "artefact format --kind evidence-summary --target file",
+        ],
+    },
+    "documentation-and-adrs": {
+        "SKILL.md": [
+            "artefact format --kind adr --target file",
+        ],
+    },
+    "glossary": {
+        "SKILL.md": [
+            "artefact format --kind glossary --target file",
+        ],
+    },
+    "master-plan": {
+        "SKILL.md": [
+            "artefact format --kind pack-index --target file",
+        ],
+    },
+    "study-codebase": {
+        "SKILL.md": [
+            "artefact format --kind study-doc --target file",
         ],
     },
 }

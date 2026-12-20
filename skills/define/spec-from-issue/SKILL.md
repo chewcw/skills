@@ -1,7 +1,7 @@
 ---
 name: spec-from-issue
 description: Write a spec from what the issue already carries, with no interview. Use it when an item is labeled agent:spec. Use it when you pick up spec work unattended or in an AFK run. Use it when a scope ticket or a triaged report needs to become a spec file another agent can plan from. Parks to human:triage instead of guessing when a readiness criterion cannot be answered from the material.
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact. With no tool, draft from the fallback list in `references/spec-format.md` and say once that you fell back to hand drafting.
+compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Spec from an issue
@@ -31,7 +31,7 @@ Nobody is available to answer a question here. That is the whole design constrai
 | `references/gate.md` | the readiness lines and the citation rule |
 
 
-Run it with uvx first — no local install needed. Confirm with
+Run with uvx first, no local install needed. Confirm with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
 your report:
 
@@ -47,14 +47,9 @@ use what it prints:
 
     uvx --from chewcw-ai-path@latest ai-path specs
 
-Run it with uvx first — no local install needed. Confirm with
-`uvx --from chewcw-ai-path@latest ai-path --version`:
-
-    uvx --from chewcw-ai-path@latest ai-path specs
-
-Use the bare `ai-path` if it is already on PATH. Install locally (`uv tool install
-chewcw-ai-path@latest`) only when uvx is missing. Where neither `ai-path` nor `uvx`
-is available, use `.ai/specs/` and say once that you fell back to it. The kinds are
+Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. Use the bare `ai-path` if it is on PATH. Install locally (`uv tool install
+chewcw-ai-path@latest`) only when uvx is missing. With no `ai-path` or `uvx`,
+use `.ai/specs/` and say once that you fell back. The kinds are
 `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`.
 `ai-path docs` prints the whole map.
 
@@ -89,9 +84,9 @@ is available, use `.ai/specs/` and say once that you fell back to it. The kinds 
 
 3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands and existing patterns. The template omits paths on purpose, but *Seams* and *Testing Decisions* need real names. Read the ADRs in the directory `ai-path decisions` prints that touch this work. Ticket material can support a draft ADR with status Proposed through the `documentation-and-adrs` skill. This skill cannot accept an ADR. If that skill is not installed, write an ADR needed line in the spec. If a gate line needs an Accepted ADR, the line fails and the park reason names the ADR id or its absence.
 
-   Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in the spec. Report any new term you had to name. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+   Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in the spec. Report any new term you name. With no `ai-path` or `uvx`, use `docs/glossary/GLOSSARY.md` and say once that you fell back. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
-4. **Write the spec.** Render the skeleton with `artefact format --kind spec --target file`, fill it, and write it to `/tmp/<topic>-design.md` per `references/spec-format.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. `ready` is not written here: the gate writes it. Store it only after the gate has written its verdict.
+4. **Write the spec.** Render the skeleton with `artefact format --kind spec --target file`, fill it, and write it to `/tmp/<topic>-design.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. `ready` is not written here: the gate writes it. Store it only after the gate verdict. With no tool, draft from the fallback list in `references/spec-format.md` and say once that you fell back.
 
 5. **Self-review.** Placeholders, contradictions, scope too wide for one plan, anything a stranger could read two ways.
 
