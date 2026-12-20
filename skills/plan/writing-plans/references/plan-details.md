@@ -148,7 +148,7 @@ Do not release the claim and claim again. A repeat `work-queue claim --stage age
 
 ## Index template (`00-index.md`)
 
-The index and task skeletons come from `artefact format`. Fallback index sections in order: Global Constraints, Conventions, Tasks. Fallback task blocks in order: Depends on, Files, Interfaces, step list, Non-goals.
+The index and task skeletons come from `artefact format`. Fallback index sections in order: Global Constraints, Conventions, Tasks. Fallback task blocks in order: Depends on, Files, Interfaces, step list, Non-goals. Global Constraints hold project-wide requirements from the spec, one line each, exact values verbatim. Every task carries these lines.
 
 Omit the `spec:` field, the `base:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. `spec:` is the spec file and the revision it was planned from, and `base:` is the commit its task code blocks were written against. `**Spec:**` is the same spec's topic in words. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec. Do not derive it.
 
@@ -163,7 +163,7 @@ version file and the version assertions, runs the tool tests, commits, and tags.
 
 A task file must be executable by an agent that has read only `00-index.md` and that file.
 
-The index and task skeletons come from `artefact format`. Fallback index sections in order: Global Constraints, Conventions, Tasks. Fallback task blocks in order: Depends on, Files, Interfaces, step list, Non-goals.
+The index and task skeletons come from `artefact format`. Fallback lists are in the index replacement above. Each task runs five steps in order. Write the failing test. Run it and see failure. Write the minimal implementation. Run it and see pass. Commit. The `Files:` list labels each path `Create`, `Copy`, `Modify`, or `Test`.
 
 Steps are one action each (2-5 minutes). Checkboxes display the steps. The executor tracks real status in the scratch dir's `progress.md` (see Index template). In `signatures` mode, Step 1 is a case list instead of test code.
 
