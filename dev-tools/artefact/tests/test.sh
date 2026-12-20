@@ -566,5 +566,34 @@ check "status exits 0" "$code" "0"
 contains "addressed" "$out" "status shows the disposition"
 contains "open" "$out" "status shows open findings"
 
+repo
+run --help
+contains "format" "$out" "help names format"
+run format --kind spec --target file
+check "render spec file exits 0" "$code" "0"
+printf '%s\n' "$out" > "$tmp/fmt-render.md"
+check "render starts with frontmatter" "$(head -n 1 "$tmp/fmt-render.md")" "---"
+check "render topic is first field" "$(sed -n 2p "$tmp/fmt-render.md")" "topic: <topic>"
+run format --kind spec --check "$tmp/fmt-render.md"
+check "rendered spec passes check" "$code" "0"
+run format --kind spec --target issue
+check "render spec issue exits 0" "$code" "0"
+contains "<!-- spec: <topic> -->" "$out" "issue render starts with marker"
+run format --kind nope --target file
+check "unknown kind exits 2" "$code" "2"
+contains "unknown kind" "$err" "unknown kind names the error"
+run format --kind spec --check "$tmp/no-such-file.md"
+check "missing file exits 2" "$code" "2"
+grep -v '^gate:' "$tmp/fmt-render.md" > "$tmp/fmt-drift.md"
+run format --kind spec --check "$tmp/fmt-drift.md"
+check "missing field exits 1" "$code" "1"
+contains "FIELD-MISSING gate" "$out" "missing gate names FIELD-MISSING"
+sed 's/^## Solution$/## SWAPH/; s/^## User Stories$/## Solution/; s/^## SWAPH$/## User Stories/' "$tmp/fmt-render.md" > "$tmp/fmt-swap.md"
+run format --kind spec --check "$tmp/fmt-swap.md"
+contains "SECTION-ORDER" "$out" "swap names SECTION-ORDER"
+sed 's/| 1 | YYYY-MM-DD | <sha> | first gate |/| 0 | YYYY-MM-DD | <sha> | zeroth gate |\n| 1 | YYYY-MM-DD | <sha> | first gate |/' "$tmp/fmt-render.md" > "$tmp/fmt-table.md"
+run format --kind spec --check "$tmp/fmt-table.md"
+contains "TABLE-ORDER" "$out" "ascending rows name TABLE-ORDER"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -1,7 +1,7 @@
 # dev-tools/artefact/artefact/cli.py
 import argparse
 import sys
-from . import __version__, hooks, paths, plan, proof, review, spec
+from . import __version__, format as format_mod, hooks, paths, plan, proof, review, spec
 
 
 class Parser(argparse.ArgumentParser):
@@ -65,6 +65,10 @@ def main(argv=None):
     spec_drift_p = spec_sub.add_parser("drift")
     spec_drift_p.add_argument("file")
     spec_drift_p.add_argument("--plan-index", default="")
+    format_p = sub.add_parser("format")
+    format_p.add_argument("--kind", required=True)
+    format_p.add_argument("--target", default="file")
+    format_p.add_argument("--check", default="")
     review_p = sub.add_parser("review")
     review_sub = review_p.add_subparsers(dest="action")
     review_sub.required = True
@@ -110,6 +114,8 @@ def main(argv=None):
             return spec.cmd_spec_check(args)
         if args.group == "spec" and args.action == "drift":
             return spec.cmd_spec_drift(args)
+        if args.group == "format":
+            return format_mod.cmd_format(args)
         if args.group == "review" and args.action == "freeze":
             return review.cmd_review_freeze(args)
         if args.group == "review" and args.action == "check-ledger":
