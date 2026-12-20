@@ -2227,6 +2227,17 @@ PY
 )
 check "the repeated parent ends the walk" "$out" "([2, 3], 0)"
 
+echo "T87 the reference and the README name the containment rules"
+out=$("$queue" docs 2>&1)
+check "docs exit" "$?" "0"
+contains "A close is refused with exit 1" "$out" "the reference states the open-child refusal"
+contains "while any linked child is still open" "$out" "the refusal names the child state"
+contains 'closes in the same run with reason `done`' "$out" "the reference states the cascade reason"
+contains "A planned parent stays" "$out" "the reference states the planned-parent stop"
+readme=$(cat "$here/../README.md")
+contains "refuses while a linked child is open" "$readme" "the README names the open-child refusal"
+contains "stops at a planned parent" "$readme" "the README names the planned-parent stop"
+
 echo "T60 the reference and the help name the link command"
 out=$("$queue" docs 2>&1)
 check "docs exit" "$?" "0"

@@ -106,6 +106,17 @@ Rules:
 
 A `done` close on an item with a plan is gated. The caller names the landing proof: `--pr <n>` for a merged pull request, or `--branch <name> [--base <name>]` for a branch provably on the base (merged, rebased, or squashed with an exact patch match). Without proof the close exits 1 and changes nothing on the tracker. Closes with reason `wontfix`, `dup`, or `deferred` are not gated.
 
+The `close` command applies two containment rules. A close is refused with exit 1
+while any linked child is still open. The refusal names the open child numbers
+and changes nothing. After a close, each open parent whose children are all closed
+closes in the same run with reason `done`. The parent comment adds one line that
+all child issues are closed. A cascade close writes no out-of-scope file and adds
+no `deferred` label. The walk stops at no parent, an already closed parent, a
+parent with another open child, or a parent with a plan. A planned parent stays
+open and the run names it. All reads happen before the first write, so a failed
+read exits 2 and writes nothing. A dry run applies both rules, prints the same
+close lines, and writes nothing.
+
 `agent:build` is unreachable without a sealed plan. That is the requirement "an implementation plan must exist for each spec", expressed as a check rather than a promise.
 
 ## Tracker writes
