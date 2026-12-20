@@ -33,7 +33,7 @@ Run these before writing the message — do not ask the user for what git alread
 - State what changed and why in the message itself.
 
 Bad title: `fix stuff as discussed`
-Good title: `Fix race in session cleanup before the write lock timer fires`
+Good title: `Fix session race before write lock fires`
 
 ## Create the commit
 

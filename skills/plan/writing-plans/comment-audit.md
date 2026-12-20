@@ -18,6 +18,9 @@ Assume that reader has only this repository checked out.
 That reader has no chat history and no external docs.
 If no exception applies, delete the comment now.
 
+If the no-comments skill is not installed, use this test instead.
+Delete the comment unless it records a limit that code cannot show.
+
 **What to catch:**
 - **Orphaned references.** These are "Per the spec", "per the plan", "per Task 3", "as discussed", and "per approach B".
   The list continues with "see the design doc", a ticket or session ID, and a bare "this" with no resolvable antecedent.
@@ -43,6 +46,8 @@ Implementers copy them verbatim.
 State what changed and why, on its own.
 "Implements the plan", "final fix", and "as specified" are orphans.
 The commit skill holds the full ban list.
+If the commit skill is not installed, state what changed and why in the message itself.
+Name no plan, chat, or session reference.
 
 Plan prose gets the same treatment.
 An Interfaces block or step description that says "as discussed" or "per the spec" is the same orphan in a different costume.
