@@ -594,6 +594,15 @@ contains "SECTION-ORDER" "$out" "swap names SECTION-ORDER"
 sed 's/| 1 | YYYY-MM-DD | <sha> | first gate |/| 0 | YYYY-MM-DD | <sha> | zeroth gate |\n| 1 | YYYY-MM-DD | <sha> | first gate |/' "$tmp/fmt-render.md" > "$tmp/fmt-table.md"
 run format --kind spec --check "$tmp/fmt-table.md"
 contains "TABLE-ORDER" "$out" "ascending rows name TABLE-ORDER"
+# table scoping: a table in an earlier section must not hide the Revisions table
+sed 's/^## Seams$/| A | B |\n| --- | --- |\n| 1 | x |\n\n## Seams/' "$tmp/fmt-render.md" > "$tmp/fmt-early.md"
+run format --kind spec --check "$tmp/fmt-early.md"
+check "earlier section table still passes check" "$code" "0"
+check "earlier section table prints no findings" "$out" ""
+sed 's/| 1 | YYYY-MM-DD | <sha> | first gate |/| 0 | YYYY-MM-DD | <sha> | zeroth gate |\n| 1 | YYYY-MM-DD | <sha> | first gate |/' "$tmp/fmt-early.md" > "$tmp/fmt-early-order.md"
+run format --kind spec --check "$tmp/fmt-early-order.md"
+check "ascending revisions rows exit 1" "$code" "1"
+contains "TABLE-ORDER" "$out" "ascending revisions rows name TABLE-ORDER"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

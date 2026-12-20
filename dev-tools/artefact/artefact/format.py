@@ -71,17 +71,35 @@ def _trim(lines):
     return out
 
 
+def _fence_skip(lines):
+    n = len(lines)
+    skip = [False] * n
+    fence = False
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            fence = not fence
+            continue
+        if fence:
+            skip[i] = True
+    return skip
+
+
 def _rows(body):
-    rows = []
+    n = len(body)
+    skip = _fence_skip(body)
     start = None
-    for i, line in enumerate(body):
-        if line.strip().startswith("|"):
+    for i in range(n):
+        if skip[i]:
+            continue
+        if body[i].strip().startswith("|"):
             start = i
             break
     if start is None:
         return []
+    rows = []
     index = start
-    while index < len(body) and body[index].strip().startswith("|"):
+    while index < n and not skip[index] and body[index].strip().startswith("|"):
         rows.append((index, body[index]))
         index += 1
     return rows
@@ -162,20 +180,26 @@ def _section_findings(found, numbered, defn):
 def _table_findings(found, numbered, defn):
     body = [line for _, line in numbered]
     _, sections = _sections(body)
-    starts = [i for i, line in enumerate(body) if _HEAD_RE.match(line) is not None]
-    owner = [None] * len(body)
-    for k, start in enumerate(starts):
-        end = starts[k + 1] if k + 1 < len(starts) else len(body)
-        for i in range(start, end):
-            owner[i] = sections[k][0]
-    rows = _rows(body)
+    starts = {}
+    for i, line in enumerate(body):
+        match = _HEAD_RE.match(line)
+        if match is not None:
+            starts[match.group(1)] = i
+    blocks = {}
+    for name, block_lines in sections:
+        if name not in blocks:
+            blocks[name] = block_lines
     for heading, (columns, sort_column) in defn["tables"].items():
-        under = [(i, line) for i, line in rows if owner[i] == heading]
+        under = []
+        block = blocks.get(heading)
+        if block is not None:
+            offset = starts[heading]
+            under = [(offset + i, line) for i, line in _rows(block)]
         if not under or _cells(under[0][1]) != columns:
             line = numbered[under[0][0]][0] if under else 1
             found.append((line, "TABLE-SHAPE", heading))
             continue
-        data = under[2:] if len(under) > 1 else []
+        data = under[2:]
         values = []
         for i, line in data:
             cells = _cells(line)
