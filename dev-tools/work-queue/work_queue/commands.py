@@ -664,24 +664,40 @@ def cmd_revise_spec(args, dry):
     if owned != n:
         errors.die(f"{path} names issue {owned or 'none'}, not #{n}")
     status = artefacts.frontmatter_field(path, "status")
-    if status != "ready":
-        errors.die(f"spec status is '{status or 'missing'}', not 'ready': {path}")
     gate = artefacts.frontmatter_field(path, "gate")
-    if not gates.gate_passed(path):
-        if gate.startswith("failed"):
-            errors.die(f"spec records 'gate: {gate}': {path}")
-        errors.die(f"spec has no gate verdict: {path}")
+    rejection = "failed — rejected by human: " + reason
+    if status == "draft" and gate == rejection:
+        pass
+    elif status == "draft" and gate.startswith("failed — rejected by human:"):
+        errors.die(f"spec already records 'gate: {gate}': {path}")
+    else:
+        if status != "ready":
+            errors.die(f"spec status is '{status or 'missing'}', not 'ready': {path}")
+        if not gates.gate_passed(path):
+            if gate.startswith("failed"):
+                errors.die(f"spec records 'gate: {gate}': {path}")
+            errors.die(f"spec has no gate verdict: {path}")
     gates.gate_kind(n)
     gates.gate_priority(n)
     gates.gate_answered(n)
     gates.gate_scope(n, projected_status="draft")
     revision = artefacts.frontmatter_field(path, "revision") or "1"
-    rejection = "failed — rejected by human: " + reason
     body = _rejection_body(topic, revision, reason)
+    bodies = tracker.get().comment_bodies(n)
+    if bodies is None:
+        errors.envfail(f"could not read the comments of #{n}")
+    need_file = not (status == "draft" and gate == rejection)
+    need_comment = not any(str(text).strip() == body.strip() for text in bodies)
     retry = f'Retry: work-queue revise-spec --issue {n} --spec {path} --reason "{reason}"'
     if dry:
-        print(f"would: mark {path} with gate: {rejection}")
-        print(f"would: post rejection comment on #{n}")
+        if need_file:
+            print(f"would: mark {path} with gate: {rejection}")
+        else:
+            print(f"already: {path} is marked rejected")
+        if need_comment:
+            print(f"would: post rejection comment on #{n}")
+        else:
+            print(f"already: rejection comment on #{n}")
         print(f"would: move #{n} to agent:spec and clear the assignee")
         return 0
     real_drift = errors.drift
@@ -693,10 +709,12 @@ def cmd_revise_spec(args, dry):
 
     errors.drift = _drift
     try:
-        artefacts.set_frontmatter_fields(path, {"status": "draft", "gate": rejection})
-        if artefacts.frontmatter_field(path, "status") != "draft" or artefacts.frontmatter_field(path, "gate") != rejection:
-            errors.drift(f"spec rejection did not land in {path}")
-        _post_comment(n, body, gates.SPEC_REJECT_MARK, False)
+        if need_file:
+            artefacts.set_frontmatter_fields(path, {"status": "draft", "gate": rejection})
+            if artefacts.frontmatter_field(path, "status") != "draft" or artefacts.frontmatter_field(path, "gate") != rejection:
+                errors.drift(f"spec rejection did not land in {path}")
+        if need_comment:
+            _post_comment(n, body, gates.SPEC_REJECT_MARK, False)
         labels.apply_queue_label(n, "agent:spec", False)
         labels.clear_assignees(n, False)
         assignees = labels.assignees_of(n)
@@ -708,7 +726,7 @@ def cmd_revise_spec(args, dry):
         errors.drift = real_drift
     print(f"spec: {path}")
     print(f"gate: {rejection}")
-    print("comment: posted")
+    print("comment: posted" if need_comment else "comment: already present")
     print("route: agent:spec")
     return 0
 
