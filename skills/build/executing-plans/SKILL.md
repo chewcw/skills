@@ -1,10 +1,12 @@
 ---
 name: executing-plans
 description: Use this skill to run a written implementation plan in this session. Work through its tasks one at a time, with a review checkpoint between tasks. The signal against subagent-driven-development is that one session does every task and pauses at each checkpoint. Subagent-driven-development instead sends one fresh subagent for each independent task. This skill also triggers on "run the plan", "execute the plan at .ai/plans/...", and "run task 2 of the plan".
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Executing Plans
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -190,23 +192,7 @@ A submodule is a normal repo checkout for this skill's purposes — you still as
 
 #### Step 1.2: Ask
 
-Present this block **verbatim**, with the slots filled in. Do not add, drop,
-merge, or reword an option. If the answer is unclear, ask once more about the
-answer itself — do not repeat the whole block.
-
-```
-Before I write any code: how should this plan's work be isolated?
-
-Current state: <root> on branch `<branch>` (<N> uncommitted files).
-
-1. Worktree (location per `git-worktrees`, fallback `.worktrees/<branch-name>` if skill not found) — your current branch and working
-   directory stay untouched; the code lands in a second checkout
-2. New branch in place — `git checkout -b <branch-name>`; one directory, no
-   second checkout, uncommitted files carry over
-3. Work in place on `<branch>` — no new branch; this is not main/master/develop
-
-Which option?
-```
+Render this block with `skill-msg render executing-plans-isolation`, passing `root`, `branch`, `branch_name`, and `state`. Do not add, drop, merge, or reword an option. If the answer is unclear, ask once more about the answer itself — do not repeat the whole block.
 
 Default: option 2, a new branch in place.
 
@@ -222,10 +208,7 @@ Slot rules:
 case present only options 1 and 2, and add this line directly after the
 `Current state:` line:
 
-```
-Implementation on `<branch>` needs your explicit consent — choose 1 or 2, or
-tell me to work here anyway.
-```
+Render this line with `skill-msg render executing-plans-isolation-protected`, passing `branch`.
 
 Asking this way keeps option 3 available by explicit request while never
 offering it as the default on a protected branch.
@@ -301,14 +284,10 @@ report the failures and ask whether to proceed.
 State the decision in one line as part of your running narration, so it is in
 the transcript and later steps can rely on it:
 
-```
-Isolated: worktree at `<path per git-worktrees, or .worktrees/<branch-name> if skill not found>`   # or
-Isolated: new branch `<branch-name>` in place      # or
-Isolated: none, working in place on `<branch>`
+Render the isolation line with `skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, or `none, working in place on <branch>`. For a worktree, use the `git-worktrees` path, or `.worktrees/<branch-name>` if that skill is not found.
 
 The main checkout's `.ai/` holds every plan and every spec.
 Never delete or move it, and clear scratch only under `.ai/sdd/<plan-name>/`.
-```
 
 Skip this line only in a case Step 1.0 already covered — and then say which
 skip condition applied.

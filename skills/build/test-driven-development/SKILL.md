@@ -1,10 +1,12 @@
 ---
 name: test-driven-development
 description: Write the failing test before the code it demands. Pass the entry gate before any code at all. Use this skill for any implementation, such as a bug fix, a small change, a refactor, or a quick ask. Use it when you execute plan steps, where it governs the test cycle in a writing-plans task file. It decides how one test is written. It does not decide which behaviours get tests, or at what level. That is test-plan. The entry gate asks file-or-inline before the first line of code. Its exemption is a printed plan path or a queue claim receipt. Trigger words include "add a test", "fix this bug", "write tests for this", "just make this change", and "no plan, just do it". It also answers a green run that proves nothing, such as "the test passed on its first run". A first-run pass is a bug in the test. It owns the regression guard after a bug fix. Trigger phrases are "the bug is fixed, make sure it stays fixed" and "add a test so this cannot come back". The fix is not done until a test fails without it.
-compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Test-Driven Development
+
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
@@ -35,23 +37,14 @@ whether this session is allowed to write it.
 
 **The exemption comes first.** Work backed by a plan that passes `artefact plan verify <plan-dir>`, or by a claimed queue item, passes. Print one receipt line, then go on:
 
-```
-gate: exempt — plan verify .ai/plans/2026-12-08-login
-gate: exempt — claim #6 at agent:build
-```
+Render the line with `skill-msg render test-driven-development-gate-receipt`, passing `receipt` as the plan path or claim receipt.
 
 A receipt is a passing `artefact plan verify`, a plan path from disk, or the `artefact:` line of a `work-queue claim` that is yours. With no receipt, the gate fires.
 
 **Otherwise, ask.** One message, two branches, one recommendation. Scale it to the size
 of the ask: a one-line typo fix gets one short sentence, not a page.
 
-```
-No plan and no claim backs this change.
-- File: I create the issue, route it, and stop. The queue builds it later.
-- Inline: I write a short spec-and-plan note to the inline directory and build it here.
-Recommendation: inline — one file, no open decisions.
-Which one?
-```
+Render the ask with `skill-msg render test-driven-development-entry-gate`, passing `recommendation` and `reason`.
 
 Default: file. A missing answer files the work instead of building it.
 
