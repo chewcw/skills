@@ -77,15 +77,28 @@ The bundle lands in the ignored `uvx --from chewcw-ai-path@latest ai-path eviden
 
 ## Step 4: Present Options
 
+`STATE=$(ai-path scratch --name finish-branch-q4-<branch-name>.json)`
+
 **Normal repo and named-branch worktree — present exactly these 3 options:**
 
-Print the menu with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-q4`, passing `base_branch`.
+`uvx --from chewcw-skill-msg@latest skill-msg chain start --map <skill-directory>/assets/chain-q4.json --state "$STATE" --value base_branch=<base> --value merge_strategy=<value>`
 
 **Detached HEAD — present exactly these 2 options:**
 
-Print the menu with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-q4-detached`.
+`uvx --from chewcw-skill-msg@latest skill-msg chain start --map <skill-directory>/assets/chain-q4-detached.json --state "$STATE" --value base_branch=<base> --value merge_strategy=<value>`
 
-Discard only when your human partner explicitly asks for it. See "If your human partner asks to discard the work" below. A reply with only a letter or a bare number answers neither question. Name the pending ids (`Q4a`, `Q4`) and ask again. Wait for their answer.
+Present the printed block as the chat message. On a reply, run:
+
+`skill-msg chain answer --state "$STATE" --id Q4 --letter <letter>`
+`skill-msg chain next --state "$STATE"`
+
+`A` or `B` prints `merge_strategy: <value>`. Record it for the final summary. `C` deletes state, prints nothing. Detached `B` too.
+
+Bad letter exits 1, state stays. Ask once more naming valid letters. A second bad reply or silence runs `skill-msg chain next` for the map default.
+
+Failed chain command stops the run with a report naming the state path. No fallback prose exists. Every dev-tool call runs through `uvx --from <dist>@latest <cmd>`. A failed uvx run stops the run with a report. Missing map or unreadable state stops the run. Report the path. A stopped chain leaves state. Name it in the report.
+
+Discard only when your human partner explicitly asks for it. See "If your human partner asks to discard the work" below.
 
 Default: the keep option, C on a normal repo and B on a detached HEAD. Silence takes it.
 

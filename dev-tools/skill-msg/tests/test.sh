@@ -644,5 +644,30 @@ check "chain bad map exits 1" "$code" "1"
 contains "chain bad map error" "$err" "error:"
 if [ ! -e "$tmp/bad-state.json" ]; then ok "chain bad map creates no state"; else bad "chain bad map creates no state" "state exists"; fi
 
+# --- live finish-branch chain maps ---
+live_q4_map="$here/../../../skills/ship/finish-branch/assets/chain-q4.json"
+live_detached_map="$here/../../../skills/ship/finish-branch/assets/chain-q4-detached.json"
+rm -f "$tmp/live-state.json"
+run chain start --map "$live_q4_map" --state "$tmp/live-state.json" --value base_branch=main --value merge_strategy=squash
+check "live Q4 map start exits 0" "$code" "0"
+case "$out" in "## Q4: Integration choice"*) ok "live Q4 map routes merge to strategy decision start" ;; *) bad "live Q4 map routes merge to strategy decision start" "got: $out" ;; esac
+run chain answer --state "$tmp/live-state.json" --id Q4 --letter A
+check "live Q4 map answer A exits 0" "$code" "0"
+run chain next --state "$tmp/live-state.json"
+check "live Q4 map next exits 0" "$code" "0"
+check "live Q4 map routes merge to strategy decision next" "$out" "merge_strategy: squash"
+if [ ! -e "$tmp/live-state.json" ]; then ok "live Q4 map routes merge to strategy decision removes state"; else bad "live Q4 map routes merge to strategy decision removes state" "state still exists"; fi
+rm -f "$tmp/live-state.json"
+run chain start --map "$live_detached_map" --state "$tmp/live-state.json" --value base_branch=main --value merge_strategy=squash
+check "live detached map start exits 0" "$code" "0"
+contains "live detached map keep answer ends start has A" "$out" "**A:**"
+contains "live detached map keep answer ends start has B" "$out" "**B:**"
+run chain answer --state "$tmp/live-state.json" --id Q4 --letter B
+check "live detached map answer B exits 0" "$code" "0"
+run chain next --state "$tmp/live-state.json"
+check "live detached map keep answer ends next exits 0" "$code" "0"
+check "live detached map keep answer ends next empty" "$out" ""
+if [ ! -e "$tmp/live-state.json" ]; then ok "live detached map keep answer ends removes state"; else bad "live detached map keep answer ends removes state" "state still exists"; fi
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
