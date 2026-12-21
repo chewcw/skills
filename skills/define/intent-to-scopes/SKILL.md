@@ -19,7 +19,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 **Announce at start:** "I'm using the intent-to-scopes skill. Intent interview, then slices with boundaries, then an intent file and `agent:spec` tickets." When re-entered for a changed intent: "I'm using the intent-to-scopes Phase D triage. I will not rewrite specs that already have code behind them."
 
-This is the rung above `grill-to-spec`. It settles the product, then names the pieces. It does not write a spec for any piece.
+This is the rung above `grill-to-spec`. It settles the product, then names the pieces. It does not write a spec.
 
 ```
 idea
@@ -29,18 +29,17 @@ idea
   └── plan                 ← writing-plans      agent:build
 ```
 
-Labels, gates and the pickup loop: `work-queue docs`. This skill never writes a label by hand. It calls `work-queue`.
+Labels, gates and the pickup loop: `work-queue docs`. This skill never writes a label. It calls `work-queue`.
 
-Run it with uvx first — no local install needed. Then run
+Run it with uvx — no local install needed. Then run
 `uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
 your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
 Commands in this skill show the bare name. Run each with the uvx prefix unless
-`work-queue` is already on PATH. Install locally (`uv tool install
-chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
-one job. The labels, gates and drift rules are printed by `work-queue docs`.
+`work-queue` is on PATH. Install locally (`uv tool install
+chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times. The drift rules are printed by `work-queue docs`.
 
 One artifact per rung. A rung that repeats the rung above it is a bug.
 
@@ -109,7 +108,7 @@ Default: judged — intent when the idea names two or more slices, task when it 
 
 ## Asking So the User Can Decide
 
-Every question here exists for one reason: the user has to make a call that is theirs, not yours. They may never have opened this repo, and they will not open it to answer you. So the question carries what the answer depends on, written for someone who has never seen the code.
+Every question here exists for one reason: the user has to make a call that is theirs, not yours. They may never have opened this repo, and they will not open it to answer you. The question carries what the answer depends on, written for someone who has never seen the code.
 
 A question with room for it carries these, as short blocks:
 
@@ -133,7 +132,7 @@ Then inspect the archive. Compare the newest revision comment on the epic with t
 
 **Step 1. Hypothesize with a number, before asking anything.**
 
-The fit line comes first. The fit test may have said SCOPE, FEATURE, or TASK. The user may not have answered the fit question. In either case, do not open with a hypothesis, because there is nothing here to settle at intent level. Route, or ask the fit question, and stop.
+The fit line comes first. The fit test may have said SCOPE, FEATURE, or TASK. The user may not have answered the fit question. Do not open with a hypothesis, because there is nothing here to settle at intent level. Route, or ask the fit question, and stop.
 
 ```
 HYPOTHESIS: <your best read of the product, two sentences>
@@ -173,7 +172,7 @@ Questions worth asking, in rough order:
 
 The last two are the valuable ones and the ones people skip. **Refusals are intent.** A product with no stated refusals has no boundary, and every later slice will argue for scope you never wanted.
 
-**Step 3. Watch for want vs should-want.** Probe when an answer is best-practice talk, convention, or a buzzword used as a goal. Examples are "scalable", "modern", "enterprise-grade", and "properly":
+**Step 3. Watch for want vs should-want.** Probe when an answer is best-practice talk, convention, or a buzzword used as a goal. Examples: "scalable", "modern", "enterprise-grade", "properly":
 
 > "If you didn't have to justify this to anyone, what would you actually want?"
 
@@ -522,7 +521,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 
 - **Never rewrite a spec that has code behind it.** A spec is the decision record at its revision. Divergence gets a note and a new scope ticket, never a retrofit. Retrofitting destroys the audit trail and teaches the next agent that specs are fiction.
 - **An intent change does not mean re-grill everything.** Re-grill only the affected slices, and skip Phase A for what the intent already settles.
-- **Unfreeze the ticket rung as soon as the tickets are done.** Specs and plans gate themselves by their own pointers. So they do not have to hold the frontier.
+- **Unfreeze the ticket rung as soon as the tickets are done.** Specs and plans gate themselves by their own pointers. They do not have to hold the frontier.
 
 ## Keeping the loop honest
 
