@@ -32,7 +32,7 @@ cat > "$plan/01-add-builder.md" <<'M'
 **Depends on:** none
 
 **Files:**
-- Create: `scripts/build_review.py`
+- Create: `scripts/build_plan_review.py`
 
 **Interfaces**
 - Produces: `review.html`.
@@ -61,14 +61,14 @@ cat > "$plan/02-wire-flow.md" <<'M'
 
 Open `review.html`.
 M
-python3 "$root/skills/plan/writing-plans/scripts/build_review.py" "$plan"
+python3 "$root/skills/plan/writing-plans/scripts/build_plan_review.py" "$plan"
 out="$plan/review.html"
 grep -q 'id="summary"' "$out"
 grep -q 'Review points' "$out"
 grep -q 'Decision points' "$out"
 grep -q 'Risks' "$out"
 grep -q 'id="files"' "$out"
-grep -q 'scripts/build_review.py' "$out"
+grep -q 'scripts/build_plan_review.py' "$out"
 grep -q '<details id="task-1" class="task-card"' "$out"
 grep -q '<details id="task-2" class="task-card"' "$out"
 grep -q '&lt;script&gt;alert(1)&lt;/script&gt;' "$out"
@@ -77,7 +77,7 @@ if grep -Eq '<(script|img|link)[^>]+(src|href)=' "$out"; then echo "external res
 grep -q 'data-plan-name="2026-12-20-120000-plan-review-page"' "$out"
 grep -Eq 'data-source-hash="[0-9a-f]{64}"' "$out"
 printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>' > "$plan/review-diagram.svg"
-python3 "$root/skills/plan/writing-plans/scripts/build_review.py" "$plan" >/dev/null
+python3 "$root/skills/plan/writing-plans/scripts/build_plan_review.py" "$plan" >/dev/null
 grep -q 'class="task-graph"' "$out"
 grep -q 'data-task-link="1"' "$out"
 grep -q 'href="#task-1"' "$out"
@@ -87,7 +87,7 @@ grep -q 'class="change-diagram"' "$out"
 grep -q '<rect width="10" height="10"' "$out"
 for bad in '<svg><script>x</script></svg>' '<svg onclick="x"></svg>' '<svg><foreignObject></foreignObject></svg>' '<svg><a href="https://example.test/x"></a></svg>' '<!DOCTYPE svg><svg></svg>' '<svg><style>@import "https://example.test/a.css";</style></svg>' '<svg><style>rect{fill:url(https://example.test/x)}</style></svg>' '<svg><text>javascript:alert(1)</text></svg>'; do
   printf '%s' "$bad" > "$plan/review-diagram.svg"
-  if python3 "$root/skills/plan/writing-plans/scripts/build_review.py" "$plan" 2>"$tmp/err"; then
+  if python3 "$root/skills/plan/writing-plans/scripts/build_plan_review.py" "$plan" 2>"$tmp/err"; then
     echo "bad diagram should fail"; exit 1
   fi
   grep -q 'review-diagram.svg' "$tmp/err"
@@ -105,7 +105,7 @@ grep -q 'formatFeedback' "$out"
 grep -q 'formatQuestion' "$out"
 bad="$tmp/bad-plan"; mkdir -p "$bad"
 printf '# Bad Plan\n' > "$bad/00-index.md"
-if python3 "$root/skills/plan/writing-plans/scripts/build_review.py" "$bad" 2>"$tmp/err"; then
+if python3 "$root/skills/plan/writing-plans/scripts/build_plan_review.py" "$bad" 2>"$tmp/err"; then
   echo "missing Review should fail"; exit 1
 fi
 grep -q '00-index.md: missing ## Review section' "$tmp/err"

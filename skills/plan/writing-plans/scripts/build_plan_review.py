@@ -458,7 +458,7 @@ def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     try:
         if len(args) != 1:
-            raise ReviewError("usage: build_review.py <plan-dir>")
+            raise ReviewError("usage: build_plan_review.py <plan-dir>")
         output_path = build(args[0])
     except (ReviewError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
