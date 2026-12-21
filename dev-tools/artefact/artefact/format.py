@@ -9,9 +9,9 @@ _SPEC_SEED_MAP = {"topic": "<topic>", "status": "draft", "gate": "passed",
                   "repo": "<owner/name>", "issue": "0", "revision": "1",
                   "base": "<sha>", "touches": "[]"}
 _SPEC_FIELDS = [(name, _SPEC_SEED_MAP[name]) for name in _REQUIRED_FIELDS]
-_SPEC_TABLES = {"Revisions": (["Rev", "Date", "Base", "What changed"], 0)}
+_SPEC_TABLES = {"Revisions": (["Rev", "Date", "Base", "What changed"], 0, -1)}
 _SPEC_SEEDS = {"Revisions": "| Rev | Date | Base | What changed |\n| --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | <sha> | first gate |"}
-_INTENT_TABLES = {"Revisions": (["Rev", "Date", "What changed", "Why", "Affected"], 0)}
+_INTENT_TABLES = {"Revisions": (["Rev", "Date", "What changed", "Why", "Affected"], 0, -1)}
 _INTENT_SEEDS = {"Revisions": "| Rev | Date | What changed | Why | Affected |\n| --- | --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | intent created | — | all slices |",
               "Slices": "Index only: one line each, link to the ticket.\n\n- [<name>](<url>): <one line>"}
 _RETRO_FIELDS = [("proposals", "[]")]
@@ -59,7 +59,7 @@ KINDS = {
                 "seeds": {"Status": "Proposed", "Date": "YYYY-MM-DD"},
                 "preamble": "# ADR-001: <title>"},
     "release-notes:file": {"fields": [], "headings": ["Rollback plan", "What shipped", "Observation window", "Surprises"],
-                          "tables": {"Rollback plan": (["Question", "Answer"], 99)},
+                          "tables": {"Rollback plan": (["Question", "Answer"], 99, -1)},
                           "seeds": {"Rollback plan": "| Question | Answer |\n| --- | --- |\n| How do we undo this? | <exact command> |\n| What version do we return to? | <previous tag> |\n| Who can run it, right now? | <named person or role> |"},
                           "preamble": "- Version: <version>\n- Tag: <tag>\n- Environment: <target>\n- Commit: <sha>"},
     "glossary:file": {"fields": [], "headings": [], "tables": {}, "seeds": {},
@@ -72,10 +72,10 @@ KINDS = {
     "headings": ["Read this if you are", "Decisions", "Load-bearing assumptions", "Vocabulary",
                  "Where things live", "Changed since the last seal", "Hand this to an agent",
                  "Phases", "Trace summary", "Start here", "What you owe back"],
-    "tables": {"Read this if you are": (["Role", "Read", "You decide", "You build or accept", "You must not decide"], 99),
-               "Decisions": (["#", "Decision or acceptance", "Who owns it", "Default if unanswered", "Where"], 0),
-               "Vocabulary": (["Term", "Here it means"], 99),
-               "Phases": (["Phase", "Outcome", "Work packages"], 99)},
+    "tables": {"Read this if you are": (["Role", "Read", "You decide", "You build or accept", "You must not decide"], 99, -1),
+               "Decisions": (["#", "Decision or acceptance", "Who owns it", "Default if unanswered", "Where"], 0, 1),
+               "Vocabulary": (["Term", "Here it means"], 99, -1),
+               "Phases": (["Phase", "Outcome", "Work packages"], 99, -1)},
     "seeds": {"Read this if you are": "| Role | Read | You decide | You build or accept | You must not decide |\n| --- | --- | --- | --- | --- |\n| Requester | 01, 02, 06 | the boundary, and any change after the seal | the outcome | module layout (`D1`), provider choice |",
               "Decisions": "| # | Decision or acceptance | Who owns it | Default if unanswered | Where |\n| --- | --- | --- | --- | --- |\n| 1 | <decision> | <role> | <default> | <where> |",
               "Vocabulary": "| Term | Here it means |\n| --- | --- |\n| invoice | <the monthly statement, not the line item: one invoice holds many lines> |",
@@ -336,7 +336,7 @@ def _table_findings(found, numbered, defn):
     for (name, offset), (sname, block_lines) in zip(heading_positions, sections):
         if name == sname and name not in first:
             first[name] = (offset, block_lines)
-    for heading, (columns, sort_column) in defn["tables"].items():
+    for heading, (columns, sort_column, direction) in defn["tables"].items():
         entry = first.get(heading)
         if entry is None:
             found.append((1, "TABLE-SHAPE", heading))
@@ -373,7 +373,10 @@ def _table_findings(found, numbered, defn):
         if bad:
             continue
         if sortable:
-            ordered = all(values[i] >= values[i + 1] for i in range(len(values) - 1))
+            if direction < 0:
+                ordered = all(values[i] >= values[i + 1] for i in range(len(values) - 1))
+            else:
+                ordered = all(values[i] <= values[i + 1] for i in range(len(values) - 1))
             if not ordered:
                 found.append((numbered[data[0][0]][0], "TABLE-ORDER", heading))
 
@@ -506,7 +509,7 @@ def normalize(text, defn):
         if heading in defn.get("tables", {}):
             rows = _rows(bl)
             if rows:
-                columns, sort_column = defn["tables"][heading]
+                columns, sort_column, direction = defn["tables"][heading]
                 if _cells(rows[0][1]) == columns:
                     data = rows[2:]
                     parsed = []
@@ -518,7 +521,7 @@ def normalize(text, defn):
                         val, idx, cells = item
                         if val is None:
                             return (1, idx)
-                        return (0, -val)
+                        return (0, direction * val)
                     ordered = sorted(parsed, key=sort_key)
                     new_data = ["| " + " | ".join(cells) + " |" for _, _, cells in ordered]
                     header = "| " + " | ".join(columns) + " |"

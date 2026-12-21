@@ -482,6 +482,15 @@ def changelog_no_entry():
 
 
 @case
+def changelog_out_of_order():
+    files = closed()
+    files["ROADMAP.md"] = CLOSED_ROADMAP.replace(
+        "### Revision 4 — approved\nREL-1 shipped without exit criterion 2. C-02 re-homed to REL-2. Affects REL-1, REL-2.\n### Revision 3 — approved\nEarlier revision.",
+        "### Revision 3 — approved\nEarlier revision.\n### Revision 4 — approved\nREL-1 shipped without exit criterion 2. C-02 re-homed to REL-2. Affects REL-1, REL-2.")
+    return sync(files), {"CHANGELOG_ORDER"}
+
+
+@case
 def closed_release_edited():
     files = closed()
     files["ROADMAP.md"] = CLOSED_ROADMAP.replace(
