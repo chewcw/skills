@@ -395,7 +395,7 @@ def cmd_claim(args, dry):
 
         harness = cli.detect_harness()
     if not session:
-        session = os.environ.get("PI_SESSION_ID") or ""
+        session = os.environ.get("PI_SESSION_ID") or os.environ.get("OPENCODE_SESSION_ID") or ""
 
     if want:
         target = want
