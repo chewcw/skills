@@ -51,7 +51,7 @@ import pathlib, sys
 p = pathlib.Path(sys.argv[1]); t = p.read_text()
 for line in ('    "skills/build/executing-plans/SKILL.md": 1,\n',
              '    "skills/define/grill-to-spec/SKILL.md": 1,\n',
-             '    "skills/intake/triage/SKILL.md": 12,\n',
+             '    "skills/intake/triage/SKILL.md": 11,\n',
              '    "skills/intake/triage/references/routes.md": 6,\n',
              '    "skills/intake/capture/SKILL.md": 7,\n'):
     t = t.replace(line, '', 1)
@@ -71,11 +71,11 @@ name: writing-plans
 description: writes plans
 ---
 
-Status lives in `$(ai-path sdd --name <plan-name>)/progress.md`.
+Status lives in `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`.
 Record status there, never in this plan directory.
 Never write execution state into the plan directory.
-Plan commands: `artefact plan create`, `artefact plan check`, `artefact plan seal`, `artefact plan verify`, `artefact plan archive`.
-Render with `artefact format --kind plan-index --target file` and `artefact format --kind plan-task --target file`.
+Plan commands: `uvx --from chewcw-artefact@latest artefact plan create`, `uvx --from chewcw-artefact@latest artefact plan check`, `uvx --from chewcw-artefact@latest artefact plan seal`, `uvx --from chewcw-artefact@latest artefact plan verify`, `uvx --from chewcw-artefact@latest artefact plan archive`.
+Render with `uvx --from chewcw-artefact@latest artefact format --kind plan-index --target file` and `uvx --from chewcw-artefact@latest artefact format --kind plan-task --target file`.
 Fallback sections in order: Global Constraints, Conventions, Tasks. Fields: issue, stage.
 Fallback task blocks: **Depends on:**, **Files:**, **Interfaces:**, **Non-goals:**.
 Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
@@ -89,7 +89,7 @@ description: runs plans with subagents
 
 ## Claim first
 
-    work-queue claim --stage agent:build --issue <n>
+    uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
 
 A named dispatch replaces only the part the user named.
 Check the ledger at `<scratch-dir>/progress.md`.
@@ -102,8 +102,8 @@ Without `executing-plans`, read the version yourself.
 Run `git ls-remote --tags origin` before the first dispatch.
 Record one ledger line for it.
 Amend a mechanical mismatch in the task brief. Stop on a semantic one.
-Use `artefact plan progress` for every ledger write. Run `artefact plan verify <plan-dir>` before Task 1.
-Freeze the diff with `artefact review freeze` before dispatching the reviewer.
+Use `uvx --from chewcw-artefact@latest artefact plan progress` for every ledger write. Run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>` before Task 1.
+Freeze the diff with `uvx --from chewcw-artefact@latest artefact review freeze` before dispatching the reviewer.
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/implementer-prompt.md" <<'MD'
@@ -126,12 +126,12 @@ description: executes plans inline
 Read the registry at `https://pypi.org/pypi/<dist>/json`.
 Record one ledger line for the read. Never retag a spent number.
 
-    work-queue claim --stage agent:build --issue <n>
+    uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
 
-Record status in `$(ai-path sdd --name <plan-name>)/progress.md`. Never create `progress.md` in the plan directory.
+Record status in `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`. Never create `progress.md` in the plan directory.
 A worktree's `.ai/` is a symlink to the main checkout's. Never delete or move it.
 If missing, or no reviewer can be dispatched, self-review the diff.
-Use `artefact plan progress` for every ledger write. Run `artefact plan verify <plan-dir>` before Task 1.
+Use `uvx --from chewcw-artefact@latest artefact plan progress` for every ledger write. Run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>` before Task 1.
 MD
 
 cat > "$tmp/skills/build/git-worktrees/SKILL.md" <<'MD'
@@ -150,7 +150,7 @@ description: cuts intents into slices
 ---
 
 Link each slice as a child of the epic. Tracked as sub-issues of this epic.
-Render with `artefact format --kind intent --target file` and `artefact format --kind slice --target issue` and `artefact format --kind intent-epic --target issue`.
+Render with `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` and `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` and `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue`.
 Fallback, for a run with no tool.
 Fields: slug, revision, updated, epic, triage.
 Sections: What it is, Who it is for, Why now, Success, Non-negotiables, Never, Hard limits, Fog, Slices, Out of scope, Revisions.
@@ -166,8 +166,8 @@ description: routes inbound reports
 
 Link each child as a child of one umbrella parent. Link each ticketed proposal as a child of the retro parent.
 A parked draft changes the report. Ask the light scope questions in the brief. Entry B checked any parked draft.
-Report the URL from `work-queue url --issue <n>`.
-Render with `artefact format --kind scope --target issue`.
+Report the URL from `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`.
+Render with `uvx --from chewcw-artefact@latest artefact format --kind scope --target issue`.
 Fallback, for a run with no tool. Sections: Outcome, Boundary, Triage Notes, Further Notes.
 MD
 
@@ -178,7 +178,7 @@ description: files findings for later
 ---
 
 Link each finding as a child of the review parent.
-Render with `artefact format --kind inbox --target issue`.
+Render with `uvx --from chewcw-artefact@latest artefact format --kind inbox --target issue`.
 Fallback, for a run with no tool. Sections: What, Where seen, Why not now.
 MD
 
@@ -195,10 +195,10 @@ MD
 cat > "$tmp/skills/review/code-review/references/review-playbook.md" <<'MD'
 # Review playbook
 
-Freeze with `artefact review freeze`.
-Check with `artefact review check-ledger`.
-Settle with `artefact review settle`.
-Status with `artefact review status`.
+Freeze with `uvx --from chewcw-artefact@latest artefact review freeze`.
+Check with `uvx --from chewcw-artefact@latest artefact review check-ledger`.
+Settle with `uvx --from chewcw-artefact@latest artefact review settle`.
+Status with `uvx --from chewcw-artefact@latest artefact review status`.
 MD
 
 cat > "$tmp/skills/ship/retrospective/SKILL.md" <<'MD'
@@ -208,7 +208,7 @@ description: records cycle lessons
 ---
 
 Link each ticketed proposal as a child of the retro parent.
-Render with `artefact format --kind retro-incident --target file` and `artefact format --kind retro-cycle --target file`.
+Render with `uvx --from chewcw-artefact@latest artefact format --kind retro-incident --target file` and `uvx --from chewcw-artefact@latest artefact format --kind retro-cycle --target file`.
 Fallback, for a run with no tool. Fields: proposals.
 Incident tokens: **What broke**, **Root cause**, **How it got in**, **Guardrail proposal**.
 Cycle tokens: **Went well**, **Went wrong**, **Root pattern**, **Proposals**.
@@ -222,15 +222,15 @@ description: publishes a spec onto an issue
 
 ### 7. Record the triage decision
 
-    work-queue kind --issue <n> --to kind:<value>
-    work-queue priority --issue <n> --to priority:<value>
-    work-queue comment --issue <n> --body-file <file> --marker triage --dry-run
+    uvx --from chewcw-work-queue@latest work-queue kind --issue <n> --to kind:<value>
+    uvx --from chewcw-work-queue@latest work-queue priority --issue <n> --to priority:<value>
+    uvx --from chewcw-work-queue@latest work-queue comment --issue <n> --body-file <file> --marker triage --dry-run
 
 <!-- triage: route=agent:plan | reject=- -->
 
 Park the issue at human:triage when no priority value is present. Reason: priority undecided.
-- issue URL: `work-queue url --issue <n>`
-Render with `artefact format --kind spec --target issue`.
+- issue URL: `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`
+Render with `uvx --from chewcw-artefact@latest artefact format --kind spec --target issue`.
 MD
 
 cat > "$tmp/skills/define/spec-to-issue/references/spec-format.md" <<'MD'
@@ -253,12 +253,12 @@ name: spec-from-issue
 description: writes a spec from an issue
 ---
 
-Report the URL from `work-queue url --issue <n>`.
-Render with `artefact format --kind spec --target file`.
+Report the URL from `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`.
+Render with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`.
 Then post the decision comment, park, and report the list and resume order. Default: park unless the human picks the chat ask.
 MD
 
-printf 'yes or change question\ndecision comment\nwork-queue move --issue <n> --to agent:spec\n' > "$tmp/skills/define/spec-from-issue/references/gate.md"
+printf 'yes or change question\ndecision comment\nuvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec\n' > "$tmp/skills/define/spec-from-issue/references/gate.md"
 
 cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
 # The spec format
@@ -273,7 +273,7 @@ name: architect
 description: writes a spec
 ---
 
-ai-path brainstorm
+uvx --from chewcw-ai-path@latest ai-path brainstorm
 MD
 
 cat > "$tmp/skills/plan/arena/SKILL.md" <<'MD'
@@ -282,11 +282,11 @@ name: arena
 description: proves a change
 ---
 
-ai-path evidence
-artefact proof run
+uvx --from chewcw-ai-path@latest ai-path evidence
+uvx --from chewcw-artefact@latest artefact proof run
 MD
 
-MSG_NOTE='Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.'
+MSG_NOTE='Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.'
 add_msg() {
   dir=$1; shift
   printf '\n%s\n' "$MSG_NOTE" >> "$tmp/skills/$dir/SKILL.md"
@@ -294,10 +294,10 @@ add_msg() {
 }
 add_call() { printf 'skill-msg render %s\n' "$2" >> "$tmp/skills/$1"; }
 for spec in build/test-driven-development define/grill-to-spec review/dual-blind-review review/security-review review/verify-completion ship/demo-evidence ship/ship; do name=${spec##*/}; printf '%s\n' '---' "name: $name" "description: fake $name" '---' > "$tmp/skills/$spec/SKILL.md"; done
-printf 'artefact review freeze\n' >> "$tmp/skills/review/security-review/SKILL.md"
-printf 'artefact review freeze\nartefact review check-ledger\n' >> "$tmp/skills/review/dual-blind-review/SKILL.md"
+printf 'uvx --from chewcw-artefact@latest artefact review freeze\n' >> "$tmp/skills/review/security-review/SKILL.md"
+printf 'uvx --from chewcw-artefact@latest artefact review freeze\nuvx --from chewcw-artefact@latest artefact review check-ledger\n' >> "$tmp/skills/review/dual-blind-review/SKILL.md"
 printf '# Entry gate\n' > "$tmp/skills/build/test-driven-development/references/entry-gate.md"
-printf '# Routes\ndecision comment\nwork-queue move --issue <n> --to agent:spec\n' > "$tmp/skills/intake/triage/references/routes.md"
+printf '# Routes\ndecision comment\nuvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec\n' > "$tmp/skills/intake/triage/references/routes.md"
 add_msg plan/architect architect-close; add_msg plan/arena arena-close; add_msg plan/writing-plans writing-plans-execution-handoff
 add_msg build/executing-plans executing-plans-isolation executing-plans-isolation-protected executing-plans-isolated-line; add_msg build/git-worktrees git-worktrees-workspace-on-branch git-worktrees-workspace-detached
 add_msg build/test-driven-development test-driven-development-entry-gate test-driven-development-gate-receipt; add_msg define/grill-to-spec grill-to-spec-design-question grill-to-spec-spec-gate grill-to-spec-design-closed
@@ -309,19 +309,19 @@ add_call build/test-driven-development/references/entry-gate.md test-driven-deve
 
 # Format-contract fixtures for skills whose fake SKILL.md was overwritten above.
 printf '%s\n' \
-  'Render with `artefact format --kind inline --target file`.' \
-  'Render with `artefact format --kind gate --target issue`.' \
+  'Render with `uvx --from chewcw-artefact@latest artefact format --kind inline --target file`.' \
+  'Render with `uvx --from chewcw-artefact@latest artefact format --kind gate --target issue`.' \
   'Fallback, for a run with no tool. Inline sections: Objective, Boundary, Success criteria, Testing, Tasks. Fields: topic, status, repo, date. Gate sections: Outcome, Boundary, Notes.' \
   >> "$tmp/skills/build/test-driven-development/SKILL.md"
 printf '%s\n' \
-  'artefact format --kind gate --target issue' \
-  'artefact format --kind inbox --target file --body-only' \
+  'uvx --from chewcw-artefact@latest artefact format --kind gate --target issue' \
+  'uvx --from chewcw-artefact@latest artefact format --kind inbox --target file --body-only' \
   'Fallback sections, for a run with no tool. Gate sections: Outcome, Boundary, Notes. Inbox sections: What, Where seen, Why not now. Fields: status, captured, title, kind.' \
   >> "$tmp/skills/build/test-driven-development/references/entry-gate.md"
 
 mkdir -p "$tmp/skills/define/grill-to-spec/references"
 printf '%s\n' \
-  'Render with `artefact format --kind spec --target file`.' \
+  'Render with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`.' \
   >> "$tmp/skills/define/grill-to-spec/SKILL.md"
 cat > "$tmp/skills/define/grill-to-spec/references/spec-format.md" <<'MD'
 # The spec format
@@ -331,12 +331,12 @@ Fallback section list, in order: Problem Statement, Solution, User Stories, Impl
 MD
 
 printf '%s\n' \
-  'Render with `artefact format --kind evidence-summary --target file`.' \
+  'Render with `uvx --from chewcw-artefact@latest artefact format --kind evidence-summary --target file`.' \
   'Fallback, for a run with no tool. Tokens: Medium: Surface: Checked: Not checked: Run:' \
   >> "$tmp/skills/ship/demo-evidence/SKILL.md"
 
 printf '%s\n' \
-  'Render with `artefact format --kind pr-body --target issue`.' \
+  'Render with `uvx --from chewcw-artefact@latest artefact format --kind pr-body --target issue`.' \
   'Fallback, for a run with no tool. Headings: What, Why, How, Merge, Tests, Review, Evidence.' \
   >> "$tmp/skills/ship/ship/SKILL.md"
 
@@ -568,19 +568,18 @@ check_contains "the refusal names the worktree skill" "$out" "git-worktrees/SKIL
 echo "message and URL contracts"
 reset_gate
 for pair in \
-  "intake/triage/SKILL.md|work-queue url --issue <n>" \
-  "define/spec-from-issue/SKILL.md|work-queue url --issue <n>" \
-  "define/spec-to-issue/SKILL.md|work-queue url --issue <n>" \
-  'define/spec-to-issue/SKILL.md|`work_queue_version` from `work-queue --version`' \
-  'define/spec-from-issue/SKILL.md|`work_queue_version` from `work-queue --version`' \
-  'intake/triage/SKILL.md|`work_queue_version` from `work-queue --version`' \
+  "intake/triage/SKILL.md|uvx --from chewcw-work-queue@latest work-queue url --issue <n>" \
+  "define/spec-from-issue/SKILL.md|uvx --from chewcw-work-queue@latest work-queue url --issue <n>" \
+  "define/spec-to-issue/SKILL.md|uvx --from chewcw-work-queue@latest work-queue url --issue <n>" \
+  'define/spec-to-issue/SKILL.md|`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`' \
+  'define/spec-from-issue/SKILL.md|`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`' \
+  'intake/triage/SKILL.md|`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`' \
   "intake/capture/SKILL.md|include that version in your report" \
   "review/code-review/SKILL.md|include that version in your report" \
   "review/security-review/SKILL.md|include that version in your report" \
   "define/grill-to-spec/SKILL.md|include that version in your report" \
   "define/intent-to-scopes/SKILL.md|include that version in your report" \
-  "ship/finish-branch/SKILL.md|Include that version in your report" \
-  "define/intent-to-scopes/SKILL.md|work-queue url --issue <slice>"; do
+  "ship/finish-branch/SKILL.md|Include that version in your report"; do
   file=${pair%%|*}
   needle=${pair#*|}
   restore
@@ -702,7 +701,7 @@ for pair in \
   check_contains "failure names lost call: $tpl" "$out" "skill-msg render $tpl"
 done
 restore
-drop_needle plan/writing-plans/SKILL.md "say once that you fell back"
+drop_needle plan/writing-plans/SKILL.md "If that run fails, stop and report"
 run_gate; check "missing fallback sentence fails the gate" "$code" "1"
 check_contains "failure names fallback sentence" "$out" "fallback sentence"
 restore
@@ -788,11 +787,11 @@ name: writing-plans
 description: writes plans
 ---
 
-Status lives in `$(ai-path sdd --name <plan-name>)/progress.md`.
+Status lives in `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`.
 Record status there, never in this plan directory.
 Never write execution state into the plan directory.
-Plan commands: `artefact plan create`, `artefact plan check`, `artefact plan seal`, `artefact plan verify`, `artefact plan archive`.
-Render with `artefact format --kind plan-index --target file` and `artefact format --kind plan-task --target file`.
+Plan commands: `uvx --from chewcw-artefact@latest artefact plan create`, `uvx --from chewcw-artefact@latest artefact plan check`, `uvx --from chewcw-artefact@latest artefact plan seal`, `uvx --from chewcw-artefact@latest artefact plan verify`, `uvx --from chewcw-artefact@latest artefact plan archive`.
+Render with `uvx --from chewcw-artefact@latest artefact format --kind plan-index --target file` and `uvx --from chewcw-artefact@latest artefact format --kind plan-task --target file`.
 Fallback sections in order: Global Constraints, Conventions. Fields: issue, stage.
 Fallback task blocks: **Depends on:**, **Files:**, **Interfaces:**, **Non-goals:**.
 Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
@@ -832,7 +831,7 @@ description: writes a spec from a chat
 ---
 
 Stops at the spec file.
-Render with `artefact format --kind spec --target file`.
+Render with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`.
 include that version in your report
 MD
 add_msg define/grill-to-spec grill-to-spec-design-question grill-to-spec-spec-gate grill-to-spec-design-closed

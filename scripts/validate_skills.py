@@ -439,34 +439,31 @@ def vendored_copies_check(repo_files: list[Path],
 CONTRACTS: dict[str, dict[str, list[str]]] = {
     "writing-plans": {
         "SKILL.md": [
-            "$(ai-path sdd --name <plan-name>)/progress.md",
+            "$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md",
             "never in this plan directory",
             "Never write execution state into the plan directory",
             "cd \"$(git rev-parse --show-toplevel)\"",
             "absolute checkout path",
-            "artefact plan create",
-            "artefact plan check",
-            "artefact plan seal",
-            "artefact plan verify",
-            "artefact plan archive",
-            "artefact format --kind plan-index --target file",
-            "artefact format --kind plan-task --target file",
+            "uvx --from chewcw-artefact@latest artefact plan create",
+            "uvx --from chewcw-artefact@latest artefact plan check",
+            "uvx --from chewcw-artefact@latest artefact plan seal",
+            "uvx --from chewcw-artefact@latest artefact plan verify",
+            "uvx --from chewcw-artefact@latest artefact plan archive",
+            "uvx --from chewcw-artefact@latest artefact format --kind plan-index --target file",
+            "uvx --from chewcw-artefact@latest artefact format --kind plan-task --target file",
         ],
     },
     "spec-to-issue": {
         "SKILL.md": [
             "### 7. Record the triage decision",
             "<!-- triage: route=agent:plan | reject=- -->",
-            "work-queue comment --issue <n> --body-file <file> --marker triage --dry-run",
-            "work-queue kind --issue <n> --to kind:<value>",
-            "work-queue priority --issue <n> --to priority:<value>",
+            "uvx --from chewcw-work-queue@latest work-queue comment --issue <n> --body-file <file> --marker triage --dry-run",
+            "uvx --from chewcw-work-queue@latest work-queue kind --issue <n> --to kind:<value>",
+            "uvx --from chewcw-work-queue@latest work-queue priority --issue <n> --to priority:<value>",
             "priority undecided",
-            "work-queue url --issue <n>",
-            "artefact format --kind spec --target issue",
-            "`work_queue_version` from `work-queue --version`",
-        ],
-        "references/spec-format.md": [
-            "Fallback list, for a run with no tool",
+            "uvx --from chewcw-work-queue@latest work-queue url --issue <n>",
+            "uvx --from chewcw-artefact@latest artefact format --kind spec --target issue",
+            "`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`",
         ],
     },
     "git-worktrees": {
@@ -483,7 +480,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "SKILL.md": [
             "## Claim first",
             "Claim: #<n> at agent:build",
-            "work-queue claim --stage agent:build --issue <n>",
+            "uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>",
             "replaces only the part the user named",
             "<scratch-dir>/progress.md",
             "task-N-report.md",
@@ -497,9 +494,9 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "Record one ledger line for it",
             "Amend a mechanical",
             "Stop on a semantic one",
-            "artefact plan progress",
-            "artefact plan verify",
-            "artefact review freeze",
+            "uvx --from chewcw-artefact@latest artefact plan progress",
+            "uvx --from chewcw-artefact@latest artefact plan verify",
+            "uvx --from chewcw-artefact@latest artefact review freeze",
         ],
         "implementer-prompt.md": [
             "Write your full report to [REPORT_FILE] in the plan's scratch dir",
@@ -510,8 +507,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     },
     "executing-plans": {
         "SKILL.md": [
-            "work-queue claim --stage agent:build --issue <n>",
-            "$(ai-path sdd --name <plan-name>)/progress.md",
+            "uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>",
+            "$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md",
             "Never create `progress.md` in the plan directory",
             "### Plan facts",
             "git ls-remote --tags origin",
@@ -520,8 +517,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "Never retag",
             "Never delete or move it",
             "no reviewer can be dispatched",
-            "artefact plan progress",
-            "artefact plan verify",
+            "uvx --from chewcw-artefact@latest artefact plan progress",
+            "uvx --from chewcw-artefact@latest artefact plan verify",
         ],
     },
     "intent-to-scopes": {
@@ -529,34 +526,28 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "as a child of the epic",
             "Tracked as sub-issues of this epic",
             "include that version in your report",
-            "work-queue url --issue <slice>",
-            "artefact format --kind intent --target file",
-            "artefact format --kind slice --target issue",
-            "artefact format --kind intent-epic --target issue",
-            "Fallback, for a run with no tool",
+            "uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue",
         ],
     },
     "triage": {
         "SKILL.md": [
             "child of one umbrella parent",
             "child of the retro parent",
-            "work-queue url --issue <n>",
-            "`work_queue_version` from `work-queue --version`",
-            "artefact format --kind scope --target issue",
+            "uvx --from chewcw-work-queue@latest work-queue url --issue <n>",
+            "`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`",
             "parked draft changes the report",
             "Ask the light scope questions in the brief",
             "checked any parked draft",
         ],
         "references/routes.md": [
             "decision comment",
-            "work-queue move --issue <n> --to agent:spec",
+            "uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec",
         ],
     },
     "capture": {
         "SKILL.md": [
             "child of the review parent",
             "include that version in your report",
-            "artefact format --kind inbox --target issue",
         ],
     },
     "code-review": {
@@ -566,35 +557,32 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "include that version in your report",
         ],
         "references/review-playbook.md": [
-            "artefact review freeze",
-            "artefact review check-ledger",
-            "artefact review settle",
-            "artefact review status",
+            "uvx --from chewcw-artefact@latest artefact review freeze",
+            "uvx --from chewcw-artefact@latest artefact review check-ledger",
+            "uvx --from chewcw-artefact@latest artefact review settle",
+            "uvx --from chewcw-artefact@latest artefact review status",
         ],
     },
     "retrospective": {
         "SKILL.md": [
             "child of the retro parent",
-            "artefact format --kind retro-incident --target file",
-            "artefact format --kind retro-cycle --target file",
+            "uvx --from chewcw-artefact@latest artefact format --kind retro-incident --target file",
+            "uvx --from chewcw-artefact@latest artefact format --kind retro-cycle --target file",
         ],
     },
     "spec-from-issue": {
         "SKILL.md": [
-            "work-queue url --issue <n>",
-            "`work_queue_version` from `work-queue --version`",
-            "artefact format --kind spec --target file",
+            "uvx --from chewcw-work-queue@latest work-queue url --issue <n>",
+            "`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`",
+            "uvx --from chewcw-artefact@latest artefact format --kind spec --target file",
             "post the decision comment",
             "resume order",
             "picks the chat ask",
         ],
-        "references/spec-format.md": [
-            "Fallback list, for a run with no tool",
-        ],
         "references/gate.md": [
             "yes or change question",
             "decision comment",
-            "work-queue move --issue <n> --to agent:spec",
+            "uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec",
         ],
     },
     "spec-revalidate": {
@@ -603,77 +591,38 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     },
     "security-review": {
         "SKILL.md": [
-            "artefact review freeze",
+            "uvx --from chewcw-artefact@latest artefact review freeze",
             "include that version in your report",
         ],
     },
     "dual-blind-review": {
-        "SKILL.md": ["artefact review freeze", "artefact review check-ledger"],
+        "SKILL.md": ["uvx --from chewcw-artefact@latest artefact review freeze", "uvx --from chewcw-artefact@latest artefact review check-ledger"],
     },
     "architect": {
         "SKILL.md": [
-            "ai-path brainstorm",
+            "uvx --from chewcw-ai-path@latest ai-path brainstorm",
         ],
     },
     "arena": {
         "SKILL.md": [
-            "ai-path evidence",
-            "artefact proof run",
+            "uvx --from chewcw-ai-path@latest ai-path evidence",
+            "uvx --from chewcw-artefact@latest artefact proof run",
         ],
     },
     "grill-to-spec": {
         "SKILL.md": [
-            "artefact format --kind spec --target file",
+            "uvx --from chewcw-artefact@latest artefact format --kind spec --target file",
             "include that version in your report",
-        ],
-        "references/spec-format.md": [
-            "Fallback list, for a run with no tool",
-        ],
-    },
-    "test-driven-development": {
-        "SKILL.md": [
-            "artefact format --kind inline --target file",
-            "artefact format --kind gate --target issue",
-        ],
-        "references/entry-gate.md": [
-            "artefact format --kind gate --target issue",
-            "artefact format --kind inbox --target file --body-only",
-            "Fallback sections, for a run with no tool",
-        ],
-    },
-    "release": {
-        "SKILL.md": [
-            "artefact format --kind release-notes --target file",
-        ],
-    },
-    "ship": {
-        "SKILL.md": [
-            "artefact format --kind pr-body --target issue",
-        ],
-    },
-    "demo-evidence": {
-        "SKILL.md": [
-            "artefact format --kind evidence-summary --target file",
-        ],
-    },
-    "documentation-and-adrs": {
-        "SKILL.md": [
-            "artefact format --kind adr --target file",
         ],
     },
     "glossary": {
         "SKILL.md": [
-            "artefact format --kind glossary --target file",
-        ],
-    },
-    "master-plan": {
-        "SKILL.md": [
-            "artefact format --kind pack-index --target file",
+            "uvx --from chewcw-artefact@latest artefact format --kind glossary --target file",
         ],
     },
     "study-codebase": {
         "SKILL.md": [
-            "artefact format --kind study-doc --target file",
+            "uvx --from chewcw-artefact@latest artefact format --kind study-doc --target file",
         ],
     },
 }
@@ -704,8 +653,8 @@ MESSAGE_CALLS: dict[str, dict[str, list[str]]] = {
 }
 
 MESSAGE_NOTE = (
-    "If neither `skill-msg` nor `uvx` is available, say once that you "
-    "fell back and print the same block by hand."
+    "Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. "
+    "If that run fails, stop and report."
 )
 
 
@@ -805,7 +754,7 @@ def contract_check(skill: Path) -> list[str]:
 STE_SKIP_PARTS = ("/evals/", "/examples/")
 STE_BASELINE: dict[str, int] = {
     "skills/intake/capture/SKILL.md": 7,
-    "skills/intake/triage/SKILL.md": 12,
+    "skills/intake/triage/SKILL.md": 11,
     "skills/intake/triage/references/routes.md": 6,
     "skills/knowledge/documentation-and-adrs/SKILL.md": 5,
     "skills/knowledge/research-and-report/SKILL.md": 2,

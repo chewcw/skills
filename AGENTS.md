@@ -68,7 +68,7 @@
   - minor: a new command, a flag, or behaviour callers depend on.
   - major: a dropped or renamed public name, or a changed default.
 - Record the kind, not the number. A spec names the kind per tool. A plan carries the kind in Global Constraints. The release step picks the number.
-- No caller sync. Skills install `@latest` and name no version, so a release needs no skill edit.
+- No caller sync. Skills run every tool through uvx at `@latest` and name no version, so a release needs no skill edit.
   Do not pin a version in a skill: `python3 scripts/bump_tool_ref.py --audit` fails on a pin.
 - At release time, resolve the next number and tag for that tool:
   - `git fetch --tags`, then `git tag --list '<tool>-v*'` to list the tool tag series.
@@ -76,7 +76,7 @@
   - Write `__version__` in `dev-tools/<tool>/<pkg>/__init__.py`. Update the `--version` assertion in `dev-tools/<tool>/tests/test.sh`. Run the tool tests. Then commit.
 - Then tag per tool so CI publishes to PyPI (one workflow per tag prefix: `release-ai-path.yml` on `ai-path-v*`, `release-work-queue.yml` on `work-queue-v*`, `release-artefact.yml` on `artefact-v*`, `release-skill-msg.yml` on `skill-msg-v*`, `release-ste-lint.yml` on `ste-lint-v*`):
   - `git tag ai-path-v<next>`, `git tag work-queue-v<next>`, `git tag artefact-v<next>`, `git tag skill-msg-v<next>`, `git tag ste-lint-v<next>` — tag only the tool you changed.
-  - The gate (`bump_tool_ref.py --check`, `--audit`) fails on a hand-edited install reference or a pin.
+  - The gate (`bump_tool_ref.py --check`, `--audit`) fails on a hand-edited uvx reference or a pin.
 
 ## Prompt budget
 
