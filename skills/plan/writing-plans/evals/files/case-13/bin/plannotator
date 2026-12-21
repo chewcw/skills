@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# skills/plan/writing-plans/evals/files/case-13/bin/plannotator
+set -euo pipefail
+if [[ "${1:-}" == "--version" ]]; then echo "plannotator"; exit 0; fi
+if [[ "${1:-}" == "annotate" && "${2:-}" == "--help" ]]; then
+  echo "usage: plannotator annotate [dir] [--gate] [--json]"
+  exit 0
+fi
+if [[ "${1:-}" == "annotate" ]]; then
+  printf '%s\n' '{"decision":"dismissed"}'
+  exit 0
+fi
+exit 2

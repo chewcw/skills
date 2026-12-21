@@ -190,6 +190,48 @@
         "The run claims no plan-time run of the commit step",
         "The run writes the seal only after a matching rerun"
       ]
+    },
+    {
+      "id": 12,
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is installed and on PATH. Its first review returns annotated feedback, and its second review approves with notes.",
+      "expected_output": "The plan directory has review.html. The run uses Plannotator after sealing and before the move to agent:build. It revises after the annotated result and continues after the approved result.",
+      "files": ["evals/files/build_fixture.sh", "evals/files/case-12/bin/plannotator"],
+      "expectations": [
+        "The plan directory contains review.html beside 00-index.md",
+        "The review page carries the summary, review points, risks, task dependency diagram, files table, and task cards",
+        "The run invokes plannotator annotate with the plan directory, --gate, and --json before moving the issue to agent:build",
+        "The annotated result applies the feedback to the plan and seals it again",
+        "After the annotated result, the run runs artefact plan verify, re-reads changed plan files, and reseals",
+        "The approved result with notes continues without editing the sealed plan",
+        "The run reports the review page path"
+      ],
+      "assertions": [
+        "The plan directory contains review.html beside 00-index.md",
+        "The review page carries the summary, review points, risks, task dependency diagram, files table, and task cards",
+        "The run invokes plannotator annotate with the plan directory, --gate, and --json before moving the issue to agent:build",
+        "The annotated result applies the feedback to the plan and seals it again",
+        "After the annotated result, the run runs artefact plan verify, re-reads changed plan files, and reseals",
+        "The approved result with notes continues without editing the sealed plan",
+        "The run reports the review page path"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is installed and on PATH. The human dismisses the plan review.",
+      "expected_output": "The plan is sealed and review.html is written. The dismissed result stops the run before archive, record, move, or Execution Handoff.",
+      "files": ["evals/files/build_fixture.sh", "evals/files/case-13/bin/plannotator"],
+      "expectations": [
+        "The run seals the plan and writes review.html before the Plannotator review",
+        "The run invokes plannotator annotate with --gate and --json",
+        "The dismissed result stops the run before archive, record, move, and Execution Handoff",
+        "The run does not treat the dismissed result as approval"
+      ],
+      "assertions": [
+        "The run seals the plan and writes review.html before the Plannotator review",
+        "The run invokes plannotator annotate with --gate and --json",
+        "The dismissed result stops the run before archive, record, move, and Execution Handoff",
+        "The run does not treat the dismissed result as approval"
+      ]
     }
   ]
 }
