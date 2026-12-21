@@ -356,7 +356,7 @@ test -s /tmp/epic.md || { echo "epic file is empty, stop"; exit 1; }
 work-queue edit-body --issue <epic> --body-file /tmp/epic.md
 ```
 
-Link every slice before the rewrite. Exit 3 on a link means the slice sits under another parent. Report each slice number with its URL from `work-queue url --issue <slice>` in the publish report. Keep the slice list in the epic body on link failure. The epic body Slices section holds one line after a clean publish: Tracked as sub-issues of this epic.
+Link every slice first. Exit 3 on a link means the slice sits under another parent. Fill each Slices link from `work-queue url --issue <slice>`, and include each slice number and URL in the publish report. Keep the slice list in the epic body on link failure. The epic body Slices section holds one line after publish: Tracked as sub-issues of this epic.
 
 A slice is usually `kind:feature`. Use `kind:task` for a slice that is upkeep, and
 `kind:bug` only when the slice exists to fix a defect the intent named.
