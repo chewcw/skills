@@ -385,5 +385,71 @@ BLOCK
 )
 check "execution handoff renders standard shape" "$out" "$want"
 
+# dev-tools/skill-msg/tests/test.sh
+run render intent-to-scopes-slice-set --value slice_1_name=Auth --value slice_1_outcome='Users sign in.' --value slice_1_does_not='Password reset.' --value slice_2_name=Billing --value slice_2_outcome='Users pay.' --value slice_2_does_not='Refunds.' --value slice_2_blocked_by='Auth' --value fog_count=2 --value out_of_scope='Mobile apps.'
+want=$(cat <<'BLOCK'
+## Slices, in order. Risk first, not ease.
+
+### 1. Auth
+
+**Outcome**
+Users sign in.
+
+**Does not do**
+Password reset.
+
+**Blocked by**
+nothing
+
+### 2. Billing
+
+**Outcome**
+Users pay.
+
+**Does not do**
+Refunds.
+
+**Blocked by**
+Auth
+
+### Kept out of the slice set
+
+**Fog**  
+2 areas, listed in the intent file, not ticketed yet.
+
+**Out of scope**  
+Mobile apps.
+
+Cut it or keep it? (yes / change)
+BLOCK
+)
+check "slice set renders standard shape" "$out" "$want"
+
+run render demo-evidence-surface --value surface=CLI --value command='make demo'
+want=$(cat <<'BLOCK'
+## Which surface shows this change?
+
+I read it as `CLI` because the diff touches the CLI's
+output. If that is right I will run `make demo`. If not, name another.
+BLOCK
+)
+check "demo surface ask renders standard shape" "$out" "$want"
+
+run render triage-needs-info --value established_facts='The bug repeats on demand.' --value established_facts='Version one shows it.' --value needed_info='Which command fails?'
+want=$(cat <<'BLOCK'
+## Triage Notes
+
+**What we've established so far:**
+- The bug repeats on demand.
+- Version one shows it.
+
+**What we still need from you (@reporter):**
+- Which command fails?
+BLOCK
+)
+check "needs-info renders standard shape" "$out" "$want"
+
+if grep -rq "❓" "$tpl"; then bad "no emoji question mark in templates"; else ok "no emoji question mark in templates"; fi
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

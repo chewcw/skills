@@ -21,7 +21,7 @@ values:
     description: What the intent rules out
 ---
 
-Slices, in order. Risk first, not ease.
+## Slices, in order. Risk first, not ease.
 
 ### 1. {{slice_1_name}}
 
