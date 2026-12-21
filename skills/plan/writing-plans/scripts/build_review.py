@@ -194,6 +194,13 @@ def validate_svg(text, filename):
                 raise ReviewError(f"{filename}: external reference is not allowed")
             if key == "src" or (key == "style" and "url(" in low_value) or "javascript:" in low_value:
                 raise ReviewError(f"{filename}: external reference is not allowed")
+        if name == "style":
+            style_text = (node.text or "").lower()
+            if any(tok in style_text for tok in ("@import", "url(", "http://", "https://")):
+                raise ReviewError(f"{filename}: external reference is not allowed")
+        for content in (node.text or "", node.tail or ""):
+            if "javascript:" in content.lower():
+                raise ReviewError(f"{filename}: external reference is not allowed")
     return text
 
 

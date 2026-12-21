@@ -85,7 +85,7 @@ grep -q 'data-task-link="2"' "$out"
 grep -q 'data-edge="1-2"' "$out"
 grep -q 'class="change-diagram"' "$out"
 grep -q '<rect width="10" height="10"' "$out"
-for bad in '<svg><script>x</script></svg>' '<svg onclick="x"></svg>' '<svg><foreignObject></foreignObject></svg>' '<svg><a href="https://example.test/x"></a></svg>' '<!DOCTYPE svg><svg></svg>'; do
+for bad in '<svg><script>x</script></svg>' '<svg onclick="x"></svg>' '<svg><foreignObject></foreignObject></svg>' '<svg><a href="https://example.test/x"></a></svg>' '<!DOCTYPE svg><svg></svg>' '<svg><style>@import "https://example.test/a.css";</style></svg>' '<svg><style>rect{fill:url(https://example.test/x)}</style></svg>' '<svg><text>javascript:alert(1)</text></svg>'; do
   printf '%s' "$bad" > "$plan/review-diagram.svg"
   if python3 "$root/skills/plan/writing-plans/scripts/build_review.py" "$plan" 2>"$tmp/err"; then
     echo "bad diagram should fail"; exit 1
