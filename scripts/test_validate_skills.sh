@@ -165,6 +165,7 @@ description: routes inbound reports
 ---
 
 Link each child as a child of one umbrella parent. Link each ticketed proposal as a child of the retro parent.
+A parked draft changes the report. Ask the light scope questions in the brief. Entry B checked any parked draft.
 Report the URL from `work-queue url --issue <n>`.
 Render with `artefact format --kind scope --target issue`.
 Fallback, for a run with no tool. Sections: Outcome, Boundary, Triage Notes, Further Notes.
@@ -254,7 +255,10 @@ description: writes a spec from an issue
 
 Report the URL from `work-queue url --issue <n>`.
 Render with `artefact format --kind spec --target file`.
+Then post the decision comment, park, and report the list and resume order. Default: park unless the human picks the chat ask.
 MD
+
+printf 'yes or change question\ndecision comment\nwork-queue move --issue <n> --to agent:spec\n' > "$tmp/skills/define/spec-from-issue/references/gate.md"
 
 cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
 # The spec format
@@ -293,7 +297,7 @@ for spec in build/test-driven-development define/grill-to-spec review/dual-blind
 printf 'artefact review freeze\n' >> "$tmp/skills/review/security-review/SKILL.md"
 printf 'artefact review freeze\nartefact review check-ledger\n' >> "$tmp/skills/review/dual-blind-review/SKILL.md"
 printf '# Entry gate\n' > "$tmp/skills/build/test-driven-development/references/entry-gate.md"
-printf '# Routes\n' > "$tmp/skills/intake/triage/references/routes.md"
+printf '# Routes\ndecision comment\nwork-queue move --issue <n> --to agent:spec\n' > "$tmp/skills/intake/triage/references/routes.md"
 add_msg plan/architect architect-close; add_msg plan/arena arena-close; add_msg plan/writing-plans writing-plans-execution-handoff
 add_msg build/executing-plans executing-plans-isolation executing-plans-isolation-protected executing-plans-isolated-line; add_msg build/git-worktrees git-worktrees-workspace-on-branch git-worktrees-workspace-detached
 add_msg build/test-driven-development test-driven-development-entry-gate test-driven-development-gate-receipt; add_msg define/grill-to-spec grill-to-spec-design-question grill-to-spec-spec-gate grill-to-spec-design-closed

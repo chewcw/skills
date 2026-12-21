@@ -34,6 +34,10 @@ Default: an intent stays at human:triage. Silence moves nothing.
 
 **A parked draft is not a finished spec.** When `work-queue triage --issue N` reports a spec whose `status:` is not `ready`, the spec rung stopped and a human has to finish answering what it recorded in `gate:`. Route it back to `agent:spec`: that move is allowed for a non-ready spec and refused for a ready one, so the route the script accepts is the true state of the work.
 
+Entry B reports that state instead of a bare stop. It names the route from the marker. It reads the `gate:` line from the draft spec and names the failed line. It points at the decision comment on the issue. It names the resume order from that comment. First the human comments the answers. Then the human runs `work-queue move --issue <n> --to agent:spec`. Then the human runs spec-from-issue again.
+
+Entry A asks its light scope questions before it files. Open points that still block a spec park the issue at `human:info` with the questions listed. Entry A files to the spec rung only after the answers settle the scope.
+
 ## The question route
 
 A human asks whether something is possible, workable, already supported, or worth doing. They want the question on record, not an answer invented and not a spec written around a guess. It sounds like one of these:

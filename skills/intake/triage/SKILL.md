@@ -104,7 +104,7 @@ Entry B starts by printing what the tracker already knows, so nothing is asked t
 work-queue triage --issue <N>
 ```
 
-That prints the labels, whether the body carries Outcome and Boundary, any spec or plan naming the issue, and the last triage marker. A marker already present means the route is decided: report it and stop.
+That prints the labels, whether the body carries Outcome and Boundary, any spec or plan naming the issue, and the last triage marker. A present marker decides the route. A parked draft changes the report.
 
 Before asking for a report, check the capture buffer. A name `ai-path list inbox` prints, whose
 file carries no `issue:` in its frontmatter, is a report an agent already wrote:
@@ -144,9 +144,9 @@ Render the brief with `skill-msg render triage-brief`, passing `category`, `prio
 Default: the recommended route at priority normal. Silence takes it. Filing waits for a human.
 
 `Priority:` is the only line here that is a judgement rather than a record. Name a value from the
-four, defaulting to `normal`, so a plain yes still records a decision the human read. This is not
-an interview question: the skill's three-question cap holds, and a scheduling answer is something
-the human corrects in the brief, not something they are asked about separately.
+four, defaulting to `normal`, so a plain yes still records a decision the human read. The
+three-question cap holds. Ask the light scope questions in the brief. Park points that stay
+open at `human:info`. The human corrects scheduling in the brief.
 
 Word it so a plain "yes" accepts the route. Do not file on "sounds good" or silence. Ask "anything you would change?"
 
@@ -328,7 +328,7 @@ Render the report with `skill-msg render triage-report`, passing `issue_url` fro
 - [ ] Explicit yes arrived before the first `work-queue create` (entry A) or `move` (entry B)
 - [ ] Issue body has Outcome + Boundary, Triage Notes, no pasted intent
 - [ ] The entry was named as A, B or C, and step 4 followed that entry
-- [ ] Entry B ran `work-queue triage --issue N` before recommending, and stopped if a marker already existed
+- [ ] Entry B ran `work-queue triage --issue N` and checked any parked draft under the marker
 - [ ] `agent:plan` was never recommended for a newly created issue
 - [ ] Entry A wrote a body file that was non-empty and held Outcome before `work-queue create`
 - [ ] Entry C reopened the item before it routed, and named the cause of the revert
