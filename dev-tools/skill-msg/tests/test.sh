@@ -343,5 +343,47 @@ BLOCK
 )
 check "discard confirmation renders standard shape" "$out" "$want"
 
+# dev-tools/skill-msg/tests/test.sh
+run render executing-plans-isolation --value root=/repo --value branch=feat/x --value branch_name=feat-x --value state=clean
+want=$(cat <<'BLOCK'
+## Before I write any code: how should this plan's work be isolated?
+
+Current state: /repo on branch `feat/x` (clean).
+
+- **A:** Worktree (location per `git-worktrees`, fallback `.worktrees/feat-x` if skill not found) — your current branch and working
+  directory stay untouched; the code lands in a second checkout
+- **B:** New branch in place — `git checkout -b feat-x`; one directory, no
+  second checkout, uncommitted files carry over
+- **C:** Work in place on `feat/x` — no new branch; this is not main/master/develop
+
+Reply A, B, or C.
+BLOCK
+)
+check "isolation ask renders standard shape" "$out" "$want"
+
+run render test-driven-development-entry-gate --value recommendation=Inline --value reason='it keeps the queue honest'
+want=$(cat <<'BLOCK'
+## No plan and no claim backs this change.
+- **File:** I create the issue, route it, and stop. The queue builds it later.
+- **Inline:** I write a short spec-and-plan note to the inline directory and build it here.
+
+**Default**
+- Inline: it keeps the queue honest
+BLOCK
+)
+check "entry gate renders standard shape" "$out" "$want"
+
+run render writing-plans-execution-handoff --value plan_path=.ai/plans/example
+want=$(cat <<'BLOCK'
+## Plan complete and saved to `.ai/plans/example`. Two execution options:
+
+- **A:** Subagent-Driven (recommended): fresh subagent per task, review between tasks. [default]
+- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks.
+
+Reply A or B. Silence takes the default.
+BLOCK
+)
+check "execution handoff renders standard shape" "$out" "$want"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

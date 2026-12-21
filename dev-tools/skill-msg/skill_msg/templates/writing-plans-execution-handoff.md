@@ -5,10 +5,9 @@ values:
     description: Plan directory path printed by ai-path plans
 ---
 
-**"Plan complete and saved to `{{plan_path}}`. Two execution options:**
+## Plan complete and saved to `{{plan_path}}`. Two execution options:
 
-**1. Subagent-Driven (recommended)**: fresh subagent per task, review between tasks. [default]
+- **A:** Subagent-Driven (recommended): fresh subagent per task, review between tasks. [default]
+- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks.
 
-**2. Inline Execution**: execute in this session with executing-plans, checkpoints between tasks.
-
-**Which approach?"**
+Reply A or B. Silence takes the default.
