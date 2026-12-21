@@ -76,6 +76,23 @@ if grep -q '<script>alert(1)</script>' "$out"; then echo "raw script leaked"; ex
 if grep -Eq '<(script|img|link)[^>]+(src|href)=' "$out"; then echo "external resource"; exit 1; fi
 grep -q 'data-plan-name="2026-12-20-120000-plan-review-page"' "$out"
 grep -Eq 'data-source-hash="[0-9a-f]{64}"' "$out"
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>' > "$plan/review-diagram.svg"
+python3 "$root/skills/plan/writing-plans/scripts/build_review.py" "$plan" >/dev/null
+grep -q 'class="task-graph"' "$out"
+grep -q 'data-task-link="1"' "$out"
+grep -q 'href="#task-1"' "$out"
+grep -q 'data-task-link="2"' "$out"
+grep -q 'data-edge="1-2"' "$out"
+grep -q 'class="change-diagram"' "$out"
+grep -q '<rect width="10" height="10"' "$out"
+for bad in '<svg><script>x</script></svg>' '<svg onclick="x"></svg>' '<svg><foreignObject></foreignObject></svg>' '<svg><a href="https://example.test/x"></a></svg>' '<!DOCTYPE svg><svg></svg>'; do
+  printf '%s' "$bad" > "$plan/review-diagram.svg"
+  if python3 "$root/skills/plan/writing-plans/scripts/build_review.py" "$plan" 2>"$tmp/err"; then
+    echo "bad diagram should fail"; exit 1
+  fi
+  grep -q 'review-diagram.svg' "$tmp/err"
+done
+rm "$plan/review-diagram.svg"
 bad="$tmp/bad-plan"; mkdir -p "$bad"
 printf '# Bad Plan\n' > "$bad/00-index.md"
 if python3 "$root/skills/plan/writing-plans/scripts/build_review.py" "$bad" 2>"$tmp/err"; then

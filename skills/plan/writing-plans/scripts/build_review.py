@@ -170,7 +170,134 @@ def load_plan(plan_dir):
     return index, tasks, hasher.hexdigest()
 
 
-def build_html(index, tasks, template, plan_name, source_hash):
+def validate_svg(text, filename):
+    """Validate diagram SVG text and return it unchanged."""
+    low = text.lower()
+    if "<!doctype" in low:
+        raise ReviewError(f"{filename}: DOCTYPE is not allowed")
+    if "<!entity" in low:
+        raise ReviewError(f"{filename}: ENTITY is not allowed")
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as exc:
+        raise ReviewError(f"{filename}: invalid SVG") from exc
+    for node in root.iter():
+        name = node.tag.rsplit("}", 1)[-1].lower()
+        if name in {"script", "foreignobject"}:
+            raise ReviewError(f"{filename}: {name} element is not allowed")
+        for attr, value in node.attrib.items():
+            key = attr.rsplit("}", 1)[-1].lower()
+            low_value = value.lower()
+            if key.startswith("on"):
+                raise ReviewError(f"{filename}: event attribute is not allowed")
+            if key in {"href", "xlink:href"} and not value.startswith("#"):
+                raise ReviewError(f"{filename}: external reference is not allowed")
+            if key == "src" or (key == "style" and "url(" in low_value) or "javascript:" in low_value:
+                raise ReviewError(f"{filename}: external reference is not allowed")
+    return text
+
+
+def render_task_graph(tasks):
+    """Render the task dependency graph as an inline SVG section."""
+    node_width = 180
+    node_height = 44
+    h_gap = 48
+    v_gap = 24
+    padding = 16
+
+    nodes = {}
+    for task in tasks:
+        number = task.get("number")
+        if number is not None:
+            nodes[number] = task
+
+    depths = {}
+
+    def depth_of(number, trail):
+        if number in depths:
+            return depths[number]
+        task = nodes.get(number, {})
+        deps = [
+            dep
+            for dep in task.get("depends", [])
+            if dep in nodes and dep != number
+        ]
+        if not deps or number in trail:
+            return 0
+        trail.add(number)
+        value = 1 + max(depth_of(dep, trail) for dep in deps)
+        trail.remove(number)
+        depths[number] = value
+        return value
+
+    columns = {}
+    for number in sorted(nodes):
+        depth = depth_of(number, set())
+        columns.setdefault(depth, []).append(number)
+
+    positions = {}
+    for depth, column in columns.items():
+        x = padding + depth * (node_width + h_gap)
+        for row, number in enumerate(column):
+            y = padding + row * (node_height + v_gap)
+            positions[number] = (x, y)
+
+    if positions:
+        width = max(x for x, _ in positions.values()) + node_width + padding
+        height = max(y for _, y in positions.values()) + node_height + padding
+    else:
+        width = padding * 2
+        height = padding * 2
+
+    lines = []
+    for number in sorted(nodes):
+        task = nodes[number]
+        for dep in task.get("depends", []):
+            if dep not in positions or number not in positions:
+                continue
+            sx, sy = positions[dep]
+            tx, ty = positions[number]
+            x1 = sx + node_width
+            y1 = sy + node_height // 2
+            x2 = tx
+            y2 = ty + node_height // 2
+            lines.append(
+                f'<line data-edge="{dep}-{number}" x1="{x1}" y1="{y1}" '
+                f'x2="{x2}" y2="{y2}" stroke="#64748b" '
+                'stroke-width="2"/>'
+            )
+
+    for number in sorted(nodes):
+        x, y = positions[number]
+        task = nodes[number]
+        label = html.escape(
+            f"Task {number}: {task.get('title', '')}", quote=True
+        )
+        lines.append(
+            f'<a href="#task-{number}" data-task-link="{number}" '
+            f'class="task-node" aria-label="{label}">'
+            f'<rect x="{x}" y="{y}" width="{node_width}" '
+            f'height="{node_height}" rx="6" fill="#eef2ff" '
+            'stroke="#4f46e5"/>'
+            f'<text x="{x + node_width // 2}" '
+            f'y="{y + node_height // 2 + 5}" text-anchor="middle" '
+            f'font-family="sans-serif" font-size="14" '
+            f'fill="#1e1b4b">Task {number}</text></a>'
+        )
+
+    return (
+        '<section id="task-graph" data-source="00-index.md">\n'
+        "<h2>Task dependency diagram</h2>\n"
+        f'<svg class="task-graph" viewBox="0 0 {width} {height}" '
+        'role="img" aria-label="Task dependency diagram">\n'
+        + "\n".join(lines)
+        + "\n</svg>\n</section>"
+    )
+
+
+def build_html(
+    index, tasks, template, plan_name, source_hash, diagram_svg=""
+):
     """Render the template with the review sections."""
     tokens = [
         "__PLAN_TITLE__",
@@ -256,9 +383,19 @@ def build_html(index, tasks, template, plan_name, source_hash):
         + "\n</section>"
     )
 
-    content = "\n".join(
-        [summary_section, review_section, files_section, tasks_section]
-    )
+    graph_section = render_task_graph(tasks)
+    sections = [summary_section, review_section, graph_section]
+    if diagram_svg:
+        sections.append(
+            '<section id="change-diagram" '
+            'data-source="review-diagram.svg">\n'
+            "<h2>Change diagram</h2>\n"
+            '<figure class="change-diagram">\n'
+            f"{diagram_svg}\n"
+            "</figure>\n</section>"
+        )
+    sections.extend([files_section, tasks_section])
+    content = "\n".join(sections)
     replacements = {
         "__PLAN_TITLE__": html.escape(title, quote=True),
         "__PLAN_NAME__": html.escape(str(plan_name), quote=True),
@@ -273,6 +410,11 @@ def build(plan_dir):
     """Build review.html beside the plan files and return its path."""
     plan_path = Path(plan_dir)
     index, tasks, source_hash = load_plan(plan_path)
+    diagram_svg = ""
+    diagram_path = plan_path / "review-diagram.svg"
+    if diagram_path.is_file():
+        diagram_text = diagram_path.read_text(encoding="utf-8")
+        diagram_svg = validate_svg(diagram_text, "review-diagram.svg")
     template_path = (
         Path(__file__).resolve().parent.parent
         / "assets"
@@ -282,7 +424,9 @@ def build(plan_dir):
         template = template_path.read_text(encoding="utf-8")
     except OSError as exc:
         raise ReviewError(f"{template_path.name}: missing template") from exc
-    document = build_html(index, tasks, template, plan_path.name, source_hash)
+    document = build_html(
+        index, tasks, template, plan_path.name, source_hash, diagram_svg
+    )
 
     output_path = plan_path / "review.html"
     handle, temp_name = tempfile.mkstemp(
