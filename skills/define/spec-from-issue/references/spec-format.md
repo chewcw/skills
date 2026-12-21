@@ -1,6 +1,8 @@
+<!-- Original in `grill-to-spec`. Vendored copies in `spec-from-issue` and `spec-to-issue`. Keep all copies in sync. -->
+
 # The spec format
 
-Read by `grill-to-spec` (interview). Vendored copies live in the `spec-from-issue` and `spec-to-issue` skills under the same relative path. If the template changes, update both. The Publishing section below binds only the two skills that publish: `spec-to-issue` and `spec-from-issue`. This skill stops at the file.
+`grill-to-spec` is the original of this file. `spec-from-issue` and `spec-to-issue` carry vendored copies. Keep all copies in sync. Readers are `grill-to-spec` (interview), `spec-from-issue` (from an issue), and `spec-to-issue` (to an issue).
 
 ## File
 

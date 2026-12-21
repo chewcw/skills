@@ -39,8 +39,6 @@ your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
-The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
-
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
 use what it prints:
 
