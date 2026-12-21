@@ -18,7 +18,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 The AFK half of the spec rung. `grill-to-spec` interviews a human. This skill reads the ticket. Same spec format, same readiness gate, different input.
 
-Nobody is available to answer a question here. That is the whole design constraint: **cite it or park it.**
+Nobody answers here by default. That is the whole design constraint: **cite it or park it.**
 
 ## Entry gate
 
@@ -149,11 +149,11 @@ work-queue move --issue <n> --to human:triage \
   --reason "gate unanswered: <line> — <what is missing>"
 ```
 
-Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in the frontmatter before moving, and do not publish. The label, the file and the park reason then agree on why the run stopped. Then report the failed line in one sentence and stop.
+Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in the frontmatter before moving, and do not publish. The label, file, and park reason then agree. Then post the decision comment, park, and report the list and resume order.
 
 ## What this skill must not do
 
-- **Ask the user a question.** If the answer is not in the material, that is a park. Default: park at human:triage.
+- **Ask a question.** If no material answers it, park it. Default: park unless the human picks the chat ask.
 - **Infer a gate line from plausibility.** "It is probably small enough" is not a citation.
 - **Redesign.** The scope ticket settled the boundary and the intent settled the shape. A better idea is a note in `## Further Notes` and, if it matters, a new ticket.
 - **Treat a spec file's presence as proof the rung is done.** A `ready` spec that names this issue is done. Report it and move on. A `draft` or `needs-triage` spec is a failed or unfinished run. Re-enter it per *Re-entering a draft*, and never move it to `agent:plan` on the strength of its body alone.
