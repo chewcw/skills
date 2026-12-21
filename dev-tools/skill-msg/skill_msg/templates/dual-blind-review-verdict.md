@@ -15,6 +15,7 @@ values:
     description: JUDGMENT approved or escalated line
 ---
 
+## Verdict
 - **Target identity** — {{target}}
 - **Round reached** — {{round}}
 - **Counts** — {{counts}}

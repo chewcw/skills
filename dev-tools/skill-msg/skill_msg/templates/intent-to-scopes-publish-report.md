@@ -17,6 +17,7 @@ values:
     optional: true
 ---
 
+## Intent published
 **Intent file**  
 `intent/{{slug}}.md` (read it with `ai-path get intent --name {{slug}}.md`)
 

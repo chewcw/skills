@@ -474,5 +474,50 @@ BLOCK
 )
 check "threat model renders standard shape" "$out" "$want"
 
+# dev-tools/skill-msg/tests/test.sh
+run render finish-branch-tests-failing --value failures=2 --value details='test_x failed'
+want=$(cat <<'BLOCK'
+## Tests failing (2 failures)
+Must fix before completing:
+
+test_x failed
+BLOCK
+)
+check "failing tests report renders standard shape" "$out" "$want"
+
+run render dual-blind-review-verdict --value target=T --value round=1 --value counts='0 severe' --value fixed=F --value outstanding='(empty)' --value final_line='JUDGMENT approved'
+want=$(cat <<'BLOCK'
+## Verdict
+- **Target identity** — T
+- **Round reached** — 1
+- **Counts** — 0 severe
+- **What was fixed** — F
+- **Outstanding items** — (empty)
+- **Final line** — JUDGMENT approved
+BLOCK
+)
+check "verdict renders standard shape" "$out" "$want"
+
+run render intent-to-scopes-publish-report --value slug=intent-x --value epic_number=9 --value epic_title=Payments --value slices='#10 Auth' --value next_slice=Auth --value partial='none'
+want=$(cat <<'BLOCK'
+## Intent published
+**Intent file**  
+`intent/intent-x.md` (read it with `ai-path get intent --name intent-x.md`)
+
+**Epic**  
+#9 — Payments
+
+**Slices**  
+- #10 Auth
+
+**Pick up next**  
+`grill-to-spec` on Auth, after loading the intent file.
+
+**Partial?**  
+none
+BLOCK
+)
+check "intent publish report renders standard shape" "$out" "$want"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
