@@ -6,7 +6,7 @@ compatibility: Requires ai-path and artefact and skill-msg on PATH or via uvx. R
 
 # Demo Evidence
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -48,7 +48,7 @@ request on changes that only touch a migration.
 Ask once per run, in one line, with your best guess attached and the command you are about to
 run:
 
-Render the question with `skill-msg render demo-evidence-surface`, passing `surface` and `command`.
+Render the question with `uvx --from chewcw-skill-msg@latest skill-msg render demo-evidence-surface`, passing `surface` and `command`.
 
 The surfaces, and the capture method for each, are in `references/surfaces.md`. Read it before
 asking. Repeating the answer back with the command attached is the whole safety net: a wrong
@@ -56,9 +56,7 @@ surface costs one line of correction, not a wasted session.
 
 Default: take the guessed surface shown above and run the capture. Silence takes it.
 
-**Running the tools.** This skill shows the bare name (`ai-path …`). Run each command
-with the uvx prefix — `uvx --from chewcw-ai-path@latest ai-path …` — unless the name is
-already on PATH. No local install is needed first.
+**Running the tools.** Every command runs in uvx form.
 
 ## Steps
 
@@ -93,10 +91,10 @@ working tree. Do not build a demo script that exists only to look good.
 
 ### 4. Write the bundle
 
-One directory per run, under the directory `ai-path evidence` prints:
+One directory per run, under the directory `uvx --from chewcw-ai-path@latest ai-path evidence` prints:
 
 ```bash
-ai-path evidence --name "$(date +%F)-$(date +%H%M%S)-<slug>"
+uvx --from chewcw-ai-path@latest ai-path evidence --name "$(date +%F)-$(date +%H%M%S)-<slug>"
 ```
 
 Inside it, four things and no more:
@@ -114,9 +112,7 @@ exactly as written above.
 `summary.md` opens with the medium name on its own line, so a bundle of text files is legible
 alone. Then five lines or fewer:
 
-Render the summary skeleton with `artefact format --kind evidence-summary --target file`. Fill the five labeled lines. Keep the bundle to the same four things.
-
-Fallback lines, for a run with no tool: Medium, Surface, Checked, Not checked, Run.
+Render the summary skeleton with `uvx --from chewcw-artefact@latest artefact format --kind evidence-summary --target file`. Fill the five labeled lines. Keep the bundle to the same four things.
 
 ### 5. Respect the budget
 
@@ -133,14 +129,14 @@ other file at twenty-five. A WebM does not play inline in a description.
 Check the size before you finish:
 
 ```bash
-du -h "$(ai-path evidence)"/*/ | sort -h | tail -5
+du -h "$(uvx --from chewcw-ai-path@latest ai-path evidence)"/*/ | sort -h | tail -5
 ```
 
 ### 6. Report
 
 Run `replay.sh` once first. It must exit 0 and rewrite the captures. Fix the script, not the captures, when it fails. Three lines and stop. The bundle path, the medium, and what was not captured:
 
-Render the report with `skill-msg render demo-evidence-report`, passing `bundle_path`, `medium`, and `not_captured`.
+Render the report with `uvx --from chewcw-skill-msg@latest skill-msg render demo-evidence-report`, passing `bundle_path`, `medium`, and `not_captured`.
 
 Do not commit anything. Do not add the bundle to `.gitignore`. The artefact tree is already
 ignored by the `ai-path` convention. Say once that `ship` will attach it, and name the skill only
@@ -148,9 +144,6 @@ if it is installed.
 
 ## Failure cases
 
-- **Neither `ai-path` nor `uvx` is available.** Use `.ai/evidence/` and say once that you fell back. If
-  `.ai/` is not ignored in this repository, say that too and stop: media in git is the one thing
-  this skill exists to prevent.
 - **The answer names a surface the table does not have.** Treat it as the nearest row and say
   which one you chose. Do not invent a method.
 - **The recorder is missing.** Write the text half, name the missing tool in `summary.md`, and

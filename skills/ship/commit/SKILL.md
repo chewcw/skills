@@ -37,7 +37,7 @@ Good title: `Fix session race before write lock fires`
 
 ## Create the commit
 
-- Run `artefact hooks install` once per repository to install the `commit-msg` and `pre-commit` hooks.
+- Run `uvx --from chewcw-artefact@latest artefact hooks install` once per repository to install the `commit-msg` and `pre-commit` hooks.
 - Commit with plain `git commit` (with `-m`/`-F` as needed) so only staged files are included.
-- The installed `pre-commit` hook runs `artefact plan verify` for staged files inside a sealed plan directory. Re-seal an approved plan edit with `artefact plan seal <plan-dir>`.
+- The installed `pre-commit` hook runs `uvx --from chewcw-artefact@latest artefact plan verify` for staged files inside a sealed plan directory. Re-seal an approved plan edit with `uvx --from chewcw-artefact@latest artefact plan seal <plan-dir>`.
 - Do not add files that are not already staged. Do not amend unless asked.

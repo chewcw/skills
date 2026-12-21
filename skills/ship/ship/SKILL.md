@@ -6,7 +6,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg on PAT
 
 # Ship
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -21,14 +21,14 @@ The work is verified and reviewed. This skill makes it legible outside the sessi
 ## Preconditions
 
 - If the chat names no work to ship, stop and ask: "What should I ship? Give me the branch or PR." Never guess from `git log`.
-- Run `artefact proof require` before a merge, PR, or done report. On failure, run the printed rerun command.
+- Run `uvx --from chewcw-artefact@latest artefact proof require` before a merge, PR, or done report. On failure, run the printed rerun command.
 - Run `verify-completion` if it has not run on this tree. A red suite stops everything here.
 
 Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or any deploy. Say the draft is ready.
 
 **If the human asks for release, that is the `release` skill. Say which release skill you are switching to. Do the steps by hand from this file's stop rule.
 
-**Running the tools.** This skill shows bare names. Run each with its uvx prefix from the frontmatter (`uvx --from chewcw-artefact@latest artefact …`), unless on PATH.
+**Running the tools.** Every command runs in uvx form. For example, `uvx --from chewcw-artefact@latest artefact …`.
 
 ## 1. PR Description
 
@@ -41,9 +41,9 @@ Write it from repo evidence:
 
 Structure:
 
-Render the PR body with `skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for a matching bundle.
+Render the PR body with `uvx --from chewcw-skill-msg@latest skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for a matching bundle.
 
-If `skill-msg` is not available, render the PR body skeleton with `artefact format --kind pr-body --target issue`. Fill it from repo evidence. Merge and Evidence stay optional. Keep the creation command below unchanged.
+Fill it from repo evidence. Merge and Evidence stay optional. Keep the creation command below unchanged.
 
 Under What, one outcome paragraph in behavior terms.
 Under Why, one or two sentences with the issue link.
@@ -59,7 +59,7 @@ When `finish-branch` passes `merge_strategy`, insert after `## How` and before `
 Preferred merge strategy: <value> (<selected by human|recommended>).
 ```
 
-Fallback headings, for a run with no tool: What, Why, How, Tests, Review. Merge and Evidence only when this step already calls for them.
+Merge and Evidence only when this step already calls for them.
 
 With no handed-off strategy, insert nothing.
 
@@ -67,7 +67,7 @@ Run the drift gate before PR creation.
 
 1. Resolve the spec file from the plan index `spec:` field. Call that index file `<plan-index-file>`. With no plan, resolve the spec file that names this issue in the specs directory.
 2. Refresh the target. Run `git fetch origin <base-branch>` when `origin` exists. The target ref is `origin/<base-branch>` after that run. Without that run, the target ref is `<base-branch>`. The `<base-branch>` here is the `--base` value in the create command below.
-3. Run `artefact spec drift <spec-file> --target <target-ref>`. When a plan index resolved the spec, add `--plan-index <plan-index-file>`. With no plan, omit `--plan-index`.
+3. Run `uvx --from chewcw-artefact@latest artefact spec drift <spec-file> --target <target-ref>`. When a plan index resolved the spec, add `--plan-index <plan-index-file>`. With no plan, omit `--plan-index`.
 4. On exit 1, stop. Do not create the PR. Leave the branch in place.
 5. On exit 0, continue. A `CLASS: unverified` result proceeds. Name the class in the PR report.
 
@@ -91,7 +91,7 @@ Find it:
 
 ```bash
 head_sha=$(git rev-parse HEAD)
-for m in "$(ai-path evidence)"/*/manifest.json; do
+for m in "$(uvx --from chewcw-ai-path@latest ai-path evidence)"/*/manifest.json; do
   [ -f "$m" ] || continue
   dir=$(dirname "$m")
   [ "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("branch",""))' "$m")" = "$(git rev-parse --abbrev-ref HEAD)" ] || continue
@@ -100,8 +100,6 @@ done
 ```
 
 A bundle for another commit is not evidence. Ignore it. Say nothing in the PR. Use the newest match.
-
-With neither `ai-path` nor `uvx`, look under `.ai/evidence/`. Say once that you fell back. If `demo-evidence` never ran, nothing attaches. This section ends here.
 
 Do not ask about a capture. `finish-branch` Step 4a owns the offer. If asked why the PR has no evidence, answer in one line. No bundle matched this branch and head. A later capture needs `gh pr edit`. Attach media with `--attach` and paste text files into the body. Do this only when asked.
 
@@ -193,7 +191,7 @@ A merge ends the branch, not only the review. `finish-branch` step 6 owns verifi
 
     Revert. Then triage the cause. Do not clean up the branch.
 
-Say that line and stop. A revert with no follow-up leaves the issue closed at `done`. Run `retrospective`, because the cause names the missed gate. `work-queue docs` prints the reopen route under `## A revert`.
+Say that line and stop. A revert with no follow-up leaves the issue closed at `done`. Run `retrospective`, because the cause names the missed gate. The reopen route under `## A revert` is printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 Say one line: "Merge reported. Run `finish-branch` step 6 for the post-merge
 verification and the worktree cleanup." Then stop.
@@ -201,7 +199,7 @@ verification and the worktree cleanup." Then stop.
 **If `finish-branch` is not installed**, do it by hand:
 
 ```bash
-work-queue wait --pr <n> --timeout 600 --interval 60
+uvx --from chewcw-work-queue@latest work-queue wait --pr <n> --timeout 600 --interval 60
 ```
 
 Green exits 0. Red names the failing test. Investigate. Timeout names the recheck. Report and stop. Do not loop. Anything but a merged PR stops before the wait. Set the tool timeout above the wait timeout plus margin. Treat a killed tool call as a timeout.
