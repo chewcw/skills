@@ -18,7 +18,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 Refines raw ideas into sharp, actionable concepts worth building through structured divergent and convergent thinking.
 
-**Where the ideas directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path ideas`, or the bare `ai-path ideas` when it is on PATH. Where neither `ai-path` nor `uvx` is available, use `.ai/ideas/` and say once that you fell back to it.
+**Where the ideas directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path ideas`.
 
 ## When to Use
 

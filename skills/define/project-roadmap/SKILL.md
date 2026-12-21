@@ -39,7 +39,7 @@ concept (note | email | inventory | pitch)
 
 When it is not this skill, name the route in one line and stop.
 
-**Where the roadmap directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path roadmap`, or the bare `ai-path roadmap` when it is on PATH. Where neither `ai-path` nor `uvx` is available, use `docs/roadmap/` and say once that you fell back to it.
+**Where the roadmap directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path roadmap`.
 
 ## What it writes
 
