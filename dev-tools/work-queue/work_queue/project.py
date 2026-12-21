@@ -440,6 +440,10 @@ class GitHubProjectTracker:
         if data is None:
             return None
         self._board_read_failed = False
+        try:
+            return data["data"]["addProjectV2ItemById"]["item"]["id"]
+        except (KeyError, TypeError):
+            pass
         created = self.board_item(number, url=url)
         return created.get("item_id") if created else None
 
