@@ -451,5 +451,28 @@ check "needs-info renders standard shape" "$out" "$want"
 
 if grep -rq "❓" "$tpl"; then bad "no emoji question mark in templates"; else ok "no emoji question mark in templates"; fi
 
+# dev-tools/skill-msg/tests/test.sh
+run render demo-evidence-report --value bundle_path=bundle --value medium='screen recording' --value not_captured='audio'
+want=$(cat <<'BLOCK'
+## Evidence
+- bundle: bundle
+- medium: screen recording
+- not captured: audio
+BLOCK
+)
+check "evidence report renders standard shape" "$out" "$want"
+
+run render security-review-threat-model --value assets=A --value actors=B --value boundaries=C --value entrypoints=D --value change_in_posture=E
+want=$(cat <<'BLOCK'
+## Threat model
+- Assets: A
+- Actors: B
+- Boundaries: C
+- Entrypoints: D
+- Change in posture: E
+BLOCK
+)
+check "threat model renders standard shape" "$out" "$want"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -9,6 +9,7 @@ values:
     description: What was not captured
 ---
 
-Evidence: {{bundle_path}}
-Medium: {{medium}}
-Not captured: {{not_captured}}
+## Evidence
+- bundle: {{bundle_path}}
+- medium: {{medium}}
+- not captured: {{not_captured}}
