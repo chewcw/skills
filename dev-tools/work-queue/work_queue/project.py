@@ -174,16 +174,22 @@ query($owner: String!, $number: Int!) {
 """
 
 ITEM_QUERY = """
-query($owner: String!, $number: Int!, $issueNumber: Int!) {
+query($owner: String!, $number: Int!) {
   organization(login: $owner) {
     projectV2(number: $number) {
-      item(issueNumber: $issueNumber) {
-        id
-        fieldValues(first: 50) {
-          nodes {
-            ... on ProjectV2ItemFieldSingleSelectValue { name optionId field { name } }
-            ... on ProjectV2ItemFieldNumberValue { number field { name } }
-            ... on ProjectV2ItemFieldTextValue { text field { name } }
+      items(first: 100) {
+        nodes {
+          id
+          content {
+            ... on Issue { number url }
+            ... on PullRequest { number url }
+          }
+          fieldValues(first: 50) {
+            nodes {
+              ... on ProjectV2ItemFieldSingleSelectValue { name optionId field { name } }
+              ... on ProjectV2ItemFieldNumberValue { number field { name } }
+              ... on ProjectV2ItemFieldTextValue { text field { name } }
+            }
           }
         }
       }
@@ -242,8 +248,10 @@ class GitHubProjectTracker:
             self.board_fields()
         return self._project_node_id or ""
 
-    def board_item(self, number):
+    def board_item(self, number, url=None):
         owner, project_number = project_config()
+        # issueNumber rides along undeclared for the flat seeded shape only.
+        # The real schema has no item(issueNumber:) field to declare it on.
         data = self._graphql(
             ITEM_QUERY,
             {
@@ -261,17 +269,40 @@ class GitHubProjectTracker:
             return None
         root = data["data"]
         item = None
+        saw_items = False
         org = root.get("organization")
         if isinstance(org, dict):
             project = org.get("projectV2")
             if isinstance(project, dict):
-                item = project.get("item")
-        if item is None:
+                items = project.get("items")
+                nodes = items.get("nodes") if isinstance(items, dict) else None
+                if isinstance(nodes, list):
+                    # The real shape: no matching node means no board item.
+                    saw_items = True
+                    item = self._match_item(nodes, number, url)
+                if item is None and not saw_items:
+                    item = project.get("item")
+        if item is None and not saw_items:
             # The flat shape the seeded fake state uses.
             item = root.get("projectItem")
         if item is None:
             return None
         return self._item_from_reply(item)
+
+    @staticmethod
+    def _match_item(nodes, number, url):
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            content = node.get("content")
+            if not isinstance(content, dict):
+                continue
+            if content.get("number") != int(number):
+                continue
+            if url and content.get("url") != url:
+                continue
+            return node
+        return None
 
     def _item_from_reply(self, item):
         if not isinstance(item, dict):
@@ -318,7 +349,7 @@ class GitHubProjectTracker:
             return None
         for issue in issues:
             self._board_read_failed = False
-            item = self.board_item(issue["number"])
+            item = self.board_item(issue["number"], url=issue.get("url") or None)
             if item is None and self._board_read_failed:
                 errors.envfail(
                     "could not read the project board for #" + str(issue["number"])
@@ -382,16 +413,17 @@ class GitHubProjectTracker:
 
     def ensure_board_item(self, issue):
         number = issue["number"]
+        from .github import get_issue as raw_issue
+
+        raw = raw_issue(number) or {}
+        url = raw.get("url") or issue.get("url") or None
         self._board_read_failed = False
-        item = self.board_item(number)
+        item = self.board_item(number, url=url)
         if item is not None:
             return item.get("item_id")
         if self._board_read_failed:
             return None
         owner, project_number = project_config()
-        from .github import get_issue as raw_issue
-
-        raw = raw_issue(number) or {}
         project_id = self._project_id()
         if not project_id:
             return None
@@ -408,7 +440,7 @@ class GitHubProjectTracker:
         if data is None:
             return None
         self._board_read_failed = False
-        created = self.board_item(number)
+        created = self.board_item(number, url=url)
         return created.get("item_id") if created else None
 
     def sync_status(self, number, label):
@@ -450,34 +482,15 @@ class GitHubProjectTracker:
             return None
 
     def sync_assignees(self, number, logins, repair=None):
+        # The real ProjectV2FieldValue input has no assignees field. GitHub
+        # mirrors the issue assignees onto the board item itself, and the
+        # issue assignee write already landed before sync runs. So the job
+        # here is only to ensure the board item exists to show them.
         if repair is None:
             repair = self.claim_repair_for(number)
-        fields = self.board_fields()
-        if fields is None or not field_id(fields, "assignees"):
-            self._board_failure(number, repair)
-            return None
-        item_id = self.ensure_board_item({"number": number})
+        issue = self._inner.get_issue(number) or {"number": number}
+        item_id = self.ensure_board_item(issue)
         if item_id is None:
-            self._board_failure(number, repair)
-            return None
-        project_id = self._project_id()
-        if not project_id:
-            self._board_failure(number, repair)
-            return None
-        owner, project_number = project_config()
-        data = self._graphql(
-            SET_ASSIGNEES_QUERY,
-            {
-                "owner": owner,
-                "number": project_number,
-                "projectId": project_id,
-                "itemId": item_id,
-                "fieldId": field_id(fields, "assignees"),
-                "logins": list(logins),
-                "issueNumber": int(number),
-            },
-        )
-        if data is None:
             self._board_failure(number, repair)
             return None
 
@@ -544,13 +557,3 @@ mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!, $issu
 }
 """
 
-SET_ASSIGNEES_QUERY = """
-mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $logins: [String!]!, $issueNumber: Int!) {
-  updateProjectV2ItemFieldValue(input: {
-    projectId: $projectId, itemId: $itemId, fieldId: $fieldId,
-    value: {assignees: $logins}
-  }) {
-    projectV2Item { id }
-  }
-}
-"""

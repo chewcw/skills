@@ -14,8 +14,11 @@ FAKEGH_FAIL_READS names one failing read: `parent` fails the parent read and `su
 FAKEGH_NO_DATA makes every GraphQL reply lack the data key, which is how we test the backend read-failure path.
 FAKEGH_FLAT_ITEM makes item reads answer with the flat item shape instead of the GraphQL shape.
 GraphQL operations are keyed off the query text: the real mutation and query
-names, with `optionId` versus `logins` for the shared update mutation, and
-`fieldValues` for item reads and `fields(first` for field reads.
+names, with `optionId` for the shared update mutation, `items(first` for
+real item reads (the flat shape only under FAKEGH_FLAT_ITEM), and
+`fields(first` for field reads. The setAssignees operation stays unused:
+the backend must not send it, because GitHub mirrors issue assignees onto
+the board item itself, and this fake mirrors them the same way.
 The fake matches plain words, not the real search syntax.
 """
 import json
@@ -110,8 +113,8 @@ def default_fields():
     ]
 
 
-def item_graphql(item, project):
-    """A flat board item as the real item query reads it: id plus fieldValues."""
+def item_graphql(item, project, number=None, url=None):
+    """A flat board item as the real item query reads it: id, content, fieldValues."""
     nodes = []
     status = item.get("status")
     if status:
@@ -126,7 +129,13 @@ def item_graphql(item, project):
         nodes.append({"number": item["estimate"], "field": {"name": "Estimate"}})
     if item.get("release"):
         nodes.append({"text": item["release"], "field": {"name": "Release"}})
-    return {"id": item.get("item_id") or "", "fieldValues": {"nodes": nodes}}
+    try:
+        content_number = int(number)
+    except (TypeError, ValueError):
+        content_number = number
+    content = {"number": content_number,
+               "url": url or ("https://github.com/o/r/issues/" + str(number) if number is not None else "")}
+    return {"id": item.get("item_id") or "", "content": content, "fieldValues": {"nodes": nodes}}
 
 
 def issue_id(i):
@@ -212,7 +221,8 @@ def main():
                 if not variables.get("contentId"):
                     fail("fake gh: addProjectV2ItemById needs a contentId")
                 if number not in project["items"]:
-                    project["items"][number] = {"item_id": "PVTI_" + number, "status": None, "estimate": None, "release": None, "assignees": []}
+                    created = find(d, number)
+                    project["items"][number] = {"item_id": "PVTI_" + number, "status": None, "estimate": None, "release": None, "assignees": list(created["assignees"]) if created else []}
                     save(d)
                 project.setdefault("mutations", []).append(
                     {"operation": "addItem", "projectId": variables.get("projectId"), "contentId": variables.get("contentId")})
@@ -246,13 +256,29 @@ def main():
             elif "fieldValues" in query:
                 number = str(variables.get("issueNumber"))
                 item = project["items"].get(number)
-                if item is None:
-                    out({"data": {"organization": {"projectV2": {"item": None}}}})
-                elif os.environ.get("FAKEGH_FLAT_ITEM"):
+                if os.environ.get("FAKEGH_FLAT_ITEM"):
                     # The flat item shape the seeded fake state uses.
+                    if item is None:
+                        out({"data": {"organization": {"projectV2": {"item": None}}}})
                     out({"data": {"projectItem": item}})
+                elif "items(first" in query:
+                    # The real shape: every item, matched by the caller on
+                    # content number and url.
+                    def node_number(k):
+                        try:
+                            return int(k)
+                        except (TypeError, ValueError):
+                            return 0
+                    nodes = []
+                    for key in sorted(project["items"], key=node_number):
+                        issue = find(d, key)
+                        url = issue_json(issue)["url"] if issue else "https://github.com/o/r/issues/" + str(key)
+                        nodes.append(item_graphql(project["items"][key], project, number=key, url=url))
+                    out({"data": {"organization": {"projectV2": {"items": {"nodes": nodes}}}}})
+                elif item is None:
+                    out({"data": {"organization": {"projectV2": {"item": None}}}})
                 else:
-                    out({"data": {"organization": {"projectV2": {"item": item_graphql(item, project)}}}})
+                    out({"data": {"organization": {"projectV2": {"item": item_graphql(item, project, number=number)}}}})
             elif "fields(first" in query:
                 fields = project.get("fields", default_fields())
                 if not project.get("id"):
@@ -431,6 +457,11 @@ def main():
             for who in opts(a, "--remove-assignee"):
                 who = os.environ.get("FAKEGH_LOGIN", "chew-test") if who == "@me" else who
                 i["assignees"] = [x for x in i["assignees"] if x != who]
+            # GitHub mirrors issue assignees onto the board item itself.
+            if opts(a, "--add-assignee") or opts(a, "--remove-assignee"):
+                board_item = d.get("project", {}).get("items", {}).get(str(i["number"]))
+                if board_item is not None:
+                    board_item["assignees"] = list(i["assignees"])
             if "--body" in a or "--body-file" in a:
                 body = opt(a, "--body")
                 if body is None:

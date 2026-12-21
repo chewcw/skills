@@ -3209,13 +3209,14 @@ jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"] | .issu
 out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" release --issue 2 --reason done 2>&1)
 check "release repair exits 3" "$?" "3"
 contains "work-queue release --issue 2 --reason done" "$out" "remove_assignee failure names the original command"
-echo "T106b a board with no Assignees field is a board failure"
+echo "T106b a board with no Assignees field still syncs assignees by ensuring the item"
 newrepo; seed; "$queue" init >/dev/null
 jq '.project = {"id": "PVT_1", "items": {}, "fields": [{"id": "PVTF_status", "name": "Status", "options": [{"id": "opt_build", "name": "Agent: Build"}]}]} | .issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 out=$(proj "$queue" claim --stage agent:build --issue 2 2>&1)
-check "missing Assignees field exits 3" "$?" "3"
-contains "board sync failed for #2" "$out" "names the issue"
-contains "work-queue claim --stage agent:build --issue 2" "$out" "names the claim repair"
+check "missing Assignees field claim exits 0" "$?" "0"
+check "board item created without an Assignees field" "$(board_field 2 item_id)" "PVTI_2"
+check "board assignees mirror the claim without a field" "$(board_field 2 assignees)" '["chew-test"]'
+check "no assignees field-value mutation was sent" "$(jq '[.project.mutations[]? | select(.operation=="setAssignees")] | length' "$FAKEGH_STATE")" "0"
 
 echo "T107 the token scope check reads the real gh auth shape"
 # fake_gh now emits the real form (an indented bullet, each scope quoted
@@ -3330,6 +3331,19 @@ contains "(release needs --issue and --reason; move needs --issue and --to" "$re
 hasnt "work-queue close" "$closefb" "close fallback emits no broken close command"
 hasnt "work-queue park" "$parkfb" "park fallback emits no broken park command"
 hasnt "work-queue release" "$relfb" "release fallback emits no broken release command"
+
+echo "T110 claim is the first board touch for a fresh issue with no board item"
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+check "no board item exists before the claim" "$(jq '.project.items | length' "$FAKEGH_STATE" 2>/dev/null || echo 0)" "0"
+rm -f "$tmp/gh.log"
+out=$(FAKEGH_LOG="$tmp/gh.log" proj "$queue" claim --stage agent:build --issue 2 2>&1)
+check "claim exits 0" "$?" "0"
+check "board item exists after the claim" "$(board_field 2 item_id)" "PVTI_2"
+check "board assignees show the claim login" "$(board_field 2 assignees)" '["chew-test"]'
+check "issue assignee is the claim login" "$(field 2 assignees)" "chew-test"
+check "the only board mutation is addItem" "$(jq -r '[.project.mutations[].operation] | join(",")' "$FAKEGH_STATE")" "addItem"
+check "no assignees field-value mutation was sent" "$(jq '[.project.mutations[]? | select(.operation=="setAssignees")] | length' "$FAKEGH_STATE")" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
