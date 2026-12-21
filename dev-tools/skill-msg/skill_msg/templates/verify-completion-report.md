@@ -9,5 +9,6 @@ values:
     description: Uncovered line, or nothing
 ---
 
+## Verification
 - Contract: {{source_file}}, all {{criteria}} criteria verified against tests
 - Not covered: {{not_covered}}

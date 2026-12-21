@@ -143,7 +143,7 @@ Render the brief with `skill-msg render triage-brief`, passing `category`, `prio
 
 Default: the recommended route at priority normal. Silence takes it. Filing waits for a human.
 
-`Priority:` is the only line here that is a judgement rather than a record. Name a value from the
+`Priority:` is the only bullet here that is a judgement rather than a record. Name a value from the
 four, defaulting to `normal`, so a plain yes still records a decision the human read. The
 three-question cap holds. Ask the light scope questions in the brief. Park points that stay
 open at `human:info`. The human corrects scheduling in the brief.
@@ -184,7 +184,7 @@ and stop. Silence is not permission to create one.
 
 1. Run `work-queue init` once, so the labels exist.
 
-**One report, several pieces of work.** Create one umbrella parent first for several pieces of work. Write one umbrella body from the report. Create it with the kind the Category line decides. Pass no priority flag on the umbrella create call. Give it no queue label at creation. The fail-closed Action parks it at `human:triage`. It is a container and never moves to a rung. Create one child issue per piece through the steps below. Link each child as a child of one umbrella parent after creation and before its route move. Report a failed link by child and parent number. The child route still runs.
+**One report, several pieces of work.** Create one umbrella parent first for several pieces of work. Write one umbrella body from the report. Create it with the kind the Category bullet decides. Pass no priority flag on the umbrella create call. Give it no queue label at creation. The fail-closed Action parks it at `human:triage`. It is a container and never moves to a rung. Create one child issue per piece through the steps below. Link each child as a child of one umbrella parent after creation and before its route move. Report a failed link by child and parent number. The child route still runs.
 
 2. Write the body to `/tmp/triage-<slug>.md`.
 
@@ -211,12 +211,12 @@ Fallback headings, for a run with no tool: Outcome, Boundary, Triage Notes.
 work-queue create --title "<name>" --body-file /tmp/triage-<slug>.md --priority priority:<value>
 ```
 
-`--priority` is the value from the `Priority:` line of the brief. It sets no queue label, so the
+`--priority` is the value from the `Priority:` bullet of the brief. It sets no queue label, so the
 fail-closed Action still parks the issue at `human:triage` if it opens unlabelled; the priority
 rides along untouched. **Skip the flag on a `human:question` route**: nobody can order work whose
 shape is still unknown, and step 4 says the same below.
 
-4. Record the kind. The `Category` line in the brief already decides it:
+4. Record the kind. The `Category` bullet in the brief already decides it:
 
 ```bash
 work-queue kind --issue <N> --to kind:bug
@@ -235,7 +235,7 @@ work-queue priority --issue <N> --to priority:<value>
 
 A route to `human:info`, `human:question` or close sets no priority: those are not queue items
 and the axis is only asked of `agent:` labels. The parked issue gains it when a human routes it
-onward, and that run shows the `Priority:` line.
+onward, and that run shows the `Priority:` bullet.
 
 **One route skips the kind: `human:question`.** Nobody can say what the work is before the answer
 arrives, and a guessed kind is the guess this route exists to avoid. Park it instead:
@@ -271,9 +271,9 @@ commit.
 Use the moves in `references/routes.md`, one per route. Four things that file does not cover:
 
 - **A rung needs a kind.** When the issue carries no `kind:` label, set one first with
-  `work-queue kind --issue <N> --to <kind>`, using the `Category` line. A route to `agent:spec` or
+  `work-queue kind --issue <N> --to <kind>`, using the `Category` bullet. A route to `agent:spec` or
   `agent:plan` is refused without it.
-- **A rung needs a priority too.** `move` refuses a rung that carries no priority. Set it first with `work-queue priority --issue <N> --to priority:<value>`, from the `Priority:` line of the brief.
+- **A rung needs a priority too.** `move` refuses a rung that carries no priority. Set it first with `work-queue priority --issue <N> --to priority:<value>`, from the `Priority:` bullet of the brief.
 
 - **`intent` is not a label.** Park it: `park --issue <N> --to human:triage --reason "<why it needs slicing>"`, then ask a human to run `/skill:intent-to-scopes` with the issue as input. Do not spec it yourself.
 - **A marker alone renders as a blank bubble.** GitHub hides HTML comments, so a marker posted by itself shows as an empty comment. Post it with two visible lines under it, always:

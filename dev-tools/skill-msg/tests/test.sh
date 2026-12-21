@@ -519,5 +519,27 @@ BLOCK
 )
 check "intent publish report renders standard shape" "$out" "$want"
 
+run render triage-brief --value category=bug --value priority=normal --value route=agent:spec --value why='confirmed crash' --value issue_title='Crash on save' --value body_sketch='Outcome and boundary.'
+want=$(cat <<'BLOCK'
+## Triage brief
+- Category: bug
+- Priority: normal
+- Route: agent:spec
+- Why: confirmed crash
+- Issue title: Crash on save
+- Body sketch: Outcome and boundary.
+BLOCK
+)
+check "triage brief renders standard shape" "$out" "$want"
+
+run render verify-completion-report --value source_file=spec.md --value criteria=3 --value not_covered='visual check'
+want=$(cat <<'BLOCK'
+## Verification
+- Contract: spec.md, all 3 criteria verified against tests
+- Not covered: visual check
+BLOCK
+)
+check "verify completion report renders standard shape" "$out" "$want"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

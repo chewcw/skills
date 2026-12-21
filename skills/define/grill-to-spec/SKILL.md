@@ -127,7 +127,7 @@ A question with room for it carries these, as short blocks:
 - **The fact it turns on.** Current behaviour, the constraint, the file that enforces it. Restate it in the question, with `file:line` when it is real code. Never a citation to an earlier turn.
 - **Each option's consequence.** What the user gets, what it costs, and what gets locked in once they pick. An option with a named upside and no downside is a sales pitch, not a choice.
 - **Your guess, and the alternative.** A claim they can fix in three words, and the other answer they might mean.
-- **A recommendation**, so they can answer in a word instead of writing a paragraph. In Phase A the guess is the recommendation. In Phase B it is the Default block.
+- **A recommendation**, so they can answer in a word instead of writing a paragraph. In Phase A the guess is the recommendation. In Phase B, the Default block.
 
 Enough to decide, no more. A question that needs two screens is either two questions or a decision you should have made and told them about. Tokens spent on a question the user cannot answer are wasted. So are tokens spent on detail they did not need to choose.
 
@@ -311,7 +311,7 @@ Then show what the recommendation stands on, in one line:
   other way to get one. Today's log line prints the subject only (`src/groups/enable.ts`).
 ```
 
-No evidence line means guess. If you must send a guess, mark it `(unverified)`. A guess is allowed. A guess dressed as a checked fact is not.
+No evidence line means guess. If you must send a guess, add `(unverified)` after the letter. A guess is allowed. A guess dressed as a checked fact is not.
 
 **When the user pushes back, do not fold on contact.** Two cases, and only two:
 
