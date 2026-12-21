@@ -210,3 +210,48 @@ done
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
+
+# dev-tools/skill-msg/tests/test.sh
+run render finish-branch-q4 --value base_branch=main
+want=$(cat <<'BLOCK'
+## Q4: Integration choice
+
+Implementation complete. What would you like to do?
+
+- **A:** Merge back to main locally
+- **B:** Push and create a Pull Request
+- **C:** Keep the branch as-is (I'll handle it later) [default]
+
+Reply with the question id and a letter, for example `Q4 C`. Silence takes the default.
+BLOCK
+)
+check "finish-branch-q4 renders standard shape" "$out" "$want"
+
+run render finish-branch-q4-detached
+want=$(cat <<'BLOCK'
+## Q4: Integration choice
+
+Implementation complete. You're on a detached HEAD (externally managed workspace).
+
+- **A:** Push as new branch and create a Pull Request
+- **B:** Keep as-is (I'll handle it later) [default]
+
+Reply with the question id and a letter, for example `Q4 B`. Silence takes the default.
+BLOCK
+)
+check "finish-branch-q4-detached renders standard shape" "$out" "$want"
+
+run render finish-branch-q4a
+want=$(cat <<'BLOCK'
+## Q4a: Capture a demo of this branch for the PR?
+
+Tests are green. Before the integration menu:
+
+- **A:** Yes — run demo-evidence now (it will ask which surface)
+- **B:** No — skip, no evidence in the PR [default]
+- **C:** Decide later — I will not capture; you can ask any time before the PR opens
+
+Reply with the question id and a letter, for example `Q4a C`. Silence takes the default.
+BLOCK
+)
+check "finish-branch-q4a renders standard shape" "$out" "$want"
