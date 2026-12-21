@@ -6,7 +6,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg on PAT
 
 # Spec to issue
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -20,14 +20,14 @@ The last step of the spec rung. `spec-from-issue` turns a ticket into a spec. `g
 
 **Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to agent:plan."
 
-**Running the tools.** Run each bare command with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …` — unless the name is already on PATH.
+**Running the tools.** Every command runs in uvx form. For example, `uvx --from chewcw-work-queue@latest work-queue …`.
 
 **Read first**
 
 - `references/issue-publishing.md` — the marker, comment-versus-body, the byte limit, the failure cases.
 - `references/spec-format.md` — the frontmatter fields this skill checks and writes.
 
-Read the project glossary with `ai-path get glossary --name GLOSSARY.md` when you write the issue body. Use its terms for the title and body. With no `ai-path` or `uvx`, use `docs/glossary/GLOSSARY.md` and say once that you fell back. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md` when you write the issue body. Use its terms for the title and body. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
 ## Fit check
 
@@ -89,8 +89,8 @@ Wait for the yes. Then write the file, and go to step 2:
 
 The publish waits for a human.
 
-- Render the skeleton with `artefact format --kind spec --target file`, then fill it. Render the issue body with `artefact format --kind spec --target issue`. With no tool, draft from the fallback list in `references/spec-format.md` and say once that you fell back.
-- The directory is what `ai-path specs` prints. The name follows `references/spec-format.md`.
+- Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`, then fill it. Render the issue body with `uvx --from chewcw-artefact@latest artefact format --kind spec --target issue`.
+- The directory is what `uvx --from chewcw-ai-path@latest ai-path specs` prints. The name follows `references/spec-format.md`.
 - The frontmatter records `status: ready`, `gate: passed`, `revision: 1`, `base: $(git rev-parse HEAD)`, and `touches: []` unless the chat named real files.
 - The body holds the words the user already said. Add no decision of your own.
 
@@ -100,7 +100,7 @@ Write nothing before the yes. Ask no second question. A no that names a loose po
 - **Otherwise** use the tool's own candidate reader, so the list and the drift rule cannot disagree:
 
   ```bash
-  work-queue verify 2>&1 | grep '^V13'
+  uvx --from chewcw-work-queue@latest work-queue verify 2>&1 | grep '^V13'
   ```
 
   Each line names one ready spec with no issue. One candidate: take it and say which.
@@ -135,7 +135,7 @@ On the revision path, the spec names the target issue.
 Skip this search. Use the `--issue <n>` shape in step 6.
 
 ```bash
-work-queue search --query "<topic, in words>"
+uvx --from chewcw-work-queue@latest work-queue search --query "<topic, in words>"
 ```
 
 Two outcomes:
@@ -168,7 +168,7 @@ An existing issue already has its kind. Do not pass `--kind` with `--issue`.
 - **Existing issue.** Read its labels:
 
   ```bash
-  work-queue triage --issue <n>
+  uvx --from chewcw-work-queue@latest work-queue triage --issue <n>
   ```
 
   An existing `priority:` label is the source. Pass no `--priority` flag with `--issue`.
@@ -182,12 +182,12 @@ Dry run first:
 
 ```bash
 # a new issue: the spec is the body, kind and rung attached at creation
-work-queue publish-spec --spec <file> --new --kind <kind> --priority priority:<value> --dry-run
-work-queue publish-spec --spec <file> --new --kind <kind> --priority priority:<value>
+uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --new --kind <kind> --priority priority:<value> --dry-run
+uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --new --kind <kind> --priority priority:<value>
 
 # an existing issue: a marked comment, body untouched
-work-queue publish-spec --spec <file> --issue <n> --dry-run
-work-queue publish-spec --spec <file> --issue <n>
+uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --issue <n> --dry-run
+uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --issue <n>
 ```
 
 The command checks the spec and labels before a write. It publishes, records `issue:` and `spec_in:`, fills missing labels, and posts the triage marker `<!-- triage: route=agent:plan | reject=- -->` when absent. It moves to `agent:plan`, appends the close-out line, and checks the finished route.
@@ -196,7 +196,7 @@ Exit 3 names the missing step and the retry command. Run it. A rerun adopts the 
 
 ### 7. Report and stop
 
-Render `skill-msg render spec-to-issue-report`, passing `spec_path`, `issue_url` from `work-queue url --issue <n>`, `route`, `triage_marker`, `close_out`, and `work_queue_version` from `work-queue --version`.
+Render the report with `uvx --from chewcw-skill-msg@latest skill-msg render spec-to-issue-report`, passing `spec_path`, `issue_url` from `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`, `route`, `triage_marker`, `close_out`, and `work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.
 
 Stop here. Do not start `writing-plans`, edit code, run tests, or dispatch implementers. Wait for a separate user request.
 
@@ -219,7 +219,7 @@ Say which of the four is missing. Write nothing that pretends otherwise. The spe
 - **Edit the issue body of an existing issue.** The spec is a comment.
 - **Move the rung before publishing.** `agent:plan` with no published marker is drift, and `move` refuses it.
 - **Plan or implement in this turn.** Do not start `writing-plans`, edit code, run tests, or dispatch implementers after publishing.
-- **Run a manual triage comment, `move`, or close-out edit after `publish-spec`.** Do not run `work-queue comment --issue <n> --body-file <file> --marker triage --dry-run`, `work-queue kind --issue <n> --to kind:<value>`, or `work-queue priority --issue <n> --to priority:<value>` after it. The old `### 7. Record the triage decision` step and the `priority undecided` parking path are now folded into `publish-spec`.
+- **Run a manual triage comment, `move`, or close-out edit after `publish-spec`.** Do not run `uvx --from chewcw-work-queue@latest work-queue comment --issue <n> --body-file <file> --marker triage --dry-run`, `uvx --from chewcw-work-queue@latest work-queue kind --issue <n> --to kind:<value>`, or `uvx --from chewcw-work-queue@latest work-queue priority --issue <n> --to priority:<value>` after it. The old `### 7. Record the triage decision` step and the `priority undecided` parking path are now folded into `publish-spec`.
 - **Send a settled spec back because no file exists.** Writing that file is step 1's job.
 - **Use `gh issue edit` or `gh issue create` directly.** The queue owns every label.
 

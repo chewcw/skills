@@ -1,18 +1,15 @@
 # The spec format
 
-<!-- Vendored from `grill-to-spec/references/spec-format.md`. Keep every copy in sync when the template changes: this one and the `spec-to-issue` copy. This copy keeps `spec-from-issue` installable on its own. -->
-
-Same template as `grill-to-spec` (interview). This skill (AFK) reads this local copy. If the template changes, update both files. The publishing contract is `issue-publishing.md`.
+Read by `grill-to-spec` (interview). Vendored copies live in the `spec-from-issue` and `spec-to-issue` skills under the same relative path. If the template changes, update both. The Publishing section below binds only the two skills that publish: `spec-to-issue` and `spec-from-issue`. This skill stops at the file.
 
 ## File
 
-Run `uvx --from chewcw-ai-path@latest ai-path specs`, or the bare `ai-path specs` when it is on PATH, and write `YYYY-MM-DD-HHMMSS-<topic>-design.md` inside it. Where neither `ai-path` nor `uvx` is available, use `.ai/specs/` and say once that you fell back to it. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
+Run `uvx --from chewcw-ai-path@latest ai-path specs` and write `YYYY-MM-DD-HHMMSS-<topic>-design.md` inside it. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 
 ## Frontmatter
 
-Run `artefact format --kind spec --target file` for the canonical skeleton. The tool owns field names, order, and seed values.
-Run `artefact format --kind spec --check <file>` before the gate. Run `--write` to reorder fields, headings, and revision rows.
-Fallback list, for a run with no tool: `topic`, `status`, `gate`, `repo`, `issue`, `revision`, `base`, `touches`.
+Run `uvx --from chewcw-artefact@latest artefact format --kind spec --target file` for the canonical skeleton. The tool owns field names, order, and seed values.
+Run `uvx --from chewcw-artefact@latest artefact format --kind spec --check <file>` before the gate. Run `--write` to reorder fields, headings, and revision rows.
 Optional fields, when present: `intent`, `spec_in`, `superseded-by`.
 
 `verify` in the work queue reads `issue:` and `status:`. A wrong value there makes the issue look unspecced, so write both even when the spec was not published.
@@ -21,7 +18,7 @@ Optional fields, when present: `intent`, `spec_in`, `superseded-by`.
 
 `status` and `gate` are the file's own verdict, and they are what tells a failed draft from a finished spec:
 
-Run `artefact spec check <file>` to validate the fields and the required sections. It prints one `path:line: CODE message` line per finding and exits 0 when clean, 1 on findings, and 2 when the file is missing. It never edits the file.
+Run `uvx --from chewcw-artefact@latest artefact spec check <file>` to validate the fields and the required sections. It prints one `path:line: CODE message` line per finding and exits 0 when clean, 1 on findings, and 2 when the file is missing. It never edits the file.
 
 ## Base and revision
 
@@ -67,12 +64,12 @@ The Revisions table columns are Rev, Date, Base, What changed. Rows stay newest 
 
 Publish only a spec that carries `gate: passed`. The `<!-- spec: -->` marker is what makes the issue look specced. A draft that wears one is a failed draft. A later reader will mistake it for a ready spec.
 
-`work-queue publish-spec`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched.
+`uvx --from chewcw-work-queue@latest work-queue publish-spec`. Resolve the target first: an issue the user named beats a search, and a search beats creating one. An existing issue gets the spec as a marked comment and its body is never touched.
 
 ```bash
-work-queue search --query "group enable logging"
-work-queue publish-spec --spec <specs-dir>/2026-01-01-120000-x-design.md --topic x --issue 12
-work-queue publish-spec --spec <specs-dir>/2026-01-01-120000-x-design.md --topic x --new --kind kind:feature --priority priority:high --dry-run
+uvx --from chewcw-work-queue@latest work-queue search --query "group enable logging"
+uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <specs-dir>/2026-01-01-120000-x-design.md --topic x --issue 12
+uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <specs-dir>/2026-01-01-120000-x-design.md --topic x --new --kind kind:feature --priority priority:high --dry-run
 ```
 
 `publish-spec` records the number and the shape in the file's `issue:` and `spec_in:` fields, so there is nothing to write back by hand. It completes the route to `agent:plan`, posts the triage marker, and appends the close-out line.
