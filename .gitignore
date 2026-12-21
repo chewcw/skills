@@ -5,7 +5,9 @@ __pycache__/
 
 docs/
 .pi/
-.ai/
+.ai/*
+!.ai/decisions/
+!.ai/decisions/**
 dist/
 # Only the setuptools output. A bare `build/` would also swallow the
 # skills/build/ stage folder, so new skills there were silently untracked.
