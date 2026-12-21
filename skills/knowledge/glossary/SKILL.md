@@ -6,7 +6,7 @@ compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --
 
 # Glossary
 
-The project glossary is one Markdown file of project terms. It is the shared vocabulary for the SDLC. Any skill can read it with `ai-path get glossary --name GLOSSARY.md`.
+The project glossary is one Markdown file of project terms. It is the shared vocabulary for the SDLC. Any skill can read it with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`.
 
 **Announce at start:** "I'm using the glossary skill to work on the project glossary."
 
@@ -20,9 +20,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 ## Where the glossary lives
 
-The `glossary` kind is a flat `ai-path` kind. Run `ai-path get glossary --name GLOSSARY.md` to read the file. Run `ai-path put glossary --name GLOSSARY.md --force` to write it. Treat the kind as a flat store, not a directory to interpolate.
-
-Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it.
+The `glossary` kind is a flat `ai-path` kind. Run `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md` to read the file. Run `uvx --from chewcw-ai-path@latest ai-path put glossary --name GLOSSARY.md --force` to write it. Treat the kind as a flat store, not a directory to interpolate.
 
 If `GLOSSARY.md` or `TERMINOLOGY.md` already exists outside that path, ask which file is the glossary. Use that file in place. Never create a second copy.
 
@@ -30,9 +28,7 @@ If `GLOSSARY.md` or `TERMINOLOGY.md` already exists outside that path, ask which
 
 One optional section appears per bounded context. Each table has three columns.
 
-Render the glossary skeleton with `artefact format --kind glossary --target file`. Add one section per bounded context. Keep rows alphabetical inside a section.
-
-Fallback header, for a run with no tool: Term, Definition, Avoid.
+Render the glossary skeleton with `uvx --from chewcw-artefact@latest artefact format --kind glossary --target file`. Add one section per bounded context. Keep rows alphabetical inside a section.
 
 Rules for the file:
 - Each row holds one concept. The `Term` cell is the only preferred name.

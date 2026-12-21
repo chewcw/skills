@@ -16,7 +16,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 Research a topic in two passes and write a report people can audit. First pass defines scope. Second pass gathers evidence. Last step turns evidence into a report with sources and open gaps.
 
-**Where the research directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path research`, or the bare `ai-path research` when it is on PATH. Where neither `ai-path` nor `uvx` is available, use `.ai/research/` and say once that you fell back to it.
+**Where the research directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path research`.
 
 ## When to use
 

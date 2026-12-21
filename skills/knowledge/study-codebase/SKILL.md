@@ -14,7 +14,7 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-**Where the study directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path study`, or the bare `ai-path study` when it is on PATH. Where neither `ai-path` nor `uvx` is available, use `.study/` and say once that you fell back to it. Below, `<study-dir>` means the path that command prints.
+**Where the study directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path study`. Below, `<study-dir>` means the path that command prints.
 
 Generate a personal study kit for any existing codebase: an **interactive HTML study doc** in `<study-dir>/` (primary deliverable), plus a portable **Markdown mirror**. Docs teach how the system works — architecture, flows, concepts, business logic, where important code lives — every claim tied to exact `file:line` citations. Audience: future-you, possibly returning to this codebase after months away, or a teammate who has never opened it. Docs must be scannable, accurate, fast to ground in — and, just as important, genuinely easy to follow without already knowing the codebase. NOT a CLAUDE.md/AGENTS.md generator, docs site, or quiz generator.
 
@@ -131,7 +131,7 @@ Mark entry points, config hubs, shared utilities, files dangerous to change with
 
 ### Phase 6 — Write the interactive study.html
 
-Resolve the study directory with `ai-path study` and create it if missing. The directory sits inside the repo's git root. Never write elsewhere. Never touch CLAUDE.md, AGENTS.md, or README.
+Resolve the study directory with `uvx --from chewcw-ai-path@latest ai-path study` and create it if missing. The directory sits inside the repo's git root. Never write elsewhere. Never touch CLAUDE.md, AGENTS.md, or README.
 
 1. Copy `assets/template.html` → `<study-dir>/study.html`, and copy `assets/mermaid.min.js` → `<study-dir>/` (same directory — the page references it by relative path). Keep the template's CSS/JS exactly as-is — the citation chips, TOC, diagram canvases, copy buttons, and the Notes and Ask AI panel depend on it.
 2. Fill in every `<!-- SECTION:xxx --> ... <!-- /SECTION:xxx -->` block with real content, per `references/section-templates.md` (read it first). Sections map to the study areas: **Overview, Architecture, Flows, Concepts, Business Logic, Function Index**; add optional sections (Database, Dependencies, Glossary, Patterns, CLI Reference, and — for class-bearing repos — **Classes**) only when they apply — and mirror them in the `<!-- TOC_ITEMS -->` list. For the Classes section: one `<details class="doc-block" id="class-<slug>">` per type, and **every mention of a class anywhere in the doc** (Architecture, Flows, Concepts, Business Logic, Function Index) becomes `<a href="#class-<slug>">ClassName</a>` — the template auto-opens the target block on jump and auto-builds the sidebar "Classes" list.
@@ -168,7 +168,7 @@ HTML is the source of truth — the mirror is generated from it, never the other
 
 ### Phase 7 — Build the markdown mirror
 
-Render the mirror skeleton with `artefact format --kind study-doc --target file`. Fill each section from `references/section-templates.md`.
+Render the mirror skeleton with `uvx --from chewcw-artefact@latest artefact format --kind study-doc --target file`. Fill each section from `references/section-templates.md`.
 
 Run `python3 scripts/build_mirror.py <study-dir>/study.html` (from the skill directory; output defaults to `study.md` next to the HTML). The script converts sections to `##` headings, citation chips to `[label](vscode://file/{REPO_ROOT}/relpath:line)` links, mermaid divs to ` ```mermaid ` fenced blocks, and tables to GFM tables. Re-run it after any HTML change. If you hand-write the mirror instead, follow the `{REPO_ROOT}` convention in `references/citation-format.md` and add the file-links note at the top.
 

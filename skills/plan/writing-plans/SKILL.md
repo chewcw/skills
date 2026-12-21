@@ -6,7 +6,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg on PAT
 
 # Writing Plans
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -22,11 +22,11 @@ Moved to references/plan-details.md.
 ## Entry gate
 
 - No spec path or pasted requirements: ask "Which spec should I plan from? Give me the spec path or paste the requirements." Wait.
-- `ai-path specs` gives the specs dir. Never guess a relative path.
+- `uvx --from chewcw-ai-path@latest ai-path specs` gives the specs dir. Never guess a relative path.
 - A missing named spec path stops the run. Name it. No paste fallback.
 - A spec outside that dir is not a planning input yet. Say so and offer to copy it in. Copy only on agreement.
 - Do not search for specs or guess a candidate.
-- With `work-queue`, run `work-queue verify 2>&1 | grep '^V3'`. If the spec's issue appears, stop and name it. Without it, skip and say once.
+- Run `uvx --from chewcw-work-queue@latest work-queue verify 2>&1 | grep '^V3'`. If the spec's issue appears, stop and name it.
 - Before planning, run `spec-revalidate`. If missing, follow `spec-drift.md`. A spec with `base` behind HEAD over `touches` stops the run until the user answers. No `base` means unverified. Say so once.
 - If the shape is contested or spans modules, run `architect` first. If `architect` is not installed, sketch two shapes inline in this plan.
 
@@ -34,7 +34,7 @@ Moved to references/plan-details.md.
 
 **Test scope:** this file decides what each test says, not which behaviours get tests, their level, or whether the suite catches bugs. `test-plan` runs before task files. If missing, answer its three questions in the index header: level per criterion, untestable criteria, mutation decision. Say once you did it inline.
 
-**Save plans to:** run `artefact plan create --name <feature-name>`. Use the directory and index path it prints. Do NOT add `.ai/` to `.gitignore`: the user decides whether to commit.
+**Save plans to:** run `uvx --from chewcw-artefact@latest artefact plan create --name <feature-name>`. Use the directory and index path it prints. Do NOT add `.ai/` to `.gitignore`.
 
 ```
 00-index.md      goal, constraints, conventions, task table (max ~100 lines)
@@ -43,7 +43,7 @@ Moved to references/plan-details.md.
 SEAL.sha256      integrity seal (written last)
 ```
 
-`progress.md` is not here. Status lives in scratch dir: `$(ai-path sdd --name <plan-name>)/progress.md`, fallback `.ai/sdd/<plan-name>/progress.md` where neither `ai-path` nor `uvx` is available. Never write it into the plan directory: that dir is sealed artefact.
+Status lives in the scratch dir: `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`. Never write it into the plan directory.
 
 ## Plan language
 Moved to references/plan-details.md.
@@ -68,22 +68,20 @@ Moved to references/plan-details.md.
 
 ## Queue
 
-Prefix `work-queue` with uvx unless on PATH.
-
 **Before writing**, if you work an issue:
 
 ```bash
-work-queue claim --stage agent:plan --issue <n>
+uvx --from chewcw-work-queue@latest work-queue claim --stage agent:plan --issue <n>
 ```
 
 `claim` prints the spec path. Read it. Exit 1 means another runner holds it: stop.
 
-**After the plan review gate**, archive old plans for this issue: run `artefact plan archive --issue <n> --keep <new plan dir>`. Then name the new plan in the claim, then move the rung.
+**After the plan review gate**, archive old plans for this issue: run `uvx --from chewcw-artefact@latest artefact plan archive --issue <n> --keep <new plan dir>`. Then name the new plan in the claim, then move the rung.
 
 ```bash
-work-queue record --issue <n> --artefact "$(ai-path plans)/<dir>/00-index.md"
-work-queue move --issue <n> --to agent:build \
-  --plan "$(ai-path plans)/<dir>/00-index.md"
+uvx --from chewcw-work-queue@latest work-queue record --issue <n> --artefact "$(uvx --from chewcw-ai-path@latest ai-path plans)/<dir>/00-index.md"
+uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:build \
+  --plan "$(uvx --from chewcw-ai-path@latest ai-path plans)/<dir>/00-index.md"
 ```
 
 `move` verifies the seal, so an edited plan cannot reach `agent:build`.
@@ -91,17 +89,17 @@ work-queue move --issue <n> --to agent:build \
 Moved to references/plan-details.md.
 
 ## When the artefact is gone
-Moved to references/plan-details.md. Run `work-queue recover-spec --issue <n> --write` first. Read the frontmatter. Continue only on `status: ready` with `gate: passed`. On `status: draft`, move to `agent:spec` and stop. A recovered spec needs `spec-revalidate`.
+Moved to references/plan-details.md. Run `uvx --from chewcw-work-queue@latest work-queue recover-spec --issue <n> --write` first. Read the frontmatter. Continue only on `status: ready` with `gate: passed`. On `status: draft`, move to `agent:spec` and stop. A recovered spec needs `spec-revalidate`.
 
 ## Index template (`00-index.md`)
 Moved to references/plan-details.md.
-Render the index with `artefact format --kind plan-index --target file`. Render each task with `artefact format --kind plan-task --target file`. Draft from fallback lists and say once that you fell back.
+Render the index with `uvx --from chewcw-artefact@latest artefact format --kind plan-index --target file`. Render each task with `uvx --from chewcw-artefact@latest artefact format --kind plan-task --target file`.
 ```markdown
-> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in scratch dir's `progress.md` (`ai-path sdd --name <plan-name>`, where `<plan-name>` is this directory name; fallback `.ai/sdd/<plan-name>/progress.md`), never in this plan directory.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in scratch dir's `progress.md` (`uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>`), never in this plan directory.
 ```
 
 ## Conventions
-- The plan's scratch directory is `$(ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, the `progress.md` ledger, and review packages there. Use `/tmp` for screenshots and throwaway probes only. Never write execution state into the plan directory.
+- The plan's scratch directory is `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, the `progress.md` ledger, and review packages there. Use `/tmp` for throwaway probes only. Never write execution state into the plan directory.
 - Run every command from the worktree root. Never name that root by an absolute checkout path. Start a root change with `cd "$(git rev-parse --show-toplevel)"`.
 [Naming, patterns, test framework, error handling, commit style. Stated here once. Task files never repeat them.]
 
@@ -124,17 +122,17 @@ Moved to references/plan-details.md. Items 1 to 13 are there.
 
 15. **Review fields:** The index `## Review` section has `Decision points` and `Risks`. Each field is filled or says `none`.
 
-Fix issues inline. Run `artefact plan check <dir>`. When it passes, run `artefact plan seal <dir>`.
+Fix issues inline. Run `uvx --from chewcw-artefact@latest artefact plan check <dir>`. Then run `uvx --from chewcw-artefact@latest artefact plan seal <dir>`.
 
 ## Plan Integrity Seal (stale-context guard)
 
 **Seal (after Self-Review passes, before presenting):**
 
-Run `artefact plan seal <dir>`. Item 14 must pass first. Tell the user: "Review and edit the files directly. I will check them from disk before executing." Any later edit needs `artefact plan seal <dir>` again.
+Run `uvx --from chewcw-artefact@latest artefact plan seal <dir>`. Item 14 must pass first. Tell the user: "Review and edit the files directly. I will check them from disk before executing." Any later edit needs `uvx --from chewcw-artefact@latest artefact plan seal <dir>` again.
 
 **Check (before any execution):**
 
-Run `artefact plan verify <dir>`. If it names changed, missing, or unlisted files, follow the scoped re-review and reseal steps in `references/plan-details.md`.
+Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>`. If it names changed, missing, or unlisted files, follow the scoped re-review and reseal steps in `references/plan-details.md`.
 
 ## Plan review gate
 
@@ -154,13 +152,13 @@ Moved to references/plan-details.md.
 
 ## Execution Handoff
 
-Run `artefact plan verify <dir>` first, then move the issue to `agent:build` if it has one (see Queue). Then offer:
+Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then move the issue to `agent:build` if it has one (see Queue). Then offer:
 
-Print the handoff with `skill-msg render writing-plans-execution-handoff`, passing `plan_path` as `$(ai-path plans)/<dir>/`.
+Print the handoff with `uvx --from chewcw-skill-msg@latest skill-msg render writing-plans-execution-handoff`, passing `plan_path` as `$(uvx --from chewcw-ai-path@latest ai-path plans)/<dir>/`.
 
 **Executor contract (both options):**
 - Claim at `agent:build` before Task 1 when `issue:` is non-zero. Each execution skill states its exact claim form.
-- The orchestrator loads only `00-index.md` and the scratch dir's `progress.md` (`$(ai-path sdd --name <plan-name>)/progress.md`). It never loads all task files at once.
+- The orchestrator loads only `00-index.md` and the scratch dir's `progress.md` (`$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`). It never loads all task files at once.
 - Each task gets fresh context: index (Global Constraints, Conventions) plus that one task file.
 - A task agent commits and reports at most 10 lines: done or blocked, deviations, interface differences.
 - The orchestrator appends that report to the scratch dir's `progress.md`. It never edits plan files.

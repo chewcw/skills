@@ -6,7 +6,7 @@ compatibility: Requires ai-path and skill-msg on PATH or via uvx. Run with uvx -
 
 # Architect
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -38,7 +38,7 @@ Record the picked shape. Record the rejected shape and the reason it lost. Do no
 
 ## Output step
 
-Write the sketch into the spec when a spec exists. With no spec, write it under the `ai-path brainstorm` directory. The sketch holds types, signatures, boundaries, state owners, scores, and the pick.
+Write the sketch into the spec when a spec exists. With no spec, write it under the `uvx --from chewcw-ai-path@latest ai-path brainstorm` directory. The sketch holds types, signatures, boundaries, state owners, scores, and the pick.
 
 ## ADR step
 
@@ -54,7 +54,7 @@ For a large or contested design, point to `arena`. If `arena` is not installed, 
 
 ## Close step
 
-Print the closing block with `skill-msg render architect-close`, passing `sketch` and `picked`.
+Print the closing block with `uvx --from chewcw-skill-msg@latest skill-msg render architect-close`, passing `sketch` and `picked`.
 
 ## Next skill
 
