@@ -150,6 +150,15 @@ Do not release the claim and claim again. A repeat `work-queue claim --stage age
 
 The index and task skeletons come from `artefact format`. Fallback index sections in order: Global Constraints, Conventions, Tasks. Fallback task blocks in order: Depends on, Files, Interfaces, step list, Non-goals. Global Constraints hold project-wide requirements from the spec, one line each, exact values verbatim. Every task carries these lines.
 
+After the index skeleton is rendered, add a `## Review` section before `## Tasks`.
+It has two bullet fields with bold labels:
+
+- **Decision points:** <what the human must decide, or `none`>
+- **Risks:** <main failure modes, or `none`>
+
+Self-Review fails when either field is empty. The value `none` is valid.
+Do not change the `artefact format` kinds or their fallback lists.
+
 Index header metadata, each with its prompt:
 - **Summary (30 seconds):** [what this builds, the approach, the key constraints]
 - **Goal:** [one sentence]

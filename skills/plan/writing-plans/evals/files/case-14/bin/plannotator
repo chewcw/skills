@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# skills/plan/writing-plans/evals/files/case-14/bin/plannotator
+set -euo pipefail
+if [[ "${1:-}" == "--version" ]]; then echo "plannotator"; exit 0; fi
+if [[ "${1:-}" == "annotate" && "${2:-}" == "--help" ]]; then
+  echo "usage: plannotator annotate [dir]"
+  exit 0
+fi
+echo "gate flags not supported" >&2
+exit 2
