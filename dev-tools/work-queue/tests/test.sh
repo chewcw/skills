@@ -3345,5 +3345,27 @@ check "issue assignee is the claim login" "$(field 2 assignees)" "chew-test"
 check "the only board mutation is addItem" "$(jq -r '[.project.mutations[].operation] | join(",")' "$FAKEGH_STATE")" "addItem"
 check "no assignees field-value mutation was sent" "$(jq '[.project.mutations[]? | select(.operation=="setAssignees")] | length' "$FAKEGH_STATE")" "0"
 
+echo "T111 ITEM_QUERY selects field names through the ProjectV2Field fragment"
+out=$(PYTHONPATH="$here/.." python3 - <<'PY' 2>&1
+import re
+
+from work_queue.project import ITEM_QUERY
+
+query = re.sub(r"\s+", " ", ITEM_QUERY)
+needles = [
+    "... on ProjectV2ItemFieldSingleSelectValue { name optionId field { ... on ProjectV2Field { name } } }",
+    "... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2Field { name } } }",
+    "... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2Field { name } } }",
+]
+missing = [needle for needle in needles if needle not in query]
+if missing:
+    print("missing nested selections:", missing)
+    raise SystemExit(1)
+print("all three nested selections present")
+PY
+)
+check "all three value fragments nest the field fragment" "$?" "0"
+contains "all three nested selections present" "$out" "the check names the nested selections"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

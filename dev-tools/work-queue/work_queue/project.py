@@ -186,9 +186,9 @@ query($owner: String!, $number: Int!) {
           }
           fieldValues(first: 50) {
             nodes {
-              ... on ProjectV2ItemFieldSingleSelectValue { name optionId field { name } }
-              ... on ProjectV2ItemFieldNumberValue { number field { name } }
-              ... on ProjectV2ItemFieldTextValue { text field { name } }
+              ... on ProjectV2ItemFieldSingleSelectValue { name optionId field { ... on ProjectV2Field { name } } }
+              ... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2Field { name } } }
+              ... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2Field { name } } }
             }
           }
         }
