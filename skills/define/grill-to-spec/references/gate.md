@@ -11,6 +11,7 @@ Every line must hold before the issue moves to `agent:plan`.
 - [ ] Nothing contradicts the linked intent: no refusal broken, no non-negotiable traded, no out-of-scope work pulled in. If the intent had to change, it changed first and the user saw it.
 - [ ] The spec records the intent revision it was written against, and that revision was current at the start of the run.
 - [ ] The spec records the base commit it was validated against, and `touches` is empty only when the work is greenfield.
+- [ ] `artefact format --kind spec --check <spec-file>` passes with no table-order finding. Run the format write first when this run added a revision row.
 - [ ] No open question survives in the spec.
 - [ ] Every expensive-to-reverse decision in the spec has an Accepted ADR, or a ticket citation that settles it.
 - [ ] Every user story is testable. No "and it should feel nice".

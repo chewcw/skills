@@ -6,11 +6,11 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg on PAT
 
 # Spec from an issue
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help`). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
@@ -33,14 +33,14 @@ Nobody is available to answer a question here. That is the whole design constrai
 | `references/gate.md` | the readiness lines and the citation rule |
 
 
-Run with uvx first. Confirm with
+Confirm with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
 your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
-Commands in this skill show the bare name. Run each with the uvx prefix unless
-`work-queue` is already on PATH. Install locally (`uv tool install
+Commands here show the bare name. Run each with the uvx prefix unless
+`work-queue` is on PATH. Install locally (`uv tool install
 chewcw-work-queue@latest`) only when uvx is missing or the job runs it many times. The labels, gates and drift rules are printed by `work-queue docs`.
 
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
@@ -48,11 +48,11 @@ use what it prints:
 
     uvx --from chewcw-ai-path@latest ai-path specs
 
-Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. Use the bare `ai-path` if it is on PATH. Install locally (`uv tool install
+Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. Use the bare `ai-path` if on PATH. Install locally (`uv tool install
 chewcw-ai-path@latest`) only when uvx is missing. With no `ai-path` or `uvx`,
 use `.ai/specs/` and say once that you fell back. The kinds are
 `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`.
-`ai-path docs` prints the whole map.
+`ai-path docs` prints the map.
 
 ## Steps
 
@@ -83,11 +83,11 @@ use `.ai/specs/` and say once that you fell back. The kinds are
 
    Nothing usable in any of these is a V9 finding, not a prompt to invent: park it.
 
-3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands and existing patterns. The template omits paths on purpose, but *Seams* and *Testing Decisions* need real names. Read the ADRs in the directory `ai-path decisions` prints that touch this work. Ticket material can support a draft ADR with status Proposed through the `documentation-and-adrs` skill. This skill cannot accept an ADR. If that skill is not installed, write an ADR needed line in the spec. If a gate line needs an Accepted ADR, the line fails and the park reason names the ADR id or its absence.
+3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands and patterns. The template omits paths on purpose, but *Seams* and *Testing Decisions* need real names. Read the ADRs in the directory `ai-path decisions` prints that touch this work. Ticket material can support a draft ADR with status Proposed through the `documentation-and-adrs` skill. This skill cannot accept an ADR. If that skill is not installed, write an ADR needed line in the spec. If a gate line needs an Accepted ADR, the line fails and the park reason names the ADR id or its absence.
 
    Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in the spec. Report any new term you name. With no `ai-path` or `uvx`, use `docs/glossary/GLOSSARY.md` and say once that you fell back. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
-4. **Write the spec.** Render the skeleton with `artefact format --kind spec --target file`, fill it, and write it to `/tmp/<topic>-design.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. `ready` is not written here: the gate writes it. Store it only after the gate verdict. With no tool, draft from the fallback list in `references/spec-format.md` and say once that you fell back.
+4. **Write the spec.** Render the skeleton with `artefact format --kind spec --target file`, fill it, and write it to `/tmp/<topic>-design.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. `ready` is not written here: the gate writes it. Store it only after the gate verdict. With no tool, draft from the fallback list in `references/spec-format.md` and say once that you fell back. Run `artefact format --kind spec --write /tmp/<topic>-design.md` on the draft before the gate verdict.
 
 5. **Self-review.** Placeholders, contradictions, scope too wide for one plan, anything a stranger could read two ways.
 

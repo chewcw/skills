@@ -7,11 +7,11 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg on PAT
 
 # Grill to Spec
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help`). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
@@ -19,7 +19,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 **Announce at start:** "I'm using the grill-to-spec skill. Intent interview, then design frontier, then a spec file. The spec-to-issue skill files it."
 
-Three skills in one pipeline. This file is the pipeline. It overrides the parts of each source skill it contradicts.
+Three skills in one pipeline. This file is the pipeline. It overrides each source skill it contradicts.
 
 | Phase | Shape taken from | What it produces |
 |---|---|---|
@@ -29,7 +29,7 @@ Three skills in one pipeline. This file is the pipeline. It overrides the parts 
 
 Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview is the point. `grilling`'s rule to get approval before acting becomes the Phase C gate.
 
-`interview-me` and `brainstorming` are no longer separate skills in this repo. Both were folded in here, and their bodies live in `references/`. Nothing a caller could do with them is lost.
+`interview-me` and `brainstorming` are no longer separate skills in this repo. Both folded in here. Their bodies live in `references/`. Nothing a caller could do with them is lost.
 
 **Files**
 
@@ -93,8 +93,8 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 1. **Phase A asks one question at a time. Phase B asks a numbered frontier.** Never mix the shapes. Batching early invites skim-reading. One-at-a-time late wastes rounds on already-unblocked questions.
 2. **Facts are yours. Decisions are theirs.** Filesystem, tools, docs, repo state: look it up or dispatch a sub-agent. Never ask the user for something you can find. Never decide something that is their call.
 3. **Two gates, both explicit.** No Phase B before the intent yes. No Phase C before the design go. "Sounds good", "whatever you think", and silence are not yes. Default: no, so a missing answer holds the phase.
-4. **Nothing is silently assumed.** A decision you made for them and never said out loud is a bug. Say it in one line and let them fix it.
-5. **The 0.8 rule: no advance below 0.8.** Before moving to the next question, the next round, or the next phase, two things must both hold:
+4. **Nothing is silently assumed.** A decision made for them and never said out loud is a bug. Say it in one line and let them fix it.
+5. **The 0.8 rule: no advance below 0.8.** Before moving to the next question, round, or phase, two things must both hold:
    - the user's last answer was **explicit** — not "ok", "sure", "sounds good", "whatever you think", or silence.
    - your own **confidence in your reading of that answer is stated as a number and is above 0.8.**
 
@@ -133,7 +133,7 @@ Enough to decide, no more. A question that needs two screens is either two quest
 
 Phase A uses the short form below: four lines, one question. Phase B uses the long form, because a boundary decided wrong costs a whole spec.
 
-The compressed form is enough for a cooperative user with a specific ask. It is not enough when the ask arrives as a convention ("a dashboard"), a buzzword goal ("scalable"), or a moving target. Then read `references/interview.md`: it carries the reply-sorting table, the want-versus-should-want probe, and the stop condition in full. Nothing in that file loosens a gate here.
+The compressed form is enough for a cooperative user with a specific ask. It is not enough when the ask arrives as a convention ("a dashboard"), a buzzword goal ("scalable"), or a moving target. Then read `references/interview.md`: it carries the reply-sorting table, the want-versus-should-want probe, and the stop condition. Nothing in that file loosens a gate here.
 
 ## Revise a rejected spec
 
@@ -156,10 +156,11 @@ If no ready spec names the ticket, the fit test above applies.
 4. **Ask the outcome question first.** Restate the outcome from the old spec.
    Ask if that outcome is still the target. Then ask what is wrong.
    Open a frontier over affected decisions only. Do not run Phase A again.
-5. **Rewrite the same file.** Keep the same path. Phase C step 5 does not rename it.
+5. **Rewrite the same file.** Keep the path. Phase C step 5 does not rename it.
    Increase `revision` by one when a decision changes, and add a row.
    A wording-only change updates `base` and adds no bump or row.
    Record the reason and the change in the newest row.
+   Run `artefact format --kind spec --write <spec-file>` and `artefact format --kind spec --check <spec-file>` before the gate.
 6. **Run the gate again.** Run every line in `references/gate.md`.
    Record the explicit yes on the Gate A line. Set `base` to the current HEAD.
    Refresh `touches`. A miss sets `status: needs-triage` and parks the ticket at `human:triage`.
@@ -385,7 +386,7 @@ Write no implementation code in this phase.
 
 1. **Ground it in the repo.** Read the code the spec touches. Resolve real paths, build and test commands, existing patterns. The template omits file paths on purpose. *Seams* and *Testing Decisions* still need real names.
 2. **Check the seams with the user** in one short round. Existing seam before new seam. Highest seam that works. Fewest seams wins. The ideal number is one. If this changes anything from Phase B, say so.
-3. **Write the spec.** Render the skeleton with `artefact format --kind spec --target file`. Fill it from `references/spec-format.md`, which holds the writing rules and the fallback list. With no tool, draft from that fallback list and say once that you fell back.
+3. **Write the spec.** Render the skeleton with `artefact format --kind spec --target file`. Fill it from `references/spec-format.md`, which holds the writing rules and fallback list. With no tool, draft from that fallback list and say once that you fell back.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
 5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`. On a pass, also set any backing draft ADR status to Accepted. On a fail, leave that ADR status at Proposed.
