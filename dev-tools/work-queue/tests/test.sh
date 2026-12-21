@@ -3367,5 +3367,41 @@ PY
 check "all three value fragments nest the field fragment" "$?" "0"
 contains "all three nested selections present" "$out" "the check names the nested selections"
 
+echo "T112 every declared variable in a board mutation is used in its body"
+out=$(PYTHONPATH="$here/.." python3 - <<'PY' 2>&1
+import re
+
+from work_queue.project import ADD_ITEM_QUERY, SET_STATUS_QUERY
+
+try:
+    from work_queue.project import SET_ASSIGNEES_QUERY
+except ImportError:
+    SET_ASSIGNEES_QUERY = None
+
+candidates = [
+    ("ADD_ITEM_QUERY", ADD_ITEM_QUERY),
+    ("SET_STATUS_QUERY", SET_STATUS_QUERY),
+    ("SET_ASSIGNEES_QUERY", SET_ASSIGNEES_QUERY),
+]
+queries = [(name, query) for name, query in candidates if query is not None]
+failures = []
+for name, query in queries:
+    header_start = query.index("(")
+    header_end = query.index(")", header_start)
+    declared = re.findall(r"\$([A-Za-z_][A-Za-z0-9_]*)\s*:", query[header_start:header_end + 1])
+    body = query[header_end + 1:]
+    unused = [var for var in declared if ("$" + var) not in body]
+    if unused:
+        failures.append(f"{name} declares unused {unused}")
+if failures:
+    print("; ".join(failures))
+    raise SystemExit(1)
+checked = ", ".join(name for name, _ in queries)
+print(f"every declared variable is used in: {checked}")
+PY
+)
+check "no board mutation declares an unused variable" "$?" "0"
+contains "every declared variable is used in: ADD_ITEM_QUERY, SET_STATUS_QUERY" "$out" "the check names the checked mutations"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
