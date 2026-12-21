@@ -95,9 +95,8 @@ they are what kills mutation gates in practice: nobody knows what to do with the
 so the gate becomes noise.
 
 Record each one, in the repo, in the same shape this repo already uses for a
-rejected idea. `<out-of-scope-dir>` is the directory `ai-path out-of-scope` prints.
-Where neither `ai-path` nor `uvx` is available, use `.ai/out-of-scope/` and say once
-that you fell back to it.
+rejected idea. `<out-of-scope-dir>` is the directory
+`uvx --from chewcw-ai-path@latest ai-path out-of-scope` prints.
 
 ```
 <out-of-scope-dir>/mutant-<file>-<line>-<mutation>.md

@@ -2,8 +2,8 @@
   "body_cap": 1500,
   "description_cap": 1024,
   "skills": {
-    "skills/build/executing-plans/SKILL.md": 3332,
-    "skills/build/test-driven-development/SKILL.md": 1591,
+    "skills/build/executing-plans/SKILL.md": 3319,
+    "skills/build/test-driven-development/SKILL.md": 1569,
     "skills/build/test-plan/SKILL.md": 1581,
     "skills/define/grill-to-spec/SKILL.md": 6865,
     "skills/define/idea-refine/SKILL.md": 1695,
