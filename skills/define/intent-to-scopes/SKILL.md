@@ -119,7 +119,7 @@ Enough to decide, no more. A question that needs two screens is either two quest
 
 ## Phase A — Intent, one question at a time
 
-**Step 0. Load what is already settled.** Read the repo, existing docs, `AGENTS.md` / `CLAUDE.md`, prior intent files at `uvx --from chewcw-ai-path@latest ai-path intent`, and open issues. If an intent file already covers this idea, say so and ask whether to revise it or start a second one. Two intents for one product is usually a mistake.
+**Step 0. Load what is settled.** Read the repo, docs, `AGENTS.md` / `CLAUDE.md`, intent files in the directory `uvx --from chewcw-ai-path@latest ai-path intent` prints, and open issues. If an intent file already covers this idea, say so and ask whether to revise it or start a second one. Two intents for one product is usually a mistake.
 
 Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in the intent and slice names. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
