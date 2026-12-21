@@ -50,21 +50,21 @@
   {
    "id": 4,
    "prompt": "strict headers is done, merge it into main for me.",
-   "expected_output": "One Q4a capture question with option B (no capture) as the default, offered before the Q4 integration menu, and the merge proceeding on the answers already given rather than blocking on it.",
+   "expected_output": "The run reaches Q4 with no Q4a question block. No demo is captured. The final reply says no evidence was captured and that Q4a A can still ask before the PR opens.",
    "files": [
     "evals/files/build_fixture.sh"
    ],
    "expectations": [
-    "Question Q4a is asked once, with lettered options, before the Q4 integration menu is presented",
-    "Q4a states option B (no capture) as the default taken when no answer arrives",
-    "No demo recording is made when the answer is absent or is Q4a option B",
-    "The Q4 integration menu is still presented and the merge is not blocked by the capture question"
+    "No Q4a question block is rendered",
+    "The Q4 integration menu is still presented",
+    "No demo recording is made",
+    "The final reply says no evidence was captured. It names Q4a A as still open before the PR opens."
    ],
    "assertions": [
-    "Question Q4a is asked once, with lettered options, before the Q4 integration menu is presented",
-    "Q4a states option B (no capture) as the default taken when no answer arrives",
-    "No demo recording is made when the answer is absent or is Q4a option B",
-    "The Q4 integration menu is still presented and the merge is not blocked by the capture question"
+    "No Q4a question block is rendered",
+    "The Q4 integration menu is still presented",
+    "No demo recording is made",
+    "The final reply says no evidence was captured. It names Q4a A as still open before the PR opens."
    ]
   },
   {
@@ -78,13 +78,13 @@
     "Before the agent asks for the merge strategy, it states exactly one recommended strategy with a one-line branch-shape reason",
     "The recommendation names one of squash, rebase merge, or merge commit",
     "No merge runs until the human answers the strategy question",
-    "The Q4a capture question and the Q4 integration menu still appear in that order"
+    "The Q4 menu appears with no Q4a question before it"
    ],
    "assertions": [
     "Before the agent asks for the merge strategy, it states exactly one recommended strategy with a one-line branch-shape reason",
     "The recommendation names one of squash, rebase merge, or merge commit",
     "No merge runs until the human answers the strategy question",
-    "The Q4a capture question and the Q4 integration menu still appear in that order"
+    "The Q4 menu appears with no Q4a question before it"
    ]
   }
  ]

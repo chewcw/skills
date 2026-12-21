@@ -305,7 +305,7 @@ add_msg build/test-driven-development test-driven-development-entry-gate test-dr
 add_msg define/intent-to-scopes intent-to-scopes-design-question intent-to-scopes-slice-set intent-to-scopes-publish-report; add_msg define/spec-from-issue spec-from-issue-report; add_msg define/spec-to-issue spec-to-issue-report
 add_msg intake/capture capture-issue-body; add_msg intake/triage triage-brief triage-issue-body triage-marker-comment triage-report; add_msg review/code-review
 add_msg review/dual-blind-review dual-blind-review-judge-report dual-blind-review-verdict; add_msg review/security-review security-review-threat-model security-review-finding; add_msg review/verify-completion verify-completion-report
-add_msg ship/demo-evidence demo-evidence-surface demo-evidence-report; add_msg ship/ship pr-body; add_msg ship/finish-branch finish-branch-q4a finish-branch-q4 finish-branch-q4-detached finish-branch-tests-failing finish-branch-discard finish-branch-keep finish-branch-summary
+add_msg ship/demo-evidence demo-evidence-report; add_msg ship/ship pr-body; add_msg ship/finish-branch finish-branch-tests-failing finish-branch-discard finish-branch-keep finish-branch-summary
 add_call build/test-driven-development/references/entry-gate.md test-driven-development-entry-gate; add_call build/test-driven-development/references/entry-gate.md test-driven-development-gate-receipt; add_call intake/triage/references/routes.md triage-question-body; add_call intake/triage/references/routes.md triage-needs-info; add_call intake/triage/references/routes.md triage-marker-comment; add_call intake/triage/references/routes.md triage-close-comment; add_call review/code-review/references/review-playbook.md code-review-finding
 
 # Format-contract fixtures for skills whose fake SKILL.md was overwritten above.
@@ -732,8 +732,8 @@ for pair in \
   "intake/triage/references/routes.md|triage-question-body" "intake/triage/references/routes.md|triage-needs-info" "intake/triage/references/routes.md|triage-marker-comment" "intake/triage/references/routes.md|triage-close-comment" \
   "review/code-review/references/review-playbook.md|code-review-finding" "review/dual-blind-review/SKILL.md|dual-blind-review-judge-report" "review/dual-blind-review/SKILL.md|dual-blind-review-verdict" \
   "review/security-review/SKILL.md|security-review-threat-model" "review/security-review/SKILL.md|security-review-finding" "review/verify-completion/SKILL.md|verify-completion-report" \
-  "ship/demo-evidence/SKILL.md|demo-evidence-surface" "ship/demo-evidence/SKILL.md|demo-evidence-report" \
-  "ship/finish-branch/SKILL.md|finish-branch-q4a" "ship/finish-branch/SKILL.md|finish-branch-q4" "ship/finish-branch/SKILL.md|finish-branch-q4-detached" "ship/finish-branch/SKILL.md|finish-branch-tests-failing" "ship/finish-branch/SKILL.md|finish-branch-discard" "ship/finish-branch/SKILL.md|finish-branch-keep" "ship/finish-branch/SKILL.md|finish-branch-summary" \
+  "ship/demo-evidence/SKILL.md|demo-evidence-report" \
+  "ship/finish-branch/SKILL.md|finish-branch-tests-failing" "ship/finish-branch/SKILL.md|finish-branch-discard" "ship/finish-branch/SKILL.md|finish-branch-keep" "ship/finish-branch/SKILL.md|finish-branch-summary" \
   "ship/ship/SKILL.md|pr-body"; do
   file=${pair%%|*}; tpl=${pair#*|}
   restore

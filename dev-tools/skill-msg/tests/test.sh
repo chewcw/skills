@@ -198,8 +198,8 @@ BLOCK
 check "finish-branch-summary renders exact block" "$out" "$want"
 
 shipped=$(ls "$tpl"/*.md | grep -v '/zz-' | wc -l)
-check "inventory has 42 templates" "$shipped" "42"
-names="executing-plans-isolation executing-plans-isolation-protected writing-plans-execution-handoff finish-branch-q4a finish-branch-q4 finish-branch-q4-detached demo-evidence-surface test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report"
+check "inventory has 40 templates" "$shipped" "40"
+names="executing-plans-isolation executing-plans-isolation-protected writing-plans-execution-handoff finish-branch-q4 finish-branch-q4-detached test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report"
 run render --help
 for name in $names; do contains "render help lists $name" "$out" "$name"; done
 for path in "$tpl"/*.md; do case "$(basename "$path")" in zz-*) continue ;; esac
@@ -237,21 +237,6 @@ Reply with the question id and a letter, for example `Q4 B`. Silence takes the d
 BLOCK
 )
 check "finish-branch-q4-detached renders standard shape" "$out" "$want"
-
-run render finish-branch-q4a
-want=$(cat <<'BLOCK'
-## Q4a: Capture a demo of this branch for the PR?
-
-Tests are green. Before the integration menu:
-
-- **A:** Yes — run demo-evidence now (it will ask which surface)
-- **B:** No — skip, no evidence in the PR [default]
-- **C:** Decide later — I will not capture; you can ask any time before the PR opens
-
-Reply with the question id and a letter, for example `Q4a C`. Silence takes the default.
-BLOCK
-)
-check "finish-branch-q4a renders standard shape" "$out" "$want"
 
 # dev-tools/skill-msg/tests/test.sh
 run render grill-to-spec-design-question --value question_id=Q1 --value decision='Which log line format wins?' --value today_steps='1. The worker writes one line per job.' --value meaning_today='The line hides the failure code.' --value break_failure='A failed job prints the same words as a done job.' --value option_a='Add the failure code at the end' --value option_a_cost='one column wider' --value option_b='Print a second line on failure only' --value option_b_cost='parsers must skip lines' --value why_now='The parser rewrite lands next week.' --value output_a='job alpha E_TIMEOUT' --value output_b='job alpha failed E_TIMEOUT' --value reason='B: Parsers already skip note lines.'
@@ -424,16 +409,6 @@ Cut it or keep it? (yes / change)
 BLOCK
 )
 check "slice set renders standard shape" "$out" "$want"
-
-run render demo-evidence-surface --value surface=CLI --value command='make demo'
-want=$(cat <<'BLOCK'
-## Which surface shows this change?
-
-I read it as `CLI` because the diff touches the CLI's
-output. If that is right I will run `make demo`. If not, name another.
-BLOCK
-)
-check "demo surface ask renders standard shape" "$out" "$want"
 
 run render triage-needs-info --value established_facts='The bug repeats on demand.' --value established_facts='Version one shows it.' --value needed_info='Which command fails?'
 want=$(cat <<'BLOCK'

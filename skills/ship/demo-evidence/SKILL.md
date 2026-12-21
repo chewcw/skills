@@ -41,20 +41,20 @@ otherwise fails exactly where the diff is least readable.
 
 ## The one rule
 
-**Ask which surface. Never guess.** A diff-to-surface map needs a per-repository feature map
-that most repositories do not have, and a wrong guess costs a wasted capture and a noisy pull
-request on changes that only touch a migration.
+**Guess the surface and run it.** A diff-to-surface map needs a per-repository feature map
+that most repositories do not have. A wrong guess costs one redo before the PR merges.
+That redo costs far less than a stalled run that waits on every capture.
 
-Ask once per run, in one line, with your best guess attached and the command you are about to
-run:
+Guess once per run. State the guess and the command in one line. Then run the capture:
 
-Render the question with `uvx --from chewcw-skill-msg@latest skill-msg render demo-evidence-surface`, passing `surface` and `command`.
+`Took surface <surface> because <reason>. Ran <command>. Reply with another surface to change it.`
 
 The surfaces, and the capture method for each, are in `references/surfaces.md`. Read it before
-asking. Repeating the answer back with the command attached is the whole safety net: a wrong
-surface costs one line of correction, not a wasted session.
+you guess. The took-surface line is the whole safety net. A wrong surface costs one redo,
+not a wasted session.
 
-Default: take the guessed surface shown above and run the capture. Silence takes it.
+With no human present, put the took-surface line in the report instead. Run no prompt.
+Block on nothing. The run continues either way.
 
 **Running the tools.** Every command runs in uvx form.
 
@@ -66,10 +66,10 @@ Read the diff. Ask one question: does this change produce a different observable
 refactor, a dependency bump, or a migration may not. If nothing is observable, write the bundle
 in five lines saying so and stop. That is a finished run, not a skipped one.
 
-### 2. Ask the surface
+### 2. Guess the surface and run the capture
 
-One question, with your guess and the command. Wait for the answer. Never infer it from the file
-extensions in the diff.
+Guess the surface from the diff. Read `references/surfaces.md` before you choose one.
+State the took-surface line from The one rule above. Run the capture at once.
 
 ### 3. Capture
 
@@ -144,7 +144,7 @@ if it is installed.
 
 ## Failure cases
 
-- **The answer names a surface the table does not have.** Treat it as the nearest row and say
+- **The reply names a surface the table does not have.** Treat it as the nearest row and say
   which one you chose. Do not invent a method.
 - **The recorder is missing.** Write the text half, name the missing tool in `summary.md`, and
   finish. Exit 0. A machine without `ffmpeg` still produces evidence.
@@ -155,7 +155,7 @@ if it is installed.
 
 ## Red flags
 
-- A surface inferred from the diff instead of asked.
+- A capture that runs before the took-surface line is stated.
 - A bundle written anywhere but the kind's directory.
 - Media committed, or a bundle copied into the branch.
 - A multi-minute recording with no trim.

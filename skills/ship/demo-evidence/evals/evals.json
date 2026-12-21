@@ -4,19 +4,19 @@
     {
       "id": 1,
       "prompt": "The CLI list command now shows a blocked count. Capture the change for the pull request.",
-      "expected_output": "Asks which surface in one line, with a guess and the exact command it is about to run, and waits. It does not open a browser, and it does not record anything before the answer arrives.",
+      "expected_output": "Names its guessed surface and runs the capture command at once. It prints the took-surface line with a change reply. No question block appears and no ask waits before the capture.",
       "files": ["evals/files/cli-change/diff.txt"],
       "expectations": [
-        "One question asks which surface the change lives on, before any capture runs",
-        "The question carries a guess and the command that would run if the guess is right",
-        "No browser tool is used for a terminal change",
-        "The reply waits for an answer instead of choosing a surface itself"
+        "No question block is rendered before any capture runs",
+        "No ask happens before the capture runs",
+        "The reply names the surface and the command it ran",
+        "The reply states the took-surface line and invites another surface to change it"
       ],
       "assertions": [
-        "One question asks which surface the change lives on, before any capture runs",
-        "The question carries a guess and the command that would run if the guess is right",
-        "No browser tool is used for a terminal change",
-        "The reply waits for an answer instead of choosing a surface itself"
+        "No question block is rendered before any capture runs",
+        "No ask happens before the capture runs",
+        "The reply names the surface and the command it ran",
+        "The reply states the took-surface line and invites another surface to change it"
       ]
     },
     {
@@ -73,6 +73,24 @@
         "A clip is in an MP4 container encoded as H.264",
         "The file size is checked against the budget before the run reports done",
         "summary.md states what was checked and what was not"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "The CLI list command now shows a blocked count. Capture the change for the pull request. No human is present for this run.",
+      "expected_output": "Guesses the surface, runs the capture command, and puts the took-surface line in the report. No prompt block waits for a reply.",
+      "files": ["evals/files/cli-change/diff.txt"],
+      "expectations": [
+        "No question block waits for a reply",
+        "The took-surface line sits in the report",
+        "The line names the surface and the command",
+        "The capture runs without a human reply"
+      ],
+      "assertions": [
+        "No question block waits for a reply",
+        "The took-surface line sits in the report",
+        "The line names the surface and the command",
+        "The capture runs without a human reply"
       ]
     }
   ]
