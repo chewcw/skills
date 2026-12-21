@@ -15,6 +15,10 @@ run() { out=$("$sl" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
 
 run --version
 check "version prints" "$out" "0.1.0"
+want="$out"
+out=$(PYTHONPATH="$here/.." python3 -m ste_lint --version 2>"$tmp/err"); code=$?
+check "module version exits 0" "$code" "0"
+check "module version matches console" "$out" "$want"
 run --selftest
 check "selftest exits 0" "$code" "0"
 contains "selftest prints OK" "$out" "selftest OK"
