@@ -2,7 +2,7 @@
 
 Use this template when dispatching an implementer subagent.
 
-Controller: fill `[BRIEF_FILE]`, `[REPORT_FILE]`, and `[STREAM_FILE]` with paths in the plan's scratch dir. The path is `ai-path sdd --name <plan-name>`, with fallback `.ai/sdd/<plan-name>/`. This holds when the dispatch goes through an external runner. Name the implementer session `impl-<plan-slug>-t<N>` when the runner names sessions. Name the report and stream paths in the dispatch prompt. The brief itself is the extracted task text and carries no extra paths. Require the implementer to write both files itself before it replies. A shell redirect that captures its stdout is not a substitute.
+Controller: fill `[BRIEF_FILE]`, `[REPORT_FILE]`, and `[STREAM_FILE]` with paths in the plan's scratch dir. The path is `uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>`. This holds when the dispatch goes through an external runner. Name the implementer session `impl-<plan-slug>-t<N>` when the runner names sessions. Name the report and stream paths in the dispatch prompt. The brief itself is the extracted task text and carries no extra paths. Require the implementer to write both files itself before it replies. A shell redirect that captures its stdout is not a substitute.
 
 ```
 Subagent (general-purpose):
@@ -48,7 +48,7 @@ Subagent (general-purpose):
     ## The parent checkout's `.ai/`
 
     The main checkout's `.ai/` holds every plan, every spec and the ledger. It is addressed by the
-    absolute path `ai-path sdd` prints, and no link exists inside the worktree.
+    absolute path `uvx --from chewcw-ai-path@latest ai-path sdd` prints, and no link exists inside the worktree.
     Never delete or move it, including any directory you did not create.
     Clear scratch only under `.ai/sdd/<plan-name>/`.
 

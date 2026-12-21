@@ -6,7 +6,7 @@ The page shell lives in `assets/review-template.html`. The builder lives in `scr
 
 ## Build
 
-After `artefact plan seal <plan-dir>`, run:
+After `uvx --from chewcw-artefact@latest artefact plan seal <plan-dir>`, run:
 
     python3 <skill-directory>/scripts/build_plan_review.py <plan-dir>
 
@@ -51,7 +51,7 @@ Plannotator is usable when all these conditions hold:
 When it is usable, run `plannotator annotate "<plan-dir>" --gate --json` and wait for the JSON result.
 
 - `approved`: continue to archive, record, move, and Execution Handoff. Show optional feedback without editing the sealed plan.
-- `annotated`: run `artefact plan verify`. If direct edits broke the seal, re-read only the changed files and complete the scoped re-review. Apply the feedback, update the optional diagram if needed, run `artefact plan check`, seal, rebuild the page, and review again.
+- `annotated`: run `uvx --from chewcw-artefact@latest artefact plan verify`. If direct edits broke the seal, re-read only the changed files and complete the scoped re-review. Apply the feedback, update the optional diagram if needed, run `uvx --from chewcw-artefact@latest artefact plan check`, seal, rebuild the page, and review again.
 - `dismissed`: stop. Do not archive, record, move, or hand off.
 
 A missing binary, missing flags, no human, command failure, or invalid JSON prints the `review.html` path.

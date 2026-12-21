@@ -1,6 +1,6 @@
 # Section templates — the HTML study doc's content
 
-The mirror skeleton comes from `artefact format --kind study-doc --target file`. Fallback sections, for a run with no tool: Overview, Architecture, Flows, Concepts, Business Logic, Function Index. Classes only for class-bearing repos.
+The mirror skeleton comes from `uvx --from chewcw-artefact@latest artefact format --kind study-doc --target file`. Fallback sections, for a run with no tool: Overview, Architecture, Flows, Concepts, Business Logic, Function Index. Classes only for class-bearing repos.
 
 The study doc is a single interactive HTML page: `<study-dir>/study.html`, built
 from `assets/template.html`. Each section below maps to a `<section
