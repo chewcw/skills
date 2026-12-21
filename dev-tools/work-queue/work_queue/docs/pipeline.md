@@ -133,6 +133,10 @@ An edge between two issues goes through it as well:
 
 - **No blank content.** Every verb that takes a body refuses a missing, empty or
   whitespace-only file, and refuses a body with no heading.
+- **No duplicate open title.** `create` refuses a title that an open issue already
+  carries. It ignores letter case and repeated whitespace, and names the lowest
+  matching issue with its URL. `--allow-duplicate` skips only the title comparison. A failed
+  open-issue read exits 2 and creates nothing.
 - **`url --issue N` prints the canonical issue URL.** It resolves the issue through the
   tracker and prints one `https://github.com/<owner>/<name>/issues/<N>` line. It writes nothing.
 - **Every write is read back.** A label, a comment or a body that did not land exits 3.

@@ -48,7 +48,7 @@ transient failure is visible even when the retry succeeds.
     work-queue list --stage LABEL   open issues at that rung, frontier only
     work-queue claim --stage LABEL  take one item, print its artefact
     work-queue record --issue N --artefact PATH   name the file a claim produced
-    work-queue create --title T --body-file F [--kind K] [--priority P] [--park LABEL] [--label L]
+    work-queue create --title T --body-file F [--kind K] [--priority P] [--park LABEL] [--label L] [--allow-duplicate]
     work-queue comment --issue N --body-file F [--marker spec|triage]
     work-queue edit-body --issue N --body-file F
     work-queue link --issue N --blocked-by M   record that one issue waits on another
@@ -78,6 +78,10 @@ publish-spec publishes a ready spec and routes it in one command. A new issue re
 `revise-spec` records a human rejection of a ready spec, posts the reason on the issue, and moves the issue to `agent:spec`. A retry posts no duplicate comment and leaves a new assignee in place.
 
 `publish-spec --new` is safe to retry. It adopts an open issue whose body is the same marked spec and records the issue in the spec file before it attaches labels. A label failure exits 3 naming the retry command.
+
+`create` refuses a title that an open issue already carries. It ignores letter case and
+repeated whitespace. The refusal names the existing issue and its URL.
+`--allow-duplicate` skips only the title comparison.
 
 Exit codes: 0 ok, 1 refused (gate or lost claim), 2 gh missing, not authenticated, or no repo
 resolved, 3 a label did not land or drift was found.

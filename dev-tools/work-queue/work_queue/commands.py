@@ -1679,6 +1679,11 @@ def cmd_recover_spec(args, dry) -> int:
     return 0
 
 
+def _title_key(title):
+    """A title's identity for comparison: letter case and repeated whitespace do not count."""
+    return " ".join(title.split()).casefold()
+
+
 def cmd_create(args, dry):
     title = _opt(args, "--title")
     path = _opt(args, "--body-file")
@@ -1686,6 +1691,7 @@ def cmd_create(args, dry):
     priority = _opt(args, "--priority")
     park = _opt(args, "--park")
     has_park = "--park" in args
+    allow_dup = "--allow-duplicate" in args
     extra_labels = []
     i = 0
     while i < len(args):
@@ -1695,7 +1701,7 @@ def cmd_create(args, dry):
         else:
             i += 1
     known = {"--title", title, "--body-file", path, "--kind", kind,
-             "--priority", priority, "--park", park, "--label"}
+             "--priority", priority, "--park", park, "--label", "--allow-duplicate"}
     known.update(extra_labels)
     _unknown(args, known)
 
@@ -1728,6 +1734,19 @@ def cmd_create(args, dry):
     if agent_landing and not priority:
         errors.die("--priority is required when the issue lands on an agent lane: " + " ".join(labels.PRIORITIES))
     tracker.get().preflight()
+
+    if not allow_dup:
+        open_issues = tracker.get().list_issues(state="open")
+        if open_issues is None:
+            errors.envfail("could not list the open issues to check the title")
+        wanted = _title_key(title)
+        matches = [issue for issue in open_issues if _title_key(issue["title"]) == wanted]
+        if matches:
+            existing = min(matches, key=lambda issue: issue["number"])
+            errors.die(
+                f"an open issue already has this title: #{existing['number']} {existing['url']}. "
+                "Use --allow-duplicate to create it anyway."
+            )
 
     num = create_issue(title, text, kind or "", park or "", extra_labels, dry, priority or "")
     if dry:
