@@ -513,6 +513,15 @@ def check_history(folder, live_lines, findings):
                 findings.append(Finding(
                     "ROADMAP.md", log[1], "CHANGELOG_NO_ENTRY",
                     f"no `### Revision {rn}` entry in the changelog"))
+            if log:
+                text = "\n".join(live_lines[log[1]:log[2]])
+                entries = [int(n) for n in
+                           re.findall(r"^#+\s*Revision\s+(\d+)\b", text, re.M)]
+                if any(entries[i] <= entries[i + 1]
+                       for i in range(len(entries) - 1)):
+                    findings.append(Finding(
+                        "ROADMAP.md", log[1], "CHANGELOG_ORDER",
+                        "changelog revision entries are not newest first"))
 
     for n, path in snaps.items():
         got = header_value(read(path), "revision")
