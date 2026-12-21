@@ -24,7 +24,7 @@ USAGE = {
     "search": "search --query TEXT [--match keyword|regex] [--state open|closed|all] [--json [FIELDS]]",
     "claim": "claim --stage LABEL [--issue N] [--harness NAME] [--session NAME]",
     "release": "release --issue N | --stale --reason TEXT",
-    "create": "create --title T --body-file F [--kind K] [--priority P] [--park LABEL] [--label L]",
+    "create": "create --title T --body-file F [--kind K] [--priority P] [--park LABEL] [--label L] [--allow-duplicate]",
     "record": "record --issue N --artefact PATH",
     "comment": "comment --issue N --body-file F [--marker spec|triage]",
     "edit-body": "edit-body --issue N --body-file F",

@@ -1162,6 +1162,11 @@ contains "#4" "$out" "the dry run names the existing issue"
 check "the dry run wrote nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 case "$out" in *"would: gh issue create"*) bad "the dry run prints no create line" "$out" ;; *) ok "the dry run prints no create line" ;; esac
 
+echo "T37k the help and the reference name the override"
+line=$("$queue" --help 2>&1 | grep "  create ")
+contains "--allow-duplicate" "$line" "the create usage line names the override"
+contains "--allow-duplicate" "$("$queue" docs 2>&1)" "the reference names the override"
+
 echo "T38 promote files a capture through the shared create"
 newrepo; seed; "$queue" init >/dev/null
 mkdir -p .ai/inbox
