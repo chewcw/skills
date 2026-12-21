@@ -41,6 +41,10 @@ TPL
 
 run --version
 check "version prints" "$out" "0.2.0"
+want="$out"
+out=$(PYTHONPATH="$here/.." python3 -m skill_msg --version 2>"$tmp/err"); code=$?
+check "module version exits 0" "$code" "0"
+check "module version matches console" "$out" "$want"
 
 run render zz-test --value title=Hello --value note=a=b --value item=--x --value item=second
 want=$(cat <<'BLOCK'
