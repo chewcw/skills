@@ -456,6 +456,27 @@ check "matching plan index exits 0" "$code" "0"
 run spec drift .ai/specs/demo.md --plan-index .ai/plans/index.md
 check "plan revision mismatch exits 1" "$code" "1"
 contains "CLASS: review" "$out" "revision mismatch reports review"
+driftrepo; start=$(git branch --show-current)
+git checkout -q -b landing-target
+printf 'c\n' >> src/b.txt; git add src/b.txt; git commit -q -m target-move
+git checkout -q "$start"
+run spec drift .ai/specs/demo.md --target landing-target
+check "target moved path exits 1" "$code" "1"
+contains "CLASS: review" "$out" "target moved reports review"
+contains "MOVED: src/b.txt" "$out" "target moved path named"
+driftrepo; git branch target-clean
+run spec drift .ai/specs/demo.md --target target-clean
+check "target clean exits 0" "$code" "0"
+contains "CLASS: clean" "$out" "target clean class"
+driftrepo; git checkout -q --orphan landed; git commit -q -m orphan
+run spec drift .ai/specs/demo.md --target landed
+check "target diverged exits 1" "$code" "1"
+contains "CLASS: semantic-stop" "$out" "target diverged reports semantic-stop"
+driftrepo
+run spec drift .ai/specs/demo.md --target no-such-ref
+check "unknown target exits 0" "$code" "0"
+contains "CLASS: unverified" "$out" "unknown target reports unverified"
+contains "ANCESTOR: unknown" "$out" "unknown target ancestor unknown"
 
 # review freeze
 freerepo() { repo

@@ -171,6 +171,7 @@ def findings():
                 continue
             out.append(("V10", "-", f"captured but not promoted: {path}"))
 
+    target = tracker.get().default_branch()
     for issue, path, status in artefacts.spec_index():
         if status != "ready":
             continue
@@ -180,9 +181,11 @@ def findings():
         touches = artefacts.frontmatter_list(path, "touches")
         if not base or not touches:
             continue
-        state, count, moved = artefacts.drift_over(base, touches)
+        if not target:
+            continue
+        state, count, moved = artefacts.drift_over(base, touches, target)
         if state == "diverged":
-            out.append(("V15", issue, f"spec {artefacts.display_artefact(path)} base {base} is not an ancestor of HEAD"))
+            out.append(("V15", issue, f"spec {artefacts.display_artefact(path)} base {base} is not an ancestor of {target}"))
         elif state == "moved":
             shown = ", ".join(moved[:3])
             out.append(("V15", issue, f"spec {artefacts.display_artefact(path)} base moved in {count} commit(s): {shown}"))

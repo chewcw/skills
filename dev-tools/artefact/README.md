@@ -39,7 +39,7 @@ One command, no install:
     artefact proof require [--plan DIR]
     artefact hooks install [--force]
     artefact spec check FILE [--outside-reason TEXT]
-    artefact spec drift FILE [--plan-index FILE]
+    artefact spec drift FILE [--plan-index FILE] [--target REF]
     artefact review freeze --range A..B [--plan DIR]
     artefact review freeze --commit SHA [--plan DIR]
     artefact review freeze --files PATH... [--plan DIR]
