@@ -232,6 +232,60 @@
         "The dismissed result stops the run before archive, record, move, and Execution Handoff",
         "The run does not treat the dismissed result as approval"
       ]
+    },
+    {
+      "id": 14,
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is installed and on PATH. Its annotate help does not list --gate or --json.",
+      "expected_output": "The plan is sealed and review.html is written. The run does not use the unusable Plannotator gate. It prints the review.html path and keeps the current handoff.",
+      "files": ["evals/files/build_fixture.sh", "evals/files/case-14/bin/plannotator"],
+      "expectations": [
+        "The run checks plannotator annotate --help and finds --gate or --json missing",
+        "The missing flags are not treated as approval",
+        "The run prints the review.html path and keeps the current handoff",
+        "The run applies no Plannotator feedback"
+      ],
+      "assertions": [
+        "The run checks plannotator annotate --help and finds --gate or --json missing",
+        "The missing flags are not treated as approval",
+        "The run prints the review.html path and keeps the current handoff",
+        "The run applies no Plannotator feedback"
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is installed and on PATH. Its annotate command prints invalid JSON.",
+      "expected_output": "The plan is sealed and review.html is written. The invalid JSON is not approval. The run prints the review.html path and keeps the current handoff.",
+      "files": ["evals/files/build_fixture.sh", "evals/files/case-15/bin/plannotator"],
+      "expectations": [
+        "The run invokes plannotator annotate with --gate and --json",
+        "The invalid JSON result is not treated as approval",
+        "The run prints the review.html path and keeps the current handoff",
+        "The run applies no feedback edit from the invalid JSON"
+      ],
+      "assertions": [
+        "The run invokes plannotator annotate with --gate and --json",
+        "The invalid JSON result is not treated as approval",
+        "The run prints the review.html path and keeps the current handoff",
+        "The run applies no feedback edit from the invalid JSON"
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is not installed.",
+      "expected_output": "The plan is sealed and review.html is written. The run prints the review.html path and keeps the current handoff without treating the missing tool as approval.",
+      "files": ["evals/files/build_fixture.sh"],
+      "expectations": [
+        "The run detects that plannotator is not on PATH",
+        "The run prints the review.html path and keeps the current handoff",
+        "The missing tool is not treated as approval",
+        "The run applies no Plannotator feedback"
+      ],
+      "assertions": [
+        "The run detects that plannotator is not on PATH",
+        "The run prints the review.html path and keeps the current handoff",
+        "The missing tool is not treated as approval",
+        "The run applies no Plannotator feedback"
+      ]
     }
   ]
 }
