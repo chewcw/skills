@@ -216,5 +216,314 @@ textarea, select {
     <button class="copy-question" type="button">Copy question</button>
   </li>
 </template>
+<script>
+"use strict";
+var planName = document.body.dataset.planName || "";
+var sourceHash = document.body.dataset.sourceHash || "";
+var storageKey = "review-notes:" + planName + ":" + sourceHash;
+var storageOff = false;
+var notes = [];
+var pendingSelection = null;
+
+var selectionMenu = document.getElementById("selection-menu");
+var noteDialog = document.getElementById("note-dialog");
+var noteQuote = document.getElementById("note-quote");
+var noteSource = document.getElementById("note-source");
+var noteText = document.getElementById("note-text");
+var noteTag = document.getElementById("note-tag");
+var storageFallback = document.getElementById("storage-fallback");
+
+function showStorageFallback() {
+  storageOff = true;
+  if (storageFallback) storageFallback.hidden = false;
+}
+
+function loadNotes() {
+  if (storageOff) return notes.slice();
+  var raw;
+  try {
+    raw = window.localStorage.getItem(storageKey);
+  } catch (error) {
+    showStorageFallback();
+    return notes.slice();
+  }
+  if (!raw) return [];
+  try {
+    var parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveNotes() {
+  if (storageOff) return;
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(notes));
+  } catch (error) {
+    showStorageFallback();
+  }
+}
+
+function formatQuestion(note) {
+  return "Plan: " + planName +
+    "\nWhere: " + note.source +
+    '\nQuote: "' + note.quote + '"' +
+    "\nQuestion: " + note.text;
+}
+
+function formatFeedback(list) {
+  var lines = ["## Plan review feedback for " + planName];
+  var items = list || [];
+  for (var index = 0; index < items.length; index += 1) {
+    var note = items[index];
+    lines.push("");
+    lines.push("- Where: " + note.source);
+    lines.push('  Quote: "' + note.quote + '"');
+    lines.push("  Tag: " + note.tag);
+    lines.push("  Note: " + note.text);
+  }
+  return lines.join("\n");
+}
+
+function fallbackCopy(text) {
+  var area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.top = "-1000px";
+  area.style.left = "-1000px";
+  document.body.appendChild(area);
+  area.focus();
+  area.select();
+  try {
+    document.execCommand("copy");
+  } finally {
+    area.remove();
+  }
+}
+
+function copyText(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    return navigator.clipboard.writeText(text).catch(function () {
+      fallbackCopy(text);
+    });
+  }
+  fallbackCopy(text);
+  return Promise.resolve();
+}
+
+function renderNotes() {
+  var list = document.getElementById("notes-list");
+  if (!list) return;
+  list.textContent = "";
+  var template = document.getElementById("note-item-template");
+  if (!template) return;
+  notes.forEach(function (note) {
+    var fragment = template.content.cloneNode(true);
+    var quote = fragment.querySelector(".note-quote");
+    var source = fragment.querySelector(".note-source");
+    var tag = fragment.querySelector(".note-tag");
+    var text = fragment.querySelector(".note-text");
+    if (quote) quote.textContent = note.quote;
+    if (source) source.textContent = note.source;
+    if (tag) tag.textContent = note.tag;
+    if (text) text.textContent = note.text;
+    var copyButton = fragment.querySelector(".copy-question");
+    if (copyButton) {
+      copyButton.addEventListener("click", function () {
+        copyText(formatQuestion(note));
+      });
+    }
+    list.appendChild(fragment);
+  });
+}
+
+function nodeElement(node) {
+  if (!node) return null;
+  return node.nodeType === 1 ? node : node.parentElement;
+}
+
+function sourceFor(node) {
+  var element = nodeElement(node);
+  if (element && element.closest) {
+    var ancestor = element.closest("[data-source]");
+    if (ancestor) {
+      return ancestor.getAttribute("data-source") || "Plan";
+    }
+  }
+  return "Plan";
+}
+
+function contextFor(node) {
+  var element = nodeElement(node);
+  if (!element) return "";
+  var block = element.closest(
+    "p, li, td, th, pre, h1, h2, h3, blockquote, .step, .bullet, section"
+  );
+  if (!block) block = element;
+  return (block.textContent || "").replace(/\s+/g, " ").trim().slice(0, 200);
+}
+
+function currentSelection() {
+  var selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+    return null;
+  }
+  var text = selection.toString().trim();
+  if (!text) return null;
+  var content = document.getElementById("content");
+  if (!content) return null;
+  var range = selection.getRangeAt(0);
+  var element = nodeElement(range.commonAncestorContainer);
+  if (!element || !content.contains(element)) return null;
+  return { text: text, range: range };
+}
+
+function closeNoteDialog() {
+  if (!noteDialog) return;
+  if (typeof noteDialog.close === "function") {
+    noteDialog.close();
+  } else {
+    noteDialog.removeAttribute("open");
+  }
+}
+
+function openNoteDialog(tag) {
+  if (!pendingSelection) return;
+  if (noteQuote) noteQuote.textContent = pendingSelection.quote;
+  if (noteSource) noteSource.textContent = pendingSelection.source;
+  if (noteTag) noteTag.value = tag;
+  if (noteText) noteText.value = "";
+  if (selectionMenu) selectionMenu.hidden = true;
+  if (noteDialog) {
+    if (typeof noteDialog.showModal === "function") {
+      noteDialog.showModal();
+    } else {
+      noteDialog.setAttribute("open", "");
+    }
+  }
+  if (noteText) noteText.focus();
+}
+
+document.addEventListener("selectionchange", function () {
+  var state = currentSelection();
+  if (!state) {
+    if (selectionMenu) selectionMenu.hidden = true;
+    return;
+  }
+  var rect = state.range.getBoundingClientRect();
+  pendingSelection = {
+    quote: state.text,
+    source: sourceFor(state.range.startContainer),
+    context: contextFor(state.range.startContainer)
+  };
+  if (selectionMenu) {
+    selectionMenu.hidden = false;
+    selectionMenu.style.left = (window.scrollX + rect.left) + "px";
+    selectionMenu.style.top = (window.scrollY + rect.bottom + 6) + "px";
+  }
+});
+
+if (selectionMenu) {
+  selectionMenu.addEventListener("mousedown", function (event) {
+    event.preventDefault();
+  });
+}
+
+var addNote = document.getElementById("add-note");
+if (addNote) {
+  addNote.addEventListener("click", function () {
+    openNoteDialog("decision");
+  });
+}
+
+var askQuestion = document.getElementById("ask-question");
+if (askQuestion) {
+  askQuestion.addEventListener("click", function () {
+    openNoteDialog("question");
+  });
+}
+
+var cancelNote = document.getElementById("cancel-note");
+if (cancelNote) {
+  cancelNote.addEventListener("click", closeNoteDialog);
+}
+
+var saveNote = document.getElementById("save-note");
+if (saveNote) {
+  saveNote.addEventListener("click", function () {
+    if (!pendingSelection) return;
+    var text = noteText ? noteText.value.trim() : "";
+    if (!text) return;
+    var note = {
+      id: Date.now().toString(36) + "-" +
+        Math.random().toString(36).slice(2, 10),
+      quote: pendingSelection.quote,
+      source: pendingSelection.source,
+      context: pendingSelection.context,
+      tag: noteTag ? noteTag.value : "question",
+      text: text,
+      createdAt: new Date().toISOString()
+    };
+    notes.push(note);
+    saveNotes();
+    renderNotes();
+    pendingSelection = null;
+    closeNoteDialog();
+  });
+}
+
+var copyFeedback = document.getElementById("copy-feedback");
+if (copyFeedback) {
+  copyFeedback.addEventListener("click", function () {
+    copyText(formatFeedback(notes));
+  });
+}
+
+var downloadNotes = document.getElementById("download-notes");
+if (downloadNotes) {
+  downloadNotes.addEventListener("click", function () {
+    var payload = JSON.stringify({
+      plan: planName,
+      sourceHash: sourceHash,
+      notes: notes
+    }, null, 2);
+    var blob = new Blob([payload], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = "review-notes-" + planName + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  });
+}
+
+var taskLinks = document.querySelectorAll("[data-task-link]");
+for (var linkIndex = 0; linkIndex < taskLinks.length; linkIndex += 1) {
+  (function (link) {
+    function activate(event) {
+      event.preventDefault();
+      var value = link.getAttribute("data-task-link");
+      var card = document.getElementById("task-" + value);
+      if (!card) return;
+      card.open = true;
+      card.scrollIntoView({ block: "start" });
+    }
+    link.addEventListener("click", activate);
+    link.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " " ||
+          event.key === "Spacebar") {
+        activate(event);
+      }
+    });
+  })(taskLinks[linkIndex]);
+}
+
+notes = loadNotes();
+renderNotes();
+</script>
 </body>
 </html>

@@ -93,6 +93,16 @@ for bad in '<svg><script>x</script></svg>' '<svg onclick="x"></svg>' '<svg><fore
   grep -q 'review-diagram.svg' "$tmp/err"
 done
 rm "$plan/review-diagram.svg"
+grep -q 'id="selection-menu"' "$out"
+grep -q 'id="note-dialog"' "$out"
+grep -q 'id="notes-panel"' "$out"
+grep -q 'id="copy-feedback"' "$out"
+grep -q 'id="download-notes"' "$out"
+grep -q 'Copy question' "$out"
+grep -q 'review-notes:' "$out"
+grep -q 'navigator.clipboard' "$out"
+grep -q 'formatFeedback' "$out"
+grep -q 'formatQuestion' "$out"
 bad="$tmp/bad-plan"; mkdir -p "$bad"
 printf '# Bad Plan\n' > "$bad/00-index.md"
 if python3 "$root/skills/plan/writing-plans/scripts/build_review.py" "$bad" 2>"$tmp/err"; then
