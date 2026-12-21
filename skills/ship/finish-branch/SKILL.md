@@ -194,7 +194,7 @@ If this branch belongs to a work-queue issue (a non-zero `issue:` in the plan in
 
 `executing-plans` closes its own items. This section backs up work done outside that flow. Never write labels by hand. `work-queue` is the only writer. `work-queue docs` prints the rules it enforces.
 
-Run it with uvx first. No local install is needed. Try `uvx --from chewcw-work-queue@latest work-queue --version`. Print that version in your report:
+Run it with uvx first. No local install is needed. Try `uvx --from chewcw-work-queue@latest work-queue --version`. Include that version in your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
