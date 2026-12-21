@@ -679,8 +679,8 @@ MESSAGE_CALLS: dict[str, dict[str, list[str]]] = {
     "code-review": {"references/review-playbook.md": ["code-review-finding"]},
     "dual-blind-review": {"SKILL.md": ["dual-blind-review-judge-report", "dual-blind-review-verdict"]},
     "security-review": {"SKILL.md": ["security-review-threat-model", "security-review-finding"]},
-    "verify-completion": {"SKILL.md": ["verify-completion-report"]}, "demo-evidence": {"SKILL.md": ["demo-evidence-surface", "demo-evidence-report"]},
-    "finish-branch": {"SKILL.md": ["finish-branch-q4a", "finish-branch-q4", "finish-branch-q4-detached", "finish-branch-tests-failing", "finish-branch-discard", "finish-branch-keep", "finish-branch-summary"]},
+    "verify-completion": {"SKILL.md": ["verify-completion-report"]}, "demo-evidence": {"SKILL.md": ["demo-evidence-report"]},
+    "finish-branch": {"SKILL.md": ["finish-branch-tests-failing", "finish-branch-discard", "finish-branch-keep", "finish-branch-summary"]},
     "ship": {"SKILL.md": ["pr-body"]},
 }
 

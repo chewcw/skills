@@ -59,17 +59,15 @@ or the branch upstream usually names it. If it is not known, ask:
 "This branch split from <your best guess> - is that right?"
 Verify before merging. Merging into the wrong base costs a lot to undo. Default: stop. Name what is missing. End the run.
 
-## Step 4a: Offer a demo capture
+## Step 4a: Take no demo capture
 
-Once per branch, after Step 1 is green and before the menu. Capture happens here, not later. The merge in Step 5 or cleanup in Step 6 can delete the worktree. A bundle from a different head commit is not evidence for this code.
+Take no demo capture. The capture never gates. Continue to Step 4 (`Q4`).
 
-Print the question with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-q4a`.
+Say: `Took no demo capture because the capture never gates. Reply Q4a A to capture before the PR opens.`
 
-- **No answer yet? Take Q4a option B and continue to Step 4 (`Q4`).** The capture never gates.
-- **Q4a option A** runs `demo-evidence` before the menu. That skill asks which surface itself.
-  Do not guess one here. Report a failed or partial capture in one line. The menu still appears.
-- **Q4a options B and C** capture nothing now. Option C changes one line of the final report. Say that no evidence was captured. It can still be asked for before the PR opens.
-- **Not offered** when the human already asked to discard the work. Never offer it twice in a run.
+- Say that line once per run. Never offer a capture twice.
+- Say nothing here when the human already asked to discard the work.
+- On a `Q4a A` reply, run `demo-evidence` before the PR opens.
 - **If `demo-evidence` is not installed**, name it once and go straight to the menu. Do not
   substitute a hand-rolled screenshot.
 
@@ -291,7 +289,6 @@ After cleanup and the retrospective hook, render the run report with `uvx --from
 
 | Choice | Merge | Push | Keep Worktree | Cleanup Branch |
 |--------|-------|------|---------------|----------------|
-| Q4a. Demo capture | - | - | yes | - |
 | Q4 option A. Merge locally | yes (strategy per Step 4b) | - | - | yes |
 | Q4 option B. Create PR | on the forge | yes | yes | - |
 | Q4 option B merges later | on the forge | - | - | yes (squash included) |
@@ -311,14 +308,14 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
 | "The base branch is obviously main" | Verify the fork point or ask. Merging into the wrong base is expensive to undo. |
-| "A demo would help here, I'll just capture it" | Ask at Step 4a, in the `Q4a` block, once. An unasked capture spends a recording on a branch that may be discarded. |
-| "They didn't answer the capture question, so they want one" | Silence takes the `Q4a` default, option B. No capture happens. |
+| "A demo would help here, I'll just capture it" | Say the no-capture line at Step 4a. Capture only on a `Q4a A` reply. |
+| "They didn't answer the capture question, so they want one" | Silence takes the no-capture line. No capture happens. |
 | "The PR is open now, I'll record the demo from the merged tree" | Too late: the bundle must carry this branch and this head commit, or `ship` will not attach it. |
 | "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate. Force-push only on your human partner's explicit request. |
 | "I remember `gh` has no attach flag, so I will paste the path into the body" | Run `gh pr create --help` here. `--attach` uploads the file and rewrites the body ref. A local path in the body is never evidence. |
 
 ## Next skill
 
-- Before the options menu, if the demo option is chosen: `demo-evidence` - pass the current branch and head commit.
+- On a `Q4a A` reply, before the PR opens: `demo-evidence` - pass the current branch and head commit.
 - If the human chooses a pull request: `ship` - hand it PR creation, sections 1 and 1b, with the branch name.
 - After a merge, when `ship` runs: `ship` section 4 owns the post-merge cleanup. If `ship` does not run, step 6 of this skill does it.
