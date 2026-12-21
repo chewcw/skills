@@ -441,7 +441,7 @@ Most edits are clarifications. Re-triaging six tickets over a reworded sentence 
 
 ### 2. Revision row, bump, then archive
 
-Write the row as the first row under the header and bump `revision` in the same edit. The row is the index triage reads, so it names what it touches: "affects tag search, ingest" beats "various".
+Write the row as the first row under the header and bump `revision` in the same edit. Run `artefact format --kind intent --write <intent-file>` and `artefact format --kind intent --check <intent-file>` before you post the revision comment. The row is the index triage reads, so it names what it touches: "affects tag search, ingest" beats "various".
 
 Then post the bumped file to the epic thread as one comment, using the revision comment template. Do it before triage: a bump with no comment leaves the archive missing exactly the revision that made everything below it stale.
 
