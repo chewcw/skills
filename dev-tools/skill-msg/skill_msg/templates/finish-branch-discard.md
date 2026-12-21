@@ -9,7 +9,7 @@ values:
     description: Worktree path
 ---
 
-This will permanently delete:
+## This will permanently delete:
 - Branch {{name}}
 - All commits: {{commit_list}}
 - Worktree at {{path}}

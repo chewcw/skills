@@ -10,5 +10,5 @@ values:
     optional: true
 ---
 
-Design tree is closed. {{decisions}} decisions settled. CONFIDENCE: ~{{confidence}}% — {{loose}}
+## Design tree is closed. {{decisions}} decisions settled. CONFIDENCE: ~{{confidence}}% — {{loose}}
 Write the spec now? (yes / change something)

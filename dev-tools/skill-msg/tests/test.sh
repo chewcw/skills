@@ -315,5 +315,33 @@ BLOCK
 )
 check "intent design question renders standard shape" "$out" "$want"
 
+# dev-tools/skill-msg/tests/test.sh
+run render grill-to-spec-spec-gate --value decisions=3 --value confidence=90 --value loose='nothing loose'
+want=$(cat <<'BLOCK'
+## Design tree is closed. 3 decisions settled. CONFIDENCE: ~90% — nothing loose
+Write the spec now? (yes / change something)
+BLOCK
+)
+check "spec gate renders standard shape" "$out" "$want"
+
+run render executing-plans-isolation-protected --value branch=feat/x
+want=$(cat <<'BLOCK'
+## Implementation on `feat/x` needs your explicit consent — choose 1 or 2, or tell me to work here anyway.
+BLOCK
+)
+check "protected branch consent renders standard shape" "$out" "$want"
+
+run render finish-branch-discard --value name=feat/x --value commit_list=abc123 --value path=.worktrees/feat-x
+want=$(cat <<'BLOCK'
+## This will permanently delete:
+- Branch feat/x
+- All commits: abc123
+- Worktree at .worktrees/feat-x
+
+Type 'discard' to confirm.
+BLOCK
+)
+check "discard confirmation renders standard shape" "$out" "$want"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
