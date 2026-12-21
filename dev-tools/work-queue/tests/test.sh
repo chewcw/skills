@@ -3217,5 +3217,119 @@ check "missing Assignees field exits 3" "$?" "3"
 contains "board sync failed for #2" "$out" "names the issue"
 contains "work-queue claim --stage agent:build --issue 2" "$out" "names the claim repair"
 
+echo "T107 the token scope check reads the real gh auth shape"
+# fake_gh now emits the real form (an indented bullet, each scope quoted
+# alone), so every project test above proves that form end to end. The
+# comma-joined single-quote form stays tested here because the parser
+# supports both shapes.
+out=$(PYTHONPATH="$here/.." python3 - <<'PY'
+from work_queue.project import scopes_tokens
+real = "  - Token scopes: 'repo', 'project'"
+joined = "Token scopes: 'repo,project'"
+read_only = "    Token scopes: 'repo', 'read:project'"
+print("real:" + ",".join(scopes_tokens(real) or []))
+print("joined:" + ",".join(scopes_tokens(joined) or []))
+print("readtokens:" + ",".join(scopes_tokens(read_only) or []))
+print("readexact:" + str("project" in (scopes_tokens(read_only) or [])))
+print("none:" + str(scopes_tokens("no scope line here")))
+print("dash:" + ",".join(scopes_tokens("- Token scopes: 'project'") or []))
+print("bare:" + ",".join(scopes_tokens("Token scopes: repo, project") or []))
+PY
+)
+check "real gh bullet shape gives exact scopes" "$(printf '%s\n' "$out" | grep '^real:')" "real:repo,project"
+check "comma-joined quoted shape still parses" "$(printf '%s\n' "$out" | grep '^joined:')" "joined:repo,project"
+check "indented read:project stays its own token" "$(printf '%s\n' "$out" | grep '^readtokens:')" "readtokens:repo,read:project"
+check "read:project alone is not the exact project scope" "$(printf '%s\n' "$out" | grep '^readexact:')" "readexact:False"
+check "no scope line gives no tokens" "$(printf '%s\n' "$out" | grep '^none:')" "none:None"
+check "dash marker line gives the exact scope" "$(printf '%s\n' "$out" | grep '^dash:')" "dash:project"
+check "unquoted scope list still parses" "$(printf '%s\n' "$out" | grep '^bare:')" "bare:repo,project"
+
+echo "T108 status repair uses the resolved plan index and never invents a path"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-x .ai/specs
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/INDEX.md
+printf -- '---\ntopic: issueless\nstatus: ready\ngate: passed\n---\n\n## Problem Statement\nx\n' > .ai/specs/issueless.md
+out=$(QUEUE_PLAN_INDEX=INDEX.md PYTHONPATH="$here/.." python3 - <<'PY'
+from work_queue.project import status_repair
+print("PLAN:" + status_repair(2, "agent:build"))
+print("SPEC:" + status_repair(2, "agent:plan"))
+print("BUILDNONE:" + status_repair(7, "agent:build"))
+print("SPECRETURN:" + status_repair(2, "agent:spec"))
+PY
+)
+contains "--plan " "$out" "resolved plan repair carries the plan index flag"
+contains "INDEX.md" "$out" "resolved plan repair uses the configured index name"
+contains "--spec <original spec path>" "$out" "unresolved spec repair names the required flag without a path"
+contains "--outside-reason <reason>" "$out" "unresolved spec repair names the outside-spec flag"
+contains "with --plan <original plan index path>" "$out" "unresolved plan repair names the required flag without a path"
+contains "SPECRETURN:work-queue move --issue 2 --to agent:spec" "$out" "agent:spec repair stays the plain rerunnable move"
+case "$out" in *"00-index.md"*) bad "custom index repair never hardcodes 00-index.md" "$out" ;; *) ok "custom index repair never hardcodes 00-index.md" ;; esac
+case "$out" in *".ai/specs/"*) bad "unresolved spec repair invents no specs path" "$out" ;; *) ok "unresolved spec repair invents no specs path" ;; esac
+hasnt "issueless.md" "$out" "issue-less spec path is not invented"
+
+echo "T108b a spec outside the specs dir repairs in words"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p elsewhere
+printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > elsewhere/outside.md
+marker_on 2 '<!-- spec: t -->'
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:plan --spec elsewhere/outside.md --outside-reason "kept elsewhere" 2>&1)
+check "outside spec board failure exits 3" "$?" "3"
+contains "--spec <original spec path>" "$out" "outside spec repair asks for the original spec path"
+contains "--outside-reason <reason>" "$out" "outside spec repair names the outside-reason flag"
+
+echo "T108c a custom plan index repairs with that index name"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p docs/specs docs/plans/x
+printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/specs/t.md
+printf -- '---\nissue: 2\n---\n\n# plan\n' > docs/plans/x/INDEX.md
+(cd docs/plans/x && sha256sum INDEX.md > SEAL.txt)
+marker_on 2 '<!-- spec: t -->'
+export QUEUE_SPECS_DIR=docs/specs QUEUE_PLANS_DIR=docs/plans QUEUE_PLAN_INDEX=INDEX.md QUEUE_SEAL_FILE=SEAL.txt
+proj "$queue" move --issue 2 --to agent:plan --spec docs/specs/t.md >/dev/null 2>&1
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:build --plan docs/plans/x/INDEX.md 2>&1)
+check "custom index board failure exits 3" "$?" "3"
+contains "--plan " "$out" "custom index repair carries the plan flag"
+contains "INDEX.md" "$out" "custom index repair names INDEX.md"
+case "$out" in *"00-index.md"*) bad "custom index repair never emits 00-index.md" "$out" ;; *) ok "custom index repair never emits 00-index.md" ;; esac
+unset QUEUE_SPECS_DIR QUEUE_PLANS_DIR QUEUE_PLAN_INDEX QUEUE_SEAL_FILE
+
+echo "T109 assignee removal repair never names the claim command and never joins raw argv"
+out=$(PYTHONPATH="$here/.." python3 - <<'PY'
+import sys
+from work_queue.project import GitHubProjectTracker
+class Inner:
+    def __init__(self, issue):
+        self._issue = issue
+    def get_issue(self, number):
+        return self._issue
+def repair(argv, issue):
+    sys.argv = ["work-queue"] + argv
+    tracker = object.__new__(GitHubProjectTracker)
+    tracker._inner = Inner(issue)
+    return tracker.remove_repair_for(2)
+print("CLAIM:" + repair(["claim", "--stage", "agent:build", "--issue", "2"], {"state": "open", "labels": ["agent:build"]}))
+print("RELEASE:" + repair(["release", "--issue", "2", "--reason", "done now"], {"state": "open", "labels": ["agent:build"]}))
+print("CLOSEFB:" + repair([], {"state": "closed", "labels": []}))
+print("PARKFB:" + repair(["bogus"], {"state": "open", "labels": ["human:triage"]}))
+print("RELFB:" + repair([], {"state": "open", "labels": ["agent:build"]}))
+PY
+)
+claimline=$(printf '%s\n' "$out" | grep '^CLAIM:' || true)
+releaseline=$(printf '%s\n' "$out" | grep '^RELEASE:' || true)
+closefb=$(printf '%s\n' "$out" | grep '^CLOSEFB:' || true)
+parkfb=$(printf '%s\n' "$out" | grep '^PARKFB:' || true)
+relfb=$(printf '%s\n' "$out" | grep '^RELFB:' || true)
+contains "without re-adding the removed assignee" "$claimline" "lost-cleanup repair warns against re-adding"
+contains "lost-race cleanup" "$claimline" "lost-cleanup repair says why"
+hasnt "work-queue claim" "$out" "removal repair never names the claim command"
+contains "work-queue release --issue 2 --reason 'done now'" "$releaseline" "known removing command keeps its shell quoting"
+contains "re-run the original removing command for #2 with its original arguments" "$out" "fallback repair is the words form"
+contains "(close needs --issue and --reason)" "$closefb" "close fallback names every required flag"
+contains "(park needs --issue, --to and --reason" "$parkfb" "park fallback names every required flag"
+contains "(release needs --issue and --reason; move needs --issue and --to" "$relfb" "release and move fallback names every required flag"
+hasnt "work-queue close" "$closefb" "close fallback emits no broken close command"
+hasnt "work-queue park" "$parkfb" "park fallback emits no broken park command"
+hasnt "work-queue release" "$relfb" "release fallback emits no broken release command"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

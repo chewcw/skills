@@ -160,7 +160,11 @@ def main():
     if a[:2] == ["auth", "status"]:
         scopes = os.environ.get("FAKEGH_SCOPES")
         if scopes:
-            sys.stderr.write("Token scopes: '" + scopes + "'\n")
+            # The real gh shape: an indented bullet, each scope quoted alone.
+            parts = [s.strip() for s in scopes.split(",") if s.strip()]
+            sys.stderr.write(
+                "  - Token scopes: " + ", ".join("'" + s + "'" for s in parts) + "\n"
+            )
         sys.exit(0)
 
     if a[:2] == ["repo", "view"]:

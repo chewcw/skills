@@ -6,6 +6,8 @@ and nowhere else.
 """
 
 import os
+import re
+import shlex
 import sys
 
 from . import artefacts, errors
@@ -30,13 +32,35 @@ def project_config():
 
 
 def scopes_tokens(text):
-    """The scope tokens of an `auth status` output, or None when there is no line."""
+    """The scope tokens of an `auth status` output, or None when there is no line.
+
+    Real gh prints an indented bullet with each scope quoted on its own, such
+    as "  - Token scopes: 'repo', 'project'". The older fake shape quoted one
+    comma-joined string. Both parse here, and a token compares exact after its
+    quotes and bullet punctuation come off, so read:project alone is not
+    project.
+    """
     for line in text.splitlines():
-        if line.startswith("Token scopes:"):
-            inner = line[line.find("'") + 1:line.rfind("'")]
-            if not inner:
-                return []
-            return [t.strip() for t in inner.split(",") if t.strip()]
+        cleaned = line.lstrip()
+        if cleaned.startswith("-"):
+            cleaned = cleaned[1:].lstrip()
+        if not cleaned.startswith("Token scopes:"):
+            continue
+        rest = cleaned[len("Token scopes:"):]
+        tokens = []
+        quoted = re.findall(r"'([^']*)'|\"([^\"]*)\"", rest)
+        if quoted:
+            for single, double in quoted:
+                for token in (single or double).split(","):
+                    token = token.strip().strip("'\"")
+                    if token:
+                        tokens.append(token)
+            return tokens
+        for token in re.split(r"[,\s]+", rest.strip()):
+            token = token.strip().strip("'\",-")
+            if token:
+                tokens.append(token)
+        return tokens
     return None
 
 
@@ -87,18 +111,36 @@ def field_id(fields, name):
 
 
 def status_repair(number, label):
-    """The command that re-runs the move that set this board status."""
+    """The repair for a board status write that did not land.
+
+    A resolved spec or plan gives a rerunnable move command. When the artefact
+    cannot be resolved from the indexes (a spec outside the specs dir, or an
+    issue-less artefact), no path is invented: the text names the original
+    move form with its required flag and asks for the original arguments, so
+    the repair cannot fail its own gate on a wrong path.
+    """
     repair = "work-queue move --issue " + str(number) + " --to " + label
     if label.startswith("human:"):
         return repair + ' --reason "board sync repair"'
     if label == "agent:plan":
         spec = artefacts.spec_path_for(number)
         if spec:
-            return repair + " --spec " + spec
+            return repair + " --spec " + shlex.quote(spec)
+        return (
+            "re-run the original move for #" + str(number) + " to agent:plan "
+            "with --spec <original spec path> "
+            "(add --outside-reason <reason> when that spec is outside the specs directory)"
+        )
     if label == "agent:build":
         plan_dir = artefacts.plan_dir_for(number)
         if plan_dir:
-            return repair + " --plan " + plan_dir.rstrip("/") + "/" + "00-index.md"
+            index_name = artefacts.resolved("plan_index", "00-index.md")
+            plan = plan_dir.rstrip("/") + "/" + index_name
+            return repair + " --plan " + shlex.quote(plan)
+        return (
+            "re-run the original move for #" + str(number) + " to agent:build "
+            "with --plan <original plan index path>"
+        )
     return repair
 
 
@@ -305,21 +347,38 @@ class GitHubProjectTracker:
 
     def remove_repair_for(self, number):
         args = list(sys.argv[1:])
-        commands = (
-            "init", "list", "search", "claim", "release", "create", "record",
-            "comment", "edit-body", "publish-spec", "recover-spec", "move",
-            "revise-spec", "icebox", "park", "kind", "priority", "link", "close",
-            "reopen", "verify", "wait", "reconcile", "triage", "url", "migrate",
+        if args and args[0] == "claim":
+            # A removal inside the claim command is its lost-race cleanup.
+            # Naming that command as the repair would re-add the assignee, so
+            # the repair is words only and never the claim command form.
+            return (
+                "sync the board assignees for #" + str(number)
+                + " again with the current assignees without re-adding the removed assignee"
+                + " (this removal was lost-race cleanup, so do not re-run the original command)"
+            )
+        removing_commands = (
+            "move", "release", "park", "close", "reopen", "revise-spec", "publish-spec",
         )
-        if args and args[0] in commands:
-            return "work-queue " + " ".join(args)
+        if args and args[0] in removing_commands:
+            # shlex.join keeps the quoting of arguments that carry spaces.
+            # A raw join would drop it and change the command.
+            return "work-queue " + shlex.join(args)
+        # The original removing command cannot be known safely here, so the
+        # repair is words: re-run that command with its original arguments.
+        # The flag each path needs is named, so no broken command is emitted
+        # (release needs --reason, park needs --to and --reason, and close
+        # needs --reason, none of which a reconstructed command could guess).
+        words = (
+            "re-run the original removing command for #" + str(number)
+            + " with its original arguments"
+        )
         issue = self._inner.get_issue(number) or {}
-        if (issue.get("state") or "open") == "closed":
-            return "work-queue close --issue " + str(number)
+        if str(issue.get("state") or "open").lower() == "closed":
+            return words + " (close needs --issue and --reason)"
         for name in issue.get("labels") or []:
             if name.startswith("human:"):
-                return "work-queue park --issue " + str(number) + " --to " + name
-        return "work-queue release --issue " + str(number)
+                return words + " (park needs --issue, --to and --reason; move to a human label needs --reason)"
+        return words + " (release needs --issue and --reason; move needs --issue and --to plus any flag its target requires)"
 
     def ensure_board_item(self, issue):
         number = issue["number"]
