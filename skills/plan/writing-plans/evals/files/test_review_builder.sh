@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+tmp="$(mktemp -d)"
+trap 'if [ -z "${KEEP_REVIEW_TMP:-}" ]; then rm -rf "$tmp"; fi' EXIT
+plan="$tmp/.ai/plans/2026-12-20-120000-plan-review-page"
+mkdir -p "$plan"
+cat > "$plan/00-index.md" <<'M'
+---
+issue: 0
+stage: plan
+---
+
+# Review Page Implementation Plan
+
+**Summary (30 seconds):** Adds an interactive review page.
+**Goal:** Show the plan to a human.
+
+## Review
+- **Decision points:** Confirm the page stays offline.
+- **Risks:** Notes may fail to persist.
+
+## Tasks
+| # | File | Deliverable | Depends on |
+|---|------|-------------|------------|
+| 1 | 01-add-builder.md | Build the page | none |
+| 2 | 02-wire-flow.md | Wire the flow | 1 |
+M
+cat > "$plan/01-add-builder.md" <<'M'
+# Task 1: Add the builder
+
+**Depends on:** none
+
+**Files:**
+- Create: `scripts/build_review.py`
+
+**Interfaces**
+- Produces: `review.html`.
+
+- [ ] **Step 1: Write the builder**
+
+```python
+# src/example.py
+value = "<script>alert(1)</script>"
+```
+
+**Non-goals:** No network request.
+M
+cat > "$plan/02-wire-flow.md" <<'M'
+# Task 2: Wire the flow
+
+**Depends on:** 1
+
+**Files:**
+- Modify: `skills/plan/writing-plans/SKILL.md`
+
+**Interfaces**
+- Consumes: `review.html`.
+
+- [ ] **Step 1: Read the page**
+
+Open `review.html`.
+M
+python3 "$root/skills/plan/writing-plans/scripts/build_review.py" "$plan"
+out="$plan/review.html"
+grep -q 'id="summary"' "$out"
+grep -q 'Review points' "$out"
+grep -q 'Decision points' "$out"
+grep -q 'Risks' "$out"
+grep -q 'id="files"' "$out"
+grep -q 'scripts/build_review.py' "$out"
+grep -q '<details id="task-1" class="task-card"' "$out"
+grep -q '<details id="task-2" class="task-card"' "$out"
+grep -q '&lt;script&gt;alert(1)&lt;/script&gt;' "$out"
+if grep -q '<script>alert(1)</script>' "$out"; then echo "raw script leaked"; exit 1; fi
+if grep -Eq '<(script|img|link)[^>]+(src|href)=' "$out"; then echo "external resource"; exit 1; fi
+grep -q 'data-plan-name="2026-12-20-120000-plan-review-page"' "$out"
+grep -Eq 'data-source-hash="[0-9a-f]{64}"' "$out"
+bad="$tmp/bad-plan"; mkdir -p "$bad"
+printf '# Bad Plan\n' > "$bad/00-index.md"
+if python3 "$root/skills/plan/writing-plans/scripts/build_review.py" "$bad" 2>"$tmp/err"; then
+  echo "missing Review should fail"; exit 1
+fi
+grep -q '00-index.md: missing ## Review section' "$tmp/err"
+if [ -n "${KEEP_REVIEW_TMP:-}" ]; then echo "kept $plan/review.html"; fi
+echo "review builder core checks passed"
