@@ -1,12 +1,12 @@
 ---
 name: code-review
 description: Everyday code review loop. Freeze the diff, dispatch a context-free reviewer, and act on findings with evidence. It works on any target. Examples are a plan task, a PR, a commit range, a file set, or a pasted diff. The target may have a contract, or none. The skill accepts a named focus ("review this for readability / architecture / performance / error handling") that loads only that lens. Use it after you complete a task, a feature, or an unplanned change, and before merge. The `subagent-driven-development` skill runs it per task and once at branch end. `dual-blind-review` is the heavyweight escalation, when stakes or contested findings warrant two blind judges. It runs over-engineering-review and security-review as extra lenses on the same frozen diff. It also handles the receiving half. A reviewer flagged something and you have to check or refute it. Trigger phrases are "a reviewer flagged this, I do not think it is right", "handle the review findings", "settle these findings".
-compatibility: Requires work-queue and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires work-queue and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Code Review
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -178,20 +178,17 @@ other.
 
 A finding outside the diff's scope is neither fixed nor dismissed. Record it and park it
 at `human:triage`, so the branch stays about the branch. Use `/skill:capture` when it is
-installed. When it is not, `work-queue create --title "<what>" --body-file /tmp/finding.md
+installed. When it is not, `uvx --from chewcw-work-queue@latest work-queue create --title "<what>" --body-file /tmp/finding.md
 --kind kind:bug`, then
-`work-queue park --issue N --to human:triage --reason "outside this diff"`. Say in the
-review reply which of the two you did. When one review files several finding tickets from the same diff, create one review parent first. Create it through `work-queue create` with `--kind kind:task`. Give the title a `review:` prefix. Link each finding ticket as a **child of the review parent** as you file it. Report a failed link by child and parent number. One finding ticket alone creates no parent. Findings closed in the branch loop receive no ticket and no link.
+`uvx --from chewcw-work-queue@latest work-queue park --issue N --to human:triage --reason "outside this diff"`. Say in the
+review reply which of the two you did. When one review files several finding tickets from the same diff, create one review parent first. Create it through `uvx --from chewcw-work-queue@latest work-queue create` with `--kind kind:task`. Give the title a `review:` prefix. Link each finding ticket as a **child of the review parent** as you file it. Report a failed link by child and parent number. One finding ticket alone creates no parent. Findings closed in the branch loop receive no ticket and no link.
 
 Run it with uvx first — no local install needed. Check it with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and include that version in your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
-Commands in this skill show the bare name. Run each with the uvx prefix unless
-`work-queue` is already on PATH. Install locally (`uv tool install
-chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
-one job. The labels, gates and drift rules are printed by `work-queue docs`.
+The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 ## See Also
 

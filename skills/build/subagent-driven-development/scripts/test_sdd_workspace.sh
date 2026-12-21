@@ -23,8 +23,8 @@ check() {
   fi
 }
 
-# A repo with one plan, and a PATH holding the coreutils this script uses but
-# not ai-path, so the test takes the documented fallback and needs no tool.
+# A repo with one plan, and a PATH with the coreutils this script uses but
+# no uvx, so the missing-uvx check needs no tool.
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 repo="$root/repo"
@@ -38,12 +38,19 @@ git -C "$repo" -c user.name=t -c user.email=t@e commit -q --allow-empty -m init
 
 bindir="$root/bin"
 mkdir -p "$bindir"
-for tool in bash basename git mkdir mv date dirname sed cat rm chmod ln; do
+for tool in bash basename git mkdir mv date dirname sed cat rm chmod ln grep; do
   ln -s "$(command -v "$tool")" "$bindir/$tool"
 done
 export PATH="$bindir"
 
 plan="$repo/.ai/plans/2026-11-09-auth-refresh"
+out=$(cd "$repo" && bash "$sdd_workspace" "$plan" 2>&1 >/dev/null) && status=0 || status=$?
+check "$([ "$status" = 1 ] && echo 0 || echo 1)" "no uvx exits 1" "$out"
+check "$([ "$(printf '%s' "$out" | grep -c 'uvx is required')" = 1 ] && echo 0 || echo 1)" "stderr names uvx" "$out"
+
+printf '#!/usr/bin/env bash\necho "%s/.ai/sdd/${@: -1}"\n' "$repo" > "$bindir/uvx"
+chmod +x "$bindir/uvx"
+
 out=$(cd "$repo" && bash "$sdd_workspace" "$plan" 2>/dev/null)
 check "$([ "$out" = "$repo/.ai/sdd/2026-11-09-auth-refresh" ] && echo 0 || echo 1)" \
   "resolves the scratch dir" "$out"
@@ -99,8 +106,8 @@ mkdir -p "$stubbin"
 for tool in bash basename git mkdir mv date dirname sed cat rm chmod; do
   ln -sf "$(command -v "$tool")" "$stubbin/$tool"
 done
-printf '#!/usr/bin/env bash\necho "%s/.ai/sdd/$3"\n' "$repo" > "$stubbin/ai-path"
-chmod +x "$stubbin/ai-path"
+printf '#!/usr/bin/env bash\necho "%s/.ai/sdd/${@: -1}"\n' "$repo" > "$stubbin/uvx"
+chmod +x "$stubbin/uvx"
 out=$(cd "$wt" && PATH="$stubbin" bash "$sdd_workspace" "$wt/.ai/plans/2026-11-09-auth-refresh" 2>/dev/null)
 check "$([ "$out" = "$wt/.ai/sdd/2026-11-09-auth-refresh" ] && echo 0 || echo 1)" \
   "worktree prints paths through itself" "$out"

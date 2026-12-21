@@ -36,19 +36,19 @@ for a truly small project, but it is presented and approved.
    recommendation, asked as a numbered question whose default is your pick.
 5. **Present the design** — sections scaled to their complexity, approval after
    each.
-6. **Write the design doc** — resolve the directory with `ai-path specs`, save
+6. **Write the design doc** — resolve the directory with `uvx --from chewcw-ai-path@latest ai-path specs`, save
    `YYYY-MM-DD-HHMMSS-<topic>-design.md`.
 7. **Self-review the file** — placeholders, contradictions, ambiguity, scope.
 8. **User reviews the written file** — before anything downstream.
 9. **Stop, or hand off.** A design with no issue is a local file, and that is a
    legitimate end. Two exits:
    - **No ticket wanted.** Write `issue: none` into the frontmatter. Otherwise the
-     file keeps `issue: 0`, which says "not published yet", and `work-queue verify`
+     file keeps `issue: 0`, which says "not published yet", and `uvx --from chewcw-work-queue@latest work-queue verify`
      reports it as an unpublished spec forever.
    - **A ticket wanted.** Hand the confirmed design to `spec-to-issue`, which
      publishes it, records the number in the file, and moves the issue to
      `agent:plan`. If that skill is not installed, run
-     `work-queue publish-spec --spec <file> --new --kind <kind> --priority priority:<value>`.
+     `uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --new --kind <kind> --priority priority:<value>`.
      The command publishes, records the issue number, posts the triage marker, moves the issue to `agent:plan`, and appends the close-out line.
 
 ## Assessing scope first
@@ -108,7 +108,7 @@ The file is a contract with someone who was not in the conversation.
 `references/output-clarity.md` carries the full contract.
 
 For the frontmatter and section template, use `references/spec-format.md`. Both
-paths write the same file shape, so `work-queue verify` reads either.
+paths write the same file shape, so `uvx --from chewcw-work-queue@latest work-queue verify` reads either.
 
 ## Self-review before the user sees it
 

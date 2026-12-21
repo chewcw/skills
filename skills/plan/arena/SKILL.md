@@ -1,12 +1,12 @@
 ---
 name: arena
 description: "Arena this: run the same task several ways and graft the best parts. Trigger on arena this and run the same task several ways."
-compatibility: Requires ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Arena
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -60,7 +60,7 @@ Continue with N minus 1 when a candidate produces nothing. Note the dropout in t
 
 ## Proof step
 
-Execute the synthesized artifact through artefact proof run.
+Execute the synthesized artifact through `uvx --from chewcw-artefact@latest artefact proof run`.
 Run: uvx --from chewcw-artefact@latest artefact proof run -- <test command>
 Record a failed or skipped proof run in the evidence folder with its output. Never claim proof passed without the command exit.
 
@@ -71,7 +71,7 @@ Hold the rubric, labels with hashes, judge scores, graft list, dropouts, proof o
 
 ## Close step
 
-Print the closing block with `skill-msg render arena-close`, passing `artifact` and `evidence`.
+Print the closing block with `uvx --from chewcw-skill-msg@latest skill-msg render arena-close`, passing `artifact` and `evidence`.
 Paste the command output block in the final message verbatim. Paraphrase is a failure of this step.
 
 ## Non-goals

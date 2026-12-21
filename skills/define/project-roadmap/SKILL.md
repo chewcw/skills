@@ -1,7 +1,7 @@
 ---
 name: project-roadmap
 description: Turn a system concept into a project definition, a requirements registry, and a multi-release roadmap before any implementation planning. Use it when the user arrives with a concept note, an idea for a whole system, or a system to replace. Use it when they ask what it is made of, and what goes into the first version. Use it when they ask what waits, or what to build first, second, and third. It covers "where do we start", "plan the next year of development", and "what do I show the board". It also covers "we have a wish list, what is the order". It stops at what to build and in what order. One release at that point goes to master-plan.
-compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires ai-path via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Project Roadmap
@@ -39,7 +39,7 @@ concept (note | email | inventory | pitch)
 
 When it is not this skill, name the route in one line and stop.
 
-**Where the roadmap directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path roadmap`, or the bare `ai-path roadmap` when it is on PATH. Where neither `ai-path` nor `uvx` is available, use `docs/roadmap/` and say once that you fell back to it.
+**Where the roadmap directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path roadmap`.
 
 ## What it writes
 

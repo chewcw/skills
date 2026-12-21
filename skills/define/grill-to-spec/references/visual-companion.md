@@ -34,8 +34,8 @@ The server watches a directory for HTML files and serves the newest one to the b
 
 ```bash
 # Ask ai-path for the directory once. It creates it and prints an absolute path.
-# Where neither ai-path nor uvx is available, use .ai/brainstorm and say once
-# that you fell back. Without --artefact-dir, files go to /tmp.
+# Run `uvx --from chewcw-ai-path@latest ai-path brainstorm` to get it.
+# Without --artefact-dir, files go to /tmp.
 scripts/start-server.sh --artefact-dir <brainstorm-dir> --open
 
 # Returns: {"type":"server-started","port":52341,
@@ -56,7 +56,7 @@ without repeating it.
 
 **Finding connection info:** The server writes its startup JSON to `$STATE_DIR/server-info`. If you started the server in the background and didn't capture stdout, read that file to get the URL and port. When using `--artefact-dir`, the session directory sits inside that directory.
 
-**Note:** Pass the directory `ai-path brainstorm` prints as `--artefact-dir` so mockups persist and survive server restarts. Without it, files go to `/tmp` and get cleaned up. Do NOT add `.ai/` to `.gitignore` automatically — the user decides whether to commit it.
+**Note:** Pass the directory `uvx --from chewcw-ai-path@latest ai-path brainstorm` prints as `--artefact-dir` so mockups persist and survive server restarts. Without it, files go to `/tmp` and get cleaned up. Do NOT add `.ai/` to `.gitignore` automatically — the user decides whether to commit it.
 
 **Starting the server by platform:**
 

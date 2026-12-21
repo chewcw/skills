@@ -1,7 +1,7 @@
 ---
 name: spec-revalidate
 description: Check whether a spec still describes the code before a plan is written or a sealed plan is claimed. Reads the spec's base commit and touched paths, then compares both against HEAD. Classifies the drift as mechanical or semantic. Use before planning, before claiming a sealed plan, or when a spec looks stale. Not for writing a spec, a plan, or a code fix.
-compatibility: Requires work-queue and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and artefact via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Spec revalidate
@@ -41,9 +41,9 @@ cannot compare anything must not stop.
 
 ## The check
 
-Run `artefact format --kind spec --check <spec-file>`. A finding is a format defect in the spec under review. Name it in the report. Do not rewrite the spec from this skill.
+Run `uvx --from chewcw-artefact@latest artefact format --kind spec --check <spec-file>`. A finding is a format defect in the spec under review. Name it in the report. Do not rewrite the spec from this skill.
 
-`references/drift-check.md` holds the procedure. It runs `artefact spec drift <file>`.
+`references/drift-check.md` holds the procedure. It runs `uvx --from chewcw-artefact@latest artefact spec drift <file>`.
 Read that file and follow it. Do not restate it from memory.
 
 A landing caller passes `--target <ref>` for the branch the work lands on. The check steps stay the same.

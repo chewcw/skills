@@ -1,12 +1,12 @@
 ---
 name: verify-completion
 description: Prove the work is done before claiming it is done. Use it at the end of any task, plan execution, bug fix, or feature. Use it before reporting success to the human, before moving to the next rung, and before calling finish-branch. Trigger phrases are "done", "complete", or "all tests pass". It also answers any pre-merge claim about the suite, such as "the tests passed", "we can merge", or "the suite is green". The claim is verified here before finish-branch is reached. It is never assumed.
-compatibility: Requires artefact and ai-path and skill-msg on PATH or via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires artefact and ai-path and skill-msg via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Verify completion
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -38,7 +38,7 @@ impression — run each and record what it returned.
 
 ### 1. Run the proof
 
-Run the full suite at the end with `artefact proof run -- <test command>` (the plan test command, or the project default: `npm test` / `pytest` / `cargo test` / `go test ./...`) on the current tree. Add `--plan <plan-dir>` when a plan dir applies. Read the `Verified:` lines it prints and report them.
+Run the full suite at the end with `uvx --from chewcw-artefact@latest artefact proof run -- <test command>` (the plan test command, or the project default: `npm test` / `pytest` / `cargo test` / `go test ./...`) on the current tree. Add `--plan <plan-dir>` when a plan dir applies. Read the `Verified:` lines it prints and report them.
 
 Slow suite rule: during tasks run the files the task touched plus the nearest suite. At the finish gate run the full suite once. Name both runs in the report.
 
@@ -49,7 +49,7 @@ Slow suite rule: during tasks run the files the task touched plus the nearest su
 - No test suite exists: run whatever executable proof the change allows (the
   build, the script, the manual command from the plan). Name what was *not*
   verified.
-- Before any done claim, run `artefact proof require` (or `artefact proof require --plan <plan-dir>`). If it fails, run the rerun command it prints.
+- Before any done claim, run `uvx --from chewcw-artefact@latest artefact proof require` (or `uvx --from chewcw-artefact@latest artefact proof require --plan <plan-dir>`). If it fails, run the rerun command it prints.
 
 ### 2. Re-read the contract
 
@@ -75,7 +75,7 @@ in one line what was and was not covered.
 
 ## The Report
 
-End every completion report with the `Verified:` lines printed by `artefact proof run`, then render the block with `skill-msg render verify-completion-report`, passing `source_file`, `criteria`, and `not_covered`.
+End every completion report with the `Verified:` lines printed by `uvx --from chewcw-artefact@latest artefact proof run`, then render the block with `uvx --from chewcw-skill-msg@latest skill-msg render verify-completion-report`, passing `source_file`, `criteria`, and `not_covered`.
 
 No block, no "done". A report that lacks the block is unfinished work wearing
 a finished costume.

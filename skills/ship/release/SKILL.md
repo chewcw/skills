@@ -2,7 +2,7 @@
 name: release
 description: Take verified work the last mile. This covers the pre-release checklist, the version bump and tag, publish, deploy, staged rollout, and the rollback plan written before the deploy starts. Use it when the user says "release it", "tag it", "deploy", "publish this version", "cut a release", or "roll this out". Use it also when a merge has landed and someone has to make it live. Human-started only, because it changes production state. Not for writing PR text, release notes, or a changelog, which is ship.
 disable-model-invocation: true
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Release
@@ -148,19 +148,17 @@ claims. Only the second is a release.
 
 One dated file, the release notes the next person reads:
 
-Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback headings in this file and say once that you fell back to hand drafting.
+Requires `uvx --from chewcw-artefact@latest artefact`.
 
-Render the skeleton with `artefact format --kind release-notes --target file`. Fill it. The rollback table comes from Step 2 in the same skeleton. Store the filled file exactly where this step stores it today.
+Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind release-notes --target file`. Fill it. Its headings are Rollback plan, What shipped, Observation window, and Surprises. The rollback table comes from Step 2 in the same skeleton. Store the filled file exactly where this step stores it today.
 
 The file carries version, tag, target environment, and the commit. What shipped, one line per user-visible change. The rollback plan from Step 2, verbatim. The observation window and what the metrics did. Anything that surprised you.
 
-Fallback headings, for a run with no tool: Rollback plan, What shipped, Observation window, Surprises. The file opens with version, tag, environment, and commit lines.
+The file opens with version, tag, environment, and commit lines.
 
 Where it goes is the repo's decision. `ship` already resolves the changelog. If
 there is no changelog, store the note with
-`ai-path put releases --name YYYY-MM-DD-HHMMSS-<version>.md` and say once that you fell back to it.
-Where neither `ai-path` nor `uvx` is available, write `.ai/releases/<file>` and say once that you
-fell back to it.
+`uvx --from chewcw-ai-path@latest ai-path put releases --name YYYY-MM-DD-HHMMSS-<version>.md`.
 
 ## What this skill never does
 

@@ -25,7 +25,7 @@ If the plan would need more than ~12 tasks, treat that as a scope signal and pro
 
 ## File Structure
 
-Read the project glossary before you name tasks, files and tests. Run `ai-path get glossary --name GLOSSARY.md` and use its terms. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+Read the project glossary before you name tasks, files and tests. Run `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md` and use its terms. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
 Before defining tasks, map which files are created or modified and what each is responsible for. This locks in decomposition.
 
@@ -89,10 +89,7 @@ Run it with uvx first — no local install needed. Check it with
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
-Commands in this skill display the bare name. Run each with the uvx prefix unless
-`work-queue` is already on PATH. Install locally (`uv tool install
-chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
-one job. The labels, gates and drift rules are printed by `work-queue docs`.
+The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
 use what it prints:
@@ -104,31 +101,28 @@ Run it with uvx first — no local install needed. Check it with
 
     uvx --from chewcw-ai-path@latest ai-path plans
 
-Use the bare `ai-path` if it is already on PATH. Install locally (`uv tool install
-chewcw-ai-path@latest`) only when uvx is missing. Where neither `ai-path` nor `uvx`
-is available, use `.ai/plans/` and say once that you fell back to it. The kinds are
-`specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`.
-`ai-path docs` prints the whole map.
+The kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`.
+`uvx --from chewcw-ai-path@latest ai-path docs` prints the whole map.
 
 A plan usually belongs to an issue at `agent:plan`. That label is what makes it findable, and `verify` traces the plan back to the issue by the `issue:` field below.
 
 **Before writing**, if you are working an issue:
 
 ```bash
-work-queue claim --stage agent:plan --issue <n>
+uvx --from chewcw-work-queue@latest work-queue claim --stage agent:plan --issue <n>
 ```
 
 `claim` prints the spec path. Read the spec, not the issue thread. If it exits 1 the item belongs to another runner: stop.
 
-**After sealing**, archive old plans for this issue: run `artefact plan archive --issue <n> --keep <new plan dir>`. Then name the new plan in the claim, then move the rung.
+**After sealing**, archive old plans for this issue: run `uvx --from chewcw-artefact@latest artefact plan archive --issue <n> --keep <new plan dir>`. Then name the new plan in the claim, then move the rung.
 
 The archive sits outside the `*/00-index.md` lookup the queue uses.
 The queue then reports the new plan.
 
 ```bash
-work-queue record --issue <n> --artefact "$(ai-path plans)/<dir>/00-index.md"
-work-queue move --issue <n> --to agent:build \
-  --plan "$(ai-path plans)/<dir>/00-index.md"
+uvx --from chewcw-work-queue@latest work-queue record --issue <n> --artefact "$(uvx --from chewcw-ai-path@latest ai-path plans)/<dir>/00-index.md"
+uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:build \
+  --plan "$(uvx --from chewcw-ai-path@latest ai-path plans)/<dir>/00-index.md"
 ```
 
 The plan file exists by now, so the claim can name it. `record` writes the `- artefact:` line into the claim comment. It stores the repo relative path even when `ai-path` prints an absolute one, so the next `claim` reads the same value.
@@ -139,16 +133,16 @@ The plan file exists by now, so the claim can name it. `record` writes the `- ar
 
 `claim` prints the spec path it read. When that file is missing, restore it before planning.
 
-1. Run `work-queue recover-spec --issue <n> --write`. It reads the newest marked spec comment, or the issue body.
+1. Run `uvx --from chewcw-work-queue@latest work-queue recover-spec --issue <n> --write`. It reads the newest marked spec comment, or the issue body.
 2. Read the frontmatter of the file it wrote. `status: ready` with `gate: passed` continues this skill.
-3. `status: draft` means the item is not plannable yet. Run `work-queue move --issue <n> --to agent:spec --reason "spec recovered as a draft"`, then stop.
+3. `status: draft` means the item is not plannable yet. Run `uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec --reason "spec recovered as a draft"`, then stop.
 4. Run the `spec-revalidate` skill before the first task file. A recovered spec carries the recovery commit as its `base`.
 
-Do not release the claim and claim again. A repeat `work-queue claim --stage agent:plan --issue <n>` is a no-op that prints the same lines.
+Do not release the claim and claim again. A repeat `uvx --from chewcw-work-queue@latest work-queue claim --stage agent:plan --issue <n>` is a no-op that prints the same lines.
 
 ## Index template (`00-index.md`)
 
-The index and task skeletons come from `artefact format`. Fallback index sections in order: Global Constraints, Conventions, Tasks. Fallback task blocks in order: Depends on, Files, Interfaces, step list, Non-goals. Global Constraints hold project-wide requirements from the spec, one line each, exact values verbatim. Every task carries these lines.
+The index and task skeletons come from `uvx --from chewcw-artefact@latest artefact format`. Fallback index sections in order: Global Constraints, Conventions, Tasks. Fallback task blocks in order: Depends on, Files, Interfaces, step list, Non-goals. Global Constraints hold project-wide requirements from the spec, one line each, exact values verbatim. Every task carries these lines.
 
 After the index skeleton is rendered, add a `## Review` section before `## Tasks`.
 It has two bullet fields with bold labels:
@@ -157,7 +151,7 @@ It has two bullet fields with bold labels:
 - **Risks:** <main failure modes, or `none`>
 
 Self-Review fails when either field is empty. The value `none` is valid.
-Do not change the `artefact format` kinds or their fallback lists.
+Do not change the `uvx --from chewcw-artefact@latest artefact format` kinds or their fallback lists.
 
 Index header metadata, each with its prompt:
 - **Summary (30 seconds):** [what this builds, the approach, the key constraints]
@@ -171,7 +165,7 @@ Index header metadata, each with its prompt:
 
 Omit the `spec:` field, the `base:` field and the `**Spec:**` line when the plan was written from pasted requirements and no spec file exists. `spec:` is the spec file and the revision it was planned from, and `base:` is the commit its task code blocks were written against. `**Spec:**` is the same spec's topic in words. Omit the `intent:` field when the work has no intent file. Copy `intent:` from the spec's intent field when the plan was written from a spec. Do not derive it.
 
-The task table has no status column. Status lives in `$(ai-path sdd --name <plan-name>)/progress.md` (fallback `.ai/sdd/<plan-name>/progress.md`), so plan files stay unchanged during execution and the seal stays valid.
+The task table has no status column. Status lives in `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`, so plan files stay unchanged during execution and the seal stays valid.
 
 A plan that changes a dev tool carries the bump kind, not a number. One line per tool in
 Global Constraints. A release task resolves the number at run time. It lists the tool tag
@@ -182,7 +176,7 @@ version file and the version assertions, runs the tool tests, commits, and tags.
 
 A task file must be executable by an agent that has read only `00-index.md` and that file.
 
-The index and task skeletons come from `artefact format`. Fallback lists are in the index replacement above. Each task runs five steps in order. Write the failing test. Run it and see failure. Write the minimal implementation. Run it and see pass. Commit.
+The index and task skeletons come from `uvx --from chewcw-artefact@latest artefact format`. Fallback lists are in the index replacement above. Each task runs five steps in order. Write the failing test. Run it and see failure. Write the minimal implementation. Run it and see pass. Commit.
 
 The `Files:` list labels each path `Create`, `Copy`, `Modify`, or `Test`.
 A `Copy:` line states that the brief holds the file in full.
@@ -243,7 +237,7 @@ After writing the complete plan, check it against the spec yourself. No subagent
 9. **Version bump kind:** no task file names a concrete next version or tag. Global Constraints carries the kind. The release task resolves the number from the latest tag. Search the task files for a version pattern and fix any hit.
 10. **Synonym keeper:** for each file a task creates or edits, name the keeper word of each lint synonym group in that file. Keeper means the group member that appears first in the file, with fenced and inline code ignored. Added lines reuse only the keeper for that action. Swap a conflicting added word to the keeper. Edit no existing line. Re-scan after swaps. Seal only when the scan is clean. For a new file, the first drafted group member is its keeper.
 11. **Absolute path scan:** Search the index and every task file for a home-rooted absolute path that names a checkout. A hit fails the review. Replace the hit with the neutral form, then seal.
-12. **Skill-text lint:** For each skill Markdown file a task creates or edits, build a scratch copy outside the repo with the drafted changes applied. Run `ste-lint` on the scratch copy and on the current file. Count hard findings only. The scratch copy must add no hard finding. A new file must have zero hard findings. Baseline slack does not pass a new hard finding. Fix only drafted lines and re-run the count. Edit no existing target line to make a drafted line pass. If the repo has no such linter, scan added lines by hand for semicolons, sentences over 25 words, and keeper conflicts from item 10. Seal only when the scan is clean for every covered file.
+12. **Skill-text lint:** For each skill Markdown file a task creates or edits, build a scratch copy outside the repo with the drafted changes applied. Run `uvx --from chewcw-ste-lint@latest ste-lint` on the scratch copy and on the current file. Count hard findings only. The scratch copy must add no hard finding. A new file must have zero hard findings. Baseline slack does not pass a new hard finding. Fix only drafted lines and re-run the count. Edit no existing target line to make a drafted line pass. If the repo has no such linter, scan added lines by hand for semicolons, sentences over 25 words, and keeper conflicts from item 10. Seal only when the scan is clean for every covered file.
 13. **Internal path references:** Scan added skill prose for a backticked token that starts with a references, scripts, assets, examples, or evals prefix. A markdown link with such a path counts the same way. The gate reads such a token as a file the skill must ship. Name that file in the task Files list, or drop the backticks. A bare file name needs no file. Seal only when each such token resolves or carries no backticks.
 
 ## Plan Integrity Seal (stale-context guard)
@@ -252,19 +246,19 @@ After writing the complete plan, check it against the spec yourself. No subagent
 
 **Seal (after Self-Review passes, before presenting):**
 
-Run `artefact plan seal <dir>`. Item 14 must pass before this seal. A mismatch fix changes a plan file, so the fix and the rerun come before the seal. Tell the user: "Review and edit the files directly. I will check them from disk before executing." Any later edit to a plan file requires running `artefact plan seal <dir>` again.
+Run `uvx --from chewcw-artefact@latest artefact plan seal <dir>`. Item 14 must pass before this seal. A mismatch fix changes a plan file, so the fix and the rerun come before the seal. Tell the user: "Review and edit the files directly. I will check them from disk before executing." Any later edit to a plan file requires running `uvx --from chewcw-artefact@latest artefact plan seal <dir>` again.
 
-`issue:` is how the queue traces this plan back to the issue: `0` when the plan has no issue, the number otherwise. A missing or wrong value makes `work-queue verify` report the issue as having no plan.
+`issue:` is how the queue traces this plan back to the issue: `0` when the plan has no issue, the number otherwise. A missing or wrong value makes `uvx --from chewcw-work-queue@latest work-queue verify` report the issue as having no plan.
 
 **Check (before any execution):**
 
-Run `artefact plan verify <dir>`. The command reads the files, so no task files load. If all files pass, proceed. If it names changed, missing, or unlisted files:
+Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>`. The command reads the files, so no task files load. If all files pass, proceed. If it names changed, missing, or unlisted files:
 1. Discard any in-memory copy of those files. Read only the failed files from disk.
 2. Run a scoped re-review of those files: placeholder scan, interface consistency with neighbors, comment audit on touched code blocks, size caps.
 3. Present defects as one batched question. Do not change the user's edits without approval.
-4. Run `artefact plan seal <dir>`, then proceed.
+4. Run `uvx --from chewcw-artefact@latest artefact plan seal <dir>`, then proceed.
 
-If `SEAL.sha256` is missing or malformed, run `artefact plan seal <dir>`.
+If `SEAL.sha256` is missing or malformed, run `uvx --from chewcw-artefact@latest artefact plan seal <dir>`.
 
 ## Output Clarity
 

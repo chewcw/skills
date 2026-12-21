@@ -1,12 +1,12 @@
 ---
 name: test-driven-development
 description: Write the failing test before the code it demands. Pass the entry gate before any code at all. Use this skill for any implementation, such as a bug fix, a small change, a refactor, or a quick ask. Use it when you execute plan steps, where it governs the test cycle in a writing-plans task file. It decides how one test is written. It does not decide which behaviours get tests, or at what level. That is test-plan. The entry gate asks file-or-inline before the first line of code. Its exemption is a printed plan path or a queue claim receipt. Trigger words include "add a test", "fix this bug", "write tests for this", "just make this change", and "no plan, just do it". It also answers a green run that proves nothing, such as "the test passed on its first run". A first-run pass is a bug in the test. It owns the regression guard after a bug fix. Trigger phrases are "the bug is fixed, make sure it stays fixed" and "add a test so this cannot come back". The fix is not done until a test fails without it.
-compatibility: Requires ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires ai-path and artefact and skill-msg and work-queue via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg && uvx --from chewcw-work-queue@latest work-queue
 ---
 
 # Test-Driven Development
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -35,29 +35,29 @@ Runs before the first line of production code, in every session, at every size. 
 the one rung above the cycle: the cycle says how code gets written, the gate says
 whether this session is allowed to write it.
 
-**The exemption comes first.** Work backed by a plan that passes `artefact plan verify <plan-dir>`, or by a claimed queue item, passes. Print one receipt line, then go on:
+**The exemption comes first.** Work backed by a plan that passes `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`, or by a claimed queue item, passes. Print one receipt line, then go on:
 
-Render the line with `skill-msg render test-driven-development-gate-receipt`, passing `receipt` as the plan path or claim receipt.
+Render the line with `uvx --from chewcw-skill-msg@latest skill-msg render test-driven-development-gate-receipt`, passing `receipt` as the plan path or claim receipt.
 
-A receipt is a passing `artefact plan verify`, a plan path from disk, or the `artefact:` line of a `work-queue claim` that is yours. With no receipt, the gate fires.
+A receipt is a passing `uvx --from chewcw-artefact@latest artefact plan verify`, a plan path from disk, or the `artefact:` line of a `uvx --from chewcw-work-queue@latest work-queue claim` that is yours. With no receipt, the gate fires.
 
 **Otherwise, ask.** One message, two branches, one recommendation. Scale it to the size
 of the ask: a one-line typo fix gets one short sentence, not a page.
 
-Render the ask with `skill-msg render test-driven-development-entry-gate`, passing `recommendation` and `reason`.
+Render the ask with `uvx --from chewcw-skill-msg@latest skill-msg render test-driven-development-entry-gate`, passing `recommendation` and `reason`.
 
 Default: file. A missing answer files the work instead of building it.
 
-The inline directory is the path `ai-path inline` prints. Where neither `ai-path` nor `uvx` is available, use `.ai/inline/` and say once that you fell back to it.
+The inline directory is the path `uvx --from chewcw-ai-path@latest ai-path inline` prints.
 
-Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback lists and say once that you fell back.
+Requires `uvx --from chewcw-artefact@latest artefact`.
 
 Recommend **file** when any of these is true: more than one file or module, an
 architectural decision, more than about thirty minutes of work, ambiguous requirements,
 a new dependency, or a change to a public contract. Otherwise recommend **inline**. The
 human may overrule in either direction, and the ask never proceeds on its own.
 
-Render inline and gate bodies first with `artefact format --kind inline --target file --body-only` and `artefact format --kind gate --target issue`.
+Render inline and gate bodies first with `uvx --from chewcw-artefact@latest artefact format --kind inline --target file --body-only` and `uvx --from chewcw-artefact@latest artefact format --kind gate --target issue`.
 
 Then follow `references/entry-gate.md` for both branches: the exact file branch, the
 inline short form, the routes copy, and the unattended rule. That file holds the

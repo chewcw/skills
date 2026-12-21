@@ -33,7 +33,7 @@ git worktree add /tmp/before "$(git merge-base HEAD origin/main)"
 ```
 
 Name both paths in `summary.md`. A one-sided capture is fine when the base branch had nothing to
-show, and the summary says which side is missing and why.
+show, and the summary says which side is missing and why. The summary lines are Medium:, Surface:, Checked:, Not checked:, and Run:.
 
 ## Command shapes worth getting right
 
@@ -41,7 +41,7 @@ show, and the summary says which side is missing and why.
 Linux and macOS machine:
 
 ```bash
-script -qec "work-queue list --stage agent:build" capture.txt
+script -qec "uvx --from chewcw-work-queue@latest work-queue list --stage agent:build" capture.txt
 ```
 
 `-q` drops its own banner, `-e` returns the command's exit status, `-c` is the command. The
@@ -98,7 +98,7 @@ A still image beats a clip. A ten-second loop beats a minute. A clip beats a lon
 size before finishing:
 
 ```bash
-du -h "$(ai-path evidence)"/*/ | sort -h | tail -5
+du -h "$(uvx --from chewcw-ai-path@latest ai-path evidence)"/*/ | sort -h | tail -5
 ```
 
 When a file is over the cap, report its size in `summary.md`, write a downscaled copy, and let

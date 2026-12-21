@@ -1,7 +1,7 @@
 ---
 name: retrospective
 description: Extract lessons after work closes and write them where the pipeline reads them. Two modes are post-incident, after a bug is fixed via systematic-debugging, and cycle retrospective, after a plan or feature completes. Produces a dated retro file in the retros directory with concrete guardrail proposals. Proposed process or spec changes become tickets only after the human approves. Use it when the user says "retro", "postmortem", "what did we learn", or when a fix just closed a BLOCKED or multi-round fix loop. Use it also when someone asks to write down the lesson, the guardrail, or the rule. Such a rule comes out of a bug class, so the next run cannot repeat it.
-compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires ai-path and artefact via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Retrospective
@@ -18,9 +18,7 @@ Work that closes without a written lesson repeats itself. This skill captures
 the lesson while the context is still loaded, files it where the pipeline can
 read it, and stops — routing happens through `triage`, by the human.
 
-**Running the tools.** This skill shows the bare name (`ai-path …`). Run each command
-with the uvx prefix — `uvx --from chewcw-ai-path@latest ai-path …` — unless the name is
-already on PATH. No local install is needed first.
+**Running the tools.** Every command runs in uvx form.
 
 ## Entry gate
 
@@ -33,9 +31,9 @@ Trigger: a bug was fixed (especially after `systematic-debugging` ran a
 multi-hypothesis investigation, or a fix needed 3+ rounds), or a merged change was
 reverted because it was not up to par.
 
-Requires `artefact` on PATH or through `uvx --from chewcw-artefact@latest artefact`. With no tool, draft from the fallback blocks in this file and say once that you fell back to hand drafting.
+Requires `uvx --from chewcw-artefact@latest artefact`.
 
-Render the skeleton with `artefact format --kind retro-incident --target file`. Fill the four blocks. Write it with `ai-path put retros --name YYYY-MM-DD-HHMMSS-<slug>.md`, with frontmatter, then four sections, each one to three lines.
+Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind retro-incident --target file`. Fill the four blocks. Write it with `uvx --from chewcw-ai-path@latest ai-path put retros --name YYYY-MM-DD-HHMMSS-<slug>.md`, with frontmatter, then four sections, each one to three lines.
 The frontmatter carries one proposals entry for the guardrail proposal.
 The entry has `status: open` and `issue: 0`.
 An entry for a process change carries `doc:` with the owning path instead of `issue:`.
@@ -66,9 +64,7 @@ Gather evidence before opinions — from artifacts, not memory:
 - The spec and plan: which contract lines produced no code, no test, or the
   most rework.
 
-Render the skeleton with `artefact format --kind retro-cycle --target file`. Fill the four blocks. Write it with `ai-path put retros --name YYYY-MM-DD-HHMMSS-<slug>.md`, with four sections:
-
-Fallback blocks, for a run with no tool. Post-incident: What broke, Root cause, How it got in, Guardrail proposal. Cycle: Went well, Went wrong, Root pattern, Proposals.
+Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind retro-cycle --target file`. Fill the four blocks. Write it with `uvx --from chewcw-ai-path@latest ai-path put retros --name YYYY-MM-DD-HHMMSS-<slug>.md`, with four sections:
 
 Precede the sections with frontmatter. Carry one proposals entry per proposal, in body order.
 Each entry starts with `status: open`.

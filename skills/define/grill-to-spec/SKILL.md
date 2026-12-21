@@ -2,12 +2,12 @@
 name: grill-to-spec
 description: Interview the user, then write a spec. It grills in two phases. The first phase settles the intent, one question at a time. The second runs a design frontier in rounds. It turns the settled understanding into a dated design file in the specs directory, and stops there. The `spec-to-issue` skill files that file and moves the issue to `agent:plan`. Use it when the user says "grill me", "interview me", "stress-test this", or "spec this out". Use it also when the user gives a vague feature ask with no plan yet.
 disable-model-invocation: true
-compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires work-queue and ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Grill to Spec
 
-Message blocks use `skill-msg render <type>` (`render <type> --help`). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`--help` lists the values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -25,7 +25,7 @@ Three skills in one pipeline. This file is the pipeline. It overrides each sourc
 |---|---|---|
 | A. Intent | `interview-me` (now `references/interview.md`) | A settled statement of intent |
 | B. Design | `grilling` | A settled design tree, no open branches |
-| C. Spec | `to-spec` | spec file from `ai-path specs`, and nothing else |
+| C. Spec | `to-spec` | spec file from `uvx --from chewcw-ai-path@latest ai-path specs`, and nothing else |
 
 Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview is the point. `grilling`'s rule to get approval before acting becomes the Phase C gate.
 
@@ -148,11 +148,11 @@ If no ready spec names the ticket, the fit test above applies.
    The file becomes a draft. The ticket moves to `agent:spec`. This skill claims the ticket.
    Wait for an explicit yes. A no ends the run.
 2. **Record the rejection.** Ask for a one-line reason.
-   Run `work-queue revise-spec --issue <n> --spec <file> --reason "<reason>"`.
+   Run `uvx --from chewcw-work-queue@latest work-queue revise-spec --issue <n> --spec <file> --reason "<reason>"`.
    The command writes the draft status, rejection gate line, and rejection comment.
    It moves the ticket to `agent:spec`.
    A refused command stops and reports the refusal.
-3. **Claim.** Run `work-queue claim --stage agent:spec --issue <n>`.
+3. **Claim.** Run `uvx --from chewcw-work-queue@latest work-queue claim --stage agent:spec --issue <n>`.
 4. **Ask the outcome question first.** Restate the outcome from the old spec.
    Ask if that outcome is still the target. Then ask what is wrong.
    Open a frontier over affected decisions only. Do not run Phase A again.
@@ -160,7 +160,7 @@ If no ready spec names the ticket, the fit test above applies.
    Increase `revision` by one when a decision changes, and add a row.
    A wording-only change updates `base` and adds no bump or row.
    Record the reason and the change in the newest row.
-   Run `artefact format --kind spec --write <spec-file>` and `artefact format --kind spec --check <spec-file>` before the gate.
+   Run `uvx --from chewcw-artefact@latest artefact format --kind spec --write <spec-file>` and `uvx --from chewcw-artefact@latest artefact format --kind spec --check <spec-file>` before the gate.
 6. **Run the gate again.** Run every line in `references/gate.md`.
    Record the explicit yes on the Gate A line. Set `base` to the current HEAD.
    Refresh `touches`. A miss sets `status: needs-triage` and parks the ticket at `human:triage`.
@@ -176,17 +176,17 @@ Cheapest place to find the gap between what they asked for and what they want. O
 - **Claim it.** If the work is a ticket:
 
   ```bash
-  work-queue claim --stage agent:spec --issue <n>
+  uvx --from chewcw-work-queue@latest work-queue claim --stage agent:spec --issue <n>
   ```
 
   Exit 1 means another runner holds it: stop. The claim matters most here, because an interview is long and an unclaimed ticket invites a second one.
 - From a `agent:spec` ticket: read its **Outcome** and **Boundary** sections, plus the intent file it links. Those are settled. Do not re-ask.
-- An intent file printed by `ai-path get intent --name <slug>.md` is one read, whole.
+- An intent file printed by `uvx --from chewcw-ai-path@latest ai-path get intent --name <slug>.md` is one read, whole.
 - Read the ticket's **Depends on** list. A blocker still open means stop and say so.
 - Inspect the intent frontmatter against the ticket's pointer. `triage: open` means stop: a revision landed and its downstream artifacts are not triaged. A file `revision` higher than the ticket's record means the ticket may be stale — stop and report. Do not spec against a revision whose effects you cannot see.
 
 - The revision read here is the one the spec records.
-- Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in the questions and the spec. With no `ai-path` or `uvx`, use `docs/glossary/GLOSSARY.md` and say once that you fell back. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue.
+- Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in the questions and the spec. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue.
 
 Phase A covers only what the slice leaves open. Product-level questions belong in `intent-to-scopes`. If a settled decision looks wrong, say so in one line and ask whether to fix the intent first. Do not bend the spec around it quietly.
 
@@ -266,11 +266,11 @@ Fold corrections in and restate. Loop until an explicit yes.
 
 Map the work as a **design tree**: each decision branches into the decisions that hang off it. The **frontier** is every decision whose prerequisites are settled — the ones you can ask now without guessing at answers you have not heard.
 
-Before the frontier closes, read the ADRs in the directory `ai-path decisions` prints that touch this work. A settled ADR is not a frontier question. Do not put a choice an Accepted ADR already settles back on the frontier. If the `documentation-and-adrs` skill is not installed, write an ADR needed line in the spec and say that you did it inline.
+Before the frontier closes, read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints that touch this work. A settled ADR is not a frontier question. Do not put a choice an Accepted ADR already settles back on the frontier. If the `documentation-and-adrs` skill is not installed, write an ADR needed line in the spec and say that you did it inline.
 
 Ask the whole frontier, numbered, each with your recommended answer. Use one turn if it fits. Use consecutive turns if the list is hard to read:
 
-Render each design question with `skill-msg render grill-to-spec-design-question`.
+Render each design question with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-design-question`.
 
 Word each question so that a plain "yes" accepts your recommendation.
 
@@ -374,7 +374,7 @@ Then wait. Their answers push the frontier outward. Recompute it and ask the nex
 
 **Gate B.** Same two conditions as Gate A: a plain go, and a stated confidence above 0.8 that the tree is closed. One line first, then ask:
 
-Render the gate with `skill-msg render grill-to-spec-spec-gate`, passing `decisions`, `confidence`, and `loose` when something is still uncertain.
+Render the gate with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-spec-gate`, passing `decisions`, `confidence`, and `loose` when something is still uncertain.
 
 A yes here is the last cheap moment to catch a wrong reading. A no sends you back to the frontier, not into the spec.
 
@@ -386,9 +386,9 @@ Write no implementation code in this phase.
 
 1. **Ground it in the repo.** Read the code the spec touches. Resolve real paths, build and test commands, existing patterns. The template omits file paths on purpose. *Seams* and *Testing Decisions* still need real names.
 2. **Check the seams with the user** in one short round. Existing seam before new seam. Highest seam that works. Fewest seams wins. The ideal number is one. If this changes anything from Phase B, say so.
-3. **Write the spec.** Render the skeleton with `artefact format --kind spec --target file`. Fill it from `references/spec-format.md`, which holds the writing rules and fallback list. With no tool, draft from that fallback list and say once that you fell back.
+3. **Write the spec.** Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`. Fill it from `references/spec-format.md`, which holds the writing rules.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
-5. **Write the file** into the directory `ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
+5. **Write the file** into the directory `uvx --from chewcw-ai-path@latest ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`. On a pass, also set any backing draft ADR status to Accepted. On a fail, leave that ADR status at Proposed.
 
    On a pass, pass each newly settled term to the `glossary` skill. If the glossary skill is not installed, add the row to `docs/glossary/GLOSSARY.md` directly and say so.
@@ -400,39 +400,34 @@ Write no implementation code in this phase.
    One move is allowed, and only on the miss path. When the run started from a ticket and a gate line missed, park the ticket so the claim is released:
 
    ```bash
-   work-queue move --issue <n> --to human:triage --reason "gate failed: <line>"
+   uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to human:triage --reason "gate failed: <line>"
    ```
 
    On the all-pass path the claim stays on the ticket. `spec-to-issue` releases it when it moves the rung.
-8. **Report** with `skill-msg render grill-to-spec-design-closed`, passing `spec_path` and `gate_verdict`. Name no issue number on the no-ticket path, because there is none yet. Name the issue number on the revise path.
+8. **Report** with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-design-closed`, passing `spec_path` and `gate_verdict`. Name no issue number on the no-ticket path, because there is none yet. Name the issue number on the revise path.
 
 If `$asd-ste100` is available, read it first and apply Strict mode to requirements and procedures, STE-flavored mode to prose. Preserve facts, conditions, scope, certainty, and exact values. Keep code, commands, and paths unchanged.
 
 ### Spec template
 
-The queue is the `work-queue` command on `PATH`.
+The queue is `work-queue`, run through uvx.
 
 Run with uvx first, no local install needed. Check with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and include that version in your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
-Commands in this skill show the bare name. Run each with the uvx prefix unless
-`work-queue` is already on PATH. Install locally (`uv tool install
-chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
-one job. The labels, gates and drift rules are printed by `work-queue docs`.
+The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
 use what it prints:
 
     uvx --from chewcw-ai-path@latest ai-path specs
 
-Check: `uvx --from chewcw-ai-path@latest ai-path --version`. Use the bare `ai-path` if it is on PATH. Install locally (`uv tool install
-chewcw-ai-path@latest`) only when uvx is missing. With no `ai-path` or `uvx`,
-use `.ai/specs/` and say once that you fell back. Kinds: `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, `scratch`.
-`ai-path docs` prints the map.
+Check: `uvx --from chewcw-ai-path@latest ai-path --version`. Kinds: `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, `scratch`.
+`uvx --from chewcw-ai-path@latest ai-path docs` prints the map.
 
-`references/spec-format.md`, and a vendored copy lives in the `spec-from-issue` skill under the same relative path. Keep both in sync. Read it rather than recalling it: the frontmatter fields are what `work-queue verify` reads.
+`references/spec-format.md`, and a vendored copy lives in the `spec-from-issue` skill under the same relative path. Keep both in sync. Read it rather than recalling it: the frontmatter fields are what `uvx --from chewcw-work-queue@latest work-queue verify` reads.
 
 ### Readiness gate
 
@@ -453,9 +448,9 @@ This skill's job ends when the file says `status: ready` and `gate: passed`. A f
 
 ### Handoff
 
-The next step is `spec-to-issue`, on the file just written. That skill publishes the file and moves the rung. After it, `writing-plans` reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `ai-path plans`.
+The next step is `spec-to-issue`, on the file just written. That skill publishes the file and moves the rung. After it, `writing-plans` reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `uvx --from chewcw-ai-path@latest ai-path plans`.
 
-The `## Further Notes` close-out command runs `move --to agent:build` with the sealed plan. Whichever skill publishes writes it. A spec this skill wrote gets it from `spec-to-issue`. Drift is detected centrally by `work-queue verify`, not by a per-skill scan.
+The `## Further Notes` close-out command runs `move --to agent:build` with the sealed plan. Whichever skill publishes writes it. A spec this skill wrote gets it from `spec-to-issue`. Drift is detected centrally by `uvx --from chewcw-work-queue@latest work-queue verify`, not by a per-skill scan.
 
 ## Red flags
 

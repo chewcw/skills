@@ -19,7 +19,7 @@ name: a
 description: uses one tool
 ---
 
-    uv tool install "git+https://github.com/o/r.git@work-queue-v0.2.0#subdirectory=work-queue"
+    uvx --from "git+https://github.com/o/r.git@work-queue-v0.2.0#subdirectory=work-queue" work-queue
 MD
 
 cat > "$tmp/skills/b/SKILL.md" <<'MD'
@@ -29,10 +29,10 @@ description: uses both
 compatibility: Requires an old thing
 ---
 
-    uv tool install "git+https://github.com/o/r.git@work-queue-v0.2.0#subdirectory=work-queue"
-    uv tool install "git+https://github.com/o/r.git@ai-path-v0.1.0#subdirectory=ai-path"
+    uvx --from "git+https://github.com/o/r.git@work-queue-v0.2.0#subdirectory=work-queue" work-queue
+    uvx --from "git+https://github.com/o/r.git@ai-path-v0.1.0#subdirectory=ai-path" ai-path
 
-Run `uv tool install "git+https://github.com/o/r.git@ai-path-v0.1.0#subdirectory=ai-path"` once.
+Run `uvx --from "git+https://github.com/o/r.git@ai-path-v0.1.0#subdirectory=ai-path" ai-path` once.
 
 Or `uvx --from "git+https://github.com/o/r.git@work-queue-v0.2.0#subdirectory=work-queue" work-queue docs`.
 MD
@@ -40,22 +40,25 @@ MD
 run() { out=$(python3 "$script" --root "$tmp" "$@" 2>&1); code=$?; }
 
 run --check; check "check fails on drift" "$code" "1"
+printf '    uv tool install chewcw-ai-path@latest ai-path\n' >> "$tmp/skills/b/SKILL.md"
 run;         check "rewrite exits 0" "$code" "0"
 run --check; check "check passes after rewrite" "$code" "0"
 
 check "indented line rewritten" \
-  "$(grep -c '^    uv tool install chewcw-work-queue@latest$' "$tmp/skills/a/SKILL.md")" "1"
+  "$(grep -c '^    uvx --from chewcw-work-queue@latest work-queue$' "$tmp/skills/a/SKILL.md")" "1"
 check "inline reference rewritten" \
-  "$(grep -v '^compatibility:' "$tmp/skills/b/SKILL.md" | grep -c 'chewcw-ai-path@latest')" "2"
+  "$(grep -v '^compatibility:' "$tmp/skills/b/SKILL.md" | grep -c 'chewcw-ai-path@latest')" "3"
 check "compatibility inserted" \
   "$(grep '^compatibility: ' "$tmp/skills/a/SKILL.md")" \
-  "compatibility: Requires work-queue on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue"
+  "compatibility: Requires work-queue via uvx. Run with uvx --from chewcw-work-queue@latest work-queue"
 check "compatibility replaced for both" \
   "$(grep '^compatibility: ' "$tmp/skills/b/SKILL.md")" \
-  "compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path"
+  "compatibility: Requires work-queue and ai-path via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path"
 check "uvx form rewritten" \
   "$(grep -c 'uvx --from chewcw-work-queue@latest work-queue docs' "$tmp/skills/b/SKILL.md")" "1"
 check "frontmatter still closed" "$(grep -c '^---$' "$tmp/skills/a/SKILL.md")" "2"
+check "install lead stays untouched" \
+  "$(grep -c '^    uv tool install chewcw-ai-path@latest ai-path$' "$tmp/skills/b/SKILL.md")" "1"
 
 run --audit; check "audit clean after rewrite" "$code" "0"
 printf 'see chewcw-work-queue==0.9.0 in passing\n' >> "$tmp/skills/a/SKILL.md"

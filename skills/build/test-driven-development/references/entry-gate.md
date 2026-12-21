@@ -3,10 +3,9 @@
 The trigger is in `SKILL.md`. This file is the procedure: the ask, the recommendation,
 the two branches, the routes copy, and the unattended rule.
 
-**Running the tools.** This file shows bare names (`work-queue …`, `ai-path …`). Run each
-command with the uvx prefix — `uvx --from chewcw-work-queue@latest work-queue …`,
-`uvx --from chewcw-ai-path@latest ai-path …` — unless the name is already on PATH. No
-local install is needed first.
+**Running the tools.** Every command runs in uvx form. For example,
+`uvx --from chewcw-work-queue@latest work-queue …` and
+`uvx --from chewcw-ai-path@latest ai-path …`.
 
 ## 1. Read the receipt, or fire
 
@@ -15,11 +14,11 @@ The gate has exactly one exemption, and it is a string you can print:
 | Receipt | Where it comes from |
 |---|---|
 | a plan path | `00-index.md` exists on disk and you read it, e.g. `.ai/plans/<date>-<name>/00-index.md` |
-| a claim receipt | the `artefact:` line of a `work-queue claim` this session made at `agent:build` |
+| a claim receipt | the `artefact:` line of a `uvx --from chewcw-work-queue@latest work-queue claim` this session made at `agent:build` |
 
 Print one line and continue:
 
-Render the line with `skill-msg render test-driven-development-gate-receipt`, passing `receipt`.
+Render the line with `uvx --from chewcw-skill-msg@latest skill-msg render test-driven-development-gate-receipt`, passing `receipt`.
 
 Nothing else exempts. "The task is obviously plan-backed", "the plan is in chat", "the
 human already said yes earlier in the session" are not receipts. When you cannot print
@@ -29,7 +28,7 @@ a path or a claim line, the gate fires.
 
 One message. Two branches. One recommendation. Shorter text for a smaller ask:
 
-Render the ask with `skill-msg render test-driven-development-entry-gate`, passing `recommendation` and `reason`.
+Render the ask with `uvx --from chewcw-skill-msg@latest skill-msg render test-driven-development-entry-gate`, passing `recommendation` and `reason`.
 
 Then stop and wait. Do not start either branch until the answer names one.
 
@@ -59,10 +58,10 @@ The agent files and routes. It does not implement, and it does not plan.
 1. Search first, so the same work does not get two issues:
 
 ```bash
-work-queue search --query "<two or three concepts>"
+uvx --from chewcw-work-queue@latest work-queue search --query "<two or three concepts>"
 ```
 
-2. Render the gate body with `artefact format --kind gate --target issue`. Fill the skeleton. Write it to the same temp path as before.
+2. Render the gate body with `uvx --from chewcw-artefact@latest artefact format --kind gate --target issue`. Fill the skeleton. The gate body carries Outcome, Boundary, and Notes. Write it to the same temp path as before.
 
 3. Check it before creating anything:
 
@@ -78,11 +77,11 @@ The priority value comes from a settled source or from one human answer in this 
 Default: stop. Name the missing priority and end the run.
 
 ```bash
-work-queue create --title "<name>" --body-file /tmp/gate-<slug>.md
-work-queue kind --issue <N> --to kind:feature
-work-queue priority --issue <N> --to priority:<value>
-work-queue comment --issue <N> --body-file /tmp/gate-route-<slug>.md --marker triage
-work-queue move --issue <N> --to agent:spec
+uvx --from chewcw-work-queue@latest work-queue create --title "<name>" --body-file /tmp/gate-<slug>.md
+uvx --from chewcw-work-queue@latest work-queue kind --issue <N> --to kind:feature
+uvx --from chewcw-work-queue@latest work-queue priority --issue <N> --to priority:<value>
+uvx --from chewcw-work-queue@latest work-queue comment --issue <N> --body-file /tmp/gate-route-<slug>.md --marker triage
+uvx --from chewcw-work-queue@latest work-queue move --issue <N> --to agent:spec
 ```
 
 `/tmp/gate-route-<slug>.md` holds the marker line and one visible line under it:
@@ -106,12 +105,9 @@ gets built.
 
 One short file, then the work happens here.
 
-Render the inline body first with `artefact format --kind inline --target file --body-only`. Fill only the body. Feed only the filled body to the same `ai-path ai-write inline` command as before. The tool writes the frontmatter. Never type it.
+Render the inline body first with `uvx --from chewcw-artefact@latest artefact format --kind inline --target file --body-only`. Fill only the body. The inline body carries Objective, Boundary, Success criteria, Testing, and Tasks. Feed only the filled body to the same `uvx --from chewcw-ai-path@latest ai-path ai-write inline` command as before. The tool writes the frontmatter. Never type it.
 
-Fallback sections, for a run with no tool.
-Inline fields: topic, status, repo, date. Sections: Objective, Boundary, Success criteria, Testing, Tasks.
-Gate body sections: Outcome, Boundary, Notes.
-Inbox fields: status, captured, title, kind. Sections: What, Where seen, Why not now.
+If that run fails, stop and report.
 
 Rules for the file:
 
@@ -122,12 +118,12 @@ Rules for the file:
 - Each task carries its own `Verify:` command. A task with no way to check it is not a
   task.
 - The inline branch never calls `work-queue`. A repository with no queue installed still
-  gets the gate and this branch. Only `ai-path` is needed, and the fallback below covers a
-  missing `ai-path`.
+  gets the gate and this branch. Only `uvx --from chewcw-ai-path@latest ai-path` is needed.
+  If that run fails, stop and report.
 - When the work is done and verified, flip the status:
 
 ```bash
-ai-path ai-write inline --name <YYYY-MM-DD-HHMMSS>-<slug>.md --field status=done --force < <the same body>
+uvx --from chewcw-ai-path@latest ai-path ai-write inline --name <YYYY-MM-DD-HHMMSS>-<slug>.md --field status=done --force < <the same body>
 ```
 
 Then run the cycle from `SKILL.md` for each task, in order.
@@ -138,29 +134,33 @@ An unattended run — CI, `/loop`, an AFK dispatch, a scheduled job — gets no 
 must not guess one. File the work at the holding area and stop:
 
 ```bash
-work-queue create --title "<name>" --body-file /tmp/gate-<slug>.md --kind kind:task
-work-queue park --issue <N> --to human:triage --reason "entry gate: file-or-inline needs a human"
+uvx --from chewcw-work-queue@latest work-queue create --title "<name>" --body-file /tmp/gate-<slug>.md --kind kind:task
+uvx --from chewcw-work-queue@latest work-queue park --issue <N> --to human:triage --reason "entry gate: file-or-inline needs a human"
 ```
 
 Report the issue number and one line saying why it stopped. Do not choose inline, and do
 not choose file-and-spec. `human:triage` is the only honest destination, because the
 routing decision needs a person.
 
-**When the tracker is missing** (exit 2 from `work-queue`: no `gh`, not authenticated, no
-repository), park nothing. Write the ask through `ai-path ai-write inbox`, say once that
-you fell back, and stop:
+The fallback is an inbox body, not a queued issue.
 
-Render the inbox body with `artefact format --kind inbox --target file --body-only`. Fill it. Write it to `/tmp/gate-<slug>.md`. Then feed that filled body file to the same `ai-path ai-write inbox` command as before.
+**When the tracker is missing** (exit 2 from `work-queue`: no `gh`, not authenticated, no
+repository), park nothing. Write the ask through
+`uvx --from chewcw-ai-path@latest ai-path ai-write inbox` and stop:
+
+Render the inbox body with `uvx --from chewcw-artefact@latest artefact format --kind inbox --target file --body-only`. Fill it. The inbox body carries What, Where seen, and Why not now, with status, captured, title, and kind fields. Write it to `/tmp/gate-<slug>.md`. Then feed that filled body file to the same `uvx --from chewcw-ai-path@latest ai-path ai-write inbox` command as before.
 
 ```bash
-ai-path ai-write inbox --name <YYYY-MM-DD-HHMMSS>-<slug>.md --field title="<name>" < /tmp/gate-<slug>.md
+uvx --from chewcw-ai-path@latest ai-path ai-write inbox --name <YYYY-MM-DD-HHMMSS>-<slug>.md --field title="<name>" < /tmp/gate-<slug>.md
 ```
+
+If that run fails, stop and report.
 
 ## 7. Routes, and what each one means
 
 <!-- Vendored from triage's `references/routes.md`. Keep both copies in sync when the contract changes. -->
 
-A filed ask travels one of these routes. The vocabulary is the queue's. `work-queue docs`
+A filed ask travels one of these routes. The vocabulary is the queue's. `uvx --from chewcw-work-queue@latest work-queue docs`
 is the authority when the two disagree.
 
 | Route | When | Move |
@@ -190,8 +190,7 @@ Three rules that come with the table:
 - **`move` exits 3.** The label did not land. Report it and stop. Do not retry blind.
 - **`ai-write inline` exits 1 with `exists; pass --force`.** A file on that slug already
   exists. Read it first. Overwrite with `--force` only when it is this same run's file.
-- **`ai-path` is missing.** Use `.ai/inline/` for the directory and write the frontmatter
-  by hand, then say once that you fell back.
+- **An `ai-path` run fails.** Stop and report.
 - **The human answers with neither word.** Ask once more, restating the two branches in
   one line each. Silence is not an answer, and a third ask is not allowed: park the work
   at `human:triage` and stop.

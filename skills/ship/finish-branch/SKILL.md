@@ -1,12 +1,12 @@
 ---
 name: finish-branch
 description: Use this skill when a feature branch holds finished work and you must decide what happens to it next. The choices are merge it into main, push it and open a PR, keep the branch, or get rid of it. Then tidy up the branch or worktree. Triggers include "the feature is done", "merge it into main", "get rid of it", "it didn't pan out", and "clean up after yourself". Not for writing a commit message, a PR description, or release notes. Not for reviewing a diff.
-compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires work-queue and ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Finish branch
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -28,11 +28,11 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 ## Step 1: Verify Tests
 
-Run the full suite with `artefact proof run -- <test command>` (`npm test` / `cargo test` / `pytest` / `go test ./...`). Its `Verified:` lines record the proof.
+Run the full suite with `uvx --from chewcw-artefact@latest artefact proof run -- <test command>` (`npm test` / `cargo test` / `pytest` / `go test ./...`). Its `Verified:` lines record the proof.
 
-**If tests fail**, report the failures and stop — the menu comes after a green suite. Render the report with `skill-msg render finish-branch-tests-failing`, passing `failures` and `details`.
+**If tests fail**, report the failures and stop — the menu comes after a green suite. Render the report with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-tests-failing`, passing `failures` and `details`.
 
-**If tests pass:** continue to Step 2. Run `artefact proof require` before the menu, any merge, any PR, or any done report. On failure, run the rerun command it prints and re-run Step 1.
+**If tests pass:** continue to Step 2. Run `uvx --from chewcw-artefact@latest artefact proof require` before the menu, any merge, any PR, or any done report. On failure, run the rerun command it prints and re-run Step 1.
 
 ## Step 2: Detect Environment
 
@@ -63,7 +63,7 @@ Verify before merging. Merging into the wrong base costs a lot to undo. Default:
 
 Once per branch, after Step 1 is green and before the menu. Capture happens here, not later. The merge in Step 5 or cleanup in Step 6 can delete the worktree. A bundle from a different head commit is not evidence for this code.
 
-Print the question with `skill-msg render finish-branch-q4a`.
+Print the question with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-q4a`.
 
 - **No answer yet? Take Q4a option B and continue to Step 4 (`Q4`).** The capture never gates.
 - **Q4a option A** runs `demo-evidence` before the menu. That skill asks which surface itself.
@@ -73,17 +73,17 @@ Print the question with `skill-msg render finish-branch-q4a`.
 - **If `demo-evidence` is not installed**, name it once and go straight to the menu. Do not
   substitute a hand-rolled screenshot.
 
-The bundle lands in the ignored `ai-path evidence` directory in the main checkout. It outlives the worktree. This step writes no git. `ship` attaches a bundle that matches this branch and head commit.
+The bundle lands in the ignored `uvx --from chewcw-ai-path@latest ai-path evidence` directory in the main checkout. It outlives the worktree. This step writes no git. `ship` attaches a bundle that matches this branch and head commit.
 
 ## Step 4: Present Options
 
 **Normal repo and named-branch worktree — present exactly these 3 options:**
 
-Print the menu with `skill-msg render finish-branch-q4`, passing `base_branch`.
+Print the menu with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-q4`, passing `base_branch`.
 
 **Detached HEAD — present exactly these 2 options:**
 
-Print the menu with `skill-msg render finish-branch-q4-detached`.
+Print the menu with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-q4-detached`.
 
 Discard only when your human partner explicitly asks for it. See "If your human partner asks to discard the work" below. A reply with only a letter or a bare number answers neither question. Name the pending ids (`Q4a`, `Q4`) and ask again. Wait for their answer.
 
@@ -126,7 +126,7 @@ Read them with `gh repo view --json` where offered.
 
 ### Keep As-Is (`Q4` option C, or `Q4` option B on a detached HEAD)
 
-Render the report with `skill-msg render finish-branch-keep`, passing `name` and `path`. This choice ends the landing path here. Run no drift gate for this choice.
+Render the report with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-keep`, passing `name` and `path`. This choice ends the landing path here. Run no drift gate for this choice.
 
 ### Drift gate
 
@@ -134,7 +134,7 @@ Run the drift gate before any merge, push, or PR step.
 
 1. Resolve the spec file from the plan index `spec:` field. Call that index file `<plan-index-file>`. With no plan, resolve the spec file that names this issue in the specs directory.
 2. Refresh the target. Run `git fetch origin <base-branch>` when `origin` exists. The target ref is `origin/<base-branch>` after that run. Without that run, the target ref is `<base-branch>`.
-3. Run `artefact spec drift <spec-file> --target <target-ref>`. When a plan index resolved the spec, add `--plan-index <plan-index-file>`. With no plan, omit `--plan-index`.
+3. Run `uvx --from chewcw-artefact@latest artefact spec drift <spec-file> --target <target-ref>`. When a plan index resolved the spec, add `--plan-index <plan-index-file>`. With no plan, omit `--plan-index`.
 4. On exit 1, stop. The report is the last output. Do not merge. Do not push. Do not create a PR. Leave the branch and the worktree in place.
 5. On exit 0, continue. A `CLASS: unverified` result proceeds. Name the class in the step report.
 
@@ -185,24 +185,24 @@ Keep the worktree — your human partner iterates on PR feedback there.
 If this branch belongs to a work-queue issue (a non-zero `issue:` in the plan index, or a claim this session), act now. The queue label must not outlive the branch:
 
 - **Merged locally (`Q4` option A):** the item leaves the queue —
-  `work-queue close --issue <n> --reason done --branch <feature-branch> --base <base-branch>`.
+  `uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done --branch <feature-branch> --base <base-branch>`.
 - **PR created or branch kept (`Q4` option B or C, or `Q4` option A or B on a
   detached HEAD):** the item stays at
   `agent:build` until the PR merges. Leave the label. Say in one line that
   the item is parked on the PR. Once that PR merges, close it with
-  `work-queue close --issue <n> --reason done --pr <n>`.
+  `uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done --pr <n>`.
 
-`executing-plans` closes its own items. This section backs up work done outside that flow. Never write labels by hand. `work-queue` is the only writer. `work-queue docs` prints the rules it enforces.
+`executing-plans` closes its own items. This section backs up work done outside that flow. Never write labels by hand. `work-queue` is the only writer. Its rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 Run it with uvx first. No local install is needed. Try `uvx --from chewcw-work-queue@latest work-queue --version`. Include that version in your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
-Commands here show the bare name. Run each with the uvx prefix unless the tool is on PATH. Install locally (`uv tool install chewcw-work-queue@latest`) only when uvx is missing or the tool runs many times in one job. `work-queue docs` prints the labels, gates, and drift rules.
+Labels, gates, and drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 ### If your human partner asks to discard the work
 
-This path needs an explicit request to throw the work away. Verify first with `skill-msg render finish-branch-discard`, passing `name`, `commit_list`, and `path`.
+This path needs an explicit request to throw the work away. Verify first with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-discard`, passing `name`, `commit_list`, and `path`.
 
 Wait for that exact confirmation. When it arrives:
 
@@ -268,11 +268,11 @@ A branch with a commit after the squash does not match. A squash resolved differ
 
 ## Retrospective hook
 
-Once per branch, after the merge or PR choice. Run the retrospective skill. It stores one file with `ai-path put retros`. Link parked findings and the fix-round count. Skip it for trivial one-file changes.
+Once per branch, after the merge or PR choice. Run the retrospective skill. It stores one file with `uvx --from chewcw-ai-path@latest ai-path put retros`. Link parked findings and the fix-round count. Skip it for trivial one-file changes.
 
 ## Report
 
-After cleanup and the retrospective hook, render the run report with `skill-msg render finish-branch-summary`. Pass `(empty)` for a required field that does not apply. Omit `retrospective_path` and `retrospective_proposal` when there is no retrospective.
+After cleanup and the retrospective hook, render the run report with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-summary`. Pass `(empty)` for a required field that does not apply. Omit `retrospective_path` and `retrospective_proposal` when there is no retrospective.
 
 ## Quick Reference
 

@@ -1,12 +1,12 @@
 ---
 name: spec-from-issue
 description: Write a spec from what the issue already carries, with no interview. Use it when an item is labeled agent:spec. Use it when you pick up spec work unattended or in an AFK run. Use it when a scope ticket or a triaged report needs to become a spec file another agent can plan from. Parks to human:triage instead of guessing when a readiness criterion cannot be answered from the material.
-compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires work-queue and ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Spec from an issue
 
-Message blocks use `skill-msg render <type>` (`render <type> --help`). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help`). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -39,20 +39,14 @@ your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
-Commands here show the bare name. Run each with the uvx prefix unless
-`work-queue` is on PATH. Install locally (`uv tool install
-chewcw-work-queue@latest`) only when uvx is missing or the job runs it many times. The labels, gates and drift rules are printed by `work-queue docs`.
-
 **Where the file goes.** The directory belongs to the `ai-path` command, not to you. Run it and
 use what it prints:
 
     uvx --from chewcw-ai-path@latest ai-path specs
 
-Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. Use the bare `ai-path` if on PATH. Install locally (`uv tool install
-chewcw-ai-path@latest`) only when uvx is missing. With no `ai-path` or `uvx`,
-use `.ai/specs/` and say once that you fell back. The kinds are
+Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
 `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`.
-`ai-path docs` prints the map.
+`uvx --from chewcw-ai-path@latest ai-path docs` prints the map.
 
 ## Steps
 
@@ -60,14 +54,14 @@ use `.ai/specs/` and say once that you fell back. The kinds are
 
    Before any claim, scan for a rejected draft.
    Find a spec file that names this issue.
-   Look in `ai-path specs` and the issue thread.
+   Look in `uvx --from chewcw-ai-path@latest ai-path specs` and the issue thread.
    Read the `gate:` line first.
    If the `gate:` line starts `failed — rejected by human:`, report the spec path and stop.
    Make no claim in this case. Name the revise entry in `grill-to-spec`.
    A human runs that entry. This scan comes before *Re-entering a draft*.
 
    ```bash
-   work-queue claim --stage agent:spec --issue <n>
+   uvx --from chewcw-work-queue@latest work-queue claim --stage agent:spec --issue <n>
    ```
 
    Exit 1 means another runner holds it. Stop. Do not work it anyway.
@@ -75,7 +69,7 @@ use `.ai/specs/` and say once that you fell back. The kinds are
 2. **Recover the material.** Whichever is present:
    - **Scope ticket** — `## Outcome`, `## Boundary`, `## Depends on`, plus the intent file it links.
    - **Triaged report** — the `<!-- triage: … -->` comment and the original body. The triage comment is the settled part. The report is context.
-   - **An existing spec file** naming this issue, in `ai-path specs` or in the thread. Read its `status:` and `gate:` before the body:
+   - **An existing spec file** naming this issue, in `uvx --from chewcw-ai-path@latest ai-path specs` or in the thread. Read its `status:` and `gate:` before the body:
      - `status: ready` with `gate: passed`, or with no `gate:` at all (a spec written before the field existed) — the rung is done. Report the path and stop.
      If the material says a human rejected this spec, name the revise entry in `grill-to-spec`.
      A human runs that entry. Do not re-interview or publish here.
@@ -83,11 +77,11 @@ use `.ai/specs/` and say once that you fell back. The kinds are
 
    Nothing usable in any of these is a V9 finding, not a prompt to invent: park it.
 
-3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands and patterns. The template omits paths on purpose, but *Seams* and *Testing Decisions* need real names. Read the ADRs in the directory `ai-path decisions` prints that touch this work. Ticket material can support a draft ADR with status Proposed through the `documentation-and-adrs` skill. This skill cannot accept an ADR. If that skill is not installed, write an ADR needed line in the spec. If a gate line needs an Accepted ADR, the line fails and the park reason names the ADR id or its absence.
+3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands and patterns. The template omits paths on purpose, but *Seams* and *Testing Decisions* need real names. Read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints that touch this work. Ticket material can support a draft ADR with status Proposed through the `documentation-and-adrs` skill. This skill cannot accept an ADR. If that skill is not installed, write an ADR needed line in the spec. If a gate line needs an Accepted ADR, the line fails and the park reason names the ADR id or its absence.
 
-   Read the project glossary with `ai-path get glossary --name GLOSSARY.md`. Use its terms in the spec. Report any new term you name. With no `ai-path` or `uvx`, use `docs/glossary/GLOSSARY.md` and say once that you fell back. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+   Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in the spec. Report any new term you name. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
-4. **Write the spec.** Render the skeleton with `artefact format --kind spec --target file`, fill it, and write it to `/tmp/<topic>-design.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. `ready` is not written here: the gate writes it. Store it only after the gate verdict. With no tool, draft from the fallback list in `references/spec-format.md` and say once that you fell back. Run `artefact format --kind spec --write /tmp/<topic>-design.md` on the draft before the gate verdict.
+4. **Write the spec.** Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`, fill it, and write it to `/tmp/<topic>-design.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. `ready` is not written here: the gate writes it. Store it only after the gate verdict. Run `uvx --from chewcw-artefact@latest artefact format --kind spec --write /tmp/<topic>-design.md` on the draft before the gate verdict.
 
 5. **Self-review.** Placeholders, contradictions, scope too wide for one plan, anything a stranger could read two ways.
 
@@ -115,7 +109,7 @@ use `.ai/specs/` and say once that you fell back. The kinds are
    so the stored spec is the one this run built. Name it in the claim:
 
    ```bash
-   work-queue record --issue <n> --artefact "$spec"
+   uvx --from chewcw-work-queue@latest work-queue record --issue <n> --artefact "$spec"
    ```
 
    `$spec` lives for one shell. Keep the run in one shell, or write the ref into the scratch dir.
@@ -123,10 +117,10 @@ use `.ai/specs/` and say once that you fell back. The kinds are
 7. **Publish and route**, only with `gate: passed` and `status: ready` on disk.
 
    ```bash
-   work-queue publish-spec --spec "$spec" --topic <topic> --issue <n>
+   uvx --from chewcw-work-queue@latest work-queue publish-spec --spec "$spec" --topic <topic> --issue <n>
    ```
 
-   `publish-spec` records `issue:` and `spec_in:`, fills labels, posts the triage marker, moves to `agent:plan`, appends the close-out line, and prints the report. Render `skill-msg render spec-from-issue-report`, passing `spec_path`, `issue_url` from `work-queue url --issue <n>`, and `work_queue_version` from `work-queue --version`. Next skill: `writing-plans`.
+   `publish-spec` records `issue:` and `spec_in:`, fills labels, posts the triage marker, moves to `agent:plan`, appends the close-out line, and prints the report. Render the report with `uvx --from chewcw-skill-msg@latest skill-msg render spec-from-issue-report`, passing `spec_path`, `issue_url` from `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`, and `work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`. Next skill: `writing-plans`.
 
    The claimed issue priority label is the source for the move to `agent:plan`. A missing priority refusal happens before publication. The unattended run still parks the issue at `human:triage` with reason `priority undecided`. The run publishes no new agent-rung issue in that case.
 
@@ -138,14 +132,14 @@ The most likely input on a second run is a draft the first run left behind. A pa
 2. **Answer the recorded line first.** The triage comment that returned the issue has to answer *that* line, not a neighbouring one. If it does not, park again with the same reason: the line did not move, and a second run does not get to lower it.
 3. **Re-run every line, not only that one.** A triage round that unblocks one line can break another. A new requirement can push the scope past one plan.
 4. **Fix the body against the new material.** Change what the triage comment contradicts. Leave what it confirms. Do not rewrite settled sections to look busy.
-5. **Write one verdict.** `gate: passed` and `status: ready` together, or `gate: failed — …` and `status: needs-triage` together. A `failed` gate under a `ready` status is refused by `work-queue move` and by `reconcile`, and it is the exact pair that makes a failed draft look finished.
+5. **Write one verdict.** `gate: passed` and `status: ready` together, or `gate: failed — …` and `status: needs-triage` together. A `failed` gate under a `ready` status is refused by `uvx --from chewcw-work-queue@latest work-queue move` and by `reconcile`, and it is the exact pair that makes a failed draft look finished.
 
 A restart is not a fresh spec. Re-entering a draft that the material still cannot support is a park with the same line, not a second attempt with a softer reading.
 
 ## When a line fails
 
 ```bash
-work-queue move --issue <n> --to human:triage \
+uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to human:triage \
   --reason "gate unanswered: <line> — <what is missing>"
 ```
 
@@ -159,7 +153,7 @@ Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in t
 - **Treat a spec file's presence as proof the rung is done.** A `ready` spec that names this issue is done. Report it and move on. A `draft` or `needs-triage` spec is a failed or unfinished run. Re-enter it per *Re-entering a draft*, and never move it to `agent:plan` on the strength of its body alone.
 - **Publish a failed draft.** The `<!-- spec: -->` marker is what makes an issue look specced and what `move --to agent:plan` looks for. A failed draft stays a local file that records its failing line.
 - **Flip `status: ready` to get past a refusal.** If `move` refuses the file, the file is wrong. Fix the line, or park with it.
-- **Work the queue with no tracker.** `claim` and `move` exit 2 when there is no `gh` or no GitHub. Write the spec, set `status: local-only`, report the path, say the rung stays put, and stop. See `work-queue docs` → No tracker.
+- **Work the queue with no tracker.** `claim` and `move` exit 2 when there is no `gh` or no GitHub. Write the spec, set `status: local-only`, report the path, say the rung stays put, and stop. See `uvx --from chewcw-work-queue@latest work-queue docs` → No tracker.
 
 ## Next skill
 

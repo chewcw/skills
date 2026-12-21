@@ -10,7 +10,7 @@ Every line must hold before the issue moves to `agent:plan`.
 - [ ] Nothing contradicts the linked intent: no refusal broken, no non-negotiable traded, no out-of-scope work pulled in. If the intent had to change, it changed first and the user saw it.
 - [ ] The spec records the intent revision it was written against, and that revision was current at the start of the run.
 - [ ] The spec records the base commit it was validated against, and `touches` is empty only when the work is greenfield.
-- [ ] `artefact format --kind spec --check <spec-file>` passes with no table-order finding. Run the format write first when this run added a revision row.
+- [ ] `uvx --from chewcw-artefact@latest artefact format --kind spec --check <spec-file>` passes with no table-order finding. Run the format write first when this run added a revision row.
 - [ ] No open question survives in the spec.
 - [ ] Every expensive-to-reverse decision in the spec has an Accepted ADR, or a ticket citation that settles it.
 - [ ] Every user story is testable. No "and it should feel nice".
@@ -42,7 +42,7 @@ Post one decision comment on the issue before the move. List each open decision 
 
 Name the destination next to each question. An expensive-to-reverse decision goes to an Accepted ADR or a ticket citation. Spec-from-issue cannot accept an ADR, so it names the ADR needed line. Every other decision goes to a comment on the issue.
 
-Name the resume order in the comment and in the report. First the human comments the answers. Then the human runs `work-queue move --issue <n> --to agent:spec`. Then the human runs spec-from-issue again. The move comes first because the claim needs the spec label.
+Name the resume order in the comment and in the report. First the human comments the answers. Then the human runs `uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec`. Then the human runs spec-from-issue again. The move comes first because the claim needs the spec label.
 
 If a human sits in the chat, offer two choices. One choice asks the gate questions one at a time in the chat. The other choice runs grill-to-spec. The park stays the default when no human picks. An AFK run asks no question when no human is present.
 

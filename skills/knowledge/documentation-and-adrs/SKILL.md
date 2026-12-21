@@ -1,18 +1,18 @@
 ---
 name: documentation-and-adrs
 description: Records decisions and documentation. Use when you need to document an architecture decision (ADR) or the reasoning behind a design choice, when changing public APIs, shipping features, or when you need to record context that future engineers and agents will need to understand the codebase.
-compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires ai-path and artefact via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Documentation and ADRs
 
 This skill writes the ADR file and moves no queue label. The `grill-to-spec` skill calls it at the spec gate. That gate accepts a draft ADR with the explicit human yes. The `spec-from-issue` skill calls it to draft an ADR as Proposed only. Triage searches ADRs by concept. The spec rung reads them before design settles.
 
-**Running the tools.** This skill shows the bare name (`ai-path ...`). Run each command with the uvx prefix unless `ai-path` is on PATH. Check the tool first with `uvx --from chewcw-ai-path@latest ai-path --version`.
+**Running the tools.** Every command runs in uvx form. Check the tool first with `uvx --from chewcw-ai-path@latest ai-path --version`.
 
-**Where the ADR folder goes.** The folder belongs to `ai-path`, not to this skill. Run `ai-path decisions`. Store the ADR in the folder it prints. Where neither `ai-path` nor `uvx` is available, use `.ai/decisions/` and say once that you fell back to it.
+**Where the ADR folder goes.** The folder belongs to `ai-path`, not to this skill. Run `uvx --from chewcw-ai-path@latest ai-path decisions`. Store the ADR in the folder it prints.
 
-Read the project glossary with `ai-path get glossary --name GLOSSARY.md` before you write docs or ADRs. Use its terms. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue.
+Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md` before you write docs or ADRs. Use its terms. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue.
 
 ## Overview
 
@@ -31,7 +31,7 @@ Document decisions, not just code. The most valuable documentation captures the 
 
 ## Architecture Decision Records (ADRs)
 
-ADRs capture the reasoning behind significant technical decisions. They're the highest-value documentation you can write.
+ADRs capture the reasoning behind significant technical decisions.
 
 ### When to Write an ADR
 
@@ -46,17 +46,15 @@ ADRs capture the reasoning behind significant technical decisions. They're the h
 
 Before creating an ADR, inspect existing ADRs and repo instructions. Match their format, numbering and naming, and section headings. Continue the existing sequence and filename pattern. Do not restart at 001. Do not introduce a second scheme.
 
-The folder comes from `ai-path`. If existing ADRs live in another folder, set `decisions = <folder>` in `.ai-paths` at the git root first. Then `ai-path decisions` prints that folder. Store the new ADR there.
+The folder comes from `ai-path`. If existing ADRs live in another folder, set `decisions = <folder>` in `.ai-paths` at the git root first. Then `uvx --from chewcw-ai-path@latest ai-path decisions` prints that folder. Store the new ADR there.
 
 If the available evidence conflicts and config cannot reconcile it, surface the conflict. Do not silently introduce another scheme or another folder.
 
 ### ADR Template
 
-Store an ADR with `ai-path put decisions --name <file>`, and read one with `ai-path get decisions --name <file>`. Continue the existing numbering and naming pattern. Use sequential numbering when the repo has none:
+Store an ADR with `uvx --from chewcw-ai-path@latest ai-path put decisions --name <file>`, and read one with `uvx --from chewcw-ai-path@latest ai-path get decisions --name <file>`. Continue the existing numbering and naming pattern. Use sequential numbering when the repo has none:
 
-Render the ADR skeleton with `artefact format --kind adr --target file`. Fill it. Match the existing convention first, as this skill already requires.
-
-Fallback headings, for a run with no tool: Status, Date, Context, Decision, Alternatives Considered, Consequences.
+Render the ADR skeleton with `uvx --from chewcw-artefact@latest artefact format --kind adr --target file`. Fill it. Match the existing convention first. The ADR carries Status, Date, Context, Decision, Alternatives Considered, and Consequences.
 
 ### ADR Lifecycle
 

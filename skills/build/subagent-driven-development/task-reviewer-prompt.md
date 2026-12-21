@@ -180,7 +180,7 @@ Subagent (general-purpose):
 - `[BASE_SHA]` — commit before this task
 - `[HEAD_SHA]` — current commit
 - `[DIFF_FILE]` — REQUIRED: the path the controller wrote the review
-  package to (`artefact review freeze --plan PLAN_DIR --range BASE..HEAD` prints the path
+  package to (`uvx --from chewcw-artefact@latest artefact review freeze --plan PLAN_DIR --range BASE..HEAD` prints the path
   on the `file:` line of its output. The package never enters the controller's context)
 
 **Reviewer returns:** Spec Compliance verdict (✅/❌/⚠️), Strengths, Issues

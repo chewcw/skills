@@ -1,12 +1,12 @@
 ---
 name: dual-blind-review
 description: 'Blind dual adversarial review of one target: a diff, a PR, a feature, a file, an architecture change, or a config change. Two independent judges work without seeing each other''s findings. It caps at two fix-and-rejudge rounds, then one verdict. Trigger it when the user asks to start this review on a specific target. Trigger phrases include "judgment day," "dual review," "adversarial review," "blind review," and "double-blind review". Trigger it also when the user describes the same mechanism, which is two blind reviewers and only fixing what both confirm. Do not trigger it for an ordinary single-reviewer request. Do not trigger it for a question about what adversarial or dual review means. Do not trigger it for a request to recall a past run. Do not trigger it when the phrase appears in an unrelated context, such as a scheduling "judgment day" unrelated to code. For generating rival attempts at one task, use arena when installed. When it is not installed, make each attempt by hand and review the set here.'
-compatibility: Requires artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires artefact and skill-msg via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Dual blind review
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -128,7 +128,7 @@ applies.
 ## Execution steps
 
 1. **Confirm the target and freeze it.** State exactly what you review: files, diff range,
-   spec version. Freeze the target now with `artefact review freeze`. Treat the snapshot as fixed.
+   spec version. Freeze the target with `uvx --from chewcw-artefact@latest artefact review freeze`. Treat the snapshot as fixed.
 2. **Define shared review criteria once.** Both judges need the same brief. The
    brief says what to look for, such as correctness, security, or architecture,
    as relevant to this target. It also says what counts as severe and what
@@ -139,7 +139,7 @@ applies.
    about the other judge. Each judge returns a structured findings report (see
    Judge Report Format below) and nothing more.
 4. **Merge into one ledger.** Combine both reports yourself. Run
-   `artefact review check-ledger` on the merged ledger. Mark each finding one of
+   `uvx --from chewcw-artefact@latest artefact review check-ledger` on the merged ledger. Mark each finding one of
    three ways. `confirmed` means both judges raised the same issue. `suspect`
    means one judge raised it. `contradiction` means the judges disagree on the
    point. Route each per the Decision Gates table above.
@@ -161,8 +161,8 @@ applies.
 Each judge should return something like this. Keep it structured, so merging is
 mechanical and not interpretive:
 
-Render each judge report with `skill-msg render dual-blind-review-judge-report`, passing `judge`, `target`, and each `severe`, `suggestions`, or `notes` line.
+Render each judge report with `uvx --from chewcw-skill-msg@latest skill-msg render dual-blind-review-judge-report`, passing `judge`, `target`, and each `severe`, `suggestions`, or `notes` line.
 
 ## Output contract
 
-At the end of the run, or when escalating early per a decision gate, render the verdict with `skill-msg render dual-blind-review-verdict`. Pass `target`, `round`, `counts`, `fixed`, `outstanding`, and `final_line` as `JUDGMENT: APPROVED ✅` or `JUDGMENT: ESCALATED ⚠️`.
+At the end of the run, or when escalating early per a decision gate, render the verdict with `uvx --from chewcw-skill-msg@latest skill-msg render dual-blind-review-verdict`. Pass `target`, `round`, `counts`, `fixed`, `outstanding`, and `final_line` as `JUDGMENT: APPROVED ✅` or `JUDGMENT: ESCALATED ⚠️`.

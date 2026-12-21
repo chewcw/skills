@@ -1,7 +1,7 @@
 ---
 name: subagent-driven-development
 description: Use this skill to run a sealed implementation plan in this session. Each task gets one fresh subagent with a clean context. The plan can also have several tasks that do not depend on each other. Use executing-plans instead when one session runs every task, with review checkpoints between them. For rival attempts at one task, use arena when installed. When it is not installed, run each attempt as a separate task here.
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Subagent-Driven Development
@@ -14,7 +14,7 @@ Run one task at a time. Use a fresh implementer and a different reviewer per tas
 
 Narrate one short line between tool calls. Let records hold progress. Do not pause for approval. Stop only for unresolved BLOCKED, blocking ambiguity, or completed work. Never ask "Should I continue" or write progress summaries.
 
-Read the project glossary once at start with `ai-path get glossary --name GLOSSARY.md`. Name its path in each implementer brief so tasks use the preferred terms. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+Read the project glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Name its path in each implementer brief so tasks use the preferred terms. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
 ## Entry gate
 
@@ -26,10 +26,10 @@ Read the project glossary once at start with `ai-path get glossary --name GLOSSA
 **Claim gate.** Before isolation and before any dispatch, read `issue:` from the plan index frontmatter. If it is non-zero, claim the issue at the build rung.
 
 ```bash
-work-queue claim --stage agent:build --issue <n>
+uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
 ```
 
-Use uvx unless `work-queue` is on PATH. Check `uvx --from chewcw-work-queue@latest work-queue --version`. Install only if uvx is missing. Compare the artefact path with the plan directory. Stop on mismatch. An earlier rung never counts. Claim again at `agent:build`. Exit 1 means another runner holds it. Stop.
+Check `uvx --from chewcw-work-queue@latest work-queue --version`. Compare the artefact path with the plan directory. Stop on mismatch. An earlier rung never counts. Claim again at `agent:build`. Exit 1 means another runner holds it. Stop.
 
 A named dispatch replaces only the part the user named. It does not waive claim, Step 1 scratch directory, ledger, report file, or stream file.
 
@@ -39,7 +39,7 @@ A named dispatch replaces only the part the user named. It does not waive claim,
 
 A missing directory or failed `SEAL.sha256` is not a build failure. The item belongs one rung lower.
 
-1. Run `work-queue move --issue <n> --to agent:plan --spec <spec from claim> --reason "plan lost: <what is missing>"`.
+1. Run `uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:plan --spec <spec from claim> --reason "plan lost: <what is missing>"`.
 2. Hand off to `writing-plans` to write and seal a fresh plan.
 3. Do not release the claim until the move. Never re-seal. Re-plan from the spec.
 
@@ -59,25 +59,25 @@ Gate: do not run `scripts/sdd-workspace`, check the ledger, read the plan, scan,
 
 ### Step 1: Plan scratch dir and ledger
 
-Run `scripts/sdd-workspace PLAN_DIR`. It resolves `ai-path sdd --name <plan-name>`. Use uvx first. Install `ai-path` locally only if uvx is missing. Fallback: `.ai/sdd/` with notice.
+Run `scripts/sdd-workspace PLAN_DIR`. It resolves through `uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>`.
 
 Use `<scratch-dir>/progress.md` for the ledger. Never create `progress.md` in the plan directory. Never read or write another plan's directory. Never add `.ai/` to `.gitignore`.
 
-Read the first line. Keep it only if it names this plan. Resume at the first task without `Task <N>: complete`. If the last line names a fix round, resume at the next round. Leave another plan's ledger and stray `$(ai-path sdd)/progress.md` in place.
+Read the first line. Keep it only if it names this plan. Resume at the first task without `Task <N>: complete`. If the last line names a fix round, resume at the next round. Leave another plan's ledger and stray `$(uvx --from chewcw-ai-path@latest ai-path sdd)/progress.md` in place.
 
-Start the ledger with `artefact plan progress --plan <plan-dir> --init --isolation "<mode>"`. Add `--claim-issue <n> --artefact <path>` for a non-zero issue. Copy the claim path from output. A resumed ledger without Line 3 stops dispatch until the claim runs.
+Start the ledger with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --init --isolation "<mode>"`. Add `--claim-issue <n> --artefact <path>` for a non-zero issue. Copy the claim path from output. A resumed ledger without Line 3 stops dispatch until the claim runs.
 
-Before Task 1, run `artefact plan verify <plan-dir>`. On failure, follow the re-read, re-review, and re-seal steps it prints.
+Before Task 1, run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`. On failure, follow the re-read, re-review, and re-seal steps it prints.
 
 After compaction, trust the ledger and `git log`. `git clean -fdx` destroys scratch, so recover from `git log`.
 
-Before each dispatch, snapshot: `cp -a "$(dirname "$(ai-path plans)")" "/tmp/ai-<plan-name>"`. After the report, restore missing files.
+Before each dispatch, snapshot: `cp -a "$(dirname "$(uvx --from chewcw-ai-path@latest ai-path plans)")" "/tmp/ai-<plan-name>"`. After the report, restore missing files.
 
 Read the index once. Note its context and constraints. Create one todo per task. Do not read task files. Use `task-brief` to extract each brief.
 
 Scan task files once before Task 1. Present one batched question with each finding beside the plan text. Ask which rule governs before execution. If clean, proceed.
 
-Before the first dispatch, run the plan facts step from `executing-plans`. Without `executing-plans`, run `git ls-remote --tags origin` and the registry read. Record one ledger line for it with `artefact plan progress`. Amend a mechanical mismatch in the task brief. Stop on a semantic one because it needs plan revision.
+Before the first dispatch, run the plan facts step from `executing-plans`. Without `executing-plans`, run `git ls-remote --tags origin` and the registry read. Record one ledger line for it with `uvx --from chewcw-artefact@latest artefact plan progress`. Amend a mechanical mismatch in the task brief. Stop on a semantic one because it needs plan revision.
 
 ## Model Selection
 
@@ -103,7 +103,7 @@ The implementer writes both files in scratch. An external runner uses the same d
 
 Route each status.
 
-- DONE: run `artefact review freeze --plan PLAN_DIR --range BASE..HEAD`, then dispatch the reviewer with the path on its `file:` line.
+- DONE: run `uvx --from chewcw-artefact@latest artefact review freeze --plan PLAN_DIR --range BASE..HEAD`, then dispatch the reviewer with the path on its `file:` line.
 - DONE_WITH_CONCERNS: resolve correctness or scope concerns. Note observations and continue.
 - NEEDS_CONTEXT: provide missing context and re-dispatch.
 - BLOCKED: add context, use a stronger model, split the task, or escalate a bad plan.
@@ -114,7 +114,7 @@ Never use `HEAD~1` as BASE. Never ignore escalation. Never retry the same model 
 
 Run task check after every task. Never skip it. Never accept a report without a verdict. Require spec compliance and task quality.
 
-Send a diff file from `artefact review freeze --plan PLAN_DIR --range BASE..HEAD`. Payload path: the `file:` line. Never dispatch a reviewer without it. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
+Send a diff file from `uvx --from chewcw-artefact@latest artefact review freeze --plan PLAN_DIR --range BASE..HEAD`. Payload path: the `file:` line. Never dispatch a reviewer without it. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
 
 Code blocks with target source must name the file first. Do not add open-ended requests. Do not pre-judge findings. Resolve every "Cannot check from diff" item before completion. Use `task-reviewer-prompt.md`.
 
@@ -126,7 +126,7 @@ Start on spec failure, a Critical or Important finding, or a real check gap. Rec
 
 Rounds 1 through 3 resume the original implementer. If the harness cannot, use a fresh implementer with the brief, report, stream, and findings. Rounds 4 and 5 use a fresh implementer and a stronger model.
 
-Each round needs covering tests, command, output, report append, and stream append. Re-check with `artefact review freeze --plan PLAN_DIR --range FIX_BASE..HEAD` and `re-review-prompt.md`. New Critical or Important breakage joins open findings.
+Each round needs covering tests, command, output, report append, and stream append. Re-check with `uvx --from chewcw-artefact@latest artefact review freeze --plan PLAN_DIR --range FIX_BASE..HEAD` and `re-review-prompt.md`. New Critical or Important breakage joins open findings.
 
 After each round, append `Task <N>: fix round <R>/5 (<X> addressed, <Y> open — <finding one-liners>. commits <a7>..<b7>)`. Never fix findings in the controller session.
 
@@ -136,11 +136,11 @@ At round 5, stop and adjudicate. Park wrong or unused findings with a ruling. A 
 
 Close the task when clean or all findings have parked rulings.
 
-Record `artefact plan progress --plan <plan-dir> --task <N> --status complete --note "commits <base7>..<head7>, review clean"`. After a tripped breaker, use `--note "commits <base7>..<head7>, <K> parked"`. Mark the todo complete. Never move on with an open Critical or Important issue.
+Record `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --task <N> --status complete --note "commits <base7>..<head7>, review clean"`. After a tripped breaker, use `--note "commits <base7>..<head7>, <K> parked"`. Mark the todo complete. Never move on with an open Critical or Important issue.
 
 ## Final Check
 
-Moved to references/task-loop.md. Run `artefact review freeze --plan PLAN_DIR --range MERGE_BASE..HEAD` and use `code-review`. If missing, review the package against the plan index.
+Moved to references/task-loop.md. Run `uvx --from chewcw-artefact@latest artefact review freeze --plan PLAN_DIR --range MERGE_BASE..HEAD` and use `code-review`. If missing, review the package against the plan index.
 
 If the check finds issues, use one fix wave and one scoped re-check. No second wave. Apply breaker rules to remaining findings.
 

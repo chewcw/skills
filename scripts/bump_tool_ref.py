@@ -27,9 +27,9 @@ TOOLS = [
     ("chewcw-ste-lint", "ste-lint"),
 ]
 
-# The two forms a skill uses to reach a tool: `uv tool install X` and `uvx --from X`.
-# The argument is quoted or a bare token, and either form may sit inline.
-REF_RE = re.compile(r'(?P<lead>uv tool install |uvx --from )(?P<arg>"[^"]*"|[^\s`]+)')
+# The form a skill uses to reach a tool: `uvx --from X`.
+# The argument is quoted or a bare token, and the form may sit inline.
+REF_RE = re.compile(r'(?P<lead>uvx --from )(?P<arg>"[^"]*"|[^\s`]+)')
 # Text that tells a reader to install from a git remote. The tools ship from PyPI.
 STALE_REF_RE = re.compile(r"git\+ssh|git\+https|dev-tools\.git|#subdirectory=")
 # The checker and its fixture name these strings by necessity.
@@ -45,7 +45,7 @@ def compat_line(tools):
     """The whole `compatibility:` value for the tools one skill references."""
     need = " and ".join(cmd for _, cmd in tools)
     how = " && ".join(f"uvx --from {dist}@latest {cmd}" for dist, cmd in tools)
-    return f"Requires {need} on PATH or via uvx. Run with {how}"
+    return f"Requires {need} via uvx. Run with {how}"
 
 
 def rewrite(text, tools):

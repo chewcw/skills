@@ -3,8 +3,8 @@ set -e
 
 # This script helps initialize the ideas directory for the idea-refine skill.
 
-# ai-path owns the directory. The literal path is the fallback.
-IDEAS_DIR="$(ai-path ideas 2>/dev/null || echo .ai/ideas)"
+# ai-path owns the directory. A failed uvx run stops this script.
+IDEAS_DIR="$(uvx --from chewcw-ai-path@latest ai-path ideas)"
 
 if [ ! -d "$IDEAS_DIR" ]; then
   mkdir -p "$IDEAS_DIR"

@@ -1,12 +1,12 @@
 ---
 name: executing-plans
 description: Use this skill to run a written implementation plan in this session. Work through its tasks one at a time, with a review checkpoint between tasks. The signal against subagent-driven-development is that one session does every task and pauses at each checkpoint. Subagent-driven-development instead sends one fresh subagent for each independent task. This skill also triggers on "run the plan", "execute the plan at .ai/plans/...", and "run task 2 of the plan".
-compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires work-queue and ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Executing Plans
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -22,7 +22,7 @@ Load the plan's index and one task file at a time, choose a workspace, review cr
 
 **Announce at start:** "I'm using the executing-plans skill to implement this plan."
 
-Read the project glossary once at start with `ai-path get glossary --name GLOSSARY.md`. Use its terms in reports. Where neither `ai-path` nor `uvx` is available, use `docs/glossary/GLOSSARY.md` and say once that you fell back to it. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+Read the project glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in reports. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
 ## Entry gate
 
@@ -39,10 +39,7 @@ Run it with uvx first — no local install needed. Verify it with
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
-Commands in this skill show the bare name. Run each with the uvx prefix unless
-`work-queue` is already on PATH. Install locally (`uv tool install
-chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
-one job. The labels, gates and drift rules are printed by `work-queue docs`.
+The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.
 `claim` exits 0 even when the artefact is missing, so read its `artefact:` line. That line,
@@ -106,17 +103,17 @@ Stop on a non-empty log until the user answers.
 If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), claim it before touching code:
 
 ```bash
-work-queue claim --stage agent:build --issue <n>
+uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
 ```
 
-Exit 1 means another runner holds it. Stop. `claim` prints the plan directory. If that directory disagrees with the plan you were handed, stop and ask. Two plans for one issue is drift. `work-queue verify` will report it either way.
+Exit 1 means another runner holds it. Stop. `claim` prints the plan directory. If that directory disagrees with the plan you were handed, stop and ask. Two plans for one issue is drift. `uvx --from chewcw-work-queue@latest work-queue verify` will report it either way.
 
-The ledger is `$(ai-path sdd --name <plan-name>)/progress.md`. Write every ledger entry with `artefact plan progress --plan <plan-dir>`. Never create `progress.md` in the plan directory. That directory is the sealed artefact.
+The ledger is `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`. Write every ledger entry with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir>`. Never create `progress.md` in the plan directory. That directory is the sealed artefact.
 
 When every task is done and the work is merged or handed off, close the loop:
 
 ```bash
-work-queue close --issue <n> --reason done
+uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done
 ```
 
 That comments, closes, and strips the queue label, so the item leaves the queue instead of sitting at `agent:build` looking unstarted.
@@ -126,8 +123,8 @@ is not lost and the task you claimed does not widen. `/skill:capture` does this 
 installed. When it is not, do it directly:
 
 ```bash
-work-queue create --title "<what>" --body-file /tmp/finding.md --kind kind:bug
-work-queue park --issue <N> --to human:triage --reason "found outside the plan"
+uvx --from chewcw-work-queue@latest work-queue create --title "<what>" --body-file /tmp/finding.md --kind kind:bug
+uvx --from chewcw-work-queue@latest work-queue park --issue <N> --to human:triage --reason "found outside the plan"
 ```
 
 `kind:bug` when something is wrong, `kind:feature` when the finding names a wanted change.
@@ -142,7 +139,7 @@ write `## Outcome` or `## Boundary`: those headings are what make an issue look 
 
 The claim line names a plan directory. A missing directory, or a `SEAL.sha256` that fails, is not a build failure. The item belongs one rung lower.
 
-1. Run `work-queue move --issue <n> --to agent:plan --spec <the spec from the claim> --reason "plan lost: <what is missing>"`.
+1. Run `uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:plan --spec <the spec from the claim> --reason "plan lost: <what is missing>"`.
 2. Hand off to `writing-plans`. It writes a fresh plan and seals it.
 3. Do not release the claim. The item stays yours until the move.
 
@@ -192,7 +189,7 @@ A submodule is a normal repo checkout for this skill's purposes — you still as
 
 #### Step 1.2: Ask
 
-Render this block with `skill-msg render executing-plans-isolation`, passing `root`, `branch`, `branch_name`, and `state`. Do not add, drop, merge, or reword an option. If the answer is unclear, ask once more about the answer itself — do not repeat the whole block.
+Render this block with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation`, passing `root`, `branch`, `branch_name`, and `state`. Do not add, drop, merge, or reword an option. If the answer is unclear, ask once more about the answer itself — do not repeat the whole block.
 
 Default: option 2, a new branch in place.
 
@@ -208,7 +205,7 @@ Slot rules:
 case present only options 1 and 2, and add this line directly after the
 `Current state:` line:
 
-Render this line with `skill-msg render executing-plans-isolation-protected`, passing `branch`.
+Render this line with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation-protected`, passing `branch`.
 
 Asking this way keeps option 3 available by explicit request while never
 offering it as the default on a protected branch.
@@ -219,7 +216,7 @@ Every branch and worktree this skill creates is named `<type>/<feature-name>`.
 
 | Part | Rule |
 |---|---|
-| `<feature-name>` | The plan directory name (`ai-path plans` prints it) with its leading `YYYY-MM-DD-HHMMSS-` stripped. For a plan directory with the old shape, strip its leading `YYYY-MM-DD-` instead. `…/2026-11-10-120000-answer-reference-links/` and `…/2026-11-10-answer-reference-links/` both become `answer-reference-links` |
+| `<feature-name>` | The plan directory name (`uvx --from chewcw-ai-path@latest ai-path plans` prints it) with its leading `YYYY-MM-DD-HHMMSS-` stripped. For a plan directory with the old shape, strip its leading `YYYY-MM-DD-` instead. `…/2026-11-10-120000-answer-reference-links/` and `…/2026-11-10-answer-reference-links/` both become `answer-reference-links` |
 | `<type>` | `feat` by default. `fix` when the plan's goal is a bug fix. `chore` when the plan only touches docs, tooling, or config. `hotfix` only when your human partner says the fix is urgent |
 | Full name | `feat/answer-reference-links` |
 
@@ -284,7 +281,7 @@ report the failures and ask whether to proceed.
 State the decision in one line as part of your running narration, so it is in
 the transcript and later steps can rely on it:
 
-Render the isolation line with `skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, or `none, working in place on <branch>`. For a worktree, use the `git-worktrees` path, or `.worktrees/<branch-name>` if that skill is not found.
+Render the isolation line with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, or `none, working in place on <branch>`. For a worktree, use the `git-worktrees` path, or `.worktrees/<branch-name>` if that skill is not found.
 
 The main checkout's `.ai/` holds every plan and every spec.
 Never delete or move it, and clear scratch only under `.ai/sdd/<plan-name>/`.
@@ -294,10 +291,10 @@ skip condition applied.
 
 ### Step 2: Load and Review Plan
 
-1. Read the plan directory (`$(ai-path plans)/<plan-name>`): start with `00-index.md` (goal, constraints, conventions, task table)
+1. Read the plan directory (`$(uvx --from chewcw-ai-path@latest ai-path plans)/<plan-name>`): start with `00-index.md` (goal, constraints, conventions, task table)
 2. Review critically — identify any questions or concerns about the plan
 3. If concerns: Raise them with your human partner before starting
-4. If no concerns: Run `artefact plan verify <plan-dir>`. Fix the failed files as it prints, then create todos for the plan's tasks and proceed
+4. If no concerns: Run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`. Fix the failed files as it prints, then create todos for the plan's tasks and proceed
 
 ### Step 3: Execute Tasks
 
@@ -306,7 +303,7 @@ For each task:
 2. Read that task's file (`NN-<task>.md`) plus the index's Global Constraints and Conventions. Never load all task files at once
 3. Follow each step exactly (the task file has bite-sized steps)
 4. Run verifications as specified
-5. Record `artefact plan progress --plan <plan-dir> --task <N> --status complete --note "<summary>"`, then mark as completed
+5. Record `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --task <N> --status complete --note "<summary>"`, then mark as completed
 
 The plan index Decisions line may name an Accepted ADR. A conflict with that ADR stops the task. A missing ADR file stops the task too. Escalate both cases to the human. Edit no ADR file.
 
@@ -332,7 +329,7 @@ After all tasks complete and verified:
 - **REQUIRED SUB-SKILL:** Use finish-branch (if it is not installed, verify tests, present the merge/PR options, and clean up manually)
 - Follow that skill to verify tests, present options, execute choice
 
-After finish, run one retrospective per plan, not per task. The finish skill calls it. That file is stored with `ai-path put retros`, and Phase D of intent-to-scopes reads it on the next re-triage.
+After finish, run one retrospective per plan, not per task. The finish skill calls it. That file is stored with `uvx --from chewcw-ai-path@latest ai-path put retros`, and Phase D of intent-to-scopes reads it on the next re-triage.
 
 All three workspace modes are supported downstream. That skill reads git state,
 not this skill's decision: a normal repo with a feature branch, a linked

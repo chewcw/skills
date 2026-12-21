@@ -1,12 +1,12 @@
 ---
 name: git-worktrees
 description: Use this skill to isolate feature work from the current workspace. Use it before you execute an implementation plan. It ensures an isolated workspace through native tools, or through a git worktree as the fallback.
-compatibility: Requires ai-path and skill-msg on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires ai-path and skill-msg via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Git worktrees
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Overview
 
@@ -35,7 +35,7 @@ git rev-parse --show-superproject-working-tree 2>/dev/null
 
 **If `GIT_DIR != GIT_COMMON` (and not a submodule):** You are already in a linked worktree. Skip to Step 2 (Project Setup). Do NOT create another worktree.
 
-Report with `skill-msg render git-worktrees-workspace-on-branch`, passing `path` and `name`, or `skill-msg render git-worktrees-workspace-detached`, passing `path`.
+Report with `uvx --from chewcw-skill-msg@latest skill-msg render git-worktrees-workspace-on-branch`, passing `path` and `name`, or `uvx --from chewcw-skill-msg@latest skill-msg render git-worktrees-workspace-detached`, passing `path`.
 
 **If `GIT_DIR == GIT_COMMON` (or in a submodule):** You are in a normal repo checkout.
 
@@ -133,7 +133,7 @@ uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>
 ```
 
 Rules:
-- Write briefs, reports, streams and review packages at the absolute path `ai-path sdd` prints.
+- Write briefs, reports, streams and review packages at the absolute path `uvx --from chewcw-ai-path@latest ai-path sdd` prints.
   Check that it starts with the parent checkout root before you write.
 - A tool with no `ai-path` gets that absolute path in its command. It never gets a relative `.ai/`.
 - Never create a `.ai/` link, copy or junction inside the worktree. A link is a path from a
