@@ -15,9 +15,10 @@ values:
     description: Short body sketch
 ---
 
-Category: {{category}}
-Priority: {{priority}}
-Route: {{route}}
-Why: {{why}}
-Issue title: {{issue_title}}
-Body sketch: {{body_sketch}}
+## Triage brief
+- Category: {{category}}
+- Priority: {{priority}}
+- Route: {{route}}
+- Why: {{why}}
+- Issue title: {{issue_title}}
+- Body sketch: {{body_sketch}}

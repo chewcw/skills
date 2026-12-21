@@ -31,7 +31,7 @@ values:
     description: Recommendation reason
 ---
 
-❓ **{{question_id}} — {{decision_title}}**
+## {{question_id}}: {{decision_title}}
 
 **What we already know**
 - {{settled_fact}}
@@ -41,16 +41,16 @@ values:
 
 **The options**
 
-**A. {{option_a_name}}**
+**A:** {{option_a_name}}
 - Shape: {{option_a_shape}}
 - Cost: {{option_a_cost}}
 - Slices touched: {{option_a_slices}}
 
-**B. {{option_b_name}}**
+**B:** {{option_b_name}}
 - Shape: {{option_b_shape}}
 - Cost: {{option_b_cost}}
 - Slices touched: {{option_b_slices}}
 
-**➡️ A. {{recommendation_name}}**
-{{reason}}
-**Default:** the ➡️ option, recorded as an assumption.
+**Default**
+- {{recommendation_name}}: {{reason}}
+Recorded as an assumption.

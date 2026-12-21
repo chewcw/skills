@@ -13,8 +13,9 @@ values:
     description: Does it widen or narrow trust
 ---
 
-Assets:      {{assets}}
-Actors:      {{actors}}
-Boundaries:  {{boundaries}}
-Entrypoints: {{entrypoints}}
-Change in posture: {{change_in_posture}}
+## Threat model
+- Assets: {{assets}}
+- Actors: {{actors}}
+- Boundaries: {{boundaries}}
+- Entrypoints: {{entrypoints}}
+- Change in posture: {{change_in_posture}}

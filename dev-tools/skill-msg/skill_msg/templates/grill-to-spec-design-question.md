@@ -29,7 +29,7 @@ values:
     description: Recommendation reason
 ---
 
-❓ **{{question_id}}** — **{{decision}}**
+## {{question_id}}: {{decision}}
 
 **What happens today**
 {{today_steps}}
@@ -40,17 +40,18 @@ values:
 {{break_failure}}
 
 **The options**
-- **A.** {{option_a}}. Cost: {{option_a_cost}}.
-- **B.** {{option_b}}. Cost: {{option_b_cost}}.
+- **A:** {{option_a}}. Cost: {{option_a_cost}}.
+- **B:** {{option_b}}. Cost: {{option_b_cost}}.
 
 **Why now**
 {{why_now}}
 
 **What each answer looks like**
 ```
-B: {{output_b}}
 A: {{output_a}}
+B: {{output_b}}
 ```
 
-**➡️ B** — {{reason}}
-**Default:** the ➡️ option, recorded in the spec as an assumption.
+**Default**
+- {{reason}}
+Recorded as an assumption in the spec.

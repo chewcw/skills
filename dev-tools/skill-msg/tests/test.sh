@@ -40,7 +40,7 @@ values:
 TPL
 
 run --version
-check "version prints" "$out" "0.3.0"
+check "version prints" "$out" "0.3.2"
 want="$out"
 out=$(PYTHONPATH="$here/.." python3 -m skill_msg --version 2>"$tmp/err"); code=$?
 check "module version exits 0" "$code" "0"
@@ -207,6 +207,339 @@ for path in "$tpl"/*.md; do case "$(basename "$path")" in zz-*) continue ;; esac
   run render "$name" --help
   check "$name help exits 0" "$code" "0"
 done
+
+# dev-tools/skill-msg/tests/test.sh
+run render finish-branch-q4 --value base_branch=main
+want=$(cat <<'BLOCK'
+## Q4: Integration choice
+
+Implementation complete. What would you like to do?
+
+- **A:** Merge back to main locally
+- **B:** Push and create a Pull Request
+- **C:** Keep the branch as-is (I'll handle it later) [default]
+
+Reply with the question id and a letter, for example `Q4 C`. Silence takes the default.
+BLOCK
+)
+check "finish-branch-q4 renders standard shape" "$out" "$want"
+
+run render finish-branch-q4-detached
+want=$(cat <<'BLOCK'
+## Q4: Integration choice
+
+Implementation complete. You're on a detached HEAD (externally managed workspace).
+
+- **A:** Push as new branch and create a Pull Request
+- **B:** Keep as-is (I'll handle it later) [default]
+
+Reply with the question id and a letter, for example `Q4 B`. Silence takes the default.
+BLOCK
+)
+check "finish-branch-q4-detached renders standard shape" "$out" "$want"
+
+run render finish-branch-q4a
+want=$(cat <<'BLOCK'
+## Q4a: Capture a demo of this branch for the PR?
+
+Tests are green. Before the integration menu:
+
+- **A:** Yes — run demo-evidence now (it will ask which surface)
+- **B:** No — skip, no evidence in the PR [default]
+- **C:** Decide later — I will not capture; you can ask any time before the PR opens
+
+Reply with the question id and a letter, for example `Q4a C`. Silence takes the default.
+BLOCK
+)
+check "finish-branch-q4a renders standard shape" "$out" "$want"
+
+# dev-tools/skill-msg/tests/test.sh
+run render grill-to-spec-design-question --value question_id=Q1 --value decision='Which log line format wins?' --value today_steps='1. The worker writes one line per job.' --value meaning_today='The line hides the failure code.' --value break_failure='A failed job prints the same words as a done job.' --value option_a='Add the failure code at the end' --value option_a_cost='one column wider' --value option_b='Print a second line on failure only' --value option_b_cost='parsers must skip lines' --value why_now='The parser rewrite lands next week.' --value output_a='job alpha E_TIMEOUT' --value output_b='job alpha failed E_TIMEOUT' --value reason='B: Parsers already skip note lines.'
+want=$(cat <<'BLOCK'
+## Q1: Which log line format wins?
+
+**What happens today**
+1. The worker writes one line per job.
+
+The line hides the failure code.
+
+**Where it breaks**
+A failed job prints the same words as a done job.
+
+**The options**
+- **A:** Add the failure code at the end. Cost: one column wider.
+- **B:** Print a second line on failure only. Cost: parsers must skip lines.
+
+**Why now**
+The parser rewrite lands next week.
+
+**What each answer looks like**
+```
+A: job alpha E_TIMEOUT
+B: job alpha failed E_TIMEOUT
+```
+
+**Default**
+- B: Parsers already skip note lines.
+Recorded as an assumption in the spec.
+BLOCK
+)
+check "grill design question renders standard shape" "$out" "$want"
+
+run render intent-to-scopes-design-question --value question_id=Q2 --value decision_title='Payment slice boundary' --value settled_fact='Checkout owns the payment call today.' --value decision='Does payment retry live in checkout or in a new worker?' --value option_a_name='Retry in checkout' --value option_a_shape='one slice' --value option_a_cost='two days' --value option_a_slices='checkout' --value option_b_name='New retry worker' --value option_b_shape='one new slice plus checkout change' --value option_b_cost='one week' --value option_b_slices='checkout, worker' --value recommendation_name='Retry in checkout' --value reason='The worker needs a queue contract first.'
+want=$(cat <<'BLOCK'
+## Q2: Payment slice boundary
+
+**What we already know**
+- Checkout owns the payment call today.
+
+**The decision**
+Does payment retry live in checkout or in a new worker?
+
+**The options**
+
+**A:** Retry in checkout
+- Shape: one slice
+- Cost: two days
+- Slices touched: checkout
+
+**B:** New retry worker
+- Shape: one new slice plus checkout change
+- Cost: one week
+- Slices touched: checkout, worker
+
+**Default**
+- Retry in checkout: The worker needs a queue contract first.
+Recorded as an assumption.
+BLOCK
+)
+check "intent design question renders standard shape" "$out" "$want"
+
+# dev-tools/skill-msg/tests/test.sh
+run render grill-to-spec-spec-gate --value decisions=3 --value confidence=90 --value loose='nothing loose'
+want=$(cat <<'BLOCK'
+## Design tree is closed. 3 decisions settled. CONFIDENCE: ~90% — nothing loose
+Write the spec now? (yes / change something)
+BLOCK
+)
+check "spec gate renders standard shape" "$out" "$want"
+
+run render executing-plans-isolation-protected --value branch=feat/x
+want=$(cat <<'BLOCK'
+## Implementation on `feat/x` needs your explicit consent — choose 1 or 2, or tell me to work here anyway.
+BLOCK
+)
+check "protected branch consent renders standard shape" "$out" "$want"
+
+run render finish-branch-discard --value name=feat/x --value commit_list=abc123 --value path=.worktrees/feat-x
+want=$(cat <<'BLOCK'
+## This will permanently delete:
+- Branch feat/x
+- All commits: abc123
+- Worktree at .worktrees/feat-x
+
+Type 'discard' to confirm.
+BLOCK
+)
+check "discard confirmation renders standard shape" "$out" "$want"
+
+# dev-tools/skill-msg/tests/test.sh
+run render executing-plans-isolation --value root=/repo --value branch=feat/x --value branch_name=feat-x --value state=clean
+want=$(cat <<'BLOCK'
+## Before I write any code: how should this plan's work be isolated?
+
+Current state: /repo on branch `feat/x` (clean).
+
+- **A:** Worktree (location per `git-worktrees`, fallback `.worktrees/feat-x` if skill not found) — your current branch and working
+  directory stay untouched; the code lands in a second checkout
+- **B:** New branch in place — `git checkout -b feat-x`; one directory, no
+  second checkout, uncommitted files carry over
+- **C:** Work in place on `feat/x` — no new branch; this is not main/master/develop
+
+Reply A, B, or C.
+BLOCK
+)
+check "isolation ask renders standard shape" "$out" "$want"
+
+run render test-driven-development-entry-gate --value recommendation=Inline --value reason='it keeps the queue honest'
+want=$(cat <<'BLOCK'
+## No plan and no claim backs this change.
+- **File:** I create the issue, route it, and stop. The queue builds it later.
+- **Inline:** I write a short spec-and-plan note to the inline directory and build it here.
+
+**Default**
+- Inline: it keeps the queue honest
+BLOCK
+)
+check "entry gate renders standard shape" "$out" "$want"
+
+run render writing-plans-execution-handoff --value plan_path=.ai/plans/example
+want=$(cat <<'BLOCK'
+## Plan complete and saved to `.ai/plans/example`. Two execution options:
+
+- **A:** Subagent-Driven (recommended): fresh subagent per task, review between tasks. [default]
+- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks.
+
+Reply A or B. Silence takes the default.
+BLOCK
+)
+check "execution handoff renders standard shape" "$out" "$want"
+
+# dev-tools/skill-msg/tests/test.sh
+run render intent-to-scopes-slice-set --value slice_1_name=Auth --value slice_1_outcome='Users sign in.' --value slice_1_does_not='Password reset.' --value slice_2_name=Billing --value slice_2_outcome='Users pay.' --value slice_2_does_not='Refunds.' --value slice_2_blocked_by='Auth' --value fog_count=2 --value out_of_scope='Mobile apps.'
+want=$(cat <<'BLOCK'
+## Slices, in order. Risk first, not ease.
+
+### 1. Auth
+
+**Outcome**
+Users sign in.
+
+**Does not do**
+Password reset.
+
+**Blocked by**
+nothing
+
+### 2. Billing
+
+**Outcome**
+Users pay.
+
+**Does not do**
+Refunds.
+
+**Blocked by**
+Auth
+
+### Kept out of the slice set
+
+**Fog**  
+2 areas, listed in the intent file, not ticketed yet.
+
+**Out of scope**  
+Mobile apps.
+
+Cut it or keep it? (yes / change)
+BLOCK
+)
+check "slice set renders standard shape" "$out" "$want"
+
+run render demo-evidence-surface --value surface=CLI --value command='make demo'
+want=$(cat <<'BLOCK'
+## Which surface shows this change?
+
+I read it as `CLI` because the diff touches the CLI's
+output. If that is right I will run `make demo`. If not, name another.
+BLOCK
+)
+check "demo surface ask renders standard shape" "$out" "$want"
+
+run render triage-needs-info --value established_facts='The bug repeats on demand.' --value established_facts='Version one shows it.' --value needed_info='Which command fails?'
+want=$(cat <<'BLOCK'
+## Triage Notes
+
+**What we've established so far:**
+- The bug repeats on demand.
+- Version one shows it.
+
+**What we still need from you (@reporter):**
+- Which command fails?
+BLOCK
+)
+check "needs-info renders standard shape" "$out" "$want"
+
+if grep -rq "❓" "$tpl"; then bad "no emoji question mark in templates"; else ok "no emoji question mark in templates"; fi
+
+# dev-tools/skill-msg/tests/test.sh
+run render demo-evidence-report --value bundle_path=bundle --value medium='screen recording' --value not_captured='audio'
+want=$(cat <<'BLOCK'
+## Evidence
+- bundle: bundle
+- medium: screen recording
+- not captured: audio
+BLOCK
+)
+check "evidence report renders standard shape" "$out" "$want"
+
+run render security-review-threat-model --value assets=A --value actors=B --value boundaries=C --value entrypoints=D --value change_in_posture=E
+want=$(cat <<'BLOCK'
+## Threat model
+- Assets: A
+- Actors: B
+- Boundaries: C
+- Entrypoints: D
+- Change in posture: E
+BLOCK
+)
+check "threat model renders standard shape" "$out" "$want"
+
+# dev-tools/skill-msg/tests/test.sh
+run render finish-branch-tests-failing --value failures=2 --value details='test_x failed'
+want=$(cat <<'BLOCK'
+## Tests failing (2 failures)
+Must fix before completing:
+
+test_x failed
+BLOCK
+)
+check "failing tests report renders standard shape" "$out" "$want"
+
+run render dual-blind-review-verdict --value target=T --value round=1 --value counts='0 severe' --value fixed=F --value outstanding='(empty)' --value final_line='JUDGMENT approved'
+want=$(cat <<'BLOCK'
+## Verdict
+- **Target identity** — T
+- **Round reached** — 1
+- **Counts** — 0 severe
+- **What was fixed** — F
+- **Outstanding items** — (empty)
+- **Final line** — JUDGMENT approved
+BLOCK
+)
+check "verdict renders standard shape" "$out" "$want"
+
+run render intent-to-scopes-publish-report --value slug=intent-x --value epic_number=9 --value epic_title=Payments --value slices='#10 Auth' --value next_slice=Auth --value partial='none'
+want=$(cat <<'BLOCK'
+## Intent published
+**Intent file**  
+`intent/intent-x.md` (read it with `ai-path get intent --name intent-x.md`)
+
+**Epic**  
+#9 — Payments
+
+**Slices**  
+- #10 Auth
+
+**Pick up next**  
+`grill-to-spec` on Auth, after loading the intent file.
+
+**Partial?**  
+none
+BLOCK
+)
+check "intent publish report renders standard shape" "$out" "$want"
+
+run render triage-brief --value category=bug --value priority=normal --value route=agent:spec --value why='confirmed crash' --value issue_title='Crash on save' --value body_sketch='Outcome and boundary.'
+want=$(cat <<'BLOCK'
+## Triage brief
+- Category: bug
+- Priority: normal
+- Route: agent:spec
+- Why: confirmed crash
+- Issue title: Crash on save
+- Body sketch: Outcome and boundary.
+BLOCK
+)
+check "triage brief renders standard shape" "$out" "$want"
+
+run render verify-completion-report --value source_file=spec.md --value criteria=3 --value not_covered='visual check'
+want=$(cat <<'BLOCK'
+## Verification
+- Contract: spec.md, all 3 criteria verified against tests
+- Not covered: visual check
+BLOCK
+)
+check "verify completion report renders standard shape" "$out" "$want"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

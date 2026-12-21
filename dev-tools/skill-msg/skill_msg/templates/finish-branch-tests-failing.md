@@ -7,6 +7,7 @@ values:
     description: Failure details
 ---
 
-Tests failing ({{failures}} failures). Must fix before completing:
+## Tests failing ({{failures}} failures)
+Must fix before completing:
 
 {{details}}
