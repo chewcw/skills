@@ -95,7 +95,7 @@ Default: judged — intent when the idea names two or more slices, task when it 
 1. **Intent is settled before any slice is cut.** A slice inherits its boundary from the intent. Cut first and every slice argues for a different product.
 2. **One editable copy, one frozen archive.** The file is the copy people edit. The epic issue holds no intent text in its body, only an index. Every revision is posted to the epic thread as its own comment, full text, and that comment is never edited again. Each copy has one writer and one lifetime, so neither can drift from the other.
 3. **Every slice carries a boundary.** Outcome plus an explicit "does not do". A slice with no "does not do" hands the next rung a scope fight.
-4. **3–7 slices. Coarse.** Not 27. What you cannot phrase sharply yet goes in the intent file's **Fog** section and graduates later. A big ticket list goes stale faster than it gets done.
+4. **3–7 slices. Coarse.** Not 27. What you cannot phrase sharply goes in the intent file's **Fog** section and graduates later. A big ticket list goes stale faster than it gets done.
 5. **Fog is not a ticket, and out-of-scope is not fog.** Ticket when you can state the question sharply today. Fog when you can see the area but not the shape. Out of scope when the intent rules it out.
 6. **Slices are capability, not layer or phase.** "Search by tag", not "the database work", not "phase 1".
 7. **Facts are yours. Decisions are theirs.** Read the repo, the docs, the tracker. Never ask what you can find. Never decide what is the user's call.
@@ -206,7 +206,7 @@ CONFIDENCE: ~<n>% — <what is still loose, if anything>
 Yes / no / refine?
 ```
 
-Do not align the fields into a column and do not squeeze two answers onto one line. The restate is the last cheap place to catch a wrong reading, and it is read once, at speed.
+Do not align the fields into a column and do not squeeze two answers onto one line. The restate is the last cheap place to catch a wrong reading, and it is read once.
 
 **Gate A.** Only a plain yes passes. Treat these as not-yes and re-ask with two concrete options:
 
@@ -219,7 +219,7 @@ Loop until an explicit yes. Do not cut slices on a maybe.
 
 ## Phase B — Slices, coarse and bounded
 
-**Step 1. A breadth-first pass.** One round of numbered questions about the whole space, not depth on any one thread. The point is to find the seams, not to design each piece. Useful branches:
+**Step 1. A breadth-first pass.** One round of numbered questions about the space, not depth on any one thread. The point is to find the seams, not to design each piece. Useful branches:
 
 - The first outcome a user could see. What is the smallest thing that proves the idea?
 - What in the idea is riskiest, most unsure, or least understood?
@@ -227,15 +227,15 @@ Loop until an explicit yes. Do not cut slices on a maybe.
 - What must exist before anything else can work?
 - Which parts are you unsure you even want? (These go to Fog, not to tickets.)
 
-**Step 2. Write each question so it stands on its own.** A one-line question with a one-word guess is not enough at this rung. A Phase B answer decides a slice boundary, and a boundary read wrong costs a whole spec. Each question carries a body, read in this order, as short paragraphs:
+**Step 2. Write each question so it stands on its own.** A one-line question with a one-word guess is not enough. A Phase B answer decides a slice boundary, and a boundary read wrong costs a whole spec. Each question carries a body, read in this order, as short paragraphs:
 
 Render each Phase B question with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-design-question`.
 
 Rules for the body:
 
 - **Intent level, not design level.** Options are different slice shapes, not implementation choices. "`BEGIN IMMEDIATE` or a retry loop" belongs in `grill-to-spec`. "One migration slice or two" belongs here.
-- **Written for someone who has not opened the repo.** Every fact the answer depends on sits in the body. If they would have to read code to choose, the body is not finished.
-- **Restate, never cite.** Every fact from Phase A, from the repo, or from the last turn is written out again in a clause. Letters and numbers from earlier turns are addresses into a message the reader no longer has.
+- **Written for someone who has not opened the repo.** Every fact it depends on sits in the body. If they would have to read code to choose, the body is not finished.
+- **Restate, never cite.** Every fact from Phase A, from the repo, or from the last turn is written in a clause. Letters and numbers from earlier turns are addresses into a message the reader no longer has.
 - **Plain words over shorthand.** Expand the term the first time: "the refusal you gave — no second driver key" beats "refusal (c)". If the reader needs a glossary to answer, rewrite the question.
 - **A plain yes accepts your recommendation.** Word it that way. Put the cost of the rejected option in the body, so the user sees what they turned down.
 - **Keep a round to about six questions.** Past that, group them under short headings by branch. Past about eight, the idea is more than one effort: say so and ask which part is the real product.
@@ -251,9 +251,9 @@ Every candidate has to pass all five:
 - [ ] **One spec, one plan**: roughly 12 tasks or fewer once specced.
 - [ ] **No hidden dependency** on an undecided fog item. If it has one, either the fog item becomes a slice, or this slice becomes blocked.
 
-Over about 7 candidates, the idea is not one effort. Cut the destination, not the list: say so, and ask which part is the real product. The rest is still Fog or a second intent.
+Over 7 candidates, the idea is not one effort. Cut the destination, not the list: say so, and ask which part is the product. The rest is still Fog or a second intent.
 
-**Step 4. Name the edges.** For each slice, list the slices that must finish first. Order by risk, not by convenience: the slice that proves or kills the idea goes early, even if it is not the easiest. A slice that blocks nothing and is blocked by nothing is the first one.
+**Step 4. Name the edges.** For each slice, list the slices that must finish first. Order by risk, not by convenience: the slice that proves or kills the idea goes early. A slice that blocks nothing and is blocked by nothing is the first one.
 
 **Step 5. Set the fog aside.** Write down what the answers pushed out of reach: the area you can see, the question you cannot phrase yet. Do not pre-slice it. One patch may become three tickets later, or none.
 
@@ -267,7 +267,7 @@ Render the slice set with `uvx --from chewcw-skill-msg@latest skill-msg render i
 
 Write no implementation code, and no spec, in this phase.
 
-1. **Write the intent file** with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). Keep the file under about 150 lines: every later slice session loads it in one read. A revision bump passes `--force`.
+1. **Write the intent file** with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). Keep the file under about 150 lines: every later slice session loads it in one read. A revision bump passes `--force`. The intent file carries an updated field and Hard limits. Each slice states Why this slice exists.
 2. **Write the epic body** as an index only, and the revision comment as the whole file. See the issue contract.
 3. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Then add the blocking edges in a second pass, because issues need numbers before they can reference each other.
 4. **Report** in this shape, one item per line:

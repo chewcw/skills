@@ -26,13 +26,15 @@ and the branch is kept. The script never fetches, so a stale remote-tracking
 ref gives the old
 answer rather than a wrong delete.
 
-The sweep set comes from `ai-path env`, so a repository that moves a directory,
-by file or by environment variable, is handled without editing this file.
-Directories outside the main checkout are skipped, and `.ai`/`.study` stay in the
-list so a run with neither `ai-path` nor `uvx` behaves the same.
+The sweep set comes from the `env` call to ai-path through uvx, so a repository
+that moves a directory, by file or by environment variable, is handled without
+editing this file. Directories outside the main checkout are skipped, and
+`.ai`/`.study` stay in the list. A run that cannot run uvx stops before the
+sweep, so no state is lost silently.
 
 Exit codes: 0 done, 1 usage, 2 no such worktree, 3 unsafe target,
-4 uncommitted branch content, 5 conflict outside `.ai/`, 6 a git command failed.
+4 uncommitted branch content, 5 conflict outside `.ai/`, 6 a git command failed,
+7 uvx is missing or an ai-path call through uvx failed.
 Non-zero always means the worktree is still on disk.
 """
 
@@ -64,6 +66,7 @@ EXIT_UNSAFE = 3
 EXIT_BLOCKED = 4
 EXIT_CONFLICT = 5
 EXIT_GIT = 6
+EXIT_UVX = 7
 
 USAGE = __doc__.split("Exit codes:")[0].strip()
 
@@ -126,17 +129,23 @@ def resolve(entries, path_arg, branch):
 
 
 def _ai_path(main, *args):
-    """stdout of one ai-path call, or "" when no runner or a failed call."""
-    exe = shutil.which("ai-path")
-    argv = [exe] if exe else (
-        ["uvx", "--from", "chewcw-ai-path@latest", "ai-path"]
-        if shutil.which("uvx") else None
-    )
-    if not argv:
-        return ""
-    r = subprocess.run([*argv, *args], capture_output=True, text=True,
-                       cwd=str(main))
-    return r.stdout if r.returncode == 0 else ""
+    """stdout of one ai-path call through uvx.
+
+    Stops the run when uvx is missing or the call fails. A silent empty
+    answer would sweep only the fallback dirs and drop relocated state.
+    """
+    call = "uvx --from chewcw-ai-path@latest ai-path " + " ".join(args)
+    if shutil.which("uvx") is None:
+        print(f"error: uvx is missing; cannot run `{call}`", file=sys.stderr)
+        raise SystemExit(EXIT_UVX)
+    r = subprocess.run(["uvx", "--from", "chewcw-ai-path@latest", "ai-path",
+                        *args], capture_output=True, text=True, cwd=str(main))
+    if r.returncode != 0:
+        detail = r.stderr.strip()
+        print(f"error: `{call}` failed ({r.returncode})"
+              + (f": {detail}" if detail else ""), file=sys.stderr)
+        raise SystemExit(EXIT_UVX)
+    return r.stdout
 
 
 def inside_main(main, value):
@@ -151,7 +160,7 @@ def inside_main(main, value):
 def env_dirs(main):
     """Directories `ai-path env` reports that sit inside the main checkout.
 
-    One call, so the environment beats the settings file inside ai-path and this
+    One call, so the environment beats the settings file inside the tool and this
     file keeps no copy of the rules. A kind served by a backend with no local
     directory prints nothing, and has nothing to sweep.
     """
@@ -164,13 +173,13 @@ def env_dirs(main):
     return dirs
 
 
-# Kinds `ai-path env` never reports. Their default directories sit outside the
+# Kinds the `env` call never reports. Their default directories sit outside the
 # `.ai` fallback, so without them a sweep would drop that state with the worktree.
 EXTRA_KINDS = ("plan-pack", "roadmap")
 
 
 def address_dirs(main):
-    """Directories for EXTRA_KINDS, from `ai-path address`.
+    """Directories for EXTRA_KINDS, from the `address` call through uvx.
 
     The address names the backend, so a kind served elsewhere is skipped instead
     of being written to a guessed directory.

@@ -43,7 +43,7 @@ Structure:
 
 Render the PR body with `uvx --from chewcw-skill-msg@latest skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for a matching bundle.
 
-Fill it from repo evidence. Merge and Evidence stay optional. Keep the creation command below unchanged.
+Fill the fields for `uvx --from chewcw-skill-msg@latest skill-msg render pr-body` from repo evidence. Keep the creation command below unchanged.
 
 Under What, one outcome paragraph in behavior terms.
 Under Why, one or two sentences with the issue link.
@@ -59,7 +59,7 @@ When `finish-branch` passes `merge_strategy`, insert after `## How` and before `
 Preferred merge strategy: <value> (<selected by human|recommended>).
 ```
 
-Merge and Evidence only when this step already calls for them.
+Add Merge and Evidence only when this step calls for them.
 
 With no handed-off strategy, insert nothing.
 
@@ -185,7 +185,7 @@ A hit stops the push. Delete the secret, clean history for that file, and scan a
 
 ## 4. Post-Merge: hand it to finish-branch
 
-A merge ends the branch, not only the review. `finish-branch` step 6 owns verification and cleanup. Do not run its cleanup script from here.
+A merge ends the branch, not only the review. `finish-branch` step 6 owns verification and cleanup. Do not run its cleanup script.
 
 **Read the spec against main before anything else.** Open the spec. Read each user story against the merged tree. A failed step means the landing is not done.
 
@@ -206,7 +206,7 @@ Green exits 0. Red names the failing test. Investigate. Timeout names the rechec
 
 Run cleanup with `--delete-branch`. Copy its `copied`, `identical`, `conflict`, and `blocked` lines into the reply. The script accepts three proofs that the work is on base. Ancestry covers a merge commit, a rebase, or a fast-forward. An identical patch covers a squash merge. The same tree as base covers a rebase that rewrites every commit. A branch with a commit after the squash prints `kept (content not on <base>)` and stays. It holds work base does not. When the local base only lags `origin/<base>`, the line says so and names the pull. A forge merge reaches the remote first.
 
-Do not claim all agent state lives in the main checkout unless those lines show it copied or identical.
+Do not claim agent state lives in the main checkout unless those lines show it copied or identical.
 
 ## Common Rationalizations
 

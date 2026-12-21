@@ -61,7 +61,7 @@ The agent files and routes. It does not implement, and it does not plan.
 uvx --from chewcw-work-queue@latest work-queue search --query "<two or three concepts>"
 ```
 
-2. Render the gate body with `uvx --from chewcw-artefact@latest artefact format --kind gate --target issue`. Fill the skeleton. Write it to the same temp path as before.
+2. Render the gate body with `uvx --from chewcw-artefact@latest artefact format --kind gate --target issue`. Fill the skeleton. The gate body carries Outcome, Boundary, and Notes. Write it to the same temp path as before.
 
 3. Check it before creating anything:
 
@@ -105,7 +105,7 @@ gets built.
 
 One short file, then the work happens here.
 
-Render the inline body first with `uvx --from chewcw-artefact@latest artefact format --kind inline --target file --body-only`. Fill only the body. Feed only the filled body to the same `uvx --from chewcw-ai-path@latest ai-path ai-write inline` command as before. The tool writes the frontmatter. Never type it.
+Render the inline body first with `uvx --from chewcw-artefact@latest artefact format --kind inline --target file --body-only`. Fill only the body. The inline body carries Objective, Boundary, Success criteria, Testing, and Tasks. Feed only the filled body to the same `uvx --from chewcw-ai-path@latest ai-path ai-write inline` command as before. The tool writes the frontmatter. Never type it.
 
 If that run fails, stop and report.
 
@@ -142,11 +142,13 @@ Report the issue number and one line saying why it stopped. Do not choose inline
 not choose file-and-spec. `human:triage` is the only honest destination, because the
 routing decision needs a person.
 
+The fallback is an inbox body, not a queued issue.
+
 **When the tracker is missing** (exit 2 from `work-queue`: no `gh`, not authenticated, no
 repository), park nothing. Write the ask through
 `uvx --from chewcw-ai-path@latest ai-path ai-write inbox` and stop:
 
-Render the inbox body with `uvx --from chewcw-artefact@latest artefact format --kind inbox --target file --body-only`. Fill it. Write it to `/tmp/gate-<slug>.md`. Then feed that filled body file to the same `uvx --from chewcw-ai-path@latest ai-path ai-write inbox` command as before.
+Render the inbox body with `uvx --from chewcw-artefact@latest artefact format --kind inbox --target file --body-only`. Fill it. The inbox body carries What, Where seen, and Why not now, with status, captured, title, and kind fields. Write it to `/tmp/gate-<slug>.md`. Then feed that filled body file to the same `uvx --from chewcw-ai-path@latest ai-path ai-write inbox` command as before.
 
 ```bash
 uvx --from chewcw-ai-path@latest ai-path ai-write inbox --name <YYYY-MM-DD-HHMMSS>-<slug>.md --field title="<name>" < /tmp/gate-<slug>.md

@@ -1,4 +1,4 @@
-<!-- Vendored copy of a shared contract. Keep this copy in sync with the `spec-to-issue`, `spec-from-issue`, and `triage` copies. This copy keeps its own skill installable on its own. -->
+<!-- Vendored copy of a shared contract. The contract originally lived in `grill-to-spec`. Keep this copy in sync with the other two copies. The three copies live in `spec-to-issue`, `spec-from-issue`, and `triage`. This copy keeps its own skill installable on its own. -->
 
 # Publishing the spec to a GitHub issue
 

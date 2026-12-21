@@ -526,6 +526,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "as a child of the epic",
             "Tracked as sub-issues of this epic",
             "include that version in your report",
+            "uvx --from chewcw-artefact@latest artefact format --kind intent --target file",
+            "uvx --from chewcw-artefact@latest artefact format --kind slice --target issue",
             "uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue",
         ],
     },
@@ -615,6 +617,36 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "include that version in your report",
         ],
     },
+    "test-driven-development": {
+        "SKILL.md": [
+            "uvx --from chewcw-artefact@latest artefact format --kind inline --target file",
+            "uvx --from chewcw-artefact@latest artefact format --kind gate --target issue",
+        ],
+        "references/entry-gate.md": [
+            "uvx --from chewcw-artefact@latest artefact format --kind gate --target issue",
+            "uvx --from chewcw-artefact@latest artefact format --kind inbox --target file --body-only",
+        ],
+    },
+    "release": {
+        "SKILL.md": [
+            "uvx --from chewcw-artefact@latest artefact format --kind release-notes --target file",
+        ],
+    },
+    "demo-evidence": {
+        "SKILL.md": [
+            "uvx --from chewcw-artefact@latest artefact format --kind evidence-summary --target file",
+        ],
+    },
+    "documentation-and-adrs": {
+        "SKILL.md": [
+            "uvx --from chewcw-artefact@latest artefact format --kind adr --target file",
+        ],
+    },
+    "master-plan": {
+        "SKILL.md": [
+            "uvx --from chewcw-artefact@latest artefact format --kind pack-index --target file",
+        ],
+    },
     "glossary": {
         "SKILL.md": [
             "uvx --from chewcw-artefact@latest artefact format --kind glossary --target file",
@@ -695,7 +727,7 @@ def message_check(skill: Path) -> list[str]:
             if removed in text:
                 errors.append(
                     f"{path.relative_to(REPO).as_posix()}: removed command "
-                    f"`{removed}`; use `skill-msg render <type>`")
+                    f"`{removed}`; use `uvx --from chewcw-skill-msg@latest skill-msg render <type>`")
     return errors
 
 QUALIFIED_PROGRESS_FILES: dict[str, list[str]] = {

@@ -94,16 +94,17 @@ At the initiative root, beside the version folders: `CURRENT` (which version is 
 
 ## Runtime
 
-**Phase 0 — Intake.** No questions. Read whatever arrived: pasted text, file paths, links, a PRD, a ticket, the repo. Print one screen: *known · will guess · must ask*. Nothing else.
+**Phase 0 — Intake.** No questions. Read what arrived: pasted text, file paths, links, a PRD, a ticket, the repo. Print one screen: *known · will guess · must ask*. Nothing else.
 
-**Phase 1 — Five facts.** One question at a time, in the shape `references/questions.md` gives. Boundary first. Twelve questions maximum for the whole run. Past twelve it becomes an `A#`. Never ask for a delivery date, a budget, a headcount, or how long the work takes. Those are the receiving team's to decide, and `references/questions.md` says why in full.
+**Phase 1 — Five facts.** One question at a time, in the shape `references/questions.md` gives. Boundary first. Twelve questions maximum. Past twelve it becomes an `A#`. Never ask for a delivery date, a budget, a headcount, or how long the work takes. Those are the receiving team's to decide, and `references/questions.md` says why in full.
 
-**Phase 2 — Draft.** All seven documents. Every guess carries `[ASSUMPTION A#]`, every gap carries `OPEN O#` with an owner and a date, every handed-away decision carries `[DELEGATED D#]`. Every `WP-` names its `Spec` section. Each graph-shaped section carries its `mermaid` block, drawn from the text rather than from memory. Nothing states an effort: no dev-days, no range, no total, no "roughly three weeks". Capacity stays: `2.1M rows`, `50 rps`, and a 90-day window are what the receiver sizes from. A blank section is a defect. A sized one is a different defect.
+**Phase 2 — Draft.** All seven documents. Every guess carries `[ASSUMPTION A#]`, every gap carries `OPEN O#` with an owner and a date, every handed-away decision carries `[DELEGATED D#]`. Every `WP-` names its `Spec` section. Each graph-shaped section carries its `mermaid` block, drawn from the text rather than from memory. Nothing states an effort: no dev-days, no range, no total, no "roughly three weeks". Capacity stays: `2.1M rows`, `50 rps`, and a 90-day window. A blank section is a defect. A sized one is a different defect.
 
 Render the index skeleton with `uvx --from chewcw-artefact@latest artefact format --kind pack-index --target file`. Fill it from `references/pack-format.md` and the index page template rules.
 Sections in order: Read this if you are, Decisions, Load-bearing assumptions, Vocabulary, Where things live.
 Then: Changed since the last seal, Hand this to an agent, Phases, Trace summary, Start here, What you owe back.
 Lines: **Summary (30 seconds):**, **This pack is:**, **This pack is not:**. Tables: Read this if you are, Decisions, Vocabulary, Phases.
+Frontmatter: pack, title, status, version, date, requester, tech_lead, source_artifacts, questions_asked.
 
 **Phase 3 — Correction pass.** Name the three to five draft claims with the highest downstream impact and ask about those only. Everything unflagged stands unless the human volunteers a change.
 

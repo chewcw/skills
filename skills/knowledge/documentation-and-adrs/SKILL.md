@@ -31,7 +31,7 @@ Document decisions, not just code. The most valuable documentation captures the 
 
 ## Architecture Decision Records (ADRs)
 
-ADRs capture the reasoning behind significant technical decisions. They're the highest-value documentation you can write.
+ADRs capture the reasoning behind significant technical decisions.
 
 ### When to Write an ADR
 
@@ -54,7 +54,7 @@ If the available evidence conflicts and config cannot reconcile it, surface the 
 
 Store an ADR with `uvx --from chewcw-ai-path@latest ai-path put decisions --name <file>`, and read one with `uvx --from chewcw-ai-path@latest ai-path get decisions --name <file>`. Continue the existing numbering and naming pattern. Use sequential numbering when the repo has none:
 
-Render the ADR skeleton with `uvx --from chewcw-artefact@latest artefact format --kind adr --target file`. Fill it. Match the existing convention first, as this skill already requires.
+Render the ADR skeleton with `uvx --from chewcw-artefact@latest artefact format --kind adr --target file`. Fill it. Match the existing convention first. The ADR carries Status, Date, Context, Decision, Alternatives Considered, and Consequences.
 
 ### ADR Lifecycle
 

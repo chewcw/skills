@@ -33,7 +33,7 @@ git worktree add /tmp/before "$(git merge-base HEAD origin/main)"
 ```
 
 Name both paths in `summary.md`. A one-sided capture is fine when the base branch had nothing to
-show, and the summary says which side is missing and why.
+show, and the summary says which side is missing and why. The summary lines are Medium:, Surface:, Checked:, Not checked:, and Run:.
 
 ## Command shapes worth getting right
 

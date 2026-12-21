@@ -40,13 +40,14 @@ MD
 run() { out=$(python3 "$script" --root "$tmp" "$@" 2>&1); code=$?; }
 
 run --check; check "check fails on drift" "$code" "1"
+printf '    uv tool install chewcw-ai-path@latest ai-path\n' >> "$tmp/skills/b/SKILL.md"
 run;         check "rewrite exits 0" "$code" "0"
 run --check; check "check passes after rewrite" "$code" "0"
 
 check "indented line rewritten" \
   "$(grep -c '^    uvx --from chewcw-work-queue@latest work-queue$' "$tmp/skills/a/SKILL.md")" "1"
 check "inline reference rewritten" \
-  "$(grep -v '^compatibility:' "$tmp/skills/b/SKILL.md" | grep -c 'chewcw-ai-path@latest')" "2"
+  "$(grep -v '^compatibility:' "$tmp/skills/b/SKILL.md" | grep -c 'chewcw-ai-path@latest')" "3"
 check "compatibility inserted" \
   "$(grep '^compatibility: ' "$tmp/skills/a/SKILL.md")" \
   "compatibility: Requires work-queue via uvx. Run with uvx --from chewcw-work-queue@latest work-queue"
@@ -56,7 +57,6 @@ check "compatibility replaced for both" \
 check "uvx form rewritten" \
   "$(grep -c 'uvx --from chewcw-work-queue@latest work-queue docs' "$tmp/skills/b/SKILL.md")" "1"
 check "frontmatter still closed" "$(grep -c '^---$' "$tmp/skills/a/SKILL.md")" "2"
-printf '    uv tool install chewcw-ai-path@latest ai-path\n' >> "$tmp/skills/b/SKILL.md"
 check "install lead stays untouched" \
   "$(grep -c '^    uv tool install chewcw-ai-path@latest ai-path$' "$tmp/skills/b/SKILL.md")" "1"
 

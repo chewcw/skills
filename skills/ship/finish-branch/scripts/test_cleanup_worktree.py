@@ -24,9 +24,57 @@ def git(repo, *args):
                           text=True, check=True)
 
 
+STUB_BIN = [None]
+
+
+def write_uvx_stub(bindir: Path):
+    """A stand-in `uvx` that answers the ai-path calls the script makes.
+
+    It reads `.ai-paths` in the directory it runs from (the main checkout),
+    honours `AI_<KIND>_DIR` overrides, and reports the default plan-pack
+    directory. Success cases put it first on PATH.
+    """
+    bindir.mkdir(parents=True, exist_ok=True)
+    stub = bindir / "uvx"
+    stub.write_text('''#!/usr/bin/env python3
+import os, sys
+args = sys.argv[1:]
+if args[:1] == ["--from"]:
+    args = args[2:]
+if not args or args[0] != "ai-path" or len(args) < 2:
+    print("stub uvx: unexpected call " + " ".join(sys.argv[1:]), file=sys.stderr)
+    raise SystemExit(2)
+cmd = args[1:]
+cwd = os.getcwd()
+config = {}
+cfg = os.path.join(cwd, ".ai-paths")
+if os.path.exists(cfg):
+    for line in open(cfg):
+        key, sep, value = line.partition("=")
+        if sep and key.strip():
+            config[key.strip()] = value.strip()
+def resolve(kind, default_rel):
+    rel = os.environ.get("AI_" + kind.upper() + "_DIR") or config.get(kind) or default_rel
+    return rel if os.path.isabs(rel) else os.path.join(cwd, rel)
+if cmd[0] == "env":
+    for kind, rel in config.items():
+        print(f"{kind}={resolve(kind, rel)}")
+elif cmd[0] == "address" and len(cmd) == 2:
+    default = "docs/plan/pack" if cmd[1] == "plan-pack" else ".ai/roadmap"
+    print(f"fs:{resolve(cmd[1], default)}")
+else:
+    print("stub uvx: unsupported ai-path call " + " ".join(cmd), file=sys.stderr)
+    raise SystemExit(2)
+''')
+    stub.chmod(0o755)
+
+
 def run(*args, cwd=None, env=None):
+    effective = dict(os.environ if env is None else env)
+    if STUB_BIN[0] is not None and not effective.get("CW_SKIP_UVX_STUB"):
+        effective["PATH"] = f"{STUB_BIN[0]}:{effective.get('PATH', '')}"
     return subprocess.run([sys.executable, str(HERE / "cleanup_worktree.py"), *args],
-                          cwd=str(cwd), capture_output=True, text=True, env=env)
+                          cwd=str(cwd), capture_output=True, text=True, env=effective)
 
 
 def make_repo(root: Path) -> Path:
@@ -78,7 +126,13 @@ def repo_case(fn):
         print(fn.__name__.replace("_", " "))
         with tempfile.TemporaryDirectory(prefix="cw-") as tmp:
             root = Path(tmp)
-            fn(root, make_repo(root))
+            stub_bin = root / "stubbin"
+            write_uvx_stub(stub_bin)
+            STUB_BIN[0] = str(stub_bin)
+            try:
+                fn(root, make_repo(root))
+            finally:
+                STUB_BIN[0] = None
     wrapper.__name__ = fn.__name__
     return wrapper
 
@@ -219,17 +273,37 @@ def a_second_run_copies_nothing(root, repo):
 
 
 @repo_case
-def without_ai_path_the_default_dirs_are_swept(root, repo):
+def without_uvx_the_run_fails_naming_uvx(root, repo):
     wt = add_worktree(repo)
     write(wt / ".ai" / "sdd" / "p" / "ledger.md", "task 1 complete\n")
     bindir = root / "bin"
     bindir.mkdir()
     os.symlink(shutil.which("git"), bindir / "git")
-    env = dict(os.environ, PATH=str(bindir))
+    env = dict(os.environ, PATH=str(bindir), CW_SKIP_UVX_STUB="1")
     result = run(str(wt), cwd=repo, env=env)
-    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
-    check("sdd ledger copied",
-          (repo / ".ai" / "sdd" / "p" / "ledger.md").exists())
+    check("exit nonzero", result.returncode == 7, result.stdout + result.stderr)
+    check("failure names uvx", "uvx" in result.stderr, result.stderr)
+    check("worktree kept", wt.exists())
+    check("nothing copied",
+          not (repo / ".ai" / "sdd" / "p" / "ledger.md").exists())
+
+
+@repo_case
+def a_failing_uvx_run_fails_naming_uvx(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "sdd" / "p" / "ledger.md", "task 1 complete\n")
+    bindir = root / "bin"
+    bindir.mkdir()
+    os.symlink(shutil.which("git"), bindir / "git")
+    failing = bindir / "uvx"
+    failing.write_text("#!/bin/sh\necho boom >&2\nexit 3\n")
+    failing.chmod(0o755)
+    env = dict(os.environ, PATH=str(bindir), CW_SKIP_UVX_STUB="1")
+    result = run(str(wt), cwd=repo, env=env)
+    check("exit nonzero", result.returncode == 7, result.stdout + result.stderr)
+    check("failure names uvx", "uvx" in result.stderr, result.stderr)
+    check("run failure is shown", "boom" in result.stderr, result.stderr)
+    check("worktree kept", wt.exists())
 
 
 def ignore_agent_dirs(repo):
@@ -549,7 +623,8 @@ def main():
                     a_dry_run_writes_nothing,
                     the_keep_flag_preserves_the_directory,
                     a_second_run_copies_nothing,
-                    without_ai_path_the_default_dirs_are_swept,
+                    without_uvx_the_run_fails_naming_uvx,
+                    a_failing_uvx_run_fails_naming_uvx,
                     a_relocated_kind_is_swept,
                     an_environment_override_decides_the_sweep,
                     a_plan_pack_is_swept_from_its_default_directory,

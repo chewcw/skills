@@ -38,7 +38,7 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/define/spec-from-issue/references" \
   "$tmp/skills/plan/architect" \
   "$tmp/skills/plan/arena"
-for d in build/test-driven-development/references define/grill-to-spec review/dual-blind-review review/security-review review/verify-completion ship/demo-evidence ship/ship intake/triage/references; do
+for d in build/test-driven-development/references define/grill-to-spec review/dual-blind-review review/security-review review/verify-completion ship/demo-evidence ship/ship ship/release knowledge/documentation-and-adrs plan/master-plan intake/triage/references; do
   mkdir -p "$tmp/skills/$d"
 done
 # The fake executing-plans fixture carries no flat site, while the real
@@ -53,7 +53,8 @@ for line in ('    "skills/build/executing-plans/SKILL.md": 1,\n',
              '    "skills/define/grill-to-spec/SKILL.md": 1,\n',
              '    "skills/intake/triage/SKILL.md": 11,\n',
              '    "skills/intake/triage/references/routes.md": 6,\n',
-             '    "skills/intake/capture/SKILL.md": 7,\n'):
+             '    "skills/intake/capture/SKILL.md": 7,\n',
+             '    "skills/knowledge/documentation-and-adrs/SKILL.md": 5,\n'):
     t = t.replace(line, '', 1)
 p.write_text(t)
 PY
@@ -340,22 +341,38 @@ printf '%s\n' \
   'Fallback, for a run with no tool. Headings: What, Why, How, Merge, Tests, Review, Evidence.' \
   >> "$tmp/skills/ship/ship/SKILL.md"
 
-printf '%s\n' '`work_queue_version` from `work-queue --version`.' >> "$tmp/skills/define/spec-to-issue/SKILL.md"
-printf '%s\n' '`work_queue_version` from `work-queue --version`.' >> "$tmp/skills/define/spec-from-issue/SKILL.md"
-printf '%s\n' '`work_queue_version` from `work-queue --version`.' >> "$tmp/skills/intake/triage/SKILL.md"
+printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-to-issue/SKILL.md"
+printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-from-issue/SKILL.md"
+printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/intake/triage/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/intake/capture/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/review/code-review/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/review/security-review/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/define/grill-to-spec/SKILL.md"
-printf '%s\n' 'include that version in your report' 'work-queue url --issue <slice>' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'include that version in your report' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Include that version in your report' >> "$tmp/skills/ship/finish-branch/SKILL.md"
+for spec in ship/release knowledge/documentation-and-adrs plan/master-plan; do name=${spec##*/}; printf '%s\n' '---' "name: $name" "description: fake $name" '---' > "$tmp/skills/$spec/SKILL.md"; done
+printf '%s\n' \
+  'Render with `uvx --from chewcw-artefact@latest artefact format --kind release-notes --target file`.' \
+  'Fallback, for a run with no tool. Headings: Rollback plan, What shipped, Observation window, Surprises.' \
+  >> "$tmp/skills/ship/release/SKILL.md"
+printf '%s\n' \
+  'Render with `uvx --from chewcw-artefact@latest artefact format --kind adr --target file`.' \
+  'Fallback, for a run with no tool. Headings: Status, Date, Context, Decision, Alternatives Considered, Consequences.' \
+  >> "$tmp/skills/knowledge/documentation-and-adrs/SKILL.md"
+printf '%s\n' \
+  'Render with `uvx --from chewcw-artefact@latest artefact format --kind pack-index --target file`.' \
+  'Fallback, for a run with no tool. Sections: Read this if you are, Decisions, Load-bearing assumptions, Vocabulary, Where things live.' \
+  'More sections: Changed since the last seal, Hand this to an agent, Phases, Trace summary, Start here, What you owe back.' \
+  'Fields: pack, title, status, version, date, requester, tech_lead, source_artifacts, questions_asked.' \
+  'Lines: **Summary (30 seconds):**, **This pack is:**, **This pack is not:**.' \
+  >> "$tmp/skills/plan/master-plan/SKILL.md"
 
 cp -R "$tmp/skills" "$pristine/skills"
 restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "21 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "24 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -587,6 +604,31 @@ for pair in \
   run_gate
   check "missing needle fails the gate: $needle" "$code" "1"
   check_contains "failure names the lost needle: $needle" "$out" "$needle"
+done
+reset_gate
+restore
+
+# Format command contracts: a lost render command needle fails the gate.
+echo "format command contracts"
+reset_gate
+for pair in \
+  "build/test-driven-development/SKILL.md|uvx --from chewcw-artefact@latest artefact format --kind inline --target file" \
+  "build/test-driven-development/SKILL.md|uvx --from chewcw-artefact@latest artefact format --kind gate --target issue" \
+  "build/test-driven-development/references/entry-gate.md|uvx --from chewcw-artefact@latest artefact format --kind gate --target issue" \
+  "build/test-driven-development/references/entry-gate.md|uvx --from chewcw-artefact@latest artefact format --kind inbox --target file --body-only" \
+  "ship/demo-evidence/SKILL.md|uvx --from chewcw-artefact@latest artefact format --kind evidence-summary --target file" \
+  "ship/release/SKILL.md|uvx --from chewcw-artefact@latest artefact format --kind release-notes --target file" \
+  "knowledge/documentation-and-adrs/SKILL.md|uvx --from chewcw-artefact@latest artefact format --kind adr --target file" \
+  "plan/master-plan/SKILL.md|uvx --from chewcw-artefact@latest artefact format --kind pack-index --target file" \
+  "define/intent-to-scopes/SKILL.md|uvx --from chewcw-artefact@latest artefact format --kind intent --target file" \
+  "define/intent-to-scopes/SKILL.md|uvx --from chewcw-artefact@latest artefact format --kind slice --target issue"; do
+  file=${pair%%|*}
+  needle=${pair#*|}
+  restore
+  drop_needle "$file" "$needle"
+  run_gate
+  check "missing format needle fails the gate: $needle" "$code" "1"
+  check_contains "failure names the lost format needle: $needle" "$out" "$needle"
 done
 reset_gate
 restore
