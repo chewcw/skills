@@ -3136,5 +3136,86 @@ check "project scope passes preflight" "$?" "0"
 out=$(env -u QUEUE_TRACKER -u FAKEGH_SCOPES "$queue" list --stage agent:plan 2>&1)
 check "issue mode needs no project config" "$?" "0"
 
+echo "T102 a board reply without a data key is a failed read"
+newrepo; seed; "$queue" init >/dev/null
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
+  FAKEGH_SCOPES="repo,project" FAKEGH_NO_DATA=1 "$queue" list --stage agent:plan --json 2>&1)
+check "no data reply exits 2" "$?" "2"
+contains "could not read the project board for #1" "$out" "read failure is reported for the first issue"
+
+echo "T102b the flat item shape still parses"
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .project = {"items": {"2": {"item_id": "PVTI_2", "status": "Agent: Plan", "estimate": 3, "release": "2026-01-15", "assignees": []}}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 FAKEGH_SCOPES="repo,project" FAKEGH_FLAT_ITEM=1 "$queue" list --stage agent:plan --json 2>&1)
+check "flat item shape list exits 0" "$?" "0"
+contains '"status":"Agent: Plan"' "$out" "flat item shape still reads the status"
+contains '"estimate":3' "$out" "flat item shape still reads the estimate"
+contains '"release":"2026-01-15"' "$out" "flat item shape still reads the release"
+
+echo "T103 board mutations use the real project id and the issue node id"
+newrepo; seed; "$queue" init >/dev/null
+jq '.project = {"id": "PVT_real_99", "items": {}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
+check "project move exits 0" "$?" "0"
+check "addItem used the real project id" "$(jq -r '.project.mutations[0].projectId' "$FAKEGH_STATE")" "PVT_real_99"
+check "addItem used the issue node id" "$(jq -r '.project.mutations[0].contentId' "$FAKEGH_STATE")" "900002"
+check "setStatus used the real project id" "$(jq -r '.project.mutations[1].projectId' "$FAKEGH_STATE")" "PVT_real_99"
+
+echo "T104 the project scope check needs the exact project scope token"
+newrepo; seed; "$queue" init >/dev/null
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
+  FAKEGH_SCOPES="repo,read:project" "$queue" list --stage agent:plan 2>&1)
+check "read:project alone exits 2" "$?" "2"
+contains "project scope" "$out" "refusal names the missing scope"
+out=$(env -u FAKEGH_SCOPES QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
+  "$queue" list --stage agent:plan 2>&1)
+check "no scope line exits 2" "$?" "2"
+contains "project scope" "$out" "refusal names the missing scope"
+
+echo "T105 repair commands are rerunnable per target label"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/good.md
+marker_on 2 '<!-- spec: two-transports -->
+
+## Problem Statement
+x'
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:plan --spec .ai/specs/good.md 2>&1)
+check "agent:plan repair exits 3" "$?" "3"
+contains "work-queue move --issue 2 --to agent:plan --spec " "$out" "agent:plan repair carries the spec path"
+contains "good.md" "$out" "agent:plan repair names the spec file"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md 2>&1)
+check "agent:build repair exits 3" "$?" "3"
+contains "work-queue move --issue 2 --to agent:build --plan " "$out" "agent:build repair carries the plan index"
+contains "00-index.md" "$out" "agent:build repair names the plan index"
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to human:triage --reason "no artefact" 2>&1)
+check "human repair exits 3" "$?" "3"
+contains '--reason "board sync repair"' "$out" "human repair names the reason"
+
+echo "T106 assignee repair matches the trigger"
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" claim --stage agent:build --issue 2 2>&1)
+check "claim repair exits 3" "$?" "3"
+contains "work-queue claim --stage agent:build --issue 2" "$out" "add_assignee failure names the claim command"
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"] | .issues[1].assignees = ["chew-test"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" release --issue 2 --reason done 2>&1)
+check "release repair exits 3" "$?" "3"
+contains "work-queue release --issue 2 --reason done" "$out" "remove_assignee failure names the original command"
+echo "T106b a board with no Assignees field is a board failure"
+newrepo; seed; "$queue" init >/dev/null
+jq '.project = {"id": "PVT_1", "items": {}, "fields": [{"id": "PVTF_status", "name": "Status", "options": [{"id": "opt_build", "name": "Agent: Build"}]}]} | .issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$(proj "$queue" claim --stage agent:build --issue 2 2>&1)
+check "missing Assignees field exits 3" "$?" "3"
+contains "board sync failed for #2" "$out" "names the issue"
+contains "work-queue claim --stage agent:build --issue 2" "$out" "names the claim repair"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

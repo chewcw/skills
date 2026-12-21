@@ -11,6 +11,11 @@ success and store nothing. FAKEGH_DROP_SUBISSUES makes a sub-issue write report
 success without adding the child. FAKEGH_NO_REPO makes `repo view` fail, which is how we
 test the no-tracker exit. FAKEGH_FAIL_LABEL names one label whose create exits 4 with a 403 message; FAKEGH_FAIL_LABEL_TIMES is how many attempts fail first (default 1).
 FAKEGH_FAIL_READS names one failing read: `parent` fails the parent read and `sub-issues` fails the child-list read.
+FAKEGH_NO_DATA makes every GraphQL reply lack the data key, which is how we test the backend read-failure path.
+FAKEGH_FLAT_ITEM makes item reads answer with the flat item shape instead of the GraphQL shape.
+GraphQL operations are keyed off the query text: the real mutation and query
+names, with `optionId` versus `logins` for the shared update mutation, and
+`fieldValues` for item reads and `fields(first` for field reads.
 The fake matches plain words, not the real search syntax.
 """
 import json
@@ -90,6 +95,40 @@ def add_comment(d, issue, body, author):
     issue["comments"].append({"id": d["next_comment"], "body": body, "author": author})
 
 
+def default_fields():
+    """The board fields a project starts with, when the state has none."""
+    return [
+        {"id": "PVTF_status", "name": "Status", "options": [
+            {"id": "opt_spec", "name": "Agent: Spec"},
+            {"id": "opt_plan", "name": "Agent: Plan"},
+            {"id": "opt_build", "name": "Agent: Build"},
+            {"id": "opt_triage", "name": "Human: Triage"},
+        ]},
+        {"id": "PVTF_assignees", "name": "Assignees"},
+        {"id": "PVTF_estimate", "name": "Estimate"},
+        {"id": "PVTF_release", "name": "Release"},
+    ]
+
+
+def item_graphql(item, project):
+    """A flat board item as the real item query reads it: id plus fieldValues."""
+    nodes = []
+    status = item.get("status")
+    if status:
+        option_id = ""
+        for field in project.get("fields", default_fields()):
+            if (field.get("name") or "").lower() == "status":
+                for option in field.get("options") or []:
+                    if option.get("name") == status:
+                        option_id = option.get("id") or ""
+        nodes.append({"name": status, "optionId": option_id, "field": {"name": "Status"}})
+    if item.get("estimate") is not None:
+        nodes.append({"number": item["estimate"], "field": {"name": "Estimate"}})
+    if item.get("release"):
+        nodes.append({"text": item["release"], "field": {"name": "Release"}})
+    return {"id": item.get("item_id") or "", "fieldValues": {"nodes": nodes}}
+
+
 def issue_id(i):
     """A seeded issue's tracker id. It is not the number, and it does not change."""
     return i.get("id", 900000 + i["number"])
@@ -156,55 +195,67 @@ def main():
         if rest and rest[0] == "graphql":
             if os.environ.get("FAKEGH_FAIL_PROJECT"):
                 fail("fake gh: project board unavailable")
-            variables = payload.get("variables", {}) if isinstance(payload, dict) else {}
-            operation = variables.get("operation", "")
+            if os.environ.get("FAKEGH_NO_DATA"):
+                out({})
+            if not isinstance(payload, dict):
+                payload = {}
+            query = payload.get("query") or ""
+            variables = payload.get("variables") or {}
             project = d.setdefault("project", {"items": {}})
             project.setdefault("items", {})
-            default_fields = [
-                {"id": "PVTF_status", "name": "Status", "options": [
-                    {"id": "opt_spec", "name": "Agent: Spec"},
-                    {"id": "opt_plan", "name": "Agent: Plan"},
-                    {"id": "opt_build", "name": "Agent: Build"},
-                    {"id": "opt_triage", "name": "Human: Triage"},
-                ]},
-                {"id": "PVTF_estimate", "name": "Estimate"},
-                {"id": "PVTF_release", "name": "Release"},
-            ]
-            if operation == "fields":
-                fields = project.get("fields", default_fields)
-                out({"data": {"organization": {"projectV2": {"fields": {"nodes": fields}}}}})
-            if operation == "item":
-                item = project["items"].get(str(variables.get("issueNumber")))
-                out({"data": {"projectItem": item}})
-            if operation == "addItem":
+            if "addProjectV2ItemById" in query:
                 number = str(variables.get("issueNumber"))
+                if not variables.get("contentId"):
+                    fail("fake gh: addProjectV2ItemById needs a contentId")
                 if number not in project["items"]:
                     project["items"][number] = {"item_id": "PVTI_" + number, "status": None, "estimate": None, "release": None, "assignees": []}
                     save(d)
+                project.setdefault("mutations", []).append(
+                    {"operation": "addItem", "projectId": variables.get("projectId"), "contentId": variables.get("contentId")})
+                save(d)
                 out({"data": {"addProjectV2ItemById": {"item": {"id": project["items"][number]["item_id"]}}}})
-            if operation == "setStatus":
+            elif "updateProjectV2ItemFieldValue" in query:
                 number = str(variables.get("issueNumber"))
                 item = project["items"].get(number)
                 if item is None:
                     fail("fake gh: no board item for issue " + number)
-                fields_now = project.get("fields", default_fields)
-                name = None
-                for field in fields_now:
-                    for option in field.get("options") or []:
-                        if option.get("id") == variables.get("optionId"):
-                            name = option.get("name")
-                item["status"] = name
+                record = {"projectId": variables.get("projectId"), "itemId": item["item_id"], "fieldId": variables.get("fieldId")}
+                if "optionId" in variables:
+                    name = None
+                    for field in project.get("fields", default_fields()):
+                        for option in field.get("options") or []:
+                            if option.get("id") == variables.get("optionId"):
+                                name = option.get("name")
+                    if name is None:
+                        fail("fake gh: unknown optionId " + str(variables.get("optionId")))
+                    item["status"] = name
+                    record["operation"] = "setStatus"
+                    record["optionId"] = variables.get("optionId")
+                else:
+                    logins = list(variables.get("logins") or [])
+                    item["assignees"] = logins
+                    record["operation"] = "setAssignees"
+                    record["logins"] = logins
+                project.setdefault("mutations", []).append(record)
                 save(d)
                 out({"data": {"updateProjectV2ItemFieldValue": {"projectV2Item": {"id": item["item_id"]}}}})
-            if operation == "setAssignees":
+            elif "fieldValues" in query:
                 number = str(variables.get("issueNumber"))
                 item = project["items"].get(number)
                 if item is None:
-                    fail("fake gh: no board item for issue " + number)
-                item["assignees"] = variables.get("logins") or []
-                save(d)
-                out({"data": {"updateProjectV2ItemFieldValue": {"projectV2Item": {"id": item["item_id"]}}}})
-            fail("fake gh: unknown project operation: " + str(operation))
+                    out({"data": {"organization": {"projectV2": {"item": None}}}})
+                elif os.environ.get("FAKEGH_FLAT_ITEM"):
+                    # The flat item shape the seeded fake state uses.
+                    out({"data": {"projectItem": item}})
+                else:
+                    out({"data": {"organization": {"projectV2": {"item": item_graphql(item, project)}}}})
+            elif "fields(first" in query:
+                fields = project.get("fields", default_fields())
+                if not project.get("id"):
+                    project["id"] = "PVT_" + str(variables.get("number"))
+                out({"data": {"organization": {"projectV2": {"id": project["id"], "fields": {"nodes": fields}}}}})
+            else:
+                fail("fake gh: unknown graphql query: " + str(query)[:80])
         path = rest[0].split("?")[0]
         parts = path.split("/")
         if parts[:1] != ["repos"] or len(parts) < 5 or parts[3] != "issues":

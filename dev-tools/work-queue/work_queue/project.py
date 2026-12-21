@@ -6,9 +6,9 @@ and nowhere else.
 """
 
 import os
-from typing import Optional
+import sys
 
-from . import errors
+from . import artefacts, errors
 from .github import GitHubTracker, graphql, run
 
 
@@ -29,10 +29,90 @@ def project_config():
     return owner, number
 
 
+def scopes_tokens(text):
+    """The scope tokens of an `auth status` output, or None when there is no line."""
+    for line in text.splitlines():
+        if line.startswith("Token scopes:"):
+            inner = line[line.find("'") + 1:line.rfind("'")]
+            if not inner:
+                return []
+            return [t.strip() for t in inner.split(",") if t.strip()]
+    return None
+
+
+def reply_project(data):
+    """The projectV2 node of a GraphQL reply, or None when the reply has no data."""
+    if not isinstance(data, dict) or not isinstance(data.get("data"), dict):
+        return None
+    org = data["data"].get("organization")
+    if not isinstance(org, dict):
+        return None
+    project = org.get("projectV2")
+    if not isinstance(project, dict):
+        return None
+    return project
+
+
+def stage_token(label):
+    if label == "agent:spec":
+        return "spec"
+    if label == "agent:plan":
+        return "plan"
+    if label == "agent:build":
+        return "build"
+    if label.startswith("human:"):
+        return "triage"
+    return ""
+
+
+def option_for_stage(token, fields):
+    status_field = None
+    for field in fields or []:
+        if (field.get("name") or "").lower() == "status":
+            status_field = field
+            break
+    if status_field is None:
+        return None
+    for option in status_field.get("options") or []:
+        if token in (option.get("name") or "").lower():
+            return option
+    return None
+
+
+def field_id(fields, name):
+    for field in fields or []:
+        if (field.get("name") or "").lower() == name:
+            return field.get("id") or ""
+    return ""
+
+
+def status_repair(number, label):
+    """The command that re-runs the move that set this board status."""
+    repair = "work-queue move --issue " + str(number) + " --to " + label
+    if label.startswith("human:"):
+        return repair + ' --reason "board sync repair"'
+    if label == "agent:plan":
+        spec = artefacts.spec_path_for(number)
+        if spec:
+            return repair + " --spec " + spec
+    if label == "agent:build":
+        plan_dir = artefacts.plan_dir_for(number)
+        if plan_dir:
+            return repair + " --plan " + plan_dir.rstrip("/") + "/" + "00-index.md"
+    return repair
+
+
+def claim_repair(number, stage=None):
+    if stage is None:
+        stage = "agent:build"
+    return "work-queue claim --stage " + stage + " --issue " + str(number)
+
+
 FIELDS_QUERY = """
-query($owner: String!, $number: Int!, $operation: String!) {
+query($owner: String!, $number: Int!) {
   organization(login: $owner) {
     projectV2(number: $number) {
+      id
       fields(first: 50) {
         nodes {
           ... on ProjectV2SingleSelectField {
@@ -52,7 +132,7 @@ query($owner: String!, $number: Int!, $operation: String!) {
 """
 
 ITEM_QUERY = """
-query($owner: String!, $number: Int!, $issueNumber: Int!, $operation: String!) {
+query($owner: String!, $number: Int!, $issueNumber: Int!) {
   organization(login: $owner) {
     projectV2(number: $number) {
       item(issueNumber: $issueNumber) {
@@ -76,6 +156,7 @@ class GitHubProjectTracker:
         project_config()
         self._inner = inner or GitHubTracker()
         self._board_read_failed = False
+        self._project_node_id = None
 
     def __getattr__(self, name):
         return getattr(self._inner, name)
@@ -84,7 +165,7 @@ class GitHubProjectTracker:
         self._inner.preflight()
         result = run(["auth", "status"])
         text = (result.stdout or "") + (result.stderr or "")
-        if "project" not in text:
+        if "project" not in (scopes_tokens(text) or []):
             errors.envfail(
                 "the gh token has no project scope. Project mode needs it. "
                 "Run: gh auth login --scopes+=project"
@@ -95,19 +176,29 @@ class GitHubProjectTracker:
 
     def board_fields(self):
         owner, number = project_config()
-        data = self._graphql(
-            FIELDS_QUERY,
-            {"owner": owner, "number": number, "operation": "fields"},
-        )
+        data = self._graphql(FIELDS_QUERY, {"owner": owner, "number": number})
         if data is None:
             self._board_read_failed = True
             return None
+        project = reply_project(data)
+        if project is None:
+            self._board_read_failed = True
+            return None
+        self._project_node_id = project.get("id") or None
         try:
-            nodes = data["data"]["organization"]["projectV2"]["fields"]["nodes"]
+            nodes = project["fields"]["nodes"]
         except (KeyError, TypeError):
             self._board_read_failed = True
             return None
+        if not isinstance(nodes, list):
+            self._board_read_failed = True
+            return None
         return nodes
+
+    def _project_id(self):
+        if self._project_node_id is None:
+            self.board_fields()
+        return self._project_node_id or ""
 
     def board_item(self, number):
         owner, project_number = project_config()
@@ -117,18 +208,67 @@ class GitHubProjectTracker:
                 "owner": owner,
                 "number": project_number,
                 "issueNumber": int(number),
-                "operation": "item",
             },
         )
         if data is None:
             self._board_read_failed = True
             return None
-        try:
-            item = data["data"].get("projectItem")
-        except AttributeError:
+        if not isinstance(data, dict) or not isinstance(data.get("data"), dict):
+            # A reply without a data key is a failed read, not an empty board.
             self._board_read_failed = True
             return None
-        return item
+        root = data["data"]
+        item = None
+        org = root.get("organization")
+        if isinstance(org, dict):
+            project = org.get("projectV2")
+            if isinstance(project, dict):
+                item = project.get("item")
+        if item is None:
+            # The flat shape the seeded fake state uses.
+            item = root.get("projectItem")
+        if item is None:
+            return None
+        return self._item_from_reply(item)
+
+    def _item_from_reply(self, item):
+        if not isinstance(item, dict):
+            self._board_read_failed = True
+            return None
+        if "fieldValues" in item:
+            return self._item_from_graphql(item)
+        if "item_id" in item:
+            return item
+        self._board_read_failed = True
+        return None
+
+    @staticmethod
+    def _item_from_graphql(item):
+        out = {
+            "item_id": item.get("id") or "",
+            "status": None,
+            "estimate": None,
+            "release": None,
+            "assignees": [],
+        }
+        field_values = item.get("fieldValues")
+        nodes = []
+        if isinstance(field_values, dict):
+            nodes = field_values.get("nodes") or []
+        elif isinstance(field_values, list):
+            nodes = field_values
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            field = node.get("field")
+            name = (field.get("name") or "").lower() if isinstance(field, dict) else ""
+            if "number" in node and name in ("estimate", ""):
+                out["estimate"] = node["number"]
+            elif "text" in node and name in ("release", ""):
+                out["release"] = node["text"]
+            elif "name" in node and name in ("status", ""):
+                out["status"] = node["name"]
+        return out
 
     def list_issues(self, state="open", label=None):
         issues = self._inner.list_issues(state=state, label=label)
@@ -147,12 +287,39 @@ class GitHubProjectTracker:
             issue["release"] = item.get("release") if item else None
         return issues
 
-
     def _board_failure(self, number, repair):
         errors.drift(
             "board sync failed for #" + str(number)
             + ". The issue write landed. Repair: " + repair
         )
+
+    def _stage_of_issue(self, number):
+        issue = self._inner.get_issue(number) or {}
+        for name in issue.get("labels") or []:
+            if stage_token(name):
+                return name
+        return "agent:build"
+
+    def claim_repair_for(self, number):
+        return claim_repair(number, self._stage_of_issue(number))
+
+    def remove_repair_for(self, number):
+        args = list(sys.argv[1:])
+        commands = (
+            "init", "list", "search", "claim", "release", "create", "record",
+            "comment", "edit-body", "publish-spec", "recover-spec", "move",
+            "revise-spec", "icebox", "park", "kind", "priority", "link", "close",
+            "reopen", "verify", "wait", "reconcile", "triage", "url", "migrate",
+        )
+        if args and args[0] in commands:
+            return "work-queue " + " ".join(args)
+        issue = self._inner.get_issue(number) or {}
+        if (issue.get("state") or "open") == "closed":
+            return "work-queue close --issue " + str(number)
+        for name in issue.get("labels") or []:
+            if name.startswith("human:"):
+                return "work-queue park --issue " + str(number) + " --to " + name
+        return "work-queue release --issue " + str(number)
 
     def ensure_board_item(self, issue):
         number = issue["number"]
@@ -166,15 +333,17 @@ class GitHubProjectTracker:
         from .github import get_issue as raw_issue
 
         raw = raw_issue(number) or {}
+        project_id = self._project_id()
+        if not project_id:
+            return None
         data = self._graphql(
             ADD_ITEM_QUERY,
             {
                 "owner": owner,
                 "number": project_number,
-                "projectId": "PVT_" + str(project_number),
+                "projectId": project_id,
                 "contentId": str(raw.get("id") or ""),
                 "issueNumber": int(number),
-                "operation": "addItem",
             },
         )
         if data is None:
@@ -184,65 +353,74 @@ class GitHubProjectTracker:
         return created.get("item_id") if created else None
 
     def sync_status(self, number, label):
-        repair = "work-queue move --issue " + str(number) + " --to " + label
+        repair = status_repair(number, label)
         token = stage_token(label)
         fields = self.board_fields()
         option = option_for_stage(token, fields) if fields else None
-        if option is None:
+        if option is None or not fields:
             self._board_failure(number, repair)
+            return None
         issue = self._inner.get_issue(number) or {"number": number}
         item_id = self.ensure_board_item(issue)
         if item_id is None:
             self._board_failure(number, repair)
+            return None
+        field = field_id(fields, "status")
+        if not field:
+            self._board_failure(number, repair)
+            return None
+        project_id = self._project_id()
+        if not project_id:
+            self._board_failure(number, repair)
+            return None
         owner, project_number = project_config()
-        field_id = ""
-        for field in fields or []:
-            if (field.get("name") or "").lower() == "status":
-                field_id = field.get("id") or ""
-                break
         data = self._graphql(
             SET_STATUS_QUERY,
             {
                 "owner": owner,
                 "number": project_number,
-                "projectId": "PVT_" + str(project_number),
+                "projectId": project_id,
                 "itemId": item_id,
-                "fieldId": field_id,
+                "fieldId": field,
                 "optionId": option.get("id") or "",
                 "issueNumber": int(number),
-                "operation": "setStatus",
             },
         )
         if data is None:
             self._board_failure(number, repair)
+            return None
 
-    def sync_assignees(self, number, logins):
-        stage = "agent:build"
-        issue = self._inner.get_issue(number) or {}
-        for name in issue.get("labels") or []:
-            if stage_token(name):
-                stage = name
-                break
-        repair = "work-queue claim --stage " + stage + " --issue " + str(number)
+    def sync_assignees(self, number, logins, repair=None):
+        if repair is None:
+            repair = self.claim_repair_for(number)
+        fields = self.board_fields()
+        if fields is None or not field_id(fields, "assignees"):
+            self._board_failure(number, repair)
+            return None
         item_id = self.ensure_board_item({"number": number})
         if item_id is None:
             self._board_failure(number, repair)
+            return None
+        project_id = self._project_id()
+        if not project_id:
+            self._board_failure(number, repair)
+            return None
         owner, project_number = project_config()
         data = self._graphql(
             SET_ASSIGNEES_QUERY,
             {
                 "owner": owner,
                 "number": project_number,
-                "projectId": "PVT_" + str(project_number),
+                "projectId": project_id,
                 "itemId": item_id,
-                "fieldId": "PVTF_assignees",
+                "fieldId": field_id(fields, "assignees"),
                 "logins": list(logins),
                 "issueNumber": int(number),
-                "operation": "setAssignees",
             },
         )
         if data is None:
             self._board_failure(number, repair)
+            return None
 
     def add_label(self, n, label, dry):
         self._inner.add_label(n, label, dry)
@@ -277,7 +455,7 @@ class GitHubProjectTracker:
             return
         current = (self.get_issue(n) or {}).get("assignees", [])
         if login in current:
-            self.sync_assignees(n, current)
+            self.sync_assignees(n, current, repair=self.claim_repair_for(n))
 
     def remove_assignee(self, n, login, dry):
         self._inner.remove_assignee(n, login, dry)
@@ -285,10 +463,11 @@ class GitHubProjectTracker:
             return
         current = (self.get_issue(n) or {}).get("assignees", [])
         if login not in current:
-            self.sync_assignees(n, current)
+            self.sync_assignees(n, current, repair=self.remove_repair_for(n))
+
 
 ADD_ITEM_QUERY = """
-mutation($projectId: ID!, $contentId: ID!, $issueNumber: Int!, $operation: String!) {
+mutation($projectId: ID!, $contentId: ID!, $issueNumber: Int!) {
   addProjectV2ItemById(input: {projectId: $projectId, contentId: $contentId}) {
     item { id }
   }
@@ -296,7 +475,7 @@ mutation($projectId: ID!, $contentId: ID!, $issueNumber: Int!, $operation: Strin
 """
 
 SET_STATUS_QUERY = """
-mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!, $issueNumber: Int!, $operation: String!) {
+mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!, $issueNumber: Int!) {
   updateProjectV2ItemFieldValue(input: {
     projectId: $projectId, itemId: $itemId, fieldId: $fieldId,
     value: {singleSelectOptionId: $optionId}
@@ -307,7 +486,7 @@ mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!, $issu
 """
 
 SET_ASSIGNEES_QUERY = """
-mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $logins: [String!]!, $issueNumber: Int!, $operation: String!) {
+mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $logins: [String!]!, $issueNumber: Int!) {
   updateProjectV2ItemFieldValue(input: {
     projectId: $projectId, itemId: $itemId, fieldId: $fieldId,
     value: {assignees: $logins}
@@ -316,29 +495,3 @@ mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $logins: [String!]!, $iss
   }
 }
 """
-
-
-def stage_token(label):
-    if label == "agent:spec":
-        return "spec"
-    if label == "agent:plan":
-        return "plan"
-    if label == "agent:build":
-        return "build"
-    if label.startswith("human:"):
-        return "triage"
-    return ""
-
-
-def option_for_stage(token, fields):
-    status_field = None
-    for field in fields or []:
-        if (field.get("name") or "").lower() == "status":
-            status_field = field
-            break
-    if status_field is None:
-        return None
-    for option in status_field.get("options") or []:
-        if token in (option.get("name") or "").lower():
-            return option
-    return None
