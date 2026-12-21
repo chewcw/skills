@@ -9,7 +9,7 @@ import os
 from typing import Optional
 
 from . import errors
-from .github import GitHubTracker, graphql
+from .github import GitHubTracker, graphql, run
 
 
 def project_config():
@@ -79,6 +79,16 @@ class GitHubProjectTracker:
 
     def __getattr__(self, name):
         return getattr(self._inner, name)
+
+    def preflight(self):
+        self._inner.preflight()
+        result = run(["auth", "status"])
+        text = (result.stdout or "") + (result.stderr or "")
+        if "project" not in text:
+            errors.envfail(
+                "the gh token has no project scope. Project mode needs it. "
+                "Run: gh auth login --scopes+=project"
+            )
 
     def _graphql(self, query, variables, dry=False):
         return graphql(query, variables, dry=dry)

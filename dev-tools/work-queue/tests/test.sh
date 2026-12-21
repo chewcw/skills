@@ -3073,7 +3073,7 @@ out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_NUMBER=7 "$queue" list --stage 
 check "missing owner exits 2" "$?" "2"
 contains "QUEUE_PROJECT_OWNER" "$out" "missing owner names the variable"
 out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
-  "$queue" search --query two 2>&1)
+  FAKEGH_SCOPES="repo,project" "$queue" search --query two 2>&1)
 check "project backend delegates a read" "$?" "0"
 contains "scope: two transports" "$out" "delegated read finds the issue"
 out=$(QUEUE_TRACKER=no-such-backend "$queue" list --stage agent:plan 2>&1)
@@ -3084,7 +3084,7 @@ contains "github-project" "$out" "unknown backend message lists the new name"
 echo "T99 list JSON carries board keys only in project mode"
 newrepo; seed; "$queue" init >/dev/null
 jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .project = {"items": {"2": {"item_id": "PVTI_2", "status": "Agent: Plan", "estimate": 3, "release": "2026-01-15", "assignees": []}}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
-proj() { QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 "$@"; }
+proj() { QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 FAKEGH_SCOPES="repo,project" "$@"; }
 out=$(proj "$queue" list --stage agent:plan --json 2>&1)
 check "project list exits 0" "$?" "0"
 contains '"status":"Agent: Plan"' "$out" "board status in JSON"
@@ -3103,7 +3103,7 @@ mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
 jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .project = {"items": {"2": {"item_id": "PVTI_2", "status": "Agent: Plan", "estimate": 3, "release": "2026-01-15", "assignees": []}}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
-proj() { QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 "$@"; }
+proj() { QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 FAKEGH_SCOPES="repo,project" "$@"; }
 board_field() { jq -r --argjson n "$1" --arg f "$2" '.project.items[$n | tostring] | .[$f] // empty | tostring' "$FAKEGH_STATE"; }
 proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
 check "project move exits 0" "$?" "0"
@@ -3122,6 +3122,19 @@ contains "board sync failed for #2" "$out" "failure names the issue"
 contains "work-queue move --issue 2 --to agent:spec" "$out" "failure names the repair command"
 has "agent:spec" "$(labels_of_issue 2)" "issue write landed before the board failure"
 check "board status keeps the old value" "$(board_field 2 status)" "Agent: Build"
+
+
+echo "T101 project preflight checks config and scope"
+newrepo; seed; "$queue" init >/dev/null
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
+  FAKEGH_SCOPES="repo,read:org" "$queue" list --stage agent:plan 2>&1)
+check "missing project scope exits 2" "$?" "2"
+contains "project scope" "$out" "refusal names the missing scope"
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
+  FAKEGH_SCOPES="repo,project" "$queue" list --stage agent:plan 2>&1)
+check "project scope passes preflight" "$?" "0"
+out=$(env -u QUEUE_TRACKER -u FAKEGH_SCOPES "$queue" list --stage agent:plan 2>&1)
+check "issue mode needs no project config" "$?" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

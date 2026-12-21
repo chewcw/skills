@@ -119,6 +119,9 @@ def main():
     FAILS = set(filter(None, os.environ.get("FAKEGH_FAIL_READS", "").split(",")))
 
     if a[:2] == ["auth", "status"]:
+        scopes = os.environ.get("FAKEGH_SCOPES")
+        if scopes:
+            sys.stderr.write("Token scopes: '" + scopes + "'\n")
         sys.exit(0)
 
     if a[:2] == ["repo", "view"]:
