@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import pathlib
 import re
 import sys
@@ -217,6 +218,258 @@ def type_help(name: str) -> str:
     return "\n".join(lines)
 
 
+def _chain_supplied(state: dict) -> dict[str, list[str]]:
+    supplied: dict[str, list[str]] = {}
+    raw = state.get("values") or {}
+    if isinstance(raw, dict):
+        for name, value in raw.items():
+            if isinstance(value, list):
+                supplied[str(name)] = [str(v) for v in value]
+            elif value is None:
+                supplied[str(name)] = []
+            else:
+                supplied[str(name)] = [str(value)]
+    return supplied
+
+
+def _print_text(text: str) -> None:
+    sys.stdout.write(text.rstrip("\n") + "\n")
+
+
+def load_chain_map(path) -> dict:
+    map_path = pathlib.Path(path)
+    try:
+        text = map_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise Refused(f"chain map not found: {path}") from exc
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise Refused(f"chain map {path}: invalid JSON: {exc}") from exc
+    if not isinstance(data, dict):
+        raise Refused(f"chain map {path}: expected a JSON object")
+    for key in ("id", "start", "links"):
+        if key not in data:
+            raise Refused(f"chain map {path}: missing {key}")
+    links = data["links"]
+    if not isinstance(links, dict) or not links:
+        raise Refused(f"chain map {path}: links must be a non-empty object")
+    if not isinstance(data["start"], str) or data["start"] not in links:
+        raise Refused(f"chain map start names missing link: {data['start']}")
+    for link_id, link in links.items():
+        if not isinstance(link, dict):
+            raise Refused(f"chain link {link_id}: expected an object")
+        kind = link.get("kind")
+        if kind == "question":
+            template = link.get("template")
+            if not isinstance(template, str) or not TYPE_RE.fullmatch(template):
+                raise Refused(f"chain link {link_id}: unknown template: {template}")
+            template_path = TEMPLATES_DIR / f"{template}.md"
+            if not template_path.is_file():
+                raise Refused(f"chain link {link_id}: unknown template: {template}")
+            parse_template(template_path)
+            next_map = link.get("next")
+            if not isinstance(next_map, dict) or not next_map:
+                raise Refused(f"chain link {link_id}: missing next")
+            if "default" not in link:
+                raise Refused(f"chain link {link_id}: missing default")
+            if not isinstance(link["default"], str) or link["default"] not in next_map:
+                raise Refused(
+                    f"chain link {link_id}: default {link['default']} not in next"
+                )
+            for letter, target in next_map.items():
+                if target is not None and (not isinstance(target, str) or target not in links):
+                    raise Refused(
+                        f"chain link {link_id}: next {letter} names missing link: {target}"
+                    )
+        elif kind == "decision":
+            if not isinstance(link.get("text"), str):
+                raise Refused(f"chain link {link_id}: missing text")
+        else:
+            raise Refused(f"chain link {link_id}: unknown kind: {kind}")
+    return data
+
+
+def load_chain_state(path) -> dict:
+    state_path = pathlib.Path(path)
+    if not state_path.is_file():
+        raise Refused(f"state file not found: {path}")
+    try:
+        text = state_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise Refused(f"state file not found: {path}") from exc
+    try:
+        state = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise Refused(f"state file {path}: invalid JSON: {exc}") from exc
+    if not isinstance(state, dict):
+        raise Refused(f"state file {path}: expected a JSON object")
+    state.setdefault("pending", None)
+    state.setdefault("shown", [])
+    state.setdefault("answers", {})
+    state.setdefault("assumed", [])
+    state.setdefault("values", {})
+    if not isinstance(state["shown"], list):
+        raise Refused(f"state file {path}: shown must be a list")
+    if not isinstance(state["answers"], dict):
+        raise Refused(f"state file {path}: answers must be an object")
+    if not isinstance(state["assumed"], list):
+        raise Refused(f"state file {path}: assumed must be a list")
+    return state
+
+
+def save_chain_state(path, state: dict) -> None:
+    try:
+        pathlib.Path(path).write_text(
+            json.dumps(state, indent=2) + "\n", encoding="utf-8"
+        )
+    except OSError as exc:
+        raise Refused(f"cannot write state file {path}: {exc}") from exc
+
+
+def _remove_chain_state(path) -> None:
+    try:
+        pathlib.Path(path).unlink(missing_ok=True)
+    except OSError as exc:
+        raise Refused(f"cannot remove state file {path}: {exc}") from exc
+
+
+def _parse_chain_values(raw_values) -> dict[str, list[str]]:
+    supplied: dict[str, list[str]] = {}
+    for raw in raw_values or []:
+        if "=" not in raw:
+            raise Refused(f"malformed value: {raw} (expected name=value)")
+        name, value = raw.split("=", 1)
+        if not name.strip():
+            raise Refused(f"malformed value: {raw} (expected name=value)")
+        if value.strip() == "":
+            raise Refused(f"empty value: {name}")
+        supplied.setdefault(name, []).append(value)
+    return supplied
+
+
+def render_chain_link(map_data: dict, link: dict, state: dict) -> str:
+    supplied = _chain_supplied(state)
+    kind = link.get("kind")
+    if kind == "question":
+        template = link.get("template")
+        if not isinstance(template, str) or not TYPE_RE.fullmatch(template):
+            raise Refused(f"unknown type: {template}")
+        path = TEMPLATES_DIR / f"{template}.md"
+        if not path.is_file():
+            raise Refused(f"unknown type: {template}")
+        meta, body = parse_template(path)
+        return render_template(meta, body, supplied)
+    if kind == "decision":
+        text = link.get("text")
+        if not isinstance(text, str):
+            raise Refused("decision link missing text")
+
+        def repl(match: re.Match) -> str:
+            name = match.group(1)
+            vals = supplied.get(name, [])
+            if not vals:
+                raise Refused(f"missing required value: {name}")
+            return vals[0]
+
+        return PLACEHOLDER_RE.sub(repl, text)
+    raise Refused(f"unknown kind: {kind}")
+
+
+def _chain_map_for_state(state: dict) -> dict:
+    map_path = state.get("map")
+    if not map_path:
+        raise Refused("state file missing map")
+    return load_chain_map(map_path)
+
+
+def cmd_chain_start(args) -> int:
+    map_data = load_chain_map(args.map)
+    supplied = _parse_chain_values(args.value)
+    start = map_data["start"]
+    link = map_data["links"][start]
+    state: dict = {
+        "map": args.map,
+        "pending": start,
+        "shown": [],
+        "answers": {},
+        "assumed": [],
+        "values": supplied,
+    }
+    text = render_chain_link(map_data, link, state)
+    if link.get("kind") == "question":
+        state["shown"].append(start)
+    save_chain_state(args.state, state)
+    _print_text(text)
+    return 0
+
+
+def cmd_chain_answer(args) -> int:
+    state = load_chain_state(args.state)
+    map_data = _chain_map_for_state(state)
+    pending = state.get("pending")
+    if pending != args.id:
+        raise Refused(f"pending question is {pending}, not {args.id}")
+    if args.id not in state["shown"]:
+        raise Refused(f"question not shown: {args.id}")
+    link = map_data["links"].get(pending)
+    if link is None:
+        raise Refused(f"unknown link: {pending}")
+    if link.get("kind") != "question":
+        raise Refused(f"link {pending} is not a question")
+    next_map = link.get("next") or {}
+    if args.letter not in next_map:
+        raise Refused(f"bad letter {args.letter}")
+    state["answers"][pending] = args.letter
+    state["pending"] = next_map[args.letter]
+    save_chain_state(args.state, state)
+    return 0
+
+
+def cmd_chain_next(args) -> int:
+    state = load_chain_state(args.state)
+    map_data = _chain_map_for_state(state)
+    links = map_data["links"]
+    for _ in range(1000):
+        pending = state.get("pending")
+        if pending is None:
+            _remove_chain_state(args.state)
+            return 0
+        link = links.get(pending)
+        if link is None:
+            raise Refused(f"unknown link: {pending}")
+        if link.get("kind") == "decision":
+            text = render_chain_link(map_data, link, state)
+            _remove_chain_state(args.state)
+            _print_text(text)
+            return 0
+        if link.get("kind") != "question":
+            raise Refused(f"unknown kind: {link.get('kind')}")
+        if pending not in state["shown"]:
+            text = render_chain_link(map_data, link, state)
+            state["shown"].append(pending)
+            save_chain_state(args.state, state)
+            _print_text(text)
+            return 0
+        if pending not in state["answers"]:
+            default = link.get("default")
+            next_map = link.get("next") or {}
+            if default not in next_map:
+                raise Refused(f"chain link {pending}: default {default} not in next")
+            state["answers"][pending] = default
+            state["assumed"].append(pending)
+            state["pending"] = next_map[default]
+            save_chain_state(args.state, state)
+            continue
+        letter = state["answers"][pending]
+        next_map = link.get("next") or {}
+        if letter not in next_map:
+            raise Refused(f"bad letter {letter}")
+        state["pending"] = next_map[letter]
+        save_chain_state(args.state, state)
+    raise Refused("chain did not terminate")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = Parser(prog="skill-msg")
     parser.add_argument("--version", action="version", version=__version__)
@@ -227,6 +480,21 @@ def build_parser() -> argparse.ArgumentParser:
     render_p = sub.add_parser("render")
     render_p.add_argument("type")
     render_p.add_argument("--value", action="append", default=[])
+
+    chain_p = sub.add_parser("chain")
+    chain_sub = chain_p.add_subparsers(
+        dest="chain_command", required=True, parser_class=Parser
+    )
+    chain_start_p = chain_sub.add_parser("start")
+    chain_start_p.add_argument("--map", required=True)
+    chain_start_p.add_argument("--state", required=True)
+    chain_start_p.add_argument("--value", action="append", default=[])
+    chain_answer_p = chain_sub.add_parser("answer")
+    chain_answer_p.add_argument("--state", required=True)
+    chain_answer_p.add_argument("--id", required=True)
+    chain_answer_p.add_argument("--letter", required=True)
+    chain_next_p = chain_sub.add_parser("next")
+    chain_next_p.add_argument("--state", required=True)
 
     return parser
 
@@ -249,8 +517,26 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         return 0
 
+    if argv and argv[0] == "chain" and (
+        "-h" in argv[1:] or "--help" in argv[1:]
+    ):
+        sys.stdout.write("usage: skill-msg chain <start|answer|next> ...\n")
+        return 0
+
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if getattr(args, "command", None) == "chain":
+        try:
+            if args.chain_command == "start":
+                return cmd_chain_start(args)
+            if args.chain_command == "answer":
+                return cmd_chain_answer(args)
+            if args.chain_command == "next":
+                return cmd_chain_next(args)
+        except Refused as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
 
     try:
         type_name = args.type

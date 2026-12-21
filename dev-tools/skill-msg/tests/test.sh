@@ -541,5 +541,108 @@ BLOCK
 )
 check "verify completion report renders standard shape" "$out" "$want"
 
+# --- chain commands ---
+chain_map() {
+cat > "$tmp/zz-chain.json" <<'JSON'
+{
+  "id": "fixture-chain",
+  "start": "q4",
+  "links": {
+    "q4": {"kind": "question", "template": "zz-test", "default": "C", "next": {"A": "q5", "B": "decision", "C": null}},
+    "q5": {"kind": "question", "template": "zz-test", "default": "B", "next": {"A": "decision", "B": "decision", "C": null}},
+    "decision": {"kind": "decision", "text": "merge_strategy: {{merge_strategy}}"}
+  }
+}
+JSON
+}
+state_field() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); v=d.get(sys.argv[2]); print("" if v is None else ",".join(v) if isinstance(v,list) else ",".join(k+"="+v[k] for k in sorted(v)) if isinstance(v,dict) else v)' "$tmp/state.json" "$1"; }
+chain_start() { chain_map; run chain start --map "$tmp/zz-chain.json" --state "$tmp/state.json" --value title=first --value item=one --value merge_strategy=squash; }
+rm -f "$tmp/state.json"
+run render zz-test --value title=first --value item=one
+chain_want="$out"
+chain_start
+check "chain start exits 0" "$code" "0"
+check "chain start prints first block" "$out" "$chain_want"
+check "chain start pending q4" "$(state_field pending)" "q4"
+check "chain start shown q4" "$(state_field shown)" "q4"
+cp "$tmp/state.json" "$tmp/state-before.json"
+run chain answer --state "$tmp/state.json" --id q4 --letter Z
+check "chain answer bad letter exits 1" "$code" "1"
+contains "chain answer bad letter error" "$err" "error: bad letter Z"
+if cmp -s "$tmp/state.json" "$tmp/state-before.json"; then ok "chain answer bad letter leaves state"; else bad "chain answer bad letter leaves state" "state bytes changed"; fi
+chain_start
+run chain answer --state "$tmp/state.json" --id q4 --letter A
+check "chain answer exits 0" "$code" "0"
+check "chain answer stdout empty" "$out" ""
+run chain next --state "$tmp/state.json"
+check "chain next follow-up exits 0" "$code" "0"
+check "chain next prints q5 block" "$out" "$chain_want"
+check "chain next pending q5" "$(state_field pending)" "q5"
+check "chain next shown q4 q5" "$(state_field shown)" "q4,q5"
+run chain answer --state "$tmp/state.json" --id q5 --letter A
+check "chain answer q5 exits 0" "$code" "0"
+run chain next --state "$tmp/state.json"
+check "chain decision exits 0" "$code" "0"
+check "chain decision prints text" "$out" "merge_strategy: squash"
+if [ ! -e "$tmp/state.json" ]; then ok "chain decision removes state"; else bad "chain decision removes state" "state still exists"; fi
+chain_start
+run chain answer --state "$tmp/state.json" --id q4 --letter C
+check "chain keep answer exits 0" "$code" "0"
+run chain next --state "$tmp/state.json"
+check "chain keep next exits 0" "$code" "0"
+check "chain keep next stdout empty" "$out" ""
+if [ ! -e "$tmp/state.json" ]; then ok "chain keep removes state"; else bad "chain keep removes state" "state still exists"; fi
+chain_start
+run chain next --state "$tmp/state.json"
+check "chain missing answer exits 0" "$code" "0"
+check "chain missing answer stdout empty" "$out" ""
+if [ ! -e "$tmp/state.json" ]; then ok "chain missing answer removes state"; else bad "chain missing answer removes state" "state still exists"; fi
+# Variant map: q4 default C leads to q5, so state survives and answers/assumed are inspectable.
+cat > "$tmp/zz-chain.json" <<'JSON'
+{
+  "id": "fixture-chain",
+  "start": "q4",
+  "links": {
+    "q4": {"kind": "question", "template": "zz-test", "default": "C", "next": {"A": "q5", "B": "decision", "C": "q5"}},
+    "q5": {"kind": "question", "template": "zz-test", "default": "B", "next": {"A": "decision", "B": "decision", "C": null}},
+    "decision": {"kind": "decision", "text": "merge_strategy: {{merge_strategy}}"}
+  }
+}
+JSON
+run chain start --map "$tmp/zz-chain.json" --state "$tmp/state.json" --value title=first --value item=one --value merge_strategy=squash
+run chain next --state "$tmp/state.json"
+check "chain missing answer variant exits 0" "$code" "0"
+check "chain missing answer records default" "$(state_field answers)" "q4=C"
+check "chain missing answer records assumed" "$(state_field assumed)" "q4"
+check "chain missing answer variant prints q5" "$out" "$chain_want"
+run chain next --state "$tmp/nope.json"
+check "chain missing state exits 1" "$code" "1"
+contains "chain missing state error" "$err" "error: state file not found"
+run chain answer --state "$tmp/state.json"
+check "chain missing flag exits 2" "$code" "2"
+contains "chain missing flag error" "$err" "error:"
+run chain bogus
+check "chain unknown subcommand exits 2" "$code" "2"
+contains "chain unknown subcommand error" "$err" "error:"
+run chain start -h
+check "chain help exits 0" "$code" "0"
+contains "chain help usage" "$out" "usage: skill-msg chain <start|answer|next> ..."
+cat > "$tmp/zz-bad-chain.json" <<'JSON'
+{
+  "id": "fixture-chain",
+  "start": "nope",
+  "links": {
+    "q4": {"kind": "question", "template": "zz-test", "default": "C", "next": {"A": "q5", "B": "decision", "C": null}},
+    "q5": {"kind": "question", "template": "zz-test", "default": "B", "next": {"A": "decision", "B": "decision", "C": null}},
+    "decision": {"kind": "decision", "text": "merge_strategy: {{merge_strategy}}"}
+  }
+}
+JSON
+rm -f "$tmp/bad-state.json"
+run chain start --map "$tmp/zz-bad-chain.json" --state "$tmp/bad-state.json" --value title=first --value item=one --value merge_strategy=squash
+check "chain bad map exits 1" "$code" "1"
+contains "chain bad map error" "$err" "error:"
+if [ ! -e "$tmp/bad-state.json" ]; then ok "chain bad map creates no state"; else bad "chain bad map creates no state" "state exists"; fi
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
