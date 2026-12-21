@@ -32,8 +32,7 @@ idea
 Labels, gates and the pickup loop: `work-queue docs`. This skill never writes a label. It calls `work-queue`.
 
 Run it with uvx — no local install needed. Then run
-`uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
-your report:
+`uvx --from chewcw-work-queue@latest work-queue --version`, and include that version in your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 

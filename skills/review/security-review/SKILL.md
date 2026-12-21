@@ -154,8 +154,7 @@ A **proven live exposure** is the exception and stops the loop. Rotate first,
 then fix, then file. Tell the human in the same message, not in a summary later.
 
 Run it with uvx first — no local install needed. Check it with
-`uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
-your report:
+`uvx --from chewcw-work-queue@latest work-queue --version`, and include that version in your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
