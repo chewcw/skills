@@ -68,9 +68,8 @@ Run it with uvx first — no local install needed. Confirm with
 
     uvx --from chewcw-ai-path@latest ai-path inbox
 
-The kinds are
-`specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
-`uvx --from chewcw-ai-path@latest ai-path docs` prints the whole map.
+The kinds are `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`;
+`uvx --from chewcw-ai-path@latest ai-path docs` prints the whole map. If uvx is missing or a run fails, stop and report.
 
 ## Steps
 
@@ -90,8 +89,6 @@ A matching issue means add nothing. Say `already filed as #N` and stop.
 ### 3. Write the body
 
 Render the body with `uvx --from chewcw-skill-msg@latest skill-msg render capture-issue-body`, passing `observation`, `where`, `command`, `output`, and `why_not_now`.
-
-If `skill-msg` is not available, render the body skeleton with `uvx --from chewcw-artefact@latest artefact format --kind inbox --target issue` and fill it.
 
 Check it before you create anything:
 

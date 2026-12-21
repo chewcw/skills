@@ -46,8 +46,8 @@ The routing table, the moves, the marker shape and the needs-info format live in
 
 ## Finding the script
 
-`work-queue` owns the label writer. One command, one owner: run it through uvx and call
-it by name. Do not vendor a copy, because two copies of the code that owns the label
+`work-queue` owns the label writer. One command, one owner: run it through uvx.
+Do not vendor a copy, because two copies of the code that owns the label
 vocabulary is exactly the drift this repo exists to delete.
 
     uvx --from chewcw-work-queue@latest work-queue --version
@@ -184,7 +184,7 @@ and stop. Silence is not permission to create one.
 
 Render the body with `uvx --from chewcw-skill-msg@latest skill-msg render triage-issue-body`, passing `outcome`, `boundary_does`, `boundary_does_not`, `established_facts` once per fact, `open_points` once per point, and `reporter_words`.
 
-If `skill-msg` is not available, render the body skeleton with `uvx --from chewcw-artefact@latest artefact format --kind scope --target issue`. Fill Outcome, Boundary, and Triage Notes from the report. Keep Further Notes for reporter words. Logs, traces, and screenshots go as links or attachments, never inlined.
+Fill Outcome, Boundary, and Triage Notes from the report. Keep Further Notes for reporter words. Logs, traces, and screenshots go as links or attachments, never inlined.
 
 Then check it before you create anything:
 
