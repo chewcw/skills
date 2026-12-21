@@ -1737,6 +1737,8 @@ def cmd_create(args, dry):
 
     if not allow_dup:
         open_issues = tracker.get().list_issues(state="open")
+        if open_issues is None:
+            errors.envfail("could not list the open issues to check the title")
         wanted = _title_key(title)
         matches = [issue for issue in open_issues if _title_key(issue["title"]) == wanted]
         if matches:

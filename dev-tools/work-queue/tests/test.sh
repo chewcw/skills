@@ -1143,6 +1143,15 @@ printf '## What\n\nx\n' > body.md
 "$queue" create --title "closed but queued" --body-file body.md --park human:question >/dev/null 2>&1
 check "a closed title still creates" "$?" "0"
 
+echo "T37i a failed open-issue read stops the create"
+newrepo; seed; "$queue" init >/dev/null
+printf '## What\n\nx\n' > body.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$(FAKEGH_FAIL_READS=issue-list "$queue" create --title "bug: blind" --body-file body.md --park human:question 2>&1)
+check "a failed list exits 2" "$?" "2"
+contains "could not list the open issues" "$out" "the refusal names the failed read"
+check "nothing was created" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+
 echo "T37j a dry run over a duplicate is refused and writes nothing"
 newrepo; seed; "$queue" init >/dev/null
 printf '## What\n\nx\n' > body.md
