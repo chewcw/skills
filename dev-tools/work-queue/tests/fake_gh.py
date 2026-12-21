@@ -150,6 +150,30 @@ def main():
             i = rest.index("--input")
             payload = json.loads(sys.stdin.read() or "{}")
             rest = rest[:i] + rest[i + 2:]
+        if rest and rest[0] == "graphql":
+            if os.environ.get("FAKEGH_FAIL_PROJECT"):
+                fail("fake gh: project board unavailable")
+            variables = payload.get("variables", {}) if isinstance(payload, dict) else {}
+            operation = variables.get("operation", "")
+            project = d.setdefault("project", {"items": {}})
+            project.setdefault("items", {})
+            default_fields = [
+                {"id": "PVTF_status", "name": "Status", "options": [
+                    {"id": "opt_spec", "name": "Agent: Spec"},
+                    {"id": "opt_plan", "name": "Agent: Plan"},
+                    {"id": "opt_build", "name": "Agent: Build"},
+                    {"id": "opt_triage", "name": "Human: Triage"},
+                ]},
+                {"id": "PVTF_estimate", "name": "Estimate"},
+                {"id": "PVTF_release", "name": "Release"},
+            ]
+            if operation == "fields":
+                fields = project.get("fields", default_fields)
+                out({"data": {"organization": {"projectV2": {"fields": {"nodes": fields}}}}})
+            if operation == "item":
+                item = project["items"].get(str(variables.get("issueNumber")))
+                out({"data": {"projectItem": item}})
+            fail("fake gh: unknown project operation: " + str(operation))
         path = rest[0].split("?")[0]
         parts = path.split("/")
         if parts[:1] != ["repos"] or len(parts) < 5 or parts[3] != "issues":

@@ -3065,5 +3065,20 @@ out=$("$queue" url 2>&1); check "missing issue exits 1" "$?" "1"
 out=$(FAKEGH_NO_REPO=1 "$queue" url --issue 2 2>&1); check "no repo exits 2" "$?" "2"
 out=$("$queue" docs 2>&1); contains "url --issue N" "$out" "url is listed in docs"
 
+
+echo "T98 project backend selection and config"
+newrepo; seed
+"$queue" init >/dev/null
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_NUMBER=7 "$queue" list --stage agent:plan 2>&1)
+check "missing owner exits 2" "$?" "2"
+contains "QUEUE_PROJECT_OWNER" "$out" "missing owner names the variable"
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
+  "$queue" search --query two 2>&1)
+check "project backend delegates a read" "$?" "0"
+contains "scope: two transports" "$out" "delegated read finds the issue"
+out=$(QUEUE_TRACKER=no-such-backend "$queue" list --stage agent:plan 2>&1)
+check "unknown backend exits 2" "$?" "2"
+contains "github-project" "$out" "unknown backend message lists the new name"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
