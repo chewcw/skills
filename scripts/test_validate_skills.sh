@@ -340,6 +340,16 @@ printf '%s\n' \
   'Fallback, for a run with no tool. Headings: What, Why, How, Merge, Tests, Review, Evidence.' \
   >> "$tmp/skills/ship/ship/SKILL.md"
 
+printf '%s\n' '`work_queue_version` from `work-queue --version`.' >> "$tmp/skills/define/spec-to-issue/SKILL.md"
+printf '%s\n' '`work_queue_version` from `work-queue --version`.' >> "$tmp/skills/define/spec-from-issue/SKILL.md"
+printf '%s\n' '`work_queue_version` from `work-queue --version`.' >> "$tmp/skills/intake/triage/SKILL.md"
+printf '%s\n' 'include that version in your report' >> "$tmp/skills/intake/capture/SKILL.md"
+printf '%s\n' 'include that version in your report' >> "$tmp/skills/review/code-review/SKILL.md"
+printf '%s\n' 'include that version in your report' >> "$tmp/skills/review/security-review/SKILL.md"
+printf '%s\n' 'include that version in your report' >> "$tmp/skills/define/grill-to-spec/SKILL.md"
+printf '%s\n' 'include that version in your report' 'work-queue url --issue <slice>' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'Include that version in your report' >> "$tmp/skills/ship/finish-branch/SKILL.md"
+
 cp -R "$tmp/skills" "$pristine/skills"
 restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
@@ -560,7 +570,17 @@ reset_gate
 for pair in \
   "intake/triage/SKILL.md|work-queue url --issue <n>" \
   "define/spec-from-issue/SKILL.md|work-queue url --issue <n>" \
-  "define/spec-to-issue/SKILL.md|work-queue url --issue <n>"; do
+  "define/spec-to-issue/SKILL.md|work-queue url --issue <n>" \
+  'define/spec-to-issue/SKILL.md|`work_queue_version` from `work-queue --version`' \
+  'define/spec-from-issue/SKILL.md|`work_queue_version` from `work-queue --version`' \
+  'intake/triage/SKILL.md|`work_queue_version` from `work-queue --version`' \
+  "intake/capture/SKILL.md|include that version in your report" \
+  "review/code-review/SKILL.md|include that version in your report" \
+  "review/security-review/SKILL.md|include that version in your report" \
+  "define/grill-to-spec/SKILL.md|include that version in your report" \
+  "define/intent-to-scopes/SKILL.md|include that version in your report" \
+  "ship/finish-branch/SKILL.md|Include that version in your report" \
+  "define/intent-to-scopes/SKILL.md|work-queue url --issue <slice>"; do
   file=${pair%%|*}
   needle=${pair#*|}
   restore
@@ -813,6 +833,7 @@ description: writes a spec from a chat
 
 Stops at the spec file.
 Render with `artefact format --kind spec --target file`.
+include that version in your report
 MD
 add_msg define/grill-to-spec grill-to-spec-design-question grill-to-spec-spec-gate grill-to-spec-design-closed
 for s in define/grill-to-spec define/spec-from-issue define/spec-to-issue; do

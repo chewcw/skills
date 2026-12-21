@@ -196,7 +196,7 @@ Exit 3 names the missing step and the retry command. Run it. A rerun adopts the 
 
 ### 7. Report and stop
 
-Render the report with `skill-msg render spec-to-issue-report`, passing `spec_path`, `issue_url` from `work-queue url --issue <n>`, `route`, `triage_marker`, `close_out`, and `work_queue_version`.
+Render `skill-msg render spec-to-issue-report`, passing `spec_path`, `issue_url` from `work-queue url --issue <n>`, `route`, `triage_marker`, `close_out`, and `work_queue_version` from `work-queue --version`.
 
 Stop here. Do not start `writing-plans`, edit code, run tests, or dispatch implementers. Wait for a separate user request.
 

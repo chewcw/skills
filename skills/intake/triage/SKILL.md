@@ -290,7 +290,7 @@ When the brief names a retro file, link ticketed proposals from that retro under
 
 ### 5. Report
 
-Render the report with `skill-msg render triage-report`, passing `issue_url` from `work-queue url --issue <n>`, `route`, `next`, and `work_queue_version`. Next: `spec-from-issue` (AFK), `grill-to-spec` (interview), `intent-to-scopes` (slicing), `writing-plans` (spec exists).
+Render `skill-msg render triage-report`, passing `issue_url` from `work-queue url --issue <n>`, `route`, `next`, and `work_queue_version` from `work-queue --version`. Next: `spec-from-issue` (AFK), `grill-to-spec` (interview), `intent-to-scopes` (slicing), `writing-plans` (spec exists).
 
 ## Failure cases
 

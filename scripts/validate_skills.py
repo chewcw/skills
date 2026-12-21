@@ -463,6 +463,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "priority undecided",
             "work-queue url --issue <n>",
             "artefact format --kind spec --target issue",
+            "`work_queue_version` from `work-queue --version`",
         ],
         "references/spec-format.md": [
             "Fallback list, for a run with no tool",
@@ -471,6 +472,11 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "git-worktrees": {
         "SKILL.md": [
             "No `.ai/` link is created",
+        ],
+    },
+    "finish-branch": {
+        "SKILL.md": [
+            "Include that version in your report",
         ],
     },
     "subagent-driven-development": {
@@ -522,6 +528,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "SKILL.md": [
             "as a child of the epic",
             "Tracked as sub-issues of this epic",
+            "include that version in your report",
+            "work-queue url --issue <slice>",
             "artefact format --kind intent --target file",
             "artefact format --kind slice --target issue",
             "artefact format --kind intent-epic --target issue",
@@ -533,6 +541,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "child of one umbrella parent",
             "child of the retro parent",
             "work-queue url --issue <n>",
+            "`work_queue_version` from `work-queue --version`",
             "artefact format --kind scope --target issue",
             "parked draft changes the report",
             "Ask the light scope questions in the brief",
@@ -546,6 +555,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "capture": {
         "SKILL.md": [
             "child of the review parent",
+            "include that version in your report",
             "artefact format --kind inbox --target issue",
         ],
     },
@@ -553,6 +563,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "SKILL.md": [
             "child of the review parent",
             "no reviewer can be dispatched",
+            "include that version in your report",
         ],
         "references/review-playbook.md": [
             "artefact review freeze",
@@ -571,6 +582,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "spec-from-issue": {
         "SKILL.md": [
             "work-queue url --issue <n>",
+            "`work_queue_version` from `work-queue --version`",
             "artefact format --kind spec --target file",
             "post the decision comment",
             "resume order",
@@ -590,7 +602,10 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "references/drift-check.md": ["artefact spec drift"],
     },
     "security-review": {
-        "SKILL.md": ["artefact review freeze"],
+        "SKILL.md": [
+            "artefact review freeze",
+            "include that version in your report",
+        ],
     },
     "dual-blind-review": {
         "SKILL.md": ["artefact review freeze", "artefact review check-ledger"],
@@ -609,6 +624,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "grill-to-spec": {
         "SKILL.md": [
             "artefact format --kind spec --target file",
+            "include that version in your report",
         ],
         "references/spec-format.md": [
             "Fallback list, for a run with no tool",

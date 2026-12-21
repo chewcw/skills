@@ -413,7 +413,7 @@ If `$asd-ste100` is available, read it first and apply Strict mode to requiremen
 The queue is the `work-queue` command on `PATH`.
 
 Run with uvx first, no local install needed. Check with
-`uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in your report:
+`uvx --from chewcw-work-queue@latest work-queue --version`, and include that version in your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 

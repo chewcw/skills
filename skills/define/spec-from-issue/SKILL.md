@@ -126,7 +126,7 @@ use `.ai/specs/` and say once that you fell back. The kinds are
    work-queue publish-spec --spec "$spec" --topic <topic> --issue <n>
    ```
 
-   `publish-spec` records `issue:` and `spec_in:`, fills labels, posts the triage marker, moves to `agent:plan`, appends the close-out line, and prints the report. Render the report with `skill-msg render spec-from-issue-report`, passing `spec_path`, `issue_url` from `work-queue url --issue <n>`, and `work_queue_version`. Next skill: `writing-plans`.
+   `publish-spec` records `issue:` and `spec_in:`, fills labels, posts the triage marker, moves to `agent:plan`, appends the close-out line, and prints the report. Render `skill-msg render spec-from-issue-report`, passing `spec_path`, `issue_url` from `work-queue url --issue <n>`, and `work_queue_version` from `work-queue --version`. Next skill: `writing-plans`.
 
    The claimed issue priority label is the source for the move to `agent:plan`. A missing priority refusal happens before publication. The unattended run still parks the issue at `human:triage` with reason `priority undecided`. The run publishes no new agent-rung issue in that case.
 

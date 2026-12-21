@@ -53,8 +53,7 @@ changes the repository.
    a copy: a copy drifts from the one place that writes labels.
 
 Run it with uvx first — no local install needed. Confirm with
-`uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
-your report:
+`uvx --from chewcw-work-queue@latest work-queue --version`, and include that version in your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
