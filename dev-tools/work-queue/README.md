@@ -105,6 +105,8 @@ It is the fail-closed step: every issue opened without an `agent:` or `human:` l
 | Variable | Default | What it changes |
 |---|---|---|
 | `QUEUE_TRACKER` | `github` | which tracker backend the queue drives |
+| `QUEUE_PROJECT_OWNER` | empty | org login for project mode |
+| `QUEUE_PROJECT_NUMBER` | empty | project number for project mode |
 | `GH_REPO` | the repo `gh` resolves | which repo is operated on |
 | `QUEUE_MAX_ISSUES` | `800` | page size, and when the truncation warning fires |
 | `QUEUE_SPECS_DIR` | `.ai/specs` | where spec files live |
@@ -114,6 +116,15 @@ It is the fail-closed step: every issue opened without an `agent:` or `human:` l
 | `QUEUE_SEAL_TOOL` | detected | override the sha tool used to verify a seal |
 | `QUEUE_INBOX_DIR` | `.ai/inbox` | where un-tracked captures wait |
 | `QUEUE_EXTRA_LABELS` | empty | comma-separated labels the repo already uses |
+
+### Org project board
+
+- Enable project mode with `QUEUE_TRACKER=github-project` plus `QUEUE_PROJECT_OWNER` and `QUEUE_PROJECT_NUMBER`.
+- A move sets the board status by stage token. A claim sets the board assignees.
+- List JSON adds `status`, `estimate` and `release` in project mode only. Text output does not change.
+- The tool never writes estimate or release fields.
+- A board failure exits 3 and names the repair command. Running that command again is the repair.
+- Set `QUEUE_TRACKER=github` to return to solo behaviour. No data moves back.
 
 Artefact locations are resolved by `ai-path env` when `ai-path` runs; without it, the local table,
 the `QUEUE_*` environment variables and `.ai-paths` at the cwd apply.

@@ -9,7 +9,7 @@ from . import errors
 
 
 DEFAULT = "github"
-BACKENDS = {"github": "work_queue.github:GitHubTracker"}
+BACKENDS = {"github": "work_queue.github:GitHubTracker", "github-project": "work_queue.project:GitHubProjectTracker"}
 
 _CACHE: Dict[str, Any] = {}
 

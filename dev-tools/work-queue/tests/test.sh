@@ -1035,7 +1035,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.29.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.30.4"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -3083,6 +3083,344 @@ contains "usage: work-queue url --issue N" "$out" "usage line names the command"
 out=$("$queue" url 2>&1); check "missing issue exits 1" "$?" "1"
 out=$(FAKEGH_NO_REPO=1 "$queue" url --issue 2 2>&1); check "no repo exits 2" "$?" "2"
 out=$("$queue" docs 2>&1); contains "url --issue N" "$out" "url is listed in docs"
+
+
+echo "T98 project backend selection and config"
+newrepo; seed
+"$queue" init >/dev/null
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_NUMBER=7 "$queue" list --stage agent:plan 2>&1)
+check "missing owner exits 2" "$?" "2"
+contains "QUEUE_PROJECT_OWNER" "$out" "missing owner names the variable"
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
+  FAKEGH_SCOPES="repo,project" "$queue" search --query two 2>&1)
+check "project backend delegates a read" "$?" "0"
+contains "scope: two transports" "$out" "delegated read finds the issue"
+out=$(QUEUE_TRACKER=no-such-backend "$queue" list --stage agent:plan 2>&1)
+check "unknown backend exits 2" "$?" "2"
+contains "github-project" "$out" "unknown backend message lists the new name"
+
+
+echo "T99 list JSON carries board keys only in project mode"
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .project = {"items": {"2": {"item_id": "PVTI_2", "status": "Agent: Plan", "estimate": 3, "release": "2026-01-15", "assignees": []}}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+proj() { QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 FAKEGH_SCOPES="repo,project" "$@"; }
+out=$(proj "$queue" list --stage agent:plan --json 2>&1)
+check "project list exits 0" "$?" "0"
+contains '"status":"Agent: Plan"' "$out" "board status in JSON"
+contains '"estimate":3' "$out" "estimate in JSON"
+contains '"release":"2026-01-15"' "$out" "release in JSON"
+out=$(proj "$queue" list --stage agent:plan 2>&1)
+check "project text list exits 0" "$?" "0"
+contains "scope: two transports" "$out" "text list still prints the frontier row"
+out=$(env -u QUEUE_TRACKER "$queue" list --stage agent:plan --json 2>&1)
+case "$out" in *'"status"'*) bad "issue mode JSON has no board keys" "$out" ;; *) ok "issue mode JSON has no board keys" ;; esac
+
+
+echo "T100 move and claim mirror to the board"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .project = {"items": {"2": {"item_id": "PVTI_2", "status": "Agent: Plan", "estimate": 3, "release": "2026-01-15", "assignees": []}}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+proj() { QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 FAKEGH_SCOPES="repo,project" "$@"; }
+board_field() { jq -r --argjson n "$1" --arg f "$2" '.project.items[$n | tostring] | .[$f] // empty | tostring' "$FAKEGH_STATE"; }
+proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
+check "project move exits 0" "$?" "0"
+check "board status follows the move" "$(board_field 2 status)" "Agent: Build"
+check "estimate stays untouched" "$(board_field 2 estimate)" "3"
+proj "$queue" claim --stage agent:build --issue 2 >/dev/null 2>&1
+check "project claim exits 0" "$?" "0"
+check "board assignee follows the claim" "$(board_field 2 assignees)" '["chew-test"]'
+before=$(jq -c .project "$FAKEGH_STATE")
+proj "$queue" move --issue 2 --to agent:spec --dry-run >/dev/null 2>&1
+check "dry move exits 0" "$?" "0"
+check "dry move writes no board state" "$(jq -c .project "$FAKEGH_STATE")" "$before"
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:spec 2>&1)
+check "failed board write exits 3" "$?" "3"
+contains "board sync failed for #2" "$out" "failure names the issue"
+contains "work-queue move --issue 2 --to agent:spec" "$out" "failure names the repair command"
+has "agent:spec" "$(labels_of_issue 2)" "issue write landed before the board failure"
+check "board status keeps the old value" "$(board_field 2 status)" "Agent: Build"
+
+
+echo "T101 project preflight checks config and scope"
+newrepo; seed; "$queue" init >/dev/null
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
+  FAKEGH_SCOPES="repo,read:org" "$queue" list --stage agent:plan 2>&1)
+check "missing project scope exits 2" "$?" "2"
+contains "project scope" "$out" "refusal names the missing scope"
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
+  FAKEGH_SCOPES="repo,project" "$queue" list --stage agent:plan 2>&1)
+check "project scope passes preflight" "$?" "0"
+out=$(env -u QUEUE_TRACKER -u FAKEGH_SCOPES "$queue" list --stage agent:plan 2>&1)
+check "issue mode needs no project config" "$?" "0"
+
+echo "T102 a board reply without a data key is a failed read"
+newrepo; seed; "$queue" init >/dev/null
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
+  FAKEGH_SCOPES="repo,project" FAKEGH_NO_DATA=1 "$queue" list --stage agent:plan --json 2>&1)
+check "no data reply exits 2" "$?" "2"
+contains "could not read the project board for #1" "$out" "read failure is reported for the first issue"
+
+echo "T102b the flat item shape still parses"
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .project = {"items": {"2": {"item_id": "PVTI_2", "status": "Agent: Plan", "estimate": 3, "release": "2026-01-15", "assignees": []}}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 FAKEGH_SCOPES="repo,project" FAKEGH_FLAT_ITEM=1 "$queue" list --stage agent:plan --json 2>&1)
+check "flat item shape list exits 0" "$?" "0"
+contains '"status":"Agent: Plan"' "$out" "flat item shape still reads the status"
+contains '"estimate":3' "$out" "flat item shape still reads the estimate"
+contains '"release":"2026-01-15"' "$out" "flat item shape still reads the release"
+
+echo "T103 board mutations use the real project id and the issue node id"
+newrepo; seed; "$queue" init >/dev/null
+jq '.project = {"id": "PVT_real_99", "items": {}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
+check "project move exits 0" "$?" "0"
+check "addItem used the real project id" "$(jq -r '.project.mutations[0].projectId' "$FAKEGH_STATE")" "PVT_real_99"
+check "addItem used the issue node id" "$(jq -r '.project.mutations[0].contentId' "$FAKEGH_STATE")" "900002"
+check "setStatus used the real project id" "$(jq -r '.project.mutations[1].projectId' "$FAKEGH_STATE")" "PVT_real_99"
+
+echo "T104 the project scope check needs the exact project scope token"
+newrepo; seed; "$queue" init >/dev/null
+out=$(QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
+  FAKEGH_SCOPES="repo,read:project" "$queue" list --stage agent:plan 2>&1)
+check "read:project alone exits 2" "$?" "2"
+contains "project scope" "$out" "refusal names the missing scope"
+out=$(env -u FAKEGH_SCOPES QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 \
+  "$queue" list --stage agent:plan 2>&1)
+check "no scope line exits 2" "$?" "2"
+contains "project scope" "$out" "refusal names the missing scope"
+
+echo "T105 repair commands are rerunnable per target label"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/good.md
+marker_on 2 '<!-- spec: two-transports -->
+
+## Problem Statement
+x'
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:plan --spec .ai/specs/good.md 2>&1)
+check "agent:plan repair exits 3" "$?" "3"
+contains "work-queue move --issue 2 --to agent:plan --spec " "$out" "agent:plan repair carries the spec path"
+contains "good.md" "$out" "agent:plan repair names the spec file"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md 2>&1)
+check "agent:build repair exits 3" "$?" "3"
+contains "work-queue move --issue 2 --to agent:build --plan " "$out" "agent:build repair carries the plan index"
+contains "00-index.md" "$out" "agent:build repair names the plan index"
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to human:triage --reason "no artefact" 2>&1)
+check "human repair exits 3" "$?" "3"
+contains '--reason "board sync repair"' "$out" "human repair names the reason"
+
+echo "T106 assignee repair matches the trigger"
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" claim --stage agent:build --issue 2 2>&1)
+check "claim repair exits 3" "$?" "3"
+contains "work-queue claim --stage agent:build --issue 2" "$out" "add_assignee failure names the claim command"
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"] | .issues[1].assignees = ["chew-test"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" release --issue 2 --reason done 2>&1)
+check "release repair exits 3" "$?" "3"
+contains "work-queue release --issue 2 --reason done" "$out" "remove_assignee failure names the original command"
+echo "T106b a board with no Assignees field still syncs assignees by ensuring the item"
+newrepo; seed; "$queue" init >/dev/null
+jq '.project = {"id": "PVT_1", "items": {}, "fields": [{"id": "PVTF_status", "name": "Status", "options": [{"id": "opt_build", "name": "Agent: Build"}]}]} | .issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$(proj "$queue" claim --stage agent:build --issue 2 2>&1)
+check "missing Assignees field claim exits 0" "$?" "0"
+check "board item created without an Assignees field" "$(board_field 2 item_id)" "PVTI_2"
+check "board assignees mirror the claim without a field" "$(board_field 2 assignees)" '["chew-test"]'
+check "no assignees field-value mutation was sent" "$(jq '[.project.mutations[]? | select(.operation=="setAssignees")] | length' "$FAKEGH_STATE")" "0"
+
+echo "T107 the token scope check reads the real gh auth shape"
+# fake_gh now emits the real form (an indented bullet, each scope quoted
+# alone), so every project test above proves that form end to end. The
+# comma-joined single-quote form stays tested here because the parser
+# supports both shapes.
+out=$(PYTHONPATH="$here/.." python3 - <<'PY'
+from work_queue.project import scopes_tokens
+real = "  - Token scopes: 'repo', 'project'"
+joined = "Token scopes: 'repo,project'"
+read_only = "    Token scopes: 'repo', 'read:project'"
+print("real:" + ",".join(scopes_tokens(real) or []))
+print("joined:" + ",".join(scopes_tokens(joined) or []))
+print("readtokens:" + ",".join(scopes_tokens(read_only) or []))
+print("readexact:" + str("project" in (scopes_tokens(read_only) or [])))
+print("none:" + str(scopes_tokens("no scope line here")))
+print("dash:" + ",".join(scopes_tokens("- Token scopes: 'project'") or []))
+print("bare:" + ",".join(scopes_tokens("Token scopes: repo, project") or []))
+PY
+)
+check "real gh bullet shape gives exact scopes" "$(printf '%s\n' "$out" | grep '^real:')" "real:repo,project"
+check "comma-joined quoted shape still parses" "$(printf '%s\n' "$out" | grep '^joined:')" "joined:repo,project"
+check "indented read:project stays its own token" "$(printf '%s\n' "$out" | grep '^readtokens:')" "readtokens:repo,read:project"
+check "read:project alone is not the exact project scope" "$(printf '%s\n' "$out" | grep '^readexact:')" "readexact:False"
+check "no scope line gives no tokens" "$(printf '%s\n' "$out" | grep '^none:')" "none:None"
+check "dash marker line gives the exact scope" "$(printf '%s\n' "$out" | grep '^dash:')" "dash:project"
+check "unquoted scope list still parses" "$(printf '%s\n' "$out" | grep '^bare:')" "bare:repo,project"
+
+echo "T108 status repair uses the resolved plan index and never invents a path"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-x .ai/specs
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/INDEX.md
+printf -- '---\ntopic: issueless\nstatus: ready\ngate: passed\n---\n\n## Problem Statement\nx\n' > .ai/specs/issueless.md
+out=$(QUEUE_PLAN_INDEX=INDEX.md PYTHONPATH="$here/.." python3 - <<'PY'
+from work_queue.project import status_repair
+print("PLAN:" + status_repair(2, "agent:build"))
+print("SPEC:" + status_repair(2, "agent:plan"))
+print("BUILDNONE:" + status_repair(7, "agent:build"))
+print("SPECRETURN:" + status_repair(2, "agent:spec"))
+PY
+)
+contains "--plan " "$out" "resolved plan repair carries the plan index flag"
+contains "INDEX.md" "$out" "resolved plan repair uses the configured index name"
+contains "--spec <original spec path>" "$out" "unresolved spec repair names the required flag without a path"
+contains "--outside-reason <reason>" "$out" "unresolved spec repair names the outside-spec flag"
+contains "with --plan <original plan index path>" "$out" "unresolved plan repair names the required flag without a path"
+contains "SPECRETURN:work-queue move --issue 2 --to agent:spec" "$out" "agent:spec repair stays the plain rerunnable move"
+case "$out" in *"00-index.md"*) bad "custom index repair never hardcodes 00-index.md" "$out" ;; *) ok "custom index repair never hardcodes 00-index.md" ;; esac
+case "$out" in *".ai/specs/"*) bad "unresolved spec repair invents no specs path" "$out" ;; *) ok "unresolved spec repair invents no specs path" ;; esac
+hasnt "issueless.md" "$out" "issue-less spec path is not invented"
+
+echo "T108b a spec outside the specs dir repairs in words"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p elsewhere
+printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > elsewhere/outside.md
+marker_on 2 '<!-- spec: t -->'
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:plan --spec elsewhere/outside.md --outside-reason "kept elsewhere" 2>&1)
+check "outside spec board failure exits 3" "$?" "3"
+contains "--spec <original spec path>" "$out" "outside spec repair asks for the original spec path"
+contains "--outside-reason <reason>" "$out" "outside spec repair names the outside-reason flag"
+
+echo "T108c a custom plan index repairs with that index name"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p docs/specs docs/plans/x
+printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > docs/specs/t.md
+printf -- '---\nissue: 2\n---\n\n# plan\n' > docs/plans/x/INDEX.md
+(cd docs/plans/x && sha256sum INDEX.md > SEAL.txt)
+marker_on 2 '<!-- spec: t -->'
+export QUEUE_SPECS_DIR=docs/specs QUEUE_PLANS_DIR=docs/plans QUEUE_PLAN_INDEX=INDEX.md QUEUE_SEAL_FILE=SEAL.txt
+proj "$queue" move --issue 2 --to agent:plan --spec docs/specs/t.md >/dev/null 2>&1
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:build --plan docs/plans/x/INDEX.md 2>&1)
+check "custom index board failure exits 3" "$?" "3"
+contains "--plan " "$out" "custom index repair carries the plan flag"
+contains "INDEX.md" "$out" "custom index repair names INDEX.md"
+case "$out" in *"00-index.md"*) bad "custom index repair never emits 00-index.md" "$out" ;; *) ok "custom index repair never emits 00-index.md" ;; esac
+unset QUEUE_SPECS_DIR QUEUE_PLANS_DIR QUEUE_PLAN_INDEX QUEUE_SEAL_FILE
+
+echo "T109 assignee removal repair never names the claim command and never joins raw argv"
+out=$(PYTHONPATH="$here/.." python3 - <<'PY'
+import sys
+from work_queue.project import GitHubProjectTracker
+class Inner:
+    def __init__(self, issue):
+        self._issue = issue
+    def get_issue(self, number):
+        return self._issue
+def repair(argv, issue):
+    sys.argv = ["work-queue"] + argv
+    tracker = object.__new__(GitHubProjectTracker)
+    tracker._inner = Inner(issue)
+    return tracker.remove_repair_for(2)
+print("CLAIM:" + repair(["claim", "--stage", "agent:build", "--issue", "2"], {"state": "open", "labels": ["agent:build"]}))
+print("RELEASE:" + repair(["release", "--issue", "2", "--reason", "done now"], {"state": "open", "labels": ["agent:build"]}))
+print("CLOSEFB:" + repair([], {"state": "closed", "labels": []}))
+print("PARKFB:" + repair(["bogus"], {"state": "open", "labels": ["human:triage"]}))
+print("RELFB:" + repair([], {"state": "open", "labels": ["agent:build"]}))
+PY
+)
+claimline=$(printf '%s\n' "$out" | grep '^CLAIM:' || true)
+releaseline=$(printf '%s\n' "$out" | grep '^RELEASE:' || true)
+closefb=$(printf '%s\n' "$out" | grep '^CLOSEFB:' || true)
+parkfb=$(printf '%s\n' "$out" | grep '^PARKFB:' || true)
+relfb=$(printf '%s\n' "$out" | grep '^RELFB:' || true)
+contains "without re-adding the removed assignee" "$claimline" "lost-cleanup repair warns against re-adding"
+contains "lost-race cleanup" "$claimline" "lost-cleanup repair says why"
+hasnt "work-queue claim" "$out" "removal repair never names the claim command"
+contains "work-queue release --issue 2 --reason 'done now'" "$releaseline" "known removing command keeps its shell quoting"
+contains "re-run the original removing command for #2 with its original arguments" "$out" "fallback repair is the words form"
+contains "(close needs --issue and --reason)" "$closefb" "close fallback names every required flag"
+contains "(park needs --issue, --to and --reason" "$parkfb" "park fallback names every required flag"
+contains "(release needs --issue and --reason; move needs --issue and --to" "$relfb" "release and move fallback names every required flag"
+hasnt "work-queue close" "$closefb" "close fallback emits no broken close command"
+hasnt "work-queue park" "$parkfb" "park fallback emits no broken park command"
+hasnt "work-queue release" "$relfb" "release fallback emits no broken release command"
+
+echo "T110 claim is the first board touch for a fresh issue with no board item"
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+check "no board item exists before the claim" "$(jq '.project.items | length' "$FAKEGH_STATE" 2>/dev/null || echo 0)" "0"
+rm -f "$tmp/gh.log"
+out=$(FAKEGH_LOG="$tmp/gh.log" proj "$queue" claim --stage agent:build --issue 2 2>&1)
+check "claim exits 0" "$?" "0"
+check "board item exists after the claim" "$(board_field 2 item_id)" "PVTI_2"
+check "board assignees show the claim login" "$(board_field 2 assignees)" '["chew-test"]'
+check "issue assignee is the claim login" "$(field 2 assignees)" "chew-test"
+check "the only board mutation is addItem" "$(jq -r '[.project.mutations[].operation] | join(",")' "$FAKEGH_STATE")" "addItem"
+check "no assignees field-value mutation was sent" "$(jq '[.project.mutations[]? | select(.operation=="setAssignees")] | length' "$FAKEGH_STATE")" "0"
+
+echo "T111 ITEM_QUERY selects field names through the ProjectV2Field fragment"
+out=$(PYTHONPATH="$here/.." python3 - <<'PY' 2>&1
+import re
+
+from work_queue.project import ITEM_QUERY
+
+query = re.sub(r"\s+", " ", ITEM_QUERY)
+needles = [
+    "... on ProjectV2ItemFieldSingleSelectValue { name optionId field { ... on ProjectV2Field { name } } }",
+    "... on ProjectV2ItemFieldNumberValue { number field { ... on ProjectV2Field { name } } }",
+    "... on ProjectV2ItemFieldTextValue { text field { ... on ProjectV2Field { name } } }",
+]
+missing = [needle for needle in needles if needle not in query]
+if missing:
+    print("missing nested selections:", missing)
+    raise SystemExit(1)
+print("all three nested selections present")
+PY
+)
+check "all three value fragments nest the field fragment" "$?" "0"
+contains "all three nested selections present" "$out" "the check names the nested selections"
+
+echo "T112 every declared variable in a board mutation is used in its body"
+out=$(PYTHONPATH="$here/.." python3 - <<'PY' 2>&1
+import re
+
+from work_queue.project import ADD_ITEM_QUERY, SET_STATUS_QUERY
+
+try:
+    from work_queue.project import SET_ASSIGNEES_QUERY
+except ImportError:
+    SET_ASSIGNEES_QUERY = None
+
+candidates = [
+    ("ADD_ITEM_QUERY", ADD_ITEM_QUERY),
+    ("SET_STATUS_QUERY", SET_STATUS_QUERY),
+    ("SET_ASSIGNEES_QUERY", SET_ASSIGNEES_QUERY),
+]
+queries = [(name, query) for name, query in candidates if query is not None]
+failures = []
+for name, query in queries:
+    header_start = query.index("(")
+    header_end = query.index(")", header_start)
+    declared = re.findall(r"\$([A-Za-z_][A-Za-z0-9_]*)\s*:", query[header_start:header_end + 1])
+    body = query[header_end + 1:]
+    unused = [var for var in declared if ("$" + var) not in body]
+    if unused:
+        failures.append(f"{name} declares unused {unused}")
+if failures:
+    print("; ".join(failures))
+    raise SystemExit(1)
+checked = ", ".join(name for name, _ in queries)
+print(f"every declared variable is used in: {checked}")
+PY
+)
+check "no board mutation declares an unused variable" "$?" "0"
+contains "every declared variable is used in: ADD_ITEM_QUERY, SET_STATUS_QUERY" "$out" "the check names the checked mutations"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

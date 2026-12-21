@@ -95,18 +95,17 @@ def cmd_list(args, dry):
 
     for issue, deps in rows:
         if as_json:
-            print(
-                json.dumps(
-                    {
-                        "number": issue["number"],
-                        "title": issue["title"],
-                        "assignees": issue["assignees"],
-                        "blocked_by": deps,
-                        "priority": labels.priority_in(" ".join(issue["labels"])),
-                    },
-                    separators=(",", ":"),
-                )
-            )
+            row = {
+                "number": issue["number"],
+                "title": issue["title"],
+                "assignees": issue["assignees"],
+                "blocked_by": deps,
+                "priority": labels.priority_in(" ".join(issue["labels"])),
+            }
+            for key in ("status", "estimate", "release"):
+                if key in issue:
+                    row[key] = issue[key]
+            print(json.dumps(row, separators=(",", ":")))
         else:
             print(
                 "{}\t{}\t{}".format(

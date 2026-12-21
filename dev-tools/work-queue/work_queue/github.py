@@ -344,6 +344,26 @@ def ghm(args, dry, stdin=None):
     return run(args, stdin=stdin)
 
 
+def graphql(query, variables, dry=False):
+    """One GraphQL call on stdin. Parsed data, or None on failure.
+
+    Dry runs return an empty dict and call nothing. The caller reads the
+    failure as None, so transport grammar stays in this module.
+    """
+    if dry:
+        return {}
+    r = run(["api", "graphql", "--input", "-"], stdin=json.dumps({"query": query, "variables": variables}))
+    if r.returncode != 0:
+        return None
+    try:
+        data = json.loads(r.stdout or "{}")
+    except ValueError:
+        return None
+    if isinstance(data, dict) and data.get("errors"):
+        return None
+    return data
+
+
 def need_gh():
     global QUEUE_REPO
     if shutil.which("gh") is None:
@@ -418,7 +438,7 @@ def default_branch():
 
 def get_issue(n):
     """One issue as a parsed record, or None when the read failed."""
-    issue = json_of(["issue", "view", str(n), "--json", "number,state,title,body,labels,assignees,comments,url"])
+    issue = json_of(["issue", "view", str(n), "--json", "number,id,state,title,body,labels,assignees,comments,url"])
     return issue if isinstance(issue, dict) else None
 
 
