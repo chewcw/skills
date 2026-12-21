@@ -87,7 +87,7 @@ PY
 last_comment() { jq -r --argjson n "$1" \
   '(.issues[] | select(.number==$n)) | .comments | last | .body // ""' "$FAKEGH_STATE"; }
 claim_clean() { # claim with every ambient coding-agent marker removed
-  env -u PI_CODING_AGENT -u AI_AGENT -u CLAUDECODE -u OPENCODE -u COPILOT_CLI -u PI_SESSION_ID "$@"
+  env -u PI_CODING_AGENT -u AI_AGENT -u CLAUDECODE -u OPENCODE -u COPILOT_CLI -u PI_SESSION_ID -u OPENCODE_SESSION_ID "$@"
 }
 revise_fixture() {
   newrepo
@@ -260,6 +260,25 @@ case "$c" in *"- session: mysess"*) ok "the flag sets the session" ;; *) bad "th
 claim_clean PI_SESSION_ID=01a22b07-uuid "$queue" claim --stage agent:spec --issue 3 >/dev/null 2>&1
 c=$(last_comment 3)
 case "$c" in *"- session: 01a22b07-uuid"*) ok "PI_SESSION_ID fills the session" ;; *) bad "PI_SESSION_ID fills the session" "$c" ;; esac
+
+echo "T9f the session falls back to OPENCODE_SESSION_ID"
+newrepo; seed; "$queue" init >/dev/null
+marker_on 1 '<!-- triage: probe -->'
+"$queue" kind --issue 1 --to kind:feature >/dev/null 2>&1
+"$queue" priority --issue 1 --to priority:normal >/dev/null 2>&1
+"$queue" move --issue 1 --to agent:spec >/dev/null 2>&1
+claim_clean OPENCODE=1 OPENCODE_SESSION_ID=ses-opencode-1 "$queue" claim --stage agent:spec --issue 1 >/dev/null 2>&1
+c=$(last_comment 1)
+case "$c" in *"- harness: opencode"*) ok "OPENCODE marker sets the harness" ;; *) bad "OPENCODE marker sets the harness" "$c" ;; esac
+case "$c" in *"- session: ses-opencode-1"*) ok "OPENCODE_SESSION_ID fills the session" ;; *) bad "OPENCODE_SESSION_ID fills the session" "$c" ;; esac
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean PI_SESSION_ID=pi-wins OPENCODE_SESSION_ID=ses-loses "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+c=$(last_comment 2)
+case "$c" in *"- session: pi-wins"*) ok "PI_SESSION_ID beats OPENCODE_SESSION_ID" ;; *) bad "PI_SESSION_ID beats OPENCODE_SESSION_ID" "$c" ;; esac
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+claim_clean PI_SESSION_ID=pi-loses OPENCODE_SESSION_ID=ses-loses "$queue" claim --stage agent:spec --issue 3 --session flag-wins >/dev/null 2>&1
+c=$(last_comment 3)
+case "$c" in *"- session: flag-wins"*) ok "the flag beats both env vars" ;; *) bad "the flag beats both env vars" "$c" ;; esac
 
 echo "T9d the race check compares the first line, not the whole comment"
 newrepo; seed; "$queue" init >/dev/null
