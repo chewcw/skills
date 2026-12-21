@@ -1108,6 +1108,51 @@ before=$(md5sum < "$FAKEGH_STATE")
 check "dry run exits 0" "$?" "0"
 check "dry run changes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
 
+echo "T37e a repeated create is refused and names the open issue"
+newrepo; seed; "$queue" init >/dev/null
+printf '## What\n\nx\n' > body.md
+"$queue" create --title "bug: repeated" --body-file body.md --kind kind:bug --park human:triage >/dev/null 2>&1
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$("$queue" create --title "bug: repeated" --body-file body.md --kind kind:bug --park human:triage 2>&1)
+check "the repeat exits 1" "$?" "1"
+contains "#20" "$out" "the refusal names the existing issue"
+contains "https://github.com/o/r/issues/20" "$out" "the refusal names the existing URL"
+contains "--allow-duplicate" "$out" "the refusal says how to override"
+check "the open issue count is unchanged" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+
+echo "T37f case and spacing do not make a new title"
+newrepo; seed; "$queue" init >/dev/null
+printf '## What\n\nx\n' > body.md
+out=$("$queue" create --title "BUG:   missing    label" --body-file body.md --park human:question 2>&1)
+check "a case and space variant exits 1" "$?" "1"
+contains "#4" "$out" "the refusal names the seeded open issue"
+
+echo "T37g --allow-duplicate skips only the title check"
+newrepo; seed; "$queue" init >/dev/null
+printf '## What\n\nx\n' > body.md
+out=$("$queue" create --title "bug: missing label" --body-file body.md --kind kind:bug --park human:triage --allow-duplicate 2>&1)
+check "the override exits 0" "$?" "0"
+contains "#20" "$out" "the override prints the new number"
+check "exactly one issue was added" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "1"
+"$queue" create --title "bug: missing label" --body-file body.md --kind kind:nope --park human:triage --allow-duplicate >/dev/null 2>&1
+check "an unknown kind still exits 1 under the override" "$?" "1"
+
+echo "T37h a closed issue with the same title does not block"
+newrepo; seed; "$queue" init >/dev/null
+printf '## What\n\nx\n' > body.md
+"$queue" create --title "closed but queued" --body-file body.md --park human:question >/dev/null 2>&1
+check "a closed title still creates" "$?" "0"
+
+echo "T37j a dry run over a duplicate is refused and writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+printf '## What\n\nx\n' > body.md
+before=$(md5sum < "$FAKEGH_STATE")
+out=$("$queue" create --title "bug: missing label" --body-file body.md --park human:question --dry-run 2>&1)
+check "a duplicate dry run exits 1" "$?" "1"
+contains "#4" "$out" "the dry run names the existing issue"
+check "the dry run wrote nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+case "$out" in *"would: gh issue create"*) bad "the dry run prints no create line" "$out" ;; *) ok "the dry run prints no create line" ;; esac
+
 echo "T38 promote files a capture through the shared create"
 newrepo; seed; "$queue" init >/dev/null
 mkdir -p .ai/inbox
