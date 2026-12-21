@@ -3080,5 +3080,21 @@ out=$(QUEUE_TRACKER=no-such-backend "$queue" list --stage agent:plan 2>&1)
 check "unknown backend exits 2" "$?" "2"
 contains "github-project" "$out" "unknown backend message lists the new name"
 
+
+echo "T99 list JSON carries board keys only in project mode"
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .project = {"items": {"2": {"item_id": "PVTI_2", "status": "Agent: Plan", "estimate": 3, "release": "2026-01-15", "assignees": []}}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+proj() { QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 "$@"; }
+out=$(proj "$queue" list --stage agent:plan --json 2>&1)
+check "project list exits 0" "$?" "0"
+contains '"status":"Agent: Plan"' "$out" "board status in JSON"
+contains '"estimate":3' "$out" "estimate in JSON"
+contains '"release":"2026-01-15"' "$out" "release in JSON"
+out=$(proj "$queue" list --stage agent:plan 2>&1)
+check "project text list exits 0" "$?" "0"
+contains "scope: two transports" "$out" "text list still prints the frontier row"
+out=$(env -u QUEUE_TRACKER "$queue" list --stage agent:plan --json 2>&1)
+case "$out" in *'"status"'*) bad "issue mode JSON has no board keys" "$out" ;; *) ok "issue mode JSON has no board keys" ;; esac
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

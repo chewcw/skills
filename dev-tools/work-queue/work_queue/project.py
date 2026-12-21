@@ -119,3 +119,20 @@ class GitHubProjectTracker:
             self._board_read_failed = True
             return None
         return item
+
+    def list_issues(self, state="open", label=None):
+        issues = self._inner.list_issues(state=state, label=label)
+        if issues is None:
+            return None
+        for issue in issues:
+            self._board_read_failed = False
+            item = self.board_item(issue["number"])
+            if item is None and self._board_read_failed:
+                errors.envfail(
+                    "could not read the project board for #" + str(issue["number"])
+                    + ". Check QUEUE_PROJECT_OWNER and QUEUE_PROJECT_NUMBER."
+                )
+            issue["status"] = item.get("status") if item else None
+            issue["estimate"] = item.get("estimate") if item else None
+            issue["release"] = item.get("release") if item else None
+        return issues
