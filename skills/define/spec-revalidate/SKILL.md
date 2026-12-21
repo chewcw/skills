@@ -41,9 +41,9 @@ cannot compare anything must not stop.
 
 ## The check
 
-Run `artefact format --kind spec --check <spec-file>`. A finding is a format defect in the spec under review. Name it in the report. Do not rewrite the spec from this skill.
+Run `uvx --from chewcw-artefact@latest artefact format --kind spec --check <spec-file>`. A finding is a format defect in the spec under review. Name it in the report. Do not rewrite the spec from this skill.
 
-`references/drift-check.md` holds the procedure. It runs `artefact spec drift <file>`.
+`references/drift-check.md` holds the procedure. It runs `uvx --from chewcw-artefact@latest artefact spec drift <file>`.
 Read that file and follow it. Do not restate it from memory.
 
 A landing caller passes `--target <ref>` for the branch the work lands on. The check steps stay the same.

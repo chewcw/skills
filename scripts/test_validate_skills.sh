@@ -702,8 +702,8 @@ for pair in \
 done
 restore
 drop_needle plan/writing-plans/SKILL.md "If that run fails, stop and report"
-run_gate; check "missing fallback sentence fails the gate" "$code" "1"
-check_contains "failure names fallback sentence" "$out" "fallback sentence"
+run_gate; check "missing failure sentence fails the gate" "$code" "1"
+check_contains "failure names failure sentence" "$out" "failure sentence"
 restore
 printf 'skill-msg question --id Q4a\n' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 run_gate; check "removed question command fails the gate" "$code" "1"

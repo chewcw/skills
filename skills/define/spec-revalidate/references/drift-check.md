@@ -17,14 +17,14 @@ failed expansion, turns the report clean when it is not.
 - No `base:` field means the spec predates this check. Say that once and treat the spec
   as unverified. Do not stop the run.
 
-A spec recovered by `work-queue recover-spec` carries a `base`. That base is the commit the
+A spec recovered by `uvx --from chewcw-work-queue@latest work-queue recover-spec` carries a `base`. That base is the commit the
 recovery ran at, not the commit its gate passed at. This check still runs on it. A
 `CLASS: review` result means work landed while the file was missing.
 
 ## 2. Run the drift check
 
 ```bash
-artefact spec drift <spec>
+uvx --from chewcw-artefact@latest artefact spec drift <spec>
 ```
 
 A landing caller adds `--target <ref>` for the branch the work lands on. Fetch that ref first. Without `--target`, the compare ref is `HEAD`.
@@ -111,7 +111,7 @@ Then continue planning. Nothing else changes.
 - Nobody is present: park the issue.
 
 ```bash
-work-queue park --to human:triage --reason "spec stale: <what the code contradicts>"
+uvx --from chewcw-work-queue@latest work-queue park --to human:triage --reason "spec stale: <what the code contradicts>"
 ```
 
 Do not plan, and do not edit the spec alone. A spec that changes meaning with no person in

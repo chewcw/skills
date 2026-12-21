@@ -586,8 +586,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         ],
     },
     "spec-revalidate": {
-        "SKILL.md": ["artefact spec drift", "artefact format --kind spec --check"],
-        "references/drift-check.md": ["artefact spec drift"],
+        "SKILL.md": ["uvx --from chewcw-artefact@latest artefact spec drift", "uvx --from chewcw-artefact@latest artefact format --kind spec --check"],
+        "references/drift-check.md": ["uvx --from chewcw-artefact@latest artefact spec drift"],
     },
     "security-review": {
         "SKILL.md": [
@@ -659,7 +659,7 @@ MESSAGE_NOTE = (
 
 
 def message_check(skill: Path) -> list[str]:
-    """Fail when a template call, fallback sentence, or removed command drifts."""
+    """Fail when a template call, failure sentence, or removed command drifts."""
     errors: list[str] = []
     name = skill.name
     for rel, types in MESSAGE_CALLS.get(name, {}).items():
@@ -682,7 +682,7 @@ def message_check(skill: Path) -> list[str]:
             text = " ".join(path.read_text(encoding="utf-8").split())
             if " ".join(MESSAGE_NOTE.split()) not in text:
                 errors.append(
-                    f"{rel_path}: message contract lost fallback sentence "
+                    f"{rel_path}: message contract lost failure sentence "
                     f"`{MESSAGE_NOTE}`")
     for path in sorted(scan_files(skill)):
         if path.suffix != ".md":
