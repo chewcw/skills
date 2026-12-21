@@ -53,6 +53,10 @@ contains "not inside a git repository" "$out" "a relative path outside a repo is
 repo
 out=$("$art" --version); check "version exits 0" "$?" "0"
 check "version prints package version" "$out" "$(PYTHONPATH="$here/.." python3 -c 'from artefact import __version__; print(__version__)')"
+want="$out"
+out=$(PYTHONPATH="$here/.." python3 -m artefact --version 2>"$tmp/err"); code=$?
+check "module version exits 0" "$code" "0"
+check "module version matches console" "$out" "$want"
 run --help
 contains "plan" "$out" "help names plan"
 run plan create --name demo
