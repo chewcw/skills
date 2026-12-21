@@ -127,7 +127,7 @@ A question with room for it carries these, as short blocks:
 - **The fact it turns on.** Current behaviour, the constraint, the file that enforces it. Restate it in the question, with `file:line` when it is real code. Never a citation to an earlier turn.
 - **Each option's consequence.** What the user gets, what it costs, and what gets locked in once they pick. An option with a named upside and no downside is a sales pitch, not a choice.
 - **Your guess, and the alternative.** A claim they can fix in three words, and the other answer they might mean.
-- **A recommendation**, so they can answer in a word instead of writing a paragraph. In Phase A the guess is the recommendation. In Phase B it is the ➡️ line.
+- **A recommendation**, so they can answer in a word instead of writing a paragraph. In Phase A the guess is the recommendation. In Phase B it is the Default block.
 
 Enough to decide, no more. A question that needs two screens is either two questions or a decision you should have made and told them about. Tokens spent on a question the user cannot answer are wasted. So are tokens spent on detail they did not need to choose.
 
@@ -290,7 +290,7 @@ Word each question so that a plain "yes" accepts your recommendation.
    ```
 
    Skip this block only when the choice has no visible output at all — an internal boundary with no observable difference.
-8. **The recommendation.** ➡️ Which option, restated in words rather than by letter alone, plus the one reason that decides it. Name what it keeps intact: an existing guard, a module's single job, a test that stays fake-only.
+8. **The recommendation.** The Default block names which option, restated in words rather than by letter alone, plus the one reason that decides it. Name what it keeps intact: an existing guard, a module's single job, a test that stays fake-only.
 
 Anything that would change the answer belongs in the body, not the recommendation. If the body already argues for one option, it has failed as a question.
 
@@ -307,11 +307,11 @@ Before a question goes out, gather what its recommendation depends on:
 Then show what the recommendation stands on, in one line:
 
 ```
-➡️ Log the JID with the message, because `enableGroup` takes a JID and the operator has no
-other way to get one — today's log line prints the subject only (`src/groups/enable.ts`).
+- B: Log the JID with the message, because `enableGroup` takes a JID and the operator has no
+  other way to get one. Today's log line prints the subject only (`src/groups/enable.ts`).
 ```
 
-No evidence line means guess. If you must send a guess, mark it `➡️ (unverified)`. A guess is allowed. A guess dressed as a checked fact is not.
+No evidence line means guess. If you must send a guess, mark it `(unverified)`. A guess is allowed. A guess dressed as a checked fact is not.
 
 **When the user pushes back, do not fold on contact.** Two cases, and only two:
 
@@ -326,11 +326,11 @@ Reversing because a user questioned you teaches them your recommendations are no
 
 ```
 ### Storage
-❓ **Q1** …
-❓ **Q2** …
+**Q1:** …
+**Q2:** …
 
 ### Failure handling
-❓ **Q3** …
+**Q3:** …
 ```
 
 If even the grouped list is too long to read comfortably, use consecutive turns. One turn or three is the user's preference, not a correctness rule. What matters is order:
