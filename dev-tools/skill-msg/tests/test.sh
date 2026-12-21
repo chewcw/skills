@@ -208,9 +208,6 @@ for path in "$tpl"/*.md; do case "$(basename "$path")" in zz-*) continue ;; esac
   check "$name help exits 0" "$code" "0"
 done
 
-printf '\n%d passed, %d failed\n' "$pass" "$fail"
-[ "$fail" -eq 0 ]
-
 # dev-tools/skill-msg/tests/test.sh
 run render finish-branch-q4 --value base_branch=main
 want=$(cat <<'BLOCK'
@@ -255,3 +252,68 @@ Reply with the question id and a letter, for example `Q4a C`. Silence takes the 
 BLOCK
 )
 check "finish-branch-q4a renders standard shape" "$out" "$want"
+
+# dev-tools/skill-msg/tests/test.sh
+run render grill-to-spec-design-question --value question_id=Q1 --value decision='Which log line format wins?' --value today_steps='1. The worker writes one line per job.' --value meaning_today='The line hides the failure code.' --value break_failure='A failed job prints the same words as a done job.' --value option_a='Add the failure code at the end' --value option_a_cost='one column wider' --value option_b='Print a second line on failure only' --value option_b_cost='parsers must skip lines' --value why_now='The parser rewrite lands next week.' --value output_a='job alpha E_TIMEOUT' --value output_b='job alpha failed E_TIMEOUT' --value reason='B: Parsers already skip note lines.'
+want=$(cat <<'BLOCK'
+## Q1: Which log line format wins?
+
+**What happens today**
+1. The worker writes one line per job.
+
+The line hides the failure code.
+
+**Where it breaks**
+A failed job prints the same words as a done job.
+
+**The options**
+- **A:** Add the failure code at the end. Cost: one column wider.
+- **B:** Print a second line on failure only. Cost: parsers must skip lines.
+
+**Why now**
+The parser rewrite lands next week.
+
+**What each answer looks like**
+```
+A: job alpha E_TIMEOUT
+B: job alpha failed E_TIMEOUT
+```
+
+**Default**
+- B: Parsers already skip note lines.
+Recorded as an assumption in the spec.
+BLOCK
+)
+check "grill design question renders standard shape" "$out" "$want"
+
+run render intent-to-scopes-design-question --value question_id=Q2 --value decision_title='Payment slice boundary' --value settled_fact='Checkout owns the payment call today.' --value decision='Does payment retry live in checkout or in a new worker?' --value option_a_name='Retry in checkout' --value option_a_shape='one slice' --value option_a_cost='two days' --value option_a_slices='checkout' --value option_b_name='New retry worker' --value option_b_shape='one new slice plus checkout change' --value option_b_cost='one week' --value option_b_slices='checkout, worker' --value recommendation_name='Retry in checkout' --value reason='The worker needs a queue contract first.'
+want=$(cat <<'BLOCK'
+## Q2: Payment slice boundary
+
+**What we already know**
+- Checkout owns the payment call today.
+
+**The decision**
+Does payment retry live in checkout or in a new worker?
+
+**The options**
+
+**A:** Retry in checkout
+- Shape: one slice
+- Cost: two days
+- Slices touched: checkout
+
+**B:** New retry worker
+- Shape: one new slice plus checkout change
+- Cost: one week
+- Slices touched: checkout, worker
+
+**Default**
+- Retry in checkout: The worker needs a queue contract first.
+Recorded as an assumption.
+BLOCK
+)
+check "intent design question renders standard shape" "$out" "$want"
+
+printf '\n%d passed, %d failed\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]
