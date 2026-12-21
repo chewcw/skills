@@ -534,6 +534,13 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "child of the retro parent",
             "work-queue url --issue <n>",
             "artefact format --kind scope --target issue",
+            "parked draft changes the report",
+            "Ask the light scope questions in the brief",
+            "checked any parked draft",
+        ],
+        "references/routes.md": [
+            "decision comment",
+            "work-queue move --issue <n> --to agent:spec",
         ],
     },
     "capture": {
@@ -565,9 +572,17 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "SKILL.md": [
             "work-queue url --issue <n>",
             "artefact format --kind spec --target file",
+            "post the decision comment",
+            "resume order",
+            "picks the chat ask",
         ],
         "references/spec-format.md": [
             "Fallback list, for a run with no tool",
+        ],
+        "references/gate.md": [
+            "yes or change question",
+            "decision comment",
+            "work-queue move --issue <n> --to agent:spec",
         ],
     },
     "spec-revalidate": {

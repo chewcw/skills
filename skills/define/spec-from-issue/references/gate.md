@@ -38,6 +38,14 @@ The AFK rule is the whole safety of the left-hand column disappearing: a citatio
 - **All pass** → `gate: passed`, `status: ready`, `revision: 1` (or the next number after a direction change) and `base: $(git rev-parse HEAD)` in the frontmatter, written together, then publish and `move --to agent:plan`.
 - **Any miss** → `gate: failed — <line>: <what is missing>` and `status: needs-triage` in the frontmatter, then `park --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
 
+Post one decision comment on the issue before the move. List each open decision on its own line as a yes or change question. Build the list from the failed line and from open items the issue or draft names. Use no count shorthand in place of the list.
+
+Name the destination next to each question. An expensive-to-reverse decision goes to an Accepted ADR or a ticket citation. Spec-from-issue cannot accept an ADR, so it names the ADR needed line. Every other decision goes to a comment on the issue.
+
+Name the resume order in the comment and in the report. First the human comments the answers. Then the human runs `work-queue move --issue <n> --to agent:spec`. Then the human runs spec-from-issue again. The move comes first because the claim needs the spec label.
+
+If a human sits in the chat, offer two choices. One choice asks the gate questions one at a time in the chat. The other choice runs grill-to-spec. The park stays the default when no human picks. An AFK run asks no question when no human is present.
+
 A spec still being questioned in the last round is a legitimate output. A green label on one is not.
 
 The verdict goes in the file, not only in the label. The label says where the issue is. The file says why it is there. Without the second, a later run sees a spec that exists. It cannot tell a failed draft from a finished one. So it either redoes work that is settled, or it trusts work that was refused.
