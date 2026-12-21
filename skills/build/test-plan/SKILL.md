@@ -1,7 +1,7 @@
 ---
 name: test-plan
 description: Decide what to test and at which level before code exists. This covers the unit, integration, and end-to-end mix for a spec or plan task. It also covers which criteria no test can reach, and whether the change earns mutation testing. Use this skill when a spec or plan is about to be implemented. Use it when a suite is green but nobody trusts it. Use it when an agent wrote most of the tests, or when someone asks "are these tests any good" or "do we have enough coverage". Not for the red-green cycle itself, which is test-driven-development.
-compatibility: Requires work-queue and ai-path on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires work-queue and ai-path via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Test Plan

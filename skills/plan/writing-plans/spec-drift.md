@@ -108,7 +108,7 @@ Then continue planning. Nothing else changes.
 - Nobody is present: park the issue.
 
 ```bash
-work-queue park --to human:triage --reason "spec stale: <what the code contradicts>"
+uvx --from chewcw-work-queue@latest work-queue park --to human:triage --reason "spec stale: <what the code contradicts>"
 ```
 
 Do not plan, and do not edit the spec alone. A spec that changes meaning with no person in

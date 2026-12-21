@@ -1,7 +1,7 @@
 ---
 name: demo-evidence
 description: Capture what a change looks like when it runs, on whichever surface it lives. Hand the pull request a short summary plus the media. Use it when an agent finishes a change and a reviewer would otherwise read a large diff to believe it works. Use it when a change is visual, so the diff shows a renamed class rather than the moved button. Use it when the user says "show me it working", "record a demo", "prove this runs", or "add evidence to the PR". Not for visual regression testing. Not for a committed screenshot. Not for a run with no visible surface, where the run records its absence in one line.
-compatibility: Requires ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Demo Evidence

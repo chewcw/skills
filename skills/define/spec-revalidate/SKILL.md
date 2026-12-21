@@ -1,7 +1,7 @@
 ---
 name: spec-revalidate
 description: Check whether a spec still describes the code before a plan is written or a sealed plan is claimed. Reads the spec's base commit and touched paths, then compares both against HEAD. Classifies the drift as mechanical or semantic. Use before planning, before claiming a sealed plan, or when a spec looks stale. Not for writing a spec, a plan, or a code fix.
-compatibility: Requires work-queue and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and artefact via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Spec revalidate

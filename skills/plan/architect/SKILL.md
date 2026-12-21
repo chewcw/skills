@@ -1,7 +1,7 @@
 ---
 name: architect
 description: "architect this. design this before code. A change adds a new module. Several modules change at once. One area keeps breaking and needs a cleaner shape instead of another patch. Session state needs a home. Workarounds pile up around one area. A multi-module change needs a shape first. A system shape question comes before code."
-compatibility: Requires ai-path and skill-msg on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires ai-path and skill-msg via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Architect

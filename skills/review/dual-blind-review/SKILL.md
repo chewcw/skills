@@ -1,7 +1,7 @@
 ---
 name: dual-blind-review
 description: 'Blind dual adversarial review of one target: a diff, a PR, a feature, a file, an architecture change, or a config change. Two independent judges work without seeing each other''s findings. It caps at two fix-and-rejudge rounds, then one verdict. Trigger it when the user asks to start this review on a specific target. Trigger phrases include "judgment day," "dual review," "adversarial review," "blind review," and "double-blind review". Trigger it also when the user describes the same mechanism, which is two blind reviewers and only fixing what both confirm. Do not trigger it for an ordinary single-reviewer request. Do not trigger it for a question about what adversarial or dual review means. Do not trigger it for a request to recall a past run. Do not trigger it when the phrase appears in an unrelated context, such as a scheduling "judgment day" unrelated to code. For generating rival attempts at one task, use arena when installed. When it is not installed, make each attempt by hand and review the set here.'
-compatibility: Requires artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires artefact and skill-msg via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Dual blind review

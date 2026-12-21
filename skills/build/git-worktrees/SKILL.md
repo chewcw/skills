@@ -1,7 +1,7 @@
 ---
 name: git-worktrees
 description: Use this skill to isolate feature work from the current workspace. Use it before you execute an implementation plan. It ensures an isolated workspace through native tools, or through a git worktree as the fallback.
-compatibility: Requires ai-path and skill-msg on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires ai-path and skill-msg via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Git worktrees

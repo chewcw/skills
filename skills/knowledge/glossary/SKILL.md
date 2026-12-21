@@ -1,7 +1,7 @@
 ---
 name: glossary
 description: Reads and maintains the project glossary as one file of project terms, definitions and avoided synonyms. Use when asked what a term means, to add or change a term, to reconcile terms, or when another skill hands over a settled term. Triggers include glossary, terminology, what does X mean, define a term, rename a term, and reconcile terms.
-compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires ai-path and artefact via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Glossary

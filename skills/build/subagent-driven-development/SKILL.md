@@ -1,7 +1,7 @@
 ---
 name: subagent-driven-development
 description: Use this skill to run a sealed implementation plan in this session. Each task gets one fresh subagent with a clean context. The plan can also have several tasks that do not depend on each other. Use executing-plans instead when one session runs every task, with review checkpoints between them. For rival attempts at one task, use arena when installed. When it is not installed, run each attempt as a separate task here.
-compatibility: Requires work-queue and ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires work-queue and ai-path and artefact via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Subagent-Driven Development

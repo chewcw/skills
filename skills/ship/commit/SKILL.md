@@ -1,7 +1,7 @@
 ---
 name: commit
 description: Write a commit message for staged git changes and create the commit. Use when the user asks to commit, write a commit message, or says "commit my changes" / "commit the staged files". Only commits what is already staged — never stages files.
-compatibility: Requires artefact and ai-path on PATH or via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires artefact and ai-path via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Commit

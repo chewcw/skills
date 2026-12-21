@@ -1,7 +1,7 @@
 ---
 name: arena
 description: "Arena this: run the same task several ways and graft the best parts. Trigger on arena this and run the same task several ways."
-compatibility: Requires ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Arena

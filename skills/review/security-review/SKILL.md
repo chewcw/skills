@@ -1,7 +1,7 @@
 ---
 name: security-review
 description: Review a diff, feature, or design for security defects before merge. First threat-model the trust boundaries it touches. Then check the changed code against OWASP categories. Then check the dependencies it adds. Use it when the diff touches auth, sessions, permissions, money, user input, file or SQL access, secrets, crypto, or an external integration. Use it when a reviewer says "run the security lens". Use it when the code-review loop needs its security finding to cite a CWE instead of an opinion. Not a penetration test and not a compliance audit.
-compatibility: Requires work-queue and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires work-queue and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Security Review

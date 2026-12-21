@@ -1,7 +1,7 @@
 ---
 name: study-codebase
 description: "Produces personal study knowledge docs for any existing codebase. Use when the user wants to learn or grasp an unfamiliar repository — \"study this codebase\", \"learn this repo\", \"explore this codebase\", \"understand how this project works\", \"make study notes\", \"generate .study docs\" — or lands on a repo they don't know and wants to know how it fits together, even if they never say \"study\". Also use for targeted deep dives: \"study just the auth flow\", \"explain the payment module\". Produces an interactive HTML study doc (primary deliverable — sidebar, and citations that open straight to the line in VS Code via a configurable repo root) plus a portable Markdown mirror."
-compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires ai-path and artefact via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Study Codebase

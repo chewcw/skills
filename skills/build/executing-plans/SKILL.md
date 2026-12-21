@@ -1,7 +1,7 @@
 ---
 name: executing-plans
 description: Use this skill to run a written implementation plan in this session. Work through its tasks one at a time, with a review checkpoint between tasks. The signal against subagent-driven-development is that one session does every task and pauses at each checkpoint. Subagent-driven-development instead sends one fresh subagent for each independent task. This skill also triggers on "run the plan", "execute the plan at .ai/plans/...", and "run task 2 of the plan".
-compatibility: Requires work-queue and ai-path and artefact and skill-msg on PATH or via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires work-queue and ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Executing Plans

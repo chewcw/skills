@@ -1,7 +1,7 @@
 ---
 name: verify-completion
 description: Prove the work is done before claiming it is done. Use it at the end of any task, plan execution, bug fix, or feature. Use it before reporting success to the human, before moving to the next rung, and before calling finish-branch. Trigger phrases are "done", "complete", or "all tests pass". It also answers any pre-merge claim about the suite, such as "the tests passed", "we can merge", or "the suite is green". The claim is verified here before finish-branch is reached. It is never assumed.
-compatibility: Requires artefact and ai-path and skill-msg on PATH or via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
+compatibility: Requires artefact and ai-path and skill-msg via uvx. Run with uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
 # Verify completion

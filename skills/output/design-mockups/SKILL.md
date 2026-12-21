@@ -1,7 +1,7 @@
 ---
 name: design-mockups
 description: Produce UI design mockup options as self-contained HTML prototypes, show them in the user's browser on a review page, and run an approve/comment loop before implementation. Use when the user wants design options, a design prototype, mockups for a feature or page, or says a design needs approval before building. Not for production frontend code, diagrams, or documents.
-compatibility: Requires ai-path on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires ai-path via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Design mockups

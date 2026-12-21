@@ -2,7 +2,7 @@
 name: master-plan
 description: Turn one requirement into a handoff pack another team and their agent can build from without interviewing you. It produces a scope statement and a requirement registry with IDs. It adds a pinned architecture, a design, and a phase split with a deliverable-oriented WBS and dictionary. It also adds a delegated/open list. All of it lives under `docs/plan/<YYYY-MM-DD-HHMMSS>-<initiative>/v1.0/`, sealed at handoff. It is a technical plan, not a project plan. It holds no estimates, no delivery dates, no budget, and no staffing, because the receiving team sizes its own work. Later changes go in a new version folder with a root changelog and diff. Use it when the user says "we have a requirement, plan the development", "write a master plan", or "scope this out for the dev team". Use it also for "make a WBS" or "produce a scope statement". Use it also when someone asks for scopes, work packages, a requirements list, architecture, or a phase split ahead of handing work to developers.
 disable-model-invocation: true
-compatibility: Requires ai-path and artefact on PATH or via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
+compatibility: Requires ai-path and artefact via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact
 ---
 
 # Master Plan
