@@ -10,8 +10,8 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
-Silence takes it. So does a run with no human present.
+Every question names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
@@ -26,15 +26,15 @@ Moved to references/plan-details.md.
 - A missing named spec path stops the run. Name it. No paste fallback.
 - A spec outside that dir is not a planning input yet. Say so and offer to copy it in. Copy only on agreement.
 - Do not search for specs or guess a candidate.
-- Run `uvx --from chewcw-work-queue@latest work-queue verify 2>&1 | grep '^V3'`. If the spec's issue appears, stop and name it.
+- Run `uvx --from chewcw-work-queue@latest work-queue verify 2>&1 | grep '^V3'`. If that run fails, stop and report. If the spec's issue appears, stop and name it.
 - Before planning, run `spec-revalidate`. If missing, follow `spec-drift.md`. A spec with `base` behind HEAD over `touches` stops the run until the user answers. No `base` means unverified. Say so once.
 - If the shape is contested or spans modules, run `architect` first. If `architect` is not installed, sketch two shapes inline in this plan.
 
 **Context:** `git-worktrees` at execution time is the single source of truth for placement. If missing, fall back to `.worktrees/<branch-name>` at the project root.
 
-**Test scope:** this file decides what each test says, not which behaviours get tests, their level, or whether the suite catches bugs. `test-plan` runs before task files. If missing, answer its three questions in the index header: level per criterion, untestable criteria, mutation decision. Say once you did it inline.
+**Test scope:** this file decides what tests say, not which behaviours get tests, their level, or whether the suite catches bugs. `test-plan` runs before task files. If missing, answer its three questions in the index header: level per criterion, untestable criteria, mutation decision. Say once you did it inline.
 
-**Save plans to:** run `uvx --from chewcw-artefact@latest artefact plan create --name <feature-name>`. Use the directory and index path it prints. Do NOT add `.ai/` to `.gitignore`.
+**Save plans to:** run `uvx --from chewcw-artefact@latest artefact plan create --name <feature-name>`. Use its printed directory and index path. Do NOT add `.ai/` to `.gitignore`.
 
 ```
 00-index.md      goal, constraints, conventions, task table (max ~100 lines)
@@ -76,7 +76,7 @@ uvx --from chewcw-work-queue@latest work-queue claim --stage agent:plan --issue 
 
 `claim` prints the spec path. Read it. Exit 1 means another runner holds it: stop.
 
-**After the plan review gate**, archive old plans for this issue: run `uvx --from chewcw-artefact@latest artefact plan archive --issue <n> --keep <new plan dir>`. Then name the new plan in the claim, then move the rung.
+**After the plan review gate**, archive old plans: run `uvx --from chewcw-artefact@latest artefact plan archive --issue <n> --keep <new plan dir>`. Then name the new plan in the claim, then move the rung.
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue record --issue <n> --artefact "$(uvx --from chewcw-ai-path@latest ai-path plans)/<dir>/00-index.md"
@@ -93,15 +93,15 @@ Moved to references/plan-details.md. Run `uvx --from chewcw-work-queue@latest wo
 
 ## Index template (`00-index.md`)
 Moved to references/plan-details.md.
-Render the index with `uvx --from chewcw-artefact@latest artefact format --kind plan-index --target file`. Render each task with `uvx --from chewcw-artefact@latest artefact format --kind plan-task --target file`.
+Render the index with `uvx --from chewcw-artefact@latest artefact format --kind plan-index --target file`. Render tasks with `uvx --from chewcw-artefact@latest artefact format --kind plan-task --target file`.
 ```markdown
-> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in scratch dir's `progress.md` (`uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>`), never in this plan directory.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in scratch dir's `progress.md` (`uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>`, where `<plan-name>` is this directory name), never in this plan directory.
 ```
 
 ## Conventions
-- The plan's scratch directory is `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, the `progress.md` ledger, and review packages there. Use `/tmp` for throwaway probes only. Never write execution state into the plan directory.
-- Run every command from the worktree root. Never name that root by an absolute checkout path. Start a root change with `cd "$(git rev-parse --show-toplevel)"`.
-[Naming, patterns, test framework, error handling, commit style. Stated here once. Task files never repeat them.]
+- The plan's scratch directory is `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)`. Write briefs, reports, streams, the `progress.md` ledger, and review packages. Use `/tmp` for screenshots and throwaway probes only. Never write execution state into the plan directory.
+- Run commands from the worktree root. Never name that root by an absolute checkout path. Start a root change with `cd "$(git rev-parse --show-toplevel)"`.
+[Naming, patterns, test framework, error handling, commit style. Stated once. Task files never repeat them.]
 
 ## No Placeholders
 Moved to references/plan-details.md.
@@ -118,7 +118,7 @@ After writing the complete plan, check it against the spec yourself. No subagent
 
 Moved to references/plan-details.md. Items 1 to 13 are there.
 
-14. **Command runs:** A run step whose expected output states repo state is current-state. Run each before sealing and match its output to the expectation. On mismatch, fix the command or expected output in the plan file. Rerun the fixed command. Seal only after a clean rerun. A later-class command runs only after this plan's edits. Write `Later-class:` in that step. A commit step is later-class. Do not run a later-class command at plan time. Give its step one basis line: a run of the same command shape on an existing target, or why none can serve. A command with no basis line fails this review. Keep each expected output to a stable part when full output varies: an exit code, a count, or a named substring. Never drop an expected output to pass this item. A code block with target code joins this item only when its step tells reader to run it.
+14. **Command runs:** A run step whose expected output states repo state is current-state. Run each before sealing and match its output to the expectation. On mismatch, fix the command or expected output in the plan file. Rerun the fixed command. Seal only after a clean rerun. A later-class command runs only after this plan's edits. Write `Later-class:` in that step. A commit step is later-class. Do not run a later-class command at plan time. Give its step one basis line: a run of the command shape on an existing target, or why none can serve. A command with no basis line fails this review. Keep each expected output to a stable part when output varies: an exit code, a count, or a named substring. Never drop an expected output to pass this item. A code block with target code joins this item only when its step tells reader to run it.
 
 15. **Review fields:** The index `## Review` section has `Decision points` and `Risks`. Each field is filled or says `none`.
 
@@ -136,7 +136,7 @@ Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>`. If it names 
 
 ## Plan review gate
 
-Run this after sealing, before Queue steps.
+Run after sealing, before Queue steps.
 
 Run `python3 <skill-directory>/scripts/build_plan_review.py <plan-dir>`. It writes `review.html` beside `00-index.md`. Read `references/review-page.md` for page rules, the Plannotator usability check, and the revision loop.
 
@@ -159,7 +159,7 @@ Print the handoff with `uvx --from chewcw-skill-msg@latest skill-msg render writ
 **Executor contract (both options):**
 - Claim at `agent:build` before Task 1 when `issue:` is non-zero. Each execution skill states its exact claim form.
 - The orchestrator loads only `00-index.md` and the scratch dir's `progress.md` (`$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`). It never loads all task files at once.
-- Each task gets fresh context: index (Global Constraints, Conventions) plus that one task file.
+- Each task gets fresh context: index (Global Constraints, Conventions) plus that task file.
 - A task agent commits and reports at most 10 lines: done or blocked, deviations, interface differences.
 - The orchestrator appends that report to the scratch dir's `progress.md`. It never edits plan files.
 - If a deviation changes an interface a later task consumes, stop and tell the user. Re-plan only the affected task files and re-seal.
