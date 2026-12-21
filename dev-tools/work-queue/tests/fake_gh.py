@@ -173,6 +173,34 @@ def main():
             if operation == "item":
                 item = project["items"].get(str(variables.get("issueNumber")))
                 out({"data": {"projectItem": item}})
+            if operation == "addItem":
+                number = str(variables.get("issueNumber"))
+                if number not in project["items"]:
+                    project["items"][number] = {"item_id": "PVTI_" + number, "status": None, "estimate": None, "release": None, "assignees": []}
+                    save(d)
+                out({"data": {"addProjectV2ItemById": {"item": {"id": project["items"][number]["item_id"]}}}})
+            if operation == "setStatus":
+                number = str(variables.get("issueNumber"))
+                item = project["items"].get(number)
+                if item is None:
+                    fail("fake gh: no board item for issue " + number)
+                fields_now = project.get("fields", default_fields)
+                name = None
+                for field in fields_now:
+                    for option in field.get("options") or []:
+                        if option.get("id") == variables.get("optionId"):
+                            name = option.get("name")
+                item["status"] = name
+                save(d)
+                out({"data": {"updateProjectV2ItemFieldValue": {"projectV2Item": {"id": item["item_id"]}}}})
+            if operation == "setAssignees":
+                number = str(variables.get("issueNumber"))
+                item = project["items"].get(number)
+                if item is None:
+                    fail("fake gh: no board item for issue " + number)
+                item["assignees"] = variables.get("logins") or []
+                save(d)
+                out({"data": {"updateProjectV2ItemFieldValue": {"projectV2Item": {"id": item["item_id"]}}}})
             fail("fake gh: unknown project operation: " + str(operation))
         path = rest[0].split("?")[0]
         parts = path.split("/")

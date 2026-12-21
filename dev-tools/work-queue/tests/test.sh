@@ -3096,5 +3096,32 @@ contains "scope: two transports" "$out" "text list still prints the frontier row
 out=$(env -u QUEUE_TRACKER "$queue" list --stage agent:plan --json 2>&1)
 case "$out" in *'"status"'*) bad "issue mode JSON has no board keys" "$out" ;; *) ok "issue mode JSON has no board keys" ;; esac
 
+
+echo "T100 move and claim mirror to the board"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .project = {"items": {"2": {"item_id": "PVTI_2", "status": "Agent: Plan", "estimate": 3, "release": "2026-01-15", "assignees": []}}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+proj() { QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 "$@"; }
+board_field() { jq -r --argjson n "$1" --arg f "$2" '.project.items[$n | tostring] | .[$f] // empty | tostring' "$FAKEGH_STATE"; }
+proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
+check "project move exits 0" "$?" "0"
+check "board status follows the move" "$(board_field 2 status)" "Agent: Build"
+check "estimate stays untouched" "$(board_field 2 estimate)" "3"
+proj "$queue" claim --stage agent:build --issue 2 >/dev/null 2>&1
+check "project claim exits 0" "$?" "0"
+check "board assignee follows the claim" "$(board_field 2 assignees)" '["chew-test"]'
+before=$(jq -c .project "$FAKEGH_STATE")
+proj "$queue" move --issue 2 --to agent:spec --dry-run >/dev/null 2>&1
+check "dry move exits 0" "$?" "0"
+check "dry move writes no board state" "$(jq -c .project "$FAKEGH_STATE")" "$before"
+out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:spec 2>&1)
+check "failed board write exits 3" "$?" "3"
+contains "board sync failed for #2" "$out" "failure names the issue"
+contains "work-queue move --issue 2 --to agent:spec" "$out" "failure names the repair command"
+has "agent:spec" "$(labels_of_issue 2)" "issue write landed before the board failure"
+check "board status keeps the old value" "$(board_field 2 status)" "Agent: Build"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
