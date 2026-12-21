@@ -58,6 +58,10 @@ contains "not a git repository" "$err" "outside a repo names the reason"
 repo
 run --version
 check "version prints" "$out" "0.10.1"
+want="$out"
+out=$(PYTHONPATH="$here/.." python3 -m ai_path --version 2>"$tmp/err"); code=$?
+check "module version exits 0" "$code" "0"
+check "module version matches console" "$out" "$want"
 
 run_env() { local name=$1 value=$2; shift 2; out=$(env "$name=$value" "$ap" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
 
