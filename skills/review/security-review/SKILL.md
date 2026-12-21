@@ -6,7 +6,7 @@ compatibility: Requires work-queue and artefact and skill-msg on PATH or via uvx
 
 # Security Review
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -58,7 +58,7 @@ or generated code. Say which of those applied — do not skip silently.
 | `dual-blind-review` | escalation when a security finding is contested or stakes are high |
 
 Do not re-derive the diff. Take the one `code-review` already froze. If you are
-here without a review loop running, freeze your own: run `artefact review freeze --range BASE..HEAD` and use the `file:` path.
+here without a review loop running, freeze your own: run `uvx --from chewcw-artefact@latest artefact review freeze --range BASE..HEAD` and use the `file:` path.
 
 ## Step 1 — Threat model what the diff touches
 
@@ -66,7 +66,7 @@ Not the whole system. Only the boundaries the changed code sits on or creates.
 
 Write these five lines before reading the code for defects:
 
-Render the threat model with `skill-msg render security-review-threat-model`, passing `assets`, `actors`, `boundaries`, `entrypoints`, and `change_in_posture`.
+Render the threat model with `uvx --from chewcw-skill-msg@latest skill-msg render security-review-threat-model`, passing `assets`, `actors`, `boundaries`, `entrypoints`, and `change_in_posture`.
 
 If you cannot name an actor for an entrypoint, that is itself a finding: an
 unreachable-by-design path and a forgotten-auth path look identical in code.
@@ -118,9 +118,9 @@ padding-audit a lockfile that did not move.
 
 Same ledger shape as `code-review`, one line each. The addition is the id.
 
-Render each finding with `skill-msg render security-review-finding`, passing `severity`, `location`, `cwe`, `what`, and `why_reachable`.
+Render each finding with `uvx --from chewcw-skill-msg@latest skill-msg render security-review-finding`, passing `severity`, `location`, `cwe`, `what`, and `why_reachable`.
 
-Use `artefact review check-ledger` on findings.
+Use `uvx --from chewcw-artefact@latest artefact review check-ledger` on findings.
 
 - **Severity by reachability, not by category.** A SQL injection behind
   `is_admin` and an internal-only cron is not the same as one on the public
@@ -146,8 +146,8 @@ A security fix that is out of the diff's scope is parked, not fixed here.
 `/skill:capture` when it is installed. Otherwise:
 
 ```bash
-work-queue create --title "<what>" --body-file /tmp/finding.md --kind kind:bug
-work-queue park --issue N --to human:triage --reason "security finding outside this diff"
+uvx --from chewcw-work-queue@latest work-queue create --title "<what>" --body-file /tmp/finding.md --kind kind:bug
+uvx --from chewcw-work-queue@latest work-queue park --issue N --to human:triage --reason "security finding outside this diff"
 ```
 
 A **proven live exposure** is the exception and stops the loop. Rotate first,
@@ -158,10 +158,7 @@ Run it with uvx first — no local install needed. Check it with
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
-Commands in this skill show the bare name. Run each with the uvx prefix unless
-`work-queue` is already on PATH. Install locally (`uv tool install
-chewcw-work-queue@latest`) only when uvx is missing or the tool will run many times in
-one job. The labels, gates and drift rules are printed by `work-queue docs`.
+The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 ## Security as a merge gate
 

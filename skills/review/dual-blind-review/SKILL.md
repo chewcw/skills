@@ -6,7 +6,7 @@ compatibility: Requires artefact and skill-msg on PATH or via uvx. Run with uvx 
 
 # Dual blind review
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Use `uvx --from chewcw-skill-msg@latest skill-msg` if missing. If neither `skill-msg` nor `uvx` is available, say once that you fell back and print the same block by hand.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -128,7 +128,7 @@ applies.
 ## Execution steps
 
 1. **Confirm the target and freeze it.** State exactly what you review: files, diff range,
-   spec version. Freeze the target now with `artefact review freeze`. Treat the snapshot as fixed.
+   spec version. Freeze the target with `uvx --from chewcw-artefact@latest artefact review freeze`. Treat the snapshot as fixed.
 2. **Define shared review criteria once.** Both judges need the same brief. The
    brief says what to look for, such as correctness, security, or architecture,
    as relevant to this target. It also says what counts as severe and what
@@ -139,7 +139,7 @@ applies.
    about the other judge. Each judge returns a structured findings report (see
    Judge Report Format below) and nothing more.
 4. **Merge into one ledger.** Combine both reports yourself. Run
-   `artefact review check-ledger` on the merged ledger. Mark each finding one of
+   `uvx --from chewcw-artefact@latest artefact review check-ledger` on the merged ledger. Mark each finding one of
    three ways. `confirmed` means both judges raised the same issue. `suspect`
    means one judge raised it. `contradiction` means the judges disagree on the
    point. Route each per the Decision Gates table above.
@@ -161,8 +161,8 @@ applies.
 Each judge should return something like this. Keep it structured, so merging is
 mechanical and not interpretive:
 
-Render each judge report with `skill-msg render dual-blind-review-judge-report`, passing `judge`, `target`, and each `severe`, `suggestions`, or `notes` line.
+Render each judge report with `uvx --from chewcw-skill-msg@latest skill-msg render dual-blind-review-judge-report`, passing `judge`, `target`, and each `severe`, `suggestions`, or `notes` line.
 
 ## Output contract
 
-At the end of the run, or when escalating early per a decision gate, render the verdict with `skill-msg render dual-blind-review-verdict`. Pass `target`, `round`, `counts`, `fixed`, `outstanding`, and `final_line` as `JUDGMENT: APPROVED ✅` or `JUDGMENT: ESCALATED ⚠️`.
+At the end of the run, or when escalating early per a decision gate, render the verdict with `uvx --from chewcw-skill-msg@latest skill-msg render dual-blind-review-verdict`. Pass `target`, `round`, `counts`, `fixed`, `outstanding`, and `final_line` as `JUDGMENT: APPROVED ✅` or `JUDGMENT: ESCALATED ⚠️`.
