@@ -1,0 +1,19 @@
+{
+  "id": "finish-branch-q4-detached",
+  "start": "q4",
+  "links": {
+    "q4": {
+      "kind": "question",
+      "template": "finish-branch-q4-detached",
+      "default": "B",
+      "next": {
+        "A": "strategy",
+        "B": null
+      }
+    },
+    "strategy": {
+      "kind": "decision",
+      "text": "merge_strategy: {{merge_strategy}}"
+    }
+  }
+}

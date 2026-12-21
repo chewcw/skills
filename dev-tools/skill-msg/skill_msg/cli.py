@@ -408,9 +408,9 @@ def cmd_chain_answer(args) -> int:
     state = load_chain_state(args.state)
     map_data = _chain_map_for_state(state)
     pending = state.get("pending")
-    if pending != args.id:
+    if not isinstance(pending, str) or pending.lower() != args.id.lower():
         raise Refused(f"pending question is {pending}, not {args.id}")
-    if args.id not in state["shown"]:
+    if pending not in state["shown"]:
         raise Refused(f"question not shown: {args.id}")
     link = map_data["links"].get(pending)
     if link is None:
