@@ -7,7 +7,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg on PAT
 
 # Grill to Spec
 
-Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
+Message blocks use `skill-msg render <type>` (`--help` lists the values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
 
 ## Defaults
 
@@ -386,7 +386,7 @@ Write no implementation code in this phase.
 
 1. **Ground it in the repo.** Read the code the spec touches. Resolve real paths, build and test commands, existing patterns. The template omits file paths on purpose. *Seams* and *Testing Decisions* still need real names.
 2. **Check the seams with the user** in one short round. Existing seam before new seam. Highest seam that works. Fewest seams wins. The ideal number is one. If this changes anything from Phase B, say so.
-3. **Write the spec.** Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`. Fill it from `references/spec-format.md`, which holds the writing rules and fallback list.
+3. **Write the spec.** Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`. Fill it from `references/spec-format.md`, which holds the writing rules.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
 5. **Write the file** into the directory `uvx --from chewcw-ai-path@latest ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`. On a pass, also set any backing draft ADR status to Accepted. On a fail, leave that ADR status at Proposed.
@@ -410,7 +410,7 @@ If `$asd-ste100` is available, read it first and apply Strict mode to requiremen
 
 ### Spec template
 
-The queue is the `work-queue` command.
+The queue is `work-queue`, run through uvx.
 
 Run with uvx first, no local install needed. Check with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and include that version in your report:
