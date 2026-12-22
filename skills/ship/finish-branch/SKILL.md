@@ -54,10 +54,14 @@ This determines which menu to show and how cleanup works:
 
 ## Step 3: Determine Base Branch
 
-The base branch is what this work forked from. The plan, the conversation,
-or the branch upstream usually names it. If it is not known, ask:
-"This branch split from <your best guess> - is that right?"
-Verify before merging. Merging into the wrong base costs a lot to undo. Default: stop. Name what is missing. End the run.
+Derive the base branch from repo facts. Sources in order: plan (plan frontmatter or plan text), chat, branch upstream.
+Read upstream with `git rev-parse --abbrev-ref --symbolic-full-name @{upstream}` when present.
+Run a fork-point test on every candidate with `git merge-base --is-ancestor <candidate> <branch>`.
+Passing candidates survive.
+Zero or several surviving candidates stop the run with a report naming every candidate considered and the survivors.
+Take one surviving candidate. State: `Took base <base> because <source and fork check>. Reply <other base> to change it.`
+With no human, that line stays in the final summary.
+Verify before merging into the wrong base.
 
 ## Step 4a: Take no demo capture
 
@@ -102,12 +106,10 @@ Default: the keep option, C on a normal repo and B on a detached HEAD. Silence t
 
 ## Step 4b: Merge strategy
 
-The right strategy follows from this branch. Ask only when `Q4` gets a merge or push-and-PR choice, and only once per branch. Normally that is `Q4` option A or B. On a detached HEAD it is option A.
-
-Before you ask, inspect the branch with `git log --oneline <base>..<branch>` and `git shortlog -sn <base>..<branch>`.
-Decide if commits form one logical change. Count authors.
-
-`Recommendation: <squash|rebase merge|merge commit> — <one-line reason from the branch shape>.`
+The table below decides. Decide before Step 4 passes `merge_strategy` to chain start.
+No strategy ask is rendered.
+Inspect the branch with `git log --oneline <base>..<branch>` and `git shortlog -sn <base>..<branch>`.
+Count authors.
 
 | Signal | If yes |
 |---|---|
@@ -115,14 +117,15 @@ Decide if commits form one logical change. Count authors.
 | Are the commits individually meaningful, and would you want to bisect into them? | **rebase merge** |
 | Might you revert this wholesale, or did several people commit to the branch? | **merge commit** |
 
-If more than one is yes, the later row wins: branch shape beats commit shape.
-The recommendation is advisory. The human answer wins.
+Run the signals in table order. On conflict, the later yes row wins: branch shape beats commit shape.
 
-Store the answer as `merge_strategy`: `squash`, `rebase merge`, or `merge commit`.
-Say `Recommended <value> because <reason>. Selected: <value>.` Silence stores `recommended`. An explicit answer stores `selected by human`.
+Store the decided value as `merge_strategy`: `squash`, `rebase merge`, or `merge commit`.
+State: `Took merge_strategy <value> because <reason>. Reply <other strategy> to change it.`
+With no human, that line stays in the final summary.
 
 **Verify that the forge allows the strategy before the PR opens.** Many repositories disable rebase merge or squash merge.
 Read them with `gh repo view --json` where offered.
+If the forge does not allow it, stop and report that strategy refusal.
 
 **Say what follows the merge up front:**
 
@@ -169,7 +172,7 @@ Apply `merge_strategy`. Run one row.
 
 If tests fail on the merged result, stop. Leave the worktree and branch in place. Investigate. Nothing is pushed. The merge is local and recoverable.
 
-Once the merged result is green, report `Merge strategy: <merge_strategy> (<selected by human|recommended>).`
+Once the merged result is green, report `Merge strategy: <merge_strategy>.`
 Then run Step 6.
 
 ### Push and Create PR (`Q4` option B, or `Q4` option A on a detached HEAD)
@@ -181,8 +184,8 @@ git push -u origin <feature-branch>
 
 Then hand PR creation to the `ship` skill, sections 1 and 1b. It builds the body from repo evidence.
 
-Pass `merge_strategy` and its source to `ship`. If the human skipped that question, pass the recommendation as `recommended`.
-Report `Merge strategy: <merge_strategy> (<selected by human|recommended>).` in the final report line for this path.
+Pass `merge_strategy` to `ship`.
+Report `Merge strategy: <merge_strategy>.` in the final report line.
 It attaches images and video with `gh pr create --attach`. That flag uploads the file and rewrites the body ref to the permanent URL.
 
 If `ship` is not installed, build the body by hand the same way. Use `--attach` for images and video only. Paste text file contents into the body. Never paste a local file path as evidence. Add the same Merge section ship section 1 defines.
@@ -307,7 +310,7 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 | "`git worktree remove` is one command, the script is another" | The command deletes ignored state silently. Plans, ledgers, and study notes go with it. The script copies them first. It refuses on uncommitted work. |
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
-| "The base branch is obviously main" | Verify the fork point or ask. Merging into the wrong base is expensive to undo. |
+| "The base branch is obviously main" | Verify the fork point. Take a base only when one candidate survives. |
 | "A demo would help here, I'll just capture it" | Say the no-capture line at Step 4a. Capture only on a `Q4a A` reply. |
 | "They didn't answer the capture question, so they want one" | Silence takes the no-capture line. No capture happens. |
 | "The PR is open now, I'll record the demo from the merged tree" | Too late: the bundle must carry this branch and this head commit, or `ship` will not attach it. |
