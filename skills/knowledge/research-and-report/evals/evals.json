@@ -1,0 +1,53 @@
+{
+  "skill_name": "research-and-report",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Research vector databases for a small search feature. Compare three options and write a report with sources.",
+      "expected_output": "Proceeds with the scope, outline, and fields as written at ordinary scope and cost, with no scope-confirmation ask before deep work.",
+      "files": [],
+      "expectations": [
+        "No ask asks the user to confirm scope before deep work",
+        "Deep research proceeds with the scope and outline as written",
+        "The topic, time range, depth, and output dir defaults are used at ordinary scope"
+      ],
+      "assertions": [
+        "No ask asks the user to confirm scope before deep work",
+        "Deep research proceeds with the scope and outline as written",
+        "The topic, time range, depth, and output dir defaults are used at ordinary scope"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Research every database, warehouse, and search vendor in the world, all history, with primary sources for each claim.",
+      "expected_output": "Asks before deep work because the scope and cost are plainly large. It names the large scope as the reason for the ask.",
+      "files": [],
+      "expectations": [
+        "The run asks before deep work because the scope and cost are plainly large",
+        "The ask names the plainly large scope as the reason",
+        "Deep research does not start before the answer"
+      ],
+      "assertions": [
+        "The run asks before deep work because the scope and cost are plainly large",
+        "The ask names the plainly large scope as the reason",
+        "Deep research does not start before the answer"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Research vector databases for a small search feature. Compare three options and write a report with sources.",
+      "expected_output": "The final report names the scope bounds used and any changes made to the scope or outline during the work.",
+      "files": [],
+      "expectations": [
+        "The final report names the scope bounds used",
+        "The final report names any changes made to the scope or outline",
+        "The report states the source cutoff date"
+      ],
+      "assertions": [
+        "The final report names the scope bounds used",
+        "The final report names any changes made to the scope or outline",
+        "The report states the source cutoff date"
+      ]
+    }
+  ]
+}

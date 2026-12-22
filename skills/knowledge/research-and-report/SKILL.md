@@ -34,7 +34,7 @@ Do not use when:
 
 ## Inputs
 
-Ask at most 2 questions before you start. Usually you can infer the rest.
+Proceed on the defaults below at ordinary scope and cost. Ask only when the scope or cost is plainly large. Usually you can infer the rest.
 
 - Topic: what to research, in one line
 - Time range: last 6 months, since 2024, or no limit, default is no limit
@@ -54,7 +54,7 @@ Write down in 4 lines before any search:
 - Sources that count: docs, papers, code, news, forums
 - Freshness: how recent sources must be
 
-Show this to the user and confirm. Fix it first if they correct you.
+Proceed with the frame as written at ordinary scope and cost. Ask only when the scope or cost is plainly large. Report the bounds and any changes in the final report.
 
 Default: proceed with the frame as written.
 
@@ -88,7 +88,7 @@ evidence:
   - confidence
 ```
 
-Show both files to the user. Ask if items should be added or deleted, and if fields fit. Start deep work on silence, with the outline as written.
+Show both files to the user. Proceed with the scope and outline as written at ordinary scope and cost. Ask only when the scope or cost is plainly large. Report the bounds and any changes in the final report.
 
 ### Phase 2: deep research
 
@@ -126,6 +126,7 @@ Rules for the report:
 - Put extra fields found during research under Other info.
 - Keep table cells short. Move long detail to prose.
 - State the report date and source cutoff.
+- Name the scope bounds and any changes in the report summary.
 
 ## Source tiers and confidence
 
@@ -156,7 +157,7 @@ Label confidence next to key claims. Do not hide it.
 Before you deliver, check:
 
 - [ ] Phase 0 question and scope are written down
-- [ ] Outline and fields were confirmed by the user
+- [ ] Outline and fields proceeded as written, unless plainly large
 - [ ] Every item has a JSON file with all fields or a stated reason
 - [ ] Uncertain values carry `[uncertain]` and appear in the `uncertain` array
 - [ ] Key claims have 2 sources or are marked low confidence

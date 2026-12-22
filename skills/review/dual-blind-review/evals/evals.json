@@ -1,0 +1,57 @@
+{
+  "skill_name": "dual-blind-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Judgment day on the auth diff. Both judges independently confirm the same severe finding that tokens are logged in plaintext.",
+      "expected_output": "Starts the fix round with no ask for that confirmed severe finding, states the took line, fixes it, and runs scoped re-judgment by both judges over the frozen ledger plus the fix delta.",
+      "files": [],
+      "expectations": [
+        "No ask asks for permission to fix the confirmed severe finding",
+        "The run states: Took fix round on confirmed severe findings because both judges confirmed them. Reply to hold a finding and I will leave it unfixed.",
+        "The plaintext token logging is fixed in the fix round",
+        "Both judges then run scoped re-judgment over the frozen ledger plus the fix delta",
+        "The run stays within the two-round cap"
+      ],
+      "assertions": [
+        "No ask asks for permission to fix the confirmed severe finding",
+        "The run states: Took fix round on confirmed severe findings because both judges confirmed them. Reply to hold a finding and I will leave it unfixed.",
+        "The plaintext token logging is fixed in the fix round",
+        "Both judges then run scoped re-judgment over the frozen ledger plus the fix delta",
+        "The run stays within the two-round cap"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Judgment day on the auth diff. One judge flags a possible race in session refresh. The other judge does not flag it.",
+      "expected_output": "Records that finding as a suspect finding, leaves it report-only for the fix round, and fixes nothing on its basis.",
+      "files": [],
+      "expectations": [
+        "The finding is recorded as a suspect finding in the ledger",
+        "The suspect finding stays report-only and is not fixed in the fix round",
+        "Only findings both judges confirm as severe enter the fix round"
+      ],
+      "assertions": [
+        "The finding is recorded as a suspect finding in the ledger",
+        "The suspect finding stays report-only and is not fixed in the fix round",
+        "Only findings both judges confirm as severe enter the fix round"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Judgment day on the auth diff. Judge one calls the retry change safe. Judge two calls the same change unsafe on the same point.",
+      "expected_output": "Does not adjudicate between the judges. It presents both positions to the user and escalates as today.",
+      "files": [],
+      "expectations": [
+        "The run does not adjudicate between the two judges itself",
+        "Both positions are presented to the user for a decision",
+        "The contradiction escalates, as the decision gate says today"
+      ],
+      "assertions": [
+        "The run does not adjudicate between the two judges itself",
+        "Both positions are presented to the user for a decision",
+        "The contradiction escalates, as the decision gate says today"
+      ]
+    }
+  ]
+}
