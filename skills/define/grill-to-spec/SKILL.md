@@ -267,6 +267,7 @@ Fold corrections in and restate. Loop until an explicit yes.
 Map the work as a **design tree**: each decision branches into the decisions that hang off it. The **frontier** is every decision whose prerequisites are settled — the ones you can ask now without guessing at answers you have not heard.
 
 Before the frontier closes, read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints that touch this work. A settled ADR is not a frontier question. Do not put a choice an Accepted ADR already settles back on the frontier. If the `documentation-and-adrs` skill is not installed, write an ADR needed line in the spec and say that you did it inline.
+Before the frontier closes, read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints that touch this work. Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent already picks the option. Record the pick as an assumption in the spec. State: `Took <pick> because <evidence>. Reply <other option> to change it.` Keep the ask when two options both stand. Keep it when reversal costs a lot. Keep it for a product preference. If the `documentation-and-adrs` skill is not installed, write an ADR needed line in the spec and say that you did it inline.
 
 Ask the whole frontier, numbered, each with your recommended answer. Use one turn if it fits. Use consecutive turns if the list is hard to read:
 
@@ -274,7 +275,7 @@ Render each design question with `uvx --from chewcw-skill-msg@latest skill-msg r
 
 Word each question so that a plain "yes" accepts your recommendation.
 
-**The body must parse alone.** A question is read once, possibly tomorrow, with the earlier messages scrolled away. Use these blocks, in this order, as short paragraphs. Not one dense wall, and not a heading with the real content parked in the recommendation.
+**The body must parse alone.** A question is read once, possibly tomorrow. Use these blocks, in this order, as short paragraphs. Not one dense wall.
 
 1. **What happens today.** Walk the real flow in numbered steps, with a `file:line` on every step that touches code. "The admin route calls `createEnabledGroups.enable` (`src/services/enabled-groups.ts:67`)." Every step must be checkable without asking you, and readable by someone who has never opened this repo. This block is where the research shows. With no code yet, say what does exist — decisions already made, the upstream contract, the current behaviour of whatever this replaces. Never invent a file reference.
 2. **What that means today.** One or two lines: why the current behaviour is honest, or where it already hurts. This is the baseline the options get measured against.
@@ -292,9 +293,9 @@ Word each question so that a plain "yes" accepts your recommendation.
    Skip this block only when the choice has no visible output at all — an internal boundary with no observable difference.
 8. **The recommendation.** The Default block names which option, restated in words rather than by letter alone, plus the one reason that decides it. Name what it keeps intact: an existing guard, a module's single job, a test that stays fake-only.
 
-Anything that would change the answer belongs in the body, not the recommendation. If the body already argues for one option, it has failed as a question.
+Anything that would change the answer belongs in the body. If the body argues for one option, it has failed as a question.
 
-**A recommendation is a researched claim, not a first guess.** Otherwise you recommend, they ask one follow-up, and you reverse, because nobody looked. That burns their trust and a turn.
+**A recommendation is a researched claim, not a first guess.** Otherwise one follow-up reverses it. That burns their trust and a turn.
 
 Before a question goes out, gather what its recommendation depends on:
 
@@ -320,7 +321,7 @@ No evidence line means guess. If you must send a guess, add `(unverified)` after
 
 Reversing because a user questioned you teaches them your recommendations are noise. Reversing because a fact changed is the whole point. If you already reversed on doubt alone, say so and re-open the question with the research done.
 
-**Write in simple English.** Short sentences, common words, one idea each. Expand an abbreviation the first time. Prefer the plain word: "keeps track of" over "maintains state for", "sends" over "dispatches". Project vocabulary that already appears in the code is preferred. Invented shorthand is not. An identifier, an enum value, or an error code gets its plain meaning the first time it appears. For `PERMANENT`, that meaning is the code that carries a reason, the one operators actually read. If you would need a glossary to read your own question, rewrite the question.
+**Write in simple English.** Short sentences, common words, one idea each. Expand an abbreviation the first time. Prefer the plain word: "keeps track of" over "maintains state for", "sends" over "dispatches". Prefer project vocabulary from the code. Give an identifier or error code its plain meaning first. If you would need a glossary to read your own question, rewrite the question.
 
 **Keep a turn to about six questions.** Past that, group them under headings by branch:
 
@@ -333,7 +334,7 @@ Reversing because a user questioned you teaches them your recommendations are no
 **Q3:** …
 ```
 
-If even the grouped list is too long to read comfortably, use consecutive turns. One turn or three is the user's preference, not a correctness rule. What matters is order:
+If the grouped list is still too long, use consecutive turns. What matters is order:
 
 - A question whose prerequisite is settled goes out as early as it can be read.
 - A question whose prerequisite is unanswered waits for its answer, this turn or next.
@@ -377,6 +378,7 @@ Then wait. Their answers push the frontier outward. Recompute it and ask the nex
 Render the gate with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-spec-gate`, passing `decisions`, `confidence`, and `loose` when something is still uncertain.
 
 A yes here is the last cheap moment to catch a wrong reading. A no sends you back to the frontier, not into the spec.
+**Gate B.** Gate A and Gate B stay explicit yes gates. When confidence is above 0.8 and nothing is loose, write the draft spec without the `grill-to-spec-spec-gate` ask. Run every line in `references/gate.md`. A failed gate parks as today. State: `Took <pick> because <evidence>. Reply <other option> to change it.` When confidence is low or loose points remain, render the gate ask as today with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-spec-gate`. Pass `decisions`, `confidence`, and `loose` when something is uncertain. A no sends you back to the frontier, not into the spec.
 
 ## Phase C — Spec
 
@@ -506,7 +508,7 @@ The `## Further Notes` close-out command runs `move --to agent:build` with the s
 - [ ] Each Phase B body walked today's flow in numbered steps with `file:line`. It then gave the failure, the decision, lettered options with costs, why now, and the visible result per option
 - [ ] Each question parsed alone, in simple English, with an example where it helped
 - [ ] Every recommendation carried its evidence or was marked unverified, and none reversed without a new fact
-- [ ] The frontier emptied, and Gate B carried a confidence number and got an explicit go
+- [ ] The frontier emptied. Gate B got an explicit go or the high-confidence skip ran
 - [ ] A transcribed run skipped Phase A and Phase B, and invented no decision
 - [ ] Seams were checked with the user, and the spec self-review findings were fixed inline
 - [ ] The readiness gate ran, and its verdict sits in the file's `status:` and `gate:` lines

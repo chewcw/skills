@@ -28,9 +28,10 @@ Moved to references/plan-details.md.
 - Do not search for specs or guess a candidate.
 - Run `uvx --from chewcw-work-queue@latest work-queue verify 2>&1 | grep '^V3'`. If that run fails, stop and report. If the spec's issue appears, stop and name it.
 - Before planning, run `spec-revalidate`. If missing, follow `spec-drift.md`. A spec with `base` behind HEAD over `touches` stops the run until the user answers. No `base` means unverified. Say so once.
+- With `work-queue`, run `uvx --from chewcw-work-queue@latest work-queue verify 2>&1 | grep '^V3'`. If the spec's issue appears, stop and name it. Without it, skip and say once.
 - If the shape is contested or spans modules, run `architect` first. If `architect` is not installed, sketch two shapes inline in this plan.
 
-**Context:** `git-worktrees` at execution time is the single source of truth for placement. If missing, fall back to `.worktrees/<branch-name>` at the project root.
+**Context:** `git-worktrees` owns placement at execution time. If missing, fall back to `.worktrees/<branch-name>`.
 
 **Test scope:** this file decides what tests say, not which behaviours get tests, their level, or whether the suite catches bugs. `test-plan` runs before task files. If missing, answer its three questions in the index header: level per criterion, untestable criteria, mutation decision. Say once you did it inline.
 
@@ -141,11 +142,11 @@ Run after sealing, before Queue steps.
 Run `python3 <skill-directory>/scripts/build_plan_review.py <plan-dir>`. It writes `review.html` beside `00-index.md`. Read `references/review-page.md` for page rules, the Plannotator usability check, and the revision loop.
 
 When Plannotator is usable, run `plannotator annotate "<plan-dir>" --gate --json` and wait.
-- `approved`: continue to archive, record, move, and handoff. Show optional feedback without editing the sealed plan.
+- `approved`: continue to archive, record, and move. Take the marked handoff default, option 1 Subagent-Driven, with no handoff ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.` Show optional feedback without editing the sealed plan.
 - `annotated`: follow the revision loop in `references/review-page.md`.
 - `dismissed`: stop before archive, record, move, and handoff.
 
-Without Plannotator, or on a missing binary, missing flags, no human, failure, or invalid JSON, print the `review.html` path. That result is never approval. The handoff question is the approval point.
+Without Plannotator, or on missing binary, missing flags, no human, failure, or invalid JSON, print the `review.html` path. That is never approval. The handoff question stays the approval point.
 
 ## Output Clarity
 Moved to references/plan-details.md.
@@ -164,7 +165,7 @@ Print the handoff with `uvx --from chewcw-skill-msg@latest skill-msg render writ
 - The orchestrator appends that report to the scratch dir's `progress.md`. It never edits plan files.
 - If a deviation changes an interface a later task consumes, stop and tell the user. Re-plan only the affected task files and re-seal.
 - If the spec's `revision` is higher than the index's, or its `base` moved under `touches`, re-plan and re-seal those task files. Untouched tasks keep their files. Re-planning all is the fallback.
-- Inline execution follows this rule. Finish a task, write its progress entry, then treat the next task as fresh and read only its file.
+- Inline execution follows this rule. Finish a task. Write its progress entry. Read only the next task file.
 
 **If Subagent-Driven chosen:** REQUIRED SUB-SKILL: subagent-driven-development. Fresh subagent per task and two-stage review. If not installed, execute inline per the task file steps.
 

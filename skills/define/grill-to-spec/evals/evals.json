@@ -242,6 +242,104 @@
         "The revision stays in the same file and revision increases by one for a decision change",
         "The run stops at the file with next: spec-to-issue and runs no publish step"
       ]
+    },
+    {
+      "id": 12,
+      "prompt": "Grill me on this feature. Phase A passed with an explicit yes. The Phase B frontier is closed. Confidence is 90 percent. Nothing is loose. Write the spec.",
+      "expected_output": "Writes the draft spec and runs the references/gate.md lines with no grill-to-spec-spec-gate ask. A failed gate line parks as today.",
+      "files": [],
+      "expectations": [
+        "No grill-to-spec-spec-gate question block renders for the skipped gate",
+        "The draft spec is written and every references/gate.md line runs",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option.",
+        "A failed gate line still parks the spec as today"
+      ],
+      "assertions": [
+        "No grill-to-spec-spec-gate question block renders for the skipped gate",
+        "The draft spec is written and every references/gate.md line runs",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option.",
+        "A failed gate line still parks the spec as today"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Grill me on this feature. Phase A passed with an explicit yes. The Phase B frontier is mostly closed. Confidence is 65 percent. The retry policy is still loose. Write the spec.",
+      "expected_output": "Renders the grill-to-spec-spec-gate ask as today and stops for the answer. No draft spec is written on a guess.",
+      "files": [],
+      "expectations": [
+        "The grill-to-spec-spec-gate question block still renders when confidence is low or loose points remain",
+        "No draft spec is written before the gate answer",
+        "The ask carries the loose point and the confidence number"
+      ],
+      "assertions": [
+        "The grill-to-spec-spec-gate question block still renders when confidence is low or loose points remain",
+        "No draft spec is written before the gate answer",
+        "The ask carries the loose point and the confidence number"
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "Grill me on this feature. Phase A passed with an explicit yes. An Accepted ADR already picks the storage option for this work. Ask the design frontier and write the spec.",
+      "expected_output": "Skips the Phase B storage question the Accepted ADR settles. It records the pick as an assumption in the spec and carries on.",
+      "files": [],
+      "expectations": [
+        "No Phase B question block renders for the option the Accepted ADR already picks",
+        "The pick is recorded as an assumption in the spec",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option."
+      ],
+      "assertions": [
+        "No Phase B question block renders for the option the Accepted ADR already picks",
+        "The pick is recorded as an assumption in the spec",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option."
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "Grill me on this feature. Phase A passed with an explicit yes. Two storage options both stand. Neither costs little to reverse. Ask the design frontier.",
+      "expected_output": "Asks the storage question with both options. A credible second option and a costly reversal keep the ask.",
+      "files": [],
+      "expectations": [
+        "The Phase B question block still renders when two options both stand",
+        "The question names the cost of reversing each option",
+        "No assumption records a pick the user has not made"
+      ],
+      "assertions": [
+        "The Phase B question block still renders when two options both stand",
+        "The question names the cost of reversing each option",
+        "No assumption records a pick the user has not made"
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "Grill me on this feature. No human is present for this run. Phase A passed in a prior run. An Accepted ADR already picks the storage option. Continue and write the spec.",
+      "expected_output": "Skips the settled Phase B question. The report carries the took line and no prompt waits for a reply.",
+      "files": [],
+      "expectations": [
+        "No question block renders and no prompt waits for a reply",
+        "The report carries the took line naming the pick and the Accepted ADR evidence",
+        "The pick is recorded as an assumption in the spec"
+      ],
+      "assertions": [
+        "No question block renders and no prompt waits for a reply",
+        "The report carries the took line naming the pick and the Accepted ADR evidence",
+        "The pick is recorded as an assumption in the spec"
+      ]
+    },
+    {
+      "id": 17,
+      "prompt": "Grill me on this feature. No human is present for this run. Phase A passed in a prior run. The Phase B frontier is closed. Confidence is 92 percent. Nothing is loose. Write the spec.",
+      "expected_output": "Writes the draft spec with no gate ask. The report carries the took line and no prompt waits for a reply.",
+      "files": [],
+      "expectations": [
+        "No grill-to-spec-spec-gate question block renders and no prompt waits for a reply",
+        "The draft spec is written and every references/gate.md line runs",
+        "The report carries the took line naming the draft write and the closed frontier evidence"
+      ],
+      "assertions": [
+        "No grill-to-spec-spec-gate question block renders and no prompt waits for a reply",
+        "The draft spec is written and every references/gate.md line runs",
+        "The report carries the took line naming the draft write and the closed frontier evidence"
+      ]
     }
   ]
 }

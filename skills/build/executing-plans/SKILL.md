@@ -18,7 +18,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 ## Overview
 
-Load the plan's index and one task file at a time, choose a workspace, review critically, execute all tasks, report when complete.
+Load the plan index and one task file at a time. Choose a workspace. Execute all tasks. Report when complete.
 
 **Announce at start:** "I'm using the executing-plans skill to implement this plan."
 
@@ -48,10 +48,7 @@ parked, never fixed in this branch.
 
 ### Plan facts
 
-A plan states facts about the live repo. Examples are a free number, a file inventory,
-and a call site. Another branch can spend that number or delete that file before Task 1.
-Re-read them now. `subagent-driven-development` runs this same step before its first
-dispatch.
+A plan states facts about the live repo. Another branch can spend a number or delete a file before Task 1. Re-read them now. `subagent-driven-development` runs this step too.
 
 Four questions, one command each. Compare every answer with what the plan states.
 
@@ -67,10 +64,7 @@ git ls-tree -r --name-only HEAD && git grep -n '<symbol>'
 - Merge state: a `base` that is not an ancestor of the default branch is stale.
 - Files and symbols: every path and symbol a task names must resolve at HEAD.
 
-A plan states a bump kind, not a number. Two cases still need this step. The first is a
-plan older than that rule, which states a number. The second is a release task, which
-resolves the number at run time and consumes it a few steps later. For the second case,
-re-read the tag list just before the tag is cut.
+A plan states a bump kind, not a number. Two cases still need this step. An older plan states a number. A release task resolves its number at run time. Re-read the tag list just before the cut.
 
 A mismatch splits two ways.
 
@@ -130,14 +124,13 @@ uvx --from chewcw-work-queue@latest work-queue park --issue <N> --to human:triag
 `kind:bug` when something is wrong, `kind:feature` when the finding names a wanted change.
 The title says what you saw. The label says what it is.
 
-The body says what you saw, where you saw it, and why it is not being fixed now. Do not
-write `## Outcome` or `## Boundary`: those headings are what make an issue look scoped.
+The body says what you saw, where, and why it is not fixed now. Do not write `## Outcome` or `## Boundary`. Those headings make an issue look scoped.
 
-**Note:** This skill works better with subagents. Claude Code, Codex CLI, Codex App, Copilot CLI, Gemini CLI, and Pi with pi-mysubagent qualify. Run this skill in the controller session. See your platform's subagent docs. If subagents are available, use subagent-driven-development instead.
+**Note:** This skill works better with subagents. Run it in the controller session. See your platform docs. If subagents are available, use subagent-driven-development instead.
 
 ## When the plan is gone
 
-The claim line names a plan directory. A missing directory, or a `SEAL.sha256` that fails, is not a build failure. The item belongs one rung lower.
+A missing plan directory, or a `SEAL.sha256` that fails, is not a build failure. The item belongs one rung lower.
 
 1. Run `uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:plan --spec <the spec from the claim> --reason "plan lost: <what is missing>"`.
 2. Hand off to `writing-plans`. It writes a fresh plan and seals it.
@@ -149,9 +142,7 @@ Never re-seal a plan that is already gone. Re-planning from the spec is the next
 
 ### Step 1: Choose the Workspace
 
-Decide where this plan's code gets written **before** touching a file. The
-decision is yours to make. This skill defines one question with three answers
-so every agent asks the same thing the same way.
+Decide where this plan's code gets written **before** touching a file. This skill defines one question with three answers. Every agent asks it the same way.
 
 **Never start implementation on `main` / `master` / `develop` without your human partner's explicit consent.**
 
@@ -165,8 +156,9 @@ Do **not** ask when any of these hold:
 | Workspace owned by the harness | herdr session worktree, a platform-provided throwaway checkout, or another environment-managed workspace | Proceed. Report the workspace |
 | Preference already declared | your instructions this session named a mode ("use a worktree", "just make a branch", "skip worktrees") | Honor it verbatim. Do not re-ask |
 | Non-interactive session | CI, `claude -p`, a scheduled run, or any run with no human to answer | Take the default: **option 2, new branch in place**. Report which mode you took and why |
+| Clean tree off a protected branch | git status empty and branch not main, master, or develop | Take option 2, a new branch in place. Report the mode and why |
 
-Everything else asks.
+State the took line for this pick: `Took <pick> because <evidence>. Reply <other option> to change it.` Dirty tree and protected branch keep the ask. Everything else asks.
 
 #### Step 1.1: Detect Current State
 
@@ -284,7 +276,7 @@ the transcript and later steps can rely on it:
 Render the isolation line with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, or `none, working in place on <branch>`. For a worktree, use the `git-worktrees` path, or `.worktrees/<branch-name>` if that skill is not found.
 
 The main checkout's `.ai/` holds every plan and every spec.
-Never delete or move it, and clear scratch only under `.ai/sdd/<plan-name>/`.
+Never delete or move it. Clear scratch only under `.ai/sdd/<plan-name>/`.
 
 Skip this line only in a case Step 1.0 already covered — and then say which
 skip condition applied.

@@ -101,11 +101,11 @@ Default: judged — intent when the idea names two or more slices, task when it 
 7. **Facts are yours. Decisions are theirs.** Read the repo, the docs, the tracker. Never ask what you can find. Never decide what is the user's call.
 8. **Two gates, both explicit.** No slices before an intent yes. No publishing before a slice-set yes. Default: no, so a missing answer holds the gate.
 9. **The intent has a revision. Every artifact records it.** A direction change bumps the number. A reworded sentence does not. Stale is a comparison, never a feeling.
-10. **One idea per line, air between blocks.** Nothing you write to the user is a single dense line. Each field gets its own line, and each block gets a blank line before it. No line holds two facts behind a semicolon or a comma. If a line needs a comma to carry three things, it is three lines. A restate, a question, or a slice set that reads as a wall gets skimmed. Skimmed answers are guessed answers.
+10. **One idea per line, air between blocks.** Nothing you write to the user is a single dense line. Each field gets its own line. Each block gets a blank line before it. If a line needs a comma to carry three things, it is three lines. A block that reads as a wall gets skimmed. Skimmed answers are guessed answers.
 
 ## Asking So the User Can Decide
 
-Every question here exists for one reason: the user has to make a call that is theirs, not yours. They may never have opened this repo, and they will not open it to answer you. The question carries what the answer depends on, written for someone who has never seen the code.
+Every question here exists for one reason. The user has to make a call that is theirs, not yours. They may never have opened this repo. The question carries what the answer depends on, written for someone who has never seen the code.
 
 A question with room for it carries these, as short blocks:
 
@@ -231,6 +231,8 @@ Loop until an explicit yes. Do not cut slices on a maybe.
 
 Render each Phase B question with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-design-question`.
 
+Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent already picks the option. Record the pick as an assumption in the intent file. State: `Took <pick> because <evidence>. Reply <other option> to change it.` Keep the ask when two options both stand. Keep it when reversal costs a lot. Keep it for a product preference.
+
 Rules for the body:
 
 - **Intent level, not design level.** Options are different slice shapes, not implementation choices. "`BEGIN IMMEDIATE` or a retry loop" belongs in `grill-to-spec`. "One migration slice or two" belongs here.
@@ -255,13 +257,16 @@ Over 7 candidates, the idea is not one effort. Cut the destination, not the list
 
 **Step 4. Name the edges.** For each slice, list the slices that must finish first. Order by risk, not by convenience: the slice that proves or kills the idea goes early. A slice that blocks nothing and is blocked by nothing is the first one.
 
-**Step 5. Set the fog aside.** Write down what the answers pushed out of reach: the area you can see, the question you cannot phrase yet. Do not pre-slice it. One patch may become three tickets later, or none.
+**Step 5. Set the fog aside.** Write down areas you can see but cannot phrase yet. Do not pre-slice them. One patch may become three tickets later, or none.
 
-**Step 6. Present the set, then gate B.**
+**Step 6. Draft the set, then gate B at publish.**
 
 Render the slice set with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-slice-set`.
+Write the intent file draft without the slice-set ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.`
 
-**Gate B.** Only a plain yes passes. If they want to add a slice, add it and re-test all five boxes. If they want a slice renamed or split, do it and re-present the set.
+Keep `skill-msg render intent-to-scopes-slice-set` and Gate B as the publish ask. Run them before Phase C creates the epic and slice issues. The rendered slice set joins the publish ask. It is not part of the draft.
+
+**Gate B.** Only a plain yes passes. Gate B stays an explicit yes gate. If they want to add a slice, add it and re-test all five boxes. If they want a slice renamed or split, do it and re-present the set.
 
 ## Phase C — Publish
 
@@ -362,9 +367,8 @@ the slice that must land first is `priority:high`, the ones that follow are `pri
 anything the intent marked as possibly later is `priority:low`. `priority:urgent` belongs to work
 that stops everything else, which an intent cut does not normally contain.
 
-This is a transcription, not a decision. The order was settled in Phase A. The label records it.
-Write it on the same `create` call that writes the kind, because the next command moves the ticket
-to `agent:spec` in the same run and no triage step ever sees it. The move to `agent:spec` refuses a slice that carries no priority.
+This is a transcription, not a decision. Phase A settled the order.
+Write the priority on the same `create` call as the kind. The next command moves to `agent:spec` at once. The move refuses a slice with no priority.
 
 The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, deletes any other queue label, and reads it back. Never add the label any other way — a label that quietly misses leaves the slice invisible for days.
 
@@ -398,7 +402,7 @@ The next rung is a **human-started** interview, so you cannot invoke it:
 
 > Ask the human to run `/skill:grill-to-spec` on this ticket, or leave it in the queue for `/skill:spec-from-issue` in an unattended run.
 
-Say which one fits. A vague boundary needs the interview. A settled Outcome and Boundary is ready for the AFK path. Do not start either yourself.
+Say which fits. A vague boundary needs the interview. A settled Outcome and Boundary suits the AFK path.
 
 ## Phase D — Triage after an intent change
 
@@ -408,10 +412,10 @@ The intent is the top of the ladder. One real change at the top makes part of ev
 
 List the names `uvx --from chewcw-ai-path@latest ai-path list retros` prints. Archived files in `archive/` stay out, because list reports files at the kind root.
 Read each file frontmatter `proposals:` list. A file with no frontmatter reads as all `open`.
-Note any guardrail that touches this intent area from `open` and `routed` entries.
+Note any guardrail for this intent area from `open` and `routed` entries.
 Bring one line per relevant retro into triage.
 Skip `done` entries. Do not file a new ticket for a `routed` entry.
-If no retro applies, say so in one line and move on.
+If none applies, say so in one line.
 
 Then run the backstop check on every `routed` entry that carries an `issue:`.
 Check the ticket state first. Merged work means a merged pull request or commit closes that issue.
@@ -514,7 +518,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 
 ### Rules that keep triage cheap
 
-- **Never rewrite a spec that has code behind it.** A spec is the decision record at its revision. Divergence gets a note and a new scope ticket, never a retrofit. Retrofitting destroys the audit trail and teaches the next agent that specs are fiction.
+- **Never rewrite a spec that has code behind it.** A spec is the decision record at its revision. Divergence gets a note and a new scope ticket, never a retrofit.
 - **An intent change does not mean re-grill everything.** Re-grill only the affected slices, and skip Phase A for what the intent already settles.
 - **Unfreeze the ticket rung as soon as the tickets are done.** Specs and plans gate themselves by their own pointers. They do not have to hold the frontier.
 
