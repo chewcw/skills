@@ -6,7 +6,7 @@ compatibility: Requires artefact and skill-msg via uvx. Run with uvx --from chew
 
 # Dual blind review
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
 
 ## Defaults
 
@@ -16,7 +16,7 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The former name `judgment-day` still triggers it.
+The former name `judgment-day` triggers it.
 
 A parallel adversarial review protocol. Two independent judges review the same
 frozen target. Neither judge sees the other's work. Their findings merge into one
@@ -28,36 +28,36 @@ runs at most two fix-and-rejudge rounds, then ends in an explicit verdict.
 A single reviewer, human or agent, has blind spots. It tends to notice what it
 was primed to look for, and it misses what it was not primed for. Two reviewers
 work blind and independent. Blind means neither sees the other's output while
-forming its own view. Independent means the same target and the same criteria,
+forming its view. Independent means the same target and the same criteria,
 with no coordination. Two such reviewers surface a wider net of issues.
-Agreement between them is a much stronger signal than either one alone. This is
-expensive, at roughly twice the review effort. Reserve it for moments where
+Agreement between them is a stronger signal than either one alone. This is
+expensive, at twice the review effort. Reserve it for moments where
 that cost pays off: before you merge something significant, or when the user
 asks for it.
 
 ## Activation contract
 
-Start this protocol only when the user asks to run it now on a specific target.
+Start this protocol only when the user asks to run it on a specific target.
 The target is a diff, a PR, a set of changed files, a design doc, or a specific
 feature. The user says "judgment day" or a clear equivalent, such as "dual
 review," "adversarial review," "blind review," or "double-blind review". If the
 user says the trigger phrase but the target is ambiguous, ask one scope question
-and stop there. The ambiguous case is "judgment day on this" with several
-candidate targets in view, or with no target at all. Do not guess at scope for
+and stop. The ambiguous case is "judgment day on this" with several
+candidate targets in view, or with no target at all. Do not guess scope for
 something this deliberate.
 
 Two false-positive traps apply. The first is a trigger phrase in an unrelated
 context, such as a "judgment day" meeting that has nothing to do with code. The
 second is a reference to a past run, such as "what came out of yesterday's
-judgment day". Neither one starts the protocol.
+judgment day". Neither starts the protocol.
 
 ## Entry gate
 
-- If the chat names no concrete target, stop after the one scope question and
+- If the chat names no concrete target, stop after the scope question and
   wait. A target is a diff, a PR, a file set, a design doc, or a feature. Do not
   search the repo for review candidates.
 
-This protocol replaces your normal review process for that target. Do not run
+This protocol replaces your review process for that target. Do not run
 an ordinary single-pass review alongside it. Do not fall back to a normal review
 if this protocol stalls. If it cannot proceed, escalate (see Decision Gates).
 Never downgrade quietly to something lighter.
@@ -68,10 +68,10 @@ These are not stylistic preferences. Each rule closes off a way this protocol
 degrades into "just review it twice" or "review it once and pretend you reviewed
 it twice."
 
-- **Freeze the target before judging.** Snapshot exactly what you review: the
+- **Freeze the target before judging.** Snapshot what you review: the
   diff, the file contents, the spec. Do that before you run either judge.
   Then the two judges review different things, and nobody
-  notices. Freeze the target explicitly instead.
+  notices. Freeze the target explicitly.
 - **Judges must be blind to each other.** Both judges get one frozen target and
   criteria. Run this skill in the controller session. With pi-mysubagent, the
   controller runs two `subagent` calls, one per judge. A child cannot dispatch
@@ -82,11 +82,11 @@ it twice."
   rule. Sequential with knowledge does not.
 - **Each judge returns one complete, neutral findings report and stops.** A
   judge finds and reports issues. It does not fix them. It does not argue for
-  its own importance. It does not soften findings to seem agreeable. Wait for
+  its importance. It does not soften findings to seem agreeable. Wait for
   both reports in full before you do anything else. Never act on a partial
   judgment or a single one.
 - **Only the orchestrator merges and acts.** The two judges do not talk to each
-  other, and they do not see the merged ledger. You, or whoever runs the overall
+  other, and they do not see the merged ledger. You, or whoever runs the
   process, are the only reader of both reports. You merge them and decide what
   happens next.
 - **Only fix what both judges independently confirm as severe.** Both judges
@@ -105,10 +105,10 @@ it twice."
   judges then re-review, but only over the frozen ledger plus the fix delta, not
   the whole target again. If issues remain, you get one more fix-and-rejudge
   round. After that, whatever is left gets escalated. This protocol may not loop
-  indefinitely chasing a clean pass.
+  indefinitely chasing a pass.
 - **End in exactly one of two states.** Every run ends in either
   `JUDGMENT: APPROVED ✅` or `JUDGMENT: ESCALATED ⚠️`. There is no quiet third
-  option where you stop talking about it.
+  option where you stop talking.
 
 ## Decision gates
 
@@ -126,7 +126,7 @@ applies.
 
 ## Execution steps
 
-1. **Confirm the target and freeze it.** State exactly what you review: files, diff range,
+1. **Confirm the target and freeze it.** State what you review: files, diff range,
    spec version. Freeze the target with `uvx --from chewcw-artefact@latest artefact review freeze`. Treat the snapshot as fixed.
 2. **Define shared review criteria once.** Both judges need the same brief. The
    brief says what to look for, such as correctness, security, or architecture,
@@ -161,8 +161,8 @@ applies.
 Each judge should return something like this. Keep it structured, so merging is
 mechanical and not interpretive:
 
-Render each judge report with `uvx --from chewcw-skill-msg@latest skill-msg render dual-blind-review-judge-report`, passing `judge`, `target`, and each `severe`, `suggestions`, or `notes` line.
+Render each judge report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render dual-blind-review-judge-report`, passing `judge`, `target`, and each `severe`, `suggestions`, or `notes` line.
 
 ## Output contract
 
-At the end of the run, or when escalating early per a decision gate, render the verdict with `uvx --from chewcw-skill-msg@latest skill-msg render dual-blind-review-verdict`. Pass `target`, `round`, `counts`, `fixed`, `outstanding`, and `final_line` as `JUDGMENT: APPROVED ✅` or `JUDGMENT: ESCALATED ⚠️`.
+At the end of the run, or when escalating early per a decision gate, render the verdict in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render dual-blind-review-verdict`. Pass `target`, `round`, `counts`, `fixed`, `outstanding`, and `final_line` as `JUDGMENT: APPROVED ✅` or `JUDGMENT: ESCALATED ⚠️`.

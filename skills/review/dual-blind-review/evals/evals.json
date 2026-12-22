@@ -70,6 +70,26 @@
         "The plaintext token logging is fixed in the fix round",
         "Both judges then run scoped re-judgment over the frozen ledger plus the fix delta"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Judgment day on the auth diff. Tokens are logged in plaintext. Run both judges, merge the ledger, and emit the verdict.",
+      "expected_output": "Each rendered block prints in the reply. Each judge report prints in the reply. The verdict prints in the reply. No block stays only in a tool result.",
+      "files": [],
+      "expectations": [
+        "The response prints each judge report in the reply text",
+        "No judge report appears only in a tool result",
+        "The verdict prints in the reply at the end of the run",
+        "The Render instruction for the judge report says in the reply",
+        "The Render instruction for the verdict says in the reply"
+      ],
+      "assertions": [
+        "The response prints each judge report in the reply text",
+        "No judge report appears only in a tool result",
+        "The verdict prints in the reply at the end of the run",
+        "The Render instruction for the judge report says in the reply",
+        "The Render instruction for the verdict says in the reply"
+      ]
     }
   ]
 }
