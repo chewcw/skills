@@ -35,6 +35,8 @@ Score both shapes on single ownership, one way per task, caller knowledge, and c
 ## Pick step
 
 A clear score margin picks the shape with no ask. Record the pick, the loser, and the reason it lost. Do not hide the loser.
+State: `Took <shape> because <clear score margin reason>. Reply <loser shape> to change it.`
+With no human, put that line in the sketch and the report. Run no prompt.
 
 A tie still asks the user to pick. A contested design still asks the user to pick. A no-judge fallback still asks the user to pick.
 

@@ -57,7 +57,7 @@ When `finish-branch` passes `merge_strategy`, insert after `## How` and before `
 
 ```
 ## Merge
-Preferred merge strategy: <value> (<selected by human|recommended>).
+Preferred merge strategy: <value>.
 ```
 
 Add Merge and Evidence only when this step calls for them.

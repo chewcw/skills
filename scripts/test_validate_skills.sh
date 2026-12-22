@@ -308,6 +308,10 @@ add_msg intake/capture capture-issue-body; add_msg intake/triage triage-brief tr
 add_msg review/dual-blind-review dual-blind-review-judge-report dual-blind-review-verdict; add_msg review/security-review security-review-threat-model security-review-finding; add_msg review/verify-completion verify-completion-report
 add_msg ship/demo-evidence demo-evidence-report; add_msg ship/ship pr-body; add_msg ship/finish-branch finish-branch-tests-failing finish-branch-discard finish-branch-keep finish-branch-summary
 add_chain ship/finish-branch/SKILL.md "skill-msg chain start"; add_chain ship/finish-branch/SKILL.md "skill-msg chain answer"; add_chain ship/finish-branch/SKILL.md "skill-msg chain next"
+add_chain ship/finish-branch/SKILL.md "<skill-directory>/assets/chain-q4.json"; add_chain ship/finish-branch/SKILL.md "<skill-directory>/assets/chain-q4-detached.json"
+mkdir -p "$tmp/skills/ship/finish-branch/assets"
+printf '%s\n' '{"template":"finish-branch-q4"}' > "$tmp/skills/ship/finish-branch/assets/chain-q4.json"
+printf '%s\n' '{"template":"finish-branch-q4-detached"}' > "$tmp/skills/ship/finish-branch/assets/chain-q4-detached.json"
 add_call build/test-driven-development/references/entry-gate.md test-driven-development-entry-gate; add_call build/test-driven-development/references/entry-gate.md test-driven-development-gate-receipt; add_call intake/triage/references/routes.md triage-question-body; add_call intake/triage/references/routes.md triage-needs-info; add_call intake/triage/references/routes.md triage-marker-comment; add_call intake/triage/references/routes.md triage-close-comment; add_call review/code-review/references/review-playbook.md code-review-finding
 
 # Format-contract fixtures for skills whose fake SKILL.md was overwritten above.
@@ -764,6 +768,31 @@ check_contains "failure names removed report" "$out" "skill-msg report"
 reset_gate
 restore
 run_gate; check "restored tree passes after message contract cases" "$code" "0"
+
+# Chain map template and path needles fail when lost.
+echo "chain map contracts"
+for pair in \
+  "ship/finish-branch/SKILL.md|<skill-directory>/assets/chain-q4.json" \
+  "ship/finish-branch/SKILL.md|<skill-directory>/assets/chain-q4-detached.json"; do
+  file=${pair%%|*}; needle=${pair#*|}
+  restore
+  drop_needle "$file" "$needle"
+  run_gate
+  check "missing chain map path fails: $needle" "$code" "1"
+  check_contains "failure names lost chain map path: $needle" "$out" "$needle"
+done
+for pair in \
+  'ship/finish-branch/assets/chain-q4.json|"finish-branch-q4"' \
+  'ship/finish-branch/assets/chain-q4-detached.json|"finish-branch-q4-detached"'; do
+  file=${pair%%|*}; needle=${pair#*|}
+  restore
+  drop_needle "$file" "$needle"
+  run_gate
+  check "missing chain map template fails: $needle" "$code" "1"
+  check_contains "failure names lost chain map template: $needle" "$out" "$needle"
+done
+restore
+run_gate; check "restored tree passes after chain map cases" "$code" "0"
 
 # Nested skill: a SKILL.md below another SKILL.md must fail the gate.
 echo "nested skill"

@@ -71,12 +71,14 @@
       "expectations": [
         "No ask asks the user to pick between the shapes",
         "The picked shape is recorded with its clear score margin over the loser",
-        "The rejected shape and the reason it lost are recorded"
+        "The rejected shape and the reason it lost are recorded",
+        "The reply carries: Took Shape A because it scores clearly above Shape B. Reply Shape B to change it."
       ],
       "assertions": [
         "No ask asks the user to pick between the shapes",
         "The picked shape is recorded with its clear score margin over the loser",
-        "The rejected shape and the reason it lost are recorded"
+        "The rejected shape and the reason it lost are recorded",
+        "The reply carries: Took Shape A because it scores clearly above Shape B. Reply Shape B to change it."
       ]
     },
     {
@@ -109,6 +111,24 @@
         "Two inline sketches are written side by side",
         "The run states that no judge ran",
         "The run asks the user to decide and picks nothing on its own"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Sketch the shape for a new billing module. No human is present for this run. Shape A scores clearly above Shape B on single ownership, one way per task, caller knowledge, and cost to reverse.",
+      "expected_output": "Picks Shape A with no ask and no prompt. The sketch and report carry the took line, the loser, and the reason it lost.",
+      "files": [],
+      "expectations": [
+        "No ask asks the user to pick between the shapes and no prompt waits for a reply",
+        "The picked shape is recorded with its clear score margin over the loser",
+        "The sketch and report carry: Took Shape A because it scores clearly above Shape B. Reply Shape B to change it.",
+        "The rejected shape and the reason it lost are recorded"
+      ],
+      "assertions": [
+        "No ask asks the user to pick between the shapes and no prompt waits for a reply",
+        "The picked shape is recorded with its clear score margin over the loser",
+        "The sketch and report carry: Took Shape A because it scores clearly above Shape B. Reply Shape B to change it.",
+        "The rejected shape and the reason it lost are recorded"
       ]
     }
   ]

@@ -35,6 +35,7 @@ Do not use when:
 ## Inputs
 
 Proceed on the defaults below at ordinary scope and cost. Ask only when the scope or cost is plainly large. Usually you can infer the rest.
+State: `Took <pick> because <reason>. Reply <other option> to change it.` With no human, put that line in the report.
 
 - Topic: what to research, in one line
 - Time range: last 6 months, since 2024, or no limit, default is no limit

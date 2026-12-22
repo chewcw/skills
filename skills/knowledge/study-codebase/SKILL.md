@@ -35,13 +35,14 @@ Generate a personal study kit for any existing codebase: an **interactive HTML s
 
 ## Inputs
 
-Usually inferable from user's words. Proceed on the defaults below without intake ask at ordinary scope and cost. Ask only when scope or cost is plainly large, or the answer changes output materially. State the defaults in one line before you start:
+Proceed on the defaults below without intake ask at ordinary scope and cost. Ask only when scope or cost is plainly large, or the answer changes output materially.
+State: `Took <pick> because <reason>. Reply <other option> to change it.` With no human, put that line in the report.
 
 - **Target path**: repo to study. Default: current working directory.
 - **Scope**: whole repo (default) or targeted area ("study just the auth flow"). Scope every phase when targeted.
 - **Depth**: auto, or explicit override (`--light`, `--deep`).
 
-Default: the working directory, the whole repo, and auto depth. Plainly large means a huge monorepo or a narrowed request that changes output materially.
+Plainly large means a huge monorepo or a request that changes output materially.
 
 ## Progress checklist
 

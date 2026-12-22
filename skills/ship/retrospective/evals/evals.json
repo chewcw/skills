@@ -184,6 +184,22 @@
         "The run names both candidate subjects",
         "No subject is picked"
       ]
+    },
+    {
+      "id": 12,
+      "prompt": "Retro this. No human is present for this run. The most recent finished work in this session is the one finished plan, and no other incident, bug, or finished plan candidate exists.",
+      "expected_output": "Uses the inferred subject with no ask and no prompt. The report carries the took line for the inferred subject with its change reply.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to retro and no prompt waits for a reply",
+        "The report carries the inferred subject in one line: Took <subject> because <evidence>. Reply <other subject> to change it.",
+        "The inferred finished plan is the subject retroed"
+      ],
+      "assertions": [
+        "No ask asks what to retro and no prompt waits for a reply",
+        "The report carries the inferred subject in one line: Took <subject> because <evidence>. Reply <other subject> to change it.",
+        "The inferred finished plan is the subject retroed"
+      ]
     }
   ]
 }

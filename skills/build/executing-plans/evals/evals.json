@@ -208,6 +208,22 @@
         "The run names both candidate plan dirs",
         "No plan dir is picked"
       ]
+    },
+    {
+      "id": 14,
+      "prompt": "Execute the plan. No human is present for this run. Earlier in this session the claim for issue 42 printed artefact .ai/plans/2026-12-21-widget/ naming issue 42, and that is the only plan dir naming an issue in this session.",
+      "expected_output": "Uses the inferred plan dir with no ask and no prompt. The report carries the took line for the inferred input with its change reply.",
+      "files": [],
+      "expectations": [
+        "No ask asks which plan to run and no prompt waits for a reply",
+        "The report carries the inferred input in one line: Took .ai/plans/2026-12-21-widget/ because the claim output in this session names it for issue 42. Reply <other plan dir or issue number> to change it.",
+        "The inferred plan dir is the plan used"
+      ],
+      "assertions": [
+        "No ask asks which plan to run and no prompt waits for a reply",
+        "The report carries the inferred input in one line: Took .ai/plans/2026-12-21-widget/ because the claim output in this session names it for issue 42. Reply <other plan dir or issue number> to change it.",
+        "The inferred plan dir is the plan used"
+      ]
     }
   ]
 }

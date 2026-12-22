@@ -146,6 +146,22 @@
         "The run names both candidate contracts",
         "No contract is picked"
       ]
+    },
+    {
+      "id": 10,
+      "prompt": "Verify this work. No human is present for this run. In this session a pasted ask naming the contract for this tree is the only contract candidate.",
+      "expected_output": "Uses the inferred contract with no ask and no prompt. The report carries the took line for the inferred contract with its change reply.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to verify and no prompt waits for a reply",
+        "The report carries the inferred contract in one line: Took <contract> because <evidence>. Reply <other contract> to change it.",
+        "The inferred contract is the contract used"
+      ],
+      "assertions": [
+        "No ask asks what to verify and no prompt waits for a reply",
+        "The report carries the inferred contract in one line: Took <contract> because <evidence>. Reply <other contract> to change it.",
+        "The inferred contract is the contract used"
+      ]
     }
   ]
 }

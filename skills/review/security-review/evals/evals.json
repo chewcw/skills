@@ -78,6 +78,22 @@
         "The run names both candidate targets",
         "No target is picked"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "Run the security lens. No human is present for this run. In this session one current diff touching auth exists and no other target was named.",
+      "expected_output": "Uses the inferred diff with no ask and no prompt. The report carries the took line for the inferred input with its change reply.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to security-review and no prompt waits for a reply",
+        "The report carries the inferred input in one line: Took <input> because <evidence>. Reply <other input> to change it.",
+        "The inferred diff is the input reviewed"
+      ],
+      "assertions": [
+        "No ask asks what to security-review and no prompt waits for a reply",
+        "The report carries the inferred input in one line: Took <input> because <evidence>. Reply <other input> to change it.",
+        "The inferred diff is the input reviewed"
+      ]
     }
   ]
 }

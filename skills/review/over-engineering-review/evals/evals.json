@@ -62,6 +62,22 @@
         "The run names both candidate targets",
         "No target is picked"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Review for over-engineering. No human is present for this run. In this session one current diff exists and no other target was named.",
+      "expected_output": "Uses the inferred diff with no ask and no prompt. The report carries the took line for the inferred target with its change reply.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to review and no prompt waits for a reply",
+        "The report carries the inferred target in one line: Took <diff> because <evidence>. Reply <other diff> to change it.",
+        "The inferred diff is the target reviewed"
+      ],
+      "assertions": [
+        "No ask asks what to review and no prompt waits for a reply",
+        "The report carries the inferred target in one line: Took <diff> because <evidence>. Reply <other diff> to change it.",
+        "The inferred diff is the target reviewed"
+      ]
     }
   ]
 }

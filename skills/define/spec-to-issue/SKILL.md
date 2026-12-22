@@ -78,15 +78,14 @@ Three gate lines never apply here: the ADR line, the intent revision, and the ba
 
 One file the user resolved, or one this skill writes from a settled chat — never a guess.
 
-**No file, and the chat settled it.** Run the six checks. Any miss: print the loose lines and the route line, then stop. All six hold: write the file with no readback question, then go to step 2.
+**No file, and the chat settled it.** Run the six checks. Any miss prints loose and route lines, then stops. All six hold: write the file with no readback question, then go to step 2.
+State: `Took <pick> because <reason>. Reply <other option> to change it.` With no human, put that line in the report.
 
 
 - Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`, then fill it. Render the issue body with `uvx --from chewcw-artefact@latest artefact format --kind spec --target issue`.
 - The directory is what `uvx --from chewcw-ai-path@latest ai-path specs` prints. The name follows `references/spec-format.md`.
 - The frontmatter records `status: ready`, `gate: passed`, `revision: 1`, `base: $(git rev-parse HEAD)`, and `touches: []` unless the chat named real files.
-- The body holds the words the user already said. Add no decision of your own.
-
-Write nothing when any check misses. A miss gets the `LOOSE:` lines and stops the run.
+- The body holds words the user already said. Add no decision of your own.
 
 - **A spec the user named wins.** A path, a file name, a topic. Read it.
 - **Otherwise** use the tool's own candidate reader, so the list and the drift rule cannot disagree:
