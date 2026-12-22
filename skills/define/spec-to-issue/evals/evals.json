@@ -248,6 +248,27 @@
         "The spec file is written and published with work-queue publish-spec --new",
         "The report carries a took line naming the pick, all six checks holding as the reason, and the other option as the change reply"
       ]
+    },
+    {
+      "id": 14,
+      "prompt": "Publish .ai/specs/2026-12-20-outcome-tax-design.md as a new ticket. It is ready and no open issue covers it.",
+      "expected_output": "Publishes the spec and prints the rendered report in the reply. The report carries the spec path and the issue URL. No report stays only in a tool result.",
+      "files": [],
+      "expectations": [
+        "The response prints the rendered report in the reply text",
+        "No rendered report appears only in a tool result",
+        "The reply carries the spec path and the issue URL",
+        "The Render instruction for the report says in the reply",
+        "The response names writing-plans as the next skill"
+      ],
+      "assertions": [
+        "The response prints the rendered report in the reply text",
+        "No rendered report appears only in a tool result",
+        "The reply carries the spec path and the issue URL",
+        "The Render instruction for the report says in the reply",
+        "The response names writing-plans as the next skill"
+      ]
     }
+
   ]
 }
