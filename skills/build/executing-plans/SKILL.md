@@ -6,11 +6,11 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg via uv
 
 # Executing Plans
 
-Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
+Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
@@ -43,13 +43,13 @@ Run it with uvx first — no local install needed. Verify it with
 The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.
-`claim` exits 0 even when the artefact is missing, so read its `artefact:` line. That line,
+`claim` exits 0 when the artefact is missing, so read its `artefact:` line. That line,
 not the label, says whether the work can start. A finding outside the plan is captured and
 parked, never fixed in this branch.
 
 ### Plan facts
 
-A plan states facts about the live repo. Another branch can spend a number or delete a file before Task 1. Re-read them now. `subagent-driven-development` runs this step too.
+A plan states facts about the live repo. Another branch can spend a number or delete a file before Task 1. Re-read them. `subagent-driven-development` runs this step too.
 
 Four questions, one command each. Compare every answer with what the plan states.
 
@@ -60,12 +60,12 @@ python3 -c 'import json,urllib.request;print(json.load(urllib.request.urlopen("h
 git ls-tree -r --name-only HEAD && git grep -n '<symbol>'
 ```
 
-- Tags: list the series of the tool the plan names. A number already on origin is spent.
+- Tags: list the series of the tool the plan names. A number on origin is spent.
 - Registry: print the published version. A spent number can be published anyway.
 - Merge state: a `base` that is not an ancestor of the default branch is stale.
 - Files and symbols: every path and symbol a task names must resolve at HEAD.
 
-A plan states a bump kind, not a number. Two cases still need this step. An older plan states a number. A release task resolves its number at run time. Re-read the tag list just before the cut.
+A plan states a bump kind, not a number. Two cases need this step. An older plan states a number. A release task resolves its number at run time. Re-read the tag list just before the cut.
 
 A mismatch splits two ways.
 
@@ -77,7 +77,7 @@ A mismatch splits two ways.
 A spent number is neither. Stop and report it, so the release task can resolve a new one.
 Never retag, delete a tag, or republish. Do not reuse a spent number.
 
-Before you claim, make sure the plan still matches the code.
+Before you claim, make sure the plan matches the code.
 
 - Read `spec:` and `base:` from `00-index.md`.
 - Run the `spec-revalidate` skill against the spec that `spec:` names.
@@ -115,7 +115,7 @@ That comments, closes, and strips the queue label.
 
 **A finding outside the plan** never goes into the branch. Record it and park it, so it
 is not lost and the task you claimed does not widen. `/skill:capture` does this when it is
-installed. When it is not, do it directly:
+installed. When it is not, do it:
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue create --title "<what>" --body-file /tmp/finding.md --kind kind:bug
@@ -125,7 +125,7 @@ uvx --from chewcw-work-queue@latest work-queue park --issue <N> --to human:triag
 `kind:bug` when something is wrong, `kind:feature` when the finding names a wanted change.
 The title says what you saw. The label says what it is.
 
-The body says what you saw, where, and why it is not fixed now. Do not write `## Outcome` or `## Boundary`. Those headings make an issue look scoped.
+The body says what you saw, where, and why it is not fixed. Do not write `## Outcome` or `## Boundary`. Those headings make an issue look scoped.
 
 **Note:** This skill works better with subagents. Run it in the controller session. If subagents are available, use subagent-driven-development instead.
 
@@ -137,7 +137,7 @@ A missing plan directory, or a `SEAL.sha256` that fails, is not a build failure.
 2. Hand off to `writing-plans`. It writes a fresh plan and seals it.
 3. Do not release the claim. The item stays yours until the move.
 
-Never re-seal a plan that is already gone. Re-planning from the spec is the next step.
+Never re-seal a plan that is gone. Re-planning from the spec is the next step.
 
 ## The Process
 
@@ -171,18 +171,18 @@ STATUS=$(git status --porcelain | wc -l)      # count of changed/untracked entri
 ROOT=$(git rev-parse --show-toplevel)
 ```
 
-`GIT_DIR != GIT_COMMON` is also true inside a **submodule**. Before treating
+`GIT_DIR != GIT_COMMON` is true inside a **submodule**. Before treating
 that as an existing worktree, verify:
 
 ```bash
 git rev-parse --show-superproject-working-tree 2>/dev/null   # any output = submodule, not a worktree
 ```
 
-A submodule is a normal repo checkout for this skill's purposes — you still ask.
+A submodule is a repo checkout for this skill's purposes — you still ask.
 
 #### Step 1.2: Ask
 
-Render this block with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation`, passing `root`, `branch`, `branch_name`, and `state`. Do not add, drop, merge, or reword an option. If the answer is unclear, ask once more about the answer itself — do not repeat the whole block.
+Render this block in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation`, passing `root`, `branch`, `branch_name`, and `state`. Do not add, drop, merge, or reword an option. If the answer is unclear, ask once more about the answer itself — do not repeat the whole block.
 
 Default: option 2, a new branch in place.
 
@@ -195,10 +195,10 @@ Slot rules:
 - `<branch-name>`: built by the rule in Step 1.2.1. Name it before you ask. Do not ask the human partner to invent it.
 
 **Omit option 3 when `<branch>` is `main`, `master`, or `develop`.** In that
-case present only options 1 and 2, and add this line directly after the
+case present only options 1 and 2, and add this line after the
 `Current state:` line:
 
-Render this line with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation-protected`, passing `branch`.
+Render this line in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation-protected`, passing `branch`.
 
 Asking this way keeps option 3 available by explicit request while never
 offering it as the default on a protected branch.
@@ -274,7 +274,7 @@ report the failures and ask whether to proceed.
 State the decision in one line as part of your running narration, so it is in
 the transcript and later steps can rely on it:
 
-Render the isolation line with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, or `none, working in place on <branch>`. For a worktree, use the `git-worktrees` path, or `.worktrees/<branch-name>` if that skill is not found.
+Render the isolation line in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, or `none, working in place on <branch>`. For a worktree, use the `git-worktrees` path, or `.worktrees/<branch-name>` if that skill is not found.
 
 The main checkout's `.ai/` holds every plan and every spec.
 Never delete or move it. Clear scratch only under `.ai/sdd/<plan-name>/`.
@@ -294,7 +294,7 @@ skip condition applied.
 For each task:
 1. Mark as in_progress
 2. Read that task's file (`NN-<task>.md`) plus the index's Global Constraints and Conventions. Never load all task files at once
-3. Follow each step exactly (the task file has bite-sized steps)
+3. Follow each step (the task file has bite-sized steps)
 4. Run verifications as specified
 5. Record `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --task <N> --status complete --note "<summary>"`, then mark as completed
 
@@ -302,31 +302,31 @@ The plan index Decisions line may name an Accepted ADR. A conflict with that ADR
 
 ### Step 4: Verify and Review
 
-Before the finish step, two gates run on the whole branch:
+Before the finish step, two gates run on the branch:
 
-1. **Verification:** Use the `verify-completion` skill (if it is not installed, run the full suite and re-verify every Deliverable manually with the same evidence block). It runs
+1. **Verification:** Use the `verify-completion` skill (if it is not installed, run the full suite and re-verify every Deliverable with the same evidence block). It runs
    the full suite on the current tree, re-verifies every plan Deliverable and
    Acceptance statement against a passing test, and reports the evidence
-   block. A red suite or an unmatched criterion stops here — fix or stop, no
+   block. A red suite or an unmatched criterion stops — fix or stop, no
    partial done.
-2. **Review:** Run the `code-review` skill on the whole branch
+2. **Review:** Run the `code-review` skill on the branch
    (`MERGE_BASE..HEAD`), with the plan index as conventions anchor. If missing, or no reviewer can be dispatched, self-review the diff with the payload. Report the gate and why. Findings settle before Step 5. Parked rulings ride with the branch.
 
-Unplanned or single-task work done in this session also exits through both
+Unplanned or single-task work done in this session exits through both
 gates, at whatever scale fits.
 
 ### Step 5: Complete Development
 
 After all tasks complete and verified:
 - Announce: "I'm using the finish-branch skill to complete this work."
-- **REQUIRED SUB-SKILL:** Use finish-branch (if it is not installed, verify tests, present the merge/PR options, and clean up manually)
+- **REQUIRED SUB-SKILL:** Use finish-branch (if it is not installed, verify tests, present the merge/PR options, and clean up)
 - Follow that skill to verify tests, present options, execute choice
 
 After finish, run one retrospective per plan, not per task. The finish skill calls it. That file is stored with `uvx --from chewcw-ai-path@latest ai-path put retros`, and Phase D of intent-to-scopes reads it on the next re-triage.
 
 ## When to Stop and Ask for Help
 
-**STOP executing immediately when:**
+**STOP executing when:**
 - Hit a blocker (missing dependency, test fails, instruction unclear)
 - Plan has critical gaps preventing starting
 - You don't understand an instruction
@@ -375,7 +375,7 @@ After finish, run one retrospective per plan, not per task. The finish skill cal
 - Honor skip conditions instead of re-asking
 - Never start implementation on `main`/`master`/`develop` without explicit consent
 - Review plan critically first
-- Follow plan steps exactly
+- Follow plan steps
 - Don't skip verifications
 - Reference skills when plan says to
 - Stop when blocked, don't guess
