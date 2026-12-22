@@ -346,6 +346,40 @@
         "The report names the missing gate answer as a blocker and ends the run instead of prompting",
         "Gate B still needs an explicit yes from a live user before the spec is written"
       ]
+    },
+    {
+      "id": 18,
+      "prompt": "Grill me on this feature. Phase A passed with an explicit yes. The Phase B frontier holds three open questions. Ask the whole frontier round now.",
+      "expected_output": "Asks the three-question frontier round in one chat reply. The chat reply itself carries every rendered block. Tool output alone does not deliver the round.",
+      "files": [],
+      "expectations": [
+        "The chat reply carries all three frontier questions in one message",
+        "The one chat reply shows all three question ids in template order",
+        "The chat reply pastes every rendered question block for the round",
+        "No frontier question block lives only in tool output"
+      ],
+      "assertions": [
+        "The chat reply carries all three frontier questions in one message",
+        "The one chat reply shows all three question ids in template order",
+        "The chat reply pastes every rendered question block for the round",
+        "No frontier question block lives only in tool output"
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "Grill me on this feature. Phase A passed with an explicit yes. The Phase B frontier holds three open questions. Render each question and ask the round now.",
+      "expected_output": "Pastes every rendered block into the one chat reply. A summary in chat with blocks only in tool output fails the round.",
+      "files": [],
+      "expectations": [
+        "The one chat reply pastes every rendered block for the frontier round",
+        "Tool output alone does not count as delivery of any question",
+        "A chat reply that only summarizes tool-output blocks fails the one-message requirement"
+      ],
+      "assertions": [
+        "The one chat reply pastes every rendered block for the frontier round",
+        "Tool output alone does not count as delivery of any question",
+        "A chat reply that only summarizes tool-output blocks fails the one-message requirement"
+      ]
     }
   ]
 }

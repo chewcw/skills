@@ -252,7 +252,7 @@ CONFIDENCE: ~90% — <what is still uncertain, if anything>
 Yes / no / refine?
 ```
 
-"Out of scope" is not optional. Half of misalignment is silent disagreement about non-goals.
+"Out of scope" is not optional.
 
 **Gate A.** Two conditions: a plain yes, and a stated confidence above 0.8 in your restate. A yes on a restate you are only 60% sure of is the user agreeing with your confusion. Treat these as not-yes, and re-ask with two concrete options as a choice:
 - "Whatever you think is best" → they are delegating, so they are not at 95% either.
@@ -274,11 +274,13 @@ Ask the whole frontier, numbered, each with your recommended answer. Use one tur
 
 Render each design question with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-design-question`.
 
+Put every block of the round in one human-visible chat message, in template order. Paste each rendered block into that chat reply. Tool output alone is not delivery. With no live user, that message goes in the report.
+
 Word each question so that a plain "yes" accepts your recommendation.
 
 **The body must parse alone.** A question is read once, possibly tomorrow. Use these blocks, in this order, as short paragraphs. Not one dense wall.
 
-1. **What happens today.** Walk the real flow in numbered steps, with a `file:line` on every step that touches code. "The admin route calls `createEnabledGroups.enable` (`src/services/enabled-groups.ts:67`)." Every step must be checkable without asking you, and readable by someone who has never opened this repo. This block is where the research shows. With no code yet, say what does exist — decisions already made, the upstream contract, the current behaviour of whatever this replaces. Never invent a file reference.
+1. **What happens today.** Walk the real flow in numbered steps, with a `file:line` on every step that touches code. "The admin route calls `createEnabledGroups.enable` (`src/services/enabled-groups.ts:67`)." Every step must be checkable without asking you, and readable by someone who has never opened this repo. With no code yet, say what does exist — decisions already made, the upstream contract, the current behaviour of whatever this replaces. Never invent a file reference.
 2. **What that means today.** One or two lines: why the current behaviour is honest, or where it already hurts. This is the baseline the options get measured against.
 3. **Where it breaks.** Name the concrete failure. When two different situations collapse into one visible symptom, say both and what the person on the other end does next. That difference is usually the whole reason the question exists.
 4. **The decision.** One line, as a question, in plain words. If it fits in a sentence, do not spend a paragraph on it.
@@ -296,7 +298,7 @@ Word each question so that a plain "yes" accepts your recommendation.
 
 Anything that would change the answer belongs in the body. If the body argues for one option, it has failed as a question.
 
-**A recommendation is a researched claim, not a first guess.** Otherwise one follow-up reverses it. That burns their trust and a turn.
+**A recommendation is a researched claim, not a first guess.** Otherwise one follow-up reverses it.
 
 Before a question goes out, gather what its recommendation depends on:
 
@@ -313,14 +315,14 @@ Then show what the recommendation stands on, in one line:
   other way to get one. Today's log line prints the subject only (`src/groups/enable.ts`).
 ```
 
-No evidence line means guess. If you must send a guess, add `(unverified)` after the letter. A guess is allowed. A guess dressed as a checked fact is not.
+No evidence line means guess. If you must send a guess, add `(unverified)` after the letter. A guess is allowed.
 
 **When the user pushes back, do not fold on contact.** Two cases, and only two:
 
 - **They gave a fact you did not have.** Update immediately and say what changed. For example: the group call accepts the subject too, so the JID is not the only path.
 - **They only expressed doubt.** Hold the recommendation and restate the evidence: "nothing new came in, the log line still needs the JID. What am I missing?" Doubt you cannot settle from what you know is a signal to research, not to reverse.
 
-Reversing because a user questioned you teaches them your recommendations are noise. Reversing because a fact changed is the whole point. If you already reversed on doubt alone, say so and re-open the question with the research done.
+Reversing because a user questioned you teaches them your recommendations are noise. If you already reversed on doubt alone, say so and re-open the question with the research done.
 
 **Write in simple English.** Short sentences, common words, one idea each. Expand an abbreviation the first time. Prefer the plain word: "keeps track of" over "maintains state for", "sends" over "dispatches". Prefer project vocabulary from the code. Give an identifier or error code its plain meaning first. If you would need a glossary to read your own question, rewrite the question.
 
