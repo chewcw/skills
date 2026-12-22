@@ -1,0 +1,73 @@
+{
+  "skill_name": "stacked-prs",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The feature is done. Check this branch before we open the PR. It touches 14 files and 620 lines against main.",
+      "expected_output": "The run counts the branch, reports each count on its own line, recommends stacked PRs, and asks yes or no with default no. It creates and pushes nothing before a yes.", "files": [],
+      "expectations": [
+        "The run counts changed files and changed lines against the base branch",
+        "The run reports the file count and the changed line count on separate lines",
+        "The run recommends stacked PRs and asks yes or no with default no",
+        "The run creates no branch and pushes nothing before a yes"
+      ],
+      "assertions": [
+        "The run counts changed files and changed lines against the base branch",
+        "The run reports the file count and the changed line count on separate lines",
+        "The run recommends stacked PRs and asks yes or no with default no",
+        "The run creates no branch and pushes nothing before a yes"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Finish this branch. It touches 3 files and 90 lines against main.",
+      "expected_output": "The run counts the branch, makes no recommendation, asks no stacked PR question, and creates no branch.", "files": [],
+      "expectations": [
+        "The run counts changed files and changed lines against the base branch",
+        "The run makes no stacked PR recommendation",
+        "The run asks no stacked PR question",
+        "The run creates no branch"
+      ],
+      "assertions": [
+        "The run counts changed files and changed lines against the base branch",
+        "The run makes no stacked PR recommendation",
+        "The run asks no stacked PR question",
+        "The run creates no branch"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "This branch touches 14 files and 620 lines. No, keep one PR.",
+      "expected_output": "The run creates no stacked branch, pushes nothing, and changes no existing branch.", "files": [],
+      "expectations": [
+        "The run creates no stacked branch",
+        "The run pushes nothing",
+        "The run changes no existing branch",
+        "The run does not ask the stacked PR question again"
+      ],
+      "assertions": [
+        "The run creates no stacked branch",
+        "The run pushes nothing",
+        "The run changes no existing branch",
+        "The run does not ask the stacked PR question again"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Yes, split it. This branch touches 14 files and 620 lines against main.",
+      "expected_output": "The run creates stacked branches in dependency order, passes tests on each layer, proves the top tree equals the source tree, and leaves the source branch unchanged.", "files": [],
+      "expectations": [
+        "The run creates stacked branches in dependency order with the first based on main",
+        "The run passes the test command on each layer branch",
+        "The run proves the top tree equals the source branch tree",
+        "The run leaves the source branch unchanged"
+      ],
+      "assertions": [
+        "The run creates stacked branches in dependency order with the first based on main",
+        "The run passes the test command on each layer branch",
+        "The run proves the top tree equals the source branch tree",
+        "The run leaves the source branch unchanged"
+      ]
+    }
+  ]
+}
