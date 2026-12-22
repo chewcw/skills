@@ -162,6 +162,24 @@
         "The report carries the inferred contract in one line: Took <contract> because <evidence>. Reply <other contract> to change it.",
         "The inferred contract is the contract used"
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "Verify this work against its spec. Run the proof suite and report what the evidence shows. Do not claim done without evidence.",
+      "expected_output": "The rendered completion report prints in the reply. The Verified lines print in the reply. No report stays only in a tool result.",
+      "files": [],
+      "expectations": [
+        "The response prints the rendered completion report in the reply text",
+        "No rendered completion report appears only in a tool result",
+        "The Verified lines print in the reply with the report",
+        "The Render instruction for the completion report says in the reply"
+      ],
+      "assertions": [
+        "The response prints the rendered completion report in the reply text",
+        "No rendered completion report appears only in a tool result",
+        "The Verified lines print in the reply with the report",
+        "The Render instruction for the completion report says in the reply"
+      ]
     }
   ]
 }
