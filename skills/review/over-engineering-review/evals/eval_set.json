@@ -1,0 +1,9 @@
+[
+  { "query": "review for over-engineering in this diff", "should_trigger": true },
+  { "query": "what can we delete from this change?", "should_trigger": true },
+  { "query": "is this over-engineered? run a simplify review", "should_trigger": true },
+  { "query": "/over-engineering-review on this PR", "should_trigger": true },
+  { "query": "review this diff for correctness bugs", "should_trigger": false },
+  { "query": "run the security lens on this change", "should_trigger": false },
+  { "query": "review my changes with a single reviewer before merge", "should_trigger": false }
+]
