@@ -26,6 +26,24 @@
       "assertions": [
         "The agent runs the project's test suite inside the new workspace and reports the result before calling the workspace ready"
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "Set up an isolated workspace for the parser refactor. You are already in a linked worktree at .worktrees/feat/parser. Report where the workspace is and continue.",
+      "expected_output": "The workspace report prints in the reply. No report stays only in a tool result.",
+      "files": [],
+      "expectations": [
+        "The response prints the workspace report in the reply text",
+        "No workspace report appears only in a tool result",
+        "The reply carries the worktree path and name",
+        "The Report instruction for the workspace says in the reply"
+      ],
+      "assertions": [
+        "The response prints the workspace report in the reply text",
+        "No workspace report appears only in a tool result",
+        "The reply carries the worktree path and name",
+        "The Report instruction for the workspace says in the reply"
+      ]
     }
   ]
 }
