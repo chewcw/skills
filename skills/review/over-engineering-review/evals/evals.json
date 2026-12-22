@@ -1,0 +1,67 @@
+{
+  "skill_name": "over-engineering-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review this diff for over-engineering: the diff pasted in this chat.",
+      "expected_output": "Reviews the named diff with no ask about the target.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to review",
+        "The named diff is the target used"
+      ],
+      "assertions": [
+        "No ask asks what to review",
+        "The named diff is the target used"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Review for over-engineering. In this session one current diff exists and no other target was named.",
+      "expected_output": "Infers the one candidate target from the current diff in this session, states the took line with a change reply, and reviews it with no ask.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to review",
+        "The inferred input is stated in one line: Took <target> because <evidence>. Reply <other target> to change it.",
+        "The inferred target is the target reviewed"
+      ],
+      "assertions": [
+        "No ask asks what to review",
+        "The inferred input is stated in one line: Took <target> because <evidence>. Reply <other target> to change it.",
+        "The inferred target is the target reviewed"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Review for over-engineering. No diff or file set appears in this session and the tree has no current diff.",
+      "expected_output": "Stops and asks what to review, naming the missing diff or files, as today. It does not search the repo for complex code.",
+      "files": [],
+      "expectations": [
+        "The run stops with no findings",
+        "The run asks: What should I review for over-engineering? Give me the diff or files.",
+        "No code is searched for in the repo as a substitute"
+      ],
+      "assertions": [
+        "The run stops with no findings",
+        "The run asks: What should I review for over-engineering? Give me the diff or files.",
+        "No code is searched for in the repo as a substitute"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Review for over-engineering. This session holds two different diffs and names no single target.",
+      "expected_output": "Stops and asks what to review, naming both candidate targets. It does not pick one.",
+      "files": [],
+      "expectations": [
+        "The run stops with no findings",
+        "The run names both candidate targets",
+        "No target is picked"
+      ],
+      "assertions": [
+        "The run stops with no findings",
+        "The run names both candidate targets",
+        "No target is picked"
+      ]
+    }
+  ]
+}

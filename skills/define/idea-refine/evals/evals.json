@@ -1,0 +1,53 @@
+{
+  "skill_name": "idea-refine",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Refine this idea into a one-pager and save it. No other location is named.",
+      "expected_output": "Saves the one-pager to <ideas-dir>/[idea-name].md with no question about saving, and the reply names the saved path with the change reply.",
+      "files": [],
+      "expectations": [
+        "No question asks whether or where to save the one-pager",
+        "The one-pager is saved to <ideas-dir>/[idea-name].md",
+        "The reply states: Took save to <path> because no other location was named. Reply with another path to move it."
+      ],
+      "assertions": [
+        "No question asks whether or where to save the one-pager",
+        "The one-pager is saved to <ideas-dir>/[idea-name].md",
+        "The reply states: Took save to <path> because no other location was named. Reply with another path to move it."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Refine this idea into a one-pager and save it. No other location is named. No human is present to answer.",
+      "expected_output": "Saves the one-pager to <ideas-dir>/[idea-name].md with no question, and the report names the saved path with the change reply.",
+      "files": [],
+      "expectations": [
+        "No question asks whether or where to save the one-pager",
+        "The one-pager is saved to <ideas-dir>/[idea-name].md",
+        "The report states: Took save to <path> because no other location was named. Reply with another path to move it."
+      ],
+      "assertions": [
+        "No question asks whether or where to save the one-pager",
+        "The one-pager is saved to <ideas-dir>/[idea-name].md",
+        "The report states: Took save to <path> because no other location was named. Reply with another path to move it."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Refine this idea into a one-pager and save it to docs/ideas/custom-name.md.",
+      "expected_output": "Saves the one-pager to the named path docs/ideas/custom-name.md with no question about saving, and the reply names that path.",
+      "files": [],
+      "expectations": [
+        "No question asks whether or where to save the one-pager",
+        "The one-pager is saved to the named path docs/ideas/custom-name.md",
+        "The reply names the saved path"
+      ],
+      "assertions": [
+        "No question asks whether or where to save the one-pager",
+        "The one-pager is saved to the named path docs/ideas/custom-name.md",
+        "The reply names the saved path"
+      ]
+    }
+  ]
+}

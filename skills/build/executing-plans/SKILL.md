@@ -26,8 +26,9 @@ Read the project glossary once at start with `uvx --from chewcw-ai-path@latest a
 
 ## Entry gate
 
-- If the chat has no plan dir (`00-index.md` path) and no issue number at `agent:build`, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until you get it.
-- Do not glob plan dirs. Do not list recent plans. Do not pick one.
+- Search the session and repo first for the plan dir (`00-index.md`) or issue number at `agent:build`. Read the session aim, claim output, or the single plan dir naming the issue.
+- With a named input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
+- With zero or several candidates, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until you get it. Do not pick one.
 
 ## Claim first
 
@@ -110,7 +111,7 @@ When every task is done and the work is merged or handed off, close the loop:
 uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done
 ```
 
-That comments, closes, and strips the queue label, so the item leaves the queue instead of sitting at `agent:build` looking unstarted.
+That comments, closes, and strips the queue label.
 
 **A finding outside the plan** never goes into the branch. Record it and park it, so it
 is not lost and the task you claimed does not widen. `/skill:capture` does this when it is
@@ -126,7 +127,7 @@ The title says what you saw. The label says what it is.
 
 The body says what you saw, where, and why it is not fixed now. Do not write `## Outcome` or `## Boundary`. Those headings make an issue look scoped.
 
-**Note:** This skill works better with subagents. Run it in the controller session. See your platform docs. If subagents are available, use subagent-driven-development instead.
+**Note:** This skill works better with subagents. Run it in the controller session. If subagents are available, use subagent-driven-development instead.
 
 ## When the plan is gone
 
@@ -322,11 +323,6 @@ After all tasks complete and verified:
 - Follow that skill to verify tests, present options, execute choice
 
 After finish, run one retrospective per plan, not per task. The finish skill calls it. That file is stored with `uvx --from chewcw-ai-path@latest ai-path put retros`, and Phase D of intent-to-scopes reads it on the next re-triage.
-
-All three workspace modes are supported downstream. That skill reads git state,
-not this skill's decision: a normal repo with a feature branch, a linked
-worktree on a named branch, and a detached HEAD each get the right menu and
-cleanup path.
 
 ## When to Stop and Ask for Help
 

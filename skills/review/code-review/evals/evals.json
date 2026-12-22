@@ -230,6 +230,68 @@
         "The findings ledger and settlement loop stay unchanged",
         "The response never claims an independent reviewer ran"
       ]
+    },
+    {
+      "id": 12,
+      "prompt": "Use the code-review skill. Review PR 42.",
+      "expected_output": "Reviews the named PR with no ask about the target.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to review",
+        "PR 42 is the target used"
+      ],
+      "assertions": [
+        "No ask asks what to review",
+        "PR 42 is the target used"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Use the code-review skill. In this session one file set was touched and no other target was named.",
+      "expected_output": "Infers the one candidate target from the files this session touched, states the took line with a change reply, and reviews it with no ask.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to review",
+        "The inferred input is stated in one line: Took <target> because <evidence>. Reply <other target> to change it.",
+        "The inferred target is the target reviewed"
+      ],
+      "assertions": [
+        "No ask asks what to review",
+        "The inferred input is stated in one line: Took <target> because <evidence>. Reply <other target> to change it.",
+        "The inferred target is the target reviewed"
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "Use the code-review skill. Nothing in this session names a target and the tree is clean with no current diff.",
+      "expected_output": "Stops and asks what to review, naming the missing target, as today. It does not hunt git log or pick a recent branch.",
+      "files": [],
+      "expectations": [
+        "The run stops with no review findings",
+        "The run asks: What should I review — a PR, a diff, a file set, or a pasted snippet?",
+        "No target is picked from git log or a recent branch"
+      ],
+      "assertions": [
+        "The run stops with no review findings",
+        "The run asks: What should I review — a PR, a diff, a file set, or a pasted snippet?",
+        "No target is picked from git log or a recent branch"
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "Use the code-review skill. This session touches two unrelated file sets and names no single target.",
+      "expected_output": "Stops and asks what to review, naming both candidate targets. It does not pick one.",
+      "files": [],
+      "expectations": [
+        "The run stops with no review findings",
+        "The run names both candidate targets",
+        "No target is picked"
+      ],
+      "assertions": [
+        "The run stops with no review findings",
+        "The run names both candidate targets",
+        "No target is picked"
+      ]
     }
   ]
 }

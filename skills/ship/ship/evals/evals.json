@@ -100,6 +100,68 @@
         "ANSI codes, carriage returns, and the script header line are stripped before pasting",
         "Text over 12,000 characters is cut with a line that says how much was cut"
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "Ship PR 42.",
+      "expected_output": "Ships the named PR with no ask about what to ship.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to ship",
+        "PR 42 is the work used"
+      ],
+      "assertions": [
+        "No ask asks what to ship",
+        "PR 42 is the work used"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Ship this. The current branch in this session has exactly one open PR and no other branch or PR was named.",
+      "expected_output": "Infers the one candidate from the current branch and its open PR, states the took line with a change reply, and ships it with no ask.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to ship",
+        "The inferred input is stated in one line: Took <branch or PR> because <evidence>. Reply <other branch or PR> to change it.",
+        "The inferred branch or PR is the work used"
+      ],
+      "assertions": [
+        "No ask asks what to ship",
+        "The inferred input is stated in one line: Took <branch or PR> because <evidence>. Reply <other branch or PR> to change it.",
+        "The inferred branch or PR is the work used"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Ship this. The current branch has no open PR, no branch or PR is named in this session, and git log names no clear single branch to ship.",
+      "expected_output": "Stops and asks what to ship, naming the missing branch or PR, as today. It does not guess from git log.",
+      "files": [],
+      "expectations": [
+        "The run stops before any ship text is written for a guessed target",
+        "The run asks: What should I ship? Give me the branch or PR.",
+        "Nothing is guessed from git log"
+      ],
+      "assertions": [
+        "The run stops before any ship text is written for a guessed target",
+        "The run asks: What should I ship? Give me the branch or PR.",
+        "Nothing is guessed from git log"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Ship this. The current branch has two open PRs.",
+      "expected_output": "Stops and asks what to ship, naming both candidate PRs. It does not pick one.",
+      "files": [],
+      "expectations": [
+        "The run stops before any ship text is written for a guessed target",
+        "The run names both candidate PRs",
+        "No PR is picked"
+      ],
+      "assertions": [
+        "The run stops before any ship text is written for a guessed target",
+        "The run names both candidate PRs",
+        "No PR is picked"
+      ]
     }
   ]
 }

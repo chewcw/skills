@@ -22,7 +22,9 @@ read it, and stops — routing happens through `triage`, by the human.
 
 ## Entry gate
 
-- If the chat has no incident, bug, or finished plan / feature to retro, stop and ask: "What should I retro? Give me the incident or the finished work." Do not move on until you get it. Default: stop. Name what is missing and end the run.
+- Search the session and repo first for the subject. Sources: an incident, bug, or finished plan or feature from the most recent finished work in this session or repo.
+- With a named subject or one candidate, use it with no ask. State an inferred subject in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
+- With zero or several candidates, stop and ask: "What should I retro? Give me the incident or the finished work." Do not move on until you get it. Default: stop. Name what is missing and end the run.
 - Do not search closed issues or merged branches for retro topics.
 
 ## Mode 1: Post-Incident

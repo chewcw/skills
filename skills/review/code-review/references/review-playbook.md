@@ -2,8 +2,13 @@
 
 ## Target: what am I reviewing
 
-Resolve the target from what the user gave. Never hunt `git log` for something to review
-and never pick a recent branch.
+Resolve the target from what the user gave or from this session and repo. Search the session
+and repo first. Sources beyond the named input: files this session touched, the current diff,
+or a named PR. Never hunt `git log` for something to review and never pick a recent branch.
+With a named target or one candidate, use it with no ask. State an inferred target in one line:
+`Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that
+line in the report. With zero or several candidates, ask once: "What should I review — a PR,
+a diff, a file set, or a pasted snippet?"
 
 | Input | Target |
 |---|---|
@@ -13,9 +18,9 @@ and never pick a recent branch.
 | branch name | `git diff <branch>...HEAD` |
 | file or directory paths, or a glob | the named files, whole, or their diff against the base |
 | a diff pasted into the chat | the paste, verbatim, written to a file first |
-| nothing at all | ask once: "What should I review — a PR, a diff, a file set, or a pasted snippet?" |
+| nothing named and no candidate found | ask once: "What should I review — a PR, a diff, a file set, or a pasted snippet?" |
 
-Default: stop. The run names what it needs and ends.
+Default: stop. The run names what it needs and ends. With several candidates, name them all and end.
 
 Two rules hold in every mode:
 
