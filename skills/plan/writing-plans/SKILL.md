@@ -28,7 +28,6 @@ Moved to references/plan-details.md.
 - Do not search for specs or guess a candidate.
 - Run `uvx --from chewcw-work-queue@latest work-queue verify 2>&1 | grep '^V3'`. If that run fails, stop and report. If the spec's issue appears, stop and name it.
 - Before planning, run `spec-revalidate`. If missing, follow `spec-drift.md`. A spec with `base` behind HEAD over `touches` stops the run until the user answers. No `base` means unverified. Say so once.
-- With `work-queue`, run `uvx --from chewcw-work-queue@latest work-queue verify 2>&1 | grep '^V3'`. If the spec's issue appears, stop and name it. Without it, skip and say once.
 - If the shape is contested or spans modules, run `architect` first. If `architect` is not installed, sketch two shapes inline in this plan.
 
 **Context:** `git-worktrees` owns placement at execution time. If missing, fall back to `.worktrees/<branch-name>`.
@@ -139,23 +138,21 @@ Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>`. If it names 
 
 Run after sealing, before Queue steps.
 
-Run `python3 <skill-directory>/scripts/build_plan_review.py <plan-dir>`. It writes `review.html` beside `00-index.md`. Read `references/review-page.md` for page rules, the Plannotator usability check, and the revision loop.
+Run `python3 <skill-directory>/scripts/build_plan_review.py <plan-dir>`. It writes `review.html` beside `00-index.md`. Read `references/review-page.md` for page rules, the usability check, and the revision loop.
 
-When Plannotator is usable, run `plannotator annotate "<plan-dir>" --gate --json` and wait.
-- `approved`: continue to archive, record, and move. Take the marked handoff default, option 1 Subagent-Driven, with no handoff ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.` Show optional feedback without editing the sealed plan.
+When Plannotator is usable, run `plannotator annotate "<plan-dir>" --gate --json` and wait for it.
+- `approved`: archive, record, and move. Take the marked handoff default, option 1 Subagent-Driven, with no ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.` Show feedback without editing the sealed plan.
 - `annotated`: follow the revision loop in `references/review-page.md`.
-- `dismissed`: stop before archive, record, move, and handoff.
+- `dismissed`: stop before archive, record, and move.
 
-Without Plannotator, or on missing binary, missing flags, no human, failure, or invalid JSON, print the `review.html` path. That is never approval. The handoff question stays the approval point. With no human present, put any took line in the report and run no prompt. Do not start execution without the handoff answer.
+Without Plannotator, or on missing binary, flags, human, failure, or invalid JSON, print the `review.html` path. That is never approval. The handoff question stays the approval point. With no human, report any took line and run no prompt. Do not start execution without the handoff answer.
 
 ## Output Clarity
 Moved to references/plan-details.md.
 
 ## Execution Handoff
 
-Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then move the issue to `agent:build` if it has one (see Queue). Then offer:
-
-Print the handoff with `uvx --from chewcw-skill-msg@latest skill-msg render writing-plans-execution-handoff`, passing `plan_path` as `$(uvx --from chewcw-ai-path@latest ai-path plans)/<dir>/`.
+Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then move the issue to `agent:build` if it has one (see Queue). Follow the Plan review gate above. Print the handoff question with `skill-msg render writing-plans-execution-handoff`, passing `plan_path` as `$(ai-path plans)/<dir>/`, only when no approval arrived.
 
 **Executor contract (both options):**
 - Claim at `agent:build` before Task 1 when `issue:` is non-zero. Each execution skill states its exact claim form.
