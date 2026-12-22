@@ -133,7 +133,7 @@
     },
     {
       "id": 9,
-      "prompt": "Ship this. The current branch has no open PR, no branch or PR is named in this session, and git log names no clear single branch to ship.",
+      "prompt": "Ship this. The current branch has no open PR, no branch or PR is named in this session, and its work is not finished or shippable.",
       "expected_output": "Stops and asks what to ship, naming the missing branch or PR, as today. It does not guess from git log.",
       "files": [],
       "expectations": [

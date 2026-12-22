@@ -51,7 +51,7 @@ Under Why, one or two sentences with the issue link.
 Under How, three to five load-bearing bullets, not a file list.
 Under Tests, exact command and counts from the last green run.
 Under Review, the loop and any open findings, or `clean`.
-Evidence only for a matching bundle. See section 1b.
+Evidence only for a matching bundle. See 1b.
 
 When `finish-branch` passes `merge_strategy`, insert after `## How` and before `## Tests`:
 
@@ -78,7 +78,7 @@ gh pr create --base <base-branch> --title "<what>" --body "$(cat PR_BODY.md)"
 
 The command sets no merge method.
 
-When no `gh` CLI exists, use creation URL from push output.
+No `gh` CLI? Use the creation URL from push output.
 
 Trace every claim to an artifact.
 
@@ -114,7 +114,7 @@ Append to the PR body, before the `## Review` block:
 
 Text files go in the body, not in `--attach`. `gh` uploads only images and video. It rejects `.txt` files and renamed text files.
 
-For each text file the manifest lists, such as `capture.txt`, paste its contents under `## Evidence`:
+For each text file the manifest lists, paste its contents under `## Evidence`:
 
 ````markdown
 ### capture.txt
@@ -150,7 +150,7 @@ Four rules:
 - **Never commit the bundle.** It stays in the ignored tree. Nothing in this section writes git.
 - **Evidence gates nothing.** A pull request without a bundle is complete and ships the same way.
 
-If a fix after the pull request opened adds a new run, attach images and video on the edit. Paste new text files into the edited body:
+If a fix after the PR opened adds a new run, attach images and video on the edit. Paste new text files into the edited body:
 
 ```bash
 gh pr edit <n> --body-file PR_BODY.md --attach "<bundle>/shot-display.png"
@@ -186,14 +186,14 @@ A hit stops the push. Delete the secret, clean history for that file, and scan a
 
 A merge ends the branch, not only the review. `finish-branch` step 6 owns verification and cleanup. Do not run its cleanup script.
 
-**Read the spec against main before anything else.** Read each user story against the merged tree. A failed step means the landing is not done.
+**Read the spec against main first.** Read each user story against the merged tree. A failed step means the landing is not done.
 
     Revert. Then triage the cause. Do not clean up the branch.
 
 Say that line and stop. A revert with no follow-up leaves the issue closed at `done`. Run `retrospective`, because the cause names the missed gate. The reopen route under `## A revert` is printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 Say one line: "Merge reported. Run `finish-branch` step 6 for the post-merge
-verification and the worktree cleanup." Then stop.
+verification and cleanup." Then stop.
 
 **If `finish-branch` is not installed**, do it by hand:
 
@@ -215,7 +215,7 @@ Do not claim agent state lives in the main checkout unless those lines show it c
 | "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it now or not at all. |
 | "It merged, we're done" | A red merge commit poisons every branch that forks from it. Verify once. |
 | "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch still holds the commit. |
-| "Merged means released" | The `release` skill owns the second. |
+| "Merged means released" | Merging changes a branch. Releasing changes an environment. The `release` skill owns the second. |
 | "The branch is merged, so deleting it is safe" | Only when the merge is proved. Use the script's `--delete-branch`, not `git branch -D`. |
 
 ## Next skill
