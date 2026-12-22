@@ -684,6 +684,8 @@ MESSAGE_CALLS: dict[str, dict[str, list[str]]] = {
     "ship": {"SKILL.md": ["pr-body"]},
 }
 
+CHAIN_CALLS = {"finish-branch": {"SKILL.md": ["skill-msg chain start", "skill-msg chain answer", "skill-msg chain next"]}}
+
 MESSAGE_NOTE = (
     "Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. "
     "If that run fails, stop and report."
@@ -703,6 +705,16 @@ def message_check(skill: Path) -> list[str]:
         text = path.read_text(encoding="utf-8")
         for template in types:
             needle = f"skill-msg render {template}"
+            if not re.search(re.escape(needle) + r"(?![A-Za-z0-9-])", text):
+                errors.append(f"{rel_path}: message contract lost `{needle}`")
+    for rel, needles in CHAIN_CALLS.get(name, {}).items():
+        path = skill / rel
+        rel_path = path.relative_to(REPO).as_posix()
+        if not path.exists():
+            errors.append(f"{rel_path}: message contract file missing")
+            continue
+        text = path.read_text(encoding="utf-8")
+        for needle in needles:
             if not re.search(re.escape(needle) + r"(?![A-Za-z0-9-])", text):
                 errors.append(f"{rel_path}: message contract lost `{needle}`")
     if name in MESSAGE_CALLS:
