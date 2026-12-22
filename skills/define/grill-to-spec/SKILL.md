@@ -7,7 +7,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg via uv
 
 # Grill to Spec
 
-Message blocks use `skill-msg render <type>` (`--help` lists the values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
+Message blocks use `skill-msg render <type>` (`--help` lists the values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
 
 ## Defaults
 
@@ -40,7 +40,7 @@ Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview 
 - `references/visual-companion.md`, `references/output-clarity.md`, `references/spec-document-reviewer-prompt.md`, `scripts/` — the visual companion and the writing contract, vendored from the retired `brainstorming` skill.
 - `evals/evals.json` — behavioural cases. `evals/eval_set.json` — trigger set for `run_eval.py`. `evals/vendored/` holds the retired `brainstorming` cases.
 
-**This skill is human-started** (`disable-model-invocation`). Nobody should reach it on their own: the interview needs a person. When an item is at `agent:spec` and no human is present, that is `spec-from-issue`, not this skill.
+**This skill is human-started** (`disable-model-invocation`). Nobody should reach it alone: the interview needs a person. When an item is at `agent:spec` and no human is present, that is `spec-from-issue`, not this skill.
 
 ## Fit test — your first output
 
@@ -59,7 +59,7 @@ The argument is a subject, not an order. A slash command does not raise the rung
 Three tells that the rung is wrong. Each ends the turn in your first message:
 
 - The request names its own implementation ("using Playwright", "with Redis"). A tool choice is a plan decision, and a spec interview cannot settle it. It can only rubber-stamp it.
-- Nothing is undecided. The one sentence already carries the job and its boundary.
+- Nothing is undecided. The one sentence carries the job and its boundary.
 - The ask is product-level: more than one feature, no boundary anywhere.
 
 ```
@@ -79,8 +79,8 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 **When NOT to use** — say the route in one line, then stop. Do not run it.
 
 - The idea is product-level and no boundary is agreed → `intent-to-scopes`.
-- One file, obvious fix, no decisions left open → just do it.
-- A spec already exists and no human rejects it → `writing-plans`.
+- One file, obvious fix, no decisions left open → do it.
+- A spec exists and no human rejects it → `writing-plans`.
 - The user wants implementation now → there is nothing to grill. Do the work or say what blocks it.
 - No live user. In CI, `/loop`, or an autonomous run, report the missing answers as a blocker. Do not guess.
 
@@ -115,7 +115,7 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 
    No question closes because the user replied. It closes when the user answers it. If their message ends in a question mark, you owe them an answer to *that* question plus the same question asked again. Silence, "ok", and a question-back are all still-open states.
 
-   Keep one line per open question — `Q3 | answered: "…"` or `Q3 | open` — and never move a line to answered on your own. Only the user's words do that. A round is answered when every line in it is answered, not when every line got a reply.
+   Keep one line per open question — `Q3 | answered: "…"` or `Q3 | open` — and never move a line to answered yourself. Only the user's words do that. A round is answered when every line in it is answered, not when every line got a reply.
 
 ## Asking So the User Can Decide
 
@@ -233,7 +233,7 @@ Then wait. Do not stack a second question. Reacting beats generating, and a stat
 
 **Step 3. Watch for want vs. should-want.** Probe when the answer is best-practice talk, convention, or a buzzword used as a goal. Examples are "the standard way", "scalable", "modern", and "enterprise-grade":
 
-> "If you didn't have to justify this to anyone, what would you actually want?"
+> "If you didn't have to justify this to anyone, what would you want?"
 
 **Step 4. Restate, then gate.** When you can predict their next three reactions:
 
@@ -266,20 +266,20 @@ Fold corrections in and restate. Loop until an explicit yes.
 
 Map the work as a **design tree**: each decision branches into the decisions that hang off it. The **frontier** is every decision whose prerequisites are settled — the ones you can ask now without guessing at answers you have not heard.
 
-Before the frontier closes, read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints that touch this work. A settled ADR is not a frontier question. Do not put a choice an Accepted ADR already settles back on the frontier. Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent already picks the option. Record the pick as an assumption in the spec. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report instead. Run no prompt. Keep the ask when two options stand, reversal costs a lot, or it is a product preference. If the `documentation-and-adrs` skill is not installed, write an ADR needed line in the spec and say that you did it inline.
+Before the frontier closes, read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints that touch this work. A settled ADR is not a frontier question. Do not put a choice an Accepted ADR settles back on the frontier. Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent already picks the option. Record the pick as an assumption in the spec. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report instead. Run no prompt. Keep the ask when two options stand, reversal costs a lot, or it is a product preference. If the `documentation-and-adrs` skill is not installed, write an ADR needed line in the spec and say that you did it inline.
 
 Ask the whole frontier, numbered, each with your recommended answer. Use one turn if it fits. Use consecutive turns if the list is hard to read:
 
-Render each design question with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-design-question`.
+Render each design question in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-design-question`.
 
 Put every block of the round in one human-visible chat message, in template order. Paste each rendered block into that chat reply. Tool output alone is not delivery. With no live user, that message goes in the report.
 
-Word each question so that a plain "yes" accepts your recommendation.
+Word each question so a plain "yes" accepts your recommendation.
 
 **The body must parse alone.** A question is read once, possibly tomorrow. Use these blocks, in this order, as short paragraphs. Not one dense wall.
 
-1. **What happens today.** Walk the real flow in numbered steps, with a `file:line` on every step that touches code. "The admin route calls `createEnabledGroups.enable` (`src/services/enabled-groups.ts:67`)." Every step must be checkable without asking you, and readable by someone who has never opened this repo. With no code yet, say what does exist — decisions already made, the upstream contract, the current behaviour of whatever this replaces. Never invent a file reference.
-2. **What that means today.** One or two lines: why the current behaviour is honest, or where it already hurts. This is the baseline the options get measured against.
+1. **What happens today.** Walk the real flow in numbered steps, with a `file:line` on every step that touches code. "The admin route calls `createEnabledGroups.enable` (`src/services/enabled-groups.ts:67`)." Every step must be checkable without asking you, and readable by someone who never opened this repo. With no code yet, say what does exist — decisions already made, the upstream contract, the current behaviour of whatever this replaces. Never invent a file reference.
+2. **What that means today.** One or two lines: why the current behaviour is honest, or where it hurts. This is the baseline the options get measured against.
 3. **Where it breaks.** Name the concrete failure. When two different situations collapse into one visible symptom, say both and what the person on the other end does next. That difference is usually the whole reason the question exists.
 4. **The decision.** One line, as a question, in plain words. If it fits in a sentence, do not spend a paragraph on it.
 5. **The options.** One letter each, and each carries what it changes plus what it costs. A, B, C is fine here: every option is spelled out in this same message. Even a clearly worse option keeps its cost, so the user sees what you rejected.
@@ -302,7 +302,7 @@ Before a question goes out, gather what its recommendation depends on:
 
 - **Read the code it touches.** The real file, not your memory of it.
 - **Check the library or API.** Actual signature, version, and behaviour on the error path.
-- **Look for prior art.** Something in the repo may already solve this, and then the question changes.
+- **Look for prior art.** Something in the repo may solve this, and then the question changes.
 - **Run it if cheap.** A five-second command beats a paragraph of speculation.
 - **If a fact is out of reach, dispatch a sub-agent and hold that question.** Never send a recommendation whose basis is still in flight. Keep asking the rest of the frontier. Only questions downstream of that fact wait.
 
@@ -320,7 +320,7 @@ No evidence line means guess. If you must send a guess, add `(unverified)` after
 - **They gave a fact you did not have.** Update immediately and say what changed. For example: the group call accepts the subject too, so the JID is not the only path.
 - **They only expressed doubt.** Hold the recommendation and restate the evidence: "nothing new came in, the log line still needs the JID. What am I missing?" Doubt you cannot settle from what you know is a signal to research, not to reverse.
 
-Reversing because a user questioned you teaches them your recommendations are noise. If you already reversed on doubt alone, say so and re-open the question with the research done.
+Reversing because a user questioned you teaches them your recommendations are noise. If you reversed on doubt alone, say so and re-open the question with the research done.
 
 **Write in simple English.** Short sentences, common words, one idea each. Expand an abbreviation the first time. Prefer the plain word: "keeps track of" over "maintains state for", "sends" over "dispatches". Prefer project vocabulary from the code. Give an identifier or error code its plain meaning first. If you would need a glossary to read your own question, rewrite the question.
 
@@ -339,7 +339,7 @@ If the grouped list is still too long, use consecutive turns. What matters is or
 
 - A question whose prerequisite is settled goes out as early as it can be read.
 - A question whose prerequisite is unanswered waits for its answer, this turn or next.
-- Never hold a question back just to keep a turn short.
+- Never hold a question back to keep a turn short.
 
 A grouped frontier past about eight questions is not a formatting problem: the topic is more than one spec. Say so, and propose which part to spec first.
 
@@ -365,7 +365,7 @@ Then wait. Their answers push the frontier outward. Recompute it and ask the nex
 
 **Useful frontier branches:**
 
-- Where the seam goes, and whether an existing seam already sits higher.
+- Where the seam goes, and whether an existing seam sits higher.
 - The module boundary: what owns the state, what only reads it.
 - Data shape and migration, if storage changes.
 - Behaviour on failure, empty input, and concurrent use.
@@ -374,7 +374,7 @@ Then wait. Their answers push the frontier outward. Recompute it and ask the nex
 
 **Done when the frontier is empty.** Every branch visited, nothing silently assumed.
 
-**Gate B.** Gate A and Gate B stay explicit yes gates. When a live user is present, confidence is above 0.8, and nothing is loose, write the draft spec without the `grill-to-spec-spec-gate` ask. With no live user, this skip does not run. Run every line in `references/gate.md`. A failed gate parks. State: `Took <pick> because <evidence>. Reply <other option> to change it.` When confidence is low or loose points remain, render the gate ask with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-spec-gate`, passing `decisions`, `confidence`, and `loose` when something is uncertain. A no sends you back to the frontier, not into the spec.
+**Gate B.** Gate A and Gate B stay explicit yes gates. When a live user is present, confidence is above 0.8, and nothing is loose, write the draft spec without the `grill-to-spec-spec-gate` ask. With no live user, this skip does not run. Run every line in `references/gate.md`. A failed gate parks. State: `Took <pick> because <evidence>. Reply <other option> to change it.` When confidence is low or loose points remain, render the gate ask in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-spec-gate`. Pass `decisions`, `confidence`, and `loose` when something is uncertain. A no sends you back to the frontier, not into the spec.
 
 ## Phase C — Spec
 
@@ -402,7 +402,7 @@ Write no implementation code in this phase.
    ```
 
    On the all-pass path the claim stays on the ticket. `spec-to-issue` releases it when it moves the rung.
-8. **Report** with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-design-closed`, passing `spec_path` and `gate_verdict`. Name no issue number on the no-ticket path, because there is none yet. Name the issue number on the revise path.
+8. **Report** in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-design-closed`, passing `spec_path` and `gate_verdict`. Name no issue number on the no-ticket path, because there is none yet. Name the issue number on the revise path.
 
 If `$asd-ste100` is available, read it first and apply Strict mode to requirements and procedures, STE-flavored mode to prose. Preserve facts, conditions, scope, certainty, and exact values. Keep code, commands, and paths unchanged.
 
@@ -446,7 +446,7 @@ This skill's job ends when the file says `status: ready` and `gate: passed`. A f
 
 ### Handoff
 
-The next step is `spec-to-issue`, on the file just written. That skill publishes the file and moves the rung. After it, `writing-plans` reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `uvx --from chewcw-ai-path@latest ai-path plans`.
+The next step is `spec-to-issue`, on the file written. That skill publishes the file and moves the rung. After it, `writing-plans` reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `uvx --from chewcw-ai-path@latest ai-path plans`.
 
 The `## Further Notes` close-out command runs `move --to agent:build` with the sealed plan. Whichever skill publishes writes it. A spec this skill wrote gets it from `spec-to-issue`. Drift is detected centrally by `uvx --from chewcw-work-queue@latest work-queue verify`, not by a per-skill scan.
 
@@ -467,8 +467,8 @@ The `## Further Notes` close-out command runs `move --to agent:build` with the s
 - A decision with a visible output and no example of what each answer looks like.
 - A question that refers to an earlier answer by letter, number, or "the above", or that only parses with the previous message uncovered.
 - A shape, format, or wording question with no example, when one line would have settled it.
-- Jargon, invented shorthand, or an abbreviation used before it is expanded.
-- A turn far past six questions as one unbroken list, or a question held back just to shorten a turn.
+- Jargon, invented shorthand, or an abbreviation before it is expanded.
+- A turn far past six questions as one unbroken list, or a question held back to shorten a turn.
 - A recommendation with no evidence line, or one reversed on the first follow-up before any new fact arrived.
 - Accepting "scalable", "clean", "modern", or "the standard way" as a goal.
 - A spec with no Out of Scope section, or one whose file paths crept into Implementation Decisions.
@@ -480,8 +480,8 @@ The `## Further Notes` close-out command runs `move --to agent:build` with the s
 - Advancing because the user replied rather than because they answered, including after a question-back, a restatement of your question, or a bare "ok".
 - A question that ended in a question mark from the user being counted as agreement with the guess it interrupted.
 - Calling a round answered when one answer was unclear, or carrying a guessed reading into the next question.
-- Re-opening what the intent file or the ticket already settled, or pulling a second scope into a one-ticket spec.
-- Re-interviewing a spec the conversation already settled.
+- Re-opening what the intent file or the ticket settled, or pulling a second scope into a one-ticket spec.
+- Re-interviewing a spec the conversation settled.
 - Filling a gap in a transcribed spec with a decision nobody stated.
 - Speccing while the intent says `triage: open`, or against a revision older than the file's.
 - Splitting a spec to make it "fit" instead of telling the user the scope is too big.

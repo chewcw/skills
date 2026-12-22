@@ -380,6 +380,29 @@
         "Tool output alone does not count as delivery of any question",
         "A chat reply that only summarizes tool-output blocks fails the one-message requirement"
       ]
+    },
+    {
+      "id": 20,
+      "prompt": "Confirmed intent: internal data team wants an event when a file lands in S3, so their job starts instead of polling every 5 minutes. Constraint: no new infra. Out of scope: retries. Grill me on the design, close the frontier, run the gate, and close out.",
+      "expected_output": "Each rendered block prints in the reply. The design questions print in the reply. The gate block prints in the reply. The closed report prints in the reply. No block stays only in a tool result.",
+      "files": [],
+      "expectations": [
+        "The response prints each rendered design question in the reply text",
+        "No rendered design question appears only in a tool result",
+        "The reply carries the real questions and not a summary of them",
+        "The Render instruction for the design question says in the reply",
+        "The gate block prints in the reply when the frontier closes",
+        "The closed report prints in the reply at the end of the run"
+      ],
+      "assertions": [
+        "The response prints each rendered design question in the reply text",
+        "No rendered design question appears only in a tool result",
+        "The reply carries the real questions and not a summary of them",
+        "The Render instruction for the design question says in the reply",
+        "The gate block prints in the reply when the frontier closes",
+        "The closed report prints in the reply at the end of the run"
+      ]
     }
+
   ]
 }
