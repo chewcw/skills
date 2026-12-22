@@ -24,11 +24,11 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 ## Entry gate
 
-- If the tree is clean, has no new commits, and the chat names no finished work, stop. Ask: "What should I finish? There is nothing new here." Do not merge or clean up on a guess. Default: stop. Name what is missing. End the run.
+- If the tree is clean, has no commits, and the chat names no finished work, stop. Ask: "What should I finish? There is nothing new here." Do not merge or clean up on a guess. Default: stop. Name what is missing. End the run.
 
 ## Step 1: Verify Tests
 
-Run the full suite with `uvx --from chewcw-artefact@latest artefact proof run -- <test command>` (`npm test` / `cargo test` / `pytest` / `go test ./...`). Its `Verified:` lines record the proof.
+Run the suite with `uvx --from chewcw-artefact@latest artefact proof run -- <test command>` (`npm test` / `cargo test` / `pytest` / `go test ./...`). Its `Verified:` lines record the proof.
 
 **If tests fail**, report the failures and stop — the menu comes after a green suite. Render the report with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-tests-failing`, passing `failures` and `details`.
 
@@ -55,13 +55,13 @@ This determines which menu to show and how cleanup works:
 ## Step 3: Determine Base Branch
 
 Derive the base branch from repo facts. Sources in order: plan (plan frontmatter or plan text), chat, branch upstream.
-Read upstream with `git rev-parse --abbrev-ref --symbolic-full-name @{upstream}` when present.
+Read upstream with `git rev-parse --abbrev-ref --symbolic-full-name @{upstream}`.
 Run a fork-point test on every candidate with `git merge-base --is-ancestor <candidate> <branch>`.
 Passing candidates survive.
-Zero or several surviving candidates stop the run with a report naming every candidate considered and the survivors.
+Zero or several surviving candidates stop the run with a report naming the candidates and survivors.
 Take one surviving candidate. State: `Took base <base> because <source and fork check>. Reply <other base> to change it.`
 With no human, that line stays in the final summary.
-Verify before merging into the wrong base.
+Verify before merging.
 
 ## Step 4a: Take no demo capture
 
@@ -72,7 +72,7 @@ Say: `Took no demo capture because the capture never gates. Reply Q4a A to captu
 - Say that line once per run. Never offer capture twice.
 - Say nothing here when the human already asked to discard the work.
 - On a `Q4a A` reply, run `demo-evidence` before the PR opens.
-- **If `demo-evidence` is not installed**, name it once and go straight to the menu. Do not
+- **If `demo-evidence` is not installed**, name it and go straight to the menu. Do not
   substitute a hand-rolled screenshot.
 
 The bundle lands in the ignored `uvx --from chewcw-ai-path@latest ai-path evidence` directory in the main checkout. It outlives the worktree. This step writes no git. `ship` attaches a bundle that matches this branch and head commit.
@@ -108,15 +108,17 @@ If the forge does not allow it, stop and report that strategy refusal.
 | Squash with conflicts resolved differently on base, or the branch gained a commit after the squash | content differs. A human decides |
 
 
+Before Step 4, run `stacked-prs` on this branch. If it is not installed, skip it and continue.
+
 ## Step 4: Present Options
 
 `STATE=$(ai-path scratch --name finish-branch-q4-<branch-name>.json)`
 
-**Normal repo and named-branch worktree — present exactly these 3 options:**
+**Normal repo and named-branch worktree — present these 3 options:**
 
 `skill-msg chain start --map <skill-directory>/assets/chain-q4.json --state "$STATE" --value base_branch=<base> --value merge_strategy=<value>`
 
-**Detached HEAD — present exactly these 2 options:**
+**Detached HEAD — present these 2 options:**
 
 `skill-msg chain start --map <skill-directory>/assets/chain-q4-detached.json --state "$STATE" --value base_branch=<base> --value merge_strategy=<value>`
 
@@ -139,7 +141,7 @@ Default: the keep option, C on a normal repo and B on a detached HEAD. Silence t
 
 ### Keep As-Is (`Q4` option C, or `Q4` option B on a detached HEAD)
 
-Render the report with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-keep`, passing `name` and `path`. This choice ends the landing path here. Run no drift gate for this choice.
+Render the report with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-keep`, passing `name` and `path`. This choice ends the landing path. Run no drift gate for this choice.
 
 ### Drift gate
 
@@ -191,7 +193,7 @@ If `ship` is not installed, build the body by hand the same way. Use `--attach` 
 
 Run `gh pr create --help` and `gh --version` before you trust a flag from memory. Report the URL to your human partner.
 
-Keep the worktree — your human partner iterates on PR feedback there.
+Keep the worktree — your human partner iterates on PR feedback.
 
 ## Close the Queue Loop
 
@@ -205,9 +207,9 @@ If this branch belongs to a work-queue issue (a non-zero `issue:` in the plan in
   the item is parked on the PR. Once that PR merges, close it with
   `uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done --pr <n>`.
 
-`executing-plans` closes its own items. This section backs up work done outside that flow. Never write labels by hand. `work-queue` is the only writer. Its rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
+`executing-plans` closes its own items. This section backs up work outside that flow. Never write labels by hand. `work-queue` is the only writer. Its rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
-Run it with uvx first. No local install is needed. Try `uvx --from chewcw-work-queue@latest work-queue --version`. Include that version in your report:
+Run it with uvx. No local install is needed. Try `uvx --from chewcw-work-queue@latest work-queue --version`. Include that version in your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
@@ -285,7 +287,7 @@ Once per branch, after the merge or PR choice. Run the retrospective skill. It s
 
 ## Report
 
-After cleanup and the retrospective hook, render the run report with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-summary`. Pass `(empty)` for a required field that does not apply. Omit `retrospective_path` and `retrospective_proposal` when there is no retrospective.
+After cleanup and the retrospective hook, render the run report with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-summary`. Pass `(empty)` for a field that does not apply. Omit `retrospective_path` and `retrospective_proposal` when there is no retrospective.
 
 ## Quick Reference
 
@@ -303,7 +305,7 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 
 | Excuse | Reality |
 |--------|---------|
-| "Tests passed earlier this session" | Run the suite on the tree you are about to integrate. A green run only proves the tree it ran on. |
+| "Tests passed earlier this session" | Run the suite on the tree you are about to integrate. A green run proves the tree it ran on. |
 | "'Yeah, get rid of it' counts as confirmation" | Only the typed word `discard` authorizes deletion. |
 | "The PR is up, so the worktree is clutter now" | PR feedback gets fixed in that worktree. It stays until the work lands. |
 | "`git worktree remove` is one command, the script is another" | The command deletes ignored state silently. Plans, ledgers, and study notes go with it. The script copies them first. It refuses on uncommitted work. |
