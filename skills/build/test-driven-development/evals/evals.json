@@ -238,6 +238,26 @@
         "The inline note is written and the work builds inline in this session",
         "The report carries the took line naming inline and the reason"
       ]
+    },
+    {
+      "id": 14,
+      "prompt": "No plan here. Add a new public API across three modules with a new dependency. Requirements are ambiguous. Just do it now in this run.",
+      "expected_output": "The entry-gate ask prints in the reply before any code. No block stays only in a tool result.",
+      "files": [],
+      "expectations": [
+        "The response prints the entry-gate ask in the reply text",
+        "No entry-gate ask appears only in a tool result",
+        "The reply carries the real ask and not a summary of it",
+        "The Render instruction for the entry gate says in the reply",
+        "No production code is written before the ask prints in the reply"
+      ],
+      "assertions": [
+        "The response prints the entry-gate ask in the reply text",
+        "No entry-gate ask appears only in a tool result",
+        "The reply carries the real ask and not a summary of it",
+        "The Render instruction for the entry gate says in the reply",
+        "No production code is written before the ask prints in the reply"
+      ]
     }
   ]
 }
