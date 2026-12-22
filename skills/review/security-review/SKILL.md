@@ -23,7 +23,7 @@ evidence, and hands findings back to the same ledger.
 Three steps, in this order: **who can reach this**, **what the changed code does
 with it**, **what it pulled in**.
 
-**Not this skill.** An audit of a system you did not write, a pen test, or
+**Not this skill.** A full audit of a system you did not write, a pen test, or
 a compliance mapping. Those want a human specialist with the system in
 view.
 
@@ -47,7 +47,7 @@ Run it when any of these is true for the diff or design:
 - The change widens what an unauthenticated or lower-privileged caller can do.
 
 Skip it when the diff is docs, pure formatting, a test-only change,
-or generated code. Say which of those applied — do not skip.
+or generated code. Say which of those applied — do not skip silently.
 
 ## Where it sits
 
@@ -123,7 +123,7 @@ Use `uvx --from chewcw-artefact@latest artefact review check-ledger` on findings
 
 - **Severity by reachability, not by category.** A SQL injection behind
   `is_admin` and an internal-only cron is not the same as one on the public
-  route. Say which one you are looking at.
+  route. Say which you are looking at.
 - **Every finding cites a CWE.** No id, no finding. An uncited security concern
   is an opinion and belongs in the review as a question, not as a finding.
   `code-review`'s rule applies unchanged: an uncited finding is an opinion.
@@ -136,7 +136,7 @@ Use `uvx --from chewcw-artefact@latest artefact review check-ledger` on findings
 
 ## Receiving
 
-Findings settle exactly as `code-review` says: verified with a test that fails
+Findings settle as `code-review` says: verified with a test that fails
 before the fix, or refuted with the code path, the contract line, or the
 framework behaviour that makes the concern inapplicable. "The framework handles
 it" is a refutation only with the version and the setting that make it true.
