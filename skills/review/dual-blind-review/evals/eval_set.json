@@ -1,0 +1,11 @@
+[
+  { "query": "judgment day on the auth diff, two blind judges", "should_trigger": true },
+  { "query": "run a dual review of this PR with two independent judges", "should_trigger": true },
+  { "query": "blind review this architecture change, the judges must not see each other", "should_trigger": true },
+  { "query": "double-blind review of this diff and only fix what both confirm", "should_trigger": true },
+  { "query": "review my changes with a single reviewer before merge", "should_trigger": false },
+  { "query": "what does adversarial review mean?", "should_trigger": false },
+  { "query": "remind me what happened in the last judgment day run", "should_trigger": false },
+  { "query": "the scheduling judgment day is Tuesday, add it to my calendar", "should_trigger": false },
+  { "query": "arena this task, run it several rival ways", "should_trigger": false }
+]

@@ -1,0 +1,10 @@
+[
+  { "query": "refine this idea into something actionable", "should_trigger": true },
+  { "query": "ideate on a vague app concept and expand the options", "should_trigger": true },
+  { "query": "stress-test my plan before I commit to it", "should_trigger": true },
+  { "query": "this idea is still vague, help me converge on one option", "should_trigger": true },
+  { "query": "turn this settled spec into a multi-step plan", "should_trigger": false },
+  { "query": "research vector databases and write a report with sources", "should_trigger": false },
+  { "query": "triage this bug report from a user", "should_trigger": false },
+  { "query": "commit the staged changes with a good message", "should_trigger": false }
+]

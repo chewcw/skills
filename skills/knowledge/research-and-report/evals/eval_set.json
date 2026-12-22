@@ -1,0 +1,10 @@
+[
+  { "query": "research vector databases and write a report with sources", "should_trigger": true },
+  { "query": "deep research this market and survey the vendors", "should_trigger": true },
+  { "query": "compare these three options in a literature review", "should_trigger": true },
+  { "query": "do due diligence on this vendor and write it up", "should_trigger": true },
+  { "query": "study this unfamiliar codebase and make study notes", "should_trigger": false },
+  { "query": "write a spec for this change", "should_trigger": false },
+  { "query": "what does this glossary term mean?", "should_trigger": false },
+  { "query": "commit the staged changes with a good message", "should_trigger": false }
+]
