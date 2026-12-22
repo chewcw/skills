@@ -86,7 +86,7 @@ Default: judged — intent when the idea names two or more slices, task when it 
 - Already one feature with a visible scope → `grill-to-spec`.
 - Scope agreed and one slice picked → `grill-to-spec`.
 - A plan or code is wanted → `writing-plans` if a spec exists, else `grill-to-spec`. Building now is not an option this skill offers.
-- No live user. Phases A and B need answers, one at a time. Stop and report the missing answers. Do not invent intent.
+- No live user. Phase A asks one question at a time. Phase B asks one message per frontier round. Stop and report the missing answers. Do not invent intent.
 
 ## Rules that override everything
 
