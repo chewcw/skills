@@ -6,7 +6,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg via uv
 
 # Spec from an issue
 
-Message blocks use `skill-msg render <type>` (`render <type> --help`). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
+Message blocks use `skill-msg render <type>` (`render <type> --help`). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
 
 ## Defaults
 
@@ -18,7 +18,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 The AFK half of the spec rung. `grill-to-spec` interviews a human. This skill reads the ticket. Same spec format, same readiness gate, different input.
 
-Nobody answers here by default. That is the whole design constraint: **cite it or park it.**
+Nobody answers here by default. That is the design constraint: **cite it or park it.**
 
 ## Entry gate
 
@@ -77,7 +77,7 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
 
    Nothing usable in any of these is a V9 finding, not a prompt to invent: park it.
 
-3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands and patterns. The template omits paths on purpose, but *Seams* and *Testing Decisions* need real names. Read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints that touch this work. Ticket material can support a draft ADR with status Proposed through the `documentation-and-adrs` skill. This skill cannot accept an ADR. If that skill is not installed, write an ADR needed line in the spec. If a gate line needs an Accepted ADR, the line fails and the park reason names the ADR id or its absence.
+3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands and patterns. The template omits paths on purpose, but *Seams* and *Testing Decisions* need real names. Read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints touching this work. Ticket material can support a draft ADR with status Proposed through the `documentation-and-adrs` skill. This skill cannot accept an ADR. If that skill is not installed, write an ADR needed line in the spec. If a gate line needs an Accepted ADR, the line fails and the park reason names the ADR id or its absence.
 
    Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in the spec. Report any new term you name. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
@@ -85,7 +85,7 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
 
 5. **Self-review.** Placeholders, contradictions, scope too wide for one plan, anything a stranger could read two ways.
 
-6. **Run the gate with citations.** For each line in `references/gate.md`, write down the source that answers it. Two shapes only:
+6. **Run the gate with citations.** For each line in references/gate.md, write down the source answering it. Two shapes only:
 
    ```
    ✅ no open question — triage comment: "Not a display bug, `src/export.py` writes rows[:-1]"
@@ -105,7 +105,7 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
    spec=$(uvx --from chewcw-ai-path@latest ai-path put specs --name YYYY-MM-DD-HHMMSS-<topic>-design.md < /tmp/<topic>-design.md)
    ```
 
-   `put` refuses a name that is already stored, which is what a second run hits. Pass `--force` then,
+   `put` refuses a stored name, which a second run hits. Pass `--force` then,
    so the stored spec is the one this run built. Name it in the claim:
 
    ```bash
@@ -120,19 +120,19 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
    uvx --from chewcw-work-queue@latest work-queue publish-spec --spec "$spec" --topic <topic> --issue <n>
    ```
 
-   `publish-spec` records `issue:` and `spec_in:`, fills labels, posts the triage marker, moves to `agent:plan`, appends the close-out line, and prints the report. Render the report with `uvx --from chewcw-skill-msg@latest skill-msg render spec-from-issue-report`, passing `spec_path`, `issue_url` from `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`, and `work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`. Next skill: `writing-plans`.
+   `publish-spec` records `issue:` and `spec_in:`, fills labels, posts the triage marker, moves to `agent:plan`, appends the close-out line, and prints the report. Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render spec-from-issue-report`, passing `spec_path`, `issue_url` from `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`, and `work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`. Next skill: `writing-plans`.
 
    The claimed issue priority label is the source for the move to `agent:plan`. A missing priority refusal happens before publication. The unattended run still parks the issue at `human:triage` with reason `priority undecided`. The run publishes no new agent-rung issue in that case.
 
 ## Re-entering a draft
 
-The most likely input on a second run is a draft the first run left behind. A parked issue comes back here, and so does a run that was interrupted. The file's `gate:` line is the reason it stopped, and it is the first thing this run must answer.
+The most likely input on a second run is a draft the first run left behind. A parked issue comes back here, and so does an interrupted run. The file's `gate:` line is the reason it stopped, and is the first thing this run must answer.
 
 1. **The body is the previous run's best work, not a settled spec.** Read it and reuse it. Treat none of it as evidence that a gate line passes. Only the material is evidence.
-2. **Answer the recorded line first.** The triage comment that returned the issue has to answer *that* line, not a neighbouring one. If it does not, park again with the same reason: the line did not move, and a second run does not get to lower it.
-3. **Re-run every line, not only that one.** A triage round that unblocks one line can break another. A new requirement can push the scope past one plan.
+2. **Answer the recorded line first.** The triage comment returning the issue has to answer *that* line, not a neighbouring one. If it does not, park again with the same reason: the line did not move, and a second run does not get to lower it.
+3. **Re-run every line, not only that one.** A triage round unblocking one line can break another. A new requirement can push the scope past one plan.
 4. **Fix the body against the new material.** Change what the triage comment contradicts. Leave what it confirms. Do not rewrite settled sections to look busy.
-5. **Write one verdict.** `gate: passed` and `status: ready` together, or `gate: failed — …` and `status: needs-triage` together. A `failed` gate under a `ready` status is refused by `uvx --from chewcw-work-queue@latest work-queue move` and by `reconcile`, and it is the exact pair that makes a failed draft look finished.
+5. **Write one verdict.** `gate: passed` and `status: ready` together, or `gate: failed — …` and `status: needs-triage` together. A `failed` gate under a `ready` status is refused by `uvx --from chewcw-work-queue@latest work-queue move` and by `reconcile`, and the exact pair that makes a failed draft look finished.
 
 A restart is not a fresh spec. Re-entering a draft that the material still cannot support is a park with the same line, not a second attempt with a softer reading.
 
