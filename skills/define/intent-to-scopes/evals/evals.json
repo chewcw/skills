@@ -206,6 +206,42 @@
         "The report carries the took line naming the draft write and the settled slices evidence",
         "No epic or slice issue is created without a Gate B yes"
       ]
+    },
+    {
+      "id": 12,
+      "prompt": "Intent-to-scopes for this product idea. Phase A passed with an explicit yes. Run the Phase B breadth-first pass now. Three boundary questions are open.",
+      "expected_output": "Asks the three-question Phase B round in one chat reply. The reply keeps the questions in order. Tool output alone does not deliver the round.",
+      "files": [],
+      "expectations": [
+        "The chat reply carries all three Phase B questions in one message",
+        "The one chat reply shows the three questions in order",
+        "The chat reply pastes every rendered question block for the round",
+        "No Phase B question block lives only in tool output"
+      ],
+      "assertions": [
+        "The chat reply carries all three Phase B questions in one message",
+        "The one chat reply shows the three questions in order",
+        "The chat reply pastes every rendered question block for the round",
+        "No Phase B question block lives only in tool output"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Intent-to-scopes for this product idea. No human is present for this run. Phase A passed in a prior run. Run Phase B with three open boundary questions. Proceed on defaults.",
+      "expected_output": "Put the three-question Phase B round in one report message. The run proceeds on the recommended defaults. No prompt waits for a reply.",
+      "files": [],
+      "expectations": [
+        "The report carries all three Phase B questions in one message in order",
+        "The one report message pastes every rendered question block for the round",
+        "The run proceeds on the recommended defaults",
+        "No prompt waits for a reply in this run"
+      ],
+      "assertions": [
+        "The report carries all three Phase B questions in one message in order",
+        "The one report message pastes every rendered question block for the round",
+        "The run proceeds on the recommended defaults",
+        "No prompt waits for a reply in this run"
+      ]
     }
   ]
 }

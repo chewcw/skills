@@ -105,7 +105,7 @@ Default: judged — intent when the idea names two or more slices, task when it 
 
 ## Asking So the User Can Decide
 
-Every question here exists for one reason. The user has to make a call that is theirs, not yours. They may never have opened this repo. The question carries what the answer depends on, written for someone who has never seen the code.
+Every question here exists for one reason. The user has to make a call that is theirs, not yours. The question carries what the answer depends on, written for someone who has never seen the code.
 
 A question with room for it carries these, as short blocks:
 
@@ -115,7 +115,7 @@ A question with room for it carries these, as short blocks:
 - **Your guess, and the alternative.** A claim they can fix in three words.
 - **A recommendation**, so they can answer in a word instead of writing a paragraph.
 
-A question that needs two screens is either two questions or a decision you should have made and told them about. Phase A uses the short form. Phase B uses the long form, because a boundary read wrong costs a whole spec.
+A question that needs two screens is either two questions or a decision you should have made and told them about. Phase A uses the short form. Phase B uses the long form.
 
 ## Phase A — Intent, one question at a time
 
@@ -230,6 +230,8 @@ Loop until an explicit yes. Do not cut slices on a maybe.
 **Step 2. Write each question so it stands on its own.** A one-line question with a one-word guess is not enough. A Phase B answer decides a slice boundary, and a boundary read wrong costs a whole spec. Each question carries a body, read in this order, as short paragraphs:
 
 Render each Phase B question with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-design-question`.
+
+Put every block of the round in one human-visible chat message, in template order. Paste each rendered block into that chat reply. Tool output alone is not delivery. With no live user, that message goes in the report. If one readable message cannot hold the round, use consecutive turns.
 
 Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent already picks the option. Record the pick as an assumption in the intent file. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report instead. Run no prompt. Keep the ask when two options stand, reversal costs a lot, or it is a product preference.
 
