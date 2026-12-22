@@ -6,7 +6,7 @@ compatibility: Requires artefact and ai-path and skill-msg via uvx. Run with uvx
 
 # Verify completion
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
 
 ## Defaults
 
@@ -23,32 +23,32 @@ NEVER CLAIM DONE WITHOUT EVIDENCE PRODUCED BY THIS TREE, THIS SESSION
 ```
 
 "Should work" is not evidence. "Tests passed earlier" is evidence about a
-tree that no longer exists. Only a command you just ran on the current state
+tree that no longer exists. Only a command you ran on the current state
 counts.
 
 ## Entry gate
 
-- Search the session and repo first for the contract. A contract is a task file, a spec section, or a pasted ask in this session.
+- Search the session and repo for the contract. A contract is a task file, a spec section, or a pasted ask in this session.
 - With a named contract or one candidate, use it with no ask. State an inferred contract in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
-- With zero or several candidates, stop and ask: "What should I verify? Give me the work and the contract." Do not move on until you get them. Default: name the missing work or contract and stop. Silence takes it.
-- Do not search the repo for finished work to verify.
+- With zero or several candidates, stop and ask: "What should I verify? Give me the work and the contract." Do not move until you get them. Default: name the missing work or contract and stop. Silence takes it.
+- Do not search the repo for work to verify.
 
 ## The Gate
 
-Three steps, in order. Do not skip any. Do not merge them into one
+Three steps, in order. Do not skip. Do not merge into one
 impression — run each and record what it returned.
 
 ### 1. Run the proof
 
-Run the full suite at the end with `uvx --from chewcw-artefact@latest artefact proof run -- <test command>` (the plan test command, or the project default: `npm test` / `pytest` / `cargo test` / `go test ./...`) on the current tree. Add `--plan <plan-dir>` when a plan dir applies. Read the `Verified:` lines it prints and report them.
+Run the full suite at the end with `uvx --from chewcw-artefact@latest artefact proof run -- <test command>` (the plan test command, or the project default: `npm test` / `pytest` / `cargo test` / `go test ./...`) on the current tree. Add `--plan <plan-dir>` when a plan dir applies. Read the `Verified:` lines it prints and report.
 
-Slow suite rule: during tasks run the files the task touched plus the nearest suite. At the finish gate run the full suite once. Name both runs in the report.
+Slow suite rule: during tasks run the files the task touched plus the nearest suite. At the finish gate run the full suite. Name both runs in the report.
 
 - Failures: the work is not done. Fix or stop — do not report partial
   success as done.
-- Skipped/xfail tests: name each one and why. A hidden skip is an open
+- Skipped/xfail tests: name each and why. A hidden skip is an open
   defect, not a green suite.
-- No test suite exists: run whatever executable proof the change allows (the
+- No test suite exists: run executable proof the change allows (the
   build, the script, the manual command from the plan). Name what was *not*
   verified.
 - Before any done claim, run `uvx --from chewcw-artefact@latest artefact proof require` (or `uvx --from chewcw-artefact@latest artefact proof require --plan <plan-dir>`). If it fails, run the rerun command it prints.
@@ -77,7 +77,7 @@ in one line what was and was not covered.
 
 ## The Report
 
-End every completion report with the `Verified:` lines printed by `uvx --from chewcw-artefact@latest artefact proof run`, then render the block with `uvx --from chewcw-skill-msg@latest skill-msg render verify-completion-report`, passing `source_file`, `criteria`, and `not_covered`.
+End every completion report with the `Verified:` lines printed by `uvx --from chewcw-artefact@latest artefact proof run`, then render the block in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render verify-completion-report`, passing `source_file`, `criteria`, and `not_covered`.
 
 No block, no "done". A report that lacks the block is unfinished work wearing
 a finished costume.
@@ -86,8 +86,8 @@ a finished costume.
 
 | Excuse | Reality |
 |--------|---------|
-| "Tests passed when I ran them a while ago" | Code changed since then, or it didn't. The run is cheap. Rerun it. |
+| "Tests passed when I ran them a while ago" | Code changed since, or it didn't. The run is cheap. Rerun it. |
 | "The suite is slow, I'll run the changed file only" | Untested blast radius is how task N breaks task N+1. Run the full suite at the end. Per-file runs are for mid-task iteration only. |
-| "The implementer subagent said tests pass" | Its report is a claim. Step 1 reruns the proof in the controller session before any verdict. |
-| "It's just a docs/config change" | Then step 2 is the whole gate: re-read the contract and verify it. Say that explicitly instead of skipping silently. |
+| "The implementer subagent said tests pass" | Its report is a claim. Step 1 reruns the proof in the session before any verdict. |
+| "It's just a docs/config change" | Then step 2 is the gate: re-read the contract and verify. Say that explicitly instead of skipping. |
 | "I'm confident" | Confidence is not a run. The block above is. |
