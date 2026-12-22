@@ -6,7 +6,7 @@ compatibility: Requires work-queue and artefact and skill-msg via uvx. Run with 
 
 # Security Review
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
 
 ## Defaults
 
@@ -23,20 +23,20 @@ evidence, and hands findings back to the same ledger.
 Three steps, in this order: **who can reach this**, **what the changed code does
 with it**, **what it pulled in**.
 
-**Not this skill.** A full audit of a system you did not write, a pen test, or
-a compliance mapping. Those want a human specialist with the whole system in
+**Not this skill.** An audit of a system you did not write, a pen test, or
+a compliance mapping. Those want a human specialist with the system in
 view.
 
 ## Entry gate
 
-- Search the session and repo first for the diff or design to check. Sources: files this session touched, the current diff, or a named PR.
+- Search the session and repo for the diff or design to check. Sources: files this session touched, the current diff, or a named PR.
 - With a named input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
-- With zero or several candidates, stop and ask: "What should I security-review? Give me the diff or design doc." Do not move on until you get it. Default: stop. Name the missing input and end the run.
+- With zero or several candidates, stop and ask: "What should I security-review? Give me the diff or design doc." Do not move until you get it. Default: stop. Name the missing input and end the run.
 - Do not search the repo for auth or money code to review.
 
 ## When
 
-Run it when any of these is true for the diff or design under review:
+Run it when any of these is true for the diff or design:
 
 - Auth, sessions, tokens, permissions, roles, or tenancy changed.
 - Money, quotas, entitlements, or billing rules changed.
@@ -47,7 +47,7 @@ Run it when any of these is true for the diff or design under review:
 - The change widens what an unauthenticated or lower-privileged caller can do.
 
 Skip it when the diff is docs, pure formatting, a test-only change,
-or generated code. Say which of those applied — do not skip silently.
+or generated code. Say which of those applied — do not skip.
 
 ## Where it sits
 
@@ -58,31 +58,31 @@ or generated code. Say which of those applied — do not skip silently.
 | `over-engineering-review` | complexity only. Never security |
 | `dual-blind-review` | escalation when a security finding is contested or stakes are high |
 
-Do not re-derive the diff. Take the one `code-review` already froze. If you are
-here without a review loop running, freeze your own: run `uvx --from chewcw-artefact@latest artefact review freeze --range BASE..HEAD` and use the `file:` path.
+Do not re-derive the diff. Take the one `code-review` froze. If you are
+here without a review loop, freeze your own: run `uvx --from chewcw-artefact@latest artefact review freeze --range BASE..HEAD` and use the `file:` path.
 
 ## Step 1 — Threat model what the diff touches
 
-Not the whole system. Only the boundaries the changed code sits on or creates.
+Not the system. Only the boundaries the changed code sits on or creates.
 
 Write these five lines before reading the code for defects:
 
-Render the threat model with `uvx --from chewcw-skill-msg@latest skill-msg render security-review-threat-model`, passing `assets`, `actors`, `boundaries`, `entrypoints`, and `change_in_posture`.
+Render the threat model in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render security-review-threat-model`, passing `assets`, `actors`, `boundaries`, `entrypoints`, and `change_in_posture`.
 
-If you cannot name an actor for an entrypoint, that is itself a finding: an
+If you cannot name an actor for an entrypoint, that is a finding: an
 unreachable-by-design path and a forgotten-auth path look identical in code.
 
-STRIDE is a checklist for `Boundaries`, not a section to fill in. Ask it once per
-boundary and keep only the categories that apply.
+STRIDE is a checklist for `Boundaries`, not a section to fill in. Ask it per
+boundary and keep the categories that apply.
 
 ## Step 2 — Check the changed code
 
 Scope is the diff, plus the smallest call path needed to judge it. Never audit
-the whole repo from here. Findings outside the diff get parked, not chased.
+the repo from here. Findings outside the diff get parked, not chased.
 
 The categories, with what each looks like in a diff rather than in a lecture, are
 in `references/owasp-diff-checks.md`. Read it before step 2 rather than recalling
-it — the value is the diff-shaped tell for each category, not the category names.
+it — the value is the diff-shaped tell for each category, not the category.
 
 Four checks that catch most real findings and are cheap:
 
@@ -102,22 +102,22 @@ Four checks that catch most real findings and are cheap:
 For each added or upgraded dependency:
 
 - Does a known advisory apply to the version in the lockfile. Query the
-  ecosystem's own database (GitHub Advisory, OSV, or the package manager's
+  ecosystem's database (GitHub Advisory, OSV, or the package manager's
   audit command). Do not guess from memory. Do not cite a CVE you did not
   look up.
-- Is it maintained, and is it the real package. A near-name typo of a popular
+- Is it maintained, and is it the package. A near-name typo of a popular
   package is a supply-chain finding, not a nit.
 - What does it reach. A build-time devDependency is a different risk from a
   runtime dependency that parses untrusted input.
 
-If no dependency changed, say "no dependency movement" and move on. Do not
+If no dependency changed, say "no dependency movement" and move. Do not
 padding-audit a lockfile that did not move.
 
 ## Findings
 
 Same ledger shape as `code-review`, one line each. The addition is the id.
 
-Render each finding with `uvx --from chewcw-skill-msg@latest skill-msg render security-review-finding`, passing `severity`, `location`, `cwe`, `what`, and `why_reachable`.
+Render each finding in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render security-review-finding`, passing `severity`, `location`, `cwe`, `what`, and `why_reachable`.
 
 Use `uvx --from chewcw-artefact@latest artefact review check-ledger` on findings.
 

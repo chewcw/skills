@@ -94,6 +94,28 @@
         "The report carries the inferred input in one line: Took <input> because <evidence>. Reply <other input> to change it.",
         "The inferred diff is the input reviewed"
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "Run the security lens on this diff. The diff adds a login endpoint and a new dependency. Threat-model the change, then report findings with CWEs.",
+      "expected_output": "Each rendered block prints in the reply. The threat model prints in the reply. Each finding prints in the reply. No block stays only in a tool result.",
+      "files": [],
+      "expectations": [
+        "The response prints the rendered threat model in the reply text",
+        "No rendered threat model appears only in a tool result",
+        "The response prints each rendered finding in the reply text",
+        "No rendered finding appears only in a tool result",
+        "The Render instruction for the threat model says in the reply",
+        "The Render instruction for the finding says in the reply"
+      ],
+      "assertions": [
+        "The response prints the rendered threat model in the reply text",
+        "No rendered threat model appears only in a tool result",
+        "The response prints each rendered finding in the reply text",
+        "No rendered finding appears only in a tool result",
+        "The Render instruction for the threat model says in the reply",
+        "The Render instruction for the finding says in the reply"
+      ]
     }
   ]
 }
