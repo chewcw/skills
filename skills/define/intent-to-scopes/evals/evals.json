@@ -276,6 +276,29 @@
         "A chat reply that only summarizes tool-output blocks fails the one-message requirement",
         "No Phase B question block is scattered across tool results in place of the one chat reply"
       ]
+    },
+    {
+      "id": 15,
+      "prompt": "Intent is settled: support staff answer customer emails faster with drafted replies. Constraint: no new tool. Out of scope: billing. Break this into scopes, present the slice set, and publish them.",
+      "expected_output": "Each rendered block prints in the reply. The Phase B questions print in the reply. The slice set prints in the reply. The publish report prints in the reply. No block stays only in a tool result.",
+      "files": [],
+      "expectations": [
+        "The response prints each rendered Phase B question in the reply text",
+        "No rendered Phase B question appears only in a tool result",
+        "The slice set prints in the reply for approval",
+        "The publish report prints in the reply after publishing",
+        "The Render instruction for the slice set says in the reply",
+        "The Render instruction for the publish report says in the reply"
+      ],
+      "assertions": [
+        "The response prints each rendered Phase B question in the reply text",
+        "No rendered Phase B question appears only in a tool result",
+        "The slice set prints in the reply for approval",
+        "The publish report prints in the reply after publishing",
+        "The Render instruction for the slice set says in the reply",
+        "The Render instruction for the publish report says in the reply"
+      ]
     }
+
   ]
 }
