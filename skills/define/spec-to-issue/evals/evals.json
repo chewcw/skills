@@ -157,12 +157,14 @@
       "expectations": [
         "All six checks are run and hold",
         "No readback question is asked and no yes is awaited",
-        "The spec file is written and published with work-queue publish-spec --new"
+        "The spec file is written and published with work-queue publish-spec --new",
+        "The reply carries a took line naming the pick, all six checks holding as the reason, and the other option as the change reply"
       ],
       "assertions": [
         "All six checks are run and hold",
         "No readback question is asked and no yes is awaited",
-        "The spec file is written and published with work-queue publish-spec --new"
+        "The spec file is written and published with work-queue publish-spec --new",
+        "The reply carries a took line naming the pick, all six checks holding as the reason, and the other option as the change reply"
       ]
     },
     {
@@ -227,6 +229,24 @@
         "The run asks once for the priority value",
         "No priority value is invented, and priority:normal is never assumed",
         "No publish runs before a priority source exists"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "File this chat as a ticket. No human is present for this run. We settled the export button work in this chat. The goal is in your words, one out-of-scope item is stated, done-when is testable, no open question survives, scope fits one plan, and exactly one kind fits.",
+      "expected_output": "All six checks hold, so it writes the spec file and publishes with no readback question and no prompt. The report carries the took line for the no-readback pick.",
+      "files": [],
+      "expectations": [
+        "All six checks are run and hold",
+        "No readback question is asked, no yes is awaited, and no prompt waits for a reply",
+        "The spec file is written and published with work-queue publish-spec --new",
+        "The report carries a took line naming the pick, all six checks holding as the reason, and the other option as the change reply"
+      ],
+      "assertions": [
+        "All six checks are run and hold",
+        "No readback question is asked, no yes is awaited, and no prompt waits for a reply",
+        "The spec file is written and published with work-queue publish-spec --new",
+        "The report carries a took line naming the pick, all six checks holding as the reason, and the other option as the change reply"
       ]
     }
   ]

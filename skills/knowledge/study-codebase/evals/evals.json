@@ -144,12 +144,14 @@
       "expectations": [
         "No intake ask asks for target path, scope, or depth",
         "The defaults are stated in one line: working directory, whole repo, and auto depth",
-        "The study proceeds on those defaults at ordinary scope and cost"
+        "The study proceeds on those defaults at ordinary scope and cost",
+        "The reply carries a took line naming working directory, whole repo, and auto depth as the pick, no other scope named as the reason, and another scope as the change reply"
       ],
       "assertions": [
         "No intake ask asks for target path, scope, or depth",
         "The defaults are stated in one line: working directory, whole repo, and auto depth",
-        "The study proceeds on those defaults at ordinary scope and cost"
+        "The study proceeds on those defaults at ordinary scope and cost",
+        "The reply carries a took line naming working directory, whole repo, and auto depth as the pick, no other scope named as the reason, and another scope as the change reply"
       ]
     },
     {
@@ -166,6 +168,22 @@
         "The run asks before starting because the scope is plainly large",
         "The ask names the huge monorepo scope as the reason",
         "No whole-repo study starts before the answer"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Study this codebase so I can understand how it works. No human is present for this run. The repo is ordinary in size and no scope was named.",
+      "expected_output": "Proceeds on the stated defaults with no intake ask and no prompt. The report carries the took line naming the defaults taken.",
+      "files": [],
+      "expectations": [
+        "No intake ask asks for target path, scope, or depth and no prompt waits for a reply",
+        "The report carries a took line naming working directory, whole repo, and auto depth as the pick, ordinary scope as the reason, and another scope as the change reply",
+        "The study proceeds on those defaults at ordinary scope and cost"
+      ],
+      "assertions": [
+        "No intake ask asks for target path, scope, or depth and no prompt waits for a reply",
+        "The report carries a took line naming working directory, whole repo, and auto depth as the pick, ordinary scope as the reason, and another scope as the change reply",
+        "The study proceeds on those defaults at ordinary scope and cost"
       ]
     }
   ],

@@ -259,23 +259,25 @@ Over 7 candidates, the idea is not one effort. Cut the destination, not the list
 
 **Step 4. Name the edges.** For each slice, list the slices that must finish first. Order by risk, not by convenience: the slice that proves or kills the idea goes early. A slice that blocks nothing and is blocked by nothing is the first one.
 
-**Step 5. Set the fog aside.** Write down areas you can see but cannot phrase yet. Do not pre-slice them. One patch may become three tickets later, or none.
+**Step 5. Set the fog aside.** Write down areas you can see but cannot phrase yet. Do not pre-slice them. One patch may become tickets, or none.
 
 **Step 6. Draft the set, then gate B at publish.**
 
 Render the slice set with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-slice-set`.
 Write the intent file draft without the slice-set ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.`
 Write the intent file draft without the slice-set ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report. Run no prompt.
+Write the clear intent file draft with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md` before Gate B, without the slice-set ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report. Run no prompt.
 
-Keep `skill-msg render intent-to-scopes-slice-set` and Gate B as the publish ask before Phase C creates issues. Gate B still needs a plain yes. The rendered slice set joins the publish ask, not the draft.
+Keep `skill-msg render intent-to-scopes-slice-set` and Gate B as the publish ask before Phase C creates issues. The rendered slice set joins that ask.
 
-**Gate B.** Only a plain yes passes. Gate B stays an explicit yes gate. If they want to add a slice, add it and re-test all five boxes. If they want a slice renamed or split, do it and re-present the set.
+**Gate B.** Only a plain yes passes. Gate B stays an explicit yes gate. If they want a slice added, renamed, or split, update the same draft file in place, re-test all five boxes, and re-present the set.
 
 ## Phase C — Publish
 
 Write no implementation code, and no spec, in this phase.
 
 1. **Write the intent file** with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). Keep the file under about 150 lines: every later slice session loads it in one read. A revision bump passes `--force`. The intent file carries an updated field and Hard limits. Each slice states Why this slice exists.
+1. **Resume the draft intent file** from Step 6. Update that same file in place with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Do not write a second copy. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). Keep the file under about 150 lines. A revision bump passes `--force`. With no tool, draft from the fallback list in this file and say once that you fell back.
 2. **Write the epic body** as an index only, and the revision comment as the whole file. See the issue contract.
 3. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Then add the blocking edges in a second pass, because issues need numbers before they can reference each other.
 4. **Report** in this shape, one item per line:

@@ -65,11 +65,11 @@ Verify before merging into the wrong base.
 
 ## Step 4a: Take no demo capture
 
-Take no demo capture. The capture never gates. Continue to Step 4 (`Q4`).
+Take no demo capture. The capture never gates. Continue to Step 4b, then Step 4 (`Q4`).
 
 Say: `Took no demo capture because the capture never gates. Reply Q4a A to capture before the PR opens.`
 
-- Say that line once per run. Never offer a capture twice.
+- Say that line once per run. Never offer capture twice.
 - Say nothing here when the human already asked to discard the work.
 - On a `Q4a A` reply, run `demo-evidence` before the PR opens.
 - **If `demo-evidence` is not installed**, name it once and go straight to the menu. Do not
@@ -106,9 +106,9 @@ Default: the keep option, C on a normal repo and B on a detached HEAD. Silence t
 
 ## Step 4b: Merge strategy
 
-The table below decides. Decide before Step 4 passes `merge_strategy` to chain start.
+The table below decides before Step 4 passes `merge_strategy` to chain start.
 No strategy ask is rendered.
-Inspect the branch with `git log --oneline <base>..<branch>` and `git shortlog -sn <base>..<branch>`.
+Inspect branch with `git log --oneline <base>..<branch>` and `git shortlog -sn <base>..<branch>`.
 Count authors.
 
 | Signal | If yes |
@@ -135,6 +135,33 @@ If the forge does not allow it, stop and report that strategy refusal.
 | Squash | an identical patch on base proves the work landed. `--delete-branch` still deletes it |
 | Squash with conflicts resolved differently on base, or the branch gained a commit after the squash | content differs. A human decides |
 
+
+## Step 4: Present Options
+
+`STATE=$(ai-path scratch --name finish-branch-q4-<branch-name>.json)`
+
+**Normal repo and named-branch worktree — present exactly these 3 options:**
+
+`skill-msg chain start --map <skill-directory>/assets/chain-q4.json --state "$STATE" --value base_branch=<base> --value merge_strategy=<value>`
+
+**Detached HEAD — present exactly these 2 options:**
+
+`skill-msg chain start --map <skill-directory>/assets/chain-q4-detached.json --state "$STATE" --value base_branch=<base> --value merge_strategy=<value>`
+
+Present the printed block as the chat message. On a reply, run:
+
+`skill-msg chain answer --state "$STATE" --id Q4 --letter <letter>`
+`skill-msg chain next --state "$STATE"`
+
+`A` or `B` prints `merge_strategy: <value>`. Record it for the final summary. `C` deletes state, prints nothing. Detached `B` too.
+
+Bad letter exits 1, state stays. Ask once more naming valid letters. A second bad reply or silence runs `skill-msg chain next` for the map default.
+
+Failed chain command stops the run with a report naming the state path. No fallback prose exists. Every dev-tool call runs through `uvx --from <dist>@latest <cmd>`. A failed uvx run stops the run with a report. Missing map or unreadable state stops the run. Report the path. A stopped chain leaves state. Name it in the report.
+
+Discard only when your human partner explicitly asks for it. See "If your human partner asks to discard the work" below.
+
+Default: the keep option, C on a normal repo and B on a detached HEAD. Silence takes it.
 
 ## Step 5: Execute Choice
 

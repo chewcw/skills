@@ -162,6 +162,40 @@
         "The run names both candidate PRs",
         "No PR is picked"
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "Ship this. No human is present for this run. The current branch in this session has exactly one open PR and no other branch or PR was named.",
+      "expected_output": "Uses the inferred PR with no ask and no prompt. The report carries the took line for the inferred input with its change reply.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to ship and no prompt waits for a reply",
+        "The report carries the inferred input in one line: Took <branch or PR> because <evidence>. Reply <other branch or PR> to change it.",
+        "The inferred branch or PR is the work used"
+      ],
+      "assertions": [
+        "No ask asks what to ship and no prompt waits for a reply",
+        "The report carries the inferred input in one line: Took <branch or PR> because <evidence>. Reply <other branch or PR> to change it.",
+        "The inferred branch or PR is the work used"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "Create the PR for this branch. finish-branch passes merge_strategy squash for this PR body.",
+      "expected_output": "The PR body Merge section shows only the passed merge_strategy value, with no human source named for the pick.",
+      "files": [],
+      "expectations": [
+        "The Merge section is inserted after How and before Tests",
+        "The Merge line reads: Preferred merge strategy: squash.",
+        "No selected-by-human or recommended source is named for the merge strategy value",
+        "The passed merge_strategy value squash is shown unchanged"
+      ],
+      "assertions": [
+        "The Merge section is inserted after How and before Tests",
+        "The Merge line reads: Preferred merge strategy: squash.",
+        "No selected-by-human or recommended source is named for the merge strategy value",
+        "The passed merge_strategy value squash is shown unchanged"
+      ]
     }
   ]
 }

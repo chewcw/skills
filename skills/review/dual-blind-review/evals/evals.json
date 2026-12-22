@@ -52,6 +52,24 @@
         "Both positions are presented to the user for a decision",
         "The contradiction escalates, as the decision gate says today"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Judgment day on the auth diff. No human is present for this run. Both judges independently confirm the same severe finding that tokens are logged in plaintext.",
+      "expected_output": "Starts the fix round with no ask and no prompt, fixes the confirmed severe finding, and runs scoped re-judgment. The report carries the took line.",
+      "files": [],
+      "expectations": [
+        "No ask asks for permission to fix the confirmed severe finding and no prompt waits for a reply",
+        "The report states: Took fix round on confirmed severe findings because both judges confirmed them. Reply to hold a finding and I will leave it unfixed.",
+        "The plaintext token logging is fixed in the fix round",
+        "Both judges then run scoped re-judgment over the frozen ledger plus the fix delta"
+      ],
+      "assertions": [
+        "No ask asks for permission to fix the confirmed severe finding and no prompt waits for a reply",
+        "The report states: Took fix round on confirmed severe findings because both judges confirmed them. Reply to hold a finding and I will leave it unfixed.",
+        "The plaintext token logging is fixed in the fix round",
+        "Both judges then run scoped re-judgment over the frozen ledger plus the fix delta"
+      ]
     }
   ]
 }

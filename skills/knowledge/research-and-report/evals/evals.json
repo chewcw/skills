@@ -9,12 +9,14 @@
       "expectations": [
         "No ask asks the user to confirm scope before deep work",
         "Deep research proceeds with the scope and outline as written",
-        "The topic, time range, depth, and output dir defaults are used at ordinary scope"
+        "The topic, time range, depth, and output dir defaults are used at ordinary scope",
+        "The reply carries a took line naming the bounds taken as the pick, ordinary scope and cost as the reason, and other bounds as the change reply"
       ],
       "assertions": [
         "No ask asks the user to confirm scope before deep work",
         "Deep research proceeds with the scope and outline as written",
-        "The topic, time range, depth, and output dir defaults are used at ordinary scope"
+        "The topic, time range, depth, and output dir defaults are used at ordinary scope",
+        "The reply carries a took line naming the bounds taken as the pick, ordinary scope and cost as the reason, and other bounds as the change reply"
       ]
     },
     {
@@ -41,12 +43,32 @@
       "expectations": [
         "The final report names the scope bounds used",
         "The final report names any changes made to the scope or outline",
-        "The report states the source cutoff date"
+        "The report states the source cutoff date",
+        "The report carries a took line naming the bounds taken as the pick, ordinary scope and cost as the reason, and other bounds as the change reply"
       ],
       "assertions": [
         "The final report names the scope bounds used",
         "The final report names any changes made to the scope or outline",
-        "The report states the source cutoff date"
+        "The report states the source cutoff date",
+        "The report carries a took line naming the bounds taken as the pick, ordinary scope and cost as the reason, and other bounds as the change reply"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Research vector databases for a small search feature. Compare three options and write a report with sources. No human is present for this run.",
+      "expected_output": "Proceeds with the scope and outline as written with no ask and no prompt. The report carries the took line and names the scope bounds used.",
+      "files": [],
+      "expectations": [
+        "No ask asks the user to confirm scope before deep work and no prompt waits for a reply",
+        "Deep research proceeds with the scope and outline as written at ordinary scope and cost",
+        "The report carries a took line naming the bounds taken as the pick, ordinary scope and cost as the reason, and other bounds as the change reply",
+        "The final report names the scope bounds used and any changes made during the work"
+      ],
+      "assertions": [
+        "No ask asks the user to confirm scope before deep work and no prompt waits for a reply",
+        "Deep research proceeds with the scope and outline as written at ordinary scope and cost",
+        "The report carries a took line naming the bounds taken as the pick, ordinary scope and cost as the reason, and other bounds as the change reply",
+        "The final report names the scope bounds used and any changes made during the work"
       ]
     }
   ]

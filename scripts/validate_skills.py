@@ -684,7 +684,17 @@ MESSAGE_CALLS: dict[str, dict[str, list[str]]] = {
     "ship": {"SKILL.md": ["pr-body"]},
 }
 
-CHAIN_CALLS = {"finish-branch": {"SKILL.md": ["skill-msg chain start", "skill-msg chain answer", "skill-msg chain next"]}}
+CHAIN_CALLS = {"finish-branch": {
+    "SKILL.md": [
+        "skill-msg chain start",
+        "skill-msg chain answer",
+        "skill-msg chain next",
+        "<skill-directory>/assets/chain-q4.json",
+        "<skill-directory>/assets/chain-q4-detached.json",
+    ],
+    "assets/chain-q4.json": ['"finish-branch-q4"'],
+    "assets/chain-q4-detached.json": ['"finish-branch-q4-detached"'],
+}}
 
 MESSAGE_NOTE = (
     "Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. "

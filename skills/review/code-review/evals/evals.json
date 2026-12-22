@@ -292,6 +292,22 @@
         "The run names both candidate targets",
         "No target is picked"
       ]
+    },
+    {
+      "id": 16,
+      "prompt": "Use the code-review skill. No human is present for this run. In this session one file set was touched and no other target was named.",
+      "expected_output": "Uses the inferred target with no ask and no prompt. The report carries the took line for the inferred target with its change reply.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to review and no prompt waits for a reply",
+        "The report carries the inferred target in one line: Took <target> because <evidence>. Reply <other target> to change it.",
+        "The inferred target is the target reviewed"
+      ],
+      "assertions": [
+        "No ask asks what to review and no prompt waits for a reply",
+        "The report carries the inferred target in one line: Took <target> because <evidence>. Reply <other target> to change it.",
+        "The inferred target is the target reviewed"
+      ]
     }
   ]
 }

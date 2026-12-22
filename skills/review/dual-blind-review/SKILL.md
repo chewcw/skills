@@ -89,15 +89,16 @@ it twice."
   other, and they do not see the merged ledger. You, or whoever runs the overall
   process, are the only reader of both reports. You merge them and decide what
   happens next.
-- **Only fix what both judges independently confirm as severe.** A problem both
-  judges flag is corroborated, so it is worth fixing. A problem only one judge
+- **Only fix what both judges independently confirm as severe.** Both judges
+  flagging it corroborates it. A problem only one judge
   flags is a *suspect* finding. Log it and leave it. Two blind judges agreeing is
   the whole point. Findings
   that either judge marks as a minor suggestion or a stylistic nitpick stay
   informational, whatever the agreement.
 - **Fix confirmed severe findings with no ask.** Both judges confirmed them.
-  That agreement is the go-ahead. State this line when the fix round starts:
+  State this line when the fix round starts:
   `Took fix round on confirmed severe findings because both judges confirmed them. Reply to hold a finding and I will leave it unfixed.`
+  With no human, put that line in the report.
   Suspects, suggestions, and minor findings stay report-only for that round.
 - **Cap it at two fix rounds and two re-judgments.** Round one works like this.
   The judges review. Confirmed severe findings get fixed with no ask. Both
