@@ -38,7 +38,7 @@ Run it with uvx — no local install needed. Then run
 
 The drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
-One artifact per rung.
+One artefact per rung.
 
 ## Fit test — your first output
 
@@ -86,7 +86,7 @@ Default: judged — intent when the idea names two or more slices, task when it 
 - Already one feature with a visible scope → `grill-to-spec`.
 - Scope agreed and one slice picked → `grill-to-spec`.
 - A plan or code is wanted → `writing-plans` if a spec exists, else `grill-to-spec`. Building now is not an option this skill offers.
-- No live user. Phase A asks one question at a time. Phase B asks one message per frontier round. Stop and report the missing answers. Do not invent intent.
+- No live user. Phase A asks one question at a time and Phase B one message per round. Stop and report the missing answers. Do not invent intent.
 
 ## Rules that override everything
 
@@ -101,11 +101,11 @@ Default: judged — intent when the idea names two or more slices, task when it 
 7. **Facts are yours. Decisions are theirs.** Read the repo, the docs, the tracker. Never ask what you can find. Never decide what is the user's call.
 8. **Two gates, both explicit.** No slices before an intent yes. No publishing before a slice-set yes. Default: no, so a missing answer holds the gate.
 9. **The intent has a revision. Every artifact records it.** A direction change bumps the number. A reworded sentence does not. Stale is a comparison, never a feeling.
-10. **One idea per line, air between blocks.** Nothing you write to the user is a single dense line. Each field gets its own line. Each block gets a blank line before it. If a line needs a comma to carry three things, it is three lines. A block that reads as a wall gets skimmed. Skimmed answers are guessed answers.
+10. **One idea per line, air between blocks.** Nothing you write to the user is one dense line. Each field gets its own line and each block a blank line before it. A line needing a comma to carry three things is three lines. A block that reads as a wall gets skimmed. Skimmed answers are guessed answers.
 
 ## Asking So the User Can Decide
 
-Every question here exists for one reason. The user has to make a call that is theirs, not yours. The question carries what the answer depends on, written for someone who has never seen the code.
+Every question exists for one reason. The user makes a call that is theirs, not yours. The question carries what the answer depends on, written for someone who has never seen the code.
 
 A question with room for it carries these, as short blocks:
 
@@ -115,7 +115,7 @@ A question with room for it carries these, as short blocks:
 - **Your guess, and the alternative.** A claim they can fix in three words.
 - **A recommendation**, so they can answer in a word instead of writing a paragraph.
 
-A question that needs two screens is either two questions or a decision you should have made and told them about. Phase A uses the short form. Phase B uses the long form.
+A question that needs two screens is two questions, or a decision you should have made and told them about. Phase A uses the short form. Phase B uses the long form.
 
 ## Phase A — Intent, one question at a time
 
@@ -231,19 +231,19 @@ Loop until an explicit yes. Do not cut slices on a maybe.
 
 Render each Phase B question with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-design-question`.
 
-Put every block of the round in one human-visible chat message, in template order. Paste each rendered block into that chat reply. Tool output alone is not delivery. With no live user, that message goes in the report. If one readable message cannot hold the round, use consecutive turns.
+Put every block of the round in one human-visible chat message, in template order. Paste each rendered block into that reply. Tool output alone is not delivery. With no live user the message goes in the report. Past one readable message, use consecutive turns.
 
-Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent already picks the option. Record the pick as an assumption in the intent file. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report instead. Run no prompt. Keep the ask when two options stand, reversal costs a lot, or it is a product preference.
+Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent picks it. Record the pick as an assumption. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, report it. Keep the ask when two options stand, reversal costs a lot, or it is a product preference.
 
 Rules for the body:
 
 - **Intent level, not design level.** Options are different slice shapes, not implementation choices. "`BEGIN IMMEDIATE` or a retry loop" belongs in `grill-to-spec`. "One migration slice or two" belongs here.
 - **Written for someone who has not opened the repo.** Every fact it depends on sits in the body. If they would have to read code to choose, the body is not finished.
-- **Restate, never cite.** Every fact from Phase A, from the repo, or from the last turn is written in a clause. Letters and numbers from earlier turns are addresses into a message the reader no longer has.
+- **Restate, never cite.** Every fact from Phase A, the repo, or the last turn is written in a clause. Letters and numbers from earlier turns address a message the reader no longer has.
 - **Plain words over shorthand.** Expand the term the first time: "the refusal you gave — no second driver key" beats "refusal (c)". If the reader needs a glossary to answer, rewrite the question.
 - **A plain yes accepts your recommendation.** Word it that way. Put the cost of the rejected option in the body, so the user sees what they turned down.
 - **Keep a round to about six questions.** Past that, group them under short headings by branch. Past about eight, the idea is more than one effort: say so and ask which part is the real product.
-- Cover the previous message and read each question alone. If it cannot be answered from itself, or you cannot picture the answer's effect on the slice set, it is not finished.
+- Cover the previous message and read each question alone. Unanswerable from itself means unfinished.
 
 **Step 3. Draft candidate slices, then test each one.**
 
@@ -259,25 +259,21 @@ Over 7 candidates, the idea is not one effort. Cut the destination, not the list
 
 **Step 4. Name the edges.** For each slice, list the slices that must finish first. Order by risk, not by convenience: the slice that proves or kills the idea goes early. A slice that blocks nothing and is blocked by nothing is the first one.
 
-**Step 5. Set the fog aside.** Write down areas you can see but cannot phrase yet. Do not pre-slice them. One patch may become tickets, or none.
+**Step 5. Set the fog aside.** Write down areas you can see but cannot phrase yet. Do not pre-slice them. One patch may become tickets.
 
-**Step 6. Draft the set, then gate B at publish.**
+**Step 6. Draft the set, then gate B.**
 
-Render the slice set with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-slice-set`.
-Write the intent file draft without the slice-set ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.`
-Write the intent file draft without the slice-set ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report. Run no prompt.
-Write the clear intent file draft with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md` before Gate B, without the slice-set ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report. Run no prompt.
+Write the intent file draft with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md` before Gate B, without the slice-set ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, report it.
 
-Keep `skill-msg render intent-to-scopes-slice-set` and Gate B as the publish ask before Phase C creates issues. The rendered slice set joins that ask.
+Render the slice set with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-slice-set`. Gate B is the publish ask.
 
-**Gate B.** Only a plain yes passes. Gate B stays an explicit yes gate. If they want a slice added, renamed, or split, update the same draft file in place, re-test all five boxes, and re-present the set.
+**Gate B.** Only a plain yes passes. If they want a slice added, renamed, or split, update the same draft file, re-test all five boxes, and re-present the set.
 
 ## Phase C — Publish
 
-Write no implementation code, and no spec, in this phase.
+Write no implementation code and no spec here. Phase C resumes the draft.
 
-1. **Write the intent file** with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). Keep the file under about 150 lines: every later slice session loads it in one read. A revision bump passes `--force`. The intent file carries an updated field and Hard limits. Each slice states Why this slice exists.
-1. **Resume the draft intent file** from Step 6. Update that same file in place with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Do not write a second copy. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). Keep the file under about 150 lines. A revision bump passes `--force`. With no tool, draft from the fallback list in this file and say once that you fell back.
+1. **Resume the draft intent file** from Step 6. Update it in place with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Never a second copy. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). The file carries an `updated` field and Hard limits. Each slice states Why this slice exists. Keep it under about 150 lines, one read per session. A revision bump passes `--force`.
 2. **Write the epic body** as an index only, and the revision comment as the whole file. See the issue contract.
 3. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Then add the blocking edges in a second pass, because issues need numbers before they can reference each other.
 4. **Report** in this shape, one item per line:
@@ -372,7 +368,7 @@ the slice that must land first is `priority:high`, the ones that follow are `pri
 anything the intent marked as possibly later is `priority:low`. `priority:urgent` belongs to work
 that stops everything else, which an intent cut does not normally contain.
 
-This is a transcription, not a decision. Phase A settled the order.
+This is a transcription, not a decision. Phase A settled it.
 Write the priority on the same `create` call as the kind. The next command moves to `agent:spec` at once. The move refuses a slice with no priority.
 
 The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, deletes any other queue label, and reads it back. Never add the label any other way — a label that quietly misses leaves the slice invisible for days.
@@ -420,7 +416,7 @@ Read each file frontmatter `proposals:` list. A file with no frontmatter reads a
 Note any guardrail for this intent area from `open` and `routed` entries.
 Bring one line per relevant retro into triage.
 Skip `done` entries. Do not file a new ticket for a `routed` entry.
-If none applies, say so in one line.
+If none applies, say so once.
 
 Then run the backstop check on every `routed` entry that carries an `issue:`.
 Check the ticket state first. Merged work means a merged pull request or commit closes that issue.
@@ -523,7 +519,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 
 ### Rules that keep triage cheap
 
-- **Never rewrite a spec that has code behind it.** A spec is the decision record at its revision. Divergence gets a note and a new scope ticket, never a retrofit.
+- **Never rewrite a spec with code behind it.** A spec is the decision record at its revision. Divergence gets a note and a new scope ticket, never a retrofit.
 - **An intent change does not mean re-grill everything.** Re-grill only the affected slices, and skip Phase A for what the intent already settles.
 - **Unfreeze the ticket rung as soon as the tickets are done.** Specs and plans gate themselves by their own pointers. They do not have to hold the frontier.
 

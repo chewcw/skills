@@ -39,8 +39,11 @@ A receipt is a passing `uvx --from chewcw-artefact@latest artefact plan verify`,
 
 **Otherwise, apply the written rule.** A file recommendation still asks. An inline recommendation skips the ask. It builds inline in this session.
 
-Render the ask with `uvx --from chewcw-skill-msg@latest skill-msg render test-driven-development-entry-gate`, passing `recommendation` and `reason`.
 When inline wins, state: `Took inline because <reason>. Reply file to change it.` No entry-gate block renders.
+
+For file, scale the ask to the size of the work. A one-line fix gets one short sentence.
+
+Render the file ask with `uvx --from chewcw-skill-msg@latest skill-msg render test-driven-development-entry-gate`, passing `recommendation` and `reason`.
 
 Default: file. A missing answer files the work instead of building it.
 

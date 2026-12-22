@@ -20,12 +20,13 @@ The work is verified and reviewed. This skill makes it legible outside the sessi
 
 ## Preconditions
 
-- If the chat names no work to ship, stop and ask: "What should I ship? Give me the branch or PR." Never guess from `git log`.
+- Search the session and repo first for the work to ship. Sources: a named branch or PR, or the current branch when its work is finished or shippable. An open PR proves it. Otherwise no candidate.
+- With a named branch or PR, or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, the line goes in the report.
+- With zero or several candidates, stop and ask: "What should I ship? Name the branch or PR." Never guess from `git log`.
 - Run `uvx --from chewcw-artefact@latest artefact proof require` before a merge, PR, or done report. On failure, run the printed rerun command.
-- With a named branch or PR, or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
-- Run `verify-completion` if it has not run on this tree. A red suite stops everything here.
+- Run `verify-completion` when it has not run on this tree. A red suite stops everything.
 
-Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or any deploy. Say the draft is ready.
+Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or deploy. Say the draft is ready.
 
 **If the human asks for release, that is the `release` skill. Say which release skill you are switching to. Do the steps by hand from this file's stop rule.
 
@@ -33,7 +34,7 @@ Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or any de
 
 ## 1. PR Description
 
-Write it from repo evidence:
+Write from repo evidence:
 
 - `git log --oneline <base>..HEAD` — the commit list.
 - `git diff --stat <base>..HEAD` — the scope.
@@ -44,7 +45,7 @@ Structure:
 
 Render the PR body with `uvx --from chewcw-skill-msg@latest skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for a matching bundle.
 
-Fill the fields for `uvx --from chewcw-skill-msg@latest skill-msg render pr-body` from repo evidence. Keep the creation command below unchanged.
+Fill the fields from repo evidence. Keep the creation command below unchanged.
 
 Under What, one outcome paragraph in behavior terms.
 Under Why, one or two sentences with the issue link.
@@ -60,7 +61,7 @@ When `finish-branch` passes `merge_strategy`, insert after `## How` and before `
 Preferred merge strategy: <value>.
 ```
 
-Add Merge and Evidence only when this step calls for them.
+Fallback headings with no tool: What, Why, How, Tests, Review. Add Merge and Evidence only when this step calls for them. With no handed-off strategy, insert nothing.
 
 Run the drift gate before PR creation.
 
@@ -98,9 +99,9 @@ for m in "$(uvx --from chewcw-ai-path@latest ai-path evidence)"/*/manifest.json;
 done
 ```
 
-A bundle for another commit is not evidence. Ignore it. Use the newest match.
+A bundle for another commit is not evidence. Use the newest match.
 
-Do not ask about a capture. `finish-branch` Step 4a owns the offer. If asked why the PR has no evidence, answer in one line. No bundle matched this branch and head. A later capture needs `gh pr edit`. Attach media with `--attach` and paste text files into the body. Do this only when asked.
+`finish-branch` Step 4a owns the capture offer. If asked why the PR has no evidence, answer in one line. No bundle matched this branch and head. A later capture needs `gh pr edit`. Attach media with `--attach` and paste text files into the body. Only when asked.
 
 Append to the PR body, before the `## Review` block:
 
@@ -112,9 +113,9 @@ Append to the PR body, before the `## Review` block:
 **Reproduce:** `bash <bundle-relative path>/replay.sh`
 ```
 
-Text files go in the body, not in `--attach`. `gh` uploads only images and video. It rejects `.txt` files and renamed text files.
+Text files go in the body, not in `--attach`. `gh` uploads only images and video and rejects `.txt` files.
 
-For each text file the manifest lists, paste its contents under `## Evidence`:
+For each manifest text file, paste its contents under `## Evidence`:
 
 ````markdown
 ### capture.txt
@@ -141,35 +142,35 @@ gh pr create --base <base-branch> --title "<what>" --body-file PR_BODY.md \
   --attach "<bundle>/clip.mp4"
 ```
 
-A body reference naming an attached file, such as `![before](shot-display.png)`, becomes the uploaded address. Write the file name as the bundle holds it. Let the flag resolve it. Alt text follows `#` (`--attach "<bundle>/shot.png#The blocked count"`). Video renders as a player with no alt text. Up to 50 files per command.
+A body reference naming an attached file, such as `![before](shot-display.png)`, becomes the uploaded address. Write the file name as the bundle holds it. Alt text follows `#` (`--attach "<bundle>/shot.png#The blocked count"`). Video renders as a player with no alt text. Up to 50 files per command.
 
 Four rules:
 
 - **A still image before a clip.**
-- **Report the size** over a megabyte. Fall back to a link past budget.
+- **Report the size** over a megabyte. Fall back to a link over budget.
 - **Never commit the bundle.** It stays in the ignored tree. Nothing in this section writes git.
 - **Evidence gates nothing.** A pull request without a bundle is complete and ships the same way.
 
-If a fix after the PR opened adds a new run, attach images and video on the edit. Paste new text files into the edited body:
+A fix after the PR opened adds a new run. Attach images and video on the edit. Paste new text files into the edited body:
 
 ```bash
 gh pr edit <n> --body-file PR_BODY.md --attach "<bundle>/shot-display.png"
 ```
 
-Say in one line which bundle was used, or that none matched.
+Say which bundle was used, or that none matched.
 
 ## 2. Changelog
 
 Only if the repo keeps one (`CHANGELOG.md` or `changelog/`):
 
-- Add one entry per user-visible change, under the unreleased/tip heading.
-- Behavior language, not commit language ("Search now matches partial
-  words", not "fix search regex bug").
-- Internal changes get no entry. If format is unclear, follow recent entries.
+- Add one entry per user-visible change under the unreleased heading.
+- Behavior language, not commit language: "Search now matches partial
+  words", not "fix search regex bug".
+- Internal changes get no entry. An unclear format follows recent entries.
 
 ## 3. Release Notes (only on explicit human request)
 
-On a release request, draft notes from the changelog range and merged PRs since the last tag (`git tag` + `git log <last-tag>..HEAD --oneline`). Show the draft. The human cuts the tag and publishes. This skill never runs `git tag`, `npm publish`, or a deploy command.
+On a release request, draft notes from the changelog range and merged PRs since the last tag. Show the draft. The human cuts the tag and publishes. This skill never runs `git tag`, `npm publish`, or a deploy command.
 
 ## Secrets pass
 
@@ -184,7 +185,7 @@ A hit stops the push. Delete the secret, clean history for that file, and scan a
 
 ## 4. Post-Merge: hand it to finish-branch
 
-A merge ends the branch, not only the review. `finish-branch` step 6 owns verification and cleanup. Do not run its cleanup script.
+A merge ends the branch, not only the review. `finish-branch` step 6 owns verification and cleanup. Do not run its cleanup script from here.
 
 **Read the spec against main first.** Read each user story against the merged tree. A failed step means the landing is not done.
 
