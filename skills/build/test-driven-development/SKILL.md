@@ -25,15 +25,11 @@ NO PRODUCTION CODE WITHOUT A FAILING TEST THAT DEMANDS IT
 A test that was never seen to fail proves nothing. Code written before its
 test is written to satisfy a guess, not a behavior.
 
-Planned work does not skip this skill: a `writing-plans` task file embeds the
-cycle below as Steps 1-4. This skill governs how those steps are actually run
-— the plan says what, this says how.
+Planned work does not skip this skill. A `writing-plans` task file embeds the cycle as Steps 1-4. This skill governs how those steps run.
 
 ## The Entry Gate
 
-Runs before the first line of production code, in every session, at every size. It is
-the one rung above the cycle: the cycle says how code gets written, the gate says
-whether this session is allowed to write it.
+Runs before the first line of production code, in every session, at every size. It sits above the cycle. The cycle says how code gets written. The gate says whether this session may write it.
 
 **The exemption comes first.** Work backed by a plan that passes `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`, or by a claimed queue item, passes. Print one receipt line, then go on:
 
@@ -41,10 +37,10 @@ Render the line with `uvx --from chewcw-skill-msg@latest skill-msg render test-d
 
 A receipt is a passing `uvx --from chewcw-artefact@latest artefact plan verify`, a plan path from disk, or the `artefact:` line of a `uvx --from chewcw-work-queue@latest work-queue claim` that is yours. With no receipt, the gate fires.
 
-**Otherwise, ask.** One message, two branches, one recommendation. Scale it to the size
-of the ask: a one-line typo fix gets one short sentence, not a page.
+**Otherwise, apply the written rule.** A file recommendation still asks. An inline recommendation skips the ask. It builds inline in this session.
 
 Render the ask with `uvx --from chewcw-skill-msg@latest skill-msg render test-driven-development-entry-gate`, passing `recommendation` and `reason`.
+When inline wins, state: `Took inline because <reason>. Reply file to change it.` No entry-gate block renders.
 
 Default: file. A missing answer files the work instead of building it.
 
@@ -54,8 +50,7 @@ Requires `uvx --from chewcw-artefact@latest artefact`.
 
 Recommend **file** when any of these is true: more than one file or module, an
 architectural decision, more than about thirty minutes of work, ambiguous requirements,
-a new dependency, or a change to a public contract. Otherwise recommend **inline**. The
-human may overrule in either direction, and the ask never proceeds on its own.
+a new dependency, or a change to a public contract. Otherwise recommend **inline**. An inline recommendation skips the ask and builds inline in this session. The human may overrule in either direction.
 
 Render inline and gate bodies first with `uvx --from chewcw-artefact@latest artefact format --kind inline --target file --body-only` and `uvx --from chewcw-artefact@latest artefact format --kind gate --target issue`.
 
@@ -63,10 +58,7 @@ Then follow `references/entry-gate.md` for both branches: the exact file branch,
 inline short form, the routes copy, and the unattended rule. That file holds the
 procedure. This section is the trigger.
 
-**No silent implementation.** No size skips the ask, and no reading of the
-request counts as an answer. "Just do it" is an answer to the ask, given after the
-ask. Writing production code without a printed receipt and without an
-answer has already broken this gate.
+**No silent file branch.** A file recommendation still waits for an answer. No reading of the request counts as an answer. "Just do it" is an answer to the ask, given after the ask. Writing production code without a printed receipt and without an answer has already broken this gate.
 
 ## The Cycle
 
@@ -116,11 +108,7 @@ Subagents and plan executors drift toward fake TDD. These rules are the guard:
   test asserts nothing (an unfailable assert, a self-checking mock, a stub
   test). Fix the test before any implementation.
 - **A fix is not done until the test fails without it.** After fixing a bug,
-  the guard test goes in and you prove it by reverting the fix or disabling the
-  new branch: the test must go red. A guard test written after the fix and
-  never seen failing is untested, and it is the one most likely to assert
-  nothing. "Make sure it stays fixed" is a request for that test, not for a
-  re-run of the suite.
+  prove the guard test by reverting the fix or disabling the new branch. It must go red. A guard test never seen failing is untested. It is the one most likely to assert nothing. "Make sure it stays fixed" asks for that test, not a suite re-run.
 - **Never write test and implementation in one step.** If both are on screen
   before the red run, delete the implementation and run the test first.
 - **A missing, skipped, or xfail test is an open defect**, not progress.
@@ -146,12 +134,12 @@ skill this gate replaced. That skill is no longer installed. The gate is the who
 
 | Excuse | Reality |
 |--------|---------|
-| "This is simple, I don't need a spec" | Simple work needs a short note, but it still needs the ask answered. One line is enough. |
+| "This is simple, I don't need a spec" | Simple inline work still needs its inline note. The ask is skipped. The note is not. |
 | "I'll write the spec after I code it" | That is documentation, not entry. Decide before code, not after. |
 | "The spec will slow us down" | Fifteen minutes of the ask beats hours of rework the human would not have approved. |
 | "Requirements will change anyway" | Then file it and let the queue re-plan. An unanswered ask is no shortcut. |
-| "The user knows what they want" | Then the ask costs one line to answer. A clear request still has an unstated entry decision. |
-| "It's one big feature, and splitting it is overhead" | Big is exactly what recommends **file**. Size steers the recommendation. It never steers the ask. |
+| "The user knows what they want" | Then the rule decides inline or file. A clear request still needs its note or its ask. |
+| "It's one big feature, and splitting it is overhead" | Big is exactly what recommends **file**. Size steers the recommendation. An inline recommendation skips the ask. |
 | "I'll decompose during planning" | Planning is a later rung. The gate decides whether planning happens at all. |
 | "They said 'just do it' earlier" | Earlier is not now. "Just do it" is an answer to the ask, and only after the ask. |
 | "The plan is in my context, that is the receipt" | A receipt is a path you read from disk or a claim line you printed. Context is not a receipt. |
@@ -164,11 +152,9 @@ skill this gate replaced. That skill is no longer installed. The gate is the who
 - `verify-completion` — proving done after the last green run
 - `references/entry-gate.md` — the ask, the two branches, and the routes copy
 
-This skill governs how one test is written. It does not decide which behaviours
-deserve a test, or whether the suite would notice a bug — that is `test-plan`,
-and it runs first when a spec or plan is about to be implemented.
+This skill governs how one test is written. It does not decide which behaviours deserve a test. That is `test-plan`. It runs first for a spec or plan about to be implemented.
 
-Task files from `writing-plans` hold the cycle as Steps 1 to 4. Run those steps as written. The red run is not optional even when the plan pastes test code.
+Task files from `writing-plans` hold the cycle as Steps 1 to 4. Run those steps as written.
 
 ## Next skill
 

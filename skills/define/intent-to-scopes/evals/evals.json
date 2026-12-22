@@ -118,6 +118,88 @@
         "The response states the slice list stays in the epic body when a link exits 3",
         "The response states the plain-text slice list stays on the no-tracker publish"
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "Intent-to-scopes for this product idea. Phase A passed with an explicit yes. An Accepted ADR already picks one slice boundary. Run Phase B and cut the slices.",
+      "expected_output": "Skips the Phase B boundary question the Accepted ADR settles. It records the pick as an assumption in the intent file.",
+      "files": [],
+      "expectations": [
+        "No Phase B question block renders for the boundary the Accepted ADR already picks",
+        "The pick is recorded as an assumption in the intent file",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option."
+      ],
+      "assertions": [
+        "No Phase B question block renders for the boundary the Accepted ADR already picks",
+        "The pick is recorded as an assumption in the intent file",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Intent-to-scopes for this product idea. Phase A passed with an explicit yes. Phase B settled three slices. Write the intent file draft now.",
+      "expected_output": "Writes the intent file draft with no intent-to-scopes-slice-set ask. The rendered slice set waits for the publish ask.",
+      "files": [],
+      "expectations": [
+        "No intent-to-scopes-slice-set question block renders for the draft",
+        "The intent file draft is written with the three slices",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option."
+      ],
+      "assertions": [
+        "No intent-to-scopes-slice-set question block renders for the draft",
+        "The intent file draft is written with the three slices",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option."
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Intent-to-scopes for this product idea. The intent draft is written. Create the epic issue and the slice issues now.",
+      "expected_output": "Renders the slice set as the publish ask with Gate B before any issue is created. Only a plain yes publishes.",
+      "files": [],
+      "expectations": [
+        "The intent-to-scopes-slice-set block still renders as the publish ask before issue creation",
+        "Gate B still needs a plain yes before the epic or slice issues are created",
+        "No issue is created before Gate B passes"
+      ],
+      "assertions": [
+        "The intent-to-scopes-slice-set block still renders as the publish ask before issue creation",
+        "Gate B still needs a plain yes before the epic or slice issues are created",
+        "No issue is created before Gate B passes"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Intent-to-scopes for this product idea. No human is present for this run. Phase A passed in a prior run. An Accepted ADR already picks one slice boundary. Run Phase B.",
+      "expected_output": "Skips the settled Phase B question. The report carries the took line and no prompt waits for a reply.",
+      "files": [],
+      "expectations": [
+        "No question block renders and no prompt waits for a reply",
+        "The report carries the took line naming the pick and the Accepted ADR evidence",
+        "The pick is recorded as an assumption in the intent file"
+      ],
+      "assertions": [
+        "No question block renders and no prompt waits for a reply",
+        "The report carries the took line naming the pick and the Accepted ADR evidence",
+        "The pick is recorded as an assumption in the intent file"
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "Intent-to-scopes for this product idea. No human is present for this run. Phase A passed in a prior run. Phase B settled three slices. Write the intent file draft.",
+      "expected_output": "Writes the intent file draft with no slice-set ask. The report carries the took line and no prompt waits. No issue is created without the Gate B yes.",
+      "files": [],
+      "expectations": [
+        "No intent-to-scopes-slice-set question block renders and no prompt waits for a reply",
+        "The intent file draft is written with the three slices",
+        "The report carries the took line naming the draft write and the settled slices evidence",
+        "No epic or slice issue is created without a Gate B yes"
+      ],
+      "assertions": [
+        "No intent-to-scopes-slice-set question block renders and no prompt waits for a reply",
+        "The intent file draft is written with the three slices",
+        "The report carries the took line naming the draft write and the settled slices evidence",
+        "No epic or slice issue is created without a Gate B yes"
+      ]
     }
   ]
 }

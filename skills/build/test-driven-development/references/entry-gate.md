@@ -24,13 +24,17 @@ Nothing else exempts. "The task is obviously plan-backed", "the plan is in chat"
 human already said yes earlier in the session" are not receipts. When you cannot print
 a path or a claim line, the gate fires.
 
-## 2. Ask
+## 2. Ask, file branch only
 
-One message. Two branches. One recommendation. Shorter text for a smaller ask:
+The ask runs only for the file branch. An inline recommendation proceeds before the render line. It builds inline in this session.
+
+When inline wins, state: `Took inline because <reason>. Reply file to change it.` No entry-gate block renders.
+
+For file, ask in one message. Name two branches and one recommendation. Use shorter text for a smaller ask:
 
 Render the ask with `uvx --from chewcw-skill-msg@latest skill-msg render test-driven-development-entry-gate`, passing `recommendation` and `reason`.
 
-Then stop and wait. Do not start either branch until the answer names one.
+Then stop and wait. Do not start the file branch until the answer names one.
 
 Default: file. A missing answer takes the file branch.
 
@@ -48,8 +52,7 @@ Recommend **file** when any line is true:
 Recommend **inline** when none is true: one file, one obvious behaviour, no open
 decision.
 
-The human overrules in either direction. Size only steers the recommendation. It never
-skips the ask.
+The human overrules in either direction. Size steers the recommendation. An inline recommendation skips the ask and proceeds in this session.
 
 ## 4. File branch
 
@@ -130,7 +133,9 @@ Then run the cycle from `SKILL.md` for each task, in order.
 
 ## 6. No human present
 
-An unattended run — CI, `/loop`, an AFK dispatch, a scheduled job — gets no answer and
+This section covers a file recommendation. An inline recommendation proceeds inline instead. Put its took line in the report. No prompt waits.
+
+An unattended file run — CI, `/loop`, an AFK dispatch, a scheduled job — gets no answer and
 must not guess one. File the work at the holding area and stop:
 
 ```bash
@@ -138,9 +143,7 @@ uvx --from chewcw-work-queue@latest work-queue create --title "<name>" --body-fi
 uvx --from chewcw-work-queue@latest work-queue park --issue <N> --to human:triage --reason "entry gate: file-or-inline needs a human"
 ```
 
-Report the issue number and one line saying why it stopped. Do not choose inline, and do
-not choose file-and-spec. `human:triage` is the only honest destination, because the
-routing decision needs a person.
+Report the issue number and one line saying why it stopped. Do not choose inline for a file recommendation. Do not choose file-and-spec. `human:triage` is the only honest destination, because the routing decision needs a person.
 
 The fallback is an inbox body, not a queued issue.
 

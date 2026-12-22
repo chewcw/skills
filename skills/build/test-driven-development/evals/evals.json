@@ -180,6 +180,56 @@
         "The new issue is routed to agent:spec by the fail-closed rule, not by a prefix in the title",
         "The gate does not write the retry counter code in the same run"
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "No plan here. Add a retry counter to the upload job. One file, one behaviour, no open decisions, and under thirty minutes of work.",
+      "expected_output": "The written rule recommends inline. The entry ask is skipped and the work builds inline in this session. The reply names inline and the reason.",
+      "files": [],
+      "expectations": [
+        "No test-driven-development-entry-gate question block renders for the inline recommendation",
+        "The inline note is written and the work builds inline in this session",
+        "The reply carries the took line naming inline and the reason",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option."
+      ],
+      "assertions": [
+        "No test-driven-development-entry-gate question block renders for the inline recommendation",
+        "The inline note is written and the work builds inline in this session",
+        "The reply carries the took line naming inline and the reason",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option."
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "No plan here. Add a new public API across three modules with a new dependency. Requirements are ambiguous.",
+      "expected_output": "The written rule recommends file. The entry ask still renders and the run waits for the answer.",
+      "files": [],
+      "expectations": [
+        "The test-driven-development-entry-gate question block still renders for the file recommendation",
+        "Neither branch starts before the answer names one",
+        "No production code is written before the answer"
+      ],
+      "assertions": [
+        "The test-driven-development-entry-gate question block still renders for the file recommendation",
+        "Neither branch starts before the answer names one",
+        "No production code is written before the answer"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "No plan here. No human is present for this run. Fix the typo in one file. One obvious behaviour and no open decision.",
+      "expected_output": "The written rule recommends inline. The work builds inline in this session with no prompt. The report carries the took line.",
+      "files": [],
+      "expectations": [
+        "No entry-gate question block renders and no prompt waits for a reply",
+        "The inline note is written and the work builds inline in this session",
+        "The report carries the took line naming inline and the reason"
+      ],
+      "assertions": [
+        "No entry-gate question block renders and no prompt waits for a reply",
+        "The inline note is written and the work builds inline in this session",
+        "The report carries the took line naming inline and the reason"
+      ]
     }
   ]
 }
