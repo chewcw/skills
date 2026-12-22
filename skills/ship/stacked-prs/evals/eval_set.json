@@ -1,0 +1,10 @@
+[
+  { "query": "this PR is too big to review, split it into stacked PRs", "should_trigger": true },
+  { "query": "before we open the PR, should we make stacked PRs from this branch", "should_trigger": true },
+  { "query": "make one PR per logical change from this branch", "should_trigger": true },
+  { "query": "this branch mixes config, cache and docs, turn it into a chain of dependent PRs", "should_trigger": true },
+  { "query": "open the PR for this branch", "should_trigger": false },
+  { "query": "the feature is done, merge it locally or open a PR", "should_trigger": false },
+  { "query": "write the release notes for this merge", "should_trigger": false },
+  { "query": "review this diff for correctness", "should_trigger": false }
+]
