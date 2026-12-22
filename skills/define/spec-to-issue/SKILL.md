@@ -6,7 +6,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg via uv
 
 # Spec to issue
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
 
 ## Defaults
 
@@ -40,7 +40,7 @@ Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glo
 | Fix an unfinished spec | a file on disk with `status: draft` or `gate: failed` | `spec-from-issue`, or `grill-to-spec` if a human is present. Say which in one line and stop |
 | Settled in this chat, no file | the conversation holds the decisions | here, from step 1. Six checks, then the file and the ticket with no readback question |
 | Write a spec | no spec file, no issue, and nothing settled yet | `grill-to-spec`, or `spec-from-issue` for a ticket that already exists |
-| Plan the work | the spec already names an issue, and the user does not say it is a revision | `writing-plans` |
+| Plan the work | the spec names an issue, and the user does not say it is a revision | `writing-plans` |
 | Change the spec's content | the user wants different decisions, not a ticket | back to whoever wrote it |
 
 One line, then the work:
@@ -85,7 +85,7 @@ State: `Took <pick> because <reason>. Reply <other option> to change it.` With n
 - Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`, then fill it. Render the issue body with `uvx --from chewcw-artefact@latest artefact format --kind spec --target issue`.
 - The directory is what `uvx --from chewcw-ai-path@latest ai-path specs` prints. The name follows `references/spec-format.md`.
 - The frontmatter records `status: ready`, `gate: passed`, `revision: 1`, `base: $(git rev-parse HEAD)`, and `touches: []` unless the chat named real files.
-- The body holds words the user already said. Add no decision of your own.
+- The body holds words the user said. Add no decision of your own.
 
 - **A spec the user named wins.** A path, a file name, a topic. Read it.
 - **Otherwise** use the tool's own candidate reader, so the list and the drift rule cannot disagree:
@@ -105,7 +105,7 @@ State: `Took <pick> because <reason>. Reply <other option> to change it.` With n
 
 ### 2. Check it can be published
 
-On the chat path the fields are already right, because step 1 wrote them from the six checks. The table below checks a file that came from somewhere else.
+On the chat path the fields are right, because step 1 wrote them from the six checks. The table below checks a file that came from somewhere else.
 
 Read the frontmatter and stop on the first miss. Each refusal names what is missing.
 
@@ -114,13 +114,13 @@ Read the frontmatter and stop on the first miss. Each refusal names what is miss
 | `topic:` | present | no marker is possible. Say so and stop |
 | `status:` | `ready` | it is a draft: route to `spec-from-issue` and stop |
 | `gate:` | `passed`, or `passed — <note>` | `gate: failed — …` is a refused spec: name the failing line and stop. A spec with no `gate:` line never ran the gate: route to `grill-to-spec` and stop |
-| `issue:` | absent, `0`, or `none` | the spec already has a ticket. Report the number, and whether that issue is open. One revision exception applies. A ready spec may publish onto the issue it names when the user says it is a revision. Without that statement, this refusal stands |
+| `issue:` | absent, `0`, or `none` | the spec has a ticket. Report the number, and whether that issue is open. One revision exception applies. A ready spec may publish onto the issue it names when the user says it is a revision. Without that statement, this refusal stands |
 
-A spec that already names an issue is published work. Report the number and hand off to `writing-plans`. Do not publish a second time, except the revision path above.
+A spec that names an issue is published work. Report the number and hand off to `writing-plans`. Do not publish a second time, except the revision path above.
 
 A body with no `## Problem Statement` heading is not a spec this queue can move (`move` refuses it). Say which section is missing and stop.
 
-### 3. Look for an issue that already covers it
+### 3. Look for an issue covering it
 
 On the revision path, the spec names the target issue.
 Skip this search. Use the `--issue <n>` shape in step 6.
@@ -142,7 +142,7 @@ Default: no new issue. Name the closest candidate and stop.
 
 On the chat path, step 1 named the kind from the six checks. The table below is for a file that arrived with no kind.
 
-`--new` requires exactly one `kind:`. It is a claim about what the work is, so read it from the spec rather than picking the first value that fits:
+`--new` requires exactly one `kind:`. It is a claim about the work, so read it from the spec rather than the first value that fits:
 
 | The spec is | `--kind` |
 |---|---|
@@ -152,7 +152,7 @@ On the chat path, step 1 named the kind from the six checks. The table below is 
 
 If two fit equally well, ask one question with the two options and their consequence. A wrong kind travels with the issue.
 
-An existing issue already has its kind. Do not pass `--kind` with `--issue`.
+An existing issue has its kind. Do not pass `--kind` with `--issue`.
 
 ### 5. Resolve the priority source
 
@@ -165,7 +165,7 @@ An existing issue already has its kind. Do not pass `--kind` with `--issue`.
   An existing `priority:` label is the source. Pass no `--priority` flag with `--issue`.
   If the issue has no `priority:` label, ask one question and pass `--priority priority:<value>`.
 
-- **New issue at `agent:plan`.** The source is a settled value the caller already holds. With no source, ask once for the value and stop on no answer. Never invent `priority:normal`.
+- **New issue at `agent:plan`.** The source is a settled value the caller holds. With no source, ask once for the value and stop on no answer. Never invent `priority:normal`.
 
 ### 6. Publish and route
 
@@ -187,7 +187,7 @@ Exit 3 names the missing step and the retry command. Run it. A rerun adopts the 
 
 ### 7. Report and stop
 
-Render the report with `uvx --from chewcw-skill-msg@latest skill-msg render spec-to-issue-report`, passing `spec_path`, `issue_url` from `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`, `route`, `triage_marker`, `close_out`, and `work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.
+Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render spec-to-issue-report`, passing `spec_path`, `issue_url` from `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`, `route`, `triage_marker`, `close_out`, and `work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.
 
 Stop here. Do not start `writing-plans`, edit code, run tests, or dispatch implementers. Wait for a separate user request.
 
@@ -203,9 +203,9 @@ Say which of the four is missing. Write nothing that pretends otherwise. The spe
 
 ## What this skill must not do
 
-- **Write or revise a spec body, except in the chat-settled case**. There the body holds only words the user already said. Write it only when all six checks hold. A missing section on a file from elsewhere is a route back to the skill that owns it.
+- **Write or revise a spec body, except in the chat-settled case**. There the body holds only words the user said. Write it only when all six checks hold. A missing section on a file from elsewhere is a route back to the skill that owns it.
 - **Run the readiness gate.** A spec that is not `ready` is not this skill's input. The gate belongs to `grill-to-spec` and `spec-from-issue`.
-- **Interview.** No Phase A question runs here. For a chat-settled spec, no readback question runs when all six checks hold. For a spec that is already written there is nothing to ask apart from which file, which kind, and the priority value.
+- **Interview.** No Phase A question runs here. For a chat-settled spec, no readback question runs when all six checks hold. For a spec that is written there is nothing to ask apart from which file, which kind, and the priority value.
 - **Publish a spec with `gate: failed`.** A refused draft wears no marker.
 - **Edit the issue body of an existing issue.** The spec is a comment.
 - **Move the rung before publishing.** `agent:plan` with no published marker is drift, and `move` refuses it.
@@ -225,7 +225,7 @@ Say which of the four is missing. Write nothing that pretends otherwise. The spe
 - Passed `--kind` with `--issue`.
 - Rewrote a section of the spec to make it publishable.
 - Reported done without the issue number, the spec path, and the next skill.
-- Posted a triage marker on an issue that already carried one.
+- Posted a triage marker on an issue that carried one.
 
 ## Next skill
 
