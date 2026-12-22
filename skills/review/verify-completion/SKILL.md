@@ -10,7 +10,7 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
@@ -86,8 +86,8 @@ a finished costume.
 
 | Excuse | Reality |
 |--------|---------|
-| "Tests passed when I ran them a while ago" | Code changed since, or it didn't. The run is cheap. Rerun it. |
+| "Tests passed when I ran them a while ago" | Code changed, or it didn't. The run is cheap. Rerun it. |
 | "The suite is slow, I'll run the changed file only" | Untested blast radius is how task N breaks task N+1. Run the full suite at the end. Per-file runs are for mid-task iteration only. |
-| "The implementer subagent said tests pass" | Its report is a claim. Step 1 reruns the proof in the session before any verdict. |
-| "It's just a docs/config change" | Then step 2 is the gate: re-read the contract and verify. Say that explicitly instead of skipping. |
-| "I'm confident" | Confidence is not a run. The block above is. |
+| "The implementer subagent said tests pass" | Its report is a claim. Step 1 reruns the proof in the controller session before any verdict. |
+| "It's just a docs/config change" | Then step 2 is the whole gate: re-read the contract and verify. Say that explicitly instead of skipping silently. |
+| "I'm confident" | Confidence is not a run. The block is. |

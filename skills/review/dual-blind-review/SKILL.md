@@ -29,7 +29,7 @@ A single reviewer, human or agent, has blind spots. It tends to notice what it
 was primed to look for, and it misses what it was not primed for. Two reviewers
 work blind and independent. Blind means neither sees the other's output while
 forming its view. Independent means the same target and the same criteria,
-with no coordination. Two such reviewers surface a wider net of issues.
+with no coordination. Two reviewers surface a wider net of issues.
 Agreement between them is a stronger signal than either one alone. This is
 expensive, at twice the review effort. Reserve it for moments where
 that cost pays off: before you merge something significant, or when the user
@@ -37,13 +37,13 @@ asks for it.
 
 ## Activation contract
 
-Start this protocol only when the user asks to run it on a specific target.
+Start this protocol only when the user asks to run it now on a specific target.
 The target is a diff, a PR, a set of changed files, a design doc, or a specific
 feature. The user says "judgment day" or a clear equivalent, such as "dual
 review," "adversarial review," "blind review," or "double-blind review". If the
 user says the trigger phrase but the target is ambiguous, ask one scope question
 and stop. The ambiguous case is "judgment day on this" with several
-candidate targets in view, or with no target at all. Do not guess scope for
+candidate targets in view, or with no target. Do not guess scope for
 something this deliberate.
 
 Two false-positive traps apply. The first is a trigger phrase in an unrelated
@@ -105,14 +105,14 @@ it twice."
   judges then re-review, but only over the frozen ledger plus the fix delta, not
   the whole target again. If issues remain, you get one more fix-and-rejudge
   round. After that, whatever is left gets escalated. This protocol may not loop
-  indefinitely chasing a pass.
+  indefinitely chasing a clean pass.
 - **End in exactly one of two states.** Every run ends in either
   `JUDGMENT: APPROVED ✅` or `JUDGMENT: ESCALATED ⚠️`. There is no quiet third
-  option where you stop talking.
+  option where you stop talking about it.
 
 ## Decision gates
 
-Work through these as they come up. Do not wait until the end to notice that one
+Work through these as they come. Do not wait until the end to notice that one
 applies.
 
 | Situation | What to do |
