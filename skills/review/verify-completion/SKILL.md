@@ -28,7 +28,9 @@ counts.
 
 ## Entry gate
 
-- You may be invoked manually, with no finished work and no contract in this chat. A contract is a task file, a spec section, or a pasted ask. When that happens, stop and ask: "What should I verify? Give me the work and the contract." Do not move on until you get them. Default: name the missing work or contract and stop. Silence takes it.
+- Search the session and repo first for the contract. A contract is a task file, a spec section, or a pasted ask in this session.
+- With a named contract or one candidate, use it with no ask. State an inferred contract in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
+- With zero or several candidates, stop and ask: "What should I verify? Give me the work and the contract." Do not move on until you get them. Default: name the missing work or contract and stop. Silence takes it.
 - Do not search the repo for finished work to verify.
 
 ## The Gate

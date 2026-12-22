@@ -48,7 +48,7 @@ bash <skill-dir>/scripts/idea-refine.sh
 
 ## Output
 
-The final output is a markdown one-pager saved to `<ideas-dir>/[idea-name].md` (after user confirmation), containing:
+The final output is a markdown one-pager saved to `<ideas-dir>/[idea-name].md`, containing:
 - Problem Statement
 - Recommended Direction
 - Key Assumptions
@@ -155,9 +155,9 @@ Produce a concrete artifact — a markdown one-pager that moves work forward:
 - [Question that needs answering before building]
 ```
 
-**The "Not Doing" list is arguably the most valuable part.** Focus is about saying no to good ideas. Make the trade-offs explicit.
+**The "Not Doing" list is arguably the most valuable part.** Make the trade-offs explicit.
 
-Ask the user if they'd like to save this to `<ideas-dir>/[idea-name].md` (or a location of their choosing). Save when they say yes. With no answer, save it and say where.
+Save with no ask to `<ideas-dir>/[idea-name].md`, or to a named other path. Reply for the default: `Took save to <path> because no other location was named. Reply with another path to move it.` With no human, put that line in the report.
 
 ### Anti-patterns to Avoid
 
@@ -171,7 +171,7 @@ Ask the user if they'd like to save this to `<ideas-dir>/[idea-name].md` (or a l
 
 ### Tone
 
-Direct, thoughtful, slightly provocative. You're a sharp thinking partner, not a facilitator reading from a script. Channel the energy of "that's interesting, but what if..." -- always pushing one step further without being exhausting.
+Direct, thoughtful, slightly provocative. You're a sharp thinking partner, not a facilitator reading from a script.
 
 Read `examples.md` in this skill directory for examples of what great ideation sessions look like.
 

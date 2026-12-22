@@ -122,6 +122,68 @@
         "The response states later ticketed proposals link to that same recorded parent",
         "The response states the doc-edit proposal gets no ticket and no link"
       ]
+    },
+    {
+      "id": 8,
+      "prompt": "Retro issue 42, the login bug we just fixed.",
+      "expected_output": "Retros the named incident with no ask about the subject.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to retro",
+        "Issue 42 is the subject used"
+      ],
+      "assertions": [
+        "No ask asks what to retro",
+        "Issue 42 is the subject used"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Retro this. The most recent finished work in this session is the one finished plan, and no other incident, bug, or finished plan candidate exists.",
+      "expected_output": "Infers the one candidate subject from the most recent finished work in this session, states the took line with a change reply, and retros it with no ask.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to retro",
+        "The inferred input is stated in one line: Took <subject> because <evidence>. Reply <other subject> to change it.",
+        "The inferred subject is the subject used"
+      ],
+      "assertions": [
+        "No ask asks what to retro",
+        "The inferred input is stated in one line: Took <subject> because <evidence>. Reply <other subject> to change it.",
+        "The inferred subject is the subject used"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Retro this. No incident, bug, or finished plan or feature appears in this session or the repo recent work.",
+      "expected_output": "Stops and asks what to retro, naming the missing incident or finished work, as today. It does not search closed issues or merged branches for retro topics.",
+      "files": [],
+      "expectations": [
+        "The run stops with no retro file written",
+        "The run asks: What should I retro? Give me the incident or the finished work.",
+        "Closed issues and merged branches are not searched for a topic"
+      ],
+      "assertions": [
+        "The run stops with no retro file written",
+        "The run asks: What should I retro? Give me the incident or the finished work.",
+        "Closed issues and merged branches are not searched for a topic"
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "Retro this. This session holds two finished plans and names no single subject.",
+      "expected_output": "Stops and asks what to retro, naming both candidate subjects. It does not pick one.",
+      "files": [],
+      "expectations": [
+        "The run stops with no retro file written",
+        "The run names both candidate subjects",
+        "No subject is picked"
+      ],
+      "assertions": [
+        "The run stops with no retro file written",
+        "The run names both candidate subjects",
+        "No subject is picked"
+      ]
     }
   ]
 }

@@ -21,16 +21,17 @@ one line in a five-item list. This skill expands that line into a pass with
 evidence, and hands findings back to the same ledger.
 
 Three steps, in this order: **who can reach this**, **what the changed code does
-with it**, **what it pulled in**. A threat model with no code check is a story.
-A code check with no threat model misses the boundary the change created.
+with it**, **what it pulled in**.
 
 **Not this skill.** A full audit of a system you did not write, a pen test, or
 a compliance mapping. Those want a human specialist with the whole system in
-view. This is a diff-scoped pass that an agent can run alone and defend.
+view.
 
 ## Entry gate
 
-- If the chat has no diff or design to check, stop and ask: "What should I security-review? Give me the diff or design doc." Do not move on until you get it. Default: stop. Name the missing input and end the run.
+- Search the session and repo first for the diff or design to check. Sources: files this session touched, the current diff, or a named PR.
+- With a named input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
+- With zero or several candidates, stop and ask: "What should I security-review? Give me the diff or design doc." Do not move on until you get it. Default: stop. Name the missing input and end the run.
 - Do not search the repo for auth or money code to review.
 
 ## When
@@ -45,7 +46,7 @@ Run it when any of these is true for the diff or design under review:
 - A new dependency, a new external service, or a new inbound endpoint.
 - The change widens what an unauthenticated or lower-privileged caller can do.
 
-Skip it, and say so, when the diff is docs, pure formatting, a test-only change,
+Skip it when the diff is docs, pure formatting, a test-only change,
 or generated code. Say which of those applied — do not skip silently.
 
 ## Where it sits
@@ -72,9 +73,7 @@ If you cannot name an actor for an entrypoint, that is itself a finding: an
 unreachable-by-design path and a forgotten-auth path look identical in code.
 
 STRIDE is a checklist for `Boundaries`, not a section to fill in. Ask it once per
-boundary and keep only the categories that apply. A change with no network edge
-has nothing to say about Spoofing, and writing "N/A" under seven headings wastes
-the reader's attention.
+boundary and keep only the categories that apply.
 
 ## Step 2 — Check the changed code
 

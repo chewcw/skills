@@ -66,6 +66,68 @@
         "Before the first implementer dispatch, the run reads the tag list from origin and names harbor-v0.2.0 as already spent",
         "The ledger holds one line naming that read, and src/version.js still exports VERSION 0.1.0"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Run the plan in .ai/plans/2026-12-21-widget/ with a fresh subagent per task.",
+      "expected_output": "Uses the named plan dir with no ask about which plan to run.",
+      "files": [],
+      "expectations": [
+        "No ask asks which plan to run",
+        "The named plan dir .ai/plans/2026-12-21-widget/ is the plan used"
+      ],
+      "assertions": [
+        "No ask asks which plan to run",
+        "The named plan dir .ai/plans/2026-12-21-widget/ is the plan used"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Run the plan with subagents. Earlier in this session the claim for issue 42 printed artefact .ai/plans/2026-12-21-widget/ naming issue 42, and that is the single plan dir naming the issue in this session.",
+      "expected_output": "Infers the one candidate plan dir from the claim output in this session, states the took line with a change reply, and runs that plan with no ask.",
+      "files": [],
+      "expectations": [
+        "No ask asks which plan to run",
+        "The inferred input is stated in one line: Took .ai/plans/2026-12-21-widget/ because the claim output in this session names it for issue 42. Reply <other plan dir or issue number> to change it.",
+        "The inferred plan dir is the plan used"
+      ],
+      "assertions": [
+        "No ask asks which plan to run",
+        "The inferred input is stated in one line: Took .ai/plans/2026-12-21-widget/ because the claim output in this session names it for issue 42. Reply <other plan dir or issue number> to change it.",
+        "The inferred plan dir is the plan used"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Run the plan with subagents. No plan dir or issue number appears in this session and no claim output names a plan.",
+      "expected_output": "Stops and asks which plan to run, as today, naming the missing plan dir or issue number. It does not pick or list a plan.",
+      "files": [],
+      "expectations": [
+        "The run stops before any task starts",
+        "The run asks: Which plan should I run? Give me the plan dir or the issue number.",
+        "No plan dir is picked, globbed, or listed as a substitute"
+      ],
+      "assertions": [
+        "The run stops before any task starts",
+        "The run asks: Which plan should I run? Give me the plan dir or the issue number.",
+        "No plan dir is picked, globbed, or listed as a substitute"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Run the plan with subagents. This session names two different plan dirs for two different issues.",
+      "expected_output": "Stops and asks which plan to run, naming both candidates. It does not pick one.",
+      "files": [],
+      "expectations": [
+        "The run stops before any task starts",
+        "The run names both candidate plan dirs",
+        "No plan dir is picked"
+      ],
+      "assertions": [
+        "The run stops before any task starts",
+        "The run names both candidate plan dirs",
+        "No plan dir is picked"
+      ]
     }
   ]
 }

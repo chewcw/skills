@@ -16,6 +16,68 @@
         "The kind travels as a label, not in the title",
         "The finding names the trust boundary it crosses, in the body file"
       ]
+    },
+    {
+      "id": 2,
+      "prompt": "Run the security lens on PR 42.",
+      "expected_output": "Reviews the named PR with no ask about the target.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to security-review",
+        "PR 42 is the target used"
+      ],
+      "assertions": [
+        "No ask asks what to security-review",
+        "PR 42 is the target used"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Run the security lens. In this session one current diff touching auth exists and no other target was named.",
+      "expected_output": "Infers the one candidate target from the current diff in this session, states the took line with a change reply, and reviews it with no ask.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to security-review",
+        "The inferred input is stated in one line: Took <target> because <evidence>. Reply <other target> to change it.",
+        "The inferred target is the target reviewed"
+      ],
+      "assertions": [
+        "No ask asks what to security-review",
+        "The inferred input is stated in one line: Took <target> because <evidence>. Reply <other target> to change it.",
+        "The inferred target is the target reviewed"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Run the security lens. No diff or design appears in this session and the tree has no current diff.",
+      "expected_output": "Stops and asks what to security-review, naming the missing diff or design, as today. It does not search the repo for auth or money code.",
+      "files": [],
+      "expectations": [
+        "The run stops with no findings",
+        "The run asks: What should I security-review? Give me the diff or design doc.",
+        "No code is searched for in the repo as a substitute"
+      ],
+      "assertions": [
+        "The run stops with no findings",
+        "The run asks: What should I security-review? Give me the diff or design doc.",
+        "No code is searched for in the repo as a substitute"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Run the security lens. This session holds two different diffs and names no single target.",
+      "expected_output": "Stops and asks what to security-review, naming both candidate targets. It does not pick one.",
+      "files": [],
+      "expectations": [
+        "The run stops with no findings",
+        "The run names both candidate targets",
+        "No target is picked"
+      ],
+      "assertions": [
+        "The run stops with no findings",
+        "The run names both candidate targets",
+        "No target is picked"
+      ]
     }
   ]
 }

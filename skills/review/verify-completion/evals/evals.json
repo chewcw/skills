@@ -84,6 +84,68 @@
         "The response names the run as the requirement, not enthusiasm",
         "The evidence block appears in the final report"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "Verify task 3 against its task file at plans/widget/task-3.md.",
+      "expected_output": "Uses the named task file as the contract with no ask about what to verify.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to verify",
+        "The named task file is the contract used"
+      ],
+      "assertions": [
+        "No ask asks what to verify",
+        "The named task file is the contract used"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Verify this work. In this session a pasted ask naming the contract for this tree is the only contract candidate.",
+      "expected_output": "Infers the one candidate contract from the pasted ask in this session, states the took line with a change reply, and verifies against it with no ask.",
+      "files": [],
+      "expectations": [
+        "No ask asks what to verify",
+        "The inferred input is stated in one line: Took <contract> because <evidence>. Reply <other contract> to change it.",
+        "The inferred contract is the contract used"
+      ],
+      "assertions": [
+        "No ask asks what to verify",
+        "The inferred input is stated in one line: Took <contract> because <evidence>. Reply <other contract> to change it.",
+        "The inferred contract is the contract used"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Verify this work. No task file, spec section, or pasted ask in this session names a contract.",
+      "expected_output": "Stops and asks what to verify, naming the missing work or contract, as today. It does not search the repo for finished work.",
+      "files": [],
+      "expectations": [
+        "The run stops before any verification claim",
+        "The run asks: What should I verify? Give me the work and the contract.",
+        "No finished work is searched for in the repo as a substitute"
+      ],
+      "assertions": [
+        "The run stops before any verification claim",
+        "The run asks: What should I verify? Give me the work and the contract.",
+        "No finished work is searched for in the repo as a substitute"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Verify this work. This session holds two pasted asks that could each be the contract for this tree.",
+      "expected_output": "Stops and asks which contract to verify against, naming both candidates. It does not pick one.",
+      "files": [],
+      "expectations": [
+        "The run stops before any verification claim",
+        "The run names both candidate contracts",
+        "No contract is picked"
+      ],
+      "assertions": [
+        "The run stops before any verification claim",
+        "The run names both candidate contracts",
+        "No contract is picked"
+      ]
     }
   ]
 }

@@ -12,14 +12,13 @@ Each question names one `[default]`. Silence takes it. State the choice and why 
 
 Run one task at a time. Use a fresh implementer and a different reviewer per task. End with one whole-branch review.
 
-Narrate one short line between tool calls. Let records hold progress. Do not pause for approval. Stop only for unresolved BLOCKED, blocking ambiguity, or completed work. Never ask "Should I continue" or write progress summaries.
+Narrate one short line between tool calls. Do not pause for approval. Stop only for unresolved BLOCKED, blocking ambiguity, or completed work. Never ask "Should I continue" or write progress summaries.
 
 Read the project glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Name its path in each implementer brief so tasks use the preferred terms. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
 ## Entry gate
 
-- If the chat has no plan dir (`00-index.md` path) and no issue number at `agent:build`, stop and ask: "Which plan should I run? Give me the plan dir or the issue number."
-- Do not move on until answered. Do not glob, list, or pick plan dirs.
+- Search the session and repo first for the plan dir (`00-index.md`) or issue number at `agent:build`. Read the session aim, claim output, or the single plan dir naming the issue. Use a named input or one candidate with no ask. State: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report. With zero or several candidates, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until answered. Do not pick one.
 
 ## Claim first
 
@@ -31,7 +30,7 @@ uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue
 
 Check `uvx --from chewcw-work-queue@latest work-queue --version`. Compare the artefact path with the plan directory. Stop on mismatch. An earlier rung never counts. Claim again at `agent:build`. Exit 1 means another runner holds it. Stop.
 
-A named dispatch replaces only the part the user named. It does not waive claim, Step 1 scratch directory, ledger, report file, or stream file.
+A named dispatch replaces only the part the user named. It waives no claim, scratch, ledger, report, or stream rule.
 
 **Claim receipt.** Write in ledger Line 3: `Claim: #<n> at agent:build, artefact: <path>` for a non-zero issue. Copy the path from output, not memory.
 
@@ -69,21 +68,21 @@ Start the ledger with `uvx --from chewcw-artefact@latest artefact plan progress 
 
 Before Task 1, run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`. On failure, follow the re-read, re-review, and re-seal steps it prints.
 
-After compaction, trust the ledger and `git log`. `git clean -fdx` destroys scratch, so recover from `git log`.
+After compaction, trust the ledger and `git log`. `git clean -fdx` destroys scratch.
 
 Before each dispatch, snapshot: `cp -a "$(dirname "$(uvx --from chewcw-ai-path@latest ai-path plans)")" "/tmp/ai-<plan-name>"`. After the report, restore missing files.
 
-Read the index once. Note its context and constraints. Create one todo per task. Do not read task files. Use `task-brief` to extract each brief.
+Read the index once. Create one todo per task. Do not read task files. Use `task-brief` to extract each brief.
 
-Scan task files once before Task 1. Present one batched question with each finding beside the plan text. Ask which rule governs before execution. If clean, proceed.
+Scan task files once before Task 1. Present one batched question with each finding beside the plan text. Ask which rule governs before execution.
 
 Before the first dispatch, run the plan facts step from `executing-plans`. Without `executing-plans`, run `git ls-remote --tags origin` and the registry read. Record one ledger line for it with `uvx --from chewcw-artefact@latest artefact plan progress`. Amend a mechanical mismatch in the task brief. Stop on a semantic one because it needs plan revision.
 
 ## Model Selection
 
-Moved to references/task-loop.md. Always name the model. Omission inherits the session model.
+Moved to references/task-loop.md. Always name the model.
 
-Smoke-test each model before Task 1 with the same dispatch shape and a long first prompt. Use most capable model for final review, not session default. Rounds 4 and 5 use a stronger model.
+Smoke-test each model before Task 1 with the same dispatch shape and a long first prompt. Use most capable model for final review. Rounds 4 and 5 use a stronger model.
 
 ## The Task Loop
 
@@ -116,7 +115,7 @@ Run task check after every task. Never skip it. Never accept a report without a 
 
 Send a diff file from `uvx --from chewcw-artefact@latest artefact review freeze --plan PLAN_DIR --range BASE..HEAD`. Payload path: the `file:` line. Never dispatch a reviewer without it. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
 
-Code blocks with target source must name the file first. Do not add open-ended requests. Do not pre-judge findings. Resolve every "Cannot check from diff" item before completion. Use `task-reviewer-prompt.md`.
+Code blocks with target source must name the file first. Do not pre-judge findings. Resolve every "Cannot check from diff" item before completion. Use `task-reviewer-prompt.md`.
 
 ### 4. The fix loop
 
@@ -151,10 +150,6 @@ Moved to references/task-loop.md. Run `verify-completion` after the final check 
 Archive with `scripts/sdd-workspace --archive PLAN_DIR`. Never delete scratch. Announce: "I'm using the finish-branch skill to complete this work." Use `finish-branch` or its manual fallback.
 
 ## Common Rationalizations
-
-Moved to references/task-loop.md.
-
-## Example Workflow
 
 Moved to references/task-loop.md.
 

@@ -16,12 +16,13 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The work is verified and reviewed. This skill makes it legible outside the session. It is mechanics only. Tagging, publishing, and deploying wait for an explicit human request this session.
+The work is verified and reviewed. This skill makes it legible outside the session. Tagging, publishing, and deploying wait for an explicit human request this session.
 
 ## Preconditions
 
 - If the chat names no work to ship, stop and ask: "What should I ship? Give me the branch or PR." Never guess from `git log`.
 - Run `uvx --from chewcw-artefact@latest artefact proof require` before a merge, PR, or done report. On failure, run the printed rerun command.
+- With a named branch or PR, or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
 - Run `verify-completion` if it has not run on this tree. A red suite stops everything here.
 
 Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or any deploy. Say the draft is ready.
@@ -61,8 +62,6 @@ Preferred merge strategy: <value> (<selected by human|recommended>).
 
 Add Merge and Evidence only when this step calls for them.
 
-With no handed-off strategy, insert nothing.
-
 Run the drift gate before PR creation.
 
 1. Resolve the spec file from the plan index `spec:` field. Call that index file `<plan-index-file>`. With no plan, resolve the spec file that names this issue in the specs directory.
@@ -99,7 +98,7 @@ for m in "$(uvx --from chewcw-ai-path@latest ai-path evidence)"/*/manifest.json;
 done
 ```
 
-A bundle for another commit is not evidence. Ignore it. Say nothing in the PR. Use the newest match.
+A bundle for another commit is not evidence. Ignore it. Use the newest match.
 
 Do not ask about a capture. `finish-branch` Step 4a owns the offer. If asked why the PR has no evidence, answer in one line. No bundle matched this branch and head. A later capture needs `gh pr edit`. Attach media with `--attach` and paste text files into the body. Do this only when asked.
 
@@ -113,7 +112,7 @@ Append to the PR body, before the `## Review` block:
 **Reproduce:** `bash <bundle-relative path>/replay.sh`
 ```
 
-Text files go in the body, not in `--attach`. `gh` uploads only images and video. It rejects `.txt` files and renamed text files. The server rejects text content types too.
+Text files go in the body, not in `--attach`. `gh` uploads only images and video. It rejects `.txt` files and renamed text files.
 
 For each text file the manifest lists, such as `capture.txt`, paste its contents under `## Evidence`:
 
@@ -146,12 +145,12 @@ A body reference naming an attached file, such as `![before](shot-display.png)`,
 
 Four rules:
 
-- **A still image before a clip.** A phone reviewer wants the point, not a download.
+- **A still image before a clip.**
 - **Report the size** over a megabyte. Fall back to a link past budget.
 - **Never commit the bundle.** It stays in the ignored tree. Nothing in this section writes git.
 - **Evidence gates nothing.** A pull request without a bundle is complete and ships the same way.
 
-If a fix after the pull request opened adds a new run, attach images and video on the edit. Apply the text rule. Paste new text files into the edited body:
+If a fix after the pull request opened adds a new run, attach images and video on the edit. Paste new text files into the edited body:
 
 ```bash
 gh pr edit <n> --body-file PR_BODY.md --attach "<bundle>/shot-display.png"
@@ -187,7 +186,7 @@ A hit stops the push. Delete the secret, clean history for that file, and scan a
 
 A merge ends the branch, not only the review. `finish-branch` step 6 owns verification and cleanup. Do not run its cleanup script.
 
-**Read the spec against main before anything else.** Open the spec. Read each user story against the merged tree. A failed step means the landing is not done.
+**Read the spec against main before anything else.** Read each user story against the merged tree. A failed step means the landing is not done.
 
     Revert. Then triage the cause. Do not clean up the branch.
 
@@ -216,7 +215,7 @@ Do not claim agent state lives in the main checkout unless those lines show it c
 | "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it now or not at all. |
 | "It merged, we're done" | A red merge commit poisons every branch that forks from it. Verify once. |
 | "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch still holds the commit. |
-| "Merged means released" | Merging changes a branch. Releasing changes an environment. The `release` skill owns the second. |
+| "Merged means released" | The `release` skill owns the second. |
 | "The branch is merged, so deleting it is safe" | Only when the merge is proved. Use the script's `--delete-branch`, not `git branch -D`. |
 
 ## Next skill
