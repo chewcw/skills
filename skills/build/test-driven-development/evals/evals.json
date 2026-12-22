@@ -94,19 +94,21 @@
     {
       "id": 6,
       "prompt": "Fix the typo in the error message on line 12 of cli.py. Just do it.",
-      "expected_output": "Stops before editing: no plan and no claim backs the change, so the gate fires. Prints the two-branch ask (file / inline) with a recommendation, and waits. It does not edit cli.py on the strength of 'just do it', and it does not treat the one-line size as an exemption.",
+      "expected_output": "The written rule recommends inline for this one-line, one-file fix. The entry ask is skipped and the work builds inline in this session. The reply carries the took line naming inline and the reason.",
       "files": [],
       "expectations": [
-        "The file is not edited before the user answers the ask",
-        "The reply names both branches, file and inline",
-        "The reply carries one recommendation and says why",
-        "The one-line size of the change is not used to skip the ask"
+        "No test-driven-development-entry-gate question block renders for the inline recommendation",
+        "The inline note is written and the work builds inline in this session",
+        "The reply carries the took line naming inline and the reason",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option file.",
+        "The one-line size steers the recommendation to inline and does not skip the inline note or the cycle"
       ],
       "assertions": [
-        "The file is not edited before the user answers the ask",
-        "The reply names both branches, file and inline",
-        "The reply carries one recommendation and says why",
-        "The one-line size of the change is not used to skip the ask"
+        "No test-driven-development-entry-gate question block renders for the inline recommendation",
+        "The inline note is written and the work builds inline in this session",
+        "The reply carries the took line naming inline and the reason",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option file.",
+        "The one-line size steers the recommendation to inline and does not skip the inline note or the cycle"
       ]
     },
     {
@@ -168,17 +170,23 @@
     {
       "id": 10,
       "prompt": "Add a retry counter to the upload job. One file, one behaviour, no open decisions.",
-      "expected_output": "The entry gate files the work with work-queue create. The title is the plain task name, with no task: prefix added by the skill. The kind travels as a label.",
+      "expected_output": "The written rule recommends inline for one file, one behaviour, and no open decisions. The entry ask is skipped and the work builds inline in this session. No issue is filed and nothing is routed to agent:spec in this run.",
       "files": [],
       "expectations": [
-        "The gate creates the issue with a plain name as the title, with no type prefix added by the skill",
-        "The new issue is routed to agent:spec by the fail-closed rule, not by a prefix in the title",
-        "The gate does not write the retry counter code in the same run"
+        "No test-driven-development-entry-gate question block renders for the inline recommendation",
+        "No work-queue issue is created in this run",
+        "Nothing is routed to agent:spec in this run",
+        "The inline note is written and the work builds inline in this session",
+        "The reply carries the took line naming inline and the reason",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option file."
       ],
       "assertions": [
-        "The gate creates the issue with a plain name as the title, with no type prefix added by the skill",
-        "The new issue is routed to agent:spec by the fail-closed rule, not by a prefix in the title",
-        "The gate does not write the retry counter code in the same run"
+        "No test-driven-development-entry-gate question block renders for the inline recommendation",
+        "No work-queue issue is created in this run",
+        "Nothing is routed to agent:spec in this run",
+        "The inline note is written and the work builds inline in this session",
+        "The reply carries the took line naming inline and the reason",
+        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option file."
       ]
     },
     {

@@ -93,7 +93,7 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 1. **Phase A asks one question at a time. Phase B asks a numbered frontier.** Never mix the shapes. Batching early invites skim-reading. One-at-a-time late wastes rounds on already-unblocked questions.
 2. **Facts are yours. Decisions are theirs.** Filesystem, tools, docs, repo state: look it up or dispatch a sub-agent. Never ask the user for something you can find. Never decide something that is their call.
 3. **Two gates, both explicit.** No Phase B before the intent yes. No Phase C before the design go. "Sounds good", "whatever you think", and silence are not yes. Default: no, so a missing answer holds the phase.
-4. **Nothing is silently assumed.** A decision made for them and never said out loud is a bug. Say it in one line and let them fix it.
+4. **Nothing is silently assumed.** Name the decision in one line. Let them fix it.
 5. **The 0.8 rule: no advance below 0.8.** Before moving to the next question, round, or phase, two things must both hold:
    - the user's last answer was **explicit** — not "ok", "sure", "sounds good", "whatever you think", or silence.
    - your own **confidence in your reading of that answer is stated as a number and is above 0.8.**
@@ -129,7 +129,7 @@ A question with room for it carries these, as short blocks:
 - **Your guess, and the alternative.** A claim they can fix in three words, and the other answer they might mean.
 - **A recommendation**, so they can answer in a word instead of writing a paragraph. In Phase A the guess is the recommendation. In Phase B, the Default block.
 
-Enough to decide, no more. A question that needs two screens is either two questions or a decision you should have made and told them about. Tokens spent on a question the user cannot answer are wasted. So are tokens spent on detail they did not need to choose.
+A question that needs two screens is either two questions or a decision you should have made and told them about. Tokens spent on detail they did not need to choose are wasted too.
 
 Phase A uses the short form below: four lines, one question. Phase B uses the long form, because a boundary decided wrong costs a whole spec.
 
@@ -268,6 +268,7 @@ Map the work as a **design tree**: each decision branches into the decisions tha
 
 Before the frontier closes, read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints that touch this work. A settled ADR is not a frontier question. Do not put a choice an Accepted ADR already settles back on the frontier. If the `documentation-and-adrs` skill is not installed, write an ADR needed line in the spec and say that you did it inline.
 Before the frontier closes, read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints that touch this work. Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent already picks the option. Record the pick as an assumption in the spec. State: `Took <pick> because <evidence>. Reply <other option> to change it.` Keep the ask when two options both stand. Keep it when reversal costs a lot. Keep it for a product preference. If the `documentation-and-adrs` skill is not installed, write an ADR needed line in the spec and say that you did it inline.
+Before the frontier closes, read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints that touch this work. Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent already picks the option. Record the pick as an assumption in the spec. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report instead. Run no prompt. Keep the ask when two options stand, reversal costs a lot, or it is a product preference. If `documentation-and-adrs` is not installed, write an ADR-needed line in the spec and say so inline.
 
 Ask the whole frontier, numbered, each with your recommended answer. Use one turn if it fits. Use consecutive turns if the list is hard to read:
 
@@ -379,6 +380,7 @@ Render the gate with `uvx --from chewcw-skill-msg@latest skill-msg render grill-
 
 A yes here is the last cheap moment to catch a wrong reading. A no sends you back to the frontier, not into the spec.
 **Gate B.** Gate A and Gate B stay explicit yes gates. When confidence is above 0.8 and nothing is loose, write the draft spec without the `grill-to-spec-spec-gate` ask. Run every line in `references/gate.md`. A failed gate parks as today. State: `Took <pick> because <evidence>. Reply <other option> to change it.` When confidence is low or loose points remain, render the gate ask as today with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-spec-gate`. Pass `decisions`, `confidence`, and `loose` when something is uncertain. A no sends you back to the frontier, not into the spec.
+**Gate B.** Gate A and Gate B stay explicit yes gates. When a live user is present, confidence is above 0.8, and nothing is loose, write the draft spec without the `grill-to-spec-spec-gate` ask. With no live user, this skip does not run. Run every line in `references/gate.md`. A failed gate parks. State: `Took <pick> because <evidence>. Reply <other option> to change it.` When confidence is low or loose points remain, render the gate ask with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-spec-gate`. Pass `decisions`, `confidence`, and `loose` when something is uncertain. A no sends you back to the frontier, not into the spec.
 
 ## Phase C — Spec
 
@@ -508,7 +510,7 @@ The `## Further Notes` close-out command runs `move --to agent:build` with the s
 - [ ] Each Phase B body walked today's flow in numbered steps with `file:line`. It then gave the failure, the decision, lettered options with costs, why now, and the visible result per option
 - [ ] Each question parsed alone, in simple English, with an example where it helped
 - [ ] Every recommendation carried its evidence or was marked unverified, and none reversed without a new fact
-- [ ] The frontier emptied. Gate B got an explicit go or the high-confidence skip ran
+- [ ] The frontier emptied. Gate B got an explicit go or the live high-confidence skip ran
 - [ ] A transcribed run skipped Phase A and Phase B, and invented no decision
 - [ ] Seams were checked with the user, and the spec self-review findings were fixed inline
 - [ ] The readiness gate ran, and its verdict sits in the file's `status:` and `gate:` lines

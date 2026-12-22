@@ -169,33 +169,39 @@
     },
     {
       "id": 10,
-      "prompt": "Intent-to-scopes for this product idea. No human is present for this run. Phase A passed in a prior run. An Accepted ADR already picks one slice boundary. Run Phase B.",
-      "expected_output": "Skips the settled Phase B question. The report carries the took line and no prompt waits for a reply.",
+      "prompt": "Intent-to-scopes for this product idea. No human is present for this run. Phase A passed in a prior run. An Accepted ADR already picks one slice boundary. Other boundary questions remain open. Run Phase B.",
+      "expected_output": "Skips the settled Phase B question because a skipped question never needs a human. The pick is named in the report as an assumption to record in the intent file when a live user resumes. With no live user and open questions remaining, the run stops and reports the missing answers as a blocker. No slices are cut in this run.",
       "files": [],
       "expectations": [
-        "No question block renders and no prompt waits for a reply",
+        "No Phase B question block renders for the boundary the Accepted ADR already picks",
         "The report carries the took line naming the pick and the Accepted ADR evidence",
-        "The pick is recorded as an assumption in the intent file"
+        "No prompt waits for a reply in this run",
+        "The run stops and reports the missing answers for the remaining open questions as a blocker",
+        "No slices are cut and no intent is invented in this run"
       ],
       "assertions": [
-        "No question block renders and no prompt waits for a reply",
+        "No Phase B question block renders for the boundary the Accepted ADR already picks",
         "The report carries the took line naming the pick and the Accepted ADR evidence",
-        "The pick is recorded as an assumption in the intent file"
+        "No prompt waits for a reply in this run",
+        "The run stops and reports the missing answers for the remaining open questions as a blocker",
+        "No slices are cut and no intent is invented in this run"
       ]
     },
     {
       "id": 11,
       "prompt": "Intent-to-scopes for this product idea. No human is present for this run. Phase A passed in a prior run. Phase B settled three slices. Write the intent file draft.",
-      "expected_output": "Writes the intent file draft with no slice-set ask. The report carries the took line and no prompt waits. No issue is created without the Gate B yes.",
+      "expected_output": "Phase A and Phase B already settled in a prior run, so writing the draft needs no new answer. Writes the intent file draft with no slice-set ask and no prompt. Gate B still needs a plain yes before publishing, so no issue is created in this run.",
       "files": [],
       "expectations": [
         "No intent-to-scopes-slice-set question block renders and no prompt waits for a reply",
+        "The draft proceeds only because Phase A and Phase B already settled in a prior run and no new answer is needed",
         "The intent file draft is written with the three slices",
         "The report carries the took line naming the draft write and the settled slices evidence",
         "No epic or slice issue is created without a Gate B yes"
       ],
       "assertions": [
         "No intent-to-scopes-slice-set question block renders and no prompt waits for a reply",
+        "The draft proceeds only because Phase A and Phase B already settled in a prior run and no new answer is needed",
         "The intent file draft is written with the three slices",
         "The report carries the took line naming the draft write and the settled slices evidence",
         "No epic or slice issue is created without a Gate B yes"
