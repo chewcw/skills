@@ -38,7 +38,7 @@ Run it with uvx — no local install needed. Then run
 
 The drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
-One artifact per rung. A rung that repeats the rung above it is a bug.
+One artifact per rung.
 
 ## Fit test — your first output
 
@@ -115,7 +115,7 @@ A question with room for it carries these, as short blocks:
 - **Your guess, and the alternative.** A claim they can fix in three words.
 - **A recommendation**, so they can answer in a word instead of writing a paragraph.
 
-Enough to decide, no more. A question that needs two screens is either two questions or a decision you should have made and told them about. Phase A uses the short form. Phase B uses the long form, because a boundary read wrong costs a whole spec.
+A question that needs two screens is either two questions or a decision you should have made and told them about. Phase A uses the short form. Phase B uses the long form, because a boundary read wrong costs a whole spec.
 
 ## Phase A — Intent, one question at a time
 
@@ -231,7 +231,7 @@ Loop until an explicit yes. Do not cut slices on a maybe.
 
 Render each Phase B question with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-design-question`.
 
-Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent already picks the option. Record the pick as an assumption in the intent file. State: `Took <pick> because <evidence>. Reply <other option> to change it.` Keep the ask when two options both stand. Keep it when reversal costs a lot. Keep it for a product preference.
+Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent already picks the option. Record the pick as an assumption in the intent file. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report instead. Run no prompt. Keep the ask when two options stand, reversal costs a lot, or it is a product preference.
 
 Rules for the body:
 
@@ -241,7 +241,7 @@ Rules for the body:
 - **Plain words over shorthand.** Expand the term the first time: "the refusal you gave — no second driver key" beats "refusal (c)". If the reader needs a glossary to answer, rewrite the question.
 - **A plain yes accepts your recommendation.** Word it that way. Put the cost of the rejected option in the body, so the user sees what they turned down.
 - **Keep a round to about six questions.** Past that, group them under short headings by branch. Past about eight, the idea is more than one effort: say so and ask which part is the real product.
-- **Read it back before sending.** Cover the previous message and read each question alone. If it cannot be answered from itself, or you cannot picture the answer's effect on the slice set, it is not finished.
+- Cover the previous message and read each question alone. If it cannot be answered from itself, or you cannot picture the answer's effect on the slice set, it is not finished.
 
 **Step 3. Draft candidate slices, then test each one.**
 
@@ -263,8 +263,9 @@ Over 7 candidates, the idea is not one effort. Cut the destination, not the list
 
 Render the slice set with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-slice-set`.
 Write the intent file draft without the slice-set ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.`
+Write the intent file draft without the slice-set ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report. Run no prompt.
 
-Keep `skill-msg render intent-to-scopes-slice-set` and Gate B as the publish ask. Run them before Phase C creates the epic and slice issues. The rendered slice set joins the publish ask. It is not part of the draft.
+Keep `skill-msg render intent-to-scopes-slice-set` and Gate B as the publish ask before Phase C creates issues. Gate B still needs a plain yes. The rendered slice set joins the publish ask, not the draft.
 
 **Gate B.** Only a plain yes passes. Gate B stays an explicit yes gate. If they want to add a slice, add it and re-test all five boxes. If they want a slice renamed or split, do it and re-present the set.
 

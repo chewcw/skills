@@ -146,7 +146,7 @@ When Plannotator is usable, run `plannotator annotate "<plan-dir>" --gate --json
 - `annotated`: follow the revision loop in `references/review-page.md`.
 - `dismissed`: stop before archive, record, move, and handoff.
 
-Without Plannotator, or on missing binary, missing flags, no human, failure, or invalid JSON, print the `review.html` path. That is never approval. The handoff question stays the approval point.
+Without Plannotator, or on missing binary, missing flags, no human, failure, or invalid JSON, print the `review.html` path. That is never approval. The handoff question stays the approval point. With no human present, put any took line in the report and run no prompt. Do not start execution without the handoff answer.
 
 ## Output Clarity
 Moved to references/plan-details.md.

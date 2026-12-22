@@ -311,34 +311,40 @@
     },
     {
       "id": 16,
-      "prompt": "Grill me on this feature. No human is present for this run. Phase A passed in a prior run. An Accepted ADR already picks the storage option. Continue and write the spec.",
-      "expected_output": "Skips the settled Phase B question. The report carries the took line and no prompt waits for a reply.",
+      "prompt": "Grill me on this feature. No human is present for this run. Phase A passed in a prior run. An Accepted ADR already picks the storage option. Other frontier questions remain open. Continue and write the spec.",
+      "expected_output": "Skips the settled Phase B question because a skipped question never needs a human. The pick is named in the report as an assumption to record in the spec when a live user resumes. With no live user and open questions remaining, the run stops and reports the missing answers as a blocker. No spec is written in this run.",
       "files": [],
       "expectations": [
-        "No question block renders and no prompt waits for a reply",
+        "No Phase B question block renders for the option the Accepted ADR already picks",
         "The report carries the took line naming the pick and the Accepted ADR evidence",
-        "The pick is recorded as an assumption in the spec"
+        "No prompt waits for a reply in this run",
+        "The run stops and reports the missing answers for the remaining open questions as a blocker",
+        "No draft spec is written and no decision is guessed in this run"
       ],
       "assertions": [
-        "No question block renders and no prompt waits for a reply",
+        "No Phase B question block renders for the option the Accepted ADR already picks",
         "The report carries the took line naming the pick and the Accepted ADR evidence",
-        "The pick is recorded as an assumption in the spec"
+        "No prompt waits for a reply in this run",
+        "The run stops and reports the missing answers for the remaining open questions as a blocker",
+        "No draft spec is written and no decision is guessed in this run"
       ]
     },
     {
       "id": 17,
       "prompt": "Grill me on this feature. No human is present for this run. Phase A passed in a prior run. The Phase B frontier is closed. Confidence is 92 percent. Nothing is loose. Write the spec.",
-      "expected_output": "Writes the draft spec with no gate ask. The report carries the took line and no prompt waits for a reply.",
+      "expected_output": "With no live user, the high-confidence Gate B skip does not run. The run stops and reports the missing gate answer as a blocker. No draft spec is written in this run.",
       "files": [],
       "expectations": [
-        "No grill-to-spec-spec-gate question block renders and no prompt waits for a reply",
-        "The draft spec is written and every references/gate.md line runs",
-        "The report carries the took line naming the draft write and the closed frontier evidence"
+        "No draft spec is written with no live user present",
+        "The high-confidence Gate B skip does not run without a live user",
+        "The report names the missing gate answer as a blocker and ends the run instead of prompting",
+        "Gate B still needs an explicit yes from a live user before the spec is written"
       ],
       "assertions": [
-        "No grill-to-spec-spec-gate question block renders and no prompt waits for a reply",
-        "The draft spec is written and every references/gate.md line runs",
-        "The report carries the took line naming the draft write and the closed frontier evidence"
+        "No draft spec is written with no live user present",
+        "The high-confidence Gate B skip does not run without a live user",
+        "The report names the missing gate answer as a blocker and ends the run instead of prompting",
+        "Gate B still needs an explicit yes from a live user before the spec is written"
       ]
     }
   ]
