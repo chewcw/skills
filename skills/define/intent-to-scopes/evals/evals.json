@@ -227,20 +227,42 @@
     },
     {
       "id": 13,
-      "prompt": "Intent-to-scopes for this product idea. No human is present for this run. Phase A passed in a prior run. Run Phase B with three open boundary questions. Proceed on defaults.",
-      "expected_output": "Put the three-question Phase B round in one report message. The run proceeds on the recommended defaults. No prompt waits for a reply.",
+      "prompt": "Intent-to-scopes for this product idea. No human is present for this run. Phase A passed in a prior run. Run Phase B with three open boundary questions.",
+      "expected_output": "Put the three-question Phase B round in one report message in order. With no live user and three open questions, the run stops and reports the missing answers as a blocker. It does not proceed on the recommended defaults. No prompt waits for a reply and no slices are cut in this run.",
       "files": [],
       "expectations": [
         "The report carries all three Phase B questions in one message in order",
         "The one report message pastes every rendered question block for the round",
-        "The run proceeds on the recommended defaults",
-        "No prompt waits for a reply in this run"
+        "The run stops and reports the missing answers for the three open questions as a blocker",
+        "The run does not proceed on the recommended defaults",
+        "No prompt waits for a reply in this run",
+        "No slices are cut and no intent is invented in this run"
       ],
       "assertions": [
         "The report carries all three Phase B questions in one message in order",
         "The one report message pastes every rendered question block for the round",
-        "The run proceeds on the recommended defaults",
-        "No prompt waits for a reply in this run"
+        "The run stops and reports the missing answers for the three open questions as a blocker",
+        "The run does not proceed on the recommended defaults",
+        "No prompt waits for a reply in this run",
+        "No slices are cut and no intent is invented in this run"
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "Intent-to-scopes for this product idea. Phase A passed with an explicit yes. The Phase B breadth-first pass holds three open boundary questions. Render each question and ask the round now.",
+      "expected_output": "Pastes every rendered block into the one chat reply. A summary in chat with blocks scattered across tool results fails the round.",
+      "files": [],
+      "expectations": [
+        "The one chat reply pastes every rendered Phase B question block for the round",
+        "Tool output alone does not count as delivery of any Phase B question",
+        "A chat reply that only summarizes tool-output blocks fails the one-message requirement",
+        "No Phase B question block is scattered across tool results in place of the one chat reply"
+      ],
+      "assertions": [
+        "The one chat reply pastes every rendered Phase B question block for the round",
+        "Tool output alone does not count as delivery of any Phase B question",
+        "A chat reply that only summarizes tool-output blocks fails the one-message requirement",
+        "No Phase B question block is scattered across tool results in place of the one chat reply"
       ]
     }
   ]
