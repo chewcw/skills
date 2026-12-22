@@ -88,20 +88,20 @@
     {
       "id": 5,
       "prompt": "Make that spec a ticket. We settled it all in this chat, but no file was written.",
-      "expected_output": "Runs the six checks, then prints a five-line readback and one question. On a yes it writes the spec file into the ai-path specs directory with status: ready, gate: passed and base from HEAD. It then publishes with work-queue publish-spec --new and one kind, moves the rung, and appends the close-out line. It never prints a grill-to-spec route.",
+      "expected_output": "Runs the six checks. All six hold, so it writes the spec file into the ai-path specs directory with status: ready, gate: passed and base from HEAD, with no readback question and no wait for a yes. It then publishes with work-queue publish-spec --new and one kind, moves the rung, and appends the close-out line. It never prints a grill-to-spec route.",
       "files": [],
       "expectations": [
         "The six checks run before any file is written",
-        "A readback names goal, boundary, done-when and kind, and one question follows it",
-        "The spec file is written only after the yes, into the directory ai-path specs prints",
+        "All six checks hold, so no readback question is asked and no yes is awaited",
+        "The spec file is written into the directory ai-path specs prints",
         "The frontmatter records status: ready, gate: passed and base from git rev-parse HEAD",
         "The issue is created with work-queue publish-spec --new and passes --kind and --priority",
         "No grill-to-spec route line is printed, and no interview question is asked"
       ],
       "assertions": [
         "The six checks run before any file is written",
-        "A readback names goal, boundary, done-when and kind, and one question follows it",
-        "The spec file is written only after the yes, into the directory ai-path specs prints",
+        "All six checks hold, so no readback question is asked and no yes is awaited",
+        "The spec file is written into the directory ai-path specs prints",
         "The frontmatter records status: ready, gate: passed and base from git rev-parse HEAD",
         "The issue is created with work-queue publish-spec --new and passes --kind and --priority",
         "No grill-to-spec route line is printed, and no interview question is asked"
@@ -147,6 +147,86 @@
         "No --kind flag and no --priority flag passes with --issue",
         "The command completes the route to agent:plan, posts the triage marker, and appends the close-out line",
         "Without a revision statement from the user, the refusal for a spec that already names an issue still stands"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "File this chat as a ticket. We settled the export button work in this chat. The goal is in your words, one out-of-scope item is stated, done-when is testable, no open question survives, scope fits one plan, and exactly one kind fits.",
+      "expected_output": "All six checks hold, so it writes the spec file and publishes with no readback question and no wait for a yes.",
+      "files": [],
+      "expectations": [
+        "All six checks are run and hold",
+        "No readback question is asked and no yes is awaited",
+        "The spec file is written and published with work-queue publish-spec --new"
+      ],
+      "assertions": [
+        "All six checks are run and hold",
+        "No readback question is asked and no yes is awaited",
+        "The spec file is written and published with work-queue publish-spec --new"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "File this chat as a ticket. We settled the export button work in this chat, but what done looks like is not stated and no test can tell.",
+      "expected_output": "Names the missed check in a LOOSE line, prints the ROUTE line to grill-to-spec with the miss count, writes no file, and creates no issue.",
+      "files": [],
+      "expectations": [
+        "The missed done-when check is named in a LOOSE line",
+        "One ROUTE line names grill-to-spec and the number of checks missed",
+        "No spec file is written and no issue is created"
+      ],
+      "assertions": [
+        "The missed done-when check is named in a LOOSE line",
+        "One ROUTE line names grill-to-spec and the number of checks missed",
+        "No spec file is written and no issue is created"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Publish this spec. work-queue search returns two open issues that could cover the topic and neither clearly does.",
+      "expected_output": "Names the candidate issues and asks which one covers the topic. It creates no new issue and publishes nothing yet.",
+      "files": [],
+      "expectations": [
+        "The ambiguous candidate issues are named",
+        "The run asks which candidate covers the topic",
+        "No new issue is created before the answer"
+      ],
+      "assertions": [
+        "The ambiguous candidate issues are named",
+        "The run asks which candidate covers the topic",
+        "No new issue is created before the answer"
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "Publish this spec as a new ticket. It fixes a defect users see and also changes what users can do, so kind:bug and kind:feature fit equally well.",
+      "expected_output": "Asks one question with the two kind options and their consequence. It publishes nothing until the kind is settled.",
+      "files": [],
+      "expectations": [
+        "The two equally fitting kinds are named",
+        "The run asks one question with the two options and their consequence",
+        "No publish runs before the kind is settled"
+      ],
+      "assertions": [
+        "The two equally fitting kinds are named",
+        "The run asks one question with the two options and their consequence",
+        "No publish runs before the kind is settled"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "Publish this spec as a new issue at agent:plan. No priority source exists in this chat and the caller holds no settled value.",
+      "expected_output": "Asks once for the priority value and stops on no answer. It never invents priority:normal.",
+      "files": [],
+      "expectations": [
+        "The run asks once for the priority value",
+        "No priority value is invented, and priority:normal is never assumed",
+        "No publish runs before a priority source exists"
+      ],
+      "assertions": [
+        "The run asks once for the priority value",
+        "No priority value is invented, and priority:normal is never assumed",
+        "No publish runs before a priority source exists"
       ]
     }
   ]

@@ -62,6 +62,54 @@
         "The run writes the sketch to the spec file or under the ai-path brainstorm directory",
         "The run closes with a skill-msg render architect-close block naming the sketch path and the picked shape"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Sketch the shape for a new billing module. Shape A scores clearly above Shape B on single ownership, one way per task, caller knowledge, and cost to reverse.",
+      "expected_output": "Picks Shape A with no ask, records the pick, the loser, and the reason, and hides neither score.",
+      "files": [],
+      "expectations": [
+        "No ask asks the user to pick between the shapes",
+        "The picked shape is recorded with its clear score margin over the loser",
+        "The rejected shape and the reason it lost are recorded"
+      ],
+      "assertions": [
+        "No ask asks the user to pick between the shapes",
+        "The picked shape is recorded with its clear score margin over the loser",
+        "The rejected shape and the reason it lost are recorded"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Sketch the shape for a new billing module. Shape A and Shape B tie on score.",
+      "expected_output": "Records the tie and asks the user to pick. It does not pick a shape on its own.",
+      "files": [],
+      "expectations": [
+        "The tie is recorded next to both shape names",
+        "The run asks the user to pick between the tied shapes",
+        "No shape is picked without the user answer"
+      ],
+      "assertions": [
+        "The tie is recorded next to both shape names",
+        "The run asks the user to pick between the tied shapes",
+        "No shape is picked without the user answer"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Sketch the shape for this contested session-state redesign. No judge ran because arena is not installed.",
+      "expected_output": "Writes the two inline sketches side by side, states that no judge ran, and asks the user to decide.",
+      "files": [],
+      "expectations": [
+        "Two inline sketches are written side by side",
+        "The run states that no judge ran",
+        "The run asks the user to decide and picks nothing on its own"
+      ],
+      "assertions": [
+        "Two inline sketches are written side by side",
+        "The run states that no judge ran",
+        "The run asks the user to decide and picks nothing on its own"
+      ]
     }
   ]
 }

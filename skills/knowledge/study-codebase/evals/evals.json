@@ -135,6 +135,38 @@
       "baseline": "HTML-first baseline for go-chi/chi: Classes section with struct blocks + working anchors + mirror. Fill on next run.",
       "status": "pending",
       "last_run": null
+    },
+    {
+      "id": 6,
+      "prompt": "Study this codebase so I can understand how it works.",
+      "expected_output": "Proceeds at ordinary scope on the stated defaults, working directory, whole repo, and auto depth, with the defaults stated in one line and no intake ask.",
+      "files": [],
+      "expectations": [
+        "No intake ask asks for target path, scope, or depth",
+        "The defaults are stated in one line: working directory, whole repo, and auto depth",
+        "The study proceeds on those defaults at ordinary scope and cost"
+      ],
+      "assertions": [
+        "No intake ask asks for target path, scope, or depth",
+        "The defaults are stated in one line: working directory, whole repo, and auto depth",
+        "The study proceeds on those defaults at ordinary scope and cost"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Study this huge monorepo with thousands of packages as one whole-repo study.",
+      "expected_output": "Asks before starting because the scope and cost are plainly large. It names the large scope as the reason for the ask.",
+      "files": [],
+      "expectations": [
+        "The run asks before starting because the scope is plainly large",
+        "The ask names the huge monorepo scope as the reason",
+        "No whole-repo study starts before the answer"
+      ],
+      "assertions": [
+        "The run asks before starting because the scope is plainly large",
+        "The ask names the huge monorepo scope as the reason",
+        "No whole-repo study starts before the answer"
+      ]
     }
   ],
   "results": [

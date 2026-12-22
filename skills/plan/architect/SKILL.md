@@ -34,7 +34,9 @@ Score both shapes on single ownership, one way per task, caller knowledge, and c
 
 ## Pick step
 
-Record the picked shape. Record the rejected shape and the reason it lost. Do not hide the loser.
+A clear score margin picks the shape with no ask. Record the pick, the loser, and the reason it lost. Do not hide the loser.
+
+A tie still asks the user to pick. A contested design still asks the user to pick. A no-judge fallback still asks the user to pick.
 
 ## Output step
 
@@ -50,7 +52,7 @@ Stop when code drifts from sketch signatures. Update the sketch or route to `spe
 
 ## Escalation step
 
-For a large or contested design, point to `arena`. If `arena` is not installed, write two inline sketches side by side and state that no judge ran. Then ask the user to decide.
+For a large or contested design, point to `arena`. If `arena` is not installed, write two inline sketches side by side and state that no judge ran. Then ask the user to decide. A tie asks the user to decide in the Pick step.
 
 ## Close step
 

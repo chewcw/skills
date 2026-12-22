@@ -16,7 +16,7 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The last step of the spec rung. `spec-from-issue` turns a ticket into a spec. `grill-to-spec` ends at a spec file. This skill gives that file a ticket. When the spec was settled in chat and no file exists, it writes the file too, after one readback and one yes.
+The last step of the spec rung. `spec-from-issue` turns a ticket into a spec. `grill-to-spec` ends at a spec file. This skill gives that file a ticket. When the spec was settled in chat and no file exists, it writes the file too. It does so with no readback question when all six checks hold.
 
 **Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to agent:plan."
 
@@ -38,7 +38,7 @@ Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glo
 | Publish a finished spec | a spec file exists, `status: ready`, no issue | here, from step 1 |
 | Republish a revision | a ready spec names an issue. The user says it is a revision | here. Publish onto that issue. Move to `agent:plan` |
 | Fix an unfinished spec | a file on disk with `status: draft` or `gate: failed` | `spec-from-issue`, or `grill-to-spec` if a human is present. Say which in one line and stop |
-| Settled in this chat, no file | the conversation holds the decisions | here, from step 1. Six checks, one readback, one yes, then the file and the ticket |
+| Settled in this chat, no file | the conversation holds the decisions | here, from step 1. Six checks, then the file and the ticket with no readback question |
 | Write a spec | no spec file, no issue, and nothing settled yet | `grill-to-spec`, or `spec-from-issue` for a ticket that already exists |
 | Plan the work | the spec already names an issue, and the user does not say it is a revision | `writing-plans` |
 | Change the spec's content | the user wants different decisions, not a ticket | back to whoever wrote it |
@@ -78,23 +78,15 @@ Three gate lines never apply here: the ADR line, the intent revision, and the ba
 
 One file the user resolved, or one this skill writes from a settled chat — never a guess.
 
-**No file, and the chat settled it.** Run the six checks. Any miss: print the loose lines and the route line, then stop. All six hold: read the settlement back and ask one question.
+**No file, and the chat settled it.** Run the six checks. Any miss: print the loose lines and the route line, then stop. All six hold: write the file with no readback question, then go to step 2.
 
-```
-READBACK: goal: <one line> | boundary: <one line> | done-when: <one line> | kind: <bug, feature, or task>
-FILE IT: <path> as kind:<kind> on agent:plan? yes, or name the loose point.
-```
-
-Wait for the yes. Then write the file, and go to step 2:
-
-The publish waits for a human.
 
 - Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`, then fill it. Render the issue body with `uvx --from chewcw-artefact@latest artefact format --kind spec --target issue`.
 - The directory is what `uvx --from chewcw-ai-path@latest ai-path specs` prints. The name follows `references/spec-format.md`.
 - The frontmatter records `status: ready`, `gate: passed`, `revision: 1`, `base: $(git rev-parse HEAD)`, and `touches: []` unless the chat named real files.
 - The body holds the words the user already said. Add no decision of your own.
 
-Write nothing before the yes. Ask no second question. A no that names a loose point is a miss, and it gets the `LOOSE:` lines.
+Write nothing when any check misses. A miss gets the `LOOSE:` lines and stops the run.
 
 - **A spec the user named wins.** A path, a file name, a topic. Read it.
 - **Otherwise** use the tool's own candidate reader, so the list and the drift rule cannot disagree:
@@ -149,7 +141,7 @@ Default: no new issue. Name the closest candidate and stop.
 
 ### 4. Decide the kind, once
 
-The readback named the kind. The table below is for a file that arrived with no kind.
+On the chat path, step 1 named the kind from the six checks. The table below is for a file that arrived with no kind.
 
 `--new` requires exactly one `kind:`. It is a claim about what the work is, so read it from the spec rather than picking the first value that fits:
 
@@ -212,9 +204,9 @@ Say which of the four is missing. Write nothing that pretends otherwise. The spe
 
 ## What this skill must not do
 
-- **Write or revise a spec body, except in the chat-settled case**. There the body holds only words the user already said, and only after the yes. A missing section on a file from elsewhere is a route back to the skill that owns it.
+- **Write or revise a spec body, except in the chat-settled case**. There the body holds only words the user already said. Write it only when all six checks hold. A missing section on a file from elsewhere is a route back to the skill that owns it.
 - **Run the readiness gate.** A spec that is not `ready` is not this skill's input. The gate belongs to `grill-to-spec` and `spec-from-issue`.
-- **Interview.** One readback and one yes is the whole conversation: no Phase A question, and no second question after the yes. For a spec that is already written there is nothing to ask apart from which file, which kind, and the priority value.
+- **Interview.** No Phase A question runs here. For a chat-settled spec, no readback question runs when all six checks hold. For a spec that is already written there is nothing to ask apart from which file, which kind, and the priority value.
 - **Publish a spec with `gate: failed`.** A refused draft wears no marker.
 - **Edit the issue body of an existing issue.** The spec is a comment.
 - **Move the rung before publishing.** `agent:plan` with no published marker is drift, and `move` refuses it.

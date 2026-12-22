@@ -26,22 +26,22 @@ Generate a personal study kit for any existing codebase: an **interactive HTML s
 - **Prefer short prose paragraphs over bare fact lists** wherever you're describing *how something works* or *why it's shaped this way* — tables are still right for scannable reference data (indexes, dependency lists), but a flow, a mental model, or a design rationale reads better as 2-4 sentences a human can follow start to finish.
 - **Narrate flows as a story, not just a call chain.** Before or after the hop-by-hop trace, write a short paragraph that says what's actually happening and why it matters, in order, the way you'd explain it to someone watching over your shoulder.
 - **Never assume the reader remembers this codebase's conventions.** If a pattern ("repository pattern", "event sourcing", a project-specific abbreviation) is load-bearing for understanding a section, explain it in a sentence at first use even if it's also covered in Concepts — a cross-reference link doesn't substitute for the reader actually understanding the sentence they're on.
-- **Cut filler, keep precision.** Delete inflated claims, generic transitions, repetitive phrasing, and empty conclusions when they add no meaning. Replace vague wording with concrete detail only when the source supports it. Keep technical terms when they are the clearest choice. Preserve quantities, negation, conditions, causal relationships, and the level of certainty. Never invent facts, experiences, or examples. Preserve quotations, code, paths, identifiers, and structured data exactly. Leave effective text unchanged.
+- **Cut filler, keep precision.** Delete inflated claims and empty conclusions. Preserve quotations, code, paths, identifiers, quantities, negation, conditions, and certainty exactly. Leave effective text unchanged.
 
 ## The two outputs
 
 - **`study.html` — primary.** One interactive page: sidebar (title, TOC), collapsible sections, interactive diagrams (each Mermaid block renders as a pan/zoom SVG via the vendored `mermaid.min.js` bundle — full mermaid syntax), citation chips that become `vscode://` links into the real code once the reader sets the **"Local repo root"** field once at the top of the sidebar, plus built-in **Notes and Ask AI** (select any passage, save a highlight with a question, copy a prepared prompt into AI chat. Notes stay in the reader's browser until exported). Built from `assets/template.html` — author it directly; never render it from markdown.
 - **`study.md` — mirror.** Generated from the HTML by `scripts/build_mirror.py`. Same content and section structure for grepping, diffing, wiki pasting, or Obsidian. Citations are Markdown links using a `{REPO_ROOT}` placeholder (see `references/citation-format.md`).
 
-## Inputs (clarify only when genuinely ambiguous)
+## Inputs
 
-Usually inferable from user's words. Ask at most 1-2 questions, only when the answer would change output materially:
+Usually inferable from user's words. Proceed on the defaults below without intake ask at ordinary scope and cost. Ask only when scope or cost is plainly large, or the answer changes output materially. State the defaults in one line before you start:
 
 - **Target path**: repo to study. Default: current working directory.
 - **Scope**: whole repo (default) or targeted area ("study just the auth flow"). Scope every phase when targeted.
-- **Depth**: auto (scaled by repo size), or user's explicit override (`--light` skim, `--deep` full).
+- **Depth**: auto, or explicit override (`--light`, `--deep`).
 
-Default: the working directory, the whole repo, and auto depth.
+Default: the working directory, the whole repo, and auto depth. Plainly large means a huge monorepo or a narrowed request that changes output materially.
 
 ## Progress checklist
 

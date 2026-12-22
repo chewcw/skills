@@ -16,8 +16,7 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The skill was called `judgment-day` before this rename. The phrase still
-triggers it. The protocol is unchanged.
+The former name `judgment-day` still triggers it.
 
 A parallel adversarial review protocol. Two independent judges review the same
 frozen target. Neither judge sees the other's work. Their findings merge into one
@@ -34,7 +33,7 @@ with no coordination. Two such reviewers surface a wider net of issues.
 Agreement between them is a much stronger signal than either one alone. This is
 expensive, at roughly twice the review effort. Reserve it for moments where
 that cost pays off: before you merge something significant, or when the user
-asks for it. It does not replace your normal review habits.
+asks for it.
 
 ## Activation contract
 
@@ -71,8 +70,7 @@ it twice."
 
 - **Freeze the target before judging.** Snapshot exactly what you review: the
   diff, the file contents, the spec. Do that before you run either judge.
-  Sometimes the target changes mid-review, for example when someone keeps
-  editing the file. Then the two judges review different things, and nobody
+  Then the two judges review different things, and nobody
   notices. Freeze the target explicitly instead.
 - **Judges must be blind to each other.** Both judges get one frozen target and
   criteria. Run this skill in the controller session. With pi-mysubagent, the
@@ -94,15 +92,15 @@ it twice."
 - **Only fix what both judges independently confirm as severe.** A problem both
   judges flag is corroborated, so it is worth fixing. A problem only one judge
   flags is a *suspect* finding. Log it and leave it. Two blind judges agreeing is
-  the whole point. Skip that, and you pay double for a single opinion. Findings
+  the whole point. Findings
   that either judge marks as a minor suggestion or a stylistic nitpick stay
-  informational, whatever the agreement. This protocol covers things that matter
-  enough to block a merge, not a style pass.
-- **Ask before the first fix round.** Ask the user before you apply fixes,
-  even for confirmed severe findings. The user may want a different fix, or may
-  disagree that the finding is severe. Default: fix a finding both judges confirm and mark severe. Report the rest.
+  informational, whatever the agreement.
+- **Fix confirmed severe findings with no ask.** Both judges confirmed them.
+  That agreement is the go-ahead. State this line when the fix round starts:
+  `Took fix round on confirmed severe findings because both judges confirmed them. Reply to hold a finding and I will leave it unfixed.`
+  Suspects, suggestions, and minor findings stay report-only for that round.
 - **Cap it at two fix rounds and two re-judgments.** Round one works like this.
-  The judges review. Confirmed findings get fixed, with the user's go-ahead. Both
+  The judges review. Confirmed severe findings get fixed with no ask. Both
   judges then re-review, but only over the frozen ledger plus the fix delta, not
   the whole target again. If issues remain, you get one more fix-and-rejudge
   round. After that, whatever is left gets escalated. This protocol may not loop
@@ -119,10 +117,10 @@ applies.
 | Situation | What to do |
 |---|---|
 | Target is unclear or ambiguous | Ask one scope-clarifying question, then stop. Default: stop. |
-| Both judges independently confirm the same severe finding | Tell the user what was found and by whom. Ask before fixing it. |
+| Both judges independently confirm the same severe finding | Fix it with no ask. State the took line when the fix round starts. |
 | Only one judge reports a finding | Record it as a suspect finding in the ledger. Do not fix it unilaterally. You can mention it to the user as a lower-confidence note, but it does not go through the fix pipeline. |
 | The two judges flatly contradict each other on the same point | Do not adjudicate between them yourself. Present both positions to the user and let them decide. Default: escalate. |
-| A scoped re-judgment still finds the same confirmed issue after round one's fix | You may run the final fix round, under the same ask-first rule. |
+| A scoped re-judgment still finds the same confirmed issue after round one's fix | You may run the final fix round, under the same no-ask rule for confirmed severe findings. |
 | Anything is still unresolved after two fix/re-judge rounds | Stop. Emit `JUDGMENT: ESCALATED ⚠️` with the outstanding items. Do not attempt a third round. |
 
 ## Execution steps
@@ -143,7 +141,8 @@ applies.
    three ways. `confirmed` means both judges raised the same issue. `suspect`
    means one judge raised it. `contradiction` means the judges disagree on the
    point. Route each per the Decision Gates table above.
-5. **Round one fix, if needed.** Ask the user before you fix. Apply only what is
+5. **Round one fix, if needed.** Fix confirmed severe findings with no ask.
+   State the took line when the fix round starts. Apply only what is
    confirmed and severe. Leave suspects and suggestions alone.
 6. **Scoped re-judgment.** Send both judges back over the frozen ledger plus the
    fix delta. The fix delta states what changed and why. Do not send the entire
@@ -151,7 +150,7 @@ applies.
    fix work? Did it break anything? The pass does not re-litigate everything
    from zero.
 7. **Round two, if still needed.** If confirmed issues remain, run one more fix
-   round (ask first) and one more scoped re-judgment. This is the last one. No
+   round (no ask for confirmed severe findings) and one more scoped re-judgment. This is the last one. No
    further rounds run.
 8. **Emit the verdict.** Produce the Output Contract below. End in exactly one of
    the two terminal states.
