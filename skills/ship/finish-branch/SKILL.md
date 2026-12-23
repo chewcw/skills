@@ -11,7 +11,7 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 ## Defaults
 
 Every question names one default on one option, marked `[default]`.
-Silence takes it, and so does a run with no human present.
+Silence takes it, and so does a run with no human.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
@@ -70,7 +70,7 @@ Take no demo capture. The capture never gates. Continue to Step 4b, Step 4 (`Q4`
 Say: `Took no demo capture because the capture never gates. Reply Q4a A to capture before the PR opens.`
 
 - Say that line per run. Never offer capture twice.
-- Say nothing when the human asked to discard the work.
+- Say nothing here when the human asked to discard the work.
 - On a `Q4a A` reply, run `demo-evidence` before the PR opens.
 - **If `demo-evidence` is not installed**, name it and go to the menu. Do not
   substitute a screenshot.
@@ -86,7 +86,7 @@ Count authors.
 | Signal | If yes |
 |---|---|
 | Is this branch one logical change, with steps that only matter as a whole? | **squash** |
-| Are the commits meaningful, and would you want to bisect into them? | **rebase merge** |
+| Are the commits individually meaningful, and would you want to bisect into them? | **rebase merge** |
 | Might you revert this wholesale, or did several people commit to the branch? | **merge commit** |
 
 Run the signals in table order. On conflict, the later row wins: branch shape beats commit shape.
@@ -161,8 +161,8 @@ Apply `merge_strategy`. Run one row.
 
 | `merge_strategy` | Action |
 |---|---|
-| `merge commit` | `git checkout <base-branch>`, `git pull`, `git merge <feature-branch>` |
-| `squash` | `git checkout <base-branch>`, `git pull`, `git merge --squash <feature-branch>`, `git commit -m "<message>"` |
+| `merge commit` | `git checkout <base-branch>`, `git pull`, then `git merge <feature-branch>` |
+| `squash` | `git checkout <base-branch>`, `git pull`, then `git merge --squash <feature-branch>`, `git commit -m "<message>"` |
 | `rebase merge` | In the feature worktree, run `git rebase <base-branch>`. Run the test command. From the main root, `git checkout <base-branch>`, `git pull`, then `git merge --ff-only <feature-branch>` |
 
 - Squash: use a message from the branch subjects. If none, stop and ask the human.
@@ -290,7 +290,7 @@ Once per branch, after the merge or PR choice. Run the retrospective skill. It s
 
 ## Report
 
-After cleanup and the retrospective hook, render the run report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-summary`. Pass `(empty)` for a field that does not apply. Omit `retrospective_path` and `retrospective_proposal` when there is no retrospective.
+After cleanup and the retrospective hook, render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-summary`. Pass `(empty)` for a field that does not apply. Omit `retrospective_path` and `retrospective_proposal` when there is no retrospective.
 
 ## Quick Reference
 
@@ -314,8 +314,8 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 | "`git worktree remove` is one command, the script is another" | The command deletes ignored state silently. Plans, ledgers, and study notes go with it. The script copies them first. It refuses on uncommitted work. |
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
-| "The base branch is obviously main" | Verify the fork point. Take a base only when one candidate survives. |
-| "A demo would help here, I'll just capture it" | Say the no-capture line at Step 4a. Capture only on a `Q4a A` reply. |
+| "The base branch is main" | Verify the fork point. Take a base only when one candidate survives. |
+| "A demo would help here, I'll capture it" | Say the no-capture line at Step 4a. Capture only on a `Q4a A` reply. |
 | "They didn't answer the capture question, so they want one" | Silence takes the no-capture line. No capture happens. |
 | "The PR is open now, I'll record the demo from the merged tree" | Too late: the bundle must carry this branch and this head commit, or `ship` will not attach it. |
 | "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate. Force-push only on your human partner's explicit request. |
