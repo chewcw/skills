@@ -106,8 +106,8 @@ Subagents and plan executors drift toward fake TDD. These rules are the guard:
 
 - **Never trust an unrun test.** Every red and every green is a command you
   ran and output you read. "It should pass" is not a result.
-- **Bound every test run with a timeout.** Skip a second wrapper when the
-  command has a timeout.
+- **Bound every test run with the dispatch timeout.** Skip a second wrapper if
+  the command has one.
   On timeout, report the blocked command and stop.
   Never report the full suite green after a timeout.
 - **A test that passes on its first run is a bug in the test.** Stop. Either
