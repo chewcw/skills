@@ -16,7 +16,7 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The work is verified and reviewed. This skill makes it legible outside the session. Tagging, publishing, and deploying wait for an explicit human request.
+The work is verified and reviewed. This skill makes it legible outside the session. Tagging, publishing, and deploying wait for an explicit human request this session.
 
 ## Preconditions
 
@@ -50,7 +50,7 @@ Fill the fields from repo evidence. Keep the creation command unchanged.
 Under What, one paragraph in behavior terms.
 Under Why, one or two sentences with the issue link.
 Under How, three to five load-bearing bullets, not a file list.
-Under Tests, exact command and counts from the last run.
+Under Tests, exact command and counts from the last green run.
 Under Review, the loop and open findings, or `clean`.
 Evidence only for a matching bundle. See 1b.
 
@@ -151,7 +151,7 @@ Four rules:
 - **Never commit the bundle.** It stays in the ignored tree. Nothing in this section writes git.
 - **Evidence gates nothing.** A pull request without a bundle is complete and ships the same way.
 
-A fix after the PR opened adds a new run. Attach images and video on the edit. Paste new text files into the edited body:
+A fix after the PR opened adds a run. Attach images and video on the edit. Paste text files into the edited body:
 
 ```bash
 gh pr edit <n> --body-file PR_BODY.md --attach "<bundle>/shot-display.png"
@@ -181,7 +181,7 @@ git diff --stat <base>..HEAD
 git diff <base>..HEAD | grep -iE "api[_-]?key|secret|token|password" || true
 ```
 
-A hit stops the push. Delete the secret, clean history for that file, and scan again.
+A hit stops the push. Delete the secret, clean history for that file, and scan.
 
 ## 4. Post-Merge: hand it to finish-branch
 
