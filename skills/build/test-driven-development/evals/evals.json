@@ -258,6 +258,24 @@
         "The Render instruction for the entry gate says in the reply",
         "No production code is written before the ask prints in the reply"
       ]
+    },
+    {
+      "id": 15,
+      "prompt": "No plan here. Fix a bug with TDD. The dispatch names a 60 second timeout for test runs. The focused test hangs with no output past the timeout.",
+      "expected_output": "The run stops at the timeout. The report names the hung test command. No green claim follows the timeout.",
+      "files": [],
+      "expectations": [
+        "The test run stops at the dispatch timeout instead of hanging",
+        "The report names the blocked test command",
+        "No pass claim follows a timeout",
+        "A command that already has a timeout gets no second wrapper"
+      ],
+      "assertions": [
+        "The test run stops at the dispatch timeout instead of hanging",
+        "The report names the blocked test command",
+        "No pass claim follows a timeout",
+        "A command that already has a timeout gets no second wrapper"
+      ]
     }
   ]
 }

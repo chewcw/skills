@@ -328,6 +328,10 @@ printf '%s\n' \
   'Fallback, for a run with no tool. Inline sections: Objective, Boundary, Success criteria, Testing, Tasks. Fields: topic, status, repo, date. Gate sections: Outcome, Boundary, Notes.' \
   >> "$tmp/skills/build/test-driven-development/SKILL.md"
 printf '%s\n' \
+  'On timeout, report the blocked command and stop.' \
+  'Never report the full suite green after a timeout.' \
+  >> "$tmp/skills/build/test-driven-development/SKILL.md"
+printf '%s\n' \
   'uvx --from chewcw-artefact@latest artefact format --kind gate --target issue' \
   'uvx --from chewcw-artefact@latest artefact format --kind inbox --target file --body-only' \
   'Fallback sections, for a run with no tool. Gate sections: Outcome, Boundary, Notes. Inbox sections: What, Where seen, Why not now. Fields: status, captured, title, kind.' \
@@ -599,6 +603,11 @@ restore
 drop_needle build/subagent-driven-development/implementer-prompt.md "Never report the full suite green after a timeout"
 run_gate; check "a lost timeout-stop needle exits 1" "$code" "1"
 check_contains "the refusal names the stop token" "$out" "Never report the full suite green after a timeout"
+reset_gate
+restore
+drop_needle build/test-driven-development/SKILL.md "report the blocked command and stop"
+run_gate; check "a lost TDD timeout needle exits 1" "$code" "1"
+check_contains "the refusal names the TDD file" "$out" "test-driven-development/SKILL.md"
 reset_gate
 restore
 

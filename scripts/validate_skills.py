@@ -624,6 +624,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "SKILL.md": [
             "uvx --from chewcw-artefact@latest artefact format --kind inline --target file",
             "uvx --from chewcw-artefact@latest artefact format --kind gate --target issue",
+            "report the blocked command and stop",
+            "Never report the full suite green after a timeout",
         ],
         "references/entry-gate.md": [
             "uvx --from chewcw-artefact@latest artefact format --kind gate --target issue",
