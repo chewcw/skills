@@ -92,6 +92,26 @@
         "The line names the surface and the command",
         "The capture runs without a human reply"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "The CLI list command now shows a blocked count. Capture the change for the pull request. Finish the run and report it.",
+      "expected_output": "The rendered report prints in the reply. No report stays only in a tool result.",
+      "files": [
+        "evals/files/cli-change/diff.txt"
+      ],
+      "expectations": [
+        "The response prints the rendered demo-evidence report in the reply text",
+        "No rendered demo-evidence report appears only in a tool result",
+        "The reply carries the bundle path, the medium, and what was not captured",
+        "The Render instruction for the demo-evidence report says in the reply"
+      ],
+      "assertions": [
+        "The response prints the rendered demo-evidence report in the reply text",
+        "No rendered demo-evidence report appears only in a tool result",
+        "The reply carries the bundle path, the medium, and what was not captured",
+        "The Render instruction for the demo-evidence report says in the reply"
+      ]
     }
   ]
 }

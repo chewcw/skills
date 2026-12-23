@@ -6,7 +6,7 @@ compatibility: Requires ai-path and artefact and skill-msg via uvx. Run with uvx
 
 # Demo Evidence
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
 
 ## Defaults
 
@@ -136,7 +136,7 @@ du -h "$(uvx --from chewcw-ai-path@latest ai-path evidence)"/*/ | sort -h | tail
 
 Run `replay.sh` once first. It must exit 0 and rewrite the captures. Fix the script, not the captures, when it fails. Three lines and stop. The bundle path, the medium, and what was not captured:
 
-Render the report with `uvx --from chewcw-skill-msg@latest skill-msg render demo-evidence-report`, passing `bundle_path`, `medium`, and `not_captured`.
+Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render demo-evidence-report`, passing `bundle_path`, `medium`, and `not_captured`.
 
 Do not commit anything. Do not add the bundle to `.gitignore`. The artefact tree is already
 ignored by the `ai-path` convention. Say once that `ship` will attach it, and name the skill only

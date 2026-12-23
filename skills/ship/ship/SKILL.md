@@ -6,7 +6,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg via uv
 
 # Ship
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
 
 ## Defaults
 
@@ -20,7 +20,7 @@ The work is verified and reviewed. This skill makes it legible outside the sessi
 
 ## Preconditions
 
-- Search the session and repo first for the work to ship. Sources: a named branch or PR, or the current branch when its work is finished or shippable. An open PR proves it. Otherwise no candidate.
+- Search the session and repo for the work to ship. Sources: a named branch or PR, or the current branch when its work is finished or shippable. An open PR proves it. Otherwise no candidate.
 - With a named branch or PR, or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, the line goes in the report.
 - With zero or several candidates, stop and ask: "What should I ship? Name the branch or PR." Never guess from `git log`.
 - Run `uvx --from chewcw-artefact@latest artefact proof require` before a merge, PR, or done report. On failure, run the printed rerun command.
@@ -45,13 +45,13 @@ Structure:
 
 Render the PR body with `uvx --from chewcw-skill-msg@latest skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for a matching bundle.
 
-Fill the fields from repo evidence. Keep the creation command below unchanged.
+Fill the fields from repo evidence. Keep the creation command unchanged.
 
-Under What, one outcome paragraph in behavior terms.
+Under What, one paragraph in behavior terms.
 Under Why, one or two sentences with the issue link.
 Under How, three to five load-bearing bullets, not a file list.
 Under Tests, exact command and counts from the last green run.
-Under Review, the loop and any open findings, or `clean`.
+Under Review, the loop and open findings, or `clean`.
 Evidence only for a matching bundle. See 1b.
 
 When `finish-branch` passes `merge_strategy`, insert after `## How` and before `## Tests`:
@@ -61,7 +61,7 @@ When `finish-branch` passes `merge_strategy`, insert after `## How` and before `
 Preferred merge strategy: <value>.
 ```
 
-Fallback headings with no tool: What, Why, How, Tests, Review. Add Merge and Evidence only when this step calls for them. With no handed-off strategy, insert nothing.
+Fallback headings with no tool: What, Why, How, Tests, Review. Add Merge and Evidence when this step calls for them. With no handed-off strategy, insert nothing.
 
 Run the drift gate before PR creation.
 
@@ -81,7 +81,7 @@ The command sets no merge method.
 
 No `gh` CLI? Use the creation URL from push output.
 
-Trace every claim to an artifact.
+Trace every claim to artifacts.
 
 ## 1b. Demo Evidence (only when a bundle matches)
 
@@ -101,7 +101,7 @@ done
 
 A bundle for another commit is not evidence. Use the newest match.
 
-`finish-branch` Step 4a owns the capture offer. If asked why the PR has no evidence, answer in one line. No bundle matched this branch and head. A later capture needs `gh pr edit`. Attach media with `--attach` and paste text files into the body. Only when asked.
+`finish-branch` Step 4a owns the capture offer. If asked why the PR has no evidence, answer in one line. No bundle matched this branch and head. A capture needs `gh pr edit`. Attach media with `--attach` and paste text files into the body. Only when asked.
 
 Append to the PR body, before the `## Review` block:
 
@@ -148,10 +148,10 @@ Four rules:
 
 - **A still image before a clip.**
 - **Report the size** over a megabyte. Fall back to a link over budget.
-- **Never commit the bundle.** It stays in the ignored tree. Nothing in this section writes git.
+- **Never commit the bundle.** It stays in the ignored tree. Nothing in the section writes git.
 - **Evidence gates nothing.** A pull request without a bundle is complete and ships the same way.
 
-A fix after the PR opened adds a new run. Attach images and video on the edit. Paste new text files into the edited body:
+A fix after the PR opened adds a run. Attach images and video on the edit. Paste text files into the edited body:
 
 ```bash
 gh pr edit <n> --body-file PR_BODY.md --attach "<bundle>/shot-display.png"
@@ -181,7 +181,7 @@ git diff --stat <base>..HEAD
 git diff <base>..HEAD | grep -iE "api[_-]?key|secret|token|password" || true
 ```
 
-A hit stops the push. Delete the secret, clean history for that file, and scan again.
+A hit stops the push. Delete the secret, clean history for that file, and scan.
 
 ## 4. Post-Merge: hand it to finish-branch
 
@@ -213,8 +213,8 @@ Do not claim agent state lives in the main checkout unless those lines show it c
 | Excuse | Reality |
 |--------|---------|
 | "I remember what this feature is for" | You have session context. The PR reader does not. Write from the plan, spec, or issue. Same rule as `no-comments`. |
-| "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it now or not at all. |
-| "It merged, we're done" | A red merge commit poisons every branch that forks from it. Verify once. |
+| "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it or not at all. |
+| "It merged, we're done" | A red merge commit poisons every branch that forks from it. Verify. |
 | "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch still holds the commit. |
 | "Merged means released" | Merging changes a branch. Releasing changes an environment. The `release` skill owns the second. |
 | "The branch is merged, so deleting it is safe" | Only when the merge is proved. Use the script's `--delete-branch`, not `git branch -D`. |
