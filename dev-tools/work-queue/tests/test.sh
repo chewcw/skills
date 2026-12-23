@@ -3481,5 +3481,42 @@ PY
 check "no board mutation declares an unused variable" "$?" "0"
 contains "every declared variable is used in: ADD_ITEM_QUERY, SET_STATUS_QUERY" "$out" "the check names the checked mutations"
 
+echo "T113 sync-spec rewrites a body-published spec body"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nold name\n' > .ai/specs/fresh.md
+"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:bug --priority priority:normal >/dev/null 2>&1
+check "publish exits 0" "$?" "0"
+labels_before=$(labels_of_issue 20)
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 20\nspec_in: body\nrevision: 1\nbase: abc123\n---\n\n## Problem Statement\nnew name\n\n## Further Notes\n\nIssue #20: once the plan is sealed, run work-queue move --issue 20 --to agent:build --plan <plan dir>/00-index.md\n' > .ai/specs/fresh.md
+out=$("$queue" sync-spec --spec .ai/specs/fresh.md 2>&1)
+check "sync exits 0" "$?" "0"
+contains "synced #20" "$out" "the sync is printed"
+contains "new name" "$(field 20 body)" "the body carries the amendment"
+check "the close-out line stays out" "$(jq -r '.issues[] | select(.number==20) | .body' "$FAKEGH_STATE" | grep -c 'once the plan is sealed')" "0"
+check "labels are unchanged" "$(labels_of_issue 20)" "$labels_before"
+before=$(field 20 body)
+out=$("$queue" sync-spec --spec .ai/specs/fresh.md 2>&1)
+check "a repeat sync exits 0" "$?" "0"
+contains "already synced #20" "$out" "the repeat is a no-op"
+check "the repeat body is unchanged" "$(field 20 body)" "$before"
+echo "T113b a comment-published spec is refused"
+printf -- '---\ntopic: two\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/two.md
+before2=$(field 2 body)
+out=$("$queue" sync-spec --spec .ai/specs/two.md 2>&1)
+check "the refusal exits 1" "$?" "1"
+contains "spec_in:" "$out" "the refusal names spec_in"
+check "the body is untouched" "$(field 2 body)" "$before2"
+echo "T113c a spec with no issue is refused"
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\nspec_in: body\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/noissue.md
+out=$("$queue" sync-spec --spec .ai/specs/noissue.md 2>&1)
+check "the no-issue refusal exits 1" "$?" "1"
+contains "names no issue" "$out" "the refusal names the missing issue"
+echo "T113d an oversize body is refused whole"
+{ printf -- '---\ntopic: big\nstatus: ready\ngate: passed\nissue: 20\nspec_in: body\n---\n\n## Problem Statement\n'; head -c 70000 /dev/zero | tr '\0' 'x'; printf '\n'; } > .ai/specs/big.md
+out=$("$queue" sync-spec --spec .ai/specs/big.md 2>&1)
+check "the oversize sync exits 1" "$?" "1"
+contains "65536" "$out" "the refusal names the limit"
+check "the prior body is untouched" "$(field 20 body)" "$before"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

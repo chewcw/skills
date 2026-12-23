@@ -1205,6 +1205,53 @@ def cmd_edit_body(args, dry) -> int:
     return 0
 
 
+def cmd_sync_spec(args, dry) -> int:
+    path = _opt(args, "--spec") or ""
+    outside_reason = _opt(args, "--outside-reason")
+    _unknown(args, {"--spec", path, "--outside-reason", outside_reason})
+    if not path:
+        errors.die("usage: work-queue sync-spec --spec F [--outside-reason TEXT]")
+    if not Path(path).is_file():
+        errors.die(f"no such spec file: {path}")
+    gates.gate_spec_location(path, outside_reason)
+    issue = artefacts.frontmatter_field(path, "issue")
+    if not issue or issue in ("0", "none"):
+        errors.die(f"spec at {path} names no issue; sync needs an issue: field")
+    if not issue.isdigit():
+        errors.die(f"spec issue field is not a number: {issue}")
+    spec_in = artefacts.frontmatter_field(path, "spec_in")
+    if spec_in != "body":
+        errors.die(f"spec at {path} is not published in an issue body (spec_in: {spec_in or 'missing'})")
+    topic = artefacts.frontmatter_field(path, "topic")
+    if not topic:
+        errors.die(f"spec has no 'topic': {path}")
+    body = _normalize_spec_for_duplicate(artefacts.body_without_frontmatter(path), int(issue))
+    if not artefacts.first_heading(body):
+        errors.die(f"spec body has no heading: {path}")
+    marked = "<!-- spec: " + topic + " -->\n\n" + body + "\n"
+    if len(marked.encode()) > 65536:
+        errors.die(f"marked spec is {len(marked.encode())} bytes; the limit is 65536 bytes: {path}")
+    tracker.get().preflight()
+    current = tracker.get().get_issue(int(issue))
+    if current is None:
+        errors.envfail(f"could not read #{issue}")
+    current_body = current.get("body") or ""
+    already = _normalize_spec_for_duplicate(current_body, int(issue)) == _normalize_spec_for_duplicate(marked, int(issue))
+    if already:
+        print(f"already synced #{issue}")
+        return 0
+    if dry:
+        print(f"would: sync #{issue} body from {path}")
+        return 0
+    tracker.get().set_body(issue, marked, dry)
+    read = tracker.get().get_issue(int(issue))
+    readback = (read or {}).get("body") or ""
+    if _normalize_spec_for_duplicate(readback, int(issue)) != _normalize_spec_for_duplicate(marked, int(issue)):
+        errors.drift(f"the body of #{issue} does not carry the synced spec")
+    print(f"synced #{issue} to {path} (spec_in: body)")
+    return 0
+
+
 def create_issue(
     title: str,
     body_text: str,
