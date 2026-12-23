@@ -503,6 +503,9 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "including any directory you did not create",
             "git status --short",
             "git show --stat HEAD",
+            "names the timeout value for this task",
+            "report the blocked command and stop",
+            "Never report the full suite green after a timeout",
         ],
     },
     "executing-plans": {

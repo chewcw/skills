@@ -55,8 +55,16 @@ Subagent (general-purpose):
     **While you work:** If you encounter something unexpected or unclear, **ask questions**.
     It's always OK to pause and clarify. Don't guess or make assumptions.
 
-    While iterating, run the focused test for what you're changing; run the
+    While iterating, run the focused test for what you're changing. Run the
     full suite once before committing, not after every edit.
+
+    Run the full suite and every build command under a timeout. The
+    dispatch names the timeout value for this task. If a test command
+    already has a timeout, skip the wrapper. Do not set a second timeout
+    on one command. On timeout, report the blocked command and stop. Use
+    `DONE_WITH_CONCERNS` only when the rest of the work is complete and
+    focused runs prove it. Otherwise report `BLOCKED`.
+    Never report the full suite green after a timeout.
 
     ## Code Organization
 
