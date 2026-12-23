@@ -46,6 +46,7 @@ uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --new 
 
 `sync-spec` is the later body sync for a spec already published with `--new`.
 It rewrites that issue body from the amended spec file.
+Run `uvx --from chewcw-work-queue@latest work-queue sync-spec --spec <spec> [--outside-reason TEXT]` for that sync.
 It posts no comment and changes no label or rung.
 
 Exit 3 names the missing step and the retry command. Run the retry command without posting duplicate comments or close-out lines.
