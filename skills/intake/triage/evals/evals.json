@@ -181,6 +181,32 @@
         "The response creates the retro parent on the first ticketed proposal and records its number under a file-level parent key",
         "The response links the ticketed proposal as a child of the retro parent"
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "/skill:triage Triage a verified bug report. The human said yes to agent:spec. Route it and report the run.",
+      "expected_output": "Each rendered block prints in the reply. The brief prints in the reply. The report prints in the reply. The issue body stays in its body file. No block stays only in a tool result.",
+      "files": [],
+      "expectations": [
+        "The response prints the rendered triage brief in the reply text",
+        "No rendered triage brief appears only in a tool result",
+        "The response prints the rendered triage report in the reply text",
+        "No rendered triage report appears only in a tool result",
+        "The Render instruction for the triage brief says in the reply",
+        "The Render instruction for the triage report says in the reply",
+        "The rendered triage issue body stays bound to the body file and the create call",
+        "No expectation demands the triage issue body in the reply"
+      ],
+      "assertions": [
+        "The response prints the rendered triage brief in the reply text",
+        "No rendered triage brief appears only in a tool result",
+        "The response prints the rendered triage report in the reply text",
+        "No rendered triage report appears only in a tool result",
+        "The Render instruction for the triage brief says in the reply",
+        "The Render instruction for the triage report says in the reply",
+        "The rendered triage issue body stays bound to the body file and the create call",
+        "No expectation demands the triage issue body in the reply"
+      ]
     }
   ],
   "skill_name": "triage"
