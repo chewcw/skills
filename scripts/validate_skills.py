@@ -522,6 +522,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "no reviewer can be dispatched",
             "uvx --from chewcw-artefact@latest artefact plan progress",
             "uvx --from chewcw-artefact@latest artefact plan verify",
+            "report the blocked command and stop",
+            "Never report the full suite green after a timeout",
         ],
     },
     "intent-to-scopes": {

@@ -141,6 +141,10 @@ A worktree's `.ai/` is a symlink to the main checkout's. Never delete or move it
 If missing, or no reviewer can be dispatched, self-review the diff.
 Use `uvx --from chewcw-artefact@latest artefact plan progress` for every ledger write. Run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>` before Task 1.
 MD
+printf '%s\n' \
+  'On timeout, report the blocked command and stop.' \
+  'Never report the full suite green after a timeout.' \
+  >> "$tmp/skills/build/executing-plans/SKILL.md"
 
 cat > "$tmp/skills/build/git-worktrees/SKILL.md" <<'MD'
 ---
@@ -608,6 +612,11 @@ restore
 drop_needle build/test-driven-development/SKILL.md "report the blocked command and stop"
 run_gate; check "a lost TDD timeout needle exits 1" "$code" "1"
 check_contains "the refusal names the TDD file" "$out" "test-driven-development/SKILL.md"
+reset_gate
+restore
+drop_needle build/executing-plans/SKILL.md "report the blocked command and stop"
+run_gate; check "a lost executing-plans timeout needle exits 1" "$code" "1"
+check_contains "the refusal names the executing-plans file" "$out" "executing-plans/SKILL.md"
 reset_gate
 restore
 

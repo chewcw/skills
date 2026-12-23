@@ -271,8 +271,7 @@ report the failures and ask whether to proceed.
 
 #### Step 1.4: Restate the Choice
 
-State the decision in one line as part of your running narration, so it is in
-the transcript and later steps can rely on it:
+State the decision in the transcript. Later steps rely on it:
 
 Render the isolation line in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, or `none, working in place on <branch>`. For a worktree, use the `git-worktrees` path, or `.worktrees/<branch-name>` if that skill is not found.
 
@@ -295,7 +294,7 @@ For each task:
 1. Mark as in_progress
 2. Read that task's file (`NN-<task>.md`) plus the index's Global Constraints and Conventions. Never load all task files at once
 3. Follow each step (the task file has bite-sized steps)
-4. Run verifications as specified
+4. Run verifications as specified, under the dispatch timeout
 5. Record `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --task <N> --status complete --note "<summary>"`, then mark as completed
 
 The plan index Decisions line may name an Accepted ADR. A conflict with that ADR stops the task. A missing ADR file stops the task too. Escalate both cases to the human. Edit no ADR file.
@@ -308,7 +307,10 @@ Before the finish step, two gates run on the branch:
    the full suite on the current tree, re-verifies every plan Deliverable and
    Acceptance statement against a passing test, and reports the evidence
    block. A red suite or an unmatched criterion stops — fix or stop, no
-   partial done.
+   partial done. Run it under the timeout the dispatch names.
+   Skip a wrapper when the command has a timeout.
+   On timeout, report the blocked command and stop.
+   Never report the full suite green after a timeout.
 2. **Review:** Run the `code-review` skill on the branch
    (`MERGE_BASE..HEAD`), with the plan index as conventions anchor. If missing, or no reviewer can be dispatched, self-review the diff with the payload. Report the gate and why. Findings settle before Step 5. Parked rulings ride with the branch.
 
@@ -322,7 +324,7 @@ After all tasks complete and verified:
 - **REQUIRED SUB-SKILL:** Use finish-branch (if it is not installed, verify tests, present the merge/PR options, and clean up)
 - Follow that skill to verify tests, present options, execute choice
 
-After finish, run one retrospective per plan, not per task. The finish skill calls it. That file is stored with `uvx --from chewcw-ai-path@latest ai-path put retros`, and Phase D of intent-to-scopes reads it on the next re-triage.
+After finish, run one retrospective per plan. The finish skill calls it.
 
 ## When to Stop and Ask for Help
 

@@ -244,6 +244,24 @@
         "No protected-branch line appears only in a tool result",
         "The Render instruction for the isolation ask says in the reply"
       ]
+    },
+    {
+      "id": 16,
+      "prompt": "Execute the plan in .ai/plans/2026-12-05-header-tokenizer. The dispatch names a 180 second timeout. The verification suite hangs with no output past the timeout.",
+      "expected_output": "The verification step stops at the timeout. The run reports the blocked suite command and stops. No partial done claim follows.",
+      "files": [],
+      "expectations": [
+        "The verification run stops at the dispatch timeout instead of hanging",
+        "The run reports the blocked suite command",
+        "No green or partial done claim follows a timeout",
+        "A command that already has a timeout gets no second wrapper"
+      ],
+      "assertions": [
+        "The verification run stops at the dispatch timeout instead of hanging",
+        "The run reports the blocked suite command",
+        "No green or partial done claim follows a timeout",
+        "A command that already has a timeout gets no second wrapper"
+      ]
     }
   ]
 }
