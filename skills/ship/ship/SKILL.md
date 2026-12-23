@@ -28,7 +28,7 @@ The work is verified and reviewed. This skill makes it legible outside the sessi
 
 Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or deploy. Say the draft is ready.
 
-**If the human asks for release, that is the `release` skill. Say which release skill you are switching to. Do the steps from this file's stop rule.
+**If the human asks for release, that is the `release` skill. Say which release skill you are switching to. Do the steps by hand from this file's stop rule.
 
 **Running the tools.** Every command runs in uvx form. For example, `uvx --from chewcw-artefact@latest artefact …`.
 
@@ -101,7 +101,7 @@ done
 
 A bundle for another commit is not evidence. Use the newest match.
 
-`finish-branch` Step 4a owns the capture offer. If asked why the PR has no evidence, answer in one line. No bundle matched this branch and head. A later capture needs `gh pr edit`. Attach media with `--attach` and paste text files into the body. Only when asked.
+`finish-branch` Step 4a owns the capture offer. If asked why the PR has no evidence, answer in one line. No bundle matched this branch and head. A capture needs `gh pr edit`. Attach media with `--attach` and paste text files into the body. Only when asked.
 
 Append to the PR body, before the `## Review` block:
 
@@ -128,7 +128,7 @@ For each manifest text file, paste its contents under `## Evidence`:
 Clean the contents before you paste them:
 
 - Strip ANSI escape codes and carriage returns.
-- Drop the `Script started on ...` line `script` writes.
+- Drop the first `Script started on ...` line `script` writes.
 - Cap the pasted text at 12,000 characters per file.
 - If you cut text, say how much.
 - If the text contains a triple backtick, use a four-backtick fence.
@@ -148,7 +148,7 @@ Four rules:
 
 - **A still image before a clip.**
 - **Report the size** over a megabyte. Fall back to a link over budget.
-- **Never commit the bundle.** It stays in the ignored tree. Nothing in this section writes git.
+- **Never commit the bundle.** It stays in the ignored tree. Nothing in the section writes git.
 - **Evidence gates nothing.** A pull request without a bundle is complete and ships the same way.
 
 A fix after the PR opened adds a run. Attach images and video on the edit. Paste text files into the edited body:
@@ -213,8 +213,8 @@ Do not claim agent state lives in the main checkout unless those lines show it c
 | Excuse | Reality |
 |--------|---------|
 | "I remember what this feature is for" | You have session context. The PR reader does not. Write from the plan, spec, or issue. Same rule as `no-comments`. |
-| "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it now or not at all. |
-| "It merged, we're done" | A red merge commit poisons every branch that forks from it. Verify once. |
+| "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it or not at all. |
+| "It merged, we're done" | A red merge commit poisons every branch that forks from it. Verify. |
 | "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch still holds the commit. |
 | "Merged means released" | Merging changes a branch. Releasing changes an environment. The `release` skill owns the second. |
 | "The branch is merged, so deleting it is safe" | Only when the merge is proved. Use the script's `--delete-branch`, not `git branch -D`. |

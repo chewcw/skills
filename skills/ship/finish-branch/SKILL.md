@@ -85,8 +85,8 @@ Count authors.
 
 | Signal | If yes |
 |---|---|
-| Is this branch one logical change, with steps that matter as a whole? | **squash** |
-| Are the commits meaningful, and would you want to bisect into them? | **rebase merge** |
+| Is this branch one logical change, with steps that only matter as a whole? | **squash** |
+| Are the commits individually meaningful, and would you want to bisect into them? | **rebase merge** |
 | Might you revert this wholesale, or did several people commit to the branch? | **merge commit** |
 
 Run the signals in table order. On conflict, the later row wins: branch shape beats commit shape.
@@ -131,7 +131,7 @@ Present the printed block as the chat message. On a reply, run:
 
 Bad letter exits 1, state stays. Ask more naming valid letters. A second bad reply or silence runs `skill-msg chain next` for the map default.
 
-Failed chain command stops the run with a report naming the state path. No fallback prose exists. Every dev-tool call runs through `uvx --from <dist>@latest <cmd>`. A failed uvx run stops the run with a report. Missing map or unreadable state stops the run. Report the path. A chain leaves state. Name it in the report.
+Failed chain command stops the run with a report naming the state path. No fallback prose exists. Every dev-tool call runs through `uvx --from <dist>@latest <cmd>`. A failed uvx run stops the run with a report. Missing map or unreadable state stops the run. Report the path. A stopped chain leaves state. Name it in the report.
 
 Discard only when your human partner explicitly asks for it. See "If your human partner asks to discard the work" below.
 
@@ -168,7 +168,7 @@ Apply `merge_strategy`. Run one row.
 | `squash` | `git checkout <base-branch>`, `git pull`, then `git merge --squash <feature-branch>`, then `git commit -m "<message>"` |
 | `rebase merge` | In the feature worktree, run `git rebase <base-branch>`. Run the test command. From the main root, `git checkout <base-branch>`, `git pull`, then `git merge --ff-only <feature-branch>` |
 
-- Squash: use a message from the branch subjects. If none, stop and ask the human.
+- Squash: use a clear message from the branch subjects. If none, stop and ask the human.
 - Rebase conflict: stop. Do not clean up.
 
 If tests fail on the merged result, stop. Leave the worktree and branch. Investigate. Nothing is pushed. The merge is local and recoverable.
@@ -235,7 +235,7 @@ git branch -D <feature-branch>
 ## Step 6: Cleanup Workspace
 
 **Runs for `Q4` option A, a verified discard, and a merged PR.**
-Keep the worktree while a `Q4` option B PR (option A on a detached HEAD) is open. Keep it outright after `Q4` option C (option B on a detached HEAD).
+Keep the worktree while a `Q4` option B PR (option A on a detached HEAD) is open. Keep it after `Q4` option C (option B on a detached HEAD).
 
 Removal is one script. It copies ignored agent state to the main checkout. It refuses when the worktree holds uncommitted branch content. It deletes the worktree only under `.worktrees/` or `worktrees/`. Never run `git worktree remove` by hand. It deletes `.ai/` and `.study/` without a word.
 
@@ -255,7 +255,7 @@ delete it:
 python3 <skill-directory>/scripts/cleanup_worktree.py --keep-worktree "$WORKTREE_PATH"
 ```
 
-Exit 0 means the salvage already ran. If the platform has a workspace-exit tool,
+Exit 0 means the salvage ran. If the platform has a workspace-exit tool,
 use it.
 
 Read the exit code before going on:
@@ -272,7 +272,7 @@ A conflict inside `.ai/` never stops the run. The main copy stays untouched. The
 
 A squash on the forge lands on `origin/<base>`. The local base can lag a merge behind. The search falls back to `origin/<base>` where that ref exists. It then prints `deleted (squashed as <sha> on origin/<base>)`. When nothing matches and the local base lags behind, it prints `kept (local <base> is behind origin/<base>; pull and re-run)`. Pull and run it. A stale remote-tracking ref gives the old answer.
 
-A branch with a commit after the squash does not match. A squash resolved differently on base does not match either. Both print `kept (content not on <base>)`. The branch holds work base does not. Report the line as printed. Decide with your human partner. Do not reach for `git branch -D` here.
+A branch with a commit after the squash does not match. A squash resolved differently on base does not match either. Both print `kept (content not on <base>)`. The branch holds work base does not. Report the line as printed. Decide with your human partner. Do not reach for `git branch -D`.
 
 **A PR that merges later:** its opening session is usually gone. Post-merge cleanup is `ship` section 4 when that skill runs, or this Step 6 if this session resumes.
 
@@ -283,7 +283,7 @@ A branch with a commit after the squash does not match. A squash resolved differ
 
 ## Retrospective hook
 
-Once per branch, after the merge or PR choice. Run the retrospective skill. It stores one file with `uvx --from chewcw-ai-path@latest ai-path put retros`. Link parked findings and the fix-round count. Skip it for trivial one-file changes.
+Once per branch, after the merge or PR choice. Run the retrospective skill. It stores one file with `uvx --from chewcw-ai-path@latest ai-path put retros`. Link parked findings and the fix-round count. Skip it for one-file changes.
 
 ## Report
 
