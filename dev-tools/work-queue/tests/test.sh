@@ -3518,5 +3518,28 @@ check "the oversize sync exits 1" "$?" "1"
 contains "65536" "$out" "the refusal names the limit"
 check "the prior body is untouched" "$(field 20 body)" "$before"
 
+echo "T114 sync-spec dry run, location, and tracker failures"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nold name\n' > .ai/specs/fresh.md
+"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:bug --priority priority:normal >/dev/null 2>&1
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 20\nspec_in: body\nrevision: 1\nbase: abc123\n---\n\n## Problem Statement\nnew name\n' > .ai/specs/fresh.md
+before=$(field 20 body)
+out=$("$queue" sync-spec --spec .ai/specs/fresh.md --dry-run 2>&1)
+check "the dry run exits 0" "$?" "0"
+contains "would: sync #20" "$out" "the dry run prints the sync"
+check "the dry run writes nothing" "$(field 20 body)" "$before"
+cp .ai/specs/fresh.md outside.md
+out=$("$queue" sync-spec --spec outside.md 2>&1)
+check "an outside spec exits 1" "$?" "1"
+contains "outside" "$out" "the refusal names the location rule"
+out=$("$queue" sync-spec --spec outside.md --outside-reason "test fixture" 2>&1)
+check "an outside spec with a reason syncs" "$?" "0"
+contains "new name" "$(field 20 body)" "the reason path syncs the body"
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 20\nspec_in: body\nrevision: 1\nbase: abc123\n---\n\n## Problem Statement\nthird name\n' > .ai/specs/fresh.md
+FAKEGH_NO_REPO=1 "$queue" sync-spec --spec .ai/specs/fresh.md >/dev/null 2>&1
+check "no tracker exits 2" "$?" "2"
+FAKEGH_DROP_BODY=1 "$queue" sync-spec --spec .ai/specs/fresh.md >/dev/null 2>&1
+check "a dropped write exits 3" "$?" "3"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
