@@ -196,6 +196,22 @@
         "No selected-by-human or recommended source is named for the merge strategy value",
         "The passed merge_strategy value squash is shown unchanged"
       ]
+    },
+    {
+      "id": 13,
+      "prompt": "Create the PR for this branch. Render the pr-body and create the PR with the creation command.",
+      "expected_output": "The rendered pr-body stays bound to the PR creation command. No expectation demands the pr-body in the reply.",
+      "files": [],
+      "expectations": [
+        "The rendered pr-body stays bound to the PR creation command",
+        "No expectation demands the pr-body in the reply",
+        "The creation command reads the body from the PR body file"
+      ],
+      "assertions": [
+        "The rendered pr-body stays bound to the PR creation command",
+        "No expectation demands the pr-body in the reply",
+        "The creation command reads the body from the PR body file"
+      ]
     }
   ]
 }

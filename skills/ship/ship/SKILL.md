@@ -6,7 +6,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg via uv
 
 # Ship
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
 
 ## Defaults
 
@@ -16,11 +16,11 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The work is verified and reviewed. This skill makes it legible outside the session. Tagging, publishing, and deploying wait for an explicit human request this session.
+The work is verified and reviewed. This skill makes it legible outside the session. Tagging, publishing, and deploying wait for an explicit human request.
 
 ## Preconditions
 
-- Search the session and repo first for the work to ship. Sources: a named branch or PR, or the current branch when its work is finished or shippable. An open PR proves it. Otherwise no candidate.
+- Search the session and repo for the work to ship. Sources: a named branch or PR, or the current branch when its work is finished or shippable. An open PR proves it. Otherwise no candidate.
 - With a named branch or PR, or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, the line goes in the report.
 - With zero or several candidates, stop and ask: "What should I ship? Name the branch or PR." Never guess from `git log`.
 - Run `uvx --from chewcw-artefact@latest artefact proof require` before a merge, PR, or done report. On failure, run the printed rerun command.
@@ -28,7 +28,7 @@ The work is verified and reviewed. This skill makes it legible outside the sessi
 
 Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or deploy. Say the draft is ready.
 
-**If the human asks for release, that is the `release` skill. Say which release skill you are switching to. Do the steps by hand from this file's stop rule.
+**If the human asks for release, that is the `release` skill. Say which release skill you are switching to. Do the steps from this file's stop rule.
 
 **Running the tools.** Every command runs in uvx form. For example, `uvx --from chewcw-artefact@latest artefact …`.
 
@@ -45,13 +45,13 @@ Structure:
 
 Render the PR body with `uvx --from chewcw-skill-msg@latest skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for a matching bundle.
 
-Fill the fields from repo evidence. Keep the creation command below unchanged.
+Fill the fields from repo evidence. Keep the creation command unchanged.
 
-Under What, one outcome paragraph in behavior terms.
+Under What, one paragraph in behavior terms.
 Under Why, one or two sentences with the issue link.
 Under How, three to five load-bearing bullets, not a file list.
-Under Tests, exact command and counts from the last green run.
-Under Review, the loop and any open findings, or `clean`.
+Under Tests, exact command and counts from the last run.
+Under Review, the loop and open findings, or `clean`.
 Evidence only for a matching bundle. See 1b.
 
 When `finish-branch` passes `merge_strategy`, insert after `## How` and before `## Tests`:
@@ -61,7 +61,7 @@ When `finish-branch` passes `merge_strategy`, insert after `## How` and before `
 Preferred merge strategy: <value>.
 ```
 
-Fallback headings with no tool: What, Why, How, Tests, Review. Add Merge and Evidence only when this step calls for them. With no handed-off strategy, insert nothing.
+Fallback headings with no tool: What, Why, How, Tests, Review. Add Merge and Evidence when this step calls for them. With no handed-off strategy, insert nothing.
 
 Run the drift gate before PR creation.
 
@@ -81,7 +81,7 @@ The command sets no merge method.
 
 No `gh` CLI? Use the creation URL from push output.
 
-Trace every claim to an artifact.
+Trace every claim to artifacts.
 
 ## 1b. Demo Evidence (only when a bundle matches)
 
@@ -128,7 +128,7 @@ For each manifest text file, paste its contents under `## Evidence`:
 Clean the contents before you paste them:
 
 - Strip ANSI escape codes and carriage returns.
-- Drop the first `Script started on ...` line `script` writes.
+- Drop the `Script started on ...` line `script` writes.
 - Cap the pasted text at 12,000 characters per file.
 - If you cut text, say how much.
 - If the text contains a triple backtick, use a four-backtick fence.
