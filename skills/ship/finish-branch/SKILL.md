@@ -11,7 +11,7 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 ## Defaults
 
 Every question names one default on one option, marked `[default]`.
-Silence takes it, and so does a run with no human present.
+Silence takes it, and so does a run with no human.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
@@ -32,7 +32,7 @@ Run the suite with `uvx --from chewcw-artefact@latest artefact proof run -- <tes
 
 **If tests fail**, report the failures and stop — the menu comes after a green suite. Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-tests-failing`, passing `failures` and `details`.
 
-**If tests pass:** continue to Step 2. Run `uvx --from chewcw-artefact@latest artefact proof require` before the menu, any merge, any PR, or any done report. On failure, run the rerun command it prints and re-run Step 1.
+**If tests pass:** continue to Step 2. Run `uvx --from chewcw-artefact@latest artefact proof require` before the menu, merge, PR, or done report. On failure, run the rerun command it prints and re-run Step 1.
 
 ## Step 2: Detect Environment
 
@@ -65,20 +65,20 @@ Verify before merging.
 
 ## Step 4a: Take no demo capture
 
-Take no demo capture. The capture never gates. Continue to Step 4b, then Step 4 (`Q4`).
+Take no demo capture. The capture never gates. Continue to Step 4b, Step 4 (`Q4`).
 
 Say: `Took no demo capture because the capture never gates. Reply Q4a A to capture before the PR opens.`
 
 - Say that line per run. Never offer capture twice.
 - Say nothing here when the human asked to discard the work.
 - On a `Q4a A` reply, run `demo-evidence` before the PR opens.
-- **If `demo-evidence` is not installed**, name it and go straight to the menu. Do not
-  substitute a hand-rolled screenshot.
+- **If `demo-evidence` is not installed**, name it and go to the menu. Do not
+  substitute a screenshot.
 
 The bundle lands in the ignored `uvx --from chewcw-ai-path@latest ai-path evidence` directory in the main checkout. It outlives the worktree. This step writes no git. `ship` attaches a bundle that matches this branch and head commit.
 ## Step 4b: Merge strategy
 
-The table below decides before Step 4 passes `merge_strategy` to chain start.
+The table decides before Step 4 passes `merge_strategy` to chain start.
 No strategy ask is rendered.
 Inspect branch with `git log --oneline <base>..<branch>` and `git shortlog -sn <base>..<branch>`.
 Count authors.
@@ -99,16 +99,13 @@ With no human, that line stays in the final summary.
 Read them with `gh repo view --json` where offered.
 If the forge does not allow it, stop and report that strategy refusal.
 
-**Say what follows the merge up front:**
+**Say what follows the merge:**
 
 | Strategy | Cleanup after the merge |
 |---|---|
 | Merge commit, rebase, fast-forward | the branch is an ancestor of base. `--delete-branch` deletes it |
 | Squash | an identical patch on base proves the work landed. `--delete-branch` still deletes it |
 | Squash with conflicts resolved differently on base, or the branch gained a commit after the squash | content differs. A human decides |
-
-
-Before Step 4, run `stacked-prs` on this branch. If it is not installed, skip it and continue.
 
 ## Step 4: Present Options
 
@@ -122,18 +119,18 @@ Before Step 4, run `stacked-prs` on this branch. If it is not installed, skip it
 
 `skill-msg chain start --map <skill-directory>/assets/chain-q4-detached.json --state "$STATE" --value base_branch=<base> --value merge_strategy=<value>`
 
-Present the printed block as the chat message. On a reply, run:
+Present the printed block as the message. On a reply, run:
 
 `skill-msg chain answer --state "$STATE" --id Q4 --letter <letter>`
 `skill-msg chain next --state "$STATE"`
 
-`A` or `B` prints `merge_strategy: <value>`. Record it for the final summary. `C` deletes state, prints nothing. Detached `B` too.
+`A` or `B` prints `merge_strategy: <value>`. Record it for the final summary. `C` deletes state, prints nothing. Detached `B`.
 
-Bad letter exits 1, state stays. Ask more naming valid letters. A second bad reply or silence runs `skill-msg chain next` for the map default.
+Bad letter exits 1, state stays. Ask, naming valid letters. A second bad reply or silence runs `skill-msg chain next` for the map default.
 
 Failed chain command stops the run with a report naming the state path. No fallback prose exists. Every dev-tool call runs through `uvx --from <dist>@latest <cmd>`. A failed uvx run stops the run with a report. Missing map or unreadable state stops the run. Report the path. A stopped chain leaves state. Name it in the report.
 
-Discard only when your human partner explicitly asks for it. See "If your human partner asks to discard the work" below.
+Discard only when your human partner asks for it. See "If your human partner asks to discard the work" below.
 
 Default: the keep option, C on a normal repo and B on a detached HEAD. Silence takes it.
 
@@ -141,16 +138,16 @@ Default: the keep option, C on a normal repo and B on a detached HEAD. Silence t
 
 ### Keep As-Is (`Q4` option C, or `Q4` option B on a detached HEAD)
 
-Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-keep`, passing `name` and `path`. This choice ends the landing path. Run no drift gate for this choice.
+Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-keep`, passing `name` and `path`. This choice ends the landing path and runs no drift gate.
 
 ### Drift gate
 
-Run the drift gate before any merge, push, or PR step.
+Run the drift gate before merge, push, or PR step.
 
 1. Resolve the spec file from the plan index `spec:` field. Call that index file `<plan-index-file>`. With no plan, resolve the spec file naming this issue in the specs directory.
-2. Refresh the target. Run `git fetch origin <base-branch>` when `origin` exists. The target ref is `origin/<base-branch>` after it. Without that run, the target ref is `<base-branch>`.
+2. Refresh the target. Run `git fetch origin <base-branch>` when `origin` exists. The target ref is `origin/<base-branch>`. Without that run, the target ref is `<base-branch>`.
 3. Run `uvx --from chewcw-artefact@latest artefact spec drift <spec-file> --target <target-ref>`. When a plan index resolved the spec, add `--plan-index <plan-index-file>`. With no plan, omit `--plan-index`.
-4. On exit 1, stop. The report is the output. Do not merge. Do not push. Do not create a PR. Leave the branch and the worktree in place.
+4. On exit 1, stop. The report is the output. Do not merge. Do not push. Do not create a PR. Leave the branch and the worktree.
 5. On exit 0, continue. A `CLASS: unverified` result proceeds. Name the class in the step report.
 
 ### `Q4` option A: Merge Locally
@@ -165,18 +162,24 @@ Apply `merge_strategy`. Run one row.
 | `merge_strategy` | Action |
 |---|---|
 | `merge commit` | `git checkout <base-branch>`, `git pull`, then `git merge <feature-branch>` |
-| `squash` | `git checkout <base-branch>`, `git pull`, then `git merge --squash <feature-branch>`, then `git commit -m "<message>"` |
+| `squash` | `git checkout <base-branch>`, `git pull`, then `git merge --squash <feature-branch>`, `git commit -m "<message>"` |
 | `rebase merge` | In the feature worktree, run `git rebase <base-branch>`. Run the test command. From the main root, `git checkout <base-branch>`, `git pull`, then `git merge --ff-only <feature-branch>` |
 
-- Squash: use a clear message from the branch subjects. If none, stop and ask the human.
+- Squash: use a message from the branch subjects. If none, stop and ask the human.
 - Rebase conflict: stop. Do not clean up.
 
 If tests fail on the merged result, stop. Leave the worktree and branch. Investigate. Nothing is pushed. The merge is local and recoverable.
 
 Once the result is green, report `Merge strategy: <merge_strategy>.`
-Then run Step 6.
+Run Step 6.
 
 ### Push and Create PR (`Q4` option B, or `Q4` option A on a detached HEAD)
+
+Before the push, count the branch. Run `git diff --shortstat <base-branch>..<feature-branch>`.
+Say: "Branch size: <files> files, <lines> changed lines."
+Above 10 files or 400 lines, run `stacked-prs` with `<base-branch>` first.
+On yes, stop here. `stacked-prs` owns the split and each `ship` handoff.
+On no, push below. With no `stacked-prs` skill, say the recommendation, name the skill, and push below.
 
 ```bash
 git push -u origin <feature-branch>
@@ -185,11 +188,11 @@ git push -u origin <feature-branch>
 
 Hand PR creation to the `ship` skill, sections 1 and 1b. It builds the body from repo evidence.
 
-Pass `merge_strategy` to `ship`.
+Pass `merge_strategy` and `branch_size` to `ship`.
 Report `Merge strategy: <merge_strategy>.` in the report line.
 It attaches images and video with `gh pr create --attach`. That flag uploads the file and rewrites the body ref to the permanent URL.
 
-If `ship` is not installed, build the body by hand the same way. Use `--attach` for images and video only. Paste text file contents into the body. Never paste a local file path as evidence. Add the same Merge section ship section 1 defines.
+If `ship` is not installed, build the body by hand. Use `--attach` for images and video only. Paste text file contents into the body. Never paste a local file path as evidence. Add the Merge section ship section 1 defines.
 
 Run `gh pr create --help` and `gh --version` before you trust a flag from memory. Report the URL to your human partner.
 
@@ -207,7 +210,7 @@ If this branch belongs to a work-queue issue (a non-zero `issue:` in the plan in
   the item is parked on the PR. Once that PR merges, close it with
   `uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done --pr <n>`.
 
-`executing-plans` closes its items. This section backs up work outside that flow. Never write labels by hand. `work-queue` is the only writer. Its rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
+`executing-plans` closes items. This section backs up work outside that flow. Never write labels. `work-queue` is the only writer. Its rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 Run it with uvx. No local install is needed. Try `uvx --from chewcw-work-queue@latest work-queue --version`. Include that version in your report:
 
@@ -219,14 +222,14 @@ Labels, gates, and drift rules are printed by `uvx --from chewcw-work-queue@late
 
 This path needs an explicit request to throw the work away. Verify in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-discard`, passing `name`, `commit_list`, and `path`.
 
-Wait for that exact confirmation. When it arrives:
+Wait for confirmation. When it arrives:
 
 ```bash
 MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
 cd "$MAIN_ROOT"
 ```
 
-Clean up the worktree with Step 6, leaving the branch out of it. Then drop the branch with force. The work goes away on purpose, so no merge proof exists.
+Clean up the worktree with Step 6, leaving the branch out of it. Then drop the branch with force. The work goes away, so no merge proof exists.
 
 ```bash
 git branch -D <feature-branch>
@@ -237,7 +240,7 @@ git branch -D <feature-branch>
 **Runs for `Q4` option A, a verified discard, and a merged PR.**
 Keep the worktree while a `Q4` option B PR (option A on a detached HEAD) is open. Keep it after `Q4` option C (option B on a detached HEAD).
 
-Removal is one script. It copies ignored agent state to the main checkout. It refuses when the worktree holds uncommitted branch content. It deletes the worktree only under `.worktrees/` or `worktrees/`. Never run `git worktree remove` by hand. It deletes `.ai/` and `.study/` without a word.
+Removal is one script. It copies ignored agent state to the main checkout. It refuses when the worktree holds uncommitted branch content. It deletes the worktree only under `.worktrees/` or `worktrees/`. Never run `git worktree remove`. It deletes `.ai/` and `.study/`.
 
 **If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Skip to the
 retrospective hook.
@@ -248,7 +251,7 @@ retrospective hook.
 python3 <skill-directory>/scripts/cleanup_worktree.py --delete-branch "$WORKTREE_PATH"
 ```
 
-**Otherwise:** the host environment owns this workspace. Salvage, then let the host
+**Otherwise:** the host environment owns this workspace. Salvage, let the host
 delete it:
 
 ```bash
@@ -287,7 +290,7 @@ Once per branch, after the merge or PR choice. Run the retrospective skill. It s
 
 ## Report
 
-After cleanup and the retrospective hook, render the run report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-summary`. Pass `(empty)` for a field that does not apply. Omit `retrospective_path` and `retrospective_proposal` when there is no retrospective.
+After cleanup and the retrospective hook, render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-summary`. Pass `(empty)` for a field that does not apply. Omit `retrospective_path` and `retrospective_proposal` when there is no retrospective.
 
 ## Quick Reference
 
@@ -311,8 +314,8 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 | "`git worktree remove` is one command, the script is another" | The command deletes ignored state silently. Plans, ledgers, and study notes go with it. The script copies them first. It refuses on uncommitted work. |
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
-| "The base branch is obviously main" | Verify the fork point. Take a base only when one candidate survives. |
-| "A demo would help here, I'll just capture it" | Say the no-capture line at Step 4a. Capture only on a `Q4a A` reply. |
+| "The base branch is main" | Verify the fork point. Take a base only when one candidate survives. |
+| "A demo would help here, I'll capture it" | Say the no-capture line at Step 4a. Capture only on a `Q4a A` reply. |
 | "They didn't answer the capture question, so they want one" | Silence takes the no-capture line. No capture happens. |
 | "The PR is open now, I'll record the demo from the merged tree" | Too late: the bundle must carry this branch and this head commit, or `ship` will not attach it. |
 | "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate. Force-push only on your human partner's explicit request. |

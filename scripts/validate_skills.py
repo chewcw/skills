@@ -474,6 +474,14 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "finish-branch": {
         "SKILL.md": [
             "Include that version in your report",
+            "git diff --shortstat <base-branch>..<feature-branch>",
+            "Branch size:",
+        ],
+    },
+    "ship": {
+        "SKILL.md": [
+            "git diff --shortstat <base-branch>..HEAD",
+            "branch_size",
         ],
     },
     "subagent-driven-development": {

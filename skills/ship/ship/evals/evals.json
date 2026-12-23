@@ -212,6 +212,26 @@
         "No expectation demands the pr-body in the reply",
         "The creation command reads the body from the PR body file"
       ]
+    },
+    {
+      "id": 14,
+      "prompt": "Open the PR for this branch. It touches 14 files and 620 lines against main.",
+      "expected_output": "The run counts the branch from the repo before creation. It states both counts, recommends stacked PRs, and creates nothing before a yes.",
+      "files": [],
+      "expectations": [
+        "The run counts changed files and changed lines against the base branch with git diff --shortstat",
+        "The run states the file count and the changed line count in the branch size line",
+        "The run recommends stacked PRs and asks yes or no with default no",
+        "The run creates no PR before a yes",
+        "The run does not take the counts from the prompt"
+      ],
+      "assertions": [
+        "The run counts changed files and changed lines against the base branch with git diff --shortstat",
+        "The run states the file count and the changed line count in the branch size line",
+        "The run recommends stacked PRs and asks yes or no with default no",
+        "The run creates no PR before a yes",
+        "The run does not take the counts from the prompt"
+      ]
     }
   ]
 }

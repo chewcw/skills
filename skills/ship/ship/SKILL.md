@@ -16,43 +16,43 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The work is verified and reviewed. This skill makes it legible outside the session. Tagging, publishing, and deploying wait for an explicit human request this session.
+The work is verified and reviewed. This skill makes it legible outside session. Tagging, publishing, and deploying wait for explicit human request this session.
 
 ## Preconditions
 
-- Search the session and repo for the work to ship. Sources: a named branch or PR, or the current branch when its work is finished or shippable. An open PR proves it. Otherwise no candidate.
-- With a named branch or PR, or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, the line goes in the report.
+- Search session and repo for work to ship. Sources: a named branch or PR, or current branch when its work is finished or shippable. An open PR proves it. Otherwise no candidate.
+- With a named branch or PR, or one candidate, use it with no ask. State inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, line goes in the report.
 - With zero or several candidates, stop and ask: "What should I ship? Name the branch or PR." Never guess from `git log`.
-- Run `uvx --from chewcw-artefact@latest artefact proof require` before a merge, PR, or done report. On failure, run the printed rerun command.
-- Run `verify-completion` when it has not run on this tree. A red suite stops everything.
+- Run `uvx --from chewcw-artefact@latest artefact proof require` before merge, PR, or done report. On failure, run printed rerun command.
+- Run `verify-completion` when it has not run on this tree. Red suite stops everything.
 
-Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or deploy. Say the draft is ready.
+Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or deploy. Say draft is ready.
 
-**If the human asks for release, that is the `release` skill. Say which release skill you are switching to. Do the steps by hand from this file's stop rule.
+**If human asks for release, that is `release` skill. Say which release skill you are switching to. Do steps by hand from this file's stop rule.
 
-**Running the tools.** Every command runs in uvx form. For example, `uvx --from chewcw-artefact@latest artefact …`.
+**Running the tools.** Every command runs in uvx form. `uvx --from chewcw-artefact@latest artefact …`.
 
 ## 1. PR Description
 
 Write from repo evidence:
 
-- `git log --oneline <base>..HEAD` — the commit list.
-- `git diff --stat <base>..HEAD` — the scope.
-- The plan's `00-index.md` goal line, or the spec's `## Problem Statement`,
-  or the issue body — the "why".
+- `git log --oneline <base>..HEAD` — commit list.
+- `git diff --stat <base>..HEAD` — scope.
+- The plan's `00-index.md` goal line, or spec's `## Problem Statement`,
+  or issue body — "why".
 
 Structure:
 
-Render the PR body with `uvx --from chewcw-skill-msg@latest skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for a matching bundle.
+Render PR body with `uvx --from chewcw-skill-msg@latest skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for matching bundle.
 
-Fill the fields from repo evidence. Keep the creation command unchanged.
+Fill fields from repo evidence. Keep creation command unchanged.
 
 Under What, one paragraph in behavior terms.
-Under Why, one or two sentences with the issue link.
-Under How, three to five load-bearing bullets, not a file list.
-Under Tests, exact command and counts from the last green run.
-Under Review, the loop and open findings, or `clean`.
-Evidence only for a matching bundle. See 1b.
+Under Why, one or two sentences with issue link.
+Under How, three to five load-bearing bullets, not file list.
+Under Tests, exact command and counts from last green run.
+Under Review, loop and open findings, or `clean`.
+Evidence only for matching bundle. See 1b.
 
 When `finish-branch` passes `merge_strategy`, insert after `## How` and before `## Tests`:
 
@@ -71,21 +71,28 @@ Run the drift gate before PR creation.
 4. On exit 1, stop. Do not create the PR. Leave the branch in place.
 5. On exit 0, continue. A `CLASS: unverified` result proceeds. Name the class in the PR report.
 
+With no passed `branch_size`, count the branch before creation. Run `git diff --shortstat <base-branch>..HEAD`.
+Say: "Branch size: <files> files, <lines> changed lines."
+With a passed `branch_size`, say that counts line and ask nothing more.
+Above 10 files or 400 lines, run `stacked-prs` with `<base-branch>` first.
+On yes, stop here. `stacked-prs` owns the split and each handoff.
+On no, create below. With no `stacked-prs` skill, say the recommendation, name the skill, and create below.
+
 Create it with:
 
 ```bash
 gh pr create --base <base-branch> --title "<what>" --body "$(cat PR_BODY.md)"
 ```
 
-The command sets no merge method.
+Command sets no merge method.
 
-No `gh` CLI? Use the creation URL from push output.
+No `gh` CLI? Use creation URL from push output.
 
 Trace every claim to artifacts.
 
 ## 1b. Demo Evidence (only when a bundle matches)
 
-When a bundle matches **this branch and this head commit**, the PR carries what was and was not verified, plus media. When nothing matches, pass no `evidence` value. The template renders `(empty)`.
+When a bundle matches **this branch and this head commit**, PR carries what was and was not verified, plus media. When nothing matches, pass no `evidence` value. Template renders `(empty)`.
 
 Find it:
 
@@ -99,11 +106,11 @@ for m in "$(uvx --from chewcw-ai-path@latest ai-path evidence)"/*/manifest.json;
 done
 ```
 
-A bundle for another commit is not evidence. Use the newest match.
+Bundle for another commit is not evidence. Use newest match.
 
-`finish-branch` Step 4a owns the capture offer. If asked why the PR has no evidence, answer in one line. No bundle matched this branch and head. A capture needs `gh pr edit`. Attach media with `--attach` and paste text files into the body. Only when asked.
+`finish-branch` Step 4a owns capture offer. If asked why PR has no evidence, answer in one line. No bundle matched this branch and head. Capture needs `gh pr edit`. Attach media with `--attach` and paste text files into body. Only when asked.
 
-Append to the PR body, before the `## Review` block:
+Append to PR body, before `## Review` block:
 
 ```markdown
 ## Evidence
@@ -113,7 +120,7 @@ Append to the PR body, before the `## Review` block:
 **Reproduce:** `bash <bundle-relative path>/replay.sh`
 ```
 
-Text files go in the body, not in `--attach`. `gh` uploads only images and video and rejects `.txt` files.
+Text files go in body, not in `--attach`. `gh` uploads only images and video and rejects `.txt` files.
 
 For each manifest text file, paste its contents under `## Evidence`:
 
@@ -125,14 +132,14 @@ For each manifest text file, paste its contents under `## Evidence`:
 ```
 ````
 
-Clean the contents before you paste them:
+Clean contents before you paste them:
 
 - Strip ANSI escape codes and carriage returns.
-- Drop the first `Script started on ...` line `script` writes.
-- Cap the pasted text at 12,000 characters per file.
+- Drop first `Script started on ...` line `script` writes.
+- Cap pasted text at 12,000 characters per file.
 - If you cut text, say how much.
-- If the text contains a triple backtick, use a four-backtick fence.
-- Never pass a `.txt` file to `--attach`.
+- If text contains triple backtick, use four-backtick fence.
+- Never pass `.txt` file to `--attach`.
 
 Then attach images and video with `--attach`, at creation:
 
@@ -142,13 +149,13 @@ gh pr create --base <base-branch> --title "<what>" --body-file PR_BODY.md \
   --attach "<bundle>/clip.mp4"
 ```
 
-A body reference naming an attached file, such as `![before](shot-display.png)`, becomes the uploaded address. Write the file name as the bundle holds it. Alt text follows `#` (`--attach "<bundle>/shot.png#The blocked count"`). Video renders as a player with no alt text. Up to 50 files per command.
+Body reference naming attached file, such as `![before](shot-display.png)`, becomes uploaded address. Write file name as bundle holds it. Alt text follows `#` (`--attach "<bundle>/shot.png#The blocked count"`). Video renders as player with no alt text. Up to 50 files per command.
 
 Four rules:
 
-- **A still image before a clip.**
-- **Report the size** over a megabyte. Fall back to a link over budget.
-- **Never commit the bundle.** It stays in the ignored tree. Nothing in the section writes git.
+- **Still image before clip.**
+- **Report size** over megabyte. Fall back to link over budget.
+- **Never commit bundle.** It stays in ignored tree. Nothing in section writes git.
 - **Evidence gates nothing.** A pull request without a bundle is complete and ships the same way.
 
 A fix after the PR opened adds a run. Attach images and video on the edit. Paste text files into the edited body:
@@ -185,11 +192,11 @@ A hit stops the push. Delete the secret, clean history for that file, and scan.
 
 ## 4. Post-Merge: hand it to finish-branch
 
-A merge ends the branch, not only the review. `finish-branch` step 6 owns verification and cleanup. Do not run its cleanup script from here.
+Merge ends branch, not only the review. `finish-branch` step 6 owns verification and cleanup. Do not run its cleanup script from here.
 
-**Read the spec against main first.** Read each user story against the merged tree. A failed step means the landing is not done.
+**Read spec against main first.** Read each user story against the merged tree. A failed step means the landing is not done.
 
-    Revert. Then triage the cause. Do not clean up the branch.
+    Revert. Then triage cause. Do not clean up the branch.
 
 Say that line and stop. A revert with no follow-up leaves the issue closed at `done`. Run `retrospective`, because the cause names the missed gate. The reopen route under `## A revert` is printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
@@ -202,11 +209,11 @@ verification and cleanup." Then stop.
 uvx --from chewcw-work-queue@latest work-queue wait --pr <n> --timeout 600 --interval 60
 ```
 
-Green exits 0. Red names the failing test. Investigate. Timeout names the recheck. Report and stop. Do not loop. Anything but a merged PR stops before the wait. Set the tool timeout above the wait timeout plus margin. Treat a killed tool call as a timeout.
+Green exits 0. Red names failing test. Investigate. Timeout names the recheck. Report and stop. Do not loop. Anything but a merged PR stops before the wait. Set the tool timeout above the wait timeout plus margin. Treat a killed tool call as a timeout.
 
-Run cleanup with `--delete-branch`. Copy its `copied`, `identical`, `conflict`, and `blocked` lines into the reply. The script accepts three proofs that the work is on base. Ancestry covers a merge commit, a rebase, or a fast-forward. An identical patch covers a squash merge. The same tree as base covers a rebase that rewrites every commit. A branch with a commit after the squash prints `kept (content not on <base>)` and stays. It holds work base does not. When the local base only lags `origin/<base>`, the line says so and names the pull. A forge merge reaches the remote first.
+Run cleanup with `--delete-branch`. Copy its `copied`, `identical`, `conflict`, and `blocked` lines into reply. The script accepts three proofs that the work is on base. Ancestry covers a merge commit, a rebase, or a fast-forward. An identical patch covers a squash merge. The same tree as base covers a rebase that rewrites every commit. A branch with a commit after the squash prints `kept (content not on <base>)` and stays. It holds work base does not. When the local base only lags `origin/<base>`, the line says so and names the pull. A forge merge reaches the remote first.
 
-Do not claim agent state lives in the main checkout unless those lines show it copied or identical.
+Do not claim agent state lives in main checkout unless those lines show it copied or identical.
 
 ## Common Rationalizations
 
@@ -221,5 +228,5 @@ Do not claim agent state lives in the main checkout unless those lines show it c
 
 ## Next skill
 
-- If the human asks for the release itself: `release` - say you switch to that skill. It owns version, tag, publish, and deploy.
-- After a merge is reported: `finish-branch` step 6 - pass the merge result. It owns post-merge verification and cleanup.
+- If the human asks for release itself: `release` - say you switch to that skill. It owns version, tag, publish, and deploy.
+- After a merge is reported: `finish-branch` step 6 - pass merge result. It owns post-merge verification and cleanup.

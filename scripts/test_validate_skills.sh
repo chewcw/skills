@@ -346,6 +346,8 @@ printf '%s\n' \
   'Render with `uvx --from chewcw-artefact@latest artefact format --kind pr-body --target issue`.' \
   'Fallback, for a run with no tool. Headings: What, Why, How, Merge, Tests, Review, Evidence.' \
   >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' 'Run `git diff --shortstat <base-branch>..HEAD`.' >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' 'A passed `branch_size` states the counts.' >> "$tmp/skills/ship/ship/SKILL.md"
 
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-to-issue/SKILL.md"
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-from-issue/SKILL.md"
@@ -356,6 +358,8 @@ printf '%s\n' 'include that version in your report' >> "$tmp/skills/review/secur
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/define/grill-to-spec/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Include that version in your report' >> "$tmp/skills/ship/finish-branch/SKILL.md"
+printf '%s\n' 'Run `git diff --shortstat <base-branch>..<feature-branch>`.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
+printf '%s\n' 'Say: "Branch size: <files> files, <lines> changed lines."' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 for spec in ship/release knowledge/documentation-and-adrs plan/master-plan; do name=${spec##*/}; printf '%s\n' '---' "name: $name" "description: fake $name" '---' > "$tmp/skills/$spec/SKILL.md"; done
 printf '%s\n' \
   'Render with `uvx --from chewcw-artefact@latest artefact format --kind release-notes --target file`.' \
@@ -602,7 +606,11 @@ for pair in \
   "review/security-review/SKILL.md|include that version in your report" \
   "define/grill-to-spec/SKILL.md|include that version in your report" \
   "define/intent-to-scopes/SKILL.md|include that version in your report" \
-  "ship/finish-branch/SKILL.md|Include that version in your report"; do
+  "ship/finish-branch/SKILL.md|Include that version in your report" \
+  "ship/finish-branch/SKILL.md|git diff --shortstat <base-branch>..<feature-branch>" \
+  "ship/finish-branch/SKILL.md|Branch size:" \
+  "ship/ship/SKILL.md|git diff --shortstat <base-branch>..HEAD" \
+  "ship/ship/SKILL.md|branch_size"; do
   file=${pair%%|*}
   needle=${pair#*|}
   restore
