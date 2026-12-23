@@ -28,6 +28,7 @@ USAGE = {
     "record": "record --issue N --artefact PATH",
     "comment": "comment --issue N --body-file F [--marker spec|triage]",
     "edit-body": "edit-body --issue N --body-file F",
+    "sync-spec": "sync-spec --spec F [--outside-reason TEXT]",
     "publish-spec": "publish-spec --spec F (--new --kind K --priority P | --issue N [--kind K] [--priority P]) [--topic T] [--label L] [--outside-reason TEXT]",
     "recover-spec": "recover-spec --issue N [--write]",
     "revise-spec": "revise-spec --issue N --spec PATH --reason TEXT",
@@ -86,6 +87,7 @@ DISPATCH["create"] = commands.cmd_create
 DISPATCH["record"] = commands.cmd_record
 DISPATCH["comment"] = commands.cmd_comment
 DISPATCH["edit-body"] = commands.cmd_edit_body
+DISPATCH["sync-spec"] = commands.cmd_sync_spec
 DISPATCH["publish-spec"] = commands.cmd_publish_spec
 DISPATCH["recover-spec"] = commands.cmd_recover_spec
 DISPATCH["move"] = commands.cmd_move

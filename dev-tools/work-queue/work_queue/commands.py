@@ -588,6 +588,34 @@ def _normalize_spec_for_duplicate(text: str, n: int) -> str:
     return "\n".join(collapsed)
 
 
+def _normalize_spec_for_sync(text: str, n: int) -> str:
+    """Remove only the close-out line and an empty trailing Further Notes heading.
+
+    Line endings are normalized to LF. Blank runs stay as they are.
+    Trailing blank lines outside the removed heading stay as they are.
+    """
+    close_line = _close_out_line(n)
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    ended_with_newline = text.endswith("\n")
+    lines = [ln for ln in text.split("\n") if ln != close_line]
+    removed_heading = False
+    while True:
+        end = len(lines)
+        while end > 0 and lines[end - 1].strip() == "":
+            end -= 1
+        if end == 0 or lines[end - 1].strip() != "## Further Notes":
+            break
+        end -= 1
+        while end > 0 and lines[end - 1].strip() == "":
+            end -= 1
+        lines = lines[:end]
+        removed_heading = True
+    body = "\n".join(lines)
+    if removed_heading and ended_with_newline and body and not body.endswith("\n"):
+        body += "\n"
+    return body
+
+
 def cmd_move(args, dry):
     n = _opt(args, "--issue")
     to = _opt(args, "--to")
@@ -1202,6 +1230,53 @@ def cmd_edit_body(args, dry) -> int:
     if readback is None or heading not in readback:
         errors.drift(f"the body of #{issue} does not carry: {heading}")
     print(f"edited #{issue}")
+    return 0
+
+
+def cmd_sync_spec(args, dry) -> int:
+    path = _opt(args, "--spec") or ""
+    outside_reason = _opt(args, "--outside-reason")
+    _unknown(args, {"--spec", path, "--outside-reason", outside_reason})
+    if not path:
+        errors.die("usage: work-queue sync-spec --spec F [--outside-reason TEXT]")
+    if not Path(path).is_file():
+        errors.die(f"no such spec file: {path}")
+    gates.gate_spec_location(path, outside_reason)
+    issue = artefacts.frontmatter_field(path, "issue")
+    if not issue or issue in ("0", "none"):
+        errors.die(f"spec at {path} names no issue; sync needs an issue: field")
+    if not issue.isdigit():
+        errors.die(f"spec issue field is not a number: {issue}")
+    spec_in = artefacts.frontmatter_field(path, "spec_in")
+    if spec_in != "body":
+        errors.die(f"spec at {path} is not published in an issue body (spec_in: {spec_in or 'missing'})")
+    topic = artefacts.frontmatter_field(path, "topic")
+    if not topic:
+        errors.die(f"spec has no 'topic': {path}")
+    body = _normalize_spec_for_sync(artefacts.body_without_frontmatter(path), int(issue))
+    if not artefacts.first_heading(body):
+        errors.die(f"spec body has no heading: {path}")
+    marked = "<!-- spec: " + topic + " -->\n\n" + body
+    if len(marked.encode()) > 65536:
+        errors.die(f"marked spec is {len(marked.encode())} bytes; the limit is 65536 bytes: {path}")
+    tracker.get().preflight()
+    current = tracker.get().get_issue(int(issue))
+    if current is None:
+        errors.envfail(f"could not read #{issue}")
+    current_body = current.get("body") or ""
+    already = _normalize_spec_for_sync(current_body, int(issue)) == _normalize_spec_for_sync(marked, int(issue))
+    if already:
+        print(f"already synced #{issue}")
+        return 0
+    if dry:
+        print(f"would: sync #{issue} body from {path}")
+        return 0
+    tracker.get().set_body(issue, marked, dry)
+    read = tracker.get().get_issue(int(issue))
+    readback = (read or {}).get("body") or ""
+    if _normalize_spec_for_sync(readback, int(issue)) != _normalize_spec_for_sync(marked, int(issue)):
+        errors.drift(f"the body of #{issue} does not carry the synced spec")
+    print(f"synced #{issue} to {path} (spec_in: body)")
     return 0
 
 

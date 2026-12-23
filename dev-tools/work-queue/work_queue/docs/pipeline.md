@@ -124,8 +124,8 @@ close lines, and writes nothing.
 ## Tracker writes
 
 Every tracker write goes through this command. A skill never runs `gh` to create an issue,
-comment on one, or rewrite a body: it calls `create`, `comment`, `edit-body`, `publish-spec`,
-`recover-spec` or `release`.
+comment on one, or rewrite a body: it calls `create`, `comment`, `edit-body`, `sync-spec`,
+`publish-spec`, `recover-spec` or `release`.
 An edge between two issues goes through it as well:
 `work-queue link --issue N --blocked-by M` records order.
 `work-queue link --issue N --parent M` records containment.
@@ -149,6 +149,7 @@ An edge between two issues goes through it as well:
   refuses when that issue already has a spec file, so one issue keeps one recovered file.
 - **Where the spec lives.** `publish-spec` posts or places the marked spec and completes the route in the same command. `--new` puts the spec in the issue body and `--issue` posts it as a comment. `move --to agent:plan` accepts either form.
 - publish-spec publishes a ready spec, records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line.
+- sync-spec rewrites the issue body from a body-published spec file. It posts no comment and changes no label or rung. A matching body is a no-op success.
 - `revise-spec` records a human rejection of a ready spec. It sets `status: draft` and `gate: failed — rejected by human: <reason>`, posts one `<!-- spec-reject: topic=<topic> rev=<revision> -->` comment with the reason and the note that the previous plan no longer applies, moves the issue to `agent:spec`, and clears the assignee on that move. A retry posts no duplicate comment and leaves a new assignee in place.
 - **A retry adopts its open issue.** `publish-spec --new` reads the open issues before it creates one. An open issue whose body equals the marked spec text is adopted when it is the only match, and two or more matches exit 1. The issue number is recorded in the spec file before labels attach, and a label failure exits 3 naming the retry command. A closed issue with the same body does not block a new one.
 - **An edge is written and read back.** `link` resolves the other issue's id on the

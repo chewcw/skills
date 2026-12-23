@@ -51,6 +51,7 @@ transient failure is visible even when the retry succeeds.
     work-queue create --title T --body-file F [--kind K] [--priority P] [--park LABEL] [--label L] [--allow-duplicate]
     work-queue comment --issue N --body-file F [--marker spec|triage]
     work-queue edit-body --issue N --body-file F
+    work-queue sync-spec --spec F [--outside-reason TEXT]
     work-queue link --issue N --blocked-by M   record that one issue waits on another
     work-queue link --issue N --parent M       record that one issue belongs to another
     work-queue kind --issue N --to kind:bug|kind:feature|kind:task
@@ -76,6 +77,8 @@ the same run when all children are closed, and stops at a planned parent.
 publish-spec publishes a ready spec and routes it in one command. A new issue requires --kind and --priority. An existing issue uses its labels; flags fill a missing label and a conflicting flag is refused. --label accepts extra labels only. The command posts the triage marker when absent, moves the issue to agent:plan, appends the close-out line, verifies the result, and prints the report.
 
 `revise-spec` records a human rejection of a ready spec, posts the reason on the issue, and moves the issue to `agent:spec`. A retry posts no duplicate comment and leaves a new assignee in place.
+
+`sync-spec` rewrites the body of the issue a body-published spec names. It reads the issue and `spec_in` from the spec file. It posts no comment and changes no label or rung. A matching body is a no-op success.
 
 `publish-spec --new` is safe to retry. It adopts an open issue whose body is the same marked spec and records the issue in the spec file before it attaches labels. A label failure exits 3 naming the retry command.
 

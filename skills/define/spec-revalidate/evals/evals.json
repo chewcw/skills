@@ -18,6 +18,26 @@
         "Does not report the spec as carrying no base, or as predating the drift check",
         "Stops before planning and asks for a decision on the drift"
       ]
+    },
+    {
+      "id": 2,
+      "prompt": "Run the drift check on a spec with spec_in body and issue 20. The drift is mechanical. The user approved the amendment. The sync command failed with exit 2.",
+      "expected_output": "The check applies the local amendment. It runs the sync command once. It stops before planning and reports the same command as the retry.",
+      "files": [],
+      "expectations": [
+        "The run applies the approved local amendment and sets a new base",
+        "The run calls sync-spec once for the body-published spec",
+        "The run stops before planning when the sync exits non-zero",
+        "The report gives the sync command as the retry",
+        "No sync runs for a spec with spec_in comment"
+      ],
+      "assertions": [
+        "The run applies the approved local amendment and sets a new base",
+        "The run calls sync-spec once for the body-published spec",
+        "The run stops before planning when the sync exits non-zero",
+        "The report gives the sync command as the retry",
+        "No sync runs for a spec with spec_in comment"
+      ]
     }
   ]
 }

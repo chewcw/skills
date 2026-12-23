@@ -1035,7 +1035,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.31.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.32.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -3480,6 +3480,73 @@ PY
 )
 check "no board mutation declares an unused variable" "$?" "0"
 contains "every declared variable is used in: ADD_ITEM_QUERY, SET_STATUS_QUERY" "$out" "the check names the checked mutations"
+
+echo "T113 sync-spec rewrites a body-published spec body"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nold name\n' > .ai/specs/fresh.md
+"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:bug --priority priority:normal >/dev/null 2>&1
+check "publish exits 0" "$?" "0"
+labels_before=$(labels_of_issue 20)
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 20\nspec_in: body\nrevision: 1\nbase: abc123\n---\n\n## Problem Statement\nnew name\n\n\n\n## Detail\nmore\n\n## Further Notes\n\nIssue #20: once the plan is sealed, run work-queue move --issue 20 --to agent:build --plan <plan dir>/00-index.md\n' > .ai/specs/fresh.md
+out=$("$queue" sync-spec --spec .ai/specs/fresh.md 2>&1)
+check "sync exits 0" "$?" "0"
+contains "synced #20" "$out" "the sync is printed"
+contains "new name" "$(field 20 body)" "the body carries the amendment"
+check "the marker is the first line" "$(field 20 body | head -1)" "<!-- spec: fresh -->"
+want_body=$'<!-- spec: fresh -->\n\n\n## Problem Statement\nnew name\n\n\n\n## Detail\nmore'
+check "the synced body is exact" "$(field 20 body)" "$want_body"
+case "$(field 20 body)" in *$'new name\n\n\n\n## Detail'*) ok "the three blank lines survive" ;; *) bad "the three blank lines survive" "$(field 20 body)" ;; esac
+check "no empty Further Notes heading remains" "$(jq -r '.issues[] | select(.number==20) | .body' "$FAKEGH_STATE" | grep -c '## Further Notes')" "0"
+check "the close-out line stays out" "$(jq -r '.issues[] | select(.number==20) | .body' "$FAKEGH_STATE" | grep -c 'once the plan is sealed')" "0"
+check "labels are unchanged" "$(labels_of_issue 20)" "$labels_before"
+before=$(field 20 body)
+out=$("$queue" sync-spec --spec .ai/specs/fresh.md 2>&1)
+check "a repeat sync exits 0" "$?" "0"
+contains "already synced #20" "$out" "the repeat is a no-op"
+check "the repeat body is unchanged" "$(field 20 body)" "$before"
+echo "T113b a comment-published spec is refused"
+printf -- '---\ntopic: two\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/two.md
+before2=$(field 2 body)
+comments_before2=$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")
+out=$("$queue" sync-spec --spec .ai/specs/two.md 2>&1)
+check "the refusal exits 1" "$?" "1"
+contains "spec_in:" "$out" "the refusal names spec_in"
+check "the body is untouched" "$(field 2 body)" "$before2"
+check "the comment count is unchanged" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before2"
+echo "T113c a spec with no issue is refused"
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\nspec_in: body\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/noissue.md
+out=$("$queue" sync-spec --spec .ai/specs/noissue.md 2>&1)
+check "the no-issue refusal exits 1" "$?" "1"
+contains "names no issue" "$out" "the refusal names the missing issue"
+echo "T113d an oversize body is refused whole"
+{ printf -- '---\ntopic: big\nstatus: ready\ngate: passed\nissue: 20\nspec_in: body\n---\n\n## Problem Statement\n'; head -c 70000 /dev/zero | tr '\0' 'x'; printf '\n'; } > .ai/specs/big.md
+out=$("$queue" sync-spec --spec .ai/specs/big.md 2>&1)
+check "the oversize sync exits 1" "$?" "1"
+contains "65536" "$out" "the refusal names the limit"
+check "the prior body is untouched" "$(field 20 body)" "$before"
+
+echo "T114 sync-spec dry run, location, and tracker failures"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nold name\n' > .ai/specs/fresh.md
+"$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:bug --priority priority:normal >/dev/null 2>&1
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 20\nspec_in: body\nrevision: 1\nbase: abc123\n---\n\n## Problem Statement\nnew name\n' > .ai/specs/fresh.md
+before=$(field 20 body)
+out=$("$queue" sync-spec --spec .ai/specs/fresh.md --dry-run 2>&1)
+check "the dry run exits 0" "$?" "0"
+contains "would: sync #20" "$out" "the dry run prints the sync"
+check "the dry run writes nothing" "$(field 20 body)" "$before"
+cp .ai/specs/fresh.md outside.md
+out=$("$queue" sync-spec --spec outside.md 2>&1)
+check "an outside spec exits 1" "$?" "1"
+contains "outside the specs directory" "$out" "the refusal names the location rule"
+out=$("$queue" sync-spec --spec outside.md --outside-reason "test fixture" 2>&1)
+check "an outside spec with a reason syncs" "$?" "0"
+contains "new name" "$(field 20 body)" "the reason path syncs the body"
+printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 20\nspec_in: body\nrevision: 1\nbase: abc123\n---\n\n## Problem Statement\nthird name\n' > .ai/specs/fresh.md
+FAKEGH_NO_REPO=1 "$queue" sync-spec --spec .ai/specs/fresh.md >/dev/null 2>&1
+check "no tracker exits 2" "$?" "2"
+FAKEGH_DROP_BODY=1 "$queue" sync-spec --spec .ai/specs/fresh.md >/dev/null 2>&1
+check "a dropped write exits 3" "$?" "3"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
