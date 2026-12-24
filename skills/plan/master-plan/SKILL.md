@@ -48,7 +48,7 @@ later change:
 - You are about to build the work yourself in this session. Use `writing-plans`, which writes an execution plan with tasks.
 - No boundary is agreed yet and the idea is still a wish. Use `intent-to-scopes` first.
 - You are asked what the work will cost, how long it will take, or who should do it. Sizing belongs to the people who do the work. This skill produces the technical scope they size from. A number written would be yours, not theirs.
-- One file, obvious fix, no handoff.
+- One file, fix, no handoff.
 
 **Do not write into the execution-plans directory (`uvx --from chewcw-ai-path@latest ai-path plans` names it).** That directory belongs to execution plans and is parsed by `writing-plans`, `subagent-driven-development`, and `work-queue`. A master plan there is read as an executable plan by three tools.
 
@@ -203,7 +203,7 @@ Default: no seal. The version folder stays open and unsealed.
 - Adding a node to a `mermaid` block and not to the prose. The human reads the picture, the agent reads the paragraph, and they finish with different facts.
 - Listing nine quality categories with a target each because the list exists. Six `[no target — reason]` lines say more than nine invented targets, at less cost.
 - A risk table with probability and impact columns. Nobody measured either number. A reader treats the score as data. Trigger, mitigation, phase says what the receiver can act on.
-- Reading proof of handoff as a formality. If they never built from a checkout or rolled back, they received documents, not a system. The first test is then production.
+- Reading proof of handoff as a formality. If they never built from a clean checkout or rolled back, they received documents, not a system. The first test is then production.
 - Letting `03 § Data` mark every entity `new` to stay clear of `MIGRATION_UNDECLARED`. Existing rows are the migration, and the flag is a fact about the data rather than a checkbox.
 - Writing a vocabulary of thirty terms. It is a glossary for words whose meaning narrows inside this initiative, ten at most.
 - Filling `§ Current state` with the history of the problem. Three bullets: who uses it, what exists, what must not break.
