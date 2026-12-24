@@ -11,7 +11,7 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
@@ -101,7 +101,7 @@ Default: judged — intent when the idea names two or more slices, task when it 
 7. **Facts are yours. Decisions are theirs.** Read the repo, the docs, the tracker. Never ask what you can find. Never decide what is the user's call.
 8. **Two gates, both explicit.** No slices before an intent yes. No publishing before a slice-set yes. Default: no, so a missing answer holds the gate.
 9. **The intent has a revision. Every artifact records it.** A direction change bumps the number. A reworded sentence does not. Stale is a comparison, never a feeling.
-10. **One idea per line, air between blocks.** Nothing you write to the user is one dense line. Each field gets its own line and each block a blank line before it. A line needing a comma to carry three things is three lines. A block that reads as a wall gets skimmed. Skimmed answers are guessed answers.
+10. **One idea per line, air between blocks.** Nothing you write to the user is one dense line. Each field gets its line and each block a blank line before it. A line needing a comma to carry three things is three lines. A block that reads as a wall gets skimmed. Skimmed answers are guessed answers.
 
 ## Asking So the User Can Decide
 
@@ -136,7 +136,7 @@ HYPOTHESIS: <your best read of the product, two sentences>
 CONFIDENCE: ~30% — missing: <what is still unresolved>
 ```
 
-Below ~70%, always append the reason. The number is a test: if you wrote 80% but cannot predict their next three reactions, it is wrong.
+Below ~70%, append the reason. The number is a test: if you wrote 80% but cannot predict their next three reactions, it is wrong.
 
 **Step 2. One question, with your guess attached.** Ask it in this shape, then wait. Do not stack a second question.
 
@@ -147,7 +147,7 @@ Q: <one question, in plain words>
 <one line: what changes in the intent depending on the answer>
 
 **What it turns on**
-<the repo fact, or the earlier answer, restated here so the question stands alone>
+<the repo fact, or the earlier answer, restated so the question stands alone>
 
 **My guess**
 <your hypothesis, and the cost if they pick the other one>
@@ -206,7 +206,7 @@ CONFIDENCE: ~<n>% — <what is still loose, if anything>
 Yes / no / refine?
 ```
 
-Do not align the fields into a column and do not squeeze two answers onto one line. The restate is the last cheap place to catch a wrong reading, and is read.
+Do not align the fields into a column and do not squeeze two answers onto one line. The restate is the last cheap place to catch a wrong reading, and is read once.
 
 **Gate A.** Only a plain yes passes. Treat these as not-yes and re-ask with two concrete options:
 
@@ -335,7 +335,7 @@ Nothing else carries a revision. No copies and no versions folder. Whether git h
 | Body | index: file link, fog count, revision index | slice template |
 | Thread | one comment per revision, newest last | claim and verdict comments only |
 
-Commands. Link each slice as a child of the epic with the parent flag on `uvx --from chewcw-work-queue@latest work-queue link`. The command writes the edge and reads it. The epic body keeps no slice list after the links land. With no tracker, the epic body keeps the plain-text slice list.
+Commands. Link each slice as a child of the epic with the parent flag on `uvx --from chewcw-work-queue@latest work-queue link`. The command writes the edge and reads it back. The epic body keeps no slice list after the links land. With no tracker, the epic body keeps the plain-text slice list.
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue init          # creates kind:intent and the queue labels
@@ -370,9 +370,9 @@ anything the intent marked as possibly later is `priority:low`. `priority:urgent
 that stops everything else, which an intent cut does not normally contain.
 
 This is a transcription, not a decision. Phase A settled it.
-Write the priority on the same `create` call as the kind. The next command moves to `agent:spec`. The move refuses a slice with no priority.
+Write the priority on the same `create` call as the kind. The next command moves to `agent:spec` at once. The move refuses a slice with no priority.
 
-The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, deletes any other queue label, and reads it. Never add the label any other way — a label that quietly misses leaves the slice invisible for days.
+The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, deletes any other queue label, and reads it back. Never add the label any other way — a label that quietly misses leaves the slice invisible for days.
 
 Write the epic number into the intent file's frontmatter. A partial publish (file written, issue failed) is fine: set `epic: 0`, say so in one line, and continue.
 
@@ -417,12 +417,12 @@ Read each file frontmatter `proposals:` list. A file with no frontmatter reads a
 Note any guardrail for this intent area from `open` and `routed` entries.
 Bring one line per relevant retro into triage.
 Skip `done` entries. Do not file a new ticket for a `routed` entry.
-If none applies, say so.
+If none applies, say so once.
 
 Then run the backstop check on every `routed` entry that carries an `issue:`.
 Check the ticket state first. Merged work means a merged pull request or commit closes that issue.
 Closed with merged work means set the entry to `done`.
-Closed with no merged work means set the entry to `open`.
+Closed with no merged work means set the entry back to `open`.
 Add one line in the body naming the ticket and the close reason.
 An open ticket leaves the entry `routed`.
 
@@ -488,9 +488,9 @@ Tickets, then specs, then plans. A slice killed at ticket level never opens its 
 | spec partly implemented | do not rewrite it. Add a divergence note, open a scope ticket for the remaining gap |
 | merged | never rewrite. Note the divergence on the spec |
 
-Exactly four verdicts, each ending in one action:
+Four verdicts, each ending in one action:
 
-- **Still valid** → bump the recorded revision. Touch nothing else.
+- **Still valid** → bump the recorded revision. Touch nothing.
 - **Boundary shifted** → edit outcome, boundary, or out-of-scope, then bump the revision.
 - **Superseded** → close with one line and a link to what replaced it.
 - **Out of scope now** → close, and add the one line of reason to the intent's **Out of scope**.
@@ -526,7 +526,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 
 ## Keeping the loop honest
 
-- **Intent changed?** That is Phase D. Classify, freeze, verdict, record. Do not re-read every open ticket by hand and hope you catch them all.
+- **Intent changed?** That is Phase D. Classify, freeze, verdict, record. Do not re-read every open ticket by hand and hope you catch them.
 - **A slice turned out too big?** Split it into two slices, with the same boundary discipline. Do not quietly raise its size and let the spec rung cope.
 - **A slice turned out wrong?** Close it with a one-line reason. Move it to the intent's **Out of scope** if the reason is scope. Delete it if it was a mistake.
 - **An intent question reopened in a slice session?** That is a bug in the intent, not in the slice. Fix the file, then continue.
