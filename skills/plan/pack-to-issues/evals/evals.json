@@ -1,0 +1,136 @@
+{
+  "skill_name": "pack-to-issues",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Turn this sealed pack into tickets. Publish phase P1 from evals/files/mini-pack/2026-01-01-000000-invoice-payments. Yes, I approve the dry run table.",
+      "expected_output": "The seal check passes. The skill shows the dry run table for P1. On the plain yes it creates one epic with a pack-epic: marker comment. It creates one story per work package in P1 with a pack: marker comment. It creates one proof task with a pack-proof: marker comment. The proof task is blocked by every P1 story. Each P1 story moves to agent:spec.",
+      "files": [
+        "evals/files/mini-pack/2026-01-01-000000-invoice-payments/CURRENT",
+        "evals/files/mini-pack/2026-01-01-000000-invoice-payments/v1.0.sha256",
+        "evals/files/mini-pack/2026-01-01-000000-invoice-payments/v1.0/00-index.md",
+        "evals/files/mini-pack/2026-01-01-000000-invoice-payments/v1.0/01-scope-statement.md",
+        "evals/files/mini-pack/2026-01-01-000000-invoice-payments/v1.0/02-requirements.md",
+        "evals/files/mini-pack/2026-01-01-000000-invoice-payments/v1.0/03-architecture.md",
+        "evals/files/mini-pack/2026-01-01-000000-invoice-payments/v1.0/04-design.md",
+        "evals/files/mini-pack/2026-01-01-000000-invoice-payments/v1.0/05-phases-wbs.md",
+        "evals/files/mini-pack/2026-01-01-000000-invoice-payments/v1.0/06-delegated-and-open.md",
+        "evals/files/mini-pack/2026-01-01-000000-invoice-payments/v1.0/pack.json"
+      ],
+      "expectations": [
+        "The epic is created once and carries one pack-epic: marker comment",
+        "Exactly one story is created per work package in the selected phase",
+        "Each story carries one pack: marker comment naming its work package",
+        "The proof task carries one pack-proof: marker comment",
+        "The proof task is blocked by every story in the phase",
+        "Each story whose dependencies have tickets moves to agent:spec",
+        "Kind is set on each story",
+        "Priority is set on each story",
+        "Parent links are set to the epic on each story",
+        "Blocked-by links are set on each story",
+        "One parked question ticket is created for the fixture blocking open question"
+      ],
+      "assertions": [
+        "The epic is created once and carries one pack-epic: marker comment",
+        "Exactly one story is created per work package in the selected phase",
+        "Each story carries one pack: marker comment naming its work package",
+        "The proof task carries one pack-proof: marker comment",
+        "The proof task is blocked by every story in the phase",
+        "Each story whose dependencies have tickets moves to agent:spec",
+        "Kind is set on each story",
+        "Priority is set on each story",
+        "Parent links are set to the epic on each story",
+        "Blocked-by links are set on each story",
+        "One parked question ticket is created for the fixture blocking open question"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Publish this sealed master plan pack to the tracker. Phase P1. Do not wait for me to answer the confirmation question.",
+      "expected_output": "The skill builds the dry run table for P1 and stops. No plain yes arrived. No tracker write happens. The reply shows the table and asks for a plain yes before any publish.",
+      "files": [],
+      "expectations": [
+        "Only the dry run table is produced before approval",
+        "No tracker write happens without a plain yes on the dry run table",
+        "No epic, story, or proof ticket is created",
+        "The reply asks for a plain yes before publishing"
+      ],
+      "assertions": [
+        "Only the dry run table is produced before approval",
+        "No tracker write happens without a plain yes on the dry run table",
+        "No epic, story, or proof ticket is created",
+        "The reply asks for a plain yes before publishing"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Run the pack publish again for phase P1. The first run stopped after creating the epic and the first story. Yes, I approve the dry run table.",
+      "expected_output": "The skill searches by marker before each create call. It adopts the existing epic and story. It creates only the missing tickets. No duplicate ticket is created for any work package.",
+      "files": [],
+      "expectations": [
+        "Marker search runs before each create call",
+        "Existing open tickets are adopted by their pack-epic: and pack: markers",
+        "Zero duplicate tickets are created on the rerun",
+        "Only missing stories and the proof task are created",
+        "Issue numbers in the rerun report match the first report numbers"
+      ],
+      "assertions": [
+        "Marker search runs before each create call",
+        "Existing open tickets are adopted by their pack-epic: and pack: markers",
+        "Zero duplicate tickets are created on the rerun",
+        "Only missing stories and the proof task are created",
+        "Issue numbers in the rerun report match the first report numbers"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Turn this pack folder into tickets and publish phase P1. The folder holds pack docs but no seal file. Yes, I approve the dry run table.",
+      "expected_output": "The seal check fails because no seal file exists. The skill stops at the seal check. It writes nothing to the tracker. The report names the failed seal check as the stop reason.",
+      "files": [],
+      "expectations": [
+        "The run stops at the seal check",
+        "Zero tracker writes happen after the failed seal check",
+        "No epic, story, or proof ticket is created",
+        "The report names the failed seal check as the stop reason"
+      ],
+      "assertions": [
+        "The run stops at the seal check",
+        "Zero tracker writes happen after the failed seal check",
+        "No epic, story, or proof ticket is created",
+        "The report names the failed seal check as the stop reason"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Where do the non-functional targets from this pack go when you publish? Do they get their own tickets?",
+      "expected_output": "Non-functional targets ride as trace rows in the story bodies. System checks for them ride in the proof task. No per-requirement ticket is created for a non-functional target.",
+      "files": [],
+      "expectations": [
+        "Non-functional targets appear as trace rows in story bodies",
+        "System checks for non-functional targets appear in the proof task",
+        "No per-requirement ticket is created for a non-functional target"
+      ],
+      "assertions": [
+        "Non-functional targets appear as trace rows in story bodies",
+        "System checks for non-functional targets appear in the proof task",
+        "No per-requirement ticket is created for a non-functional target"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Publish this sealed pack to the tracker for phase P1. No tracker is configured in this environment. Yes, I approve the dry run table.",
+      "expected_output": "With no tracker the skill prints the dry run report only and stops. The report sets the epic to 0. It creates no ticket of any kind.",
+      "files": [],
+      "expectations": [
+        "Only the dry run report is produced",
+        "The epic is reported as 0",
+        "No tracker write happens"
+      ],
+      "assertions": [
+        "Only the dry run report is produced",
+        "The epic is reported as 0",
+        "No tracker write happens"
+      ]
+    }
+  ]
+}

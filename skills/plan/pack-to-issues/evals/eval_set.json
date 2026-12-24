@@ -1,0 +1,26 @@
+[
+  {
+    "query": "Turn this sealed pack into tickets.",
+    "should_trigger": true
+  },
+  {
+    "query": "Publish this master plan to the tracker.",
+    "should_trigger": true
+  },
+  {
+    "query": "Make stories from this pack.",
+    "should_trigger": true
+  },
+  {
+    "query": "Write a spec for this ticket.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a plan from this spec.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review this branch before merge.",
+    "should_trigger": false
+  }
+]
