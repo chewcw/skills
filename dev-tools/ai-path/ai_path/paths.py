@@ -27,7 +27,7 @@ KINDS = {
     "research": (".ai/research", "research-and-report", "the human"),
     "ideas": (".ai/ideas", "idea-refine", "the human"),
     "roadmap": ("docs/roadmap", "project-roadmap", "the human"),
-    "plan-pack": ("docs/plan", "master-plan", "the receiving team"),
+    "plan-pack": ("docs/plan", "master-plan", "master-plan, pack-to-issues"),
     "decisions": (".ai/decisions", "documentation-and-adrs", "grill-to-spec, spec-from-issue, writing-plans, code-review"),
     "glossary": ("docs/glossary", "glossary", "grill-to-spec, spec-from-issue, writing-plans, executing-plans, subagent-driven-development, code-review, documentation-and-adrs, intent-to-scopes, master-plan, spec-to-issue"),
     "study": (".study", "study-codebase", "the human"),
