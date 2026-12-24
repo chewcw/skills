@@ -37,7 +37,8 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/define/spec-from-issue" \
   "$tmp/skills/define/spec-from-issue/references" \
   "$tmp/skills/plan/architect" \
-  "$tmp/skills/plan/arena"
+  "$tmp/skills/plan/arena" \
+  "$tmp/skills/plan/pack-to-issues"
 for d in build/test-driven-development/references define/grill-to-spec review/dual-blind-review review/security-review review/verify-completion ship/demo-evidence ship/ship ship/release knowledge/documentation-and-adrs plan/master-plan intake/triage/references; do
   mkdir -p "$tmp/skills/$d"
 done
@@ -298,6 +299,15 @@ uvx --from chewcw-ai-path@latest ai-path evidence
 uvx --from chewcw-artefact@latest artefact proof run
 MD
 
+cat > "$tmp/skills/plan/pack-to-issues/SKILL.md" <<'MD'
+---
+name: pack-to-issues
+description: publishes a pack as issues
+---
+
+Link each ticket as a child of the epic.
+MD
+
 MSG_NOTE='Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report.'
 add_msg() {
   dir=$1; shift
@@ -397,7 +407,7 @@ restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "24 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "25 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -713,6 +723,10 @@ restore
 drop_needle define/intent-to-scopes/SKILL.md "as a child of the epic"
 run_gate; check "a lost epic link needle exits 1" "$code" "1"
 check_contains "the refusal names the define skill" "$out" "intent-to-scopes/SKILL.md"
+reset_gate
+restore
+drop_needle plan/pack-to-issues/SKILL.md "as a child of the epic"
+run_gate; check "a lost pack-to-issues epic link needle exits 1" "$code" "1"
 reset_gate
 restore
 drop_needle intake/triage/SKILL.md "child of one umbrella parent"

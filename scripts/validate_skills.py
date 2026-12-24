@@ -662,6 +662,11 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "uvx --from chewcw-artefact@latest artefact format --kind pack-index --target file",
         ],
     },
+    "pack-to-issues": {
+        "SKILL.md": [
+            "as a child of the epic",
+        ],
+    },
     "glossary": {
         "SKILL.md": [
             "uvx --from chewcw-artefact@latest artefact format --kind glossary --target file",
