@@ -511,6 +511,9 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "including any directory you did not create",
             "git status --short",
             "git show --stat HEAD",
+            "names the timeout value for this task",
+            "report the blocked command and stop",
+            "Never report the full suite green after a timeout",
         ],
     },
     "executing-plans": {
@@ -527,6 +530,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "no reviewer can be dispatched",
             "uvx --from chewcw-artefact@latest artefact plan progress",
             "uvx --from chewcw-artefact@latest artefact plan verify",
+            "report the blocked command and stop",
+            "Never report the full suite green after a timeout",
         ],
     },
     "intent-to-scopes": {
@@ -629,6 +634,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "SKILL.md": [
             "uvx --from chewcw-artefact@latest artefact format --kind inline --target file",
             "uvx --from chewcw-artefact@latest artefact format --kind gate --target issue",
+            "report the blocked command and stop",
+            "Never report the full suite green after a timeout",
         ],
         "references/entry-gate.md": [
             "uvx --from chewcw-artefact@latest artefact format --kind gate --target issue",

@@ -112,6 +112,13 @@ Write your full report to [REPORT_FILE] in the plan's scratch dir.
 Never delete or move it, including any directory you did not create.
 Commit proof: `git status --short` is empty after the final commit.
 Commit proof: `git show --stat HEAD` names the files this task changed.
+Run the full suite and every build command under a timeout. The
+dispatch names the timeout value for this task. If a test command
+already has a timeout, skip the wrapper. Do not set a second timeout
+on one command. On timeout, report the blocked command and stop. Use
+`DONE_WITH_CONCERNS` only when the rest of the work is complete and
+focused runs prove it. Otherwise report `BLOCKED`.
+Never report the full suite green after a timeout.
 MD
 
 cat > "$tmp/skills/build/executing-plans/SKILL.md" <<'MD'
@@ -134,6 +141,10 @@ A worktree's `.ai/` is a symlink to the main checkout's. Never delete or move it
 If missing, or no reviewer can be dispatched, self-review the diff.
 Use `uvx --from chewcw-artefact@latest artefact plan progress` for every ledger write. Run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>` before Task 1.
 MD
+printf '%s\n' \
+  'On timeout, report the blocked command and stop.' \
+  'Never report the full suite green after a timeout.' \
+  >> "$tmp/skills/build/executing-plans/SKILL.md"
 
 cat > "$tmp/skills/build/git-worktrees/SKILL.md" <<'MD'
 ---
@@ -319,6 +330,10 @@ printf '%s\n' \
   'Render with `uvx --from chewcw-artefact@latest artefact format --kind inline --target file`.' \
   'Render with `uvx --from chewcw-artefact@latest artefact format --kind gate --target issue`.' \
   'Fallback, for a run with no tool. Inline sections: Objective, Boundary, Success criteria, Testing, Tasks. Fields: topic, status, repo, date. Gate sections: Outcome, Boundary, Notes.' \
+  >> "$tmp/skills/build/test-driven-development/SKILL.md"
+printf '%s\n' \
+  'On timeout, report the blocked command and stop.' \
+  'Never report the full suite green after a timeout.' \
   >> "$tmp/skills/build/test-driven-development/SKILL.md"
 printf '%s\n' \
   'uvx --from chewcw-artefact@latest artefact format --kind gate --target issue' \
@@ -580,6 +595,32 @@ drop_needle build/subagent-driven-development/implementer-prompt.md "git show --
 run_gate; check "a lost stat-proof needle exits 1" "$code" "1"
 check_contains "the refusal names the prompt file" "$out" "implementer-prompt.md"
 check_contains "the refusal names the lost stat token" "$out" "git show --stat HEAD"
+reset_gate
+restore
+
+# The timeout guard: dropping a timeout token must fail the gate.
+echo "timeout guard"
+reset_gate
+restore
+drop_needle build/subagent-driven-development/implementer-prompt.md "names the timeout value for this task"
+run_gate; check "a lost timeout-value needle exits 1" "$code" "1"
+check_contains "the refusal names the prompt file" "$out" "implementer-prompt.md"
+check_contains "the refusal names the timeout token" "$out" "names the timeout value for this task"
+reset_gate
+restore
+drop_needle build/subagent-driven-development/implementer-prompt.md "Never report the full suite green after a timeout"
+run_gate; check "a lost timeout-stop needle exits 1" "$code" "1"
+check_contains "the refusal names the stop token" "$out" "Never report the full suite green after a timeout"
+reset_gate
+restore
+drop_needle build/test-driven-development/SKILL.md "report the blocked command and stop"
+run_gate; check "a lost TDD timeout needle exits 1" "$code" "1"
+check_contains "the refusal names the TDD file" "$out" "test-driven-development/SKILL.md"
+reset_gate
+restore
+drop_needle build/executing-plans/SKILL.md "report the blocked command and stop"
+run_gate; check "a lost executing-plans timeout needle exits 1" "$code" "1"
+check_contains "the refusal names the executing-plans file" "$out" "executing-plans/SKILL.md"
 reset_gate
 restore
 

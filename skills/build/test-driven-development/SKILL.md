@@ -25,11 +25,11 @@ NO PRODUCTION CODE WITHOUT A FAILING TEST THAT DEMANDS IT
 A test that was never seen to fail proves nothing. Code written before its
 test is written to satisfy a guess, not a behavior.
 
-Planned work does not skip this skill. A `writing-plans` task file embeds the cycle as Steps 1-4. This skill governs how those steps run.
+Planned work does not skip this skill. A task file embeds the cycle as Steps 1-4.
 
 ## The Entry Gate
 
-Runs before the first line of production code, in every session, at every size. It sits above the cycle. The cycle says how code gets written. The gate says whether this session may write it.
+Runs before production code, in every session. The cycle says how code gets written. The gate says whether this session may write it.
 
 **The exemption comes first.** Work backed by a plan that passes `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`, or by a claimed queue item, passes. Print one receipt line. Go on:
 
@@ -97,7 +97,7 @@ holds:
 
 1. List the behaviors the change must produce (one line each).
 2. Red-green-commit each line in order.
-3. Run the suite before reporting done (see
+3. Run the suite under the dispatch timeout before reporting done (see
    `verify-completion`).
 
 ## Anti-Drift Rules for Executors
@@ -106,6 +106,10 @@ Subagents and plan executors drift toward fake TDD. These rules are the guard:
 
 - **Never trust an unrun test.** Every red and every green is a command you
   ran and output you read. "It should pass" is not a result.
+- **Bound every test run with the dispatch timeout.** Skip a second wrapper if
+  the command has one.
+  On timeout, report the blocked command and stop.
+  Never report the full suite green after a timeout.
 - **A test that passes on its first run is a bug in the test.** Stop. Either
   the behavior exists (delete the test or test the gap) or the
   test asserts nothing (an unfailable assert, a self-checking mock, a stub
@@ -132,8 +136,7 @@ Subagents and plan executors drift toward fake TDD. These rules are the guard:
 
 ## Common Rationalizations, at the gate
 
-These are the excuses for skipping the entry gate, carried over from the standalone spec
-skill this gate replaced. That skill is no longer installed. The gate is the whole path.
+These excuses skip the gate. The gate is the whole path.
 
 | Excuse | Reality |
 |--------|---------|
