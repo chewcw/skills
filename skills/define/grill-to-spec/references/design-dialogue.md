@@ -69,6 +69,8 @@ That routing belongs to `intent-to-scopes`.
 - After each section, ask a numbered approval question with its default.
   Approve, or name the change. Say what changes if the section is wrong. A short
   "ok" resolves to the default. Name the resolution and move on.
+  A vague reply on a section approval takes the stated default for that section.
+  Name the default taken in one line. Gate approvals stay explicit.
 - Cover architecture, components, data flow, error handling, testing.
 - Be willing to go back and clarify.
 
