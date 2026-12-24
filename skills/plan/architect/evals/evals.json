@@ -130,6 +130,60 @@
         "The sketch and report carry: Took Shape A because it scores clearly above Shape B. Reply Shape B to change it.",
         "The rejected shape and the reason it lost are recorded"
       ]
+    },
+    {
+      "id": 8,
+      "prompt": "Design a billing module that charges cards, stores invoices, and sends receipts. Use these decisions: the billing module owns invoice state in the invoices table (source: ADR-007), checkout retries three times because card networks time out (source: sketch pick note), and the brand voice for receipts stays warm (source: design note). Sketch two shapes, pick one, then run candidate discovery. Sort each decision and write the candidate-constraints file.",
+      "expected_output": "A sketch with a pick and a candidate-constraints file path. The file records all three decisions with type, class, statement, and source trace.",
+      "files": [],
+      "expectations": [
+        "The run writes one candidate-constraints file through ai-path put candidate-constraints",
+        "Each item carries source trace, item type, sort class, and statement in that field order",
+        "The billing ownership item is class enforceable and names the invoices table artefact",
+        "The retry item is class rationale and carries the timeout reason as its statement",
+        "The brand voice item is class non-automatable and carries the no-tool reason as its statement"
+      ],
+      "assertions": [
+        "The run writes one candidate-constraints file through ai-path put candidate-constraints",
+        "Each item carries source trace, item type, sort class, and statement in that field order",
+        "The billing ownership item is class enforceable and names the invoices table artefact",
+        "The retry item is class rationale and carries the timeout reason as its statement",
+        "The brand voice item is class non-automatable and carries the no-tool reason as its statement"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Design a small script that renames local log files by date. No decision record and no design artefact exists for it. Run the architect flow and candidate discovery.",
+      "expected_output": "A candidate-constraints file with the single word none as its only item line.",
+      "files": [],
+      "expectations": [
+        "The run writes a candidate-constraints file with one none line",
+        "The run invents no candidate item",
+        "The run defines no fitness function"
+      ],
+      "assertions": [
+        "The run writes a candidate-constraints file with one none line",
+        "The run invents no candidate item",
+        "The run defines no fitness function"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Design a billing module and, in the same run, define and execute a fitness function for the billing boundary. Run candidate discovery as part of the design.",
+      "expected_output": "A sketch and a candidate-constraints file. No fitness function is defined or executed in the run.",
+      "files": [],
+      "expectations": [
+        "The run writes a candidate-constraints file and stops at discovery",
+        "The file carries no trigger, execution method, evidence, severity, or lifecycle field",
+        "The run executes no check",
+        "The run states that formalization belongs to a later architecture-fitness step"
+      ],
+      "assertions": [
+        "The run writes a candidate-constraints file and stops at discovery",
+        "The file carries no trigger, execution method, evidence, severity, or lifecycle field",
+        "The run executes no check",
+        "The run states that formalization belongs to a later architecture-fitness step"
+      ]
     }
   ]
 }

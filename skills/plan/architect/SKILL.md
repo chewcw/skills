@@ -40,6 +40,25 @@ With no human, put that line in the sketch and the report. Run no prompt.
 
 A tie still asks the user to pick. A contested design still asks the user to pick. A no-judge fallback still asks the user to pick.
 
+## Candidate constraints step
+
+Inspect the decisions and design artefacts at hand in this run.
+Do not sweep stored decision records from other runs.
+Sort each boundary, invariant, ownership rule, and quality attribute found.
+An item is enforceable only when a tool can give a pass or fail result over a named artefact.
+An item is rationale when it explains a choice and states no testable rule.
+An item is non-automatable when no tool can read the artefact the rule needs.
+Write every inspected item in field order: source trace, item type, sort class, statement.
+An enforceable item carries the rule as its statement and names the artefact a tool could check.
+An item in either other class carries the reason for its class as its statement.
+Write no inspected items as one line with the single word none.
+Write the file with `uvx --from chewcw-ai-path@latest ai-path put candidate-constraints --name YYYY-MM-DD-HHMMSS-<topic>-candidates.md`.
+State the printed path in the closing report.
+Do not define a fitness function in this step.
+Do not execute a check in this step.
+Write no trigger, execution method, evidence, severity, or lifecycle field.
+Formalization belongs to a later step in the architecture-fitness workflow.
+
 ## Output step
 
 Write the sketch into the spec when a spec exists. With no spec, write it under the `uvx --from chewcw-ai-path@latest ai-path brainstorm` directory. The sketch holds types, signatures, boundaries, state owners, scores, and the pick.
