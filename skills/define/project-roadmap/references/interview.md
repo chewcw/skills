@@ -36,6 +36,10 @@ people use the current tool?" A decision gets the long form.
 
 Discovery first, and it is five questions, not fifty.
 
+Batch discovery questions by branch in one message.
+Attach a guess and a cost to each question in the batch.
+A vague reply takes the guess. Say the guess taken in one line.
+
 1. **Problem and today.** What is done today, by hand or in the old tool? Ask for the workflow,
    not for a feature list. The workflow tells you what a capability has to replace. The wish
    list only tells you what someone imagined.
