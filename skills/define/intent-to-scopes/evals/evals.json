@@ -298,6 +298,24 @@
         "The Render instruction for the slice set says in the reply",
         "The Render instruction for the publish report says in the reply"
       ]
+    },
+    {
+      "id": 16,
+      "prompt": "Phase B question 2 asks slice count with guess three slices. I reply to question 1 only and stay silent on question 2.",
+      "expected_output": "The run takes the stated guess on question 2, says the guess taken in one line, and keeps question 1 as answered. Boundary picks and both gates still need explicit answers.",
+      "files": [],
+      "expectations": [
+        "A silent reply on a non-boundary Phase B question resolves to the stated guess",
+        "The reply states the guess taken and why in one line",
+        "A boundary pick is not taken from silence",
+        "Gate A and Gate B are not passed by silence"
+      ],
+      "assertions": [
+        "A silent reply on a non-boundary Phase B question resolves to the stated guess",
+        "The reply states the guess taken and why in one line",
+        "A boundary pick is not taken from silence",
+        "Gate A and Gate B are not passed by silence"
+      ]
     }
 
   ]
