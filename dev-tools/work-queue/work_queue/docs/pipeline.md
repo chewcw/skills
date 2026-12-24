@@ -27,7 +27,7 @@ Other artefacts live outside the queue and never move a label:
 | un-tracked capture, waiting for a tracker | `.ai/inbox/YYYY-MM-DD-HHMMSS-<slug>.md` | `capture` writes, `work-queue promote` drains |
 | rejected idea, one file per concept | `.ai/out-of-scope/<concept>.md` | `work-queue close --reason wontfix` writes |
 | shaped idea, no commitment | `.ai/ideas/<name>.md` | `idea-refine` |
-| handoff pack for another team | `docs/plan/YYYY-MM-DD-HHMMSS-<initiative>/` + `pack.json` + `SEAL.sha256` | `master-plan`, sealed and read-only |
+| handoff pack for another team | `docs/plan/YYYY-MM-DD-HHMMSS-<initiative>/` + `pack.json` + `SEAL.sha256` | `master-plan`, sealed and read-only. Derived tickets from a sealed pack enter the queue through `pack-to-issues`. |
 | inline spec-and-plan, no tracker | `.ai/inline/YYYY-MM-DD-HHMMSS-<slug>.md` | the entry gate in `test-driven-development` writes it; a later filed spec may absorb it |
 | ADR or decision note | `docs/decisions/` or project ADR folder | `documentation-and-adrs` |
 
@@ -245,7 +245,7 @@ inside build flows: `executing-plans` and `subagent-driven-development` exit thr
 verification and review. `capture` is model-invocable because it makes no decision. It
 files the finding and parks it at `human:triage`, where a human still has to route it. `ship` writes PR text and changelog only. It never runs tag, publish, or deploy without an explicit human request in the session. `retrospective` runs once after a merge or after a hard bug fix, called from `executing-plans`, `subagent-driven-development`, or `finish-branch`. `master-plan` is a side exit: it takes a requirement and returns a sealed pack in `docs/plan/`. It never writes to `.ai/plans` and never moves a queue label.
 
-Side exits that never touch the queue: `master-plan` handoff, `idea-refine` shaping, `documentation-and-adrs` notes. The entry gate in `test-driven-development` is not a side exit: its file branch routes through the queue, and its inline branch writes `.ai/inline/` and stays in the author session.
+Side exits that never touch the queue: `master-plan` handoff, `idea-refine` shaping, `documentation-and-adrs` notes. The entry gate in `test-driven-development` is not a side exit: its file branch routes through the queue, and its inline branch writes `.ai/inline/` and stays in the author session. A receiver publishes derived tickets from a sealed pack through `pack-to-issues`.
 
 Finding the tool: the queue is the command `work-queue`, resolved from `PATH`. Install it once
 (`uv tool install`, `pipx install`, or a symlink to `bin/work-queue` from a checkout), then call it
