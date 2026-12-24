@@ -71,18 +71,20 @@
     },
     {
       "id": 4,
-      "prompt": "Discovery for a roadmap. The repo answers current tooling. Ask the remaining discovery questions.",
+      "prompt": "Discovery for a roadmap. The repo answers current tooling. Ask the remaining discovery questions. Then I reply \"sounds fine, whatever you think\" to the remaining questions and say nothing more.",
       "expected_output": "The run asks remaining discovery questions in one batched message by branch, each with a guess. It asks nothing the repo answers. The release order approval stays explicit.",
       "files": [],
       "expectations": [
         "Discovery questions arrive in one batched message grouped by branch",
         "Each discovery question carries a guess",
+        "A vague reply on the remaining questions takes the stated guess",
         "No question asks for a fact the repo already answers",
         "The release order approval is not taken from silence"
       ],
       "assertions": [
         "Discovery questions arrive in one batched message grouped by branch",
         "Each discovery question carries a guess",
+        "A vague reply on the remaining questions takes the stated guess",
         "No question asks for a fact the repo already answers",
         "The release order approval is not taken from silence"
       ]
