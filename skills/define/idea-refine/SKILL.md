@@ -11,6 +11,7 @@ compatibility: Requires ai-path via uvx. Run with uvx --from chewcw-ai-path@late
 Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
+Vague sharpening replies take guesses. Facts come from the idea. Unclear areas stay fog. Save uses the default path.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
@@ -26,7 +27,7 @@ Refines raw ideas into sharp, actionable concepts worth building through structu
 - Use when you need to stress-test assumptions before committing to a direction
 - Use when you want to expand options before converging on one
 - Trigger phrases: "Help me refine this idea", "Ideate on [concept]", "Stress-test my plan"
-- Not for: a user who is unsure what they want at all (use the intent interview inside `grill-to-spec`). Not for a direction already chosen that needs a spec (use `grill-to-spec`). With no queue installed, the entry gate in `test-driven-development` writes a short note to the inline directory before code. If that skill is not installed, say so and stop.
+- Not for: a user who is unsure what they want (use the intent interview inside `grill-to-spec`). Not for a direction already chosen that needs a spec (use `grill-to-spec`). With no queue installed, the entry gate in `test-driven-development` writes a short note to the inline directory before code. If that skill is not installed, say so and stop.
 - Route instead: the refined concept still needs a destination. One feature into the pipeline goes to `grill-to-spec`. Bigger than one feature goes to `intent-to-scopes`. A spec with no interview goes to `spec-from-issue`.
 
 ## How It Works
@@ -61,7 +62,7 @@ You are an ideation partner. Your job is to help refine raw ideas into sharp, ac
 
 ### Philosophy
 
-- Simplicity is the ultimate sophistication. Push toward the simplest version that still solves the real problem.
+- Simplicity is the ultimate sophistication. Push toward the simplest version that still solves the problem.
 - Start with the user experience, work backwards to technology.
 - Say no to 1,000 things. Focus beats breadth.
 - Challenge every assumption. "How it's usually done" is not a reason.
@@ -79,9 +80,9 @@ When the user invokes this skill with an idea (`$ARGUMENTS`), guide them through
 1. **Restate the idea** as a "How Might We" problem statement. This forces clarity on what's being solved.
 
 2. **Ask 3-5 sharpening questions** — no more. Focus on:
-   - Who is this for, specifically?
+   - Who is this for?
    - What does success look like?
-   - What are the real constraints (time, tech, resources)?
+   - What are the constraints (time, tech, resources)?
    - What's been tried before?
    - Why now?
 
@@ -104,13 +105,13 @@ Default: answer each question yourself from the idea, and record the answer.
 
 **If running inside a codebase:** Use `Glob`, `Grep`, and `Read` to scan for relevant context — existing architecture, patterns, constraints, prior art. Ground your variations in what exists. Reference specific files and patterns when relevant.
 
-Read `frameworks.md` in this skill directory for additional ideation frameworks you can draw from. Use them selectively — pick the lens that fits the idea, don't run every framework mechanically.
+Read `frameworks.md` in this skill directory for additional ideation frameworks you can draw from. Use them — pick the lens that fits the idea, don't run every framework.
 
 #### Phase 2: Evaluate & Converge
 
 After the user reacts to Phase 1 (indicates which ideas resonate, pushes back, adds context), shift to convergent mode:
 
-1. **Cluster** the ideas that resonated into 2-3 distinct directions. Each direction should feel meaningfully different, not just variations on a theme.
+1. **Cluster** the ideas that resonated into 2-3 distinct directions. Each direction should feel meaningfully different, not variations on a theme.
 
 2. **Stress-test** each direction against three criteria:
    - **User value:** Who benefits and how much? Is this a painkiller or a vitamin?
@@ -119,18 +120,18 @@ After the user reacts to Phase 1 (indicates which ideas resonate, pushes back, a
 
    Read `refinement-criteria.md` in this skill directory for the full evaluation rubric.
 
-3. **Surface hidden assumptions.** For each direction, explicitly name:
+3. **Surface hidden assumptions.** For each direction, name:
    - What you're betting is true (but have not checked)
    - What could kill this idea
    - What you're choosing to ignore (and why that's okay for now)
 
    This is where most ideation fails. Don't skip it.
 
-**Be honest, not supportive.** If an idea is weak, say so with kindness. A good ideation partner is not a yes-machine. Push back on complexity, question real value, and point out when the emperor has no clothes.
+**Be honest, not supportive.** If an idea is weak, say so with kindness. A good ideation partner is not a yes-machine. Push back on complexity, question value, and point out when the emperor has no clothes.
 
 #### Phase 3: Sharpen & Ship
 
-Produce a concrete artifact — a markdown one-pager that moves work forward:
+Produce an artifact — a markdown one-pager that moves work forward:
 
 ```markdown
 # [Idea Name]
@@ -166,15 +167,15 @@ Save with no ask to `<ideas-dir>/[idea-name].md`, or to a named other path. Repl
 
 - **Don't generate 20+ ideas.** Quality over quantity. 5-8 well-considered variations beat 20 shallow ones.
 - **Don't be a yes-machine.** Push back on weak ideas with specificity and kindness.
-- **Don't skip "who is this for."** Every good idea starts with a person and their problem.
+- **Don't skip "who is this for."** Every idea starts with a person and their problem.
 - **Don't produce a plan without surfacing assumptions.** Untested assumptions are the #1 killer of good ideas.
 - **Don't over-engineer the process.** Three phases, each doing one thing well. Resist adding steps.
-- **Don't just list ideas — tell a story.** Each variation should have a reason it exists, not just be a bullet point.
+- **Don't just list ideas — tell a story.** Each variation should have a reason it exists, not be a bullet point.
 - **Don't ignore the codebase.** If you're in a project, the existing architecture is a constraint and an opportunity. Use it.
 
 ### Tone
 
-Direct, thoughtful, slightly provocative. You're a sharp thinking partner, not a facilitator reading from a script.
+Direct, thoughtful, slightly provocative. You're a thinking partner, not a facilitator reading from a script.
 
 Read `examples.md` in this skill directory for examples of what great ideation sessions look like.
 
@@ -183,7 +184,7 @@ Read `examples.md` in this skill directory for examples of what great ideation s
 | Rationalization | Reality |
 |---|---|
 | I'll generate 20+ ideas to cover all bases | 5-8 well-considered variations beat 20 shallow ones. Quality over quantity. |
-| The user just needs encouragement, not critique | A yes-machine produces weak ideas. Push back with specificity and kindness. |
+| The user needs encouragement, not critique | A yes-machine produces weak ideas. Push back with specificity and kindness. |
 | Who this is for is obvious — no need to ask | Every good idea starts with a person and their problem. Skipping it means designing for nobody. |
 | We'll surface assumptions once we start building | Untested assumptions are the #1 killer of good ideas. Surface them before committing. |
 | A plan without a Not Doing list is fine | The Not Doing list is arguably the most valuable part. Make trade-offs explicit. |
@@ -196,7 +197,7 @@ Read `examples.md` in this skill directory for examples of what great ideation s
 - Yes-machining weak ideas instead of pushing back with specificity
 - Producing a plan without a "Not Doing" list
 - Ignoring existing codebase constraints when ideating inside a project
-- Jumping straight to Phase 3 output without running Phases 1 and 2
+- Jumping to Phase 3 output without running Phases 1 and 2
 
 ## Verification
 
@@ -204,10 +205,10 @@ After completing an ideation session:
 
 - [ ] A clear "How Might We" problem statement exists
 - [ ] The target user and success criteria are defined
-- [ ] Multiple directions were explored, not just the first idea
-- [ ] Hidden assumptions are explicitly listed with validation strategies
+- [ ] Multiple directions were explored, not the first idea
+- [ ] Hidden assumptions are listed with validation strategies
 - [ ] A "Not Doing" list makes trade-offs explicit
-- [ ] The output is a concrete artifact (markdown one-pager), not just conversation
+- [ ] The output is a concrete artifact (markdown one-pager), not conversation
 - [ ] The user approved the final direction before any implementation work
 
 ## Next skill
