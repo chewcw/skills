@@ -50,7 +50,7 @@ The argument is a subject, not an order. A slash command does not raise the rung
 | Shape | Tell | Rung |
 |---|---|---|
 | Feature | "add X", design decisions unmade | Phase A |
-| Design, no ticket | a design conversation with no issue and no rung wanted | then `references/design-dialogue.md`. A design that later needs a ticket goes to `spec-to-issue`, which publishes a finished file without re-interviewing |
+| Design, no ticket | a design conversation with no issue and no rung wanted | here, then `references/design-dialogue.md`. A design that later needs a ticket goes to `spec-to-issue`, which publishes a finished file without re-interviewing |
 | Settled in chat, no file | every decision is in this conversation, and nothing is on disk | Phase C only. Write the file from the conversation, then run the gate. No Phase A. No Phase B |
 | Intent | product-level, no boundary agreed | `intent-to-scopes` |
 | Plan | a spec exists and no human rejects it | `writing-plans` |
@@ -94,7 +94,7 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 1. **Phase A asks one question at a time. Phase B asks a numbered frontier.** Never mix the shapes. Batching early invites skim-reading. One-at-a-time late wastes rounds on already-unblocked questions.
 2. **Facts are yours. Decisions are theirs.** Filesystem, tools, docs, repo state: look it up or dispatch a sub-agent. Never ask the user for something you can find. Never decide something that is their call.
 3. **Two gates, both explicit.** No Phase B before the intent yes. No Phase C before the design go. "Sounds good", "whatever you think", and silence are not yes. Default: no, so a missing answer holds the phase.
-4. **Nothing is assumed.** Name the decision in one line. Let them fix it.
+4. **Nothing is silently assumed.** Name the decision in one line. Let them fix it.
 5. **The 0.8 rule: no advance below 0.8.** In Phase A, before moving to the next question or phase, two things must both hold:
    - the user's last answer was **explicit** — not "ok", "sure", "sounds good", "whatever you think", or silence.
    - your **confidence in your reading of that answer is stated as a number and is above 0.8.**
@@ -256,7 +256,7 @@ Yes / no / refine?
 "Out of scope" is not optional.
 
 **Gate A.** Two conditions: a plain yes, and a stated confidence above 0.8 in your restate. A yes on a restate you are only 60% sure of is the user agreeing with your confusion. Treat these as not-yes, and re-ask with two concrete options as a choice:
-- "Whatever you think is best" → they are delegating, so they are not at 95% either.
+- "Whatever you think is best" → they are delegating, so they are not at 95%.
 - "Sounds good" → ask "anything you would change?"
 - "Sure, let's go" → often a polite exit.
 - "ok" after a vague restate → restate concretely and ask again.
@@ -297,7 +297,7 @@ Phase A keeps its shape. A vague Phase A reply stays not-an-answer.
    A:      {"error":"PERMANENT","reason":"group is not visible to the assistant"}
    ```
 
-   Skip this block only when the choice has no visible output — an internal boundary with no observable difference.
+   Skip this block only when the choice has no output — an internal boundary with no observable difference.
 8. **The recommendation.** The Default block names which option, restated in words rather than by letter alone, plus the one reason that decides it. Name what it keeps intact: an existing guard, a module's single job, a test that stays fake-only.
 
 Anything that would change the answer belongs in the body. If the body argues for one option, it has failed as a question.
@@ -378,7 +378,7 @@ Then wait. Their answers push the frontier outward. Recompute it and ask the nex
 - What the tests exercise, and which existing test is the prior art.
 - What is out of scope.
 
-**Done when the frontier is empty.** Every branch visited, nothing assumed.
+**Done when the frontier is empty.** Every branch visited, nothing silently assumed.
 
 **Gate B.** Gate A and Gate B stay explicit yes gates. When a live user is present, confidence is above 0.8, and nothing is loose, write the draft spec without the `grill-to-spec-spec-gate` ask. With no live user, this skip does not run. Run every line in `references/gate.md`. A failed gate parks. State: `Took <pick> because <evidence>. Reply <other option> to change it.` When confidence is low or loose points remain, render the gate ask in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-spec-gate`. Pass `decisions`, `confidence`, and `loose` when something is uncertain. A no sends you back to the frontier, not into the spec.
 
@@ -389,13 +389,13 @@ Write no implementation code in this phase.
 **Two source modes.** *Written here* means Phase A and Phase B just ran. *Transcribed* means an earlier conversation settled the design. No file exists yet in that mode. Step 2 still runs. Write only decisions that conversation stated. Invent no decision. Leave a gate line unanswered when the conversation did not answer it.
 
 1. **Ground it in the repo.** Read the code the spec touches. Resolve paths, build and test commands, existing patterns. The template omits file paths. *Seams* and *Testing Decisions* still need names.
-2. **Check the seams with the user** in one short round. Existing seam before new seam. Highest seam that works. Fewest seams wins. The number is one. If this changes anything from Phase B, say so.
+2. **Check the seams with the user** in one round. Existing seam before new seam. Highest seam that works. Fewest seams wins. The number is one. If this changes anything from Phase B, say so.
 3. **Write the spec.** Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`. Fill it from `references/spec-format.md`, which holds the writing rules.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your sequencing.
 5. **Write the file** into the directory `uvx --from chewcw-ai-path@latest ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`. On a pass, set any backing draft ADR status to Accepted. On a fail, leave that ADR status at Proposed.
 
-   On a pass, pass each settled term to the `glossary` skill. If the glossary skill is not installed, add the row to `docs/glossary/GLOSSARY.md` directly and say so.
+   On a pass, pass each settled term to the `glossary` skill. If the glossary skill is not installed, add the row to `docs/glossary/GLOSSARY.md` and say so.
 
    In transcribed mode, one missing line that only the user can answer gets one question. Then run the gate again. Two or more missing lines mean the conversation did not settle the spec. Write the draft with `gate: failed` and route to the full path.
 
@@ -442,7 +442,7 @@ The lines are in `references/gate.md`. Here you have a human to answer them. `sp
 
 Never publish a spec whose gate missed, and never leave `gate: failed` under `status: ready`. A later run reads the marker and the status to decide whether the rung is done.
 
-A spec still being questioned in the last round is an output. A label on one is not.
+A spec still being questioned in the last round is an output. A green label on one is not.
 
 ### Publishing
 
