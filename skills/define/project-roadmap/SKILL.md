@@ -8,9 +8,10 @@ compatibility: Requires ai-path via uvx. Run with uvx --from chewcw-ai-path@late
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
+Vague discovery replies take guesses as unapproved A-. Repo answers facts. Plain yes approves the release order.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
@@ -23,7 +24,7 @@ concept (note | email | inventory | pitch)
   → discovery questions
   → PROJECT.md, REQUIREMENTS.md, ROADMAP.md, DECISIONS.md
   → approval on the release order → history/rev-01.md
-  → one release → master-plan → its own spec and build
+  → one release → master-plan → its spec and build
   → that release ships → as-built line, dispositions → next revision
 ```
 
@@ -31,7 +32,7 @@ concept (note | email | inventory | pitch)
 
 | Shape | Tell | Where it goes |
 |---|---|---|
-| System | several user groups or several capabilities, more than one release | here |
+| System | several user groups or capabilities, more than one release | here |
 | One idea, one effort | can be specced in one pass | `intent-to-scopes` |
 | One feature in a live product | boundary already exists | `grill-to-spec` |
 | One release chosen, needs a build plan | roadmap exists | `master-plan` |
@@ -60,16 +61,16 @@ An `Out of scope` entry may name the `RQ-` it retires: `RQ-07 — supplier quali
 
 ## Runtime
 
-**Phase 0 — Load.** Read what exists: the note, the repo, prior docs. Print one screen: *known · will ask · out of reach*. Ask nothing a file already answers. Write no artifact yet.
+**Phase 0 — Load.** Read what exists: the note, the repo, docs. Print one screen: *known · will ask · out of reach*. Ask nothing a file already answers. Write no artifact yet.
 
-**Phase 1 — Discovery.** Ask one question at a time. The questions are the problem and what people do today, and who uses it and who decides. They also cover observable success, what would make it a failure even if it worked, and the binding constraint. Each question carries your guess, what changes depending on the answer, and a recommendation. Stop once those five can be stated. Restate them, and wait for a plain yes. With no live user, record each unanswered question as an `A-` with your guess. Never call the set approved.
+**Phase 1 — Discovery.** Ask discovery questions batched by branch. The questions are the problem and what people do today, and who uses it and who decides. They cover observable success, what would make it a failure even if it worked, and the binding constraint. Each question carries your guess, what changes depending on the answer, and a recommendation. Stop once those five can be stated. Restate them, and wait for a plain yes. With no live user, record each unanswered question as an `A-` with your guess. Never call the set approved.
 Default: the guess, recorded as an A-.
 
-**Phase 2 — Requirements.** Elicit what the system must do and the targets it must hit. Each `RQ-` carries a source and an acceptance criterion a stranger could check. Non-functional targets get a number in `N-` (volume, latency, availability, retention, recovery). Anything unconfirmed becomes `A-` or `O-` with an owner. Nothing is silently invented.
+**Phase 2 — Requirements.** Elicit what the system must do and the targets it must hit. Each `RQ-` carries a source and an acceptance criterion a stranger could check. Non-functional targets get a number in `N-` (volume, latency, availability, retention, recovery). Anything unconfirmed becomes `A-` or `O-` with an owner. Nothing is invented.
 
 **Phase 3 — Capabilities.** Group requirements into `C-` capabilities. A capability is something a user can do or see, never a layer ("the API work"), a phase ("MVP"), or a component ("the database"). It has an outcome and a boundary. Six to fifteen for one system. Past twenty, this is two systems: say so.
 
-**Phase 4 — Foundations.** Name what must exist before capabilities work: identity, master data, integration, eventing, reporting. Each `F-` names the capabilities it unblocks. Never design one here. How it is built is a `D-`.
+**Phase 4 — Foundations.** Name what must exist before capabilities work: identity, master data, integration, eventing, reporting. Each `F-` names the capabilities it unblocks. Never design one. How it is built is a `D-`.
 
 **Phase 5 — Sequence.** Each release gets one objective, the `C-` and `F-` it delivers, its dependencies, observable exit criteria, and what it leaves out. Order by value, dependency, and risk. The release that proves the riskiest assumption goes early, even if it is not the most valuable. State where work can run in parallel. A deadline the user gives cuts scope. It never expands a release.
 
@@ -89,24 +90,24 @@ Then run the gate: `python3 scripts/validate_roadmap.py <roadmap-dir>/<slug>`. I
 **Disposition** <RQ- or C-> — re-homed to REL-<n> | merged into <C-> | dropped, out of scope: <why> | parked as <O-n>
 ```
 
-Every `RQ-` or `C-` that shipped short gets exactly one disposition. Leftover never inherits its old slot: a re-home is a new sequencing decision made now, and the line records which one it was. Then run the checks below again on every release that moved, because a re-home can break a dependency line that was fine before.
+Every `RQ-` or `C-` that shipped short gets one disposition. Leftover never inherits its old slot: a re-home is a new sequencing decision made now, and the line records which one it was. Then run the checks below again on every release that moved, because a re-home can break a dependency line that was fine before.
 
 Both kinds end the same way. Bump `revision` and write the changelog entry that names the affected releases. Write the entry first under `## Changelog`, above older entries. Take the plain yes. Then copy `ROADMAP.md` to the next `history/rev-<NN>.md` and run the gate again.
 
 ## Checks before approval
 
-- Every release can be demonstrated by its own exit criteria, and none names a development activity as done.
-- Every `C-` traces to an `RQ-`, and every `RQ-` sits in exactly one release or in out-of-scope with a reason.
+- Every release can be demonstrated by its exit criteria, and none names a development activity as done.
+- Every `C-` traces to an `RQ-`, and every `RQ-` sits in one release or in out-of-scope with a reason.
 - No release depends on a capability delivered later.
 - Every `F-` has a home: inside a release, or in a labelled phase before the first release that needs it.
 - Nothing names a technology, vendor, cost, effort or date the user did not state.
-- The out-of-scope list is not empty, and the parallel note is present or the order is stated as strictly linear.
+- The out-of-scope list is not empty, and the parallel note is present or the order is stated as linear.
 
 ## Hard rules
 
 1. **Discovery before requirements, requirements before capabilities, capabilities before releases.** A release list written before the capability map is a guess with headings.
 2. **No estimate, no date, no cost, no headcount.** A constraint the user states is a fact in `PROJECT.md`. It never becomes a schedule. The team that builds sizes the work.
-3. **No stack, no schema, no vendor, no interface.** Each leaves as a `D-` with an owner and the release that must settle it. This is the boundary that lets one release be planned properly later.
+3. **No stack, no schema, no vendor, no interface.** Each leaves as a `D-` with an owner and the release that must settle it. This is the boundary that lets one release be planned later.
 4. **An unmarked guess is a defect.** Unknown is `O-` with an owner and a date. Assumed is `A-`. Deferred is `D-`. Empty is not allowed.
 5. **A capability with no requirement is scope creep. A requirement in no release is a dropped requirement.** Both are fixed before approval.
 6. **A foundation is never invisible.** Hiding it in a release it does not fit makes the first release late and the second impossible.
@@ -118,12 +119,12 @@ Both kinds end the same way. Bump `revision` and write the changelog entry that 
 
 - A roadmap in one file, or in the same file as the requirements.
 - "MVP" as a release name with no exit criteria.
-- Release 1 carrying every capability, or every foundation in its own release.
+- Release 1 carrying every capability, or every foundation in its release.
 - A capability map that is the component list from a diagram.
 - Effort, weeks, months, or a dollar total in the roadmap, or a stack buried in "technical notes".
 - Requirements with no source, or acceptance criteria that restate the requirement.
 - Calling the roadmap approved without a plain yes.
-- A closed release rewritten to match what shipped, or a leftover quietly given a later slot.
+- A closed release rewritten to match what shipped, or a leftover given a later slot.
 - A revision bumped with no `history/rev-<NN>.md` beside it.
 
 ## Verification
@@ -135,7 +136,7 @@ Both kinds end the same way. Bump `revision` and write the changelog entry that 
 - [ ] Every `RQ-` has a source and an observable acceptance criterion, and maps to a `C-`
 - [ ] Every `REL-` has objective, capabilities, dependencies, exit criteria and its scope boundary
 - [ ] No date, effort, cost, headcount, or technology appears that the user did not state
-- [ ] Every `revision:` in `ROADMAP.md` has a matching `history/rev-<NN>.md`, and the newest copy matches the current revision
+- [ ] Every `revision:` in `ROADMAP.md` has a matching `history/rev-<NN>.md`, and the newest copy matches the revision
 - [ ] `python3 scripts/validate_roadmap.py <roadmap-dir>/<slug>` exits 0
 - [ ] A shipped release carries an `**As built**` line and one `**Disposition**` per item that shipped short, and no other part of that `REL-` block changed
 - [ ] The checks ran, the user gave a plain yes, and the changelog entry matches the approval
@@ -144,9 +145,9 @@ Both kinds end the same way. Bump `revision` and write the changelog entry that 
 
 Give `master-plan` only: the `REL-` block, the `RQ-` and `N-` rows it names, the constraints and refusals from `PROJECT.md`, and the `D-` rows due in that release. It pins architecture, writes the scope statement and WBS, and sizes the work. If it contradicts the roadmap, that is a Phase 7a revision here, not an edit there.
 
-Read `references/interview.md` before the first question and `references/example-mes.md` before drafting the first set. `references/validate.md` lists what the gate checks and what it cannot see, and `scripts/test_validate_roadmap.py` runs the gate's own tests.
+Read `references/interview.md` before the first question and `references/example-mes.md` before drafting the first set. `references/validate.md` lists what the gate checks and what it cannot see, and `scripts/test_validate_roadmap.py` runs the gate's tests.
 
 ## Next skill
 
 - If one release is approved and chosen: `master-plan` - pass the `REL-` block, its named `RQ-` and `N-` rows, the `PROJECT.md` constraints and refusals, and the due `D-` rows.
-- If no release is approved: stop here. This skill writes no spec and no tasks.
+- If no release is approved: stop. This skill writes no spec and no tasks.
