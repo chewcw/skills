@@ -48,6 +48,24 @@
         "The one-pager is saved to the named path docs/ideas/custom-name.md",
         "The reply names the saved path"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Refine this idea: a booking tool for climbing gyms. Ask your sharpening questions.",
+      "expected_output": "The run asks all sharpening questions in one message, each with a guess. A vague reply takes the guess. An unclear area is named as fog in the output. No second round asks the same area.",
+      "files": [],
+      "expectations": [
+        "Sharpening questions arrive in one message with a guess each",
+        "A vague reply takes the stated guess",
+        "An unclear area is named as fog in the output",
+        "No second round repeats an answered area"
+      ],
+      "assertions": [
+        "Sharpening questions arrive in one message with a guess each",
+        "A vague reply takes the stated guess",
+        "An unclear area is named as fog in the output",
+        "No second round repeats an answered area"
+      ]
     }
   ]
 }
