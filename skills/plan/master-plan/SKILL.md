@@ -9,7 +9,7 @@ compatibility: Requires ai-path and artefact via uvx. Run with uvx --from chewcw
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
@@ -19,7 +19,7 @@ This skill is the handoff exit. It never writes to the execution-plans directory
 
 **Announce at start:** "I'm using the master-plan skill. Intake, five questions, draft the pack, correction pass, read-back, gate, seal."
 
-One requirement in, one sealed handoff pack out. The receiving team specs, plans, and builds from the pack. This skill stops there.
+One requirement in, one sealed handoff pack out. The receiving team specs, plans, and builds from the pack. This skill stops.
 
 ```
 requirement (paragraph | PRD | ticket | repo)
@@ -58,7 +58,7 @@ later change:
 | `references/pack-format.md` | the shared pack rules: no sizing, capacity vs design input, picture pairing, layout, sealing |
 | `references/pack/` | one file per page: the template and column contracts for `00` through `06` and the changelog |
 | `references/ids.md` | `R#`, `WP-`, `A#`, `O#`, `D#`, `P#` rules and trace syntax |
-| `references/questions.md` | the five questions, their exact shape, the twelve cap, and why there is no effort question |
+| `references/questions.md` | the five questions, their shape, the twelve cap, and why there is no effort question |
 | `references/depth-line.md` | what to pin, what to delegate, and the test between them |
 | `references/wbs-rules.md` | decomposition rules, when to split, dictionary fields, why there is no estimate |
 | `references/gate.md` | finding codes, seal, version folders, freeze, changelog rules |
@@ -74,8 +74,8 @@ Written to `<plan-pack-dir>/<YYYY-MM-DD-HHMMSS>-<initiative>/v1.0/` in the targe
 |---|---|
 | `00-index.md` | title, status, and version. A **role work map** (what each reader decides and must not decide), **decisions the reader owns**, **load-bearing assumptions**, and a **vocabulary**. A **paste-able agent brief**, phase summary, trace summary, and what the receiver owes back |
 | `01-scope-statement.md` | problem, **current state**, in scope, out of scope, deferred, constraints, assumptions `A#`, authority |
-| `02-requirements.md` | `R#` registry with priority, acceptance criterion, source, and **`Verification`**. It also holds the NFR targets, plus a stated reason for every quality category left without one |
-| `03-architecture.md` | components and a **context picture**, external contracts, data ownership with an existing/new flag, auth, and NFR numbers. It also holds a **runtime view**, a **deployment view**, **alternatives considered**, **cross-cutting concepts**, **known limitations**, and pinned decisions with sources |
+| `02-requirements.md` | `R#` registry with priority, acceptance criterion, source, and **`Verification`**. It holds the NFR targets, plus a reason for every quality category left without one |
+| `03-architecture.md` | components and a **context picture**, external contracts, data ownership with an existing/new flag, auth, and NFR numbers. It holds a **runtime view**, a **deployment view**, **alternatives considered**, **cross-cutting concepts**, **known limitations**, and pinned decisions with sources |
 | `04-design.md` | flows, states, permissions, rules, failure states, **migration**, **release and rollback**, **edge cases**, and screens or a stated `[N/A]`. It needs a **picture** for a branched flow or a cyclic state set. It needs **ids on every citable list**: flows `F#`, states `ST#`, screens `SC#`, edge cases `E#` |
 | `05-phases-wbs.md` | `P#` phases, `WP-` tree, WBS dictionary with **`Spec`, `Consumes`, and `Produces` columns**, a **dependency picture** — no estimate column, ever |
 | `06-delegated-and-open.md` | `D#` decisions handed away, `O#` open questions, **external dependencies to get**, a **risk table**, change control, handoff acceptance, **`PROOF-` exercises the receiver runs before they accept** |
@@ -96,7 +96,11 @@ At the initiative root, beside the version folders: `CURRENT` (which version is 
 
 **Phase 0 — Intake.** No questions. Read what arrived: pasted text, file paths, links, a PRD, a ticket, the repo. Print one screen: *known · will guess · must ask*. Nothing else.
 
-**Phase 1 — Five facts.** One question at a time, in the shape `references/questions.md` gives. Boundary first. Twelve questions maximum. Past twelve it becomes an `A#`. Never ask for a delivery date, a budget, a headcount, or how long the work takes. Those are the receiving team's to decide, and `references/questions.md` says why in full.
+**Phase 1 — Five facts.** Send the five facts as one numbered message.
+Attach a default to each fact question.
+Silence takes the default. Say the default taken in one line.
+Twelve questions still cap the round. Past twelve, the pack is two efforts.
+Boundary first. Never ask for a delivery date, a budget, a headcount, or how long the work takes. Those are the receiving team's to decide, and `references/questions.md` says why.
 
 **Phase 2 — Draft.** All seven documents. Every guess carries `[ASSUMPTION A#]`, every gap carries `OPEN O#` with an owner and a date, every handed-away decision carries `[DELEGATED D#]`. Every `WP-` names its `Spec` section. Each graph-shaped section carries its `mermaid` block, drawn from the text rather than from memory. Nothing states an effort: no dev-days, no range, no total, no "roughly three weeks". Capacity stays: `2.1M rows`, `50 rps`, and a 90-day window. A blank section is a defect. A sized one is a different defect.
 
@@ -110,7 +114,7 @@ Frontmatter: pack, title, status, version, date, requester, tech_lead, source_ar
 
 **Phase 4 — Technical pass.** Separate round, separate person allowed. If no technical owner is available, the section becomes `[DELEGATED D#]`. Never invent an architecture to fill the space.
 
-**Phase 4.5 — Read-back.** A reader who did not write the draft reads exactly two files. One is `00-index.md`. The other is the one document their role needs. For an interface-heavy delivery that document is `04`, which carries the wire contract in its `§ Interfaces`. They open nothing else, and answer four questions:
+**Phase 4.5 — Read-back.** A reader who did not write the draft reads two files. One is `00-index.md`. The other is the one document their role needs. For an interface-heavy delivery that document is `04`, which carries the wire contract in its `§ Interfaces`. They open nothing else, and answer four questions:
 
 1. What is excluded?
 2. Which work package comes first, and what proves it done?
@@ -119,9 +123,9 @@ Frontmatter: pack, title, status, version, date, requester, tech_lead, source_ar
 
 A "don't know" on 1–3, or any answer to 4, sends you back to Phase 2. The result lives in the run, never in the pack: a read-back note is not a document and is never sealed.
 
-A fresh agent session is the cheaper reader and the closer one — it is the reader the pack will actually have. Give it the two paths and nothing else. Handing it the whole folder, or this conversation, makes the test prove nothing.
+A fresh agent session is the cheaper reader and the closer one — it is the reader the pack will have. Give it the two paths and nothing else. Handing it the whole folder, or this conversation, makes the test prove nothing.
 
-**Phase 5 — Gate.** Run the validator. List findings. The read-back must also be clean: every gap it found is closed or turned into an `O#` with an owner and a date. Ask the readiness question only after both.
+**Phase 5 — Gate.** Run the validator. List findings. The read-back must be clean: every gap it found is closed or turned into an `O#` with an owner and a date. Ask the readiness question only after both.
 Default: not ready. A missing answer holds the seal.
 
 ```bash
@@ -136,14 +140,14 @@ When the pack goes to a human who will not read seven documents, build one page 
 
 Read the shapes from `03`, `04`, and `05` in their sealed version. Do not add a component, a step, or a state that is not in the table. The tool is the reader's choice. This skill names none, and the page is a convenience rather than a deliverable.
 
-Rebuild it when `CURRENT` changes. A briefing that is a version behind is a nuisance. Nothing downstream depends on it being right, which is exactly why it belongs outside the seal.
+Rebuild it when `CURRENT` changes. A briefing that is a version behind is a nuisance. Nothing downstream depends on it being right, which is why it belongs outside the seal.
 
 ## Scripts
 
 | Script | Purpose |
 |---|---|
 | `scripts/validate_pack.py` | the gate: findings as `path:line: CODE`, `--emit` writes `pack.json`, `--seal --seal-root` writes `<initiative>/<version>.sha256` |
-| `scripts/test_validate.py` | 127 checks over the parser, the freeze, version folders, id allocation, and id stability. They also cover the no-estimate rule, picture pairing, drift in both directions, consume resolution, NFR coverage, and spec parity. Run it after changing the validator or any table header |
+| `scripts/test_validate.py` | 127 checks over the parser, the freeze, version folders, id allocation, and id stability. They cover the no-estimate rule, picture pairing, drift in both directions, consume resolution, NFR coverage, and spec parity. Run it after changing the validator or any table header |
 
 **Phase 6 — Handoff.** Set `version` and `status: handed-off` **before** sealing. Seal to the initiative root, write `CURRENT`, commit, then tell the receiving team:
 
@@ -151,14 +155,14 @@ Rebuild it when `CURRENT` changes. A briefing that is a version behind is a nuis
 cd <plan-pack-dir>/<dir> && sha256sum -c v1.0.sha256 --quiet && echo verified
 ```
 
-**Phase 7 — Later change.** A sealed version folder is never edited. Copy only `[0-9][0-9]-*.md` into the next version folder. Never use `cp -r`, which would drag the seal along. Edit there and run the validator. Ask the seal question with the ids the change touches. Seal the new `<version>.sha256`. Write `CHANGELOG.md` and `diff -ruN -x pack.json v1.0 v1.1` at the root. Then update `CURRENT`.
+**Phase 7 — Later change.** A sealed version folder is never edited. Copy only `[0-9][0-9]-*.md` into the next version folder. Never use `cp -r`, which would drag the seal. Edit there and run the validator. Ask the seal question with the ids the change touches. Seal the new `<version>.sha256`. Write `CHANGELOG.md` and `diff -ruN -x pack.json v1.0 v1.1` at the root. Then update `CURRENT`.
 Default: no seal. The version folder stays open and unsealed.
 
 ## Hard rules
 
 1. **Twelve questions, maximum.** The cap is what keeps this from becoming a form.
 2. **Never ask what an artifact already answers.** Asking something present in the supplied PRD is a defect in the run.
-3. **No estimate, no delivery date, no budget, no headcount.** Not a column, not a total, not one sentence. The receiving team sizes its own work. The pack's job is to make their number possible, not to pre-empt it. `ESTIMATE_IN_PACK` enforces the mechanical half of this rule.
+3. **No estimate, no delivery date, no budget, no headcount.** Not a column, not a total, not one sentence. The receiving team sizes its work. The pack's job is to make their number possible, not to pre-empt it. `ESTIMATE_IN_PACK` enforces the mechanical half of this rule.
 4. **No blank sections.** Unknown is `OPEN O#` with an owner and a date. Assumed is `A#`. Handed away is `D#`. Empty is not allowed.
 5. **An unsourced pinned decision is an assumption.** If no document or person said it, it is `A#`, never a fact.
 6. **Pin only what is expensive to reverse.** The test and the worked examples are in `references/depth-line.md`.
@@ -171,11 +175,11 @@ Default: no seal. The version folder stays open and unsealed.
 13. **Every `R#` names how it is checked, and every quality category is answered.** `Verification` is test, inspection, analysis, or demo. A category with no target carries `[no target — reason]`, because silence cannot be told apart from never having considered it.
 14. **A risk names its mitigation and the phase that absorbs it.** No probability score, no severity maths. A mitigation landing in no phase is a worry rather than a risk, and belongs in `O#`.
 15. **A pack marked `ready` carries proof of handoff.** The receiver builds, deploys, diagnoses, restores, and rotates before they accept. Documents received is not control accepted.
-16. **A received behaviour is written down before it is replaced.** `01 § Current state` says who uses what today and what must keep working. Without it, the receiver rebuilds the wrong half.
+16. **A received behaviour is written before it is replaced.** `01 § Current state` says who uses what today and what must keep working. Without it, the receiver rebuilds the wrong half.
 17. **A defect the receiver inherits is stated.** `03 § Known limitations` names the existing defects and debt in the area being changed. `§ Risks` looks forward. This looks back.
 18. **A package states what it consumes and what it produces.** Order is not a contract. Two packages that must agree on a payload write the agreement down.
 19. **A dependency that someone else has to hand over is not an `O#`.** `06 § External dependencies` names it, an owner, and the phase it must land by.
-20. **The pack is the single normative source.** Exact wire text, error catalogues, payload schemas, and seed fixtures live inside the seven documents. They never live in a side folder. A side folder is unsealed and a second truth. An unsealed version folder may be edited in place. Seal before handoff, and after sealing a change is a new version folder.
+20. **The pack is the normative source.** Exact wire text, error catalogues, payload schemas, and seed fixtures live inside the seven documents. They never live in a side folder. A side folder is unsealed and a second truth. An unsealed version folder may be edited in place. Seal before handoff, and after sealing a change is a new version folder.
 
 ## Common failures
 
@@ -188,9 +192,9 @@ Default: no seal. The version folder stays open and unsealed.
 - Sealing a pack with `O#` items that block phase one.
 - Writing one unknown twice, as an `O#` with an owner and a date and again as an `A#` the
   pack assumes. `references/ids.md § Namespaces` says which one owns it.
-- Editing a sealed version folder instead of opening the next version. The seal lives at the initiative root for exactly this reason: a copied folder cannot inherit it.
+- Editing a sealed version folder instead of opening the next version. The seal lives at the initiative root for this reason: a copied folder cannot inherit it.
 - Handing over a pack whose `00` does not say what the receiver decides. They read all seven documents to find out, or they read none and ask you.
-- A picture that draws the system the author wishes existed: three tidy boxes, no `[ASSUMPTION A#]`, no open question. The reader never returns to the section that holds the caveats. If the diagram cannot carry the caveat, the prose beside it must carry it.
+- A picture that draws the system the author wishes existed: three boxes, no `[ASSUMPTION A#]`, no open question. The reader never returns to the section that holds the caveats. If the diagram cannot carry the caveat, the prose beside it must carry it.
 - Filling every section because the template has one. `[N/A — reason]` is a valid body for `00`, `01`, `03`, and `04`. Padding them with invented content costs more than an honest blank.
 - Deleting `2.1M rows` or `50 rps` to stay clear of the no-estimate rule. That is the number the receiving team sizes from, and a pack without it hands them scope with nothing to measure it against.
 - Pinning a provider, a schema, or a pagination style without recording what lost. The receiver rebuilds the rejected option, and the reason it lost is gone.
@@ -203,4 +207,4 @@ Default: no seal. The version folder stays open and unsealed.
 - Writing a vocabulary of thirty terms. It is a glossary for words whose meaning narrows inside this initiative, ten at most.
 - Filling `§ Current state` with the history of the problem. Three bullets: who uses it, what exists, what must not break.
 - Recording a dependency as an `O#`. "Is the sandbox ready?" reads as an unknown. "Sandbox account, Sam, P1" reads as a thing to chase, and the phase it blocks is visible.
-- Skipping the read-back because the author is also the reader. Then the pack was never read the way its receiver will read it, and the first real reader is the one who quotes from it.
+- Skipping the read-back because the author is the reader. Then the pack was never read the way its receiver will read it, and the first real reader is the one who quotes from it.
