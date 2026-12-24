@@ -66,7 +66,7 @@ An `Out of scope` entry may name the `RQ-` it retires: `RQ-07 — supplier quali
 **Phase 1 — Discovery.** Ask discovery questions batched by branch. The questions are the problem and what people do today, and who uses it and who decides. They cover observable success, what would make it a failure even if it worked, and the binding constraint. Each question carries your guess, what changes depending on the answer, and a recommendation. Stop once those five can be stated. Restate them, and wait for a plain yes. With no live user, record each unanswered question as an `A-` with your guess. Never call the set approved.
 Default: the guess, recorded as an A-.
 
-**Phase 2 — Requirements.** Elicit what the system must do and the targets it must hit. Each `RQ-` carries a source and an acceptance criterion a stranger could check. Non-functional targets get a number in `N-` (volume, latency, availability, retention, recovery). Anything unconfirmed becomes `A-` or `O-` with an owner. Nothing is invented.
+**Phase 2 — Requirements.** Elicit what the system must do and the targets it must hit. Each `RQ-` carries a source and an acceptance criterion a stranger could check. Non-functional targets get a number in `N-` (volume, latency, availability, retention, recovery). Anything unconfirmed becomes `A-` or `O-` with an owner. Nothing is silently invented.
 
 **Phase 3 — Capabilities.** Group requirements into `C-` capabilities. A capability is something a user can do or see, never a layer ("the API work"), a phase ("MVP"), or a component ("the database"). It has an outcome and a boundary. Six to fifteen for one system. Past twenty, this is two systems: say so.
 
@@ -121,7 +121,7 @@ Both kinds end the same way. Bump `revision` and write the changelog entry that 
 - "MVP" as a release name with no exit criteria.
 - Release 1 carrying every capability, or every foundation in its release.
 - A capability map that is the component list from a diagram.
-- Effort, weeks, months, or a dollar total in the roadmap, or a stack buried in "technical notes".
+- Effort, weeks, months, or a dollar total in the roadmap, or a stack in "technical notes".
 - Requirements with no source, or acceptance criteria that restate the requirement.
 - Calling the roadmap approved without a plain yes.
 - A closed release rewritten to match what shipped, or a leftover given a later slot.
