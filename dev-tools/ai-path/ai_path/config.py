@@ -11,6 +11,7 @@ ENV_KEYS = {
     "inbox": "QUEUE_INBOX_DIR",
     "evidence": "AI_EVIDENCE_DIR",
     "brainstorm": "AI_BRAINSTORM_DIR",
+    "candidate-constraints": "AI_CANDIDATE_CONSTRAINTS_DIR",
     "intent": "AI_INTENT_DIR",
     "retros": "AI_RETROS_DIR",
     "releases": "AI_RELEASES_DIR",
