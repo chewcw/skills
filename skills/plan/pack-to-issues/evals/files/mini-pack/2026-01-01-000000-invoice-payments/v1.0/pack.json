@@ -1,0 +1,278 @@
+{
+  "pack": "invoice-rework",
+  "title": "Invoice rework for partner billing",
+  "version": "1.0",
+  "status": "handed-off",
+  "date": "2026-11-25",
+  "docs": [
+    {
+      "file": "00-index.md",
+      "sha256": "c9ec9d37feb2e7cc96e2f44f646dfe78693734e973ac5a8b44c20d833b48725f"
+    },
+    {
+      "file": "01-scope-statement.md",
+      "sha256": "03590818695e629d22f58ca93e91174d7e2a465c7ca3ee2b4273996612783ee9"
+    },
+    {
+      "file": "02-requirements.md",
+      "sha256": "cd27c3ba8bd2cd9c5390ac2a3719ce56d4f3f4a82f31e3c18f6c9985bb76798f"
+    },
+    {
+      "file": "03-architecture.md",
+      "sha256": "70e1a1c8724e3c539ce881763a58a9e1e7eb61591a3b16bcf94cd638e376a4cd"
+    },
+    {
+      "file": "04-design.md",
+      "sha256": "a1b9d7f2afaa358163ea60aef6770955dcea1e6b3a5b2f2e78daff0d22e86939"
+    },
+    {
+      "file": "05-phases-wbs.md",
+      "sha256": "3be905249e490d54df070d3bd1044532ce43f6897f39b48fba8267def52ee48d"
+    },
+    {
+      "file": "06-delegated-and-open.md",
+      "sha256": "c7f53cf297bd75ca8fc134b64783d632191fc6c5c1367bc4aa41b00bb68fe95d"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "A partner can list invoice line items for a month",
+      "priority": "M",
+      "acceptance": "GET returns all lines for the month with a stable cursor",
+      "source": "PRD 2.1",
+      "verify": "test",
+      "work_packages": [
+        "WP-1.1.1",
+        "WP-1.1.2"
+      ]
+    },
+    {
+      "id": "R2",
+      "text": "A line item shows amount, tax, and description",
+      "priority": "M",
+      "acceptance": "response includes the three fields and they match the stored row",
+      "source": "PRD 2.2",
+      "verify": "test",
+      "work_packages": [
+        "WP-1.1.1",
+        "WP-1.1.2"
+      ]
+    },
+    {
+      "id": "R3",
+      "text": "A charge is retried twice on provider timeout",
+      "priority": "M",
+      "acceptance": "sandbox timeout produces two retries then a queued event",
+      "source": "PRD 5.1",
+      "verify": "test",
+      "work_packages": [
+        "WP-1.2.1"
+      ]
+    },
+    {
+      "id": "R4",
+      "text": "A partner receives a webhook on successful charge",
+      "priority": "S",
+      "acceptance": "signature verified, replay rejected",
+      "source": "PRD 5.3",
+      "verify": "test",
+      "work_packages": [
+        "WP-1.2.2"
+      ]
+    },
+    {
+      "id": "R5",
+      "text": "The API never stores a card number",
+      "priority": "M",
+      "acceptance": "a request carrying a full PAN is rejected, and no column holds one",
+      "source": "PRD 5.1",
+      "verify": "inspection",
+      "work_packages": [
+        "WP-1.1.2"
+      ]
+    }
+  ],
+  "non_functional": [
+    {
+      "id": "R20",
+      "kind": "performance",
+      "target": "p95 under 400 ms at 50 rps",
+      "source": "call 2026-11-03, J. Wu"
+    },
+    {
+      "id": "R21",
+      "kind": "reliability",
+      "target": "line items kept 7 years, and no read returns a partial month",
+      "source": "finance policy"
+    },
+    {
+      "id": "R22",
+      "kind": "security",
+      "target": "oauth scope checked on every read; no cross-partner read succeeds",
+      "source": "PRD 4.2"
+    }
+  ],
+  "work_packages": [
+    {
+      "id": "WP-1.1.1",
+      "title": "Line-item API and cursor",
+      "traces": [
+        "R1",
+        "R2",
+        "R20",
+        "R21",
+        "R22"
+      ],
+      "owner": "backend dev",
+      "depends_on": [],
+      "phase": "P1",
+      "acceptance": "a month of lines returns with a stable cursor on 10k rows",
+      "spec": "04 §F1, 03 §External contracts",
+      "consumes": "the billing store rows as they are",
+      "produces": "the line-item read endpoint and its cursor format"
+    },
+    {
+      "id": "WP-1.1.2",
+      "title": "Read-path test suite",
+      "traces": [
+        "R1",
+        "R2",
+        "R5"
+      ],
+      "owner": "backend dev",
+      "depends_on": [
+        "WP-1.1.1"
+      ],
+      "phase": "P1",
+      "acceptance": "fixture suite runs in CI under 60s, and a PAN in the fixture is rejected",
+      "spec": "04 §F1, 03 §Auth",
+      "consumes": "the line-item endpoint",
+      "produces": "the CI check the other packages are accepted on"
+    },
+    {
+      "id": "WP-1.2.1",
+      "title": "Payment provider client",
+      "traces": [
+        "R3"
+      ],
+      "owner": "backend dev",
+      "depends_on": [
+        "WP-1.1.1"
+      ],
+      "phase": "P1",
+      "acceptance": "sandbox timeout retried twice then queued",
+      "spec": "03 §Runtime, 04 §Failure and empty states",
+      "consumes": "the Acme Pay sandbox account, the charge row shape",
+      "produces": "the charge call and its retry rule"
+    },
+    {
+      "id": "WP-1.2.2",
+      "title": "Webhook receiver",
+      "traces": [
+        "R4"
+      ],
+      "owner": "backend dev",
+      "depends_on": [
+        "WP-1.2.1"
+      ],
+      "phase": "P1",
+      "acceptance": "signature verified, replay rejected",
+      "spec": "04 §States",
+      "consumes": "the charge call, the Acme Pay webhook signature",
+      "produces": "the verified receipt event"
+    },
+    {
+      "id": "WP-2.1.1",
+      "title": "Partner receipt notification",
+      "traces": [],
+      "owner": "backend dev",
+      "depends_on": [
+        "WP-1.2.2"
+      ],
+      "phase": "P2",
+      "acceptance": "one receipt email per successful charge",
+      "spec": "04 §Screens",
+      "consumes": "the verified receipt event, the partner id on the invoice",
+      "produces": "one receipt email per charge"
+    }
+  ],
+  "phases": [
+    {
+      "id": "P1",
+      "outcome": "Partner reconciles one month",
+      "exit": "one staging partner pulls a month of lines and matches totals",
+      "includes": "WP-1.1.1, WP-1.2.1, WP-1.2.2"
+    },
+    {
+      "id": "P2",
+      "outcome": "Receipts arrive automatically",
+      "exit": "a sandbox charge fires a verified webhook",
+      "includes": "WP-2.1.1"
+    }
+  ],
+  "risks": [
+    {
+      "risk": "Vendor sandbox is slower than production",
+      "trigger": "the first end-to-end charge in staging takes over 6 s",
+      "breaks": "the P1 exit check, because the retry budget is spent before a receipt lands",
+      "mitigation": "measure once against the sandbox, then set the retry budget from the measurement",
+      "owner": "Sam Okafor",
+      "phase": "P1"
+    },
+    {
+      "risk": "Archive rows with no matching invoice",
+      "trigger": "the backfill leaves rows that no LineItem claims",
+      "breaks": "the reconciliation total in P1",
+      "mitigation": "the 4k orphan rows stay in place and are counted, not migrated",
+      "owner": "Sam Okafor",
+      "phase": "P1"
+    },
+    {
+      "risk": "Rate limit is 10 rps, not 50",
+      "trigger": "O1 comes back saying 10",
+      "breaks": "the partner volume in A2, so the throttle has to move into the client",
+      "mitigation": "one claim per request and no batching until O1 is answered",
+      "owner": "Dana Reyes",
+      "phase": "P1"
+    }
+  ],
+  "proof_of_handoff": [
+    {
+      "id": "PROOF-1",
+      "exercise": "build the service from a clean checkout",
+      "passes_when": "the documented command produces the staging image with no uncommitted file",
+      "owner": "receiving backend dev"
+    },
+    {
+      "id": "PROOF-2",
+      "exercise": "deploy a harmless change to staging through the flag",
+      "passes_when": "the running revision shows the change, and the flag turns it back off",
+      "owner": "receiving backend dev"
+    },
+    {
+      "id": "PROOF-3",
+      "exercise": "diagnose a queued charge from the dead-letter queue",
+      "passes_when": "the receiver names the charge id, the failure class, and the retry count from the log line alone",
+      "owner": "receiving backend dev"
+    },
+    {
+      "id": "PROOF-4",
+      "exercise": "run the backfill twice against the staging copy",
+      "passes_when": "the second run changes no row and the reconciliation total matches the first",
+      "owner": "receiving backend dev"
+    },
+    {
+      "id": "PROOF-5",
+      "exercise": "rotate the partner oauth secret",
+      "passes_when": "readers keep working and no request fails on a stale token",
+      "owner": "receiving backend dev"
+    },
+    {
+      "id": "PROOF-6",
+      "exercise": "answer one partner question from the pack alone",
+      "passes_when": "the answer cites a section of `02` or `04`, and no one had to ask the requester",
+      "owner": "receiving support owner"
+    }
+  ]
+}
