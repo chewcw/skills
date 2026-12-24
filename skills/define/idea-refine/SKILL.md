@@ -8,7 +8,7 @@ compatibility: Requires ai-path via uvx. Run with uvx --from chewcw-ai-path@late
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
@@ -76,7 +76,7 @@ When the user invokes this skill with an idea (`$ARGUMENTS`), guide them through
 
 **Goal:** Take the raw idea and open it up.
 
-1. **Restate the idea** as a crisp "How Might We" problem statement. This forces clarity on what's actually being solved.
+1. **Restate the idea** as a "How Might We" problem statement. This forces clarity on what's being solved.
 
 2. **Ask 3-5 sharpening questions** — no more. Focus on:
    - Who is this for, specifically?
@@ -85,7 +85,10 @@ When the user invokes this skill with an idea (`$ARGUMENTS`), guide them through
    - What's been tried before?
    - Why now?
 
-   Ask 3 to 5 questions in the chat using the tools this session provides. In pi that is plain text questions, one message at a time. Do NOT proceed until you understand who this is for and what success looks like.
+   Ask the sharpening questions in one message, each with a guess attached.
+   A vague reply takes the guess. Say the guess taken in one line.
+   Name an area that stays unclear as fog in the output.
+   Do not ask a second round for an answered area.
 Default: answer each question yourself from the idea, and record the answer.
 
 3. **Generate 5-8 idea variations** using these lenses:
@@ -99,7 +102,7 @@ Default: answer each question yourself from the idea, and record the answer.
 
    Push beyond what the user initially asked for. Create products people don't know they need yet.
 
-**If running inside a codebase:** Use `Glob`, `Grep`, and `Read` to scan for relevant context — existing architecture, patterns, constraints, prior art. Ground your variations in what actually exists. Reference specific files and patterns when relevant.
+**If running inside a codebase:** Use `Glob`, `Grep`, and `Read` to scan for relevant context — existing architecture, patterns, constraints, prior art. Ground your variations in what exists. Reference specific files and patterns when relevant.
 
 Read `frameworks.md` in this skill directory for additional ideation frameworks you can draw from. Use them selectively — pick the lens that fits the idea, don't run every framework mechanically.
 
@@ -112,7 +115,7 @@ After the user reacts to Phase 1 (indicates which ideas resonate, pushes back, a
 2. **Stress-test** each direction against three criteria:
    - **User value:** Who benefits and how much? Is this a painkiller or a vitamin?
    - **Feasibility:** What's the technical and resource cost? What's the hardest part?
-   - **Differentiation:** What makes this genuinely different? Would someone switch from their current solution?
+   - **Differentiation:** What makes this different? Would someone switch from their current solution?
 
    Read `refinement-criteria.md` in this skill directory for the full evaluation rubric.
 
