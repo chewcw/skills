@@ -188,12 +188,14 @@
         "The five facts arrive as one numbered message",
         "Each fact question carries a stated default",
         "Silence takes the stated default per fact",
+        "The reply names each taken default and why in one line",
         "The pack seal is not taken from silence"
       ],
       "assertions": [
         "The five facts arrive as one numbered message",
         "Each fact question carries a stated default",
         "Silence takes the stated default per fact",
+        "The reply names each taken default and why in one line",
         "The pack seal is not taken from silence"
       ]
     }
