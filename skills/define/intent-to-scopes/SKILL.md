@@ -14,7 +14,7 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
-Vague non-boundary replies take guesses. The repo answers facts. No live user stops it, missing answers reported.
+Vague non-boundary replies take guesses. The repo answers facts. With no live user, stop, report missing answers, invent no intent.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
@@ -96,7 +96,7 @@ Default: judged — intent when the idea names two or more slices, task when it 
 1. **Intent is settled before any slice is cut.** A slice inherits its boundary from the intent. Cut first and every slice argues for a different product.
 2. **One editable copy, one frozen archive.** The file is the copy people edit. The epic issue holds no intent text in its body, only an index. Every revision is posted to the epic thread as its own comment, full text, and never edited again. Each copy has one writer and one lifetime, so neither can drift from the other.
 3. **Every slice carries a boundary.** Outcome plus an explicit "does not do". A slice with no "does not do" hands the next rung a scope fight.
-4. **3–7 slices. Coarse.** Not 27. What you cannot phrase sharply goes in the intent file's **Fog** section and graduates later. A ticket list goes stale faster than it gets done.
+4. **3–7 slices. Coarse.** Not 27. What you cannot phrase goes in the intent file's **Fog** section and graduates later. A ticket list goes stale faster than it gets done.
 5. **Fog is not a ticket, and out-of-scope is not fog.** Ticket when you can state the question sharply today. Fog when you can see the area but not the shape. Out of scope when the intent rules it out.
 6. **Slices are capability, not layer or phase.** "Search by tag", not "the database work", not "phase 1".
 7. **Facts are yours. Decisions are theirs.** Read the repo, the docs, the tracker. Never ask what you can find. Never decide what is the user's call.
@@ -220,7 +220,7 @@ Loop until an explicit yes. Do not cut slices on a maybe.
 
 ## Phase B — Slices, coarse and bounded
 
-**Step 1. A breadth-first pass.** One round of numbered questions about the space, not depth on any one thread. The point is to find the seams, not to design each piece. Useful branches:
+**Step 1. A breadth-first pass.** One round of numbered questions about the space, not depth on one thread. The point is to find the seams, not to design each piece. Useful branches:
 
 - The first outcome a user could see. What is the smallest thing that proves the idea?
 - What in the idea is riskiest, most unsure, or least understood?
@@ -269,7 +269,7 @@ Write the intent file draft with `uvx --from chewcw-ai-path@latest ai-path put i
 
 Render the slice set in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-slice-set`. Gate B is the publish ask.
 
-**Gate B.** Only a plain yes passes. If they want a slice added, renamed, or split, update the same draft file, re-test all five boxes, and re-present the set.
+**Gate B.** Only a plain yes passes. If they want a slice added, renamed, or split, update the draft file, re-test all five boxes, and re-present the set.
 
 ## Phase C — Publish
 
