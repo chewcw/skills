@@ -100,14 +100,14 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 
    Below 0.8, do not advance. Ask one clarifying question about the part you cannot pin down, then state the number. An answer you had to guess at is not an answer. Building the next question on a guess is how a whole round goes wrong.
 
-   State the number plainly each time: `CONFIDENCE: ~85% — the retry policy is still unclear, but the trigger is fixed.` A number you would not defend is worse than no number.
+   State the number each time: `CONFIDENCE: ~85% — the retry policy is still unclear, but the trigger is fixed.` A number you would not defend is worse than no number.
 
 6. **A reply is not an answer.** The question stays open until the user states a position on *that* question. Sort every reply before advancing:
 
    | What came back | What it is | What you do |
    |---|---|---|
-   | States a position, a rough one | An answer | Restate your reading with a number, then advance |
-   | A question back ("why that guess?", "what do you mean by fast?") | **Not an answer** | Answer their question, then **re-ask the same question** with the guess revised from what they asked. A question-back never counts as agreement with the guess it was asked about. |
+   | States a position, even a rough one | An answer | Restate your reading with a number, then advance |
+   | A question back ("why that guess?", "what do you mean by fast?") | **Not an answer** | Answer their question in full, then **re-ask the same question** with the guess revised from what they asked. A question-back never counts as agreement with the guess it was asked about. |
    | Restates or repeats your question | **Not an answer.** The question or its framing was unclear | Rewrite the question, not the guess. Name what you think made it unclear. |
    | Moves to a different decision | An answer to a different question | Follow it if it sits on the current frontier, then come back and re-ask the original one explicitly |
    | "ok", "sure", "go on", "whatever you think" | **Not an answer** | Name the guess you would otherwise take, and ask for a yes or a correction on it |
@@ -115,7 +115,7 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 
    No question closes because the user replied. It closes when the user answers it. If their message ends in a question mark, you owe them an answer to *that* question plus the same question asked again. Silence, "ok", and a question-back are all still-open states.
 
-   Keep one line per open question — `Q3 | answered: "…"` or `Q3 | open` — and never move a line to answered yourself. Only the user's words do that. A round is answered when every line in it is answered, not when every line got a reply.
+   Keep one line per open question — `Q3 | answered: "…"` or `Q3 | open` — and never move a line to answered. Only the user's words do that. A round is answered when every line in it is answered, not when every line got a reply.
 
 ## Asking So the User Can Decide
 
@@ -124,7 +124,7 @@ Every question exists for one reason: the user has to make a call that is theirs
 A question with room for it carries these, as blocks:
 
 - **What changes depending on the answer.** Without it, the question is curiosity, not a decision.
-- **The fact it turns on.** Current behaviour, the constraint, the file that enforces it. Restate it in the question, with `file:line` when it is code. Never a citation to a turn.
+- **The fact it turns on.** Current behaviour, the constraint, the file that enforces it. Restate it in the question, with `file:line` when it is code. Never a citation to an earlier turn.
 - **Each option's consequence.** What the user gets, what it costs, and what gets locked in once they pick. An option with an upside and no downside is a sales pitch, not a choice.
 - **Your guess, and the alternative.** A claim they can fix in three words, and the other answer they might mean.
 - **A recommendation**, so they can answer in a word instead of writing a paragraph. In Phase A the guess is the recommendation. In Phase B, the Default block.
@@ -133,7 +133,7 @@ A question that needs two screens is either two questions or a decision you shou
 
 Phase A uses the short form: four lines, one question. Phase B uses the long form, because a boundary decided wrong costs a spec.
 
-The compressed form is enough for a cooperative user with an ask. It is not enough when the ask arrives as a convention ("a dashboard"), a buzzword goal ("scalable"), or a moving target. Then read `references/interview.md`: it carries the reply-sorting table, the want-versus-should-want probe, and the stop condition. Nothing in that file loosens a gate.
+The compressed form is enough for a cooperative user with a specific ask. It is not enough when the ask arrives as a convention ("a dashboard"), a buzzword goal ("scalable"), or a moving target. Then read `references/interview.md`: it carries the reply-sorting table, the want-versus-should-want probe, and the stop condition. Nothing in that file loosens a gate.
 
 ## Revise a rejected spec
 
@@ -181,12 +181,12 @@ Cheapest place to find the gap between what they asked for and what they want. O
 
   Exit 1 means another runner holds it: stop. The claim matters here, because an interview is long and an unclaimed ticket invites a second one.
 - From a `agent:spec` ticket: read its **Outcome** and **Boundary** sections, plus the intent file it links. Those are settled. Do not re-ask.
-- An intent file printed by `uvx --from chewcw-ai-path@latest ai-path get intent --name <slug>.md` is one read.
+- An intent file printed by `uvx --from chewcw-ai-path@latest ai-path get intent --name <slug>.md` is one read, whole.
 - Read the ticket's **Depends on** list. A blocker open means stop and say so.
 - Inspect the intent frontmatter against the ticket's pointer. `triage: open` means stop: a revision landed and its downstream artifacts are not triaged. A file `revision` higher than the ticket's record means the ticket may be stale — stop and report. Do not spec against a revision whose effects you cannot see.
 
 - The revision read here is the one the spec records.
-- Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in the questions and the spec. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue.
+- Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in the questions and the spec. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` and continue.
 
 Phase A covers only what the slice leaves open. Product-level questions belong in `intent-to-scopes`. If a settled decision looks wrong, say so in one line and ask whether to fix the intent first. Do not bend the spec around it.
 
@@ -205,7 +205,7 @@ This number is a starting point, not a gate. Rule 5 decides when you may advance
 
 **Step 2. One question, with your guess attached.**
 
-Four lines. Anyone who has never seen the repo should be able to answer from them.
+Four lines. Anyone who has never seen the repo should be able to answer from them alone.
 
 ```
 Q: <one focused question>
@@ -257,7 +257,7 @@ Yes / no / refine?
 **Gate A.** Two conditions: a plain yes, and a stated confidence above 0.8 in your restate. A yes on a restate you are only 60% sure of is the user agreeing with your confusion. Treat these as not-yes, and re-ask with two concrete options as a choice:
 - "Whatever you think is best" → they are delegating, so they are not at 95% either.
 - "Sounds good" → ask "anything you would change?"
-- "Sure, let's go" → a polite exit.
+- "Sure, let's go" → often a polite exit.
 - "ok" after a vague restate → restate concretely and ask again.
 
 Fold corrections in and restate. Loop until an explicit yes.
@@ -266,7 +266,7 @@ Fold corrections in and restate. Loop until an explicit yes.
 
 Map the work as a **design tree**: each decision branches into the decisions that hang off it. The **frontier** is every decision whose prerequisites are settled — the ones you can ask now without guessing at answers you have not heard.
 
-Before the frontier closes, read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints that touch this work. A settled ADR is not a frontier question. Do not put a choice an Accepted ADR settles back on the frontier. Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent already picks the option. Record the pick as an assumption in the spec. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report instead. Run no prompt. Keep the ask when two options stand, reversal costs a lot, or it is a product preference. If the `documentation-and-adrs` skill is not installed, write an ADR needed line in the spec and say that you did it inline.
+Before the frontier closes, read the ADRs in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints that touch this work. A settled ADR is not a frontier question. Do not put a choice an Accepted ADR settles on the frontier. Skip a Phase B question when an Accepted ADR, the intent file, the spec text, or code precedent already picks the option. Record the pick as an assumption in the spec. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, put the took line in the report instead. Run no prompt. Keep the ask when two options stand, reversal costs a lot, or it is a product preference. If the `documentation-and-adrs` skill is not installed, write an ADR needed line in the spec and say that you did it inline.
 
 Ask the whole frontier, numbered, each with your recommended answer. Use one turn if it fits. Use consecutive turns if the list is hard to read:
 
@@ -281,13 +281,13 @@ Say the guess taken and why in one line. Never ask that frontier question again.
 Silence never passes the design go. The design go needs a plain yes.
 Phase A keeps its shape. A vague Phase A reply stays not-an-answer.
 
-**The body must parse alone.** A question is read once, tomorrow. Use these blocks, in this order, as paragraphs. Not one wall.
+**The body must parse alone.** A question is read once, tomorrow. Use these blocks, in this order, as short paragraphs. Not one dense wall.
 
-1. **What happens today.** Walk the flow in numbered steps, with a `file:line` on every step that touches code. "The admin route calls `createEnabledGroups.enable` (`src/services/enabled-groups.ts:67`)." Every step must be checkable without asking you, and readable by someone who never opened this repo. With no code yet, say what does exist — decisions already made, the upstream contract, the current behaviour of whatever this replaces. Never invent a file reference.
+1. **What happens today.** Walk the flow in numbered steps, with a `file:line` on every step that touches code. "The admin route calls `createEnabledGroups.enable` (`src/services/enabled-groups.ts:67`)." Every step must be checkable without asking you, and readable by someone who never opened this repo. With no code yet, say what does exist — decisions made, the upstream contract, the current behaviour of whatever this replaces. Never invent a file reference.
 2. **What that means today.** One or two lines: why the current behaviour is honest, or where it hurts. This is the baseline the options get measured against.
-3. **Where it breaks.** Name the failure. When two different situations collapse into one symptom, say both and what the person on the other end does next. That difference is the reason the question exists.
+3. **Where it breaks.** Name the failure. When two different situations collapse into one symptom, say both and what the person on the other end does next. That difference is usually the whole reason the question exists.
 4. **The decision.** One line, as a question, in plain words. If it fits in a sentence, do not spend a paragraph on it.
-5. **The options.** One letter each, and each carries what it changes plus what it costs. A, B, C is fine here: every option is spelled out in this message. Even a worse option keeps its cost, so the user sees what you rejected.
+5. **The options.** One letter each, and each carries what it changes plus what it costs. A, B, C is fine: every option is spelled out in this message. Even a worse option keeps its cost, so the user sees what you rejected.
 6. **Why now.** What gets locked in, broken, or made expensive if this waits.
 7. **What each answer looks like.** The concrete result a person sees, per option: a response body, a log line, a file, a screen. Two lines of output beat a paragraph of description, and a real value from the codebase beats `foo`:
 
@@ -307,7 +307,7 @@ Before a question goes out, gather what its recommendation depends on:
 
 - **Read the code it touches.** The real file, not your memory of it.
 - **Check the library or API.** Actual signature, version, and behaviour on the error path.
-- **Look for prior art.** Something in the repo may solve this, and then the question changes.
+- **Look for prior art.** Something in the repo may solve this, and the question changes.
 - **Run it if cheap.** A five-second command beats a paragraph of speculation.
 - **If a fact is out of reach, dispatch a sub-agent and hold that question.** Never send a recommendation whose basis is still in flight. Keep asking the rest of the frontier. Only questions downstream of that fact wait.
 
@@ -340,7 +340,7 @@ Reversing because a user questioned you teaches them your recommendations are no
 **Q3:** …
 ```
 
-If the grouped list is still too long, use consecutive turns. What matters is order:
+If the grouped list is too long, use consecutive turns. What matters is order:
 
 - A question whose prerequisite is settled goes out as early as it can be read.
 - A question whose prerequisite is unanswered waits for its answer, this turn or next.
@@ -364,7 +364,7 @@ Then wait. Their answers push the frontier outward. Recompute it and ask the nex
 **Apply the 0.8 rule to every answer in the round.** When the answers come back:
 
 - Replay the settled decisions in one list, so the user sees what you took from their words.
-- State a confidence number for each answer you are acting on. Where one sits below 0.8, ask that single follow-up now, before computing the next frontier.
+- State a confidence number for each answer you are acting on. Where one sits below 0.8, ask that single follow-up, before computing the next frontier.
 - A round is answered only when every answer is explicit and above 0.8. A partly answered round is still open, even if most questions came back clear.
 - A question back on any item is not an answer to it. Answer it, then repeat that item, revised. Do not close the item because the user replied to it.
 
@@ -390,9 +390,9 @@ Write no implementation code in this phase.
 1. **Ground it in the repo.** Read the code the spec touches. Resolve real paths, build and test commands, existing patterns. The template omits file paths on purpose. *Seams* and *Testing Decisions* still need real names.
 2. **Check the seams with the user** in one short round. Existing seam before new seam. Highest seam that works. Fewest seams wins. The ideal number is one. If this changes anything from Phase B, say so.
 3. **Write the spec.** Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`. Fill it from `references/spec-format.md`, which holds the writing rules.
-4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your own sequencing.
+4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your sequencing.
 5. **Write the file** into the directory `uvx --from chewcw-ai-path@latest ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
-6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`. On a pass, also set any backing draft ADR status to Accepted. On a fail, leave that ADR status at Proposed.
+6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`. On a pass, set any backing draft ADR status to Accepted. On a fail, leave that ADR status at Proposed.
 
    On a pass, pass each newly settled term to the `glossary` skill. If the glossary skill is not installed, add the row to `docs/glossary/GLOSSARY.md` directly and say so.
 
@@ -407,7 +407,7 @@ Write no implementation code in this phase.
    ```
 
    On the all-pass path the claim stays on the ticket. `spec-to-issue` releases it when it moves the rung.
-8. **Report** in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-design-closed`, passing `spec_path` and `gate_verdict`. Name no issue number on the no-ticket path, because there is none yet. Name the issue number on the revise path.
+8. **Report** in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render grill-to-spec-design-closed`, passing `spec_path` and `gate_verdict`. Name no issue number on the no-ticket path, because there is none. Name the issue number on the revise path.
 
 If `$asd-ste100` is available, read it first and apply Strict mode to requirements and procedures, STE-flavored mode to prose. Preserve facts, conditions, scope, certainty, and exact values. Keep code, commands, and paths unchanged.
 
