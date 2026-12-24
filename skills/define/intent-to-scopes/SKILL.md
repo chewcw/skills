@@ -372,7 +372,7 @@ that stops everything else, which an intent cut does not normally contain.
 This is a transcription, not a decision. Phase A settled it.
 Write the priority on the same `create` call as the kind. The next command moves to `agent:spec` at once. The move refuses a slice with no priority.
 
-The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, deletes any other queue label, and reads it back. Never add the label any other way — a label that quietly misses leaves the slice invisible for days.
+The `move` to `agent:spec` is the gate: it refuses a ticket without `## Outcome` and `## Boundary`, applies the label, deletes any other queue label, and reads it back. Never add the label any other way — a label that misses leaves the slice invisible for days.
 
 Write the epic number into the intent file's frontmatter. A partial publish (file written, issue failed) is fine: set `epic: 0`, say so in one line, and continue.
 
@@ -490,7 +490,7 @@ Tickets, then specs, then plans. A slice killed at ticket level never opens its 
 
 Four verdicts, each ending in one action:
 
-- **Still valid** → bump the recorded revision. Touch nothing.
+- **Still valid** → bump the recorded revision. Touch nothing else.
 - **Boundary shifted** → edit outcome, boundary, or out-of-scope, then bump the revision.
 - **Superseded** → close with one line and a link to what replaced it.
 - **Out of scope now** → close, and add the one line of reason to the intent's **Out of scope**.
