@@ -41,6 +41,7 @@ study|.study
 roadmap|docs/roadmap
 releases|.ai/releases
 brainstorm|.ai/brainstorm
+candidate-constraints|.ai/candidate-constraints
 PAIRS
 
 repo
@@ -255,6 +256,28 @@ run evidence
 check "an evidence bundle is shared with the main checkout" "$out" "$tmp/r/.ai/evidence"
 cd "$tmp/r" || exit 1
 git worktree remove "$tmp/evwt" --force
+
+repo
+printf 'candidate-constraints = notes/cc\n' > .ai-paths
+run candidate-constraints
+check "candidate-constraints reads its .ai-paths key" "$out" "$(pwd -P)/notes/cc"
+
+repo
+run_stdin 'Candidates.
+' put candidate-constraints --name 2026-12-23-120000-billing-candidates.md
+check "put stores a candidate constraints file" "$code" "0"
+run get candidate-constraints --name 2026-12-23-120000-billing-candidates.md
+check "get reads the candidate constraints file" "$out" "Candidates."
+run list candidate-constraints
+check "list names the candidate constraints file" "$out" "2026-12-23-120000-billing-candidates.md"
+
+repo
+run_env AI_CANDIDATE_CONSTRAINTS_DIR from-env candidate-constraints
+check "candidate-constraints reads its environment variable" "$out" "$(pwd -P)/from-env"
+
+repo
+run env
+contains "AI_CANDIDATE_CONSTRAINTS_DIR=$(pwd -P)/.ai/candidate-constraints" "$out" "env prints the candidate-constraints directory"
 
 repo
 printf 'brainstorm = notes/bw\n' > .ai-paths
