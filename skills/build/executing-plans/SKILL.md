@@ -292,10 +292,10 @@ Skip only for a Step 1.0 condition. Say which one applied.
 For each task:
 1. Mark as in_progress
 2. Read that task's file (`NN-<task>.md`) plus the index's Global Constraints and Conventions. Never load all task files at once
-3. Follow each step (the task file has bite-sized steps)
-4. Run verifications as specified, under the dispatch timeout
-5. Record `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --task <N> --status complete --note "<summary>"`, then mark as completed
-6. Before marking a task complete, delete each new comment unless an exception covers it. Reuse existing code and the standard library before writing new code.
+3. Follow each step
+4. Run verifications under the dispatch timeout
+5. Before marking a task complete, delete each new comment unless an exception covers it or it records a limit code cannot show. Reuse existing code and the standard library before writing new code.
+6. Record `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --task <N> --status complete --note "<summary>"`, then mark as completed
 
 The plan index Decisions line may name an Accepted ADR. A conflict with that ADR stops the task. A missing ADR file stops the task too. Escalate both cases to the human. Edit no ADR file.
 

@@ -108,7 +108,7 @@ Subagent (general-purpose):
     **Quality:**
     - Is this my best work?
     - Are names clear and accurate (match what things do, not how they work)?
-    - Did I delete each new comment unless an exception covers it, or code can say it alone?
+    - Did I delete each new comment unless an exception covers it, code can say it alone, or it records a limit code cannot show?
     - Is the code clean and maintainable?
 
     **Discipline:**
