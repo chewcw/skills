@@ -49,7 +49,7 @@ parked, never fixed in this branch.
 
 ### Plan facts
 
-A plan states facts about the live repo. Another branch can spend a number or delete a file before Task 1. Re-read them. `subagent-driven-development` runs this step too.
+A plan states facts about the live repo. Another branch can spend a number or delete a file before Task 1. Re-read them. `subagent-driven-development` runs this step.
 
 Four questions, one command each. Compare every answer with what the plan states.
 
@@ -62,10 +62,10 @@ git ls-tree -r --name-only HEAD && git grep -n '<symbol>'
 
 - Tags: list the series of the tool the plan names. A number on origin is spent.
 - Registry: print the published version. A spent number can be published anyway.
-- Merge state: a `base` that is not an ancestor of the default branch is stale.
+- Merge state: a `base` not an ancestor of the default branch is stale.
 - Files and symbols: every path and symbol a task names must resolve at HEAD.
 
-A plan states a bump kind, not a number. Two cases need this step. An older plan states a number. A release task resolves its number at run time. Re-read the tag list just before the cut.
+A plan states a bump kind, not a number. Two cases need this step. An older plan states a number. A release task resolves its number at run time. Re-read the tag list before the cut.
 
 A mismatch splits two ways.
 
@@ -80,7 +80,7 @@ Never retag, delete a tag, or republish. Do not reuse a spent number.
 Before you claim, make sure the plan matches the code.
 
 - Read `spec:` and `base:` from `00-index.md`.
-- Run the `spec-revalidate` skill against the spec that `spec:` names.
+- Run the `spec-revalidate` skill against the spec `spec:` names.
 - Stop when the report needs an answer from the user.
 
 A plan with neither field is older than this step. Warn once and carry on.
@@ -101,7 +101,7 @@ If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), cla
 uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
 ```
 
-Exit 1 means another runner holds it. Stop. `claim` prints the plan directory. If that directory disagrees with the plan you were handed, stop and ask. Two plans for one issue is drift. `uvx --from chewcw-work-queue@latest work-queue verify` will report it either way.
+Exit 1 means another runner holds it. Stop. `claim` prints the plan directory. If that directory disagrees with the plan you were handed, stop and ask. Two plans for one issue is drift. `uvx --from chewcw-work-queue@latest work-queue verify` will report it.
 
 The ledger is `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`. Write every ledger entry with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir>`. Never create `progress.md` in the plan directory. That directory is the sealed artefact.
 
@@ -114,7 +114,7 @@ uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done
 That comments, closes, and strips the queue label.
 
 **A finding outside the plan** never goes into the branch. Record it and park it, so it
-is not lost and the task you claimed does not widen. `/skill:capture` does this when it is
+is not lost and the task you claimed does not widen. `/skill:capture` does this when
 installed. When it is not, do it:
 
 ```bash
@@ -127,7 +127,7 @@ The title says what you saw. The label says what it is.
 
 The body says what you saw, where, and why it is not fixed. Do not write `## Outcome` or `## Boundary`. Those headings make an issue look scoped.
 
-**Note:** This skill works better with subagents. Run it in the controller session. If subagents are available, use subagent-driven-development instead.
+This skill works better with subagents. Run it in the controller session. If subagents are available, use subagent-driven-development instead.
 
 ## When the plan is gone
 
@@ -161,6 +161,10 @@ Do **not** ask when any of these hold:
 | Clean tree off a protected branch | git status empty and branch not main, master, or develop | Take option 2, a new branch in place. Report the mode and why |
 
 State the took line: `Took <pick> because <evidence>. Reply <other option> to change it.` Dirty tree and protected branch keep the ask. Everything else asks.
+
+A dirty tree asks before any workspace choice.
+A protected branch asks before any workspace choice.
+Silence never gives consent for either case.
 
 #### Step 1.1: Detect Current State
 
@@ -233,7 +237,7 @@ git check-ref-format --branch "$BRANCH" || echo "invalid branch name"
 git branch --list "$BRANCH"   # any output = the name is taken
 ```
 
-If the name is taken, append `-2`, then `-3`, until it is free. Never reuse,
+If the name is taken, append `-2`, then `-3`, until free. Never reuse,
 reset, or force-move an existing branch.
 
 Never name a branch `main`, `master`, `develop`, or a bare type with no
@@ -260,7 +264,7 @@ surprises your human partner at finish time.
 **Option 3 — work in place.** Create nothing. Report the branch you are on and
 that no isolation was added.
 
-Then run Steps 2 and 3 of git-worktrees — **Project
+Run Steps 2 and 3 of git-worktrees — **Project
 Setup** and **Prove a Clean Baseline** — regardless of which option was chosen.
 Install dependencies and run the project's test suite to verify a clean
 baseline. A dirty baseline makes every later failure ambiguous. If tests fail,
@@ -295,13 +299,13 @@ For each task:
 5. Before marking a task complete, delete each new comment unless an exception covers it or it records a limit code cannot show. Reuse existing code and the standard library before writing new code.
 6. Record `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --task <N> --status complete --note "<summary>"`, then mark as completed
 
-The plan index Decisions line may name an Accepted ADR. A conflict with that ADR stops the task. A missing ADR file stops the task too. Escalate both cases to the human. Edit no ADR file.
+The plan index Decisions line may name an Accepted ADR. A conflict with that ADR stops the task. A missing ADR file stops the task. Escalate both cases to the human. Edit no ADR file.
 
 ### Step 4: Verify and Review
 
 Before the finish step, two gates run on the branch:
 
-1. **Verification:** Use the `verify-completion` skill (if it is not installed, run the full suite and re-verify every Deliverable with the same evidence block). It runs
+1. **Verification:** Use the `verify-completion` skill (if not installed, run the full suite and re-verify every Deliverable with the same evidence block). It runs
    the full suite on the current tree, re-verifies every plan Deliverable and
    Acceptance statement against a passing test, and reports the evidence
    block. A red suite or an unmatched criterion stops — fix or stop, no
@@ -319,7 +323,7 @@ gates, at whatever scale fits.
 
 After all tasks complete and verified:
 - Announce: "I'm using the finish-branch skill to complete this work."
-- **REQUIRED SUB-SKILL:** Use finish-branch (if it is not installed, verify tests, present the merge/PR options, and clean up)
+- **REQUIRED SUB-SKILL:** Use finish-branch (if not installed, verify tests, present the merge/PR options, and clean up)
 - Follow that skill to verify tests, present options, execute choice
 
 After finish, run one retrospective per plan. The finish skill calls it.
@@ -383,7 +387,7 @@ After finish, run one retrospective per plan. The finish skill calls it.
 
 ## Next skill
 
-Run these in order after all tasks complete:
+Run these after all tasks complete:
 
 1. `verify-completion` - pass the current tree and the plan index. Stop on a red suite or an unmatched criterion.
 2. `code-review` - pass the whole-branch diff range and the plan index. Its findings settle before the finish step.
