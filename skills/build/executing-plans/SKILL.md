@@ -143,7 +143,7 @@ Never re-seal a plan that is gone. Re-planning from the spec is the next step.
 
 ### Step 1: Choose the Workspace
 
-Decide where this plan's code gets written **before** touching a file.
+Decide where this plan's code gets written **before** touching a file. This skill defines one question with three answers. Every agent asks it the same way.
 
 **Never start implementation on `main` / `master` / `develop` without your human partner's explicit consent.**
 
@@ -153,12 +153,12 @@ Do **not** ask when any of these hold:
 
 | Condition | Test | Action |
 |---|---|---|
-| Already in a linked worktree | `GIT_DIR != GIT_COMMON` (Step 1.1), not a submodule | Proceed. Report which worktree |
+| Already in a linked worktree | `GIT_DIR != GIT_COMMON` (Step 1.1), and not a submodule | Proceed. Report which worktree |
 | Workspace owned by the harness | herdr worktree, supplied throwaway checkout, or environment-managed workspace | Proceed. Report the workspace |
-| Preference already declared | instructions named a mode ("use a worktree", "just make a branch", "skip worktrees") | Honor it verbatim. Do not re-ask |
+| Preference already declared | your instructions this session named a mode ("use a worktree", "just make a branch", "skip worktrees") | Honor it verbatim. Do not re-ask |
 | Isolation answered at the writing-plans handoff | Scratch `progress.md` holds an `Isolation:` line | Proceed in that mode per Step 1.3. Report it. Do not ask |
 | Non-interactive session | CI, `claude -p`, scheduled run, or no human to answer | Take the default: **option 2, new branch in place**. Report mode and why |
-| Clean tree off a protected branch | git status empty and branch not main, master, or develop | Take option 2, a new branch in place. Report mode and why |
+| Clean tree off a protected branch | git status empty and branch not main, master, or develop | Take option 2, a new branch in place. Report the mode and why |
 
 State the took line: `Took <pick> because <evidence>. Reply <other option> to change it.` Dirty tree and protected branch keep the ask. Everything else asks.
 
@@ -179,18 +179,19 @@ that as an existing worktree, verify:
 git rev-parse --show-superproject-working-tree 2>/dev/null   # any output = submodule, not a worktree
 ```
 
-A submodule still asks.
+A submodule is a repo checkout for this skill's purposes — you still ask.
 
 #### Step 1.2: Ask
 
 Render this block in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation`, passing `root`, `branch`, `branch_name`, and `state`. Do not add, drop, merge, or reword an option. If unclear, ask once more about the answer. Do not repeat the whole block.
-A saved handoff answer never reaches this step. The Step 1.0 row above sends that run to Step 1.3. Map a saved phrase that starts with `worktree`, `new branch`, or `none` to option 1, 2, or 3.
+A saved handoff answer never reaches this step. The Step 1.0 row above sends that run to Step 1.3.
 
 Default: option 2, a new branch in place.
 
 Slot rules:
 
-- `<branch>`: current branch name, or `detached HEAD` on detached HEAD.
+- `<branch>`: the current branch name. On a detached HEAD, write
+  `detached HEAD` in place of the name.
 - `<N>`: `git status --porcelain` count from Step 1.1. Write `clean` when
   0, otherwise `<N> uncommitted files`.
 - `<branch-name>`: built by Step 1.2.1 rule. Name it before you ask. Do not ask your partner to invent it.
@@ -210,8 +211,8 @@ Every branch and worktree this skill creates is named `<type>/<feature-name>`.
 
 | Part | Rule |
 |---|---|
-| `<feature-name>` | The plan directory name (`uvx --from chewcw-ai-path@latest ai-path plans` prints it) with its leading `YYYY-MM-DD-HHMMSS-` stripped. For a plan directory with the old shape, strip its leading `YYYY-MM-DD-` instead. `…/2026-11-10-120000-answer-reference-links/` and `…/2026-11-10-answer-reference-links/` both become `answer-reference-links` |
-| `<type>` | `feat` by default. `fix` when the plan's goal is a bug fix. `chore` when the plan only touches docs, tooling, or config. `hotfix` only when your human partner says the fix is urgent |
+| `<feature-name>` | Plan directory name (`uvx --from chewcw-ai-path@latest ai-path plans`), strip leading `YYYY-MM-DD-HHMMSS-`. Old shape: strip `YYYY-MM-DD-`. `…/2026-11-10-120000-answer-reference-links/` and `…/2026-11-10-answer-reference-links/` become `answer-reference-links` |
+| `<type>` | `feat` default. `fix` bug-fix goal. `chore` docs/tooling/config only. `hotfix` only for human-partner urgent fixes |
 | Full name | `feat/answer-reference-links` |
 
 No plan directory, because the plan was pasted into chat or saved elsewhere?
@@ -240,17 +241,12 @@ feature name.
 
 #### Step 1.3: Act on the Answer
 
-**Option 1 — worktree.** Use git-worktrees — it is the single source of truth for placement. If that skill is not found, fallback to `.worktrees/<branch-name>` at the project root. When the skill exists it owns the
-mechanics and must run in this order:
+Saved phrase starting `worktree` maps to option 1. Saved phrase starting `new branch` maps to option 2. Saved phrase starting `none` maps to option 3. When saved phrase maps to option 3 on current branch `main`, `master`, or `develop`, do not proceed in place. Fall back to Step 1.2 so protected consent line renders and choice 3 stays omitted.
 
-1. Prefer a **native worktree tool** if the platform provides one — a tool
-   named something like `EnterWorktree`, `WorktreeCreate`, a `/worktree`
-   command, a `--worktree` flag, or herdr's workspace/worktree feature. Native
-   tools own directory placement, branching, and cleanup. If you bypass them, your
-   harness cannot see the state they left.
-2. Only with no native tool, fall back to `git worktree add`. That skill
-   covers directory selection, the `git check-ignore` safety test, dependency
-   install, and the clean-baseline test run.
+**Option 1 — worktree.** git-worktrees owns placement (single source of truth). Not found: fallback `.worktrees/<branch-name>` at project root. Found: owns mechanics, run in order:
+
+1. Prefer **native worktree tool** if provided, such as `EnterWorktree`, `WorktreeCreate`, `/worktree` command, `--worktree` flag, herdr workspace/worktree feature. Native tools own placement, branching, cleanup. Bypass hides state from harness.
+2. No native tool: fallback `git worktree add`. Skill covers directory selection, `git check-ignore` safety test, dependency install, clean-baseline tests.
 
 **Option 2 — new branch in place.** [default]
 
@@ -266,7 +262,7 @@ that no isolation was added.
 
 Then run Steps 2 and 3 of git-worktrees — **Project
 Setup** and **Prove a Clean Baseline** — regardless of which option was chosen.
-Install dependencies and run the project's test suite to verify a
+Install dependencies and run the project's test suite to verify a clean
 baseline. A dirty baseline makes every later failure ambiguous. If tests fail,
 report the failures and ask whether to proceed.
 
