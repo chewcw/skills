@@ -129,7 +129,11 @@ def gate_unblocked(n):
     if issues is None:
         errors.envfail("could not read the open issues")
     open_numbers = [issue["number"] for issue in issues]
-    blockers = sorted({d for d in deps_in_body(_body(n)) if d in open_numbers})
+    linked = tracker.get().linked_blockers(int(n))
+    if linked is None:
+        errors.envfail(f"could not read the linked blockers of #{n}")
+    named = set(deps_in_body(_body(n))) | set(linked)
+    blockers = sorted(b for b in named if b in open_numbers)
     if blockers:
         names = ", ".join(f"#{b}" for b in blockers)
         errors.die(

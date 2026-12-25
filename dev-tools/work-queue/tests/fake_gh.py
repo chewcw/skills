@@ -10,7 +10,7 @@ success without adding the comment. FAKEGH_DROP_DEPS makes an edge write report
 success and store nothing. FAKEGH_DROP_SUBISSUES makes a sub-issue write report
 success without adding the child. FAKEGH_NO_REPO makes `repo view` fail, which is how we
 test the no-tracker exit. FAKEGH_FAIL_LABEL names one label whose create exits 4 with a 403 message; FAKEGH_FAIL_LABEL_TIMES is how many attempts fail first (default 1).
-FAKEGH_FAIL_READS names one failing read: `parent` fails the parent read and `sub-issues` fails the child-list read.
+FAKEGH_FAIL_READS names one failing read: `parent` fails the parent read, `sub-issues` fails the child-list read, and `dependencies` fails the linked-blocker read.
 FAKEGH_FAIL_PROJECT fails the two board mutations (addProjectV2ItemById and updateProjectV2ItemFieldValue) while board reads still answer, the write/sync outage the repair tests use.
 FAKEGH_NO_DATA makes every GraphQL reply lack the data key, which is how we test the backend read-failure path.
 FAKEGH_FLAT_ITEM makes item reads answer with the flat item shape instead of the GraphQL shape.
@@ -313,6 +313,8 @@ def main():
             issue = find(d, parts[4])
             if issue is None:
                 fail("Not Found")
+            if method == "GET" and "dependencies" in FAILS:
+                fail("fake gh: forced read failure (dependencies)")
             edges = issue.setdefault("blocked_by", [])
             if method == "POST":
                 target = payload.get("issue_id")

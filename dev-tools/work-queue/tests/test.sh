@@ -3563,7 +3563,9 @@ check "a dropped write exits 3" "$?" "3"
 echo "T115 gate_unblocked refuses a body blocker"
 newrepo; seed; "$queue" init >/dev/null
 gate_probe() {
-  PYTHONPATH="$here/.." python3 - "$1" <<'PY' 2>&1
+  # The probe calls the gate directly, skipping the CLI preflight that resolves the repo slug.
+  # GH_REPO names the fake repo so the linked-blocker api path has the same slug the CLI resolves.
+  GH_REPO=o/r PYTHONPATH="$here/.." python3 - "$1" <<'PY' 2>&1
 import sys
 from work_queue import gates
 try:
@@ -3622,6 +3624,27 @@ hasnt "agent:plan" "$(labels_of_issue 3)" "the plan label did not land"
 out=$("$queue" move --issue 3 --to agent:plan --spec .ai/specs/blocked.md --dry-run 2>&1)
 check "plan dry run exits 1" "$?" "1"
 contains "#3 is blocked by open work: #2" "$out" "the dry run names the blocker"
+
+# dev-tools/work-queue/tests/test.sh
+
+echo "T118 a linked blocker holds the rung until it closes"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" link --issue 5 --blocked-by 2 >/dev/null 2>&1
+out=$("$queue" move --issue 5 --to agent:spec 2>&1)
+check "linked blocker exits 1" "$?" "1"
+contains "#5 is blocked by open work: #2" "$out" "the refusal names the linked blocker"
+hasnt "agent:spec" "$(labels_of_issue 5)" "no label lands on the linked refusal"
+before=$(labels_of_issue 5)
+out=$("$queue" move --issue 5 --to agent:spec --dry-run 2>&1)
+check "linked dry run exits 1" "$?" "1"
+out=$(FAKEGH_FAIL_READS=dependencies "$queue" move --issue 5 --to agent:spec 2>&1)
+check "failed linked read exits 2" "$?" "2"
+contains "could not read the linked blockers of #5" "$out" "the failure names the linked read"
+check "the failed read writes nothing" "$(labels_of_issue 5)" "$before"
+jq '(.issues[] | select(.number==2)).state = "CLOSED"' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" move --issue 5 --to agent:spec 2>&1)
+check "a closed linked blocker passes" "$?" "0"
+has "agent:spec" "$(labels_of_issue 5)" "the label lands after the linked blocker closes"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
