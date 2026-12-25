@@ -869,9 +869,10 @@ def _(pack):
 @case("a migration with no cutover", {"MIGRATION_NO_CUTOVER": 1})
 def _(pack):
     edit(pack, "04-design.md",
-         "- **Cutover.** The read path points at LineItem only when the counts and the sample both pass, "
-         "Sam Okafor calls go, and the flag turns on for the api first. The archive table keeps taking "
-         "writes until then, so nothing is pending between the last batch and the switch.\n", "")
+         "- **Cutover.** The read path switches to LineItem only when the counts and the sample both pass. "
+         "Sam Okafor calls go. The api switches first, then the queue worker. The archive table stops "
+         "taking writes at the switch.\n", "")
+    edit(pack, "04-design.md", "until cutover.", "until the switch.")
     return pack
 
 
@@ -938,7 +939,7 @@ def _(pack):
       {"ROLLBACK_UNDECLARED": 1})
 def _(pack):
     edit(pack, "04-design.md",
-         "Release path: the new read path behind a flag, api first, then the queue worker. Reversed by turning the flag off. No step in this delivery is irreversible, because the archive table is never dropped.",
+         "Release path: one cutover per service, api first, then the queue worker. Reversed by redeploying the previous release. No step in this delivery is irreversible, because the archive table is never dropped.",
          "Release path: the new read path ships with the api, api first, then the queue worker.")
     return pack
 

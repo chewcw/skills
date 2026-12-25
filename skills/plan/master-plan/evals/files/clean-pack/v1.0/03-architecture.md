@@ -126,7 +126,7 @@ flowchart LR
 - **Errors.** Four classes: validation, auth, dependency, internal. Each maps to one status code and one log level in the api error module.
 - **Config and secrets.** Environment variables for config, the Acme Pay key from the parameter store, and nothing secret in the image or the repo.
 - **Retry and timeout budget.** Two retries inside the payment client, 2 s each, then the job returns to the queue with a delay. Acme Pay's 10 rps limit is the reason the worker runs one job at a time per partner.
-- **Migrations.** Forward only, applied before the new task starts, and every one of them leaves the old columns readable for one release.
+- **Migrations.** Forward only, applied before the new task starts. Each migration completes at one cutover. The cutover retires the old columns.
 - **Audit trail.** Every charge state change writes actor, before, and after; the row keeps the request id.
 - **Metrics and alerts.** Charge latency and queue depth on the partner dashboard, an alert when the dead-letter queue holds a job for more than an hour, and a page when p95 passes 800 ms. A delivery nobody measures fails in a caller's log.
 - **Personal data.** [N/A - none]: the store holds partner ids and amounts, and no name, address, or card data crosses a boundary in this delivery.
