@@ -442,6 +442,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md",
             "never in this plan directory",
             "Never write execution state into the plan directory",
+            "one execution letter and one isolation number",
             "cd \"$(git rev-parse --show-toplevel)\"",
             "absolute checkout path",
             "uvx --from chewcw-artefact@latest artefact plan create",
@@ -451,6 +452,9 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "uvx --from chewcw-artefact@latest artefact plan archive",
             "uvx --from chewcw-artefact@latest artefact format --kind plan-index --target file",
             "uvx --from chewcw-artefact@latest artefact format --kind plan-task --target file",
+        ],
+        "references/plan-details.md": [
+            "isolation_block",
         ],
     },
     "spec-to-issue": {
@@ -523,6 +527,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     },
     "executing-plans": {
         "SKILL.md": [
+            "Isolation answered at the writing-plans handoff",
             "uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>",
             "$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md",
             "Never create `progress.md` in the plan directory",
