@@ -136,15 +136,17 @@ Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>`. If it names 
 
 ## Plan review gate
 
-Run after sealing, before Queue steps.
+Run after sealing.
 
-Run `python3 <skill-directory>/scripts/build_plan_review.py <plan-dir>`. It writes `review.html` beside `00-index.md`. Read `references/review-page.md` for the page rules and the feedback steps. Print the `review.html` path in your report.
+Run `python3 <skill-directory>/scripts/build_plan_review.py <plan-dir>`. It writes `review.html` beside `00-index.md`. Read `references/review-page.md` for page rules and feedback steps. Print the `review.html` path.
 
-Print this command in your report. Do not run it yourself.
+Print this command. Do not run it.
 
 `plannotator annotate "<plan-dir>" --gate --json`
 
-The user runs that command later, in their own time. The handoff question stays the approval point. With no human, run no prompt. Report the took line. Do not start execution without the handoff answer.
+The agent does not see that result. It reaches you only when the user brings the JSON or the feedback back in chat, or names a result file path. Apply feedback brought back before execution to the plan files. Run the plan check, seal again, and rebuild the review page before any move.
+
+The handoff question stays the approval point. With no human, run no prompt. Report the took line. Do not start execution without the handoff answer.
 
 ## Output Clarity
 Moved to references/plan-details.md.
