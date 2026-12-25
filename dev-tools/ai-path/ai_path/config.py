@@ -12,6 +12,7 @@ ENV_KEYS = {
     "evidence": "AI_EVIDENCE_DIR",
     "brainstorm": "AI_BRAINSTORM_DIR",
     "candidate-constraints": "AI_CANDIDATE_CONSTRAINTS_DIR",
+    "fitness-functions": "AI_FITNESS_FUNCTIONS_DIR",
     "intent": "AI_INTENT_DIR",
     "retros": "AI_RETROS_DIR",
     "releases": "AI_RELEASES_DIR",
