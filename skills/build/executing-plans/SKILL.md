@@ -156,7 +156,7 @@ Do **not** ask when any of these hold:
 | Already in a linked worktree | `GIT_DIR != GIT_COMMON` (Step 1.1), and not a submodule | Proceed. Report which worktree |
 | Workspace owned by the harness | herdr worktree, supplied throwaway checkout, or environment-managed workspace | Proceed. Report the workspace |
 | Preference already declared | your instructions this session named a mode ("use a worktree", "just make a branch", "skip worktrees") | Honor it verbatim. Do not re-ask |
-| Isolation answered at the writing-plans handoff | Scratch `progress.md` holds an `Isolation:` line | Proceed in that mode per Step 1.3. Report it. Do not ask |
+| Isolation answered at the writing-plans handoff | Scratch `progress.md` holds an `Isolation:` line | Proceed in that mode per Step 1.3. Report it. Do not ask except the Step 1.3 protected-branch fallback |
 | Non-interactive session | CI, `claude -p`, scheduled run, or no human to answer | Take the default: **option 2, new branch in place**. Report mode and why |
 | Clean tree off a protected branch | git status empty and branch not main, master, or develop | Take option 2, a new branch in place. Report the mode and why |
 
@@ -211,8 +211,8 @@ Every branch and worktree this skill creates is named `<type>/<feature-name>`.
 
 | Part | Rule |
 |---|---|
-| `<feature-name>` | Plan directory name (`uvx --from chewcw-ai-path@latest ai-path plans`), strip leading `YYYY-MM-DD-HHMMSS-`. Old shape: strip `YYYY-MM-DD-`. `…/2026-11-10-120000-answer-reference-links/` and `…/2026-11-10-answer-reference-links/` become `answer-reference-links` |
-| `<type>` | `feat` default. `fix` bug-fix goal. `chore` docs/tooling/config only. `hotfix` only for human-partner urgent fixes |
+| `<feature-name>` | Plan name (`uvx --from chewcw-ai-path@latest ai-path plans`): strip `YYYY-MM-DD-HHMMSS-`. Old shape: strip `YYYY-MM-DD-`. `…/2026-11-10-120000-answer-reference-links/` and `…/2026-11-10-answer-reference-links/` become `answer-reference-links` |
+| `<type>` | `feat` default. `fix` bugs. `chore` docs/tooling/config only. `hotfix` human urgent only |
 | Full name | `feat/answer-reference-links` |
 
 No plan directory, because the plan was pasted into chat or saved elsewhere?
@@ -241,12 +241,12 @@ feature name.
 
 #### Step 1.3: Act on the Answer
 
-Saved phrase starting `worktree` maps to option 1. Saved phrase starting `new branch` maps to option 2. Saved phrase starting `none` maps to option 3. When saved phrase maps to option 3 on current branch `main`, `master`, or `develop`, do not proceed in place. Fall back to Step 1.2 so protected consent line renders and choice 3 stays omitted.
+Saved phrase starting `worktree` maps to option 1. Saved phrase starting `new branch` maps to option 2. Saved phrase starting `none` maps to option 3. Saved phrase starting `harness`: proceed in place, report the workspace, create nothing. When saved phrase maps to option 3 on current branch `main`, `master`, or `develop`, do not proceed in place. Fall back to Step 1.2 so protected consent line renders and choice 3 stays omitted.
 
-**Option 1 — worktree.** git-worktrees owns placement (single source of truth). Not found: fallback `.worktrees/<branch-name>` at project root. Found: owns mechanics, run in order:
+**Option 1 — worktree.** git-worktrees owns placement. Not found: fallback `.worktrees/<branch-name>`. Found, in order:
 
-1. Prefer **native worktree tool** if provided, such as `EnterWorktree`, `WorktreeCreate`, `/worktree` command, `--worktree` flag, herdr workspace/worktree feature. Native tools own placement, branching, cleanup. Bypass hides state from harness.
-2. No native tool: fallback `git worktree add`. Skill covers directory selection, `git check-ignore` safety test, dependency install, clean-baseline tests.
+1. Prefer provided **native worktree**: `EnterWorktree`, `WorktreeCreate`, `/worktree` command, `--worktree` flag, herdr workspace/worktree feature. They own placement, branching, cleanup.
+2. No native tool: fallback `git worktree add`. Skill covers directory selection, `git check-ignore`, installs, baseline tests.
 
 **Option 2 — new branch in place.** [default]
 
@@ -275,7 +275,8 @@ Render the isolation line in the reply with `uvx --from chewcw-skill-msg@latest 
 The main checkout holds every plan and every spec.
 Never delete or move it. Clear scratch only under `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)`.
 
-Skip only for a Step 1.0 condition. Say which one applied.
+Skip this line only for Step 1.0 cases other than saved phrases. A saved phrase acted on in Step 1.3 always requires it. Then say which
+skip condition applied.
 
 ### Step 2: Load and Review Plan
 
