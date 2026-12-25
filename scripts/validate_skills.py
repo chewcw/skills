@@ -585,6 +585,12 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "unjustified new comment",
         ],
     },
+    "verify-completion": {
+        "SKILL.md": [
+            "Scan added comments",
+            "undisposed hit blocks",
+        ],
+    },
     "retrospective": {
         "SKILL.md": [
             "child of the retro parent",

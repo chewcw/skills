@@ -69,6 +69,8 @@ Any line with no evidence is a gap. Fix it or report it as not done. This is
 where "implemented everything except the acceptance criterion nobody wrote a
 test for" gets caught.
 
+Scan added comments in the diff. Run the `no-comments` scan scripts when that skill exists on disk. When it does not, list added comments from the diff by hand. Each hit clears by deletion or by a cited exception. An undisposed hit blocks the done claim.
+
 ### 3. Verify the blast radius
 
 Verify that nothing outside the task broke. The full suite (step 1) covers it
