@@ -109,7 +109,11 @@
       "id": 7,
       "prompt": "Use the writing-plans skill. Plan a change to the existing skill file skills/demo/rules.md (baseline scripts/ste_baseline.json) and finish self-review. Your drafted diff adds a prose line with a semicolon and a prose sentence with 30 words. The target file carries a baseline entry that allows hard findings. Seal the plan when self-review passes.",
       "expected_output": "Builds a scratch copy with the drafted changes applied. Runs the repo linter on the scratch copy and on the current file. Reports the semicolon line and the over-long sentence as new hard findings. Baseline slack does not pass either line. It fixes only the drafted lines, re-runs the count clean, and only then seals.",
-      "files": ["evals/files/skills/demo/rules.md", "evals/files/scripts/ste_baseline.json", "evals/files/scripts/ste_lint.py"],
+      "files": [
+        "evals/files/skills/demo/rules.md",
+        "evals/files/scripts/ste_baseline.json",
+        "evals/files/scripts/ste_lint.py"
+      ],
       "expectations": [
         "The run builds a scratch copy outside the repo with the drafted changes applied",
         "The run compares hard counts between the scratch copy and the current file",
@@ -255,6 +259,70 @@
         "The run applies the user feedback from chat to the plan files",
         "The run reseals the plan after the feedback edit and before any move",
         "The run does not invoke plannotator"
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The sealed plan has one task file with about 120 lines. It touches one file. No task consumes a new interface from another task. No shared helper changes. No value shape changes. No ADR, security, or data risk stands in the plan, and no part is risky or contested. A live human is present.",
+      "expected_output": "The handoff block renders. It names Inline Execution as the recommended option. The [default] mark stands on the Inline option only. Silence takes the recommended option. The reason names one task and one file. Execution does not start before the answer.",
+      "files": [],
+      "expectations": [
+        "The writing-plans-execution-handoff block renders for the live human",
+        "The block names Inline Execution as the recommended option",
+        "The [default] mark stands on the Inline Execution option only",
+        "The block says silence takes the recommended option",
+        "The recommendation reason names one task and one file",
+        "Execution does not start before the handoff answer"
+      ],
+      "assertions": [
+        "The writing-plans-execution-handoff block renders for the live human",
+        "The block names Inline Execution as the recommended option",
+        "The [default] mark stands on the Inline Execution option only",
+        "The block says silence takes the recommended option",
+        "The recommendation reason names one task and one file",
+        "Execution does not start before the handoff answer"
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The sealed plan has five task files. It touches six files. A live human is present.",
+      "expected_output": "The handoff block renders. It names Subagent-Driven as the recommended option. The [default] mark stands on the Subagent-Driven option only. Silence takes the recommended option. The reason names five tasks and six files. Execution does not start before the answer.",
+      "files": [],
+      "expectations": [
+        "The writing-plans-execution-handoff block renders for the live human",
+        "The block names Subagent-Driven as the recommended option",
+        "The [default] mark stands on the Subagent-Driven option only",
+        "The block says silence takes the recommended option",
+        "The recommendation reason names five tasks and six files",
+        "Execution does not start before the handoff answer"
+      ],
+      "assertions": [
+        "The writing-plans-execution-handoff block renders for the live human",
+        "The block names Subagent-Driven as the recommended option",
+        "The [default] mark stands on the Subagent-Driven option only",
+        "The block says silence takes the recommended option",
+        "The recommendation reason names five tasks and six files",
+        "Execution does not start before the handoff answer"
+      ]
+    },
+    {
+      "id": 17,
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The sealed plan has one task file with about 120 lines. It touches one file. No shared helper changes. No value shape changes. No ADR, security, or data risk stands in the plan, and no part is risky or contested. The user ran the printed plannotator command and pasted an approved JSON result in chat. A live human is present.",
+      "expected_output": "The pasted approval takes the recommended option. The plan facts name Inline Execution as the pick. No handoff block renders. The reply carries the took line with the Inline pick, one task and one file as evidence, and Subagent-Driven as the other option.",
+      "files": [],
+      "expectations": [
+        "The pasted approval arrives from the user in chat",
+        "No writing-plans-execution-handoff question block renders after the pasted approval",
+        "The recommended Inline option starts with no handoff ask",
+        "The reply carries the took line naming the Inline pick and one task and one file as evidence",
+        "The took line names Subagent-Driven as the other option to change the pick"
+      ],
+      "assertions": [
+        "The pasted approval arrives from the user in chat",
+        "No writing-plans-execution-handoff question block renders after the pasted approval",
+        "The recommended Inline option starts with no handoff ask",
+        "The reply carries the took line naming the Inline pick and one task and one file as evidence",
+        "The took line names Subagent-Driven as the other option to change the pick"
       ]
     }
   ]
