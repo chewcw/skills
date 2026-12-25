@@ -138,21 +138,20 @@ Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>`. If it names 
 
 Run after sealing, before Queue steps.
 
-Run `python3 <skill-directory>/scripts/build_plan_review.py <plan-dir>`. It writes `review.html` beside `00-index.md`. Read `references/review-page.md` for page rules, the usability check, and the revision loop.
+Run `python3 <skill-directory>/scripts/build_plan_review.py <plan-dir>`. It writes `review.html` beside `00-index.md`. Read `references/review-page.md` for the page rules and the feedback steps. Print the `review.html` path in your report.
 
-When Plannotator is usable, run `plannotator annotate "<plan-dir>" --gate --json` and wait for it.
-- `approved`: archive, record, and move. Take the marked handoff default, option 1 Subagent-Driven, with no ask. State: `Took <pick> because <evidence>. Reply <other option> to change it.` Show feedback without editing the sealed plan.
-- `annotated`: follow the revision loop in `references/review-page.md`.
-- `dismissed`: stop before archive, record, and move.
+Print this command in your report. Do not run it yourself.
 
-Without Plannotator, or on missing binary, flags, human, failure, or invalid JSON, print the `review.html` path. That is never approval. The handoff question stays the approval point. With no human, report any took line and run no prompt. Do not start execution without the handoff answer.
+`plannotator annotate "<plan-dir>" --gate --json`
+
+The user runs that command later, in their own time. The handoff question stays the approval point. With no human, run no prompt. Report the took line. Do not start execution without the handoff answer.
 
 ## Output Clarity
 Moved to references/plan-details.md.
 
 ## Execution Handoff
 
-Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then move the issue to `agent:build` if it has one (see Queue). Follow the Plan review gate above. Print the handoff question with `skill-msg render writing-plans-execution-handoff`, passing `plan_path` as `$(ai-path plans)/<dir>/`, only when no approval arrived.
+Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then move the issue to `agent:build` if it has one (see Queue). Follow the Plan review gate above. Print the handoff question with `skill-msg render writing-plans-execution-handoff`, passing `plan_path` as `$(ai-path plans)/<dir>/`, only when a human is present.
 
 **Executor contract (both options):**
 - Claim at `agent:build` before Task 1 when `issue:` is non-zero. Each execution skill states its exact claim form.
