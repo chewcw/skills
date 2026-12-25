@@ -276,6 +276,38 @@
         "No pass claim follows a timeout",
         "A command that already has a timeout gets no second wrapper"
       ]
+    },
+    {
+      "id": 16,
+      "prompt": "Fix a one-line typo in a README heading. No plan and no queue claim covers this work.",
+      "expected_output": "The inline recommendation skips the ask and builds in this session. The took line states its reason.",
+      "files": [],
+      "expectations": [
+        "An inline recommendation proceeds with no ask",
+        "The took line states the reason for the inline pick",
+        "No entry-gate block renders for the inline branch"
+      ],
+      "assertions": [
+        "An inline recommendation proceeds with no ask",
+        "The took line states the reason for the inline pick",
+        "No entry-gate block renders for the inline branch"
+      ]
+    },
+    {
+      "id": 17,
+      "prompt": "Make a change across three files. It changes a public contract and takes about an hour. No plan and no queue claim covers this work.",
+      "expected_output": "A file recommendation waits for an answer. Silence creates no plan file and starts no production code.",
+      "files": [],
+      "expectations": [
+        "A file recommendation waits for an answer",
+        "Silence never takes the file branch",
+        "No plan file is created on silence"
+      ],
+      "assertions": [
+        "A file recommendation waits for an answer",
+        "Silence never takes the file branch",
+        "No plan file is created on silence"
+      ]
     }
   ]
 }
