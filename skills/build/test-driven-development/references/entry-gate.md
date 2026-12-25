@@ -13,7 +13,7 @@ The gate has exactly one exemption, and it is a string you can print:
 
 | Receipt | Where it comes from |
 |---|---|
-| a plan path | `00-index.md` exists on disk and you read it, e.g. `.ai/plans/<date>-<name>/00-index.md` |
+| a plan path | `00-index.md` exists on disk and you read it, e.g. at a path under the directory `uvx --from chewcw-ai-path@latest ai-path plans` prints |
 | a claim receipt | the `artefact:` line of a `uvx --from chewcw-work-queue@latest work-queue claim` this session made at `agent:build` |
 
 Print one line and continue:

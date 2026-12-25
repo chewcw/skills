@@ -50,7 +50,7 @@ Subagent (general-purpose):
     The main checkout's `.ai/` holds every plan, every spec and the ledger. It is addressed by the
     absolute path `uvx --from chewcw-ai-path@latest ai-path sdd` prints, and no link exists inside the worktree.
     Never delete or move it, including any directory you did not create.
-    Clear scratch only under `.ai/sdd/<plan-name>/`.
+    Clear scratch only under `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)`.
 
     **While you work:** If you encounter something unexpected or unclear, **ask questions**.
     It's always OK to pause and clarify. Don't guess or make assumptions.

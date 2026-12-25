@@ -49,7 +49,6 @@ import sys
 
 WORKTREE_PREFIXES = (".worktrees", "worktrees")
 FALLBACK_DIRS = (".ai", ".study")
-INCOMING = ".ai/_incoming"
 DENY_SEGMENTS = {"node_modules", ".venv", "venv", "dist", "build", "target",
                  "__pycache__", ".pytest_cache"}
 BASES = ("main", "master", "develop")
@@ -146,6 +145,33 @@ def _ai_path(main, *args):
               + (f": {detail}" if detail else ""), file=sys.stderr)
         raise SystemExit(EXIT_UVX)
     return r.stdout
+
+
+def incoming_root(main):
+    """-> (incoming root, ai prefix) for conflict copies.
+
+    The sdd answer sits two levels under the ai root. Any probe failure
+    falls back to the default layout under the main checkout.
+    """
+    fallback = os.path.join(main, ".ai", "_incoming")
+    fallback_prefix = ".ai/"
+    try:
+        if shutil.which("uvx") is None:
+            return fallback, fallback_prefix
+        r = subprocess.run(["uvx", "--from", "chewcw-ai-path@latest", "ai-path",
+                            "sdd", "--name", "_incoming-probe"],
+                           capture_output=True, text=True, cwd=str(main))
+        if r.returncode != 0:
+            return fallback, fallback_prefix
+        lines = [line.strip() for line in r.stdout.splitlines() if line.strip()]
+        if not lines or not os.path.isabs(lines[0]):
+            return fallback, fallback_prefix
+        ai_root = os.path.dirname(os.path.dirname(lines[0]))
+    except Exception:
+        return fallback, fallback_prefix
+    rel = inside_main(main, ai_root)
+    prefix = rel.replace(os.sep, "/") + "/" if rel and rel != "." else fallback_prefix
+    return os.path.join(ai_root, "_incoming"), prefix
 
 
 def inside_main(main, value):
@@ -494,10 +520,11 @@ def main(argv):
     branch = branch_ref[len("refs/heads/"):] if branch_ref.startswith("refs/heads/") else ""
     label = branch or "detached HEAD"
 
+    incoming, ai_prefix = incoming_root(main_root)
     prefixes = sweep_prefixes(main_root, worktree)
     sweep, blocked = listing(worktree, prefixes)
 
-    conflict_root = os.path.join(main_root, INCOMING,
+    conflict_root = os.path.join(incoming,
                                  slug(branch or entry.get("HEAD", "detached")))
     copied, identical, conflicts, refused = [], [], [], []
     shared_links = []
@@ -511,7 +538,7 @@ def main(argv):
             identical.append(rel)
             if os.path.islink(src):
                 shared_links.append(src)
-        elif rel.startswith(".ai/"):
+        elif rel.startswith(ai_prefix):
             alt = os.path.join(conflict_root, rel)
             if os.path.lexists(alt) and not same(src, alt):
                 refused.append(f"{rel} (conflict copy already exists at "

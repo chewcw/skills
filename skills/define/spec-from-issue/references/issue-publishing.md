@@ -29,11 +29,11 @@ Run `uvx --from chewcw-work-queue@latest work-queue init` once first, so the que
 
 ```bash
 # existing issue: comment, body untouched
-uvx --from chewcw-work-queue@latest work-queue publish-spec --spec .ai/specs/2026-01-01-120000-x-design.md \
+uvx --from chewcw-work-queue@latest work-queue publish-spec --spec "$(uvx --from chewcw-ai-path@latest ai-path specs)/2026-01-01-120000-x-design.md" \
   --topic x --issue 12
 
 # new issue: the labels are attached at creation. --kind and --priority are required.
-uvx --from chewcw-work-queue@latest work-queue publish-spec --spec .ai/specs/2026-01-01-120000-x-design.md \
+uvx --from chewcw-work-queue@latest work-queue publish-spec --spec "$(uvx --from chewcw-ai-path@latest ai-path specs)/2026-01-01-120000-x-design.md" \
   --topic x --new --kind kind:feature --priority priority:high
 
 # generic shape
@@ -82,7 +82,7 @@ The command's last line names the number and the shape it used:
 
 ```
 issue: <url>
-spec: .ai/specs/2026-01-01-120000-x-design.md
+spec: <resolved specs dir>/2026-01-01-120000-x-design.md
 route: agent:plan
 triage: posted
 close-out: Issue #12: once the plan is sealed, ...
