@@ -10,7 +10,7 @@ compatibility: Requires work-queue and ai-path and artefact via uvx. Run with uv
 
 Each question names one `[default]`. Silence takes it. State choice and why in one line. Gates default to no. Defaults never publish, delete, tag, merge, or rewrite shared history. Close issues only after landing evidence passes.
 
-Run one task at a time. Use fresh implementer and different reviewer per task. End with one whole-branch review.
+Run one task at time. Use fresh implementer and different reviewer per task. End with one whole-branch review.
 
 Narrate one line between tool calls. Do not pause for approval. Stop only for unresolved BLOCKED, blocking ambiguity, or completed work. Never ask "Should I continue" or write progress summaries.
 
@@ -74,9 +74,9 @@ Before each dispatch, snapshot: `cp -a "$(dirname "$(uvx --from chewcw-ai-path@l
 
 Read index once. Create one todo per task. Do not read task files. Use `task-brief` to extract each brief.
 
-Scan task files once before Task 1. Present one batched question with each finding beside the plan text. Ask which rule governs before execution. Write the default on the same line as its finding.
+Scan task files once before Task 1. Present one batched question with each finding beside the plan text. Ask which rule governs before execution. Write `Default:` on the same line as its finding, before any took line for it.
 
-State a default beside each finding, with its evidence.
+State default beside each finding, with its evidence.
 Where plan text allows the pick, state its took line: `Took <pick> because <plan evidence>. Reply <other pick> to change it.`
 A plan conflict leaves the loop for a human call.
 No default changes a governing rule mid-build.
@@ -87,7 +87,7 @@ Before the first dispatch, run the plan facts step from `executing-plans`. Witho
 
 Moved to references/task-loop.md. Always name model.
 
-Smoke-test each model before Task 1 with the same dispatch shape and a long first prompt. Use most capable model for final review. Rounds 4 and 5 use a stronger model.
+Smoke-test each model before Task 1 with same dispatch shape and a long first prompt. Use most capable model for final review. Rounds 4 and 5 use a stronger model.
 
 ## The Task Loop
 
@@ -101,7 +101,7 @@ Gate: transcript must contain `Isolated:`. A non-zero issue requires ledger Line
 
 Name project context, brief, earlier interfaces, ADR path, ambiguity resolution, `task-N-report.md`, and `task-N-stream.md`. Exact values belong only in brief. Never make implementer read whole plan.
 
-The implementer writes both files in scratch. An external runner uses the same dispatch shape. It does not replace the report file or the stream file. Do not move these artifacts to `/tmp`. Implementers never create, accept, or edit an ADR. A missing or conflicting ADR blocks the controller. Never dispatch in parallel.
+The implementer writes both files in scratch. An external runner uses same dispatch shape. It does not replace the report file or the stream file. Do not move these artifacts to `/tmp`. Implementers never create, accept, or edit an ADR. A missing or conflicting ADR blocks the controller. Never dispatch in parallel.
 
 ### 2. Handle the report
 
@@ -118,7 +118,7 @@ Never use `HEAD~1` as BASE. Never ignore escalation. Never retry the same model 
 
 Run task check after every task. Never skip. Never accept a report without a verdict. Require spec compliance and task quality.
 
-Send diff file from `uvx --from chewcw-artefact@latest artefact review freeze --plan PLAN_DIR --range BASE..HEAD`. Payload path: the `file:` line. Never dispatch a reviewer without it. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
+Send diff file from `uvx --from chewcw-artefact@latest artefact review freeze --plan PLAN_DIR --range BASE..HEAD`. Payload path: `file:` line. Never dispatch a reviewer without it. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
 
 Code blocks with target source must name file first. Do not pre-judge findings. Resolve every "Cannot check from diff" item before completion. Use `task-reviewer-prompt.md`.
 

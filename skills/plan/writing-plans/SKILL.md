@@ -21,7 +21,7 @@ Moved to references/plan-details.md.
 
 ## Entry gate
 
-- No spec path or pasted requirements: stop and ask: "Stopped. Missing spec path. Give me the spec path or paste requirements." Wait.
+- No spec path or pasted requirements: stop and ask: "Stopped here. Missing spec path: none given. Give me the spec path or paste requirements." Wait.
 - `uvx --from chewcw-ai-path@latest ai-path specs` gives the specs dir. Never guess a relative path.
 - A missing named spec path stops the run. Name it. No paste fallback.
 - A spec outside that dir is not a planning input yet. Say so and offer to copy it in. Copy only on agreement.
@@ -120,7 +120,7 @@ Moved to references/plan-details.md. Items 1 to 13 are there.
 
 14. **Command runs:** A run step whose expected output states repo state is current-state. Run each before sealing and match its output to the expectation. On mismatch, fix the command or expected output in the plan file. Rerun the fixed command. Seal only after a clean rerun. A later-class command runs only after this plan's edits. Write `Later-class:` in that step. A commit step is later-class. Do not run a later-class command at plan time. Give its step one basis line: a run of the command shape on an existing target, or why none can serve. A command with no basis line fails this review. Keep each expected output to a stable part when output varies: an exit code, a count, or a named substring. Never drop an expected output to pass this item. A code block with target code joins this item only when its step tells reader to run it.
 
-15. **Review fields:** The index `## Review` section has `Decision points` and `Risks`. Each field is filled or says `none`.
+15. **Review fields:** index `## Review` section has `Decision points` and `Risks`. Each field is filled or says `none`.
 
 Fix issues inline. Run `uvx --from chewcw-artefact@latest artefact plan check <dir>`. Then run `uvx --from chewcw-artefact@latest artefact plan seal <dir>`.
 
@@ -157,7 +157,7 @@ Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then m
 
 Ask execution and isolation in one combined block. Render it with `skill-msg render writing-plans-execution-handoff`. The reply holds one execution letter and one isolation number. Detection, block shape, reply handling, and ledger saves live in `references/plan-details.md` under Execution Handoff detail. That detail also holds the skip rules and the saved phrase for each skip case. It needs no other skill installed. Save both picks in the scratch ledger before execution starts.
 
-**Executor contract (both options):** Moved to references/plan-details.md.
+Pass `why` as evidence. Pass ` [default]` in pick suffix, blank otherwise.
 
 **If Subagent-Driven chosen:** REQUIRED SUB-SKILL: subagent-driven-development. Fresh subagent per task and two-stage review. If not installed, execute inline per task file steps.
 
