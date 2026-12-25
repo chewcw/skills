@@ -625,6 +625,7 @@ def cmd_move(args, dry):
 
     if to == "agent:spec":
         gates.gate_scope(n)
+        gates.gate_unblocked(n)
     elif to == "agent:plan":
         gates.gate_spec(spec, n, outside_reason)
     elif to == "agent:build":
