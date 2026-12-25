@@ -6,7 +6,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg via uv
 
 # Executing Plans
 
-Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
+Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in reply.
 
 ## Defaults
 
@@ -44,7 +44,7 @@ The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@l
 
 The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.
 `claim` exits 0 when the artefact is missing, so read its `artefact:` line. That line,
-not the label, says whether the work can start. A finding outside the plan is captured and
+not the label, says whether work can start. A finding outside the plan is captured and
 parked, never fixed in this branch.
 
 ### Plan facts
@@ -105,13 +105,13 @@ Exit 1 means another runner holds it. Stop. `claim` prints the plan directory. I
 
 The ledger is `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`. Write every ledger entry with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir>`. Never create `progress.md` in the plan directory. That directory is the sealed artefact.
 
-When every task is done and the work is merged or handed off, close the loop:
+When every task is done and work is merged or handed off, close the loop:
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done
 ```
 
-That comments, closes, and strips the queue label.
+That comments, closes, strips the queue label.
 
 **A finding outside the plan** never goes into the branch. Record it and park it, so it
 is not lost and the task you claimed does not widen. `/skill:capture` does this when
@@ -125,7 +125,7 @@ uvx --from chewcw-work-queue@latest work-queue park --issue <N> --to human:triag
 `kind:bug` when something is wrong, `kind:feature` when the finding names a wanted change.
 The title says what you saw. The label says what it is.
 
-The body says what you saw, where, and why it is not fixed. Do not write `## Outcome` or `## Boundary`. Those headings make an issue look scoped.
+The body says what you saw, where, why it is not fixed. Do not write `## Outcome` or `## Boundary`. Those headings make an issue look scoped.
 
 This skill works better with subagents. Run it in the controller session. If subagents are available, use subagent-driven-development instead.
 
@@ -162,9 +162,7 @@ Do **not** ask when any of these hold:
 
 State the took line: `Took <pick> because <evidence>. Reply <other option> to change it.` Dirty tree and protected branch keep the ask. Everything else asks.
 
-A dirty tree asks before any workspace choice.
-A protected branch asks before any workspace choice.
-Silence never gives consent for either case.
+A dirty tree asks before any workspace choice. A protected branch with uncommitted work asks the same way. Silence stops on these cases instead of taking a default.
 
 #### Step 1.1: Detect Current State
 
