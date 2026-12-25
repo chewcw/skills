@@ -51,7 +51,7 @@ stage: plan
 **Summary (30 seconds):** count invoices per calendar month and refuse the one
 after the plan limit.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use ccw-superpowers:subagent-driven-development (recommended) or ccw-superpowers:executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in the scratch dir's `progress.md` (`ai-path sdd --name <plan-name>`), never in this plan directory.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in the scratch dir's `progress.md` (`ai-path sdd --name <plan-name>`), never in this plan directory.
 
 **Goal:** Enforce a monthly invoice quota per workspace plan.
 **Architecture:** one small counting module, one enforcement module that throws.
