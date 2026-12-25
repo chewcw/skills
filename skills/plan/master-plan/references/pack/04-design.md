@@ -104,7 +104,7 @@ estimate.>
 - **Validation.** <the check that proves the move worked, before the old side is retired>
 - **Cutover.** <what must be true before the move completes, who calls go, and what happens
   between the last backfill batch and the switch>
-- **Rollback.** <how the move is undone, and whether the old side stays readable>
+- **Rollback.** <how the move is undone once the cutover completes>
 - **Rollback trigger.** <the signal that calls the rollback, and who calls it; a mechanism with no trigger is a plan that fires only in a document>
 
 ## Release and rollback
@@ -112,7 +112,7 @@ estimate.>
 <How this change reaches production and how it comes back out. The section the receiving team
 reads before their first deploy.>
 
-Release path: <flag, dark launch, old and new side by side, or one step>. Reversed by <the
+Release path: <flag, dark launch, or one step>. Reversed by <the
 mechanism>. <One line on whether any part of the change is irreversible.>
 
 - **Rollback trigger.** <the signal that calls the reversal, and who calls it: a metric past a

@@ -56,7 +56,7 @@ Each delegated row in `06` names who decides and by which phase. "TBD by them" i
 - Because: "which data" is a privacy question and an acceptance criterion. "How it streams" is an implementation detail.
 
 **Backend-only change, no UI.**
-- Pin: the API contract their callers already depend on, backwards compatibility, the migration path for stored data.
+- Pin: the API contract and its cutover, and the migration path for stored data. Name backward compatibility only when a named caller contract requires it.
 - Delegate: everything above.
 - `04-design.md` states `[N/A — no UI surface]` and shows flows rather than screens. Never invent a screen to fill the section.
 
