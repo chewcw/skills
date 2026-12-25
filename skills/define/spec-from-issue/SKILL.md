@@ -95,9 +95,9 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
    ❌ scope fits one plan — nothing in the ticket says how large this is
    ```
 
-   A line with no citation is a failed line. Do not reason your way to a pass.
+   A line with no citation is a failed line. Do not reason past it.
 
-   Write the verdict into the file in the same pass. When every line passes, write `gate: passed` and `status: ready`. When any line misses, write `gate: failed — <line>: <what is missing>` and `status: needs-triage`.
+   Write the verdict into the file now. When every line passes, write `gate: passed` and `status: ready`. When any line misses, write `gate: failed — <line>: <what is missing>` and `status: needs-triage`.
 
    The spec file exists now. Store it, and keep the ref the store prints:
 
@@ -143,7 +143,7 @@ uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to human:triag
   --reason "gate unanswered: <line> — <what is missing>"
 ```
 
-Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in the frontmatter before moving, and do not publish. The label, file, and park reason then agree. Then post the decision comment, park, and report the list and resume order.
+Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in the frontmatter before moving, and do not publish. The label, file, and park reason then agree. Then render blocks with `skill-msg render spec-from-issue-park-question`, post the decision comment, park, and report the list and resume order.
 
 ## What this skill must not do
 

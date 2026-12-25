@@ -38,13 +38,23 @@ The AFK rule is the whole safety of the left-hand column disappearing: a citatio
 - **All pass** → `gate: passed`, `status: ready`, `revision: 1` (or the next number after a direction change) and `base: $(git rev-parse HEAD)` in the frontmatter, written together, then publish and `move --to agent:plan`.
 - **Any miss** → `gate: failed — <line>: <what is missing>` and `status: needs-triage` in the frontmatter, then `park --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
 
-Post one decision comment on the issue before the move. List each open decision on its own line as a yes or change question. Build the list from the failed line and from open items the issue or draft names. Use no count shorthand in place of the list.
+Post one decision comment on the issue before the move. Render one park block per open question with `skill-msg render spec-from-issue-park-question`. Build the list from the failed line and from open items the issue or draft names. Use no count shorthand in place of the list.
 
-Name the destination next to each question. An expensive-to-reverse decision goes to an Accepted ADR or a ticket citation. Spec-from-issue cannot accept an ADR, so it names the ADR needed line. Every other decision goes to a comment on the issue.
+Name the destination in each block. An expensive-to-reverse decision goes to an Accepted ADR or a ticket citation. Spec-from-issue cannot accept an ADR, so it names the ADR needed line. Every other decision goes to a comment on the issue.
+
+Give each block a stable ID from the draft list. IDs run Q1, Q2, and on. An ID never moves to a different question. The same gate-line question keeps its ID on re-runs. A new question takes the next unused number.
+
+Carry the ID list in the draft body under Further Notes. Each line holds ID, gate line, and short topic. Read that list first on a re-run. Drop the lines before publish on a pass.
+
+Cite the open IDs in the `gate: failed` line. Name the open IDs in the park reason. Repeat the short ID list in the final report.
+
+Fill options by kind. An open decision item carries real options with a cost each. A confirmation item is a yes or change question. It carries accept as written against change. A judgement item carries the recommended assessment as option A. It carries the other assessment as option B.
+
+State the recommendation in words in each block. Mark it with `[default]`. Give its reason under it. Name a visible result for each option. Silence keeps the park.
 
 Name the resume order in the comment and in the report. First the human comments the answers. Then the human runs `uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec`. Then the human runs spec-from-issue again. The move comes first because the claim needs the spec label.
 
-If a human sits in the chat, offer two choices. One choice asks the gate questions one at a time in the chat. The other choice runs grill-to-spec. The park stays the default when no human picks. An AFK run asks no question when no human is present.
+If a human sits in the chat, offer two choices. One choice renders the same park block in chat, one question at a time. Record each chat answer at its named destination before a re-run. The other choice runs grill-to-spec. The park stays the default when no human picks. An AFK run asks no question when no human is present.
 
 A spec still being questioned in the last round is a legitimate output. A green label on one is not.
 
