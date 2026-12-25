@@ -25,23 +25,23 @@ NO PRODUCTION CODE WITHOUT A FAILING TEST THAT DEMANDS IT
 A test that was never seen to fail proves nothing. Code written before its
 test is written to satisfy a guess, not a behavior.
 
-Planned work does not skip this skill. A task file embeds the cycle as Steps 1-4.
+Planned work does not skip this skill. A task file embeds cycle as Steps 1-4.
 
 ## The Entry Gate
 
 Runs before production code, in every session. The cycle says how code gets written. The gate says whether this session may write it.
 
-**The exemption comes first.** Work backed by a plan that passes `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`, or by a claimed queue item, passes. Print one receipt line. Go on:
+**The exemption comes first.** Work backed by a plan that passes `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`, or by claimed queue item, passes. Print one receipt line. Go on:
 
 Render the line in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render test-driven-development-gate-receipt`, passing `receipt` as the plan path or claim receipt.
 
-A receipt is a passing `uvx --from chewcw-artefact@latest artefact plan verify`, a plan path from disk, or the `artefact:` line of a `uvx --from chewcw-work-queue@latest work-queue claim` that is yours. With no receipt, the gate fires.
+A receipt is a passing `uvx --from chewcw-artefact@latest artefact plan verify`, a plan path from disk, or the `artefact:` line of a `uvx --from chewcw-work-queue@latest work-queue claim` that is yours. With no receipt, gate fires.
 
-**Otherwise, apply the written rule.** A file recommendation asks. An inline recommendation skips the ask. It builds inline in this session.
+**Otherwise, apply written rule.** A file recommendation asks. An inline recommendation skips ask. It builds inline in this session.
 
 When inline wins, state: `Took inline because <reason>. Reply file to change it.` No entry-gate block renders.
 
-For file, scale the ask to the size of the work. A one-line fix gets one sentence.
+For file, scale ask to size of work. A one-line fix gets one sentence.
 
 Render the file ask in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render test-driven-development-entry-gate`, passing `recommendation` and `reason`.
 
@@ -53,15 +53,18 @@ Requires `uvx --from chewcw-artefact@latest artefact`.
 
 Recommend **file** when any of these is true: more than one file or module, an
 architectural decision, more than about thirty minutes of work, ambiguous requirements,
-a new dependency, or a change to a public contract. Otherwise recommend **inline**. An inline recommendation skips the ask and builds inline in this session. The human may overrule in either direction.
+a new dependency, or a change to a public contract. Otherwise recommend **inline**. An inline recommendation skips ask and builds inline in this session. The human may overrule in either direction.
 
 Render inline and gate bodies first with `uvx --from chewcw-artefact@latest artefact format --kind inline --target file --body-only` and `uvx --from chewcw-artefact@latest artefact format --kind gate --target issue`.
 
-Then follow `references/entry-gate.md` for both branches: the exact file branch, the
-inline short form, the routes copy, and the unattended rule. That file holds the
+Then follow `references/entry-gate.md` for both branches: exact file branch, the
+inline short form, routes copy, and the unattended rule. That file holds the
 procedure. This section is the trigger.
 
 **No silent file branch.** A file recommendation waits for an answer. No reading of the request counts as an answer. "Just do it" is an answer to the ask, given after the ask. Writing production code without a printed receipt and without an answer has already broken this gate.
+
+Silence never takes the file branch.
+A file recommendation waits for a plain answer before any file is written.
 
 ## The Cycle
 
@@ -83,16 +86,16 @@ speculative code in disguise.
 
 Before any fix:
 
-1. Write a test that **reproduces the bug** — it fails on the current tree for
+1. Write a test that **reproduces bug** — it fails on current tree for
    the reason the bug manifests.
 2. A reproduction that cannot fail is not a reproduction. If you cannot make
-   it fail, the root cause is not found. Return to investigation.
-3. Then fix. The fix turns the reproduction green. The test stays in the
+   it fail, root cause is not found. Return to investigation.
+3. Then fix. The fix turns reproduction green. The test stays in the
    suite.
 
 ## Unplanned and Small Work
 
-No plan file exists for a bug fix, a small change, or a quick ask. The cycle
+No plan file exists for bug fix, small change, or quick ask. The cycle
 holds:
 
 1. List the behaviors the change must produce (one line each).
@@ -104,7 +107,7 @@ holds:
 
 Subagents and plan executors drift toward fake TDD. These rules are the guard:
 
-- **Never trust an unrun test.** Every red and every green is a command you
+- **Never trust unrun test.** Every red and every green is a command you
   ran and output you read. "It should pass" is not a result.
 - **Bound every test run with the dispatch timeout.** Skip a second wrapper if
   the command has one.

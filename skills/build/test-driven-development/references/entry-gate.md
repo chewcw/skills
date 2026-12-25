@@ -36,7 +36,8 @@ Render the ask with `uvx --from chewcw-skill-msg@latest skill-msg render test-dr
 
 Then stop and wait. Do not start the file branch until the answer names one.
 
-Default: file. A missing answer takes the file branch.
+Default: stop. A missing answer takes no branch.
+A file recommendation waits for an answer that names a branch.
 
 ## 3. Recommendation
 
