@@ -124,6 +124,10 @@ Did I delete each new comment unless an exception covers it, or code can say it 
 Did I reuse existing code and the standard library before writing new code?
 MD
 
+cat > "$tmp/skills/build/subagent-driven-development/task-reviewer-prompt.md" <<'MD'
+Each new comment deleted, or kept under a named exception with the exception stated?
+MD
+
 cat > "$tmp/skills/build/executing-plans/SKILL.md" <<'MD'
 ---
 name: executing-plans
@@ -215,6 +219,7 @@ Freeze with `uvx --from chewcw-artefact@latest artefact review freeze`.
 Check with `uvx --from chewcw-artefact@latest artefact review check-ledger`.
 Settle with `uvx --from chewcw-artefact@latest artefact review settle`.
 Status with `uvx --from chewcw-artefact@latest artefact review status`.
+Fix each unjustified new comment before merge.
 MD
 
 cat > "$tmp/skills/ship/retrospective/SKILL.md" <<'MD'
@@ -490,6 +495,13 @@ restore
 grep -v "unless an exception covers it" "$pristine/skills/build/executing-plans/SKILL.md" \
   > "$tmp/skills/build/executing-plans/SKILL.md"
 run_gate; check "missing executing comment-test contract fails the gate" "$code" "1"
+check_contains "failure reports a lost contract token" "$out" "behaviour contract lost"
+restore
+
+# Task reviewer contract: the reviewer prompt loses its comment check.
+grep -v "kept under a named exception" "$pristine/skills/build/subagent-driven-development/task-reviewer-prompt.md" \
+  > "$tmp/skills/build/subagent-driven-development/task-reviewer-prompt.md"
+run_gate; check "missing reviewer comment contract fails the gate" "$code" "1"
 check_contains "failure reports a lost contract token" "$out" "behaviour contract lost"
 restore
 

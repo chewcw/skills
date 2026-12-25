@@ -66,7 +66,7 @@ In order of authority when a contract exists:
    pass, only changed code.
 5. **Comments and commit text** — does each new comment match a `no-comments` exception?
    Do commit messages follow the `commit` skill ban list? Run each short test when the
-   skill is installed. Otherwise ask both questions yourself, one line per hit.
+   skill is installed. Otherwise ask both questions yourself, one line per hit. Fix each unjustified new comment before merge.
 6. **Test quality** — do the new tests assert behavior, could each fail, are any
    skipped or empty.
 
