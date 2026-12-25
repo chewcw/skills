@@ -89,20 +89,19 @@ Binary test media are receiver-owned: the pack states the caps, `06 § Proof of 
 
 ## Migration
 
-The read path reads the archive table as well as the live one, so three columns move and
-nothing else does.
+The read path reads the archive table until cutover. Three columns move and nothing else does.
 
 - **What moves.** InvoiceLineArchive.amount is copied into LineItem.amount for rows the read path still returns, and the archive table stays as it is.
 - **Volume.** 2.1M archive rows, of which roughly 4k have no matching LineItem and are left in place.
 - **Backfill.** Batches of 5k by primary key, idempotent, safe to run twice.
 - **Validation.** Row counts per month match on both sides, and a sample of 500 rows per month reconciles to the cent before the read path switches over.
-- **Cutover.** The read path points at LineItem only when the counts and the sample both pass, Sam Okafor calls go, and the flag turns on for the api first. The archive table keeps taking writes until then, so nothing is pending between the last batch and the switch.
-- **Rollback.** The read path falls back to the archive table when the flag is off, so an abandoned backfill leaves no half-migrated state to repair.
-- **Rollback trigger.** A month whose counts disagree after the switch, or any read that returns a partial month, turns the flag back off; the on-call engineer calls it, and the archive table is still the readable source.
+- **Cutover.** The read path switches to LineItem only when the counts and the sample both pass. Sam Okafor calls go. The api switches first, then the queue worker. The archive table stops taking writes at the switch.
+- **Rollback.** Reversed by redeploying the previous release, which reads the archive table. The backfill stays idempotent, so no half-migrated state needs repair.
+- **Rollback trigger.** A month whose counts disagree stops the switch. A failed check after the switch redeploys the previous release. The on-call engineer calls it.
 
 ## Release and rollback
 
-Release path: the new read path behind a flag, api first, then the queue worker. Reversed by turning the flag off. No step in this delivery is irreversible, because the archive table is never dropped.
+Release path: one cutover per service, api first, then the queue worker. Reversed by redeploying the previous release. No step in this delivery is irreversible, because the archive table is never dropped.
 
 - **Rollback trigger.** A partner-facing p95 above 800 ms for ten minutes, or a failed smoke check on the read endpoint, reverses the release; the on-call engineer calls it.
 - **First deploy check.** One staging charge and one read: the log line with the request id, the receipt row it wrote, and a month of lines that pages by cursor without gaps.
