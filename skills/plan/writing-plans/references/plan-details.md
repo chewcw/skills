@@ -272,6 +272,7 @@ Count tasks in the index Tasks table.
 Sum task file lines with `wc -l`.
 Count distinct paths in the Files lists.
 Read the Consumes blocks for cross-task interfaces.
+A shared helper changes when a task edits a helper that other modules import.
 Read the Detail level line in the index header.
 Note session facts. Session facts are human presence, subagent access, and an execution pick the human already named this session.
 
@@ -287,7 +288,7 @@ Recommend Inline Execution only when all tests in this list hold.
 - Files lists name two distinct paths or fewer.
 - No later task consumes a new interface from an earlier task.
 - No shared helper changes. No task changes a value shape.
-- No ADR, security, or data risk stands in the plan.
+- No ADR, security, or data risk stands in the plan, and no part is risky or contested.
 
 Recommend Inline Execution at any size when one trigger holds.
 
@@ -301,17 +302,17 @@ Recommend Subagent-Driven when any trigger holds.
 
 - Three tasks or more stand in the index table.
 - Files lists name three distinct paths or more.
-- One shared helper path stands in two Files lists.
+- One task changes a shared helper.
 - A later task consumes a new interface from an earlier task.
 - Detail level is `signatures`.
-- Risk stands in the plan. Risk means an ADR id, a security change, or a data change.
+- A risky or contested part needs a separate reviewer per task. Risk means an ADR id, a security change, a data change, or a contested design.
 - The plan is large enough that fresh context per task protects against drift. Judge size by summed task lines and task count.
 - No human is present to answer inline checkpoints.
 
 State the pick with evidence in one line.
-Use this form. `Recommended <pick> because <evidence>. Reply <other option> to change it.`
+Use this form. `Took <pick> because <evidence>. Reply <other option> to change it.`
 Evidence names counts or triggers.
-Example: `Recommended Subagent-Driven because it has five tasks and touches six files. Reply Inline Execution to change it.`
+Example: `Took Subagent-Driven because it has five tasks and touches six files. Reply Inline Execution to change it.`
 
 ## Next skill
 

@@ -153,7 +153,7 @@ Moved to references/plan-details.md.
 
 ## Execution Handoff
 
-Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then move the issue to `agent:build` if it has one (see Queue). Follow the Plan review gate above. Recommend, per `references/plan-details.md`.
+Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then move the issue if it has one. Follow the Plan review gate above. Recommend, per `references/plan-details.md`.
 
 Print the handoff question with `skill-msg render writing-plans-execution-handoff`, passing `plan_path`, `recommended`, `why`, `a_default`, and `b_default`, only when a human is present.
 
