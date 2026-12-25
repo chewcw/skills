@@ -3,11 +3,23 @@ description: Present the execution options after saving a plan.
 values:
   plan_path:
     description: Plan directory path printed by ai-path plans
+  recommended:
+    description: Recommended option name, Subagent-Driven or Inline Execution
+  why:
+    description: One-line evidence from the sealed plan for the pick
+  a_default:
+    description: "[default]" with a leading space when option A is the pick, blank otherwise
+    allow_blank: true
+  b_default:
+    description: "[default]" with a leading space when option B is the pick, blank otherwise
+    allow_blank: true
 ---
 
 ## Plan complete and saved to `{{plan_path}}`. Two execution options:
 
-- **A:** Subagent-Driven (recommended): fresh subagent per task, review between tasks. [default]
-- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks.
+Recommended: {{recommended}}. {{why}}
 
-Reply A or B. Silence takes the default.
+- **A:** Subagent-Driven: fresh subagent per task, review between tasks.{{a_default}}
+- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks.{{b_default}}
+
+Reply A or B. Silence takes the recommended option.

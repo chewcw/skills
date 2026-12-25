@@ -264,6 +264,39 @@ If `SEAL.sha256` is missing or malformed, run `uvx --from chewcw-artefact@latest
 
 Follow `output-clarity.md`. The index is the 30-second summary. Each task file reads in under 2 minutes. Apply the new-engineer test: could a competent developer who has never seen this codebase execute the task without asking questions?
 
+## Execution recommendation
+
+Measure: task count, distinct Files paths, task lines (`wc -l`), Consumes blocks, Detail level, and session facts.
+Session facts: human presence, subagent access, named pick.
+
+Subagent-Driven is the standing pick. Mixed signals go to Subagent-Driven.
+
+### Recommend Inline Execution
+
+Recommend Inline Execution only when all tests hold.
+
+- At most two tasks, 300 task lines, and two Files paths.
+- No new interface passes between tasks.
+- No shared helper changes (helper other modules import).
+- No value shape, ADR, security, or data risk. Nothing risky or contested.
+
+Recommend Inline Execution at any size when one trigger holds.
+
+- Subagents are not available in this harness.
+- Human asked for per-task checkpoints.
+- Human already named Inline Execution this session.
+
+### Recommend Subagent-Driven
+
+Recommend Subagent-Driven when any small-plan test above fails. Also recommend it when one trigger holds.
+
+- Detail level `signatures`.
+- Risky or contested parts need a separate reviewer.
+- No human present to answer inline checkpoints.
+
+State the pick as `Took <pick> because <evidence>. Reply <other option> to change it.`
+Name counts or triggers as evidence.
+
 ## Next skill
 
 - If the user chooses Subagent-Driven execution: `subagent-driven-development` - pass the plan index path.

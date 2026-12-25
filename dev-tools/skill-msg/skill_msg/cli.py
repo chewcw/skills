@@ -80,7 +80,7 @@ def parse_template(path: pathlib.Path) -> tuple[dict, str]:
             entry = values[current]
             if key == "description":
                 entry["description"] = val
-            elif key in ("optional", "list"):
+            elif key in ("optional", "list", "allow_blank"):
                 if val == "true":
                     entry[key] = True
                 elif val == "false":
@@ -571,7 +571,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
 
             field = values_meta[name]
-            if value.strip() == "":
+            if value.strip() == "" and not field.get("allow_blank"):
                 raise Refused(
                     f"empty value: {name} — {field.get('description', '')}"
                 )
@@ -582,7 +582,9 @@ def main(argv: list[str] | None = None) -> int:
                     f"{field.get('description', '')}"
                 )
 
-            supplied.setdefault(name, []).append(value)
+            supplied.setdefault(name, []).append(
+                "" if value.strip() == "" else value
+            )
 
         text = render_template(meta, body, supplied)
     except Refused as exc:

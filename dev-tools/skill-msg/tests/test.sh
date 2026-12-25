@@ -358,17 +358,36 @@ BLOCK
 )
 check "entry gate renders standard shape" "$out" "$want"
 
-run render writing-plans-execution-handoff --value plan_path=.ai/plans/example
+run render writing-plans-execution-handoff --value plan_path=.ai/plans/example --value recommended=Subagent-Driven --value why='It has five tasks and touches six files.' --value 'a_default= [default]' --value 'b_default='
 want=$(cat <<'BLOCK'
 ## Plan complete and saved to `.ai/plans/example`. Two execution options:
 
-- **A:** Subagent-Driven (recommended): fresh subagent per task, review between tasks. [default]
+Recommended: Subagent-Driven. It has five tasks and touches six files.
+
+- **A:** Subagent-Driven: fresh subagent per task, review between tasks. [default]
 - **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks.
 
-Reply A or B. Silence takes the default.
+Reply A or B. Silence takes the recommended option.
 BLOCK
 )
-check "execution handoff renders standard shape" "$out" "$want"
+check "execution handoff renders Subagent-Driven as the pick" "$out" "$want"
+
+run render writing-plans-execution-handoff --value plan_path=.ai/plans/small --value 'recommended=Inline Execution' --value why='It has one task and touches one file.' --value 'a_default=' --value 'b_default= [default]'
+want=$(cat <<'BLOCK'
+## Plan complete and saved to `.ai/plans/small`. Two execution options:
+
+Recommended: Inline Execution. It has one task and touches one file.
+
+- **A:** Subagent-Driven: fresh subagent per task, review between tasks.
+- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks. [default]
+
+Reply A or B. Silence takes the recommended option.
+BLOCK
+)
+check "execution handoff renders Inline as the pick" "$out" "$want"
+
+run render writing-plans-execution-handoff --value plan_path=.ai/plans/small --value 'recommended=Inline Execution' --value why='It has one task and touches one file.' --value 'a_default='
+contains "blank value refused when a required field is missing" "$err" "missing required value: b_default"
 
 # dev-tools/skill-msg/tests/test.sh
 run render intent-to-scopes-slice-set --value slice_1_name=Auth --value slice_1_outcome='Users sign in.' --value slice_1_does_not='Password reset.' --value slice_2_name=Billing --value slice_2_outcome='Users pay.' --value slice_2_does_not='Refunds.' --value slice_2_blocked_by='Auth' --value fog_count=2 --value out_of_scope='Mobile apps.'
