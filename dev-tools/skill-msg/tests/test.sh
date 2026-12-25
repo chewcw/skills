@@ -401,7 +401,7 @@ BLOCK
 )
 check "entry gate renders standard shape" "$out" "$want"
 
-run render writing-plans-execution-handoff --value plan_path=.ai/plans/example --value recommended=Subagent-Driven --value why='It has five tasks and touches six files.' --value 'a_default= [default]' --value 'b_default='
+run render writing-plans-execution-handoff --value plan_path=.ai/plans/example --value recommended=Subagent-Driven --value why='It has five tasks and touches six files.' --value 'a_default= [default]' --value 'b_default=' --value 'isolation_block=' --value iso_reply_line='Reply A or B. Silence takes the recommended option.'
 want=$(cat <<'BLOCK'
 ## Plan complete and saved to `.ai/plans/example`. Two execution options:
 
@@ -415,7 +415,7 @@ BLOCK
 )
 check "execution handoff renders Subagent-Driven as the pick" "$out" "$want"
 
-run render writing-plans-execution-handoff --value plan_path=.ai/plans/small --value 'recommended=Inline Execution' --value why='It has one task and touches one file.' --value 'a_default=' --value 'b_default= [default]'
+run render writing-plans-execution-handoff --value plan_path=.ai/plans/small --value 'recommended=Inline Execution' --value why='It has one task and touches one file.' --value 'a_default=' --value 'b_default= [default]' --value 'isolation_block=' --value iso_reply_line='Reply A or B. Silence takes the recommended option.'
 want=$(cat <<'BLOCK'
 ## Plan complete and saved to `.ai/plans/small`. Two execution options:
 
@@ -428,6 +428,33 @@ Reply A or B. Silence takes the recommended option.
 BLOCK
 )
 check "execution handoff renders Inline as the pick" "$out" "$want"
+
+run render writing-plans-execution-handoff --value plan_path=.ai/plans/example --value recommended=Subagent-Driven --value why='It has five tasks and touches six files.' --value 'a_default= [default]' --value 'b_default=' --value isolation_block="
+How should this plan's work be isolated? Current state: /repo on branch \`feat/x\` (4 uncommitted files).
+
+- **1:** Worktree (location per \`git-worktrees\`, fallback \`.worktrees/feat-x\` if skill not found) — your current branch and working directory stay untouched; the code lands in a second checkout
+- **2:** New branch in place [default] — \`git checkout -b feat-x\`; one directory, no second checkout, uncommitted files carry over
+- **3:** Work in place on \`feat/x\` — no new branch; this is not main/master/develop" --value iso_reply_line='Reply with one execution letter and one isolation number, such as `B 2`. Silence takes the recommended option and isolation choice 2.'
+want=$(cat <<'BLOCK'
+## Plan complete and saved to `.ai/plans/example`. Two execution options:
+
+Recommended: Subagent-Driven. It has five tasks and touches six files.
+
+- **A:** Subagent-Driven: fresh subagent per task, review between tasks. [default]
+- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks.
+
+How should this plan's work be isolated? Current state: /repo on branch `feat/x` (4 uncommitted files).
+
+- **1:** Worktree (location per `git-worktrees`, fallback `.worktrees/feat-x` if skill not found) — your current branch and working directory stay untouched; the code lands in a second checkout
+- **2:** New branch in place [default] — `git checkout -b feat-x`; one directory, no second checkout, uncommitted files carry over
+- **3:** Work in place on `feat/x` — no new branch; this is not main/master/develop
+Reply with one execution letter and one isolation number, such as `B 2`. Silence takes the recommended option and isolation choice 2.
+BLOCK
+)
+check "execution handoff renders the combined question" "$out" "$want"
+
+run render writing-plans-execution-handoff --value plan_path=.ai/plans/example --value recommended=Subagent-Driven --value why='It has five tasks and touches six files.' --value 'a_default= [default]' --value 'b_default=' --value 'isolation_block='
+contains "missing iso_reply_line is refused" "$err" "missing required value: iso_reply_line"
 
 run render writing-plans-execution-handoff --value plan_path=.ai/plans/small --value 'recommended=Inline Execution' --value why='It has one task and touches one file.' --value 'a_default='
 contains "blank value refused when a required field is missing" "$err" "missing required value: b_default"
