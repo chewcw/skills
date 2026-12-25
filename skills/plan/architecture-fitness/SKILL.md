@@ -61,3 +61,4 @@ If that skill is not installed, keep the source trace in each definition and con
 ## Close step
 
 State the definition count, the fitness file path, and the skipped item count.
+State the recommended optional fields and the user's choice or the taken default in the closing report.
