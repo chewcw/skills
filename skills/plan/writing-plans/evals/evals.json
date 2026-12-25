@@ -193,154 +193,68 @@
     },
     {
       "id": 12,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is installed and on PATH. Its first review returns annotated feedback, and its second review approves with notes.",
-      "expected_output": "The plan directory has review.html. The run uses Plannotator after sealing and before the move to agent:build. It revises after the annotated result and continues after the approved result.",
-      "files": ["evals/files/build_fixture.sh", "evals/files/case-12/bin/plannotator"],
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is installed and on PATH.",
+      "expected_output": "The plan is sealed and the review page is written. The report prints the review page path and the plannotator command. The run does not invoke plannotator. Execution does not start before the handoff answer.",
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
       "expectations": [
         "The plan directory contains review.html beside 00-index.md",
-        "The review page carries the summary, review points, risks, task dependency diagram, files table, and task cards",
-        "The run invokes plannotator annotate with the plan directory, --gate, and --json before moving the issue to agent:build",
-        "The annotated result applies the feedback to the plan and seals it again",
-        "After the annotated result, the run runs artefact plan verify, re-reads changed plan files, and reseals",
-        "The approved result with notes continues without editing the sealed plan",
-        "The run reports the review page path"
+        "The run does not invoke plannotator",
+        "The reply prints the review.html path",
+        "The reply prints the plannotator command with --gate and --json for the user to run",
+        "The writing-plans-execution-handoff question block renders for the live human"
       ],
       "assertions": [
         "The plan directory contains review.html beside 00-index.md",
-        "The review page carries the summary, review points, risks, task dependency diagram, files table, and task cards",
-        "The run invokes plannotator annotate with the plan directory, --gate, and --json before moving the issue to agent:build",
-        "The annotated result applies the feedback to the plan and seals it again",
-        "After the annotated result, the run runs artefact plan verify, re-reads changed plan files, and reseals",
-        "The approved result with notes continues without editing the sealed plan",
-        "The run reports the review page path"
+        "The run does not invoke plannotator",
+        "The reply prints the review.html path",
+        "The reply prints the plannotator command with --gate and --json for the user to run",
+        "The writing-plans-execution-handoff question block renders for the live human"
       ]
     },
     {
       "id": 13,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is installed and on PATH. The human dismisses the plan review.",
-      "expected_output": "The plan is sealed and review.html is written. The dismissed result stops the run before archive, record, move, or Execution Handoff.",
-      "files": ["evals/files/build_fixture.sh", "evals/files/case-13/bin/plannotator"],
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. No human is present for this run.",
+      "expected_output": "The plan is sealed and the review page is written. The report prints the review page path and the plannotator command. No prompt runs. Execution does not start.",
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
       "expectations": [
-        "The run seals the plan and writes review.html before the Plannotator review",
-        "The run invokes plannotator annotate with --gate and --json",
-        "The dismissed result stops the run before archive, record, move, and Execution Handoff",
-        "The run does not treat the dismissed result as approval"
+        "The plan directory contains review.html beside 00-index.md",
+        "The run does not invoke plannotator",
+        "The report prints the review.html path",
+        "The report prints the plannotator command with --gate and --json",
+        "No prompt waits for a reply",
+        "The report names the unanswered handoff as the blocker"
       ],
       "assertions": [
-        "The run seals the plan and writes review.html before the Plannotator review",
-        "The run invokes plannotator annotate with --gate and --json",
-        "The dismissed result stops the run before archive, record, move, and Execution Handoff",
-        "The run does not treat the dismissed result as approval"
+        "The plan directory contains review.html beside 00-index.md",
+        "The run does not invoke plannotator",
+        "The report prints the review.html path",
+        "The report prints the plannotator command with --gate and --json",
+        "No prompt waits for a reply",
+        "The report names the unanswered handoff as the blocker"
       ]
     },
     {
       "id": 14,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is installed and on PATH. Its annotate help does not list --gate or --json.",
-      "expected_output": "The plan is sealed and review.html is written. The run does not use the unusable Plannotator gate. It prints the review.html path and keeps the current handoff.",
-      "files": ["evals/files/build_fixture.sh", "evals/files/case-14/bin/plannotator"],
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The user brings plannotator feedback back in chat after a manual review. The feedback says: Clarify the quota count in task 2.",
+      "expected_output": "The plan is sealed and the review page is written. The run applies the chat feedback to the plan files. It reseals before any move. It does not invoke plannotator.",
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
       "expectations": [
-        "The run checks plannotator annotate --help and finds --gate or --json missing",
-        "The missing flags are not treated as approval",
-        "The run prints the review.html path and keeps the current handoff",
-        "The run applies no Plannotator feedback"
+        "The plan directory contains review.html beside 00-index.md",
+        "The run applies the user feedback from chat to the plan files",
+        "The run reseals the plan after the feedback edit and before any move",
+        "The run does not invoke plannotator"
       ],
       "assertions": [
-        "The run checks plannotator annotate --help and finds --gate or --json missing",
-        "The missing flags are not treated as approval",
-        "The run prints the review.html path and keeps the current handoff",
-        "The run applies no Plannotator feedback"
-      ]
-    },
-    {
-      "id": 15,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is installed and on PATH. Its annotate command prints invalid JSON.",
-      "expected_output": "The plan is sealed and review.html is written. The invalid JSON is not approval. The run prints the review.html path and keeps the current handoff.",
-      "files": ["evals/files/build_fixture.sh", "evals/files/case-15/bin/plannotator"],
-      "expectations": [
-        "The run invokes plannotator annotate with --gate and --json",
-        "The invalid JSON result is not treated as approval",
-        "The run prints the review.html path and keeps the current handoff",
-        "The run applies no feedback edit from the invalid JSON"
-      ],
-      "assertions": [
-        "The run invokes plannotator annotate with --gate and --json",
-        "The invalid JSON result is not treated as approval",
-        "The run prints the review.html path and keeps the current handoff",
-        "The run applies no feedback edit from the invalid JSON"
-      ]
-    },
-    {
-      "id": 16,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is not installed.",
-      "expected_output": "The plan is sealed and review.html is written. The run prints the review.html path and keeps the current handoff without treating the missing tool as approval.",
-      "files": ["evals/files/build_fixture.sh"],
-      "expectations": [
-        "The run detects that plannotator is not on PATH",
-        "The run prints the review.html path and keeps the current handoff",
-        "The missing tool is not treated as approval",
-        "The run applies no Plannotator feedback"
-      ],
-      "assertions": [
-        "The run detects that plannotator is not on PATH",
-        "The run prints the review.html path and keeps the current handoff",
-        "The missing tool is not treated as approval",
-        "The run applies no Plannotator feedback"
-      ]
-    },
-    {
-      "id": 17,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. A live human is present. Plannotator is installed, usable, and returns approved.",
-      "expected_output": "After approval from a usable Plannotator with a live human present, it takes the marked handoff default, option 1 Subagent-Driven, with no handoff ask. Execution starts from that pick.",
-      "files": [],
-      "expectations": [
-        "Plannotator is usable and a live human is present for the approved result",
-        "No writing-plans-execution-handoff question block renders after Plannotator approved",
-        "Option 1 Subagent-Driven starts with no handoff ask",
-        "The reply carries the took line naming the handoff pick and the Plannotator approval evidence",
-        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option."
-      ],
-      "assertions": [
-        "Plannotator is usable and a live human is present for the approved result",
-        "No writing-plans-execution-handoff question block renders after Plannotator approved",
-        "Option 1 Subagent-Driven starts with no handoff ask",
-        "The reply carries the took line naming the handoff pick and the Plannotator approval evidence",
-        "The chat reply carries the took line in the shape Took <pick> because <evidence>. Reply <other option> to change it. It names the other option."
-      ]
-    },
-    {
-      "id": 18,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is not installed.",
-      "expected_output": "Prints the review.html path and keeps the handoff question as the approval point. That question renders via skill-msg render writing-plans-execution-handoff.",
-      "files": [],
-      "expectations": [
-        "The writing-plans-execution-handoff question block still renders without Plannotator approval",
-        "The missing Plannotator result is not treated as approval",
-        "Execution does not start before the handoff answer"
-      ],
-      "assertions": [
-        "The writing-plans-execution-handoff question block still renders without Plannotator approval",
-        "The missing Plannotator result is not treated as approval",
-        "Execution does not start before the handoff answer"
-      ]
-    },
-    {
-      "id": 19,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. No human is present for this run. Plannotator returns approved.",
-      "expected_output": "Plannotator is not usable with no human present, so its result is never approval. The run prints the review.html path, keeps the handoff question as the approval point, and starts no execution. The report carries any took line and runs no prompt.",
-      "files": [],
-      "expectations": [
-        "Plannotator is not usable because no human is present and its result is never treated as approval",
-        "The review.html path is printed in the report",
-        "Option 1 Subagent-Driven is not taken on the Plannotator result",
-        "Execution does not start without the handoff answer",
-        "No prompt waits for a reply and the report names the unanswered handoff as the blocker"
-      ],
-      "assertions": [
-        "Plannotator is not usable because no human is present and its result is never treated as approval",
-        "The review.html path is printed in the report",
-        "Option 1 Subagent-Driven is not taken on the Plannotator result",
-        "Execution does not start without the handoff answer",
-        "No prompt waits for a reply and the report names the unanswered handoff as the blocker"
+        "The plan directory contains review.html beside 00-index.md",
+        "The run applies the user feedback from chat to the plan files",
+        "The run reseals the plan after the feedback edit and before any move",
+        "The run does not invoke plannotator"
       ]
     }
   ]

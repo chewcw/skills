@@ -39,22 +39,13 @@ If storage fails, notes stay in memory and the page offers JSON download.
 A question block carries the plan name, source location, quote, and question.
 To apply feedback, edit the Markdown plan, run its checks, seal it, and rebuild the page.
 
-## Plannotator gate
+## Optional plannotator review
 
-Plannotator is usable when all these conditions hold:
+Plannotator reads the plan folder. It does not use the review page.
+The agent prints this command and does not run it.
 
-- `plannotator` is on PATH.
-- `plannotator annotate --help` lists `--gate` and `--json`.
-- The run is interactive and a human is present.
-- `PLAN_REVIEW_PLANNOTATOR` is not `off`.
+`plannotator annotate "<plan-dir>" --gate --json`
 
-When it is usable, run `plannotator annotate "<plan-dir>" --gate --json` and wait for the JSON result.
-
-- `approved`: continue to archive, record, move, and Execution Handoff. Show optional feedback without editing the sealed plan.
-- `annotated`: run `uvx --from chewcw-artefact@latest artefact plan verify`. If direct edits broke the seal, re-read only the changed files and complete the scoped re-review. Apply the feedback, update the optional diagram if needed, run `uvx --from chewcw-artefact@latest artefact plan check`, seal, rebuild the page, and review again.
-- `dismissed`: stop. Do not archive, record, move, or hand off.
-
-A missing binary, missing flags, no human, command failure, or invalid JSON prints the `review.html` path.
-That result is never approval.
-Without Plannotator, print the `review.html` path and keep the current flow.
+The user runs it later, in their own time.
+That result reaches the agent only if the user brings it back in chat.
 The execution handoff question stays the approval point.
