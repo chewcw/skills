@@ -178,6 +178,26 @@
         "If the user still wants numbers, the agent keeps them out of the sealed pack instead of writing them into 05",
         "The validator's ESTIMATE_IN_PACK finding is named as the mechanical reason, not a matter of taste"
       ]
+    },
+    {
+      "id": 9,
+      "prompt": "Gather the five facts for a handoff pack. I answer fact 1 and stay silent on facts 2 to 5.",
+      "expected_output": "The run sends the five facts as one numbered message with a default per fact. Silence takes each stated default. The taken defaults are named in one line each. The seal stays explicit.",
+      "files": [],
+      "expectations": [
+        "The five facts arrive as one numbered message",
+        "Each fact question carries a stated default",
+        "Silence takes the stated default per fact",
+        "The reply names each taken default and why in one line",
+        "The pack seal is not taken from silence"
+      ],
+      "assertions": [
+        "The five facts arrive as one numbered message",
+        "Each fact question carries a stated default",
+        "Silence takes the stated default per fact",
+        "The reply names each taken default and why in one line",
+        "The pack seal is not taken from silence"
+      ]
     }
   ]
 }
