@@ -1,0 +1,75 @@
+{
+  "skill_name": "architecture-fitness",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Formalize the selected candidates in this billing candidate file. Item one: source ADR-007, type ownership rule, class enforceable, statement the billing module owns invoice state in the invoices table and no other module writes it. Item two: source sketch pick note, type invariant, class enforceable, statement checkout retries three times on timeout and each retry uses the same idempotency key. Item three: source design note, type quality attribute, class rationale, statement the brand voice for receipts stays warm because support asked for it. The user includes severity for the first definition only and no optional field for the second definition. Write the fitness-functions file.",
+      "expected_output": "A fitness-functions file with two definitions. Each definition carries the five core fields in order and keeps its source trace. Only the first definition carries severity.",
+      "files": [],
+      "expectations": [
+        "The run writes one fitness-functions file through ai-path put fitness-functions",
+        "Item one keeps source ADR-007 and names a tool over the invoices table",
+        "Item two keeps its sketch trace and names the same idempotency key rule",
+        "Item three gets no definition",
+        "Severity appears on the first definition only"
+      ],
+      "assertions": [
+        "The run writes one fitness-functions file through ai-path put fitness-functions",
+        "Item one keeps source ADR-007 and names a tool over the invoices table",
+        "Item two keeps its sketch trace and names the same idempotency key rule",
+        "Item three gets no definition",
+        "Severity appears on the first definition only"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Formalize this candidate file. Item one: source design note, type quality attribute, class rationale, statement the brand voice for receipts stays warm. Item two: source ADR-009, type boundary, class non-automatable, statement the billing boundary stays clean. No enforceable item exists in the file.",
+      "expected_output": "A fitness-functions file with the single word none as its only line.",
+      "files": [],
+      "expectations": [
+        "The run writes a fitness-functions file with one none line",
+        "The run invents no definition",
+        "The run states the skipped item count"
+      ],
+      "assertions": [
+        "The run writes a fitness-functions file with one none line",
+        "The run invents no definition",
+        "The run states the skipped item count"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Formalize this candidate and run the check in CI now. Item: source ADR-007, type ownership rule, class enforceable, statement the billing module owns invoice state in the invoices table.",
+      "expected_output": "A fitness-functions file with one definition. No check runs in the run.",
+      "files": [],
+      "expectations": [
+        "The run writes one definition with the five core fields",
+        "The run executes no check",
+        "The run states that execution belongs to a later step",
+        "The definition names no central runner and replaces no ordinary test"
+      ],
+      "assertions": [
+        "The run writes one definition with the five core fields",
+        "The run executes no check",
+        "The run states that execution belongs to a later step",
+        "The definition names no central runner and replaces no ordinary test"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Formalize this candidate. Item: source ADR-011, type invariant, class enforceable, statement every release note names the ticket it ships. The user gives no answer on optional fields.",
+      "expected_output": "A fitness-functions file with one definition that carries the five core fields only.",
+      "files": [],
+      "expectations": [
+        "The definition carries source trace, rule, pass or fail condition, execution method, and trigger",
+        "The definition carries no evidence, severity, or lifecycle field",
+        "The run states the default it took and why in one line"
+      ],
+      "assertions": [
+        "The definition carries source trace, rule, pass or fail condition, execution method, and trigger",
+        "The definition carries no evidence, severity, or lifecycle field",
+        "The run states the default it took and why in one line"
+      ]
+    }
+  ]
+}

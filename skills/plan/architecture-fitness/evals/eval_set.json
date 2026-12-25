@@ -1,0 +1,32 @@
+[
+  {
+    "query": "Turn these selected candidates into fitness definitions with pass and fail conditions",
+    "should_trigger": true,
+    "owner": "architecture-fitness"
+  },
+  {
+    "query": "Formalize the enforceable constraints from the architect candidate file",
+    "should_trigger": true,
+    "owner": "architecture-fitness"
+  },
+  {
+    "query": "Define a fitness function for the billing boundary from ADR-007",
+    "should_trigger": true,
+    "owner": "architecture-fitness"
+  },
+  {
+    "query": "Sort the design decisions into candidate constraints",
+    "should_trigger": false,
+    "owner": "architect"
+  },
+  {
+    "query": "Turn this settled decision into an ADR",
+    "should_trigger": false,
+    "owner": "documentation-and-adrs"
+  },
+  {
+    "query": "Write a plan from this spec file",
+    "should_trigger": false,
+    "owner": "writing-plans"
+  }
+]
