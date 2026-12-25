@@ -124,9 +124,8 @@ def check_evals_json(skill: str, skill_dir: Path, f: Findings) -> None:
                     f.add(ERROR, skill, "BAD_FILES", f"{where}.files entries must be strings")
                     continue
                 # The documented convention is skill-root-relative
-                # ("evals/files/x"); several skills here write evals-relative
-                # ("files/x"). Accept both, and say which is in use so a skill
-                # does not drift between the two.
+                # ("evals/files/x"). Only that form is accepted. An
+                # evals-relative reference ("files/x") is an error.
                 at_root = (skill_dir / ref).exists()
                 at_evals = (skill_dir / "evals" / ref).exists()
                 if not at_root and not at_evals:
@@ -139,7 +138,7 @@ def check_evals_json(skill: str, skill_dir: Path, f: Findings) -> None:
                     )
                 elif at_evals and not at_root:
                     f.add(
-                        WARN,
+                        ERROR,
                         skill,
                         "FILE_PATH_BASE",
                         f"{where}.files uses evals-relative {ref!r}; the schema says "

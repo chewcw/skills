@@ -58,10 +58,6 @@ def project_root(start: Optional[Path] = None) -> Path:
     return find_skill_root()
 
 
-# Kept for backward compatibility with earlier invocations.
-repo_root = project_root
-
-
 # --- frontmatter ------------------------------------------------------------
 
 

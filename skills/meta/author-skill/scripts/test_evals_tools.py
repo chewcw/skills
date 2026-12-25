@@ -149,12 +149,12 @@ def _(tmp: Path) -> None:
     assert code == 0 and "FILE_PATH_BASE" not in out, out
 
 
-@case("evals-relative file path is reported but accepted")
+@case("evals-relative file path is an error")
 def _(tmp: Path) -> None:
     skill = make_skill(tmp, "alpha")
     write_evals(skill, "alpha", files=["files/case-1/input.txt"])
     code, out = run(VALIDATE, str(skill))
-    assert code == 10 and "FILE_PATH_BASE" in out, out
+    assert code == 1 and "FILE_PATH_BASE" in out, out
 
 
 @case("dangling file reference is an error")
