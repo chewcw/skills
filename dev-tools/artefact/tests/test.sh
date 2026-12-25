@@ -245,6 +245,30 @@ mkdir -p .ai/plans/2026-01-01-000001-claim
 run plan progress --plan .ai/plans/2026-01-01-000001-claim --init --isolation "in place" --claim-issue 191 --artefact .ai/plans/2026-01-01-000001-claim/00-index.md
 ledger2="$(pwd -P)/.ai/sdd/2026-01-01-000001-claim/progress.md"
 contains "Claim: #191 at agent:build, artefact: .ai/plans/2026-01-01-000001-claim/00-index.md" "$(cat "$ledger2")" "init writes claim line"
+mkdir -p .ai/plans/2026-01-01-000002-refresh
+run plan progress --plan .ai/plans/2026-01-01-000002-refresh --init --isolation "old isolation"
+check "refresh setup exits 0" "$code" "0"
+ledger3="$(pwd -P)/.ai/sdd/2026-01-01-000002-refresh/progress.md"
+check "refresh setup line 2" "$(sed -n '2p' "$ledger3")" "Isolation: old isolation"
+printf 'Execution: Inline Execution\n' >> "$ledger3"
+run plan progress --plan .ai/plans/2026-01-01-000002-refresh --init --isolation "new branch feat/demo in place" --claim-issue 191 --artefact .ai/plans/2026-01-01-000002-refresh/00-index.md
+check "re-init exits 0" "$code" "0"
+check "re-init refreshes isolation line 2" "$(sed -n '2p' "$ledger3")" "Isolation: new branch feat/demo in place"
+check "re-init inserts claim line 3" "$(sed -n '3p' "$ledger3")" "Claim: #191 at agent:build, artefact: .ai/plans/2026-01-01-000002-refresh/00-index.md"
+check "claim ahead of execution line" "$(sed -n '4p' "$ledger3")" "Execution: Inline Execution"
+run plan progress --plan .ai/plans/2026-01-01-000002-refresh --init --isolation "newer isolation" --claim-issue 999 --artefact .ai/plans/other/00-index.md
+check "second re-init exits 0" "$code" "0"
+check "second re-init refreshes isolation" "$(sed -n '2p' "$ledger3")" "Isolation: newer isolation"
+check "existing claim line untouched" "$(sed -n '3p' "$ledger3")" "Claim: #191 at agent:build, artefact: .ai/plans/2026-01-01-000002-refresh/00-index.md"
+mkdir -p .ai/plans/2026-01-01-000003-niso
+ledger4="$(pwd -P)/.ai/sdd/2026-01-01-000003-niso/progress.md"
+mkdir -p "$(dirname "$ledger4")"
+printf '# SDD ledger — plan: %s\nExecution: Inline Execution\n' "$(pwd -P)/.ai/plans/2026-01-01-000003-niso" > "$ledger4"
+run plan progress --plan .ai/plans/2026-01-01-000003-niso --init --isolation "in place" --claim-issue 42 --artefact .ai/plans/2026-01-01-000003-niso/00-index.md
+check "missing-isolation init exits 0" "$code" "0"
+check "missing isolation inserted line 2" "$(sed -n '2p' "$ledger4")" "Isolation: in place"
+check "missing-isolation claim line 3" "$(sed -n '3p' "$ledger4")" "Claim: #42 at agent:build, artefact: .ai/plans/2026-01-01-000003-niso/00-index.md"
+check "missing-isolation execution line 4" "$(sed -n '4p' "$ledger4")" "Execution: Inline Execution"
 printf '# SDD ledger — plan: /other/plan\n' > "$ledger"
 run plan progress --plan .ai/plans/2026-01-01-000000-demo --task 3 --status complete
 check "mismatched ledger exits 1" "$code" "1"; contains "another plan" "$err" "mismatch names the other plan"

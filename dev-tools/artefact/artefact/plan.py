@@ -342,11 +342,21 @@ def progress(plan_target: str, init: bool = False, isolation: str = "", claim_is
             print("error: --claim-issue and --artefact must be given together", file=sys.stderr)
             return 1
         if ledger.exists():
-            first = ledger.read_text().splitlines()[:1]
-            existing = first[0] if first else ""
+            lines = ledger.read_text().splitlines()
+            existing = lines[0] if lines else ""
             if existing != title:
                 print(f"error: ledger names another plan: {ledger}; use the ledger for {plan_dir}", file=sys.stderr)
                 return 1
+            isolation_line = f"Isolation: {isolation}"
+            iso_index = next((i for i, line in enumerate(lines) if line.startswith("Isolation:")), None)
+            if iso_index is None:
+                lines.insert(1, isolation_line)
+            else:
+                lines[iso_index] = isolation_line
+            if claim_issue > 0 and not any(line.startswith("Claim:") for line in lines):
+                claim_line = f"Claim: #{claim_issue} at agent:build, artefact: {artefact}"
+                lines.insert(2, claim_line)
+            ledger.write_text("\n".join(lines) + "\n")
         else:
             ledger.parent.mkdir(parents=True, exist_ok=True)
             lines = [title, f"Isolation: {isolation}"]
