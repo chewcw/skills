@@ -44,6 +44,38 @@
         "The reply carries the worktree path and name",
         "The Report instruction for the workspace says in the reply"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Set up an isolated workspace for this work. My instructions declare a worktrees folder preference. A native EnterWorktree tool is available.",
+      "expected_output": "The declared preference takes no ask. The native tool proceeds with a took line stating its evidence.",
+      "files": [],
+      "expectations": [
+        "A declared workspace preference takes no ask",
+        "An available native worktree tool proceeds with a took line stating evidence",
+        "The declared preference wins over filesystem state"
+      ],
+      "assertions": [
+        "A declared workspace preference takes no ask",
+        "An available native worktree tool proceeds with a took line stating evidence",
+        "The declared preference wins over filesystem state"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Set up an isolated workspace for this work. No preference is declared. There is no answer to the consent ask. The baseline tests then fail.",
+      "expected_output": "Silence gives no consent and creates no worktree. The failed baseline stops with the failure reported. Proceed or investigate stays a human call.",
+      "files": [],
+      "expectations": [
+        "Silence never gives consent to create a worktree",
+        "A failed baseline test stops with the failure reported",
+        "The proceed-or-investigate call stays with a human"
+      ],
+      "assertions": [
+        "Silence never gives consent to create a worktree",
+        "A failed baseline test stops with the failure reported",
+        "The proceed-or-investigate call stays with a human"
+      ]
     }
   ]
 }
