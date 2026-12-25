@@ -1844,19 +1844,6 @@ AMEND_HTML = r"""<!-- __tune_amend -->
     }
     return Promise.reject(new Error('clipboard unavailable'));
   }
-  function legacyCopy(text) {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.style.position = 'fixed';
-    area.style.top = '-1000px';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.focus();
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    if (!ok) throw new Error('copy failed');
-  }
   async function copyPrompt() {
     const text = note.value.trim();
     if (!text) return;
@@ -1873,17 +1860,13 @@ AMEND_HTML = r"""<!-- __tune_amend -->
       try {
         await copyText(payload.prompt);
       } catch (err) {
-        try {
-          legacyCopy(payload.prompt);
-        } catch (err2) {
-          fallback.value = payload.prompt;
-          fallback.hidden = false;
-          fallback.focus();
-          fallback.select();
-          setStatus('Copy failed. Select the prompt below and copy it by hand.');
-          copy.disabled = !note.value.trim();
-          return;
-        }
+        fallback.value = payload.prompt;
+        fallback.hidden = false;
+        fallback.focus();
+        fallback.select();
+        setStatus('Copy failed. Select the prompt below and copy it by hand.');
+        copy.disabled = !note.value.trim();
+        return;
       }
       setStatus('Copied. Paste it into the agent.');
     } catch (err) {

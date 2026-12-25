@@ -286,30 +286,30 @@ function formatFeedback(list) {
   return lines.join("\n");
 }
 
-function fallbackCopy(text) {
+function manualCopy(text) {
+  var old = document.getElementById("manual-copy");
+  if (old) { old.remove(); }
   var area = document.createElement("textarea");
+  area.id = "manual-copy";
   area.value = text;
   area.setAttribute("readonly", "");
   area.style.position = "fixed";
-  area.style.top = "-1000px";
-  area.style.left = "-1000px";
+  area.style.left = "0";
+  area.style.right = "0";
+  area.style.bottom = "0";
+  area.style.height = "5em";
   document.body.appendChild(area);
   area.focus();
   area.select();
-  try {
-    document.execCommand("copy");
-  } finally {
-    area.remove();
-  }
 }
 
 function copyText(text) {
   if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
     return navigator.clipboard.writeText(text).catch(function () {
-      fallbackCopy(text);
+      manualCopy(text);
     });
   }
-  fallbackCopy(text);
+  manualCopy(text);
   return Promise.resolve();
 }
 

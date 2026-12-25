@@ -544,16 +544,11 @@ async function fire(target, type, event) {
   navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
   copied = null;
   await fire(parts.copy, 'click');
-  const legacyCopied = copied;
-  const legacyStatus = parts.status.textContent;
-  execOk = false;
-  copied = null;
-  await fire(parts.copy, 'click');
   const failed = { copied, fallback: parts.fallback.value, hidden: parts.fallback.hidden,
                    status: parts.status.textContent };
   console.log(JSON.stringify({ enabled, copied: first.copied, status: first.status,
     blankDisabled, blankCopied, refusedCopied: refused.copied, refusedStatus: refused.status,
-    legacyCopied, legacyStatus, failedCopied: failed.copied, fallback: failed.fallback,
+    failedCopied: failed.copied, fallback: failed.fallback,
     fallbackHidden: failed.hidden, failedStatus: failed.status }));
 })();
 """)
@@ -571,10 +566,7 @@ async function fire(target, type, event) {
             case.check("a refused request copies nothing",
                        state.get("refusedCopied") is None
                        and "write what should change first" in state.get("refusedStatus", ""), line)
-            case.check("a clipboard refusal uses the legacy copy",
-                       state.get("legacyCopied") == "PROMPT"
-                       and "Copied" in state.get("legacyStatus", ""), line)
-            case.check("a failed copy shows the prompt by hand",
+            case.check("a clipboard refusal shows the prompt by hand",
                        state.get("failedCopied") is None
                        and state.get("fallback") == "PROMPT"
                        and state.get("fallbackHidden") is False
