@@ -72,7 +72,6 @@ NUM_RE = re.compile(r"^-?[0-9.]+$")
 LABEL_SPLIT = re.compile(r"\s+[\u2014\u2013-]\s+")
 
 HISTORY = ".tune-history.json"
-BASELINE = ".tune-baseline.html"          # legacy name, kept so old baselines still load
 SCOPE_BEGIN = "/* tune:scope:begin */"
 SCOPE_END = "/* tune:scope:end */"
 
@@ -244,22 +243,6 @@ def baseline_path(path):
     return os.path.join(folder, ".tune-baseline" + suffix)
 
 
-def baseline_to_read(path):
-    """The baseline to restore from: the new name, else the older .tune-baseline.html."""
-    current = baseline_path(path)
-    if os.path.exists(current):
-        return current
-    legacy = os.path.join(os.path.dirname(path) or ".", BASELINE)
-    return legacy if os.path.exists(legacy) else current
-
-
-def drop_legacy_baseline(path):
-    """After writing the correctly named baseline, remove the old one."""
-    legacy = os.path.join(os.path.dirname(path) or ".", BASELINE)
-    if legacy != baseline_path(path) and os.path.exists(legacy):
-        os.remove(legacy)
-
-
 def history_entries(path):
     """How many changes are recorded, so the page knows whether undo can do anything."""
     hist_path = os.path.join(os.path.dirname(path) or ".", HISTORY)
@@ -284,7 +267,7 @@ def tokens_payload(path):
         "file": os.path.basename(path),
         "tokens": tokens,
         "scopes": parse_scopes(text),
-        "has_baseline": os.path.exists(baseline_to_read(path)),
+        "has_baseline": os.path.exists(baseline_path(path)),
         "has_history": history_entries(path) > 0,
         "revision": content_stamp(path),
     }
@@ -973,9 +956,9 @@ def diff_rows(path):
     text = read(path)
     block, _ = block_of(text)
     now = {t["name"]: t["value"] for t in parse_block(block)}
-    if not os.path.exists(baseline_to_read(path)):
+    if not os.path.exists(baseline_path(path)):
         return []
-    base_block, _ = block_of(read(baseline_to_read(path)))
+    base_block, _ = block_of(read(baseline_path(path)))
     base = {t["name"]: t["value"] for t in parse_block(base_block)}
     return [(n, base.get(n, "-"), now.get(n, "-")) for n in now if base.get(n) != now.get(n)]
 
@@ -1022,7 +1005,7 @@ def amend_prompt(path, token_file, note, screen):
 
 
 def cmd_diff(path, args):
-    if not os.path.exists(baseline_to_read(path)):
+    if not os.path.exists(baseline_path(path)):
         print("no changes yet - nothing to diff")
         return
     rows = diff_rows(path)
@@ -1049,14 +1032,14 @@ def cmd_undo(path, args):
         write(path, prev)
         print("undid: %s" % entry.get("cmd"))
         return
-    base_path = baseline_to_read(path)
+    base_path = baseline_path(path)
     if os.path.exists(base_path):
         shutil.copy2(base_path, path)
         print("back to the baseline")
 
 
 def cmd_reset(path, args):
-    base_path = baseline_to_read(path)
+    base_path = baseline_path(path)
     if not os.path.exists(base_path):
         print("no baseline recorded")
         return
@@ -1070,7 +1053,6 @@ def cmd_finalize(path, args):
     tokens = parse_block(block)
     base_path = baseline_path(path)
     shutil.copy2(path, base_path)
-    drop_legacy_baseline(path)
     hist_path = os.path.join(os.path.dirname(path) or ".", HISTORY)
     with contextlib.suppress(FileNotFoundError):
         os.remove(hist_path)
