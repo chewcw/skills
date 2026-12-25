@@ -6,6 +6,17 @@
 - A skill is one folder (e.g. `skills/intake/triage/`). Copying that folder alone to `~/.agents/skills/` must be enough.
 - Never reference files outside the skill folder.
 
+## Code first
+
+- When you add or change a skill, prefer code over prose.
+- If a rule can be checked by a script, a validator, or a test, enforce it in code.
+- Put the check in `scripts/validate_skills.py`, in the skill's own `scripts/` folder, or in a test such as `scripts/test_validate_skills.sh`.
+- Do not rely on `SKILL.md` prose alone for layout, paths, names, budgets, vendored copies, or other rules a script can check.
+- Keep prose for judgement, order of work, and decisions code cannot make.
+- When you add a new prose rule, first ask whether code can check it.
+  - If yes, add the check and a test that proves the check can fail.
+  - If no, keep the rule in prose and say why a script cannot check it.
+
 ## Two directories
 
 - `skills/` holds every skill. `dev-tools/` holds the Python tools the skills call.
