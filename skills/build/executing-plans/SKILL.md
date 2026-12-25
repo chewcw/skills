@@ -211,7 +211,7 @@ Every branch and worktree this skill creates is named `<type>/<feature-name>`.
 
 | Part | Rule |
 |---|---|
-| `<feature-name>` | Plan name (`uvx --from chewcw-ai-path@latest ai-path plans`): strip `YYYY-MM-DD-HHMMSS-`. Old shape: strip `YYYY-MM-DD-`. `…/2026-11-10-120000-answer-reference-links/` and `…/2026-11-10-answer-reference-links/` become `answer-reference-links` |
+| `<feature-name>` | Plan name (`uvx --from chewcw-ai-path@latest ai-path plans`): strip `YYYY-MM-DD-HHMMSS-`. Old: strip `YYYY-MM-DD-`. `…/2026-11-10-120000-answer-reference-links/` and `…/2026-11-10-answer-reference-links/` become `answer-reference-links` |
 | `<type>` | `feat` default. `fix` bugs. `chore` docs/tooling/config only. `hotfix` human urgent only |
 | Full name | `feat/answer-reference-links` |
 
@@ -243,10 +243,10 @@ feature name.
 
 Saved phrase starting `worktree` maps to option 1. Saved phrase starting `new branch` maps to option 2. Saved phrase starting `none` maps to option 3. Saved phrase starting `harness`: proceed in place, report the workspace, create nothing. When saved phrase maps to option 3 on current branch `main`, `master`, or `develop`, do not proceed in place. Fall back to Step 1.2 so protected consent line renders and choice 3 stays omitted.
 
-**Option 1 — worktree.** git-worktrees owns placement. Not found: fallback `.worktrees/<branch-name>`. Found, in order:
+**Option 1 — worktree.** git-worktrees owns placement. Not found: `.worktrees/<branch-name>`. Found, in order:
 
-1. Prefer provided **native worktree**: `EnterWorktree`, `WorktreeCreate`, `/worktree` command, `--worktree` flag, herdr workspace/worktree feature. They own placement, branching, cleanup.
-2. No native tool: fallback `git worktree add`. Skill covers directory selection, `git check-ignore`, installs, baseline tests.
+1. Prefer **native worktree**: `EnterWorktree`, `WorktreeCreate`, `/worktree` command, `--worktree` flag, herdr workspace/worktree feature. They own placement, branching, cleanup.
+2. No native tool: fallback `git worktree add`. Skill covers selection, `git check-ignore`, installs, baseline tests.
 
 **Option 2 — new branch in place.** [default]
 
@@ -270,7 +270,7 @@ report the failures and ask whether to proceed.
 
 State the decision in the transcript:
 
-Render the isolation line in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, or `none, working in place on <branch>`. For a worktree, use `git-worktrees` or `.worktrees/<branch-name>`.
+Render the isolation line in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, `none, working in place on <branch>`, or `harness workspace at <root>`. For a worktree, use `git-worktrees` or `.worktrees/<branch-name>`.
 
 The main checkout holds every plan and every spec.
 Never delete or move it. Clear scratch only under `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)`.

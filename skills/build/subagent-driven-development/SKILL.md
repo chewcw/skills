@@ -54,7 +54,7 @@ Moved to references/task-loop.md.
 
 Moved to references/task-loop.md. It requires `executing-plans` Steps 1.0 through 1.4 verbatim.
 
-Gate: do not run `scripts/sdd-workspace`, check the ledger, read the plan, scan, or run `task-brief` until `Isolated:` exists. Only `issue:` for Claim first may precede it. Never start on `main`, `master`, or `develop` without human consent.
+Gate: do not run `scripts/sdd-workspace`, check the ledger, read the plan, scan, or run `task-brief` until `Isolated:` exists. Only `issue:` for Claim first may precede it. Reading the scratch ledger `Isolation:` line is also allowed before it. Never start on `main`, `master`, or `develop` without human consent.
 
 ### Step 1: Plan scratch dir and ledger
 
