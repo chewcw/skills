@@ -42,6 +42,7 @@ roadmap|docs/roadmap
 releases|.ai/releases
 brainstorm|.ai/brainstorm
 candidate-constraints|.ai/candidate-constraints
+fitness-functions|.ai/fitness-functions
 PAIRS
 
 repo
@@ -278,6 +279,28 @@ check "candidate-constraints reads its environment variable" "$out" "$(pwd -P)/f
 repo
 run env
 contains "AI_CANDIDATE_CONSTRAINTS_DIR=$(pwd -P)/.ai/candidate-constraints" "$out" "env prints the candidate-constraints directory"
+
+repo
+printf 'fitness-functions = notes/ff\n' > .ai-paths
+run fitness-functions
+check "fitness-functions reads its .ai-paths key" "$out" "$(pwd -P)/notes/ff"
+
+repo
+run_stdin 'Fitness definitions.
+' put fitness-functions --name 2026-12-25-120000-billing-fitness.md
+check "put stores a fitness functions file" "$code" "0"
+run get fitness-functions --name 2026-12-25-120000-billing-fitness.md
+check "get reads the fitness functions file" "$out" "Fitness definitions."
+run list fitness-functions
+check "list names the fitness functions file" "$out" "2026-12-25-120000-billing-fitness.md"
+
+repo
+run_env AI_FITNESS_FUNCTIONS_DIR from-env fitness-functions
+check "fitness-functions reads its environment variable" "$out" "$(pwd -P)/from-env"
+
+repo
+run env
+contains "AI_FITNESS_FUNCTIONS_DIR=$(pwd -P)/.ai/fitness-functions" "$out" "env prints the fitness-functions directory"
 
 repo
 printf 'brainstorm = notes/bw\n' > .ai-paths

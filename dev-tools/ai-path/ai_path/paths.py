@@ -25,6 +25,7 @@ KINDS = {
     "mockups": (".ai/mockups", "design-mockups", "the human"),
     "brainstorm": (".ai/brainstorm", "grill-to-spec, architect", "grill-to-spec"),
     "candidate-constraints": (".ai/candidate-constraints", "architect", "architecture-fitness"),
+    "fitness-functions": (".ai/fitness-functions", "architecture-fitness", "architecture-fitness"),
     "research": (".ai/research", "research-and-report", "the human"),
     "ideas": (".ai/ideas", "idea-refine", "the human"),
     "roadmap": ("docs/roadmap", "project-roadmap", "the human"),
