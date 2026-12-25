@@ -287,7 +287,7 @@ Task 1: Hook installation script
 
 Implementer: "Before I start - must the hook install at user or system level?"
 
-You: "User level (~/.config/ccw-superpowers/hooks/)"
+You: "User level (~/.config/hooks/)"
 
 Implementer: [Later]
   - Implemented install-hook command
