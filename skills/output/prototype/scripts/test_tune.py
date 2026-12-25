@@ -401,16 +401,15 @@ console.log(JSON.stringify({ lightVal: lightVal, alphaVal: alphaVal, swatchVal: 
         open(os.path.join(css_dir, ".tune-baseline.html"), "w", encoding="utf-8").write("legacy")
         legacy = subprocess.run([sys.executable, TUNE, "--file", "app.css", "reset"],
                                 cwd=css_dir, capture_output=True, text=True)
-        case.check("an older html baseline is still used",
-                   "restored the baseline" in legacy.stdout, legacy.stdout + legacy.stderr)
+        case.check("an older html baseline is not read",
+                   "no baseline recorded" in legacy.stdout, legacy.stdout + legacy.stderr)
         open(os.path.join(css_dir, "app.css"), "w", encoding="utf-8").write(
             "/* tune:begin */\n:root{\n  --c-a: #445566;  /* page - fill */\n}\n/* tune:end */\n")
-        open(os.path.join(css_dir, ".tune-baseline.html"), "w", encoding="utf-8").write("legacy")
         again = subprocess.run([sys.executable, TUNE, "--file", "app.css", "finalize"],
                                cwd=css_dir, capture_output=True, text=True)
-        case.check("finalize migrates the old baseline name",
+        case.check("finalize writes only the current baseline name",
                    os.path.exists(os.path.join(css_dir, ".tune-baseline.css"))
-                   and not os.path.exists(os.path.join(css_dir, ".tune-baseline.html")),
+                   and open(os.path.join(css_dir, ".tune-baseline.html"), encoding="utf-8").read() == "legacy",
                    again.stdout + again.stderr)
         shutil.rmtree(css_dir, ignore_errors=True)
 
