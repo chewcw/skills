@@ -88,6 +88,7 @@ and a token claimed twice in the seven documents is `DUPLICATE_ID`.
 | `NO_METRICS` | `03 § Cross-cutting concepts` has no metrics and alerts bullet, and no `[N/A — reason]` covering it | say what is measured and what pages a human. Otherwise state why this delivery is unmeasured |
 | `ALT_MISSING` | two or more decisions are pinned and `03 § Alternatives considered` holds fewer than two options | name what lost and what it would have cost. Otherwise say that every technical choice here is a constraint from `01` |
 | `MIGRATION_UNDECLARED` | `03 § Data` marks two or more entities existing and `04 § Migration` is absent | say what moves, or write `[N/A — nothing stored changes shape or owner]` |
+| `DATA_STATE_MISSING` | `03 § Data` has rows and no `New or existing` column | mark each entity new or existing |
 | `ROLLBACK_UNDECLARED` | `04 § Release and rollback` names no reversal | say how the change is taken out, even when the answer is that it cannot be |
 | `DIAGRAM_MISSING` | a section whose parts have arrows has no picture. The bar is two or more components in `03 § Context`, or a scenario that crosses a boundary in `03 § Runtime`. It also covers two or more environments in `03 § Deployment`, two or more named parties in `03 § Auth`, and two or more steps in `04 § Flows`. It also covers two or more states in `04 § States`, and two or more dependent packages in `05 § Sequence` | add a mermaid block, or state in one line that the shape carries nothing a picture adds |
 | `DIAGRAM_DRIFT` | the picture and the prose disagree, in either direction. Examples are a component or package missing from the block, and a `WP-` in the block that no row holds. Another is a box, participant, or state the document's prose never names | redraw from the record, and name every drawn thing in the text |
@@ -136,7 +137,7 @@ greenfield change has no debt in the area yet.
 
 `03 § Data` gained `New or existing`. It is the column the migration check reads: an entity that
 already holds rows and changes shape needs `04 § Migration`, a new one does not. An older pack
-without the column reports nothing here, which is why the fixture carries it and the format says
+without the column reports `DATA_STATE_MISSING`, so the fixture carries it and the format says
 to.
 
 `02` gained `Verification` for the same reason. `Acceptance criterion` says what is true when the

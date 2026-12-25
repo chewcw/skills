@@ -935,6 +935,15 @@ def _(pack):
     return pack
 
 
+@case("a data table with no state column", {"DATA_STATE_MISSING": 1})
+def _(pack):
+    path = pack / "03-architecture.md"
+    text = path.read_text(encoding="utf-8")
+    text = text.replace(" | New or existing |", " |").replace(" | existing |\n", " |\n")
+    path.write_text(text, encoding="utf-8")
+    return pack
+
+
 @case("a release section that never says how the change comes back out",
       {"ROLLBACK_UNDECLARED": 1})
 def _(pack):
