@@ -12,9 +12,9 @@ Each question names one `[default]`. Silence takes it. State the choice and why 
 
 Run one task at a time. Use a fresh implementer and a different reviewer per task. End with one whole-branch review.
 
-Narrate one short line between tool calls. Do not pause for approval. Stop only for unresolved BLOCKED, blocking ambiguity, or completed work. Never ask "Should I continue" or write progress summaries.
+Narrate one line between tool calls. Do not pause for approval. Stop only for unresolved BLOCKED, blocking ambiguity, or completed work. Never ask "Should I continue" or write progress summaries.
 
-Read the project glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Name its path in each implementer brief so tasks use the preferred terms. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+Read the project glossary once with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Name its path in each brief so tasks use preferred terms. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
 
 ## Entry gate
 
@@ -28,7 +28,7 @@ Read the project glossary once at start with `uvx --from chewcw-ai-path@latest a
 uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
 ```
 
-Check `uvx --from chewcw-work-queue@latest work-queue --version`. Compare the artefact path with the plan directory. Stop on mismatch. An earlier rung never counts. Claim again at `agent:build`. Exit 1 means another runner holds it. Stop.
+Check `uvx --from chewcw-work-queue@latest work-queue --version`. Compare artefact path with plan directory. Stop on mismatch. An earlier rung never counts. Claim again at `agent:build`. Exit 1 means another runner holds it. Stop.
 
 A named dispatch replaces only the part the user named. It waives no claim, scratch, ledger, report, or stream rule.
 
@@ -36,10 +36,10 @@ A named dispatch replaces only the part the user named. It waives no claim, scra
 
 ## When the plan is gone
 
-A missing directory or failed `SEAL.sha256` is not a build failure. The item belongs one rung lower.
+A missing directory or failed `SEAL.sha256` is not a build failure. Item belongs one rung lower.
 
 1. Run `uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:plan --spec <spec from claim> --reason "plan lost: <what is missing>"`.
-2. Hand off to `writing-plans` to write and seal a fresh plan.
+2. Hand off to `writing-plans` to write and seal fresh plan.
 3. Do not release the claim until the move. Never re-seal. Re-plan from the spec.
 
 ## When to Use
@@ -54,15 +54,15 @@ Moved to references/task-loop.md.
 
 Moved to references/task-loop.md. It requires `executing-plans` Steps 1.0 through 1.4 verbatim.
 
-Gate: do not run `scripts/sdd-workspace`, check the ledger, read the plan, scan, or run `task-brief` until `Isolated:` exists. Only `issue:` for Claim first may precede it. Reading the scratch ledger `Isolation:` line is also allowed before it. Never start on `main`, `master`, or `develop` without human consent.
+Gate: do not run `scripts/sdd-workspace`, check the ledger, read the plan, scan, or run `task-brief` until `Isolated:` exists. Only `issue:` for Claim first may precede it. Reading scratch ledger `Isolation:` line is also allowed before it. Never start on `main`, `master`, or `develop` without human consent.
 
 ### Step 1: Plan scratch dir and ledger
 
-Run `scripts/sdd-workspace PLAN_DIR`. It resolves through `uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>`.
+Run `scripts/sdd-workspace PLAN_DIR`. Resolves through `uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>`.
 
 Use `<scratch-dir>/progress.md` for the ledger. Never create `progress.md` in the plan directory. Never read or write another plan's directory. Never add the ai-path dirs to `.gitignore`.
 
-Read the first line. Keep it only if it names this plan. Resume at the first task without `Task <N>: complete`. If the last line names a fix round, resume at the next round. Leave another plan's ledger and stray `$(uvx --from chewcw-ai-path@latest ai-path sdd)/progress.md` in place.
+Read first line. Keep it only if it names this plan. Resume at the first task without `Task <N>: complete`. If the last line names a fix round, resume at the next round. Leave another plan's ledger and stray `$(uvx --from chewcw-ai-path@latest ai-path sdd)/progress.md` in place.
 
 Start the ledger with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --init --isolation "<mode>"`. Add `--claim-issue <n> --artefact <path>` for a non-zero issue. Copy the claim path from output. A resumed ledger without Line 3 stops dispatch until the claim runs.
 
