@@ -98,6 +98,12 @@ python3 scripts/validate_skills.py            # all skills
 python3 scripts/validate_skills.py --skill triage   # one skill
 ```
 
+Check README freshness before you finish.
+It must hold only information that changes rarely.
+A change to a tool, a workflow, a script, a stage folder, or an install command can make the README stale.
+Update the README in the same change when you find stale text.
+Say why no update is needed when the README stays unchanged.
+
 For an edit to a skill, run `python3 scripts/validate_skills.py --skill <name>` as the edit-time check. It compares the vendored reference bodies across all skills, so a drifted copy fails in about 0.1 seconds.
 
 It checks, per skill: no file refs escape the skill folder (`../`, `skills/...`,
