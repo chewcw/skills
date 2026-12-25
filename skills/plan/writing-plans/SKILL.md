@@ -30,7 +30,7 @@ Moved to references/plan-details.md.
 - Before planning, run `spec-revalidate`. If missing, follow `spec-drift.md`. A spec with `base` behind HEAD over `touches` stops the run until the user answers. No `base` means unverified. Say so once.
 - If the shape is contested or spans modules, run `architect` first. If `architect` is not installed, sketch two shapes inline in this plan.
 
-**Context:** `git-worktrees` owns placement at execution time. If missing, fall back to `.worktrees/<branch-name>`.
+**Context:** The handoff in this skill asks and saves the isolation choice. `git-worktrees` still owns placement at execution time. If missing, fall back to `.worktrees/<branch-name>`.
 
 **Test scope:** this file decides what tests say, not which behaviours get tests, their level, or whether the suite catches bugs. `test-plan` runs before task files. If missing, answer its three questions in the index header: level per criterion, untestable criteria, mutation decision. Say once you did it inline.
 
@@ -155,9 +155,41 @@ Moved to references/plan-details.md.
 
 Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then move the issue if it has one. Follow the Plan review gate above. Recommend, per `references/plan-details.md`.
 
-Print the handoff question with `skill-msg render writing-plans-execution-handoff`, passing `plan_path`, `recommended`, `why`, `a_default`, and `b_default`, only when a human is present.
+Detect the isolation state before you render. Read `executing-plans` Steps 1.0, 1.1, 1.2, and 1.2.1 now. If that skill is not installed, run the detection commands in this step yourself.
+
+```bash
+GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
+GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
+BRANCH=$(git branch --show-current)
+STATUS=$(git status --porcelain | wc -l)
+ROOT=$(git rev-parse --show-toplevel)
+```
+
+Name the branch before you ask. Use the Step 1.2.1 rule in `executing-plans`. Fall back to `<type>/<feature-name>` from the plan dir name. Use `feat` as the type. Use `fix` for a plan whose goal is a bug fix.
+
+Apply the Step 1.0 skip table from `executing-plans` to this state. When a skip row holds, pass `isolation_block` as empty. Pass `iso_reply_line` as `Reply A or B. Silence takes the recommended option.` Save the took isolation phrase from the table row.
+
+When no skip row holds, build `isolation_block` in this shape. Start the value with a blank line. Use the detection values in the state line. Write `clean` for a count of 0. Write `<N> uncommitted files` for any other count.
+
+```text
+How should this plan's work be isolated? Current state: <root> on branch `<branch>` (<state>).
+
+- **1:** Worktree (location per `git-worktrees`, fallback `.worktrees/<branch-name>` if skill not found) — your current branch and working directory stay untouched; the code lands in a second checkout
+- **2:** New branch in place [default] — `git checkout -b <branch-name>`; one directory, no second checkout, uncommitted files carry over
+- **3:** Work in place on `<branch>` — no new branch; this is not main/master/develop
+```
+
+On `main`, `master`, or `develop`, render the protected line from `executing-plans-isolation-protected` after the state line. Omit choice 3 in that case. Pass `iso_reply_line` as `Reply with one execution letter and one isolation number, such as B 2. Silence takes the recommended option and isolation choice 2.`
+
+Print the handoff question with `skill-msg render writing-plans-execution-handoff`, passing `plan_path`, `recommended`, `why`, `a_default`, `b_default`, `isolation_block`, and `iso_reply_line`, only when a human is present.
 
 Pass `why` as evidence. Pass ` [default]` in pick suffix, blank otherwise.
+
+Take one letter for execution and one number for isolation from the reply. A reply with one part leaves the other part at its default. Silence takes both defaults. An unclear part gets one short ask about that part alone.
+
+Save both picks in the scratch ledger before execution starts. Run `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --init --isolation "<phrase>"`. Use `worktree at <path>` for choice 1. Use `new branch <branch-name> in place` for choice 2 and for a skip row default. Use `none, working in place on <branch>` for choice 3. Append one line `Execution: <pick>` to the same ledger file.
+
+The pasted-approval path renders no handoff block. It saves the recommended execution pick and isolation choice 2 in the same ledger shape.
 
 **Executor contract (both options):**
 - Claim at `agent:build` before Task 1 when `issue:` is non-zero. Each execution skill states its exact claim form.
