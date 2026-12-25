@@ -198,8 +198,8 @@ BLOCK
 check "finish-branch-summary renders exact block" "$out" "$want"
 
 shipped=$(ls "$tpl"/*.md | grep -v '/zz-' | wc -l)
-check "inventory has 40 templates" "$shipped" "40"
-names="executing-plans-isolation executing-plans-isolation-protected writing-plans-execution-handoff finish-branch-q4 finish-branch-q4-detached test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report"
+check "inventory has 41 templates" "$shipped" "41"
+names="executing-plans-isolation executing-plans-isolation-protected writing-plans-execution-handoff finish-branch-q4 finish-branch-q4-detached test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report spec-from-issue-park-question"
 run render --help
 for name in $names; do contains "render help lists $name" "$out" "$name"; done
 for path in "$tpl"/*.md; do case "$(basename "$path")" in zz-*) continue ;; esac
@@ -270,6 +270,49 @@ Recorded as an assumption in the spec.
 BLOCK
 )
 check "grill design question renders standard shape" "$out" "$want"
+
+run render spec-from-issue-park-question --value question_id=Q1 --value gate_line='Gate: No open question survives in the spec' --value decision='Where does the definition home live?' --value today_steps='1. The draft names no home for definitions.' --value meaning_today='A reader finds no file that owns the definitions.' --value break_failure='A later run cannot cite a home line.' --value option_a='One definitions file under a new ai-path kind' --value option_a_cost='one new ai-path kind' --value option_b='Definitions inside the spec file only' --value option_b_cost='spec grows with every definition' --value why_now='The plan step needs the home before it sizes tasks.' --value output_a='fitness-functions/2026-12-25-billing.md' --value output_b='spec Further Notes hold every definition' --value recommendation='A: One definitions file under a new ai-path kind' --value reason='A name in ai-path keeps one home per topic' --value destination='comment on this issue'
+want=$(cat <<'BLOCK'
+## Q1: Where does the definition home live?
+
+**Gate line**
+Gate: No open question survives in the spec
+
+**What happens today**
+1. The draft names no home for definitions.
+
+A reader finds no file that owns the definitions.
+
+**Where it breaks**
+A later run cannot cite a home line.
+
+**The options**
+- **A:** One definitions file under a new ai-path kind. Cost: one new ai-path kind.
+- **B:** Definitions inside the spec file only. Cost: spec grows with every definition.
+
+**Why now**
+The plan step needs the home before it sizes tasks.
+
+**What each answer looks like**
+```
+A: fitness-functions/2026-12-25-billing.md
+B: spec Further Notes hold every definition
+```
+
+**Recommendation**
+- A: One definitions file under a new ai-path kind [default]. Reason: A name in ai-path keeps one home per topic.
+
+**Destination**
+comment on this issue
+
+Reply by ID, such as `Q1 A`. A bare ID takes the [default] recommendation. Silence keeps the park.
+BLOCK
+)
+check "park question renders standard shape" "$out" "$want"
+
+run render spec-from-issue-park-question --value question_id=Q1
+check "park question refuses a missing decision" "$code" "1"
+contains "park question refusal names the field" "$err" "missing required value: decision"
 
 run render intent-to-scopes-design-question --value question_id=Q2 --value decision_title='Payment slice boundary' --value settled_fact='Checkout owns the payment call today.' --value decision='Does payment retry live in checkout or in a new worker?' --value option_a_name='Retry in checkout' --value option_a_shape='one slice' --value option_a_cost='two days' --value option_a_slices='checkout' --value option_b_name='New retry worker' --value option_b_shape='one new slice plus checkout change' --value option_b_cost='one week' --value option_b_slices='checkout, worker' --value recommendation_name='Retry in checkout' --value reason='The worker needs a queue contract first.'
 want=$(cat <<'BLOCK'

@@ -271,7 +271,7 @@ Render with `uvx --from chewcw-artefact@latest artefact format --kind spec --tar
 Then post the decision comment, park, and report the list and resume order. Default: park unless the human picks the chat ask.
 MD
 
-printf 'yes or change question\ndecision comment\nuvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec\n' > "$tmp/skills/define/spec-from-issue/references/gate.md"
+printf 'yes or change question\ndecision comment\nuvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec\nnext unused number\nSilence keeps the park\nsame park block in chat\n' > "$tmp/skills/define/spec-from-issue/references/gate.md"
 
 cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
 # The spec format
@@ -324,7 +324,7 @@ printf '# Routes\ndecision comment\nuvx --from chewcw-work-queue@latest work-que
 add_msg plan/architect architect-close; add_msg plan/arena arena-close; add_msg plan/writing-plans writing-plans-execution-handoff
 add_msg build/executing-plans executing-plans-isolation executing-plans-isolation-protected executing-plans-isolated-line; add_msg build/git-worktrees git-worktrees-workspace-on-branch git-worktrees-workspace-detached
 add_msg build/test-driven-development test-driven-development-entry-gate test-driven-development-gate-receipt; add_msg define/grill-to-spec grill-to-spec-design-question grill-to-spec-spec-gate grill-to-spec-design-closed
-add_msg define/intent-to-scopes intent-to-scopes-design-question intent-to-scopes-slice-set intent-to-scopes-publish-report; add_msg define/spec-from-issue spec-from-issue-report; add_msg define/spec-to-issue spec-to-issue-report
+add_msg define/intent-to-scopes intent-to-scopes-design-question intent-to-scopes-slice-set intent-to-scopes-publish-report; add_msg define/spec-from-issue spec-from-issue-report spec-from-issue-park-question; add_msg define/spec-to-issue spec-to-issue-report
 add_msg intake/capture capture-issue-body; add_msg intake/triage triage-brief triage-issue-body triage-marker-comment triage-report; add_msg review/code-review
 add_msg review/dual-blind-review dual-blind-review-judge-report dual-blind-review-verdict; add_msg review/security-review security-review-threat-model security-review-finding; add_msg review/verify-completion verify-completion-report
 add_msg ship/demo-evidence demo-evidence-report; add_msg ship/ship pr-body; add_msg ship/finish-branch finish-branch-tests-failing finish-branch-discard finish-branch-keep finish-branch-summary
@@ -796,7 +796,7 @@ for pair in \
   "build/test-driven-development/SKILL.md|test-driven-development-entry-gate" "build/test-driven-development/SKILL.md|test-driven-development-gate-receipt" "build/test-driven-development/references/entry-gate.md|test-driven-development-entry-gate" "build/test-driven-development/references/entry-gate.md|test-driven-development-gate-receipt" \
   "define/grill-to-spec/SKILL.md|grill-to-spec-design-question" "define/grill-to-spec/SKILL.md|grill-to-spec-spec-gate" "define/grill-to-spec/SKILL.md|grill-to-spec-design-closed" \
   "define/intent-to-scopes/SKILL.md|intent-to-scopes-design-question" "define/intent-to-scopes/SKILL.md|intent-to-scopes-slice-set" "define/intent-to-scopes/SKILL.md|intent-to-scopes-publish-report" \
-  "define/spec-from-issue/SKILL.md|spec-from-issue-report" "define/spec-to-issue/SKILL.md|spec-to-issue-report" "intake/capture/SKILL.md|capture-issue-body" \
+  "define/spec-from-issue/SKILL.md|spec-from-issue-report" "define/spec-from-issue/SKILL.md|spec-from-issue-park-question" "define/spec-to-issue/SKILL.md|spec-to-issue-report" "intake/capture/SKILL.md|capture-issue-body" \
   "intake/triage/SKILL.md|triage-brief" "intake/triage/SKILL.md|triage-issue-body" "intake/triage/SKILL.md|triage-marker-comment" "intake/triage/SKILL.md|triage-report" \
   "intake/triage/references/routes.md|triage-question-body" "intake/triage/references/routes.md|triage-needs-info" "intake/triage/references/routes.md|triage-marker-comment" "intake/triage/references/routes.md|triage-close-comment" \
   "review/code-review/references/review-playbook.md|code-review-finding" "review/dual-blind-review/SKILL.md|dual-blind-review-judge-report" "review/dual-blind-review/SKILL.md|dual-blind-review-verdict" \
