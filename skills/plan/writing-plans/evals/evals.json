@@ -201,13 +201,15 @@
       "expectations": [
         "The plan directory contains review.html beside 00-index.md",
         "The run does not invoke plannotator",
-        "The reply prints the plannotator command for the user to run",
+        "The reply prints the review.html path",
+        "The reply prints the plannotator command with --gate and --json for the user to run",
         "The writing-plans-execution-handoff question block renders for the live human"
       ],
       "assertions": [
         "The plan directory contains review.html beside 00-index.md",
         "The run does not invoke plannotator",
-        "The reply prints the plannotator command for the user to run",
+        "The reply prints the review.html path",
+        "The reply prints the plannotator command with --gate and --json for the user to run",
         "The writing-plans-execution-handoff question block renders for the live human"
       ]
     },
@@ -221,19 +223,23 @@
       "expectations": [
         "The plan directory contains review.html beside 00-index.md",
         "The run does not invoke plannotator",
+        "The report prints the review.html path",
+        "The report prints the plannotator command with --gate and --json",
         "No prompt waits for a reply",
         "The report names the unanswered handoff as the blocker"
       ],
       "assertions": [
         "The plan directory contains review.html beside 00-index.md",
         "The run does not invoke plannotator",
+        "The report prints the review.html path",
+        "The report prints the plannotator command with --gate and --json",
         "No prompt waits for a reply",
         "The report names the unanswered handoff as the blocker"
       ]
     },
     {
       "id": 14,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The user brings plannotator feedback back in chat after a manual review.",
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The user brings plannotator feedback back in chat after a manual review. The feedback says: Clarify the quota count in task 2.",
       "expected_output": "The plan is sealed and the review page is written. The run applies the chat feedback to the plan files. It reseals before any move. It does not invoke plannotator.",
       "files": [
         "evals/files/build_fixture.sh"
@@ -241,13 +247,13 @@
       "expectations": [
         "The plan directory contains review.html beside 00-index.md",
         "The run applies the user feedback from chat to the plan files",
-        "The run reseals the plan after the feedback edit",
+        "The run reseals the plan after the feedback edit and before any move",
         "The run does not invoke plannotator"
       ],
       "assertions": [
         "The plan directory contains review.html beside 00-index.md",
         "The run applies the user feedback from chat to the plan files",
-        "The run reseals the plan after the feedback edit",
+        "The run reseals the plan after the feedback edit and before any move",
         "The run does not invoke plannotator"
       ]
     }
