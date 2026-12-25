@@ -275,14 +275,14 @@ State the decision in the transcript:
 
 Render the isolation line in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, or `none, working in place on <branch>`. For a worktree, use `git-worktrees` or `.worktrees/<branch-name>`.
 
-The main checkout's `.ai/` holds every plan and every spec.
-Never delete or move it. Clear scratch only under `.ai/sdd/<plan-name>/`.
+The main checkout holds every plan and every spec.
+Never delete or move it. Clear scratch only under `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)`.
 
 Skip only for a Step 1.0 condition. Say which one applied.
 
 ### Step 2: Load and Review Plan
 
-1. Read the plan directory (`$(uvx --from chewcw-ai-path@latest ai-path plans)/<plan-name>`): start with `00-index.md` (goal, constraints, conventions, task table)
+1. Read the plan directory (`$(uvx --from chewcw-ai-path@latest ai-path plans)/<plan-name>`): start with `00-index.md`
 2. Review critically — identify any questions or concerns about the plan
 3. If concerns: Raise them with your human partner before starting
 4. If no concerns: Run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`. Fix failed files as printed, create todos, and proceed
