@@ -25,7 +25,8 @@ and one mutation decision. It fits in the plan task file, and it is the thing
 
 ## Entry gate
 
-- If the chat has no acceptance criteria, no spec section, and no plan task ref, stop and ask: "What should I test-plan? Give me the criteria or the spec / task path." Do not move on until you get it. Default: stop. Name what is missing and end the run.
+- If the chat has no acceptance criteria, no spec section, and no plan task ref, stop. Name the missing criteria and ask nothing else. Do not move on until you get it. Default: stop. End the run.
+One criteria source takes no ask. State the took line with its evidence.
 - Do not search the repo for specs or plans to test-plan.
 
 ## When

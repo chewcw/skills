@@ -1,0 +1,14 @@
+[
+  { "query": "Test-plan this spec section. It names three acceptance criteria.", "should_trigger": true },
+  { "query": "what test level should the serializer refactor get, unit or integration", "should_trigger": true },
+  { "query": "are these tests any good, or is the coverage just shallow assertions", "should_trigger": true },
+  { "query": "do we need mutation testing for the payment module", "should_trigger": true },
+  { "query": "which acceptance criteria can no automated test reach", "should_trigger": true },
+  { "query": "the suite is green but I do not trust it, where are the gaps", "should_trigger": true },
+  { "query": "write the failing test first for the login bug", "should_trigger": false },
+  { "query": "execute task 3 of the plan and report the result", "should_trigger": false },
+  { "query": "write the implementation plan from this spec", "should_trigger": false },
+  { "query": "review my branch before I open the pull request", "should_trigger": false },
+  { "query": "systematically debug why the CI build fails", "should_trigger": false },
+  { "query": "commit the staged changes with a message", "should_trigger": false }
+]
