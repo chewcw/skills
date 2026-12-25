@@ -123,17 +123,25 @@ def gate_scope(n, projected_status="", announce=None):
         print(f"#{n} returns to agent:spec to finish the draft at {path} (status: {status or 'missing'})")
 
 
-def gate_unblocked(n):
-    """A blocked issue cannot enter the spec or plan rung."""
-    issues = tracker.get().list_issues(state="open")
-    if issues is None:
+def open_blockers(n):
+    """The sorted open blocker numbers for n, from body sections and linked edges.
+
+    Returns [] when nothing blocks n. Exits 2 when the open-issue set or the linked
+    edges cannot be read: an unreadable dependency view is not "no blockers".
+    """
+    open_numbers = tracker.get().open_issue_numbers()
+    if open_numbers is None:
         errors.envfail("could not read the open issues")
-    open_numbers = [issue["number"] for issue in issues]
     linked = tracker.get().linked_blockers(int(n))
     if linked is None:
         errors.envfail(f"could not read the linked blockers of #{n}")
     named = set(deps_in_body(_body(n))) | set(linked)
-    blockers = sorted(b for b in named if b in open_numbers)
+    return sorted(b for b in named if b in open_numbers)
+
+
+def gate_unblocked(n):
+    """A blocked issue cannot enter the spec or plan rung."""
+    blockers = open_blockers(n)
     if blockers:
         names = ", ".join(f"#{b}" for b in blockers)
         errors.die(

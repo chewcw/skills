@@ -40,6 +40,9 @@ class MemoryTracker:
                 if (state == "all" or i["state"] == state)
                 and (label is None or label in i["labels"])]
 
+    def open_issue_numbers(self):
+        return [i["number"] for i in self.issues.values() if i["state"] == "open"]
+
     def search_issues(self, query, state="open"):
         words = query.lower().split()
         return [i for i in self.list_issues(state) if all(w in i["title"].lower() for w in words)]

@@ -64,6 +64,13 @@ class GitHubTracker:
             return None
         return [_issue(item) for item in items]
 
+    def open_issue_numbers(self) -> Optional[List[int]]:
+        """Open issue numbers from one lightweight list read. None when the read failed."""
+        items = list_json(state="open", fields="number")
+        if items is None:
+            return None
+        return [int(item["number"]) for item in items]
+
     def search_issues(self, query: str, state: str = "open") -> Optional[List[Dict[str, Any]]]:
         items = json_of([
             "issue", "list", "--limit", str(list_limit()), "--state", state, "--search", query,

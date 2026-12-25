@@ -3705,5 +3705,23 @@ contains "A blocked issue cannot enter the spec or plan rung" "$out" "the refere
 contains "Every edge into \`agent:spec\` or \`agent:plan\` also refuses an issue with an open blocker" "$out" "the edges section names the gate"
 contains "an open linked \`blocked_by\` dependency" "$out" "the reference names linked blockers"
 
+echo "T123 reconcile does not promote a blocked ready spec onto agent:plan"
+newrepo; seed; "$queue" init >/dev/null
+jq '(.issues[] | select(.number==3) | .labels) = ["agent:spec","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+printf -- '---\ntopic: blocked-slice\nstatus: ready\ngate: passed\nissue: 3\n---\n\n## Problem Statement\nx\n' > .ai/specs/blocked.md
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+hasnt "agent:plan" "$(labels_of_issue 3)" "a blocked ready spec is not promoted to agent:plan"
+has "human:triage" "$(labels_of_issue 3)" "the blocked spec is routed to human:triage"
+contains "#3 is blocked by open work: #2" "$out" "the reconcile line names the open blocker"
+
+echo "T124 reconcile does not return a blocked lost-plan item to agent:plan"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: blocked-slice\nstatus: ready\ngate: passed\nissue: 3\n---\n\n## Problem Statement\nx\n' > .ai/specs/blocked.md
+jq '(.issues[] | select(.number==3) | .labels) = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+has "human:triage" "$(labels_of_issue 3)" "the blocked build item is routed to human:triage"
+hasnt "agent:plan" "$(labels_of_issue 3)" "a blocked lost-plan item is not moved to agent:plan"
+contains "#3 is blocked by open work: #2" "$out" "the reconcile line names the open blocker"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
