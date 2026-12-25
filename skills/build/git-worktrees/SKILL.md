@@ -55,7 +55,7 @@ The user has asked for an isolated workspace (Step 0 consent). Do you have a way
 
 Native tools handle directory placement, branch creation, and cleanup. Using `git worktree add` when you have a native tool creates phantom state your harness can't see or manage.
 
-Native tools do not create `.ai/` in the new worktree. That is expected. Nothing is linked. Write at the absolute path `ai-path` prints. Step 1b below holds the rules.
+Native tools do not create the ai dirs in the new worktree. That is expected. Nothing is linked. Write at the absolute path `ai-path` prints. Step 1b below holds the rules.
 
 Only proceed to Step 1b if you have no native worktree tool.
 
@@ -122,7 +122,7 @@ takes the nested path. Both work. Do not flatten the name to avoid the nesting.
 
 #### Address the parent's state by path, never by link
 
-A fresh worktree has no `.ai/` directory, and that is deliberate. No `.ai/` link is created.
+A fresh worktree has no ai dirs, and that is deliberate. No link to them is created.
 
 `ai-path` resolves the plan, spec and scratch directories in the parent checkout from any working
 directory. So does `work-queue`. Print the path and use it:
@@ -135,11 +135,8 @@ uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>
 Rules:
 - Write briefs, reports, streams and review packages at the absolute path `uvx --from chewcw-ai-path@latest ai-path sdd` prints.
   Check that it starts with the parent checkout root before you write.
-- A tool with no `ai-path` gets that absolute path in its command. It never gets a relative `.ai/`.
-- Never create a `.ai/` link, copy or junction inside the worktree. A link is a path from a
-  throwaway checkout to every plan and spec you have, and one `rm -rf` clears both.
-- If a relative `.ai/` path resolves inside the worktree, that state dies with the worktree. Say so
-  once, and use the absolute path instead.
+- A tool with no `ai-path` gets that absolute path in its command. It never gets a relative ai-dir path.
+- Never create a link, copy, or junction to the ai dirs inside the worktree. A link points a throwaway checkout at every plan and spec, and one `rm -rf` clears both. State written inside the worktree dies with it, so say so once and use the absolute path.
 - Do NOT link `node_modules/`, `.venv/`, `__pycache__/`, or build dirs.
 - The cleanup command deletes a worktree under `.worktrees/` and salvages ignored state from it.
   Nothing in the parent depends on a link.
@@ -201,7 +198,7 @@ Ready to implement <feature-name>
 | Both exist | Use `.worktrees/` |
 | Neither exists | Check instruction file, then default `.worktrees/` |
 | Directory not ignored | Add to .gitignore + commit |
-| `.ai/` missing in new worktree | Expected. Nothing is linked. Use the absolute path `ai-path` prints |
+| ai dirs missing in new worktree | Expected. Nothing is linked. Use the absolute path `ai-path` prints |
 | Permission error on create | Sandbox fallback, work in place |
 | Tests fail during baseline | Report failures + ask |
 | No package.json/Cargo.toml | Skip dependency install |

@@ -246,7 +246,7 @@ The families worth copying, each as one named check that exits 1 on failure:
   registry (ranges such as `R1–R5` are skipped whole).
 - **Retired terms and git hygiene.** A term a decision retired stays banned. No tracked file
   is one the ignore rules exclude, and no receipt (`.working/`, `*.delivery.json`) or harness
-  state (`.pi/`, `.ai/`) is tracked.
+  state (`.pi/` and the ai-path dirs) is tracked.
 
 Keep the passes beside the pack checks in one script and one run, so the gate stays one
 command and a half-done update still fails it. A separate `validate_repo.py` is how a second

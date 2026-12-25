@@ -6,7 +6,7 @@
 
 ## File
 
-Run `uvx --from chewcw-ai-path@latest ai-path specs` and write `YYYY-MM-DD-HHMMSS-<topic>-design.md` inside it. Do not add `.ai/` to `.gitignore`. The user decides whether to commit.
+Run `uvx --from chewcw-ai-path@latest ai-path specs` and write `YYYY-MM-DD-HHMMSS-<topic>-design.md` inside it. Do not add the directories `ai-path` prints to `.gitignore`. The user decides whether to commit them.
 
 ## Frontmatter
 

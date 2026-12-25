@@ -60,7 +60,7 @@ Gate: do not run `scripts/sdd-workspace`, check the ledger, read the plan, scan,
 
 Run `scripts/sdd-workspace PLAN_DIR`. It resolves through `uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>`.
 
-Use `<scratch-dir>/progress.md` for the ledger. Never create `progress.md` in the plan directory. Never read or write another plan's directory. Never add `.ai/` to `.gitignore`.
+Use `<scratch-dir>/progress.md` for the ledger. Never create `progress.md` in the plan directory. Never read or write another plan's directory. Never add the ai-path dirs to `.gitignore`.
 
 Read the first line. Keep it only if it names this plan. Resume at the first task without `Task <N>: complete`. If the last line names a fix round, resume at the next round. Leave another plan's ledger and stray `$(uvx --from chewcw-ai-path@latest ai-path sdd)/progress.md` in place.
 
@@ -86,7 +86,7 @@ Smoke-test each model before Task 1 with the same dispatch shape and a long firs
 
 ## The Task Loop
 
-Moved to references/task-loop.md. for full rules.
+Moved to references/task-loop.md.
 
 ### 1. Dispatch the implementer
 

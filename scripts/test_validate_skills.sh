@@ -160,7 +160,7 @@ name: git-worktrees
 description: isolates the work
 ---
 
-No `.ai/` link is created inside a worktree.
+No link to them is created inside a worktree.
 MD
 
 cat > "$tmp/skills/define/intent-to-scopes/SKILL.md" <<'MD'
@@ -675,7 +675,7 @@ restore
 echo "no .ai link"
 reset_gate
 restore
-drop_needle build/git-worktrees/SKILL.md "No \`.ai/\` link is created"
+drop_needle build/git-worktrees/SKILL.md "No link to them is created"
 run_gate; check "a lost no-link needle exits 1" "$code" "1"
 check_contains "the refusal names the worktree skill" "$out" "git-worktrees/SKILL.md"
 

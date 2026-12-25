@@ -327,7 +327,7 @@ spec file      frontmatter         intent: <slug>@3
 plan index     frontmatter         intent: <slug>@3
 ```
 
-Nothing else carries a revision. No copies and no versions folder. Whether git holds the history depends on `.ai/` being committed. Where it is not committed, the epic's revision comments are the only archive. A revision nobody posted exists nowhere else.
+Nothing else carries a revision. No copies and no versions folder. Whether git holds the history depends on the ai-path dirs being committed. Where uncommitted, the epic's revision comments are the only archive. A revision nobody posted exists nowhere else.
 
 | Field | Epic | Slice |
 |---|---|---|

@@ -10,10 +10,10 @@
 #
 # The workspace lives in the working tree (not under .git/) because Claude Code
 # treats .git/ as a protected path and denies agent writes there — which blocks
-# an implementer subagent from writing its report file. Never add `.ai/` to
+# an implementer subagent from writing its report file. Never add the ai-path dirs to
 # `.gitignore` automatically — the user decides whether to commit it.
 #
-# The plan is a directory (.ai/plans/<plan-name>/) holding 00-index.md and one
+# The plan is a directory under the path ai-path plans prints (<plan-name>/) holding 00-index.md and one
 # NN-<task>.md per task. The directory names the workspace. Passing a file
 # inside the plan resolves to its plan directory, so the index and any task
 # file yield the same workspace.

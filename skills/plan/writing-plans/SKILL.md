@@ -34,7 +34,7 @@ Moved to references/plan-details.md.
 
 **Test scope:** this file decides what tests say, not which behaviours get tests, their level, or whether the suite catches bugs. `test-plan` runs before task files. If missing, answer its three questions in the index header: level per criterion, untestable criteria, mutation decision. Say once you did it inline.
 
-**Save plans to:** run `uvx --from chewcw-artefact@latest artefact plan create --name <feature-name>`. Use its printed directory and index path. Do NOT add `.ai/` to `.gitignore`.
+**Save plans to:** run `uvx --from chewcw-artefact@latest artefact plan create --name <feature-name>`. Use its printed directory and index path. Do NOT add the ai-path dirs to `.gitignore`.
 
 ```
 00-index.md      goal, constraints, conventions, task table (max ~100 lines)
