@@ -6,15 +6,26 @@ compatibility: Requires ai-path and skill-msg via uvx. Run with uvx --from chewc
 
 # Git worktrees
 
-Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
+Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in reply.
+
+## Defaults
+
+Every question names one default.
+Silence takes it. So does a run with no human present.
+Say which default you took, and why.
+A gate that decides whether work proceeds defaults to no.
+Silence never gives consent to create a worktree.
+A declared workspace preference takes no ask.
+An available native worktree tool proceeds with a took line.
+A failed baseline stops with the failure reported.
 
 ## Overview
 
 Ensure work happens in an isolated workspace. Prefer your platform's native worktree tools. Fall back to manual git worktrees only when no native tool is available.
 
-**Core principle:** Detect isolation first. Then use native tools. Then fall back to git. Never fight the harness.
+**Core principle:** Detect isolation first. Then use native tools. Then fall back to git. Never fight harness.
 
-**Announce at start:** "I'm using the git-worktrees skill to set up an isolated workspace."
+**Announce at start:** "I'm using git-worktrees skill to set up an isolated workspace."
 
 ## Step 0: Detect Existing Isolation
 
@@ -35,15 +46,15 @@ git rev-parse --show-superproject-working-tree 2>/dev/null
 
 **If `GIT_DIR != GIT_COMMON` (and not a submodule):** You are in a linked worktree. Skip to Step 2 (Project Setup). Do NOT create another worktree.
 
-Report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render git-worktrees-workspace-on-branch`, passing `path` and `name`, or `uvx --from chewcw-skill-msg@latest skill-msg render git-worktrees-workspace-detached`, passing `path`.
+Report in reply with `uvx --from chewcw-skill-msg@latest skill-msg render git-worktrees-workspace-on-branch`, passing `path` and `name`, or `uvx --from chewcw-skill-msg@latest skill-msg render git-worktrees-workspace-detached`, passing `path`.
 
 **If `GIT_DIR == GIT_COMMON` (or in a submodule):** You are in a repo checkout.
 
-Has the user indicated their worktree preference in your instructions? If not, ask for consent before creating a worktree:
+Has user indicated their worktree preference in your instructions? If not, ask for consent before creating a worktree:
 
 > "Would you like me to set up an isolated worktree? It protects your current branch from changes."
 
-Honor any declared preference without asking. If the user declines consent, work in place and skip to Step 2.
+Honor any declared preference without asking. If user declines consent, work in place and skip to Step 2.
 
 ## Step 1: Create Isolated Workspace
 
@@ -51,11 +62,11 @@ Honor any declared preference without asking. If the user declines consent, work
 
 ### 1a. Native Worktree Tools (preferred)
 
-The user has asked for an isolated workspace (Step 0 consent). Do you have a way to create a worktree? It might be a tool with a name like `EnterWorktree`, `WorktreeCreate`, a `/worktree` command, or a `--worktree` flag. If you do, use it and skip to Step 2.
+The user has asked for an isolated workspace (Step 0 consent). Do you have a way to create a worktree? It might be a tool with a name like `EnterWorktree`, `WorktreeCreate`, a `/worktree` command, or a `--worktree` flag. If you do, use it and skip to Step 2. State: `Took native worktree because <evidence>. Reply git fallback to change it.`
 
 Native tools handle directory placement, branch creation, and cleanup. Using `git worktree add` when you have a native tool creates phantom state your harness can't see or manage.
 
-Native tools do not create the ai dirs in the new worktree. That is expected. Nothing is linked. Write at the absolute path `ai-path` prints. Step 1b below holds the rules.
+Native tools do not create ai dirs in the new worktree. That is expected. Nothing is linked. Write at the absolute path `ai-path` prints. Step 1b below holds the rules.
 
 Only proceed to Step 1b if you have no native worktree tool.
 
@@ -65,11 +76,11 @@ Only proceed to Step 1b if you have no native worktree tool.
 
 #### Branch Name
 
-`BRANCH_NAME` comes from the caller. `executing-plans`
-Step 1.2.1 settles it before it asks the isolation question.
+`BRANCH_NAME` comes from caller. `executing-plans`
+Step 1.2.1 settles it before it asks isolation question.
 
 Called standalone with no name handed to you? Apply that same rule:
-`<type>/<feature-name>`, lowercase kebab-case, `feat` unless the work is a fix
+`<type>/<feature-name>`, lowercase kebab-case, `feat` unless work is a fix
 or a docs/tooling change.
 
 Check before creating anything:
@@ -83,7 +94,7 @@ git branch --list "$BRANCH_NAME"   # any output = taken; suffix -2 and retry
 
 Follow this priority order. Explicit user preference always beats filesystem state.
 
-1. **Check your instructions for a declared worktree directory preference.** If the user has already specified one, use it without asking.
+1. **Check your instructions for a declared worktree directory preference.** If user has already specified one, use it without asking.
 
 2. **Check for an existing project-local worktree directory:**
    ```bash
@@ -92,17 +103,17 @@ Follow this priority order. Explicit user preference always beats filesystem sta
    ```
    If found, use it. If both exist, `.worktrees` wins.
 
-3. **If there is no other guidance**, default to `.worktrees/` at the project root.
+3. **If there is no other guidance**, default to `.worktrees/` at project root.
 
 #### Safety Verification (project-local directories only)
 
-**MUST check that the directory is ignored before creating the worktree:**
+**MUST check that directory is ignored before creating the worktree:**
 
 ```bash
 git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/dev/null
 ```
 
-**If NOT ignored:** Add to .gitignore, commit the change, then proceed.
+**If NOT ignored:** Add to .gitignore, commit change, then proceed.
 
 **Why critical:** Prevents accidentally committing worktree contents to repository.
 
@@ -117,15 +128,15 @@ git worktree add "$path" -b "$BRANCH_NAME"
 ```
 
 A typed branch name nests one level: `.worktrees/feat/answer-reference-links`.
-`git worktree add` creates the parent directory, and `git worktree remove`
-takes the nested path. Both work. Do not flatten the name to avoid the nesting.
+`git worktree add` creates parent directory, and `git worktree remove`
+takes nested path. Both work. Do not flatten the name to avoid the nesting.
 
 #### Address the parent's state by path, never by link
 
 A fresh worktree has no ai dirs, and that is deliberate. No link to them is created.
 
-`ai-path` resolves the plan, spec and scratch directories in the parent checkout from any working
-directory. So does `work-queue`. Print the path and use it:
+`ai-path` resolves plan, spec and scratch directories in the parent checkout from any working
+directory. So does `work-queue`. Print path and use it:
 
 ```bash
 cd "$path"
@@ -133,13 +144,13 @@ uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>
 ```
 
 Rules:
-- Write briefs, reports, streams and review packages at the absolute path `uvx --from chewcw-ai-path@latest ai-path sdd` prints.
-  Check that it starts with the parent checkout root before you write.
+- Write briefs, reports, streams and review packages at absolute path `uvx --from chewcw-ai-path@latest ai-path sdd` prints.
+  Check that it starts with parent checkout root before you write.
 - A tool with no `ai-path` gets that absolute path in its command. It never gets a relative ai-dir path.
-- Never create a link, copy, or junction to the ai dirs inside the worktree. A link points a throwaway checkout at every plan and spec, and one `rm -rf` clears both. State written inside the worktree dies with it, so say so once and use the absolute path.
+- Never create a link, copy, or junction to ai dirs inside the worktree. A link points a throwaway checkout at every plan and spec, and one `rm -rf` clears both. State written inside the worktree dies with it, so say so once and use the absolute path.
 - Do NOT link `node_modules/`, `.venv/`, `__pycache__/`, or build dirs.
 - The cleanup command deletes a worktree under `.worktrees/` and salvages ignored state from it.
-  Nothing in the parent depends on a link.
+  Nothing in parent depends on a link.
 
 **Sandbox fallback:** If `git worktree add` fails with a permission error, treat it as a sandbox denial. Tell the user that the sandbox blocked worktree creation, and that you will work in the current directory instead. Then run setup and baseline tests in place.
 
