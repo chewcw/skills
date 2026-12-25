@@ -20,15 +20,15 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 Load plan index and one task file at a time. Choose workspace. Execute all tasks. Report when complete.
 
-**Announce at start:** "I'm using the executing-plans skill to implement this plan."
+**Announce at start:** "I'm using executing-plans skill to implement this plan."
 
 Read project glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in reports. If glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write glossary here.
 
 ## Entry gate
 
-- Search session and repo first for plan dir (`00-index.md`) or issue number at `agent:build`. Read session aim, claim output, or single plan dir naming the issue.
+- Search session and repo first for plan dir (`00-index.md`) or issue number at `agent:build`. Read session aim, claim output, or single plan dir naming issue.
 - With a named input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report. State it for the plan pick too.
-- With zero or several candidates, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until you get it. Do not pick one.
+- With zero or several candidates, stop and ask: "Which plan should I run? Give me plan dir or the issue number." Do not move on until you get it. Do not pick one.
 
 ## Claim first
 

@@ -18,11 +18,11 @@ Read project glossary once at start with `uvx --from chewcw-ai-path@latest ai-pa
 
 ## Entry gate
 
-- Search the session and repo first for the plan dir (`00-index.md`) or issue number at `agent:build`. Read the session aim, claim output, or the single plan dir naming the issue. Use a named input or one candidate with no ask. State: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report. With zero or several candidates, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until answered. Do not pick one.
+- Search session and repo first for the plan dir (`00-index.md`) or issue number at `agent:build`. Read the session aim, claim output, or the single plan dir naming the issue. Use a named input or one candidate with no ask. State: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report. With zero or several candidates, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until answered. Do not pick one.
 
 ## Claim first
 
-**Claim gate.** Before isolation and before any dispatch, read `issue:` from plan index frontmatter. If non-zero, claim the issue at the build rung.
+**Claim gate.** Before isolation and before any dispatch, read `issue:` from plan index frontmatter. If non-zero, claim issue at the build rung.
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
@@ -40,7 +40,7 @@ Missing directory or failed `SEAL.sha256` is not build failure. Item belongs one
 
 1. Run `uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:plan --spec <spec from claim> --reason "plan lost: <what is missing>"`.
 2. Hand off to `writing-plans` to write and seal fresh plan.
-3. Do not release claim until move. Never re-seal. Re-plan from the spec.
+3. Do not release claim until move. Never re-seal. Re-plan from spec.
 
 ## When to Use
 Moved to references/task-loop.md.
@@ -54,7 +54,7 @@ Moved to references/task-loop.md.
 
 Moved to references/task-loop.md. Requires `executing-plans` Steps 1.0 through 1.4 verbatim.
 
-Gate: do not run `scripts/sdd-workspace`, check the ledger, read the plan, scan, or run `task-brief` until `Isolated:` exists. Only `issue:` for Claim first may precede it. Reading scratch ledger `Isolation:` line is also allowed before it. Never start on `main`, `master`, or `develop` without human consent.
+Gate: do not run `scripts/sdd-workspace`, check ledger, read the plan, scan, or run `task-brief` until `Isolated:` exists. Only `issue:` for Claim first may precede it. Reading scratch ledger `Isolation:` line is also allowed before it. Never start on `main`, `master`, or `develop` without human consent.
 
 ### Step 1: Plan scratch dir and ledger
 
@@ -62,9 +62,9 @@ Run `scripts/sdd-workspace PLAN_DIR`. Resolves through `uvx --from chewcw-ai-pat
 
 Use `<scratch-dir>/progress.md` for ledger. Never create `progress.md` in plan directory. Never read or write another plan's directory. Never add ai-path dirs to `.gitignore`.
 
-Read first line. Keep only if it names this plan. Resume at first task without `Task <N>: complete`. If the last line names a fix round, resume at the next round. Leave another plan's ledger and stray `$(uvx --from chewcw-ai-path@latest ai-path sdd)/progress.md` in place.
+Read first line. Keep only if it names this plan. Resume at first task without `Task <N>: complete`. If last line names a fix round, resume at the next round. Leave another plan's ledger and stray `$(uvx --from chewcw-ai-path@latest ai-path sdd)/progress.md` in place.
 
-Start the ledger with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --init --isolation "<mode>"`. Add `--claim-issue <n> --artefact <path>` for a non-zero issue. Copy claim path from output. A resumed ledger without Line 3 stops dispatch until the claim runs.
+Start ledger with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --init --isolation "<mode>"`. Add `--claim-issue <n> --artefact <path>` for a non-zero issue. Copy claim path from output. A resumed ledger without Line 3 stops dispatch until the claim runs.
 
 Before Task 1, run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`. On failure, follow re-read, re-review, and re-seal steps it prints.
 
@@ -81,7 +81,7 @@ Where plan text allows the pick, state its took line: `Took <pick> because <plan
 A plan conflict leaves the loop for a human call.
 No default changes a governing rule mid-build.
 
-Before the first dispatch, run the plan facts step from `executing-plans`. Without `executing-plans`, run `git ls-remote --tags origin` and the registry read. Record one ledger line for it with `uvx --from chewcw-artefact@latest artefact plan progress`. Amend a mechanical mismatch in the task brief. Stop on a semantic one because it needs plan revision.
+Before first dispatch, run the plan facts step from `executing-plans`. Without `executing-plans`, run `git ls-remote --tags origin` and the registry read. Record one ledger line for it with `uvx --from chewcw-artefact@latest artefact plan progress`. Amend a mechanical mismatch in the task brief. Stop on a semantic one because it needs plan revision.
 
 ## Model Selection
 
@@ -107,12 +107,12 @@ The implementer writes both files in scratch. An external runner uses same dispa
 
 Route each status.
 
-- DONE: run `uvx --from chewcw-artefact@latest artefact review freeze --plan PLAN_DIR --range BASE..HEAD`, then dispatch the reviewer with the path on its `file:` line.
+- DONE: run `uvx --from chewcw-artefact@latest artefact review freeze --plan PLAN_DIR --range BASE..HEAD`, then dispatch reviewer with the path on its `file:` line.
 - DONE_WITH_CONCERNS: resolve correctness or scope concerns. Note observations and continue.
 - NEEDS_CONTEXT: provide missing context and re-dispatch.
 - BLOCKED: add context, use stronger model, split task, or escalate bad plan.
 
-Never use `HEAD~1` as BASE. Never ignore escalation. Never retry the same model unchanged. Answer questions before or during work.
+Never use `HEAD~1` as BASE. Never ignore escalation. Never retry same model unchanged. Answer questions before or during work.
 
 ### 3. Check the task
 
