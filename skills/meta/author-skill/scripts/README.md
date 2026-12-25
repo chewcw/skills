@@ -32,9 +32,9 @@ Both keys are expected on each case: `expectations` is the convention's name,
 `assertions` is what external runners read from the same path. Writing only one
 of them means one reader grades nothing, silently.
 
-`files` entries are documented as skill-root-relative (`evals/files/x`). Some
-skills write `files/x`, which is evals-relative. Both resolve, and the
-validator names whichever you used.
+`files` entries are documented as skill-root-relative (`evals/files/x`). Only
+that skill-root-relative form is accepted. An evals-relative reference such as
+`files/x` is a `FILE_PATH_BASE` error.
 
 ## `validate_evals.py`
 
