@@ -50,17 +50,12 @@ One command, no install:
 
 ## Verify
 
-    python3 scripts/validate_skills.py
-    python3 scripts/bump_tool_ref.py --check
-    python3 scripts/bump_tool_ref.py --audit
-    bash scripts/test_bump_tool_ref.sh
-    bash dev-tools/work-queue/tests/test.sh
-    bash dev-tools/ai-path/tests/test.sh
-    bash dev-tools/artefact/tests/test.sh
-    bash dev-tools/ste-lint/tests/test.sh
+The gate commands live in `AGENTS.md`.
+See the Before you finish section in that file for the full list.
+Run those commands before you finish a change.
 
-`gate.yml` runs the tool suites on Python 3.9, 3.11 and 3.14, the skill checks on 3.11, and a
-packaging job that installs each tool into a bare interpreter.
+CI runs checks from the workflow files in `.github/workflows/`.
+See that folder for the current workflow list.
 
 ## Release a version
 
@@ -70,8 +65,10 @@ packaging job that installs each tool into a bare interpreter.
 
 No skill changes. Skills install `@latest` and name no version, so a release never touches them.
 
-Each tool publishes from its own workflow file: `release-ai-path.yml`, `release-work-queue.yml`, `release-artefact.yml`, and `release-ste-lint.yml`. PyPI keys a trusted publisher on the workflow
-filename, and the release files share the `pypi` environment. Authentication is OIDC, so no token is
-stored.
+Each tool publishes from its own workflow file in `.github/workflows/`.
+See that folder for the current workflow list.
+PyPI keys a trusted publisher on the workflow filename.
+The release files share the `pypi` environment.
+Authentication is OIDC, so no token is stored.
 
 Rules for changing a skill live in `AGENTS.md`.
