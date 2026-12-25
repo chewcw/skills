@@ -95,7 +95,7 @@ Moved to references/plan-details.md. Run `uvx --from chewcw-work-queue@latest wo
 Moved to references/plan-details.md.
 Render the index with `uvx --from chewcw-artefact@latest artefact format --kind plan-index --target file`. Render tasks with `uvx --from chewcw-artefact@latest artefact format --kind plan-task --target file`.
 ```markdown
-> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans. Load this index and ONE task file at a time. Never edit plan files during execution; record status in scratch dir's `progress.md` (`uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>`, where `<plan-name>` is this directory name), never in this plan directory.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development or executing-plans, as recommended. Load this index and one task file. Never edit plan files during execution; record status in scratch dir's `progress.md` (`uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>`, where `<plan-name>` is this directory name), never in this plan directory.
 ```
 
 ## Conventions
@@ -153,7 +153,11 @@ Moved to references/plan-details.md.
 
 ## Execution Handoff
 
-Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then move the issue to `agent:build` if it has one (see Queue). Follow the Plan review gate above. Print the handoff question with `skill-msg render writing-plans-execution-handoff`, passing `plan_path` as `$(ai-path plans)/<dir>/`, only when a human is present.
+Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then move the issue to `agent:build` if it has one (see Queue). Follow the Plan review gate above. Recommend, per `references/plan-details.md`.
+
+Print the handoff question with `skill-msg render writing-plans-execution-handoff`, passing `plan_path`, `recommended`, `why`, `a_default`, and `b_default`, only when a human is present.
+
+Pass `why` as evidence. Pass ` [default]` in pick suffix, blank otherwise.
 
 **Executor contract (both options):**
 - Claim at `agent:build` before Task 1 when `issue:` is non-zero. Each execution skill states its exact claim form.
