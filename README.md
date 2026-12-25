@@ -30,13 +30,11 @@ one has to be able to work alone.
 
 ## Install the tools
 
-    uv tool install chewcw-work-queue
-    uv tool install chewcw-ai-path
-    uv tool install chewcw-artefact
-    uv tool install chewcw-ste-lint
+The tool folders live in `dev-tools/`.
+Each folder name takes the `chewcw-` prefix as its distribution name.
+Replace `<tool>` with a folder name from that folder.
 
-The commands are `work-queue`, `ai-path`, `artefact`, and `ste-lint`; the distribution names carry the `chewcw-` prefix.
-`uv tool install` writes its shim to `~/.local/bin`, which has to be on `PATH`.
+    uvx --from chewcw-<tool>@latest <tool> --version
 
 Skills install `@latest` and carry no version. The tool is resolved again on every run, so the
 same skill can reach a different release tomorrow. A skill that has to know which gates it ran
@@ -48,7 +46,7 @@ For a project that needs a fixed gate, pin it yourself:
 
 One command, no install:
 
-    uvx --from chewcw-work-queue work-queue docs
+    uvx --from chewcw-work-queue@latest work-queue docs
 
 ## Verify
 
