@@ -7,13 +7,19 @@ values:
     description: Recommended option name, Subagent-Driven or Inline Execution
   why:
     description: One-line evidence from the sealed plan for the pick
+  a_default:
+    description: "[default]" with a leading space when option A is the pick, blank otherwise
+    allow_blank: true
+  b_default:
+    description: "[default]" with a leading space when option B is the pick, blank otherwise
+    allow_blank: true
 ---
 
 ## Plan complete and saved to `{{plan_path}}`. Two execution options:
 
 Recommended: {{recommended}}. {{why}}
 
-- **A:** Subagent-Driven: fresh subagent per task, review between tasks.
-- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks.
+- **A:** Subagent-Driven: fresh subagent per task, review between tasks.{{a_default}}
+- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks.{{b_default}}
 
 Reply A or B. Silence takes the recommended option.
