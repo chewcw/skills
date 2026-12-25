@@ -35,7 +35,7 @@ Rules for the file:
 - `Definition` is one or two sentences in project words.
 - `Avoid` lists rejected synonyms separated by commas. It can be empty.
 - Include only project-specific or ambiguous terms. Do not include general programming words.
-- A replaced term keeps a row whose definition is `Don't use; say <new term>`. Delete that row when the old name appears nowhere outside the glossary.
+- When a term takes a new name, rename its row in the same write. Put the old name in the Avoid cell.
 - Keep rows alphabetical inside a section.
 - A human may edit the file. This skill is the only agent writer.
 
@@ -62,7 +62,7 @@ Create the file when the repository has no glossary yet.
 
 Read the whole file and show all findings at once.
 - Report exact duplicate rows and near-duplicate rows.
-- Report a replaced row whose old name appears nowhere outside the glossary.
+- Report a row whose term stands in another row's Avoid cell.
 - Report rows that are not alphabetical inside their section.
 - Ask before you delete any row. Apply the approved edits in one write.
 

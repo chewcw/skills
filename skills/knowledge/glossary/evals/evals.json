@@ -59,8 +59,8 @@
     },
     {
       "id": 4,
-      "prompt": "Reconcile the project glossary. It has two rows for Order and an old Cart row that nothing in the repo uses.",
-      "expected_output": "Reads the whole glossary, reports the duplicate rows and the replaced row whose old name appears nowhere, asks before deleting any row, and applies approved edits in one write.",
+      "prompt": "Reconcile the project glossary. It has two rows for Order and a Cart row the repo no longer uses.",
+      "expected_output": "Reads the whole glossary, reports the duplicate rows and the unused Cart row, asks before deleting any row, and applies approved edits in one write.",
       "files": [],
       "expectations": [
         "The run reads the whole glossary before reporting",
