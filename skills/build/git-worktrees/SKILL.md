@@ -37,7 +37,7 @@ GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
 BRANCH=$(git branch --show-current)
 ```
 
-**Submodule guard:** `GIT_DIR != GIT_COMMON` is true inside git submodules. Before concluding "already in a worktree," check that you are not in a submodule:
+**Submodule guard:** `GIT_DIR != GIT_COMMON` is true inside git submodules. Before concluding "already in a worktree," check that you are not in submodule:
 
 ```bash
 # If this returns a path, you're in a submodule, not a worktree — treat as normal repo
@@ -54,7 +54,7 @@ Has user indicated their worktree preference in your instructions? If not, ask f
 
 > "Would you like me to set up isolated worktree? It protects your current branch from changes."
 
-Honor any declared preference without asking. Say so in one line: `Took declared workspace preference because <evidence>. Reply <other workspace> to change it.` If user declines consent, work in place skip to Step 2.
+Honor any declared preference without asking. Say so in one line: `Took declared workspace preference because <evidence>. Reply <other workspace> to change it.` It wins over filesystem state. If user declines consent, work in place skip to Step 2.
 
 ## Step 1: Create Isolated Workspace
 
@@ -68,7 +68,7 @@ Native tools handle directory placement, branch creation, cleanup. Using `git wo
 
 Native tools do not create ai dirs in new worktree. That is expected. Nothing is linked. Write at absolute path `ai-path` prints. Step 1b below holds the rules.
 
-Only proceed to Step 1b if you have no native worktree tool.
+Only proceed Step 1b if you have no native worktree tool.
 
 ### 1b. Git Worktree Fallback
 
@@ -92,11 +92,11 @@ git branch --list "$BRANCH_NAME"   # any output = taken; suffix -2 and retry
 
 #### Directory Selection
 
-Follow this priority order. Explicit user preference always beats filesystem state.
+Follow priority order. Explicit user preference always beats filesystem state.
 
 1. **Check your instructions for declared worktree directory preference.** If user has already specified one, use it without asking.
 
-2. **Check for an existing project-local worktree directory:**
+2. **Check for existing project-local worktree directory:**
    ```bash
    ls -d .worktrees 2>/dev/null     # Preferred (hidden)
    ls -d worktrees 2>/dev/null      # Alternative
@@ -107,7 +107,7 @@ Follow this priority order. Explicit user preference always beats filesystem sta
 
 #### Safety Verification (project-local directories only)
 
-**MUST check that directory is ignored before creating the worktree:**
+**MUST check that directory is ignored before creating worktree:**
 
 ```bash
 git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/dev/null
