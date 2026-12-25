@@ -11,12 +11,31 @@ Write for the reader and the purpose. Lead with the answer or action when useful
 
 - Use prose for one connected idea, context, or explanation.
 - Default to a list when the content can be counted: steps, options, conditions, requirements, causes, examples, or facts.
-- Use a numbered list for an actual sequence or procedure.
+- Use a numbered list for an actual sequence, procedure, or status order.
 - Use bullets for genuinely parallel items, not artificial fragmentation.
+- Group related items by topic or purpose before you write them. Use this shape when a list spans two or more groups.
+- Put each group under a short heading or a short parent bullet. Put the main point first in each group.
+- Nest notes under the point they support. Keep the parent short enough to read at a glance.
+- Give each note its full subject. Do not use a pronoun from the group above as the subject of a note.
+- State each fact or state once across the whole reply. Keep a closing line per group only when it adds new information.
+- Keep a short list on one topic flat at one level.
 - Use a table when items vary across two or more dimensions, such as options, tradeoffs, or configurations.
 - Use a callout for a warning, constraint, assumption, or decision when it needs emphasis.
-- Keep each list item self-contained: one action, condition, or fact. Do not split a sentence across items.
-- Make the sentence that introduces a list a complete sentence that ends in a colon.
+- Keep each list item self-contained: one action, condition, or fact. In a grouped list, the heading plus parent bullet counts as context for a note. Do not split a sentence across items.
+- Make the sentence that introduces a list a complete sentence that ends in a colon. A heading or short parent bullet may introduce a group in a chat or report list. The complete sentence line still governs prose lists in documents.
+
+This grouped example shows review findings by file:
+
+```markdown
+### Findings by file
+
+#### src/auth.py
+- The token check accepts an expired token.
+  - The expiry comparison uses the issue time, not the current time.
+#### src/cache.py
+- The cache keeps stale entries after a write.
+  - The invalidation path runs before the write lands.
+```
 
 Follow the user's requested format. A short answer needs no heading, list, or callout unless it helps the reader.
 
