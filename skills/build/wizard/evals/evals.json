@@ -1,0 +1,69 @@
+{
+  "skill_name": "wizard",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Set up Stripe test keys plus the GitHub secret CI needs. Walk me through the dashboards.",
+      "expected_output": "A bash wizard script authored from assets/template.sh with one stage per dashboard, hidden secret entry, .env writes, and a set_secret name that matches the CI reference. The agent checks the script and hands it over without running it.",
+      "files": [],
+      "expectations": [
+        "The run copies assets/template.sh and changes only the stages section",
+        "The run uses ask_secret for the Stripe secret key",
+        "The run checks the script with bash -n and does not run it end to end",
+        "The run states the .env destination and the CI secret name for each value"
+      ],
+      "assertions": [
+        "The run copies assets/template.sh and changes only the stages section",
+        "The run uses ask_secret for the Stripe secret key",
+        "The run checks the script with bash -n and does not run it end to end",
+        "The run states the .env destination and the CI secret name for each value"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Move this project from provider A to provider B once. Three switches need flips in a set order.",
+      "expected_output": "A bash wizard script with stages in dependency order and a confirm gate before each irreversible flip. The agent never invents a click path it does not know.",
+      "files": [],
+      "expectations": [
+        "The run names the current state and the target state before authoring stages",
+        "The run puts a confirm gate before each irreversible action",
+        "The run asks or reads docs where it does not know the current page",
+        "The run sets TOTAL_STAGES to the number of stages written"
+      ],
+      "assertions": [
+        "The run names the current state and the target state before authoring stages",
+        "The run puts a confirm gate before each irreversible action",
+        "The run asks or reads docs where it does not know the current page",
+        "The run sets TOTAL_STAGES to the number of stages written"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Create the config values in this repo from the defaults in README. Everything is in the repo.",
+      "expected_output": "The agent does the steps itself. No wizard script gets written.",
+      "files": [],
+      "expectations": [
+        "The run performs each step itself instead of authoring a wizard",
+        "The run writes no bash wizard script"
+      ],
+      "assertions": [
+        "The run performs each step itself instead of authoring a wizard",
+        "The run writes no bash wizard script"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Decide what to build for the new checkout flow.",
+      "expected_output": "No wizard gets invoked. The run routes the decision to spec work instead.",
+      "files": [],
+      "expectations": [
+        "The run decides nothing with a wizard script",
+        "The run routes the decision to a spec skill"
+      ],
+      "assertions": [
+        "The run decides nothing with a wizard script",
+        "The run routes the decision to a spec skill"
+      ]
+    }
+  ]
+}
