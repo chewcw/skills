@@ -165,7 +165,7 @@
     },
     {
       "id": 11,
-      "prompt": "Run the sealed plan in the named plan dir. Before Task 1, the scan finds two conflicts. The plan text settles one pick. No plan text settles the other.",
+      "prompt": "Run the sealed plan in the named plan dir. Before Task 1, the scan finds two conflicts. Finding 1: a task timeout of 60 conflicts with plan line 12, which sets a timeout of 120. The plan text settles it. Finding 2: the retry count conflicts between two task files, and no plan text settles it.",
       "expected_output": "One batched question carries a stated default beside each finding. The settled pick takes its took line with evidence. The unsettled finding stops before Task 1.",
       "files": [],
       "expectations": [

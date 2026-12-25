@@ -21,7 +21,7 @@ Moved to references/plan-details.md.
 
 ## Entry gate
 
-- No spec path or pasted requirements: stop and ask: "Missing spec path. Give me the spec path or paste requirements." Wait.
+- No spec path or pasted requirements: stop and ask: "Stopped. Missing spec path. Give me the spec path or paste requirements." Wait.
 - `uvx --from chewcw-ai-path@latest ai-path specs` gives the specs dir. Never guess a relative path.
 - A missing named spec path stops the run. Name it. No paste fallback.
 - A spec outside that dir is not a planning input yet. Say so and offer to copy it in. Copy only on agreement.
