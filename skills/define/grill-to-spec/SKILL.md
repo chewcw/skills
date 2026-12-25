@@ -28,8 +28,6 @@ Three skills in one pipeline. This file is the pipeline. It overrides each sourc
 | B. Design | `grilling` | A settled design tree, no open branches |
 | C. Spec | `to-spec` | spec file from `uvx --from chewcw-ai-path@latest ai-path specs`, and nothing else |
 
-Dropped from the sources: `to-spec`'s "do NOT interview" rule — the interview is the point. `grilling`'s rule to get approval before acting becomes the Phase C gate.
-
 **Files**
 
 - `references/spec-format.md` — the spec file, frontmatter and template. A vendored copy lives in the `spec-from-issue` skill under the same relative path. Keep both in sync.
