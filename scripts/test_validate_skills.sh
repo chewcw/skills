@@ -21,7 +21,7 @@ check_contains() {
 }
 
 mkdir -p "$tmp/scripts" \
-  "$tmp/skills/plan/writing-plans" \
+  "$tmp/skills/plan/writing-plans/references" \
   "$tmp/skills/build/subagent-driven-development" \
   "$tmp/skills/build/executing-plans" \
   "$tmp/skills/build/git-worktrees" \
@@ -81,6 +81,13 @@ Render with `uvx --from chewcw-artefact@latest artefact format --kind plan-index
 Fallback sections in order: Global Constraints, Conventions, Tasks. Fields: issue, stage.
 Fallback task blocks: **Depends on:**, **Files:**, **Interfaces:**, **Non-goals:**.
 Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
+The reply holds one execution letter and one isolation number.
+MD
+
+cat > "$tmp/skills/plan/writing-plans/references/plan-details.md" <<'MD'
+# Plan details
+
+Pass `isolation_block` to the render.
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/SKILL.md" <<'MD'
@@ -146,6 +153,7 @@ Record one ledger line for the read. Never retag a spent number.
 Record status in `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`. Never create `progress.md` in the plan directory.
 A worktree's `.ai/` is a symlink to the main checkout's. Never delete or move it.
 If missing, or no reviewer can be dispatched, self-review the diff.
+| Isolation answered at the writing-plans handoff | Scratch holds an `Isolation:` line | Proceed in that mode. |
 Use `uvx --from chewcw-artefact@latest artefact plan progress` for every ledger write. Run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>` before Task 1.
 MD
 printf '%s\n' \
@@ -627,6 +635,24 @@ drop_needle build/executing-plans/SKILL.md "no reviewer can be dispatched"
 run_gate; check "a lost review-fallback needle exits 1" "$code" "1"
 check_contains "the refusal names executing-plans" "$out" "executing-plans/SKILL.md"
 check_contains "the refusal names the fallback token" "$out" "no reviewer can be dispatched"
+reset_gate
+restore
+drop_needle plan/writing-plans/SKILL.md "one execution letter and one isolation number"
+run_gate; check "a lost combined reply needle exits 1" "$code" "1"
+check_contains "the refusal names writing-plans" "$out" "writing-plans/SKILL.md"
+check_contains "the refusal names the combined token" "$out" "one execution letter and one isolation number"
+reset_gate
+restore
+drop_needle plan/writing-plans/references/plan-details.md "isolation_block"
+run_gate; check "a lost isolation block needle exits 1" "$code" "1"
+check_contains "the refusal names plan-details" "$out" "plan-details.md"
+check_contains "the refusal names the isolation block token" "$out" "isolation_block"
+reset_gate
+restore
+drop_needle build/executing-plans/SKILL.md "Isolation answered at the writing-plans handoff"
+run_gate; check "a lost saved-answer needle exits 1" "$code" "1"
+check_contains "the refusal names executing-plans" "$out" "executing-plans/SKILL.md"
+check_contains "the refusal names the saved token" "$out" "Isolation answered at the writing-plans handoff"
 
 # The commit-proof guard: dropping either git proof token must fail the gate.
 echo "commit proof guard"
