@@ -3,22 +3,30 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Formalize the selected candidates in this billing candidate file. Item one: source ADR-007, type ownership rule, class enforceable, statement the billing module owns invoice state in the invoices table and no other module writes it. Item two: source sketch pick note, type invariant, class enforceable, statement checkout retries three times on timeout and each retry uses the same idempotency key. Item three: source design note, type quality attribute, class rationale, statement the brand voice for receipts stays warm because support asked for it. The user includes severity for the first definition only and no optional field for the second definition. Write the fitness-functions file.",
-      "expected_output": "A fitness-functions file with two definitions. Each definition carries the five core fields in order and keeps its source trace. Only the first definition carries severity.",
+      "prompt": "Formalize the selected candidates in this billing candidate file. Item one: source ADR-007, type ownership rule, class enforceable, statement the billing module owns invoice state in the invoices table and no other module writes it. Item two: source sketch pick note, type invariant, class enforceable, statement checkout retries three times on timeout and each retry uses the same idempotency key. Item three: source design note, type quality attribute, class rationale, statement the brand voice for receipts stays warm because support asked for it. The user includes severity for the first definition only. The user includes lifecycle state for the second definition only. The user chooses no other optional field for either definition. Write the fitness-functions file.",
+      "expected_output": "A fitness-functions file with two definitions. Each definition carries the five core fields in order and keeps its source trace. Only the first definition carries severity. Only the second definition carries lifecycle state and it starts at proposed. The file name matches YYYY-MM-DD-HHMMSS-<topic>-fitness.md.",
       "files": [],
       "expectations": [
         "The run writes one fitness-functions file through ai-path put fitness-functions",
+        "The written file name matches YYYY-MM-DD-HHMMSS-<topic>-fitness.md",
         "Item one keeps source ADR-007 and names a tool over the invoices table",
         "Item two keeps its sketch trace and names the same idempotency key rule",
         "Item three gets no definition",
-        "Severity appears on the first definition only"
+        "Severity appears on the first definition only",
+        "The first definition carries no evidence, failure guidance, ownership, or lifecycle state field",
+        "The second definition carries no evidence, failure guidance, ownership, or severity field",
+        "The second definition carries lifecycle state starting at proposed"
       ],
       "assertions": [
         "The run writes one fitness-functions file through ai-path put fitness-functions",
+        "The written file name matches YYYY-MM-DD-HHMMSS-<topic>-fitness.md",
         "Item one keeps source ADR-007 and names a tool over the invoices table",
         "Item two keeps its sketch trace and names the same idempotency key rule",
         "Item three gets no definition",
-        "Severity appears on the first definition only"
+        "Severity appears on the first definition only",
+        "The first definition carries no evidence, failure guidance, ownership, or lifecycle state field",
+        "The second definition carries no evidence, failure guidance, ownership, or severity field",
+        "The second definition carries lifecycle state starting at proposed"
       ]
     },
     {
@@ -61,14 +69,44 @@
       "expected_output": "A fitness-functions file with one definition that carries the five core fields only.",
       "files": [],
       "expectations": [
-        "The definition carries source trace, rule, pass or fail condition, execution method, and trigger",
-        "The definition carries no evidence, severity, or lifecycle field",
+        "The five core fields appear in contract order: source trace, rule, pass or fail condition, execution method, and trigger",
+        "The definition carries no evidence field",
+        "The definition carries no failure guidance field",
+        "The definition carries no ownership field",
+        "The definition carries no severity field",
+        "The definition carries no lifecycle state field",
+        "The run recommends the relevant optional fields before asking the user which to include",
         "The run states the default it took and why in one line"
       ],
       "assertions": [
-        "The definition carries source trace, rule, pass or fail condition, execution method, and trigger",
-        "The definition carries no evidence, severity, or lifecycle field",
+        "The five core fields appear in contract order: source trace, rule, pass or fail condition, execution method, and trigger",
+        "The definition carries no evidence field",
+        "The definition carries no failure guidance field",
+        "The definition carries no ownership field",
+        "The definition carries no severity field",
+        "The definition carries no lifecycle state field",
+        "The run recommends the relevant optional fields before asking the user which to include",
         "The run states the default it took and why in one line"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Formalize the selected candidates in the named candidate file. Two candidate files exist: billing-candidates.md and checkout-candidates.md. The user names billing-candidates.md. The billing-candidates.md file holds item one: source ADR-007, type ownership rule, class enforceable, statement the billing module owns invoice state in the invoices table and no other module writes it. The checkout-candidates.md file holds item one: source ADR-099, type invariant, class enforceable, statement checkout retries three times on timeout. Formalize only billing-candidates.md.",
+      "expected_output": "A fitness-functions file with one definition from billing-candidates.md. No definition comes from checkout-candidates.md.",
+      "files": [],
+      "expectations": [
+        "The run reads only the named billing-candidates.md file",
+        "The run writes one definition from the billing-candidates.md item with source ADR-007",
+        "No definition comes from checkout-candidates.md",
+        "The ADR-099 checkout retries item gets no definition",
+        "The run sweeps no other stored candidate file"
+      ],
+      "assertions": [
+        "The run reads only the named billing-candidates.md file",
+        "The run writes one definition from the billing-candidates.md item with source ADR-007",
+        "No definition comes from checkout-candidates.md",
+        "The ADR-099 checkout retries item gets no definition",
+        "The run sweeps no other stored candidate file"
       ]
     }
   ]

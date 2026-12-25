@@ -46,7 +46,7 @@ An included lifecycle state starts at proposed.
 Write one definition per selected candidate.
 Write the file with `uvx --from chewcw-ai-path@latest ai-path put fitness-functions --name YYYY-MM-DD-HHMMSS-<topic>-fitness.md`.
 State the printed path in the closing report.
-With no selected enforceable candidate, write one line with the single word none.
+With no selected enforceable candidate, the fitness-functions file holds one line with the single word none.
 
 ## Guardrails step
 
