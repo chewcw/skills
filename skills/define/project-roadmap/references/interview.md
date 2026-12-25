@@ -3,9 +3,9 @@
 The questions are the work. A roadmap built from an unasked question is a guess with headings,
 and the user cannot see where the guess is because it is written in the same voice as the facts.
 
-## Shape of one question
+## Shape of one question outside discovery
 
-One question per message. Then wait. A second question in the same message gets the first one
+Outside discovery, ask one question per message. Then wait. A second question in the same message gets the first one
 answered badly.
 
 ```markdown
@@ -35,6 +35,10 @@ people use the current tool?" A decision gets the long form.
 ## The order
 
 Discovery first, and it is five questions, not fifty.
+
+Batch discovery questions by branch in one message.
+Attach a guess and a cost to each question in the batch.
+A vague or silent reply takes the guess. Say the guess taken and why in one line.
 
 1. **Problem and today.** What is done today, by hand or in the old tool? Ask for the workflow,
    not for a feature list. The workflow tells you what a capability has to replace. The wish
@@ -78,8 +82,9 @@ Then the capability pass:
 
 ## Reading the answer
 
-- **"Whatever you think is best"** is not a yes and not an answer. Offer two concrete shapes
-  and ask which one loses less.
+- **"Whatever you think is best"** at the restate or a gate is not a yes and not an answer.
+  Offer two concrete shapes and ask which one loses less. In discovery, a vague reply
+  like this takes the guess.
 - **"Sounds good"** gets "anything you would change?" before anything is written.
 - **A buzzword as a goal** ("scalable", "modern", "proper") is a should-want. Probe once:
   "if nobody had to be convinced, what would you actually want?" Then write down the concrete
