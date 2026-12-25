@@ -31,6 +31,20 @@ def _body(n):
     return issue["body"]
 
 
+def deps_in_body(body):
+    """Issue numbers named in a `Depends on` or `Blocked by` section of the body."""
+    inside = False
+    found = []
+    for line in body.split("\n"):
+        if re.match(r"^#+ *(Depends on|Blocked by)", line, re.I):
+            inside = True
+        elif re.match(r"^#+", line):
+            inside = False
+        elif inside:
+            found += [int(m[1:]) for m in re.findall(r"#[0-9]+", line)]
+    return found
+
+
 def gate_kind(n):
     """Every rung needs a recorded kind: an untyped issue cannot enter the queue."""
     if not labels.kind_in(_labels(n)):
@@ -107,6 +121,21 @@ def gate_scope(n, projected_status="", announce=None):
         announce = projected_status == ""
     if path and announce:
         print(f"#{n} returns to agent:spec to finish the draft at {path} (status: {status or 'missing'})")
+
+
+def gate_unblocked(n):
+    """A blocked issue cannot enter the spec or plan rung."""
+    issues = tracker.get().list_issues(state="open")
+    if issues is None:
+        errors.envfail("could not read the open issues")
+    open_numbers = [issue["number"] for issue in issues]
+    blockers = sorted({d for d in deps_in_body(_body(n)) if d in open_numbers})
+    if blockers:
+        names = ", ".join(f"#{b}" for b in blockers)
+        errors.die(
+            f"#{n} is blocked by open work: {names}. Wait for each blocker to close, "
+            "or close the blocker first"
+        )
 
 
 def gate_passed(path):

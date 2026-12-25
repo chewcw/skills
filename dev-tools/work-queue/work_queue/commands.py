@@ -47,20 +47,6 @@ def _unknown(args, known):
             errors.die(f"unknown option: {a}")
 
 
-def _deps(body, open_numbers):
-    """Issue numbers named in a `Depends on` section of the body."""
-    inside = False
-    found = []
-    for line in body.split("\n"):
-        if re.match(r"^#+ *(Depends on|Blocked by)", line, re.I):
-            inside = True
-        elif re.match(r"^#+", line):
-            inside = False
-        elif inside:
-            found += [int(m[1:]) for m in re.findall(r"#[0-9]+", line)]
-    return found
-
-
 def cmd_list(args, dry):
     stage = _opt(args, "--stage")
     as_json = "--json" in args
@@ -80,7 +66,7 @@ def cmd_list(args, dry):
         names = issue["labels"]
         if stage not in names:
             continue
-        deps = _deps(issue.get("body") or "", open_numbers)
+        deps = gates.deps_in_body(issue.get("body") or "")
         # An issue with an open blocker is not in the frontier, so it is not listed.
         if [d for d in deps if d in open_numbers]:
             continue
@@ -466,7 +452,7 @@ def _frontier_rows(stage):
     for issue in issues:
         if stage not in issue["labels"]:
             continue
-        deps = _deps(issue.get("body") or "", open_numbers)
+        deps = gates.deps_in_body(issue.get("body") or "")
         if [d for d in deps if d in open_numbers]:
             continue
         rows.append(

@@ -3548,5 +3548,35 @@ check "no tracker exits 2" "$?" "2"
 FAKEGH_DROP_BODY=1 "$queue" sync-spec --spec .ai/specs/fresh.md >/dev/null 2>&1
 check "a dropped write exits 3" "$?" "3"
 
+# dev-tools/work-queue/tests/test.sh
+
+echo "T115 gate_unblocked refuses a body blocker"
+newrepo; seed; "$queue" init >/dev/null
+gate_probe() {
+  PYTHONPATH="$here/.." python3 - "$1" <<'PY' 2>&1
+import sys
+from work_queue import gates
+try:
+    gates.gate_unblocked(sys.argv[1])
+    print("passed")
+except SystemExit as e:
+    print("exit=" + str(e.code))
+PY
+}
+out=$(gate_probe 3)
+check "an open body blocker exits 1" "$(printf '%s\n' "$out" | grep -c '^exit=1$')" "1"
+contains "#3 is blocked by open work: #2" "$out" "the refusal names the blocker"
+out=$(gate_probe 2)
+check "an issue with no blocker passes" "$out" "passed"
+body=$(mktemp)
+printf '## Outcome\nx\n\n## Boundary\ny\n\n## Blocked by\n- #1\n' > "$body"
+"$queue" edit-body --issue 2 --body-file "$body" >/dev/null 2>&1
+rm "$body"
+out=$(gate_probe 2)
+contains "#2 is blocked by open work: #1" "$out" "a Blocked by heading counts"
+out=$(FAKEGH_FAIL_READS=issue-list gate_probe 3)
+contains "exit=2" "$out" "a failed open-issue read exits 2"
+contains "could not read the open issues" "$out" "the failure names the read"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
