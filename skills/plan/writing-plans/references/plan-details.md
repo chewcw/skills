@@ -264,6 +264,55 @@ If `SEAL.sha256` is missing or malformed, run `uvx --from chewcw-artefact@latest
 
 Follow `output-clarity.md`. The index is the 30-second summary. Each task file reads in under 2 minutes. Apply the new-engineer test: could a competent developer who has never seen this codebase execute the task without asking questions?
 
+## Execution recommendation
+
+The handoff picks one execution skill for each sealed plan.
+Measure the sealed plan before you pick.
+Count tasks in the index Tasks table.
+Sum task file lines with `wc -l`.
+Count distinct paths in the Files lists.
+Read the Consumes blocks for cross-task interfaces.
+Read the Detail level line in the index header.
+Note session facts. Session facts are human presence, subagent access, and an execution pick the human already named this session.
+
+Subagent-Driven is the standing pick.
+Mixed signals go to Subagent-Driven.
+
+### Recommend Inline Execution
+
+Recommend Inline Execution only when all tests in this list hold.
+
+- One task, or two tasks at most.
+- Task files hold about 300 lines or less in total.
+- Files lists name two distinct paths or fewer.
+- No later task consumes a new interface from an earlier task.
+- No shared helper changes. No task changes a value shape.
+- No ADR, security, or data risk stands in the plan.
+
+Recommend Inline Execution at any size when one trigger holds.
+
+- Subagents are not available in this harness.
+- A live human asked for a checkpoint after each task.
+- The human named Inline Execution already in this session.
+
+### Recommend Subagent-Driven
+
+Recommend Subagent-Driven when any trigger holds.
+
+- Three tasks or more stand in the index table.
+- Files lists name three distinct paths or more.
+- One shared helper path stands in two Files lists.
+- A later task consumes a new interface from an earlier task.
+- Detail level is `signatures`.
+- Risk stands in the plan. Risk means an ADR id, a security change, or a data change.
+- The plan is large enough that fresh context per task protects against drift. Judge size by summed task lines and task count.
+- No human is present to answer inline checkpoints.
+
+State the pick with evidence in one line.
+Use this form. `Recommended <pick> because <evidence>. Reply <other option> to change it.`
+Evidence names counts or triggers.
+Example: `Recommended Subagent-Driven because it has five tasks and touches six files. Reply Inline Execution to change it.`
+
 ## Next skill
 
 - If the user chooses Subagent-Driven execution: `subagent-driven-development` - pass the plan index path.
