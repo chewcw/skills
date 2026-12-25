@@ -628,6 +628,7 @@ def cmd_move(args, dry):
         gates.gate_unblocked(n)
     elif to == "agent:plan":
         gates.gate_spec(spec, n, outside_reason)
+        gates.gate_unblocked(n)
     elif to == "agent:build":
         gates.gate_plan(plan, n)
     elif to.startswith("human:"):

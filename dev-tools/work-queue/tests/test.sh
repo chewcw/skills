@@ -3606,5 +3606,22 @@ out=$("$queue" move --issue 3 --to agent:spec 2>&1)
 check "a closed blocker lets the move pass" "$?" "0"
 has "agent:spec" "$(labels_of_issue 3)" "the label landed after the blocker closed"
 
+# dev-tools/work-queue/tests/test.sh
+
+echo "T117 move to the plan rung refuses a blocked issue"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: blocked-slice\nstatus: ready\ngate: passed\nissue: 3\n---\n\n## Problem Statement\nx\n' > .ai/specs/blocked.md
+marker_on 3 '<!-- spec: blocked-slice -->
+
+## Problem Statement
+x'
+out=$("$queue" move --issue 3 --to agent:plan --spec .ai/specs/blocked.md 2>&1)
+check "plan rung exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the plan refusal names the blocker"
+hasnt "agent:plan" "$(labels_of_issue 3)" "the plan label did not land"
+out=$("$queue" move --issue 3 --to agent:plan --spec .ai/specs/blocked.md --dry-run 2>&1)
+check "plan dry run exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the dry run names the blocker"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
