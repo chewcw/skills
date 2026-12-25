@@ -301,4 +301,5 @@ Name counts or triggers as evidence.
 
 - If the user chooses Subagent-Driven execution: `subagent-driven-development` - pass the plan index path.
 - If the user chooses Inline Execution: `executing-plans` - pass the plan index path.
+- The saved `Isolation:` line in the scratch ledger is the Step 1.2 answer. Execution acts on it with no second ask.
 - If the user stops at the plan: no next skill. The Execution Handoff above holds the detail.
