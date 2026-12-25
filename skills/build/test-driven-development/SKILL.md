@@ -45,7 +45,7 @@ For file, scale ask to size of work. A one-line fix gets one sentence.
 
 Render the file ask in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render test-driven-development-entry-gate`, passing `recommendation` and `reason`.
 
-Default: stop. A missing answer files the work instead of building it.
+Default: stop. A missing answer takes no branch until an answer arrives.
 
 The inline directory is the path `uvx --from chewcw-ai-path@latest ai-path inline` prints.
 
