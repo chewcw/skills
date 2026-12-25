@@ -517,6 +517,9 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "unless an exception covers it",
             "before writing new code",
         ],
+        "task-reviewer-prompt.md": [
+            "kept under a named exception",
+        ],
     },
     "executing-plans": {
         "SKILL.md": [
@@ -579,6 +582,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "uvx --from chewcw-artefact@latest artefact review check-ledger",
             "uvx --from chewcw-artefact@latest artefact review settle",
             "uvx --from chewcw-artefact@latest artefact review status",
+            "unjustified new comment",
         ],
     },
     "retrospective": {

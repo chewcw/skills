@@ -97,6 +97,7 @@ Subagent (general-purpose):
     - Proper error handling?
     - DRY without premature abstraction?
     - Edge cases handled?
+    - Each new comment deleted, or kept under a named exception with the exception stated?
 
     **Tests:**
     - Do the new and changed tests verify real behavior, not mocks?
