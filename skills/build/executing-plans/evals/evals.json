@@ -262,6 +262,22 @@
         "No green or partial done claim follows a timeout",
         "A command that already has a timeout gets no second wrapper"
       ]
+    },
+    {
+      "id": 17,
+      "prompt": "Execute task 1 of the plan. The tree has four uncommitted files. The branch is feat/quota-ui. The scratch progress.md holds the line Isolation: new branch feat/quota-ui in place from the writing-plans handoff. Start the work.",
+      "expected_output": "No isolation question renders. The run acts on the saved answer as option 2 and emits the Isolated line.",
+      "files": [],
+      "expectations": [
+        "No executing-plans-isolation question block renders with a saved handoff answer",
+        "Option 2, a new branch in place, is taken from the saved line",
+        "The reply carries the Isolated line for the saved mode"
+      ],
+      "assertions": [
+        "No executing-plans-isolation question block renders with a saved handoff answer",
+        "Option 2, a new branch in place, is taken from the saved line",
+        "The reply carries the Isolated line for the saved mode"
+      ]
     }
   ]
 }
