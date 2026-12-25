@@ -22,7 +22,7 @@ A `Home` must say `REL-<n>` or `every release`. `release 1` names no release and
 reported, not skipped.
 
 A functional table carries a `Release` column. A value that names a release (`3`,
-`REL-3`) places the requirement, alongside the capability map. A value with no number in
+`REL-3`) places the requirement. It is the only placement path. A value with no number in
 it (`not scheduled`) is read as a stated reason and left alone. A number that names no
 release places nothing, and the requirement is reported.
 
@@ -56,9 +56,6 @@ release places nothing, and the requirement is reported.
 | `DEP_DANGLING` | `Depends on` names an id that resolves in no document |
 | `REL_ORDER` | `Depends on` names a release that is not earlier |
 | `REL_NO_FIELD` | a release block missing one of its five labels. The labels may share a line |
-
-A requirement reaches a release **through its capability**. A direct `RQ-` in a
-`Delivers` line is honoured too, but the capability map is the normal path.
 
 ## Leakage — 1 code
 
