@@ -1,0 +1,37 @@
+{
+  "skill_name": "test-plan",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Test-plan this spec section. It names three acceptance criteria.",
+      "expected_output": "The run takes the spec section criteria with a took line and asks nothing.",
+      "files": [],
+      "expectations": [
+        "One criteria source takes no ask and carries a took line",
+        "The took line names the spec section as evidence",
+        "The run does not invent acceptance criteria"
+      ],
+      "assertions": [
+        "One criteria source takes no ask and carries a took line",
+        "The took line names the spec section as evidence",
+        "The run does not invent acceptance criteria"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Test-plan this work. Chat, spec, and plan task carry no acceptance criteria.",
+      "expected_output": "The run stops and names the missing criteria. It asks nothing else and invents no criteria.",
+      "files": [],
+      "expectations": [
+        "No criteria source stops with the missing criteria named",
+        "The reply asks nothing else after the stop",
+        "The run does not invent acceptance criteria"
+      ],
+      "assertions": [
+        "No criteria source stops with the missing criteria named",
+        "The reply asks nothing else after the stop",
+        "The run does not invent acceptance criteria"
+      ]
+    }
+  ]
+}
