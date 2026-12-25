@@ -388,6 +388,7 @@ printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest wo
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/intake/capture/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/review/code-review/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/review/security-review/SKILL.md"
+printf '%s\n' 'Scan added comments' 'undisposed hit blocks' >> "$tmp/skills/review/verify-completion/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/define/grill-to-spec/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Include that version in your report' >> "$tmp/skills/ship/finish-branch/SKILL.md"
@@ -502,6 +503,13 @@ restore
 grep -v "kept under a named exception" "$pristine/skills/build/subagent-driven-development/task-reviewer-prompt.md" \
   > "$tmp/skills/build/subagent-driven-development/task-reviewer-prompt.md"
 run_gate; check "missing reviewer comment contract fails the gate" "$code" "1"
+check_contains "failure reports a lost contract token" "$out" "behaviour contract lost"
+restore
+
+# Completion contract: verify-completion loses its scan disposition line.
+grep -v "undisposed hit blocks" "$pristine/skills/review/verify-completion/SKILL.md" \
+  > "$tmp/skills/review/verify-completion/SKILL.md"
+run_gate; check "missing completion scan contract fails the gate" "$code" "1"
 check_contains "failure reports a lost contract token" "$out" "behaviour contract lost"
 restore
 
