@@ -108,11 +108,13 @@ Subagent (general-purpose):
     **Quality:**
     - Is this my best work?
     - Are names clear and accurate (match what things do, not how they work)?
+    - Did I delete each new comment unless an exception covers it, or code can say it alone?
     - Is the code clean and maintainable?
 
     **Discipline:**
     - Did I avoid overbuilding (YAGNI)?
     - Did I only build what was requested?
+    - Did I reuse existing code and the standard library before writing new code?
     - Did I follow existing patterns in the codebase?
 
     **Testing:**
