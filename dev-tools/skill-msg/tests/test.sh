@@ -40,7 +40,7 @@ values:
 TPL
 
 run --version
-check "version prints" "$out" "1.0.1"
+check "version prints" "$out" "1.1.0"
 want="$out"
 out=$(PYTHONPATH="$here/.." python3 -m skill_msg --version 2>"$tmp/err"); code=$?
 check "module version exits 0" "$code" "0"
