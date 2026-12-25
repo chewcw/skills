@@ -155,6 +155,7 @@ def _(tmp: Path) -> None:
     write_evals(skill, "alpha", files=["files/case-1/input.txt"])
     code, out = run(VALIDATE, str(skill))
     assert code == 1 and "FILE_PATH_BASE" in out, out
+    assert "evals/files/case-1/input.txt" in out, out
 
 
 @case("dangling file reference is an error")
