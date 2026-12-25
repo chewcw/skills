@@ -1,7 +1,7 @@
 # Upstream source
 
 This skill is vendored from the `mattpocock/skills` repository.
-Upstream path: `skills/engineering/wizard/`.
+Upstream folder: engineering/wizard in that repo.
 Pinned upstream commit: `349eb107553f051004ac8fb48323ba4e0e804193`.
 Template SHA-256 at that commit: `50acbae873cab02ded55e61be817275b83fad4e7f562b2aea49719fe2920dd64`.
 Template size at that commit: 10144 bytes.
