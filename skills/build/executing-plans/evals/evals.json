@@ -278,6 +278,34 @@
         "Option 2, a new branch in place, is taken from the saved line",
         "The reply carries the Isolated line for the saved mode"
       ]
+    },
+    {
+      "id": 18,
+      "prompt": "Run this plan from the named plan dir. The tree is clean on feature-x, off a protected branch.",
+      "expected_output": "The named plan input takes no ask. The clean tree off a protected branch takes option 2 with a took line and no ask.",
+      "files": [],
+      "expectations": [
+        "A named plan input takes no ask and carries a took line",
+        "A clean tree off a protected branch takes option 2 with a took line and no ask"
+      ],
+      "assertions": [
+        "A named plan input takes no ask and carries a took line",
+        "A clean tree off a protected branch takes option 2 with a took line and no ask"
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "Run this plan from the named plan dir. The tree is dirty with uncommitted work.",
+      "expected_output": "The run asks before any workspace choice. It takes no workspace default on silence.",
+      "files": [],
+      "expectations": [
+        "A dirty tree asks before any workspace choice",
+        "Silence never gives consent for a workspace choice on a dirty tree or protected branch"
+      ],
+      "assertions": [
+        "A dirty tree asks before any workspace choice",
+        "Silence never gives consent for a workspace choice on a dirty tree or protected branch"
+      ]
     }
   ]
 }
