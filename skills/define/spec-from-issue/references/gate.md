@@ -50,7 +50,7 @@ Cite the open IDs in the `gate: failed` line. Name the open IDs in the park reas
 
 Fill options by kind. An open decision item carries real options with a cost each. A confirmation item is a yes or change question. It carries accept as written against change. A judgement item carries the recommended assessment as option A. It carries the other assessment as option B.
 
-State the recommendation in words in each block. Mark it with `[default]`. Give its reason under it. Name a visible result for each option. Silence keeps the park.
+State the recommendation in words in each block. Mark it with `[default]`. Give its reason under it. Name a visible result for each option. A bare ID reply takes the [default] recommendation. Silence keeps the park.
 
 Name the resume order in the comment and in the report. First the human comments the answers. Then the human runs `uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec`. Then the human runs spec-from-issue again. The move comes first because the claim needs the spec label.
 

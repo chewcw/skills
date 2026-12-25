@@ -305,7 +305,7 @@ B: spec Further Notes hold every definition
 **Destination**
 comment on this issue
 
-Reply by ID, such as `Q1 A`. Silence keeps the park.
+Reply by ID, such as `Q1 A`. A bare ID takes the [default] recommendation. Silence keeps the park.
 BLOCK
 )
 check "park question renders standard shape" "$out" "$want"

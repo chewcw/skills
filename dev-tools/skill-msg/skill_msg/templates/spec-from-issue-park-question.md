@@ -67,4 +67,4 @@ B: {{output_b}}
 **Destination**
 {{destination}}
 
-Reply by ID, such as `{{question_id}} A`. Silence keeps the park.
+Reply by ID, such as `{{question_id}} A`. A bare ID takes the [default] recommendation. Silence keeps the park.
