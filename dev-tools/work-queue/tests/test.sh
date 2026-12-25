@@ -60,6 +60,16 @@ json.dump({"labels": [], "issues": issues, "next": 20}, open(sys.argv[1], "w"), 
 PY
 }
 
+unblock_3() {
+  printf '## Outcome\nx\n\n## Boundary\ny\n' > "$tmp/unblock-3.md"
+  "$queue" edit-body --issue 3 --body-file "$tmp/unblock-3.md" >/dev/null 2>&1
+}
+
+block_3() {
+  printf '## Outcome\nx\n\n## Boundary\ny\n\n## Depends on\n- #2\n' > "$tmp/block-3.md"
+  "$queue" edit-body --issue 3 --body-file "$tmp/block-3.md" >/dev/null 2>&1
+}
+
 field() { jq -r --argjson n "$1" --arg f "$2" \
   '(.issues[] | select(.number==$n)) | .[$f] | if type=="array" then join(" ") else tostring end' "$FAKEGH_STATE"; }
 labels_of_issue() { field "$1" labels; }
@@ -240,6 +250,7 @@ probe_marker() { # $1 "VAR=value", $2 expected harness name, $3 issue number
   esac
 }
 probe_marker "PI_CODING_AGENT=1" pi 1
+unblock_3
 probe_marker "AI_AGENT=pi" pi 3
 probe_marker "CLAUDECODE=1" claude-code 4
 probe_marker "OPENCODE=1" opencode 5
@@ -256,9 +267,9 @@ claim_clean PI_CODING_AGENT=1 "$queue" claim --stage agent:spec --issue 1 \
 c=$(last_comment 1)
 case "$c" in *"- harness: opencode"*) ok "the flag beats the env marker" ;; *) bad "the flag beats the env marker" "$c" ;; esac
 case "$c" in *"- session: mysess"*) ok "the flag sets the session" ;; *) bad "the flag sets the session" "$c" ;; esac
-"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
-claim_clean PI_SESSION_ID=01a22b07-uuid "$queue" claim --stage agent:spec --issue 3 >/dev/null 2>&1
-c=$(last_comment 3)
+"$queue" move --issue 5 --to agent:spec >/dev/null 2>&1
+claim_clean PI_SESSION_ID=01a22b07-uuid "$queue" claim --stage agent:spec --issue 5 >/dev/null 2>&1
+c=$(last_comment 5)
 case "$c" in *"- session: 01a22b07-uuid"*) ok "PI_SESSION_ID fills the session" ;; *) bad "PI_SESSION_ID fills the session" "$c" ;; esac
 
 echo "T9f the session falls back to OPENCODE_SESSION_ID"
@@ -275,9 +286,9 @@ case "$c" in *"- session: ses-opencode-1"*) ok "OPENCODE_SESSION_ID fills the se
 claim_clean PI_SESSION_ID=pi-wins OPENCODE_SESSION_ID=ses-loses "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
 c=$(last_comment 2)
 case "$c" in *"- session: pi-wins"*) ok "PI_SESSION_ID beats OPENCODE_SESSION_ID" ;; *) bad "PI_SESSION_ID beats OPENCODE_SESSION_ID" "$c" ;; esac
-"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
-claim_clean PI_SESSION_ID=pi-loses OPENCODE_SESSION_ID=ses-loses "$queue" claim --stage agent:spec --issue 3 --session flag-wins >/dev/null 2>&1
-c=$(last_comment 3)
+"$queue" move --issue 5 --to agent:spec >/dev/null 2>&1
+claim_clean PI_SESSION_ID=pi-loses OPENCODE_SESSION_ID=ses-loses "$queue" claim --stage agent:spec --issue 5 --session flag-wins >/dev/null 2>&1
+c=$(last_comment 5)
 case "$c" in *"- session: flag-wins"*) ok "the flag beats both env vars" ;; *) bad "the flag beats both env vars" "$c" ;; esac
 
 echo "T9d the race check compares the first line, not the whole comment"
@@ -286,8 +297,8 @@ newrepo; seed; "$queue" init >/dev/null
 FAKEGH_LOGIN=chew FAKEGH_INJECT_CLAIM=chew-test "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
 check "a login that only prefixes ours is not ours" "$?" "1"
 hasnt "chew" "$(field 2 assignees)" "the prefix collision releases the assignee"
-"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
-FAKEGH_INJECT_CLAIM=chew-test "$queue" claim --stage agent:spec --issue 3 >/dev/null 2>&1
+"$queue" move --issue 5 --to agent:spec >/dev/null 2>&1
+FAKEGH_INJECT_CLAIM=chew-test "$queue" claim --stage agent:spec --issue 5 >/dev/null 2>&1
 check "our own login in the old single-line format is still ours" "$?" "0"
 
 echo "T9e every rung names its own work"
@@ -308,8 +319,8 @@ PY
   esac
 }
 work_of agent:spec 2 spec
-work_of agent:plan 3 plan
-work_of agent:build 5 build
+work_of agent:plan 5 plan
+work_of agent:build 3 build
 work_of human:triage 4 triage
 work_of human:info 6 info
 
@@ -380,7 +391,9 @@ check "old labels deleted" \
 echo "T13 list hides blocked work"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+unblock_3
 "$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+block_3
 out=$("$queue" list --stage agent:spec 2>&1)
 contains "2	scope" "$out" "unblocked ticket listed"
 case "$out" in *"3	"*) bad "blocked ticket hidden" "$out" ;; *) ok "blocked ticket hidden" ;; esac
@@ -389,7 +402,9 @@ contains '"number":2' "$("$queue" list --stage agent:spec --json 2>&1)" "list --
 echo "T13b the page size is configurable, not hardcoded"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+unblock_3
 "$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+block_3
 "$queue" move --issue 5 --to agent:spec >/dev/null 2>&1
 check "two at the rung, #3 still blocked" "$("$queue" list --stage agent:spec | wc -l)" "2"
 rm -f "$tmp/gh.log"; FAKEGH_LOG="$tmp/gh.log" QUEUE_MAX_ISSUES=7 "$queue" list --stage agent:spec >/dev/null
@@ -1775,28 +1790,21 @@ check "a second init does not fail" "$("$queue" init >/dev/null 2>&1; echo $?)" 
 
 echo "T47 list orders the frontier by priority, then issue number"
 newrepo; seed; "$queue" init >/dev/null
+unblock_3
 for n in 2 3 5; do "$queue" move --issue $n --to agent:spec >/dev/null 2>&1; done
 "$queue" priority --issue 2 --to priority:low >/dev/null 2>&1
 "$queue" priority --issue 3 --to priority:urgent >/dev/null 2>&1
 "$queue" priority --issue 5 --to priority:normal >/dev/null 2>&1
-# #3 is blocked by #2, so unblock it so all three are in the frontier
-unblock_body=$(mktemp)
-printf '## Outcome\nx\n\n## Boundary\ny\n' > "$unblock_body"
-"$queue" edit-body --issue 3 --body-file "$unblock_body" >/dev/null 2>&1
-rm "$unblock_body"
 order=$("$queue" list --stage agent:spec 2>/dev/null | cut -f1 | paste -sd, -)
 check "urgent, then normal, then low" "$order" "3,5,2"
 
 echo "T47b equal priority falls back to issue number"
 newrepo; seed; "$queue" init >/dev/null
+unblock_3
 for n in 2 3 5; do
   "$queue" move --issue $n --to agent:spec >/dev/null 2>&1
   "$queue" priority --issue $n --to priority:normal >/dev/null 2>&1
 done
-unblock_body=$(mktemp)
-printf '## Outcome\nx\n\n## Boundary\ny\n' > "$unblock_body"
-"$queue" edit-body --issue 3 --body-file "$unblock_body" >/dev/null 2>&1
-rm "$unblock_body"
 check "issue order when the ranks tie" \
   "$("$queue" list --stage agent:spec 2>/dev/null | cut -f1 | paste -sd, -)" "2,3,5"
 
@@ -1810,7 +1818,9 @@ check "the unprioritised one is last, not hidden" \
 echo "T47d priority never promotes a blocked issue into view"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+unblock_3
 "$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+block_3
 "$queue" priority --issue 3 --to priority:urgent >/dev/null 2>&1
 case "$("$queue" list --stage agent:spec 2>/dev/null)" in
   *"3	"*) bad "urgent but blocked stays hidden" "" ;;
@@ -2654,16 +2664,16 @@ contains "release --issue" "$("$queue" --help 2>&1)" "the help names the release
 echo "T67b release --stale clears the old claim and leaves the fresh one"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
-"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+"$queue" move --issue 5 --to agent:spec >/dev/null 2>&1
 fake_claim 2 other-agent 2020-01-01T00:00:00Z
-fake_claim 3 other-agent "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+fake_claim 5 other-agent "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 out=$("$queue" release --stale --reason "night run died" 2>&1); check "exit 0" "$?" "0"
 contains "#2 released from agent:spec" "$out" "the stale claim is named"
-case "$out" in *"#3"*) bad "the fresh claim is left alone" "$out" ;; *) ok "the fresh claim is left alone" ;; esac
+case "$out" in *"#5"*) bad "the fresh claim is left alone" "$out" ;; *) ok "the fresh claim is left alone" ;; esac
 check "issue 2 is free" "$(field 2 assignees)" ""
-check "issue 3 still holds" "$(field 3 assignees)" "other-agent"
+check "issue 5 still holds" "$(field 5 assignees)" "other-agent"
 WORK_QUEUE_CLAIM_TTL_HOURS=0 "$queue" release --stale --reason "ttl zero" >/dev/null 2>&1
-check "a zero limit frees the fresh claim too" "$(field 3 assignees)" ""
+check "a zero limit frees the fresh claim too" "$(field 5 assignees)" ""
 "$queue" release --stale --issue 2 --reason x >/dev/null 2>&1; check "issue and stale together are refused" "$?" "1"
 
 echo "T68 verify reports a claim older than the time to live"
@@ -3547,6 +3557,171 @@ FAKEGH_NO_REPO=1 "$queue" sync-spec --spec .ai/specs/fresh.md >/dev/null 2>&1
 check "no tracker exits 2" "$?" "2"
 FAKEGH_DROP_BODY=1 "$queue" sync-spec --spec .ai/specs/fresh.md >/dev/null 2>&1
 check "a dropped write exits 3" "$?" "3"
+
+# dev-tools/work-queue/tests/test.sh
+
+echo "T115 gate_unblocked refuses a body blocker"
+newrepo; seed; "$queue" init >/dev/null
+gate_probe() {
+  # The probe calls the gate directly, skipping the CLI preflight that resolves the repo slug.
+  # GH_REPO names the fake repo so the linked-blocker api path has the same slug the CLI resolves.
+  GH_REPO=o/r PYTHONPATH="$here/.." python3 - "$1" <<'PY' 2>&1
+import sys
+from work_queue import gates
+try:
+    gates.gate_unblocked(sys.argv[1])
+    print("passed")
+except SystemExit as e:
+    print("exit=" + str(e.code))
+PY
+}
+out=$(gate_probe 3)
+check "an open body blocker exits 1" "$(printf '%s\n' "$out" | grep -c '^exit=1$')" "1"
+contains "#3 is blocked by open work: #2" "$out" "the refusal names the blocker"
+out=$(gate_probe 2)
+check "an issue with no blocker passes" "$out" "passed"
+body=$(mktemp)
+printf '## Outcome\nx\n\n## Boundary\ny\n\n## Blocked by\n- #1\n' > "$body"
+"$queue" edit-body --issue 2 --body-file "$body" >/dev/null 2>&1
+rm "$body"
+out=$(gate_probe 2)
+contains "#2 is blocked by open work: #1" "$out" "a Blocked by heading counts"
+out=$(FAKEGH_FAIL_READS=issue-list gate_probe 3)
+contains "exit=2" "$out" "a failed open-issue read exits 2"
+contains "could not read the open issues" "$out" "the failure names the read"
+
+# dev-tools/work-queue/tests/test.sh
+
+echo "T116 move to the spec rung refuses a blocked issue"
+newrepo; seed; "$queue" init >/dev/null
+before=$(labels_of_issue 3)
+out=$("$queue" move --issue 3 --to agent:spec 2>&1)
+check "spec rung exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the spec refusal names the blocker"
+check "no label landed" "$(labels_of_issue 3)" "$before"
+out=$("$queue" move --issue 3 --to agent:spec --dry-run 2>&1)
+check "spec dry run exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the dry run names the blocker"
+check "the dry run leaves the labels" "$(labels_of_issue 3)" "$before"
+jq '(.issues[] | select(.number==2)).state = "CLOSED"' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" move --issue 3 --to agent:spec 2>&1)
+check "a closed blocker lets the move pass" "$?" "0"
+has "agent:spec" "$(labels_of_issue 3)" "the label landed after the blocker closed"
+
+# dev-tools/work-queue/tests/test.sh
+
+echo "T117 move to the plan rung refuses a blocked issue"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: blocked-slice\nstatus: ready\ngate: passed\nissue: 3\n---\n\n## Problem Statement\nx\n' > .ai/specs/blocked.md
+marker_on 3 '<!-- spec: blocked-slice -->
+
+## Problem Statement
+x'
+out=$("$queue" move --issue 3 --to agent:plan --spec .ai/specs/blocked.md 2>&1)
+check "plan rung exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the plan refusal names the blocker"
+hasnt "agent:plan" "$(labels_of_issue 3)" "the plan label did not land"
+out=$("$queue" move --issue 3 --to agent:plan --spec .ai/specs/blocked.md --dry-run 2>&1)
+check "plan dry run exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the dry run names the blocker"
+
+# dev-tools/work-queue/tests/test.sh
+
+echo "T118 a linked blocker holds the rung until it closes"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" link --issue 5 --blocked-by 2 >/dev/null 2>&1
+out=$("$queue" move --issue 5 --to agent:spec 2>&1)
+check "linked blocker exits 1" "$?" "1"
+contains "#5 is blocked by open work: #2" "$out" "the refusal names the linked blocker"
+hasnt "agent:spec" "$(labels_of_issue 5)" "no label lands on the linked refusal"
+before=$(labels_of_issue 5)
+out=$("$queue" move --issue 5 --to agent:spec --dry-run 2>&1)
+check "linked dry run exits 1" "$?" "1"
+out=$(FAKEGH_FAIL_READS=dependencies "$queue" move --issue 5 --to agent:spec 2>&1)
+check "failed linked read exits 2" "$?" "2"
+contains "could not read the linked blockers of #5" "$out" "the failure names the linked read"
+check "the failed read writes nothing" "$(labels_of_issue 5)" "$before"
+jq '(.issues[] | select(.number==2)).state = "CLOSED"' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" move --issue 5 --to agent:spec 2>&1)
+check "a closed linked blocker passes" "$?" "0"
+has "agent:spec" "$(labels_of_issue 5)" "the label lands after the linked blocker closes"
+
+# dev-tools/work-queue/tests/test.sh
+
+echo "T119 publish-spec refuses a blocked issue"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: blocked-slice\nstatus: ready\ngate: passed\nissue: 3\n---\n\n## Problem Statement\nx\n' > .ai/specs/blocked.md
+before=$(md5sum < "$FAKEGH_STATE")
+before_spec=$(md5sum < .ai/specs/blocked.md)
+out=$("$queue" publish-spec --spec .ai/specs/blocked.md --issue 3 2>&1)
+check "publish exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the publish refusal names the blocker"
+out=$("$queue" publish-spec --spec .ai/specs/blocked.md --issue 3 --dry-run 2>&1)
+check "publish dry run exits 1" "$?" "1"
+check "the publish leaves the tracker" "$(md5sum < "$FAKEGH_STATE")" "$before"
+check "the publish leaves the spec" "$(md5sum < .ai/specs/blocked.md)" "$before_spec"
+
+# dev-tools/work-queue/tests/test.sh
+
+echo "T120 revise-spec refuses a blocked issue"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: blocked-slice\nstatus: ready\ngate: passed\nissue: 3\n---\n\n## Problem Statement\nx\n' > .ai/specs/blocked.md
+before=$(md5sum < "$FAKEGH_STATE")
+before_spec=$(md5sum < .ai/specs/blocked.md)
+out=$("$queue" revise-spec --issue 3 --spec .ai/specs/blocked.md --reason "not good" 2>&1)
+check "revise exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the revise refusal names the blocker"
+out=$("$queue" revise-spec --issue 3 --spec .ai/specs/blocked.md --reason "not good" --dry-run 2>&1)
+check "revise dry run exits 1" "$?" "1"
+check "the revise leaves the tracker" "$(md5sum < "$FAKEGH_STATE")" "$before"
+check "the revise leaves the spec" "$(md5sum < .ai/specs/blocked.md)" "$before_spec"
+
+# dev-tools/work-queue/tests/test.sh
+
+echo "T121 claim refuses a blocked issue at the spec and plan rungs"
+newrepo; seed; "$queue" init >/dev/null
+unblock_3
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+block_3
+out=$(claim_clean "$queue" claim --stage agent:spec --issue 3 2>&1)
+check "spec claim exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the spec claim names the blocker"
+check "no assignee on the blocked spec claim" "$(field 3 assignees)" ""
+"$queue" move --issue 5 --to agent:spec >/dev/null 2>&1
+out=$(claim_clean "$queue" claim --stage agent:spec 2>&1)
+check "frontier claim exits 0" "$?" "0"
+contains "claimed #5" "$out" "the frontier claim skips the blocked issue"
+has "chew-test" "$(field 5 assignees)" "the frontier claim assigns issue 5"
+check "issue 3 keeps no assignee" "$(field 3 assignees)" ""
+jq '(.issues[] | select(.number==3) | .labels) = ["agent:plan","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$(claim_clean "$queue" claim --stage agent:plan --issue 3 2>&1)
+check "plan claim exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the plan claim names the blocker"
+check "no assignee on the blocked plan claim" "$(field 3 assignees)" ""
+
+echo "T122 the docs state the blocked rung rule"
+out=$("$queue" docs 2>&1)
+contains "A blocked issue cannot enter the spec or plan rung" "$out" "the reference states the rung gate"
+contains "Every edge into \`agent:spec\` or \`agent:plan\` also refuses an issue with an open blocker" "$out" "the edges section names the gate"
+contains "an open linked \`blocked_by\` dependency" "$out" "the reference names linked blockers"
+
+echo "T123 reconcile does not promote a blocked ready spec onto agent:plan"
+newrepo; seed; "$queue" init >/dev/null
+jq '(.issues[] | select(.number==3) | .labels) = ["agent:spec","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+printf -- '---\ntopic: blocked-slice\nstatus: ready\ngate: passed\nissue: 3\n---\n\n## Problem Statement\nx\n' > .ai/specs/blocked.md
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+hasnt "agent:plan" "$(labels_of_issue 3)" "a blocked ready spec is not promoted to agent:plan"
+has "human:triage" "$(labels_of_issue 3)" "the blocked spec is routed to human:triage"
+contains "#3 is blocked by open work: #2" "$out" "the reconcile line names the open blocker"
+
+echo "T124 reconcile does not return a blocked lost-plan item to agent:plan"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: blocked-slice\nstatus: ready\ngate: passed\nissue: 3\n---\n\n## Problem Statement\nx\n' > .ai/specs/blocked.md
+jq '(.issues[] | select(.number==3) | .labels) = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
+has "human:triage" "$(labels_of_issue 3)" "the blocked build item is routed to human:triage"
+hasnt "agent:plan" "$(labels_of_issue 3)" "a blocked lost-plan item is not moved to agent:plan"
+contains "#3 is blocked by open work: #2" "$out" "the reconcile line names the open blocker"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

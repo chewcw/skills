@@ -593,11 +593,15 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "post the decision comment",
             "resume order",
             "picks the chat ask",
+            "skill-msg render spec-from-issue-park-question",
         ],
         "references/gate.md": [
             "yes or change question",
             "decision comment",
             "uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec",
+            "next unused number",
+            "Silence keeps the park",
+            "same park block in chat",
         ],
     },
     "spec-revalidate": {
@@ -690,7 +694,7 @@ MESSAGE_CALLS: dict[str, dict[str, list[str]]] = {
     },
     "grill-to-spec": {"SKILL.md": ["grill-to-spec-design-question", "grill-to-spec-spec-gate", "grill-to-spec-design-closed"]},
     "intent-to-scopes": {"SKILL.md": ["intent-to-scopes-design-question", "intent-to-scopes-slice-set", "intent-to-scopes-publish-report"]},
-    "spec-from-issue": {"SKILL.md": ["spec-from-issue-report"]}, "spec-to-issue": {"SKILL.md": ["spec-to-issue-report"]},
+    "spec-from-issue": {"SKILL.md": ["spec-from-issue-report", "spec-from-issue-park-question"]}, "spec-to-issue": {"SKILL.md": ["spec-to-issue-report"]},
     "capture": {"SKILL.md": ["capture-issue-body"]},
     "triage": {
         "SKILL.md": ["triage-brief", "triage-issue-body", "triage-marker-comment", "triage-report"],

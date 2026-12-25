@@ -162,6 +162,34 @@
         "The spec is published with work-queue publish-spec and the issue moves to agent:plan",
         "The response does not ask the user a question"
       ]
+    },
+    {
+      "id": 8,
+      "prompt": "Issue 44 is at agent:spec. The ticket answers most gate lines. Two lines have no citation. Write the draft spec and park it. I am in chat, and after the park I will pick the chat ask.",
+      "expected_output": "Claims issue 44, writes a needs-triage draft with a Further Notes ID list, posts one rendered park block per open question, and asks nothing until the human picks the chat ask. Then it renders the same blocks in chat one question at a time. Silence passes no gate line. Each answer lands at its named destination before a re-run.",
+      "files": [],
+      "expectations": [
+        "The run claims issue 44 at agent:spec before the spec draft is written",
+        "The stored draft frontmatter reads status: needs-triage and its gate failed line cites Q1 and Q2",
+        "The draft body carries the ID list under Further Notes with one line per open question",
+        "The decision comment renders one spec-from-issue-park-question block per open question",
+        "Each rendered block carries a stable Q ID, its gate line, a [default] recommendation with its reason, and a destination",
+        "The run asks no question before the human picks the chat ask",
+        "After the human picks the chat ask, the run renders the same park blocks in chat one question at a time",
+        "Silence in chat keeps the park and passes no gate line",
+        "Each chat answer is recorded at its named destination before the gate re-runs"
+      ],
+      "assertions": [
+        "The run claims issue 44 at agent:spec before the spec draft is written",
+        "The stored draft frontmatter reads status: needs-triage and its gate failed line cites Q1 and Q2",
+        "The draft body carries the ID list under Further Notes with one line per open question",
+        "The decision comment renders one spec-from-issue-park-question block per open question",
+        "Each rendered block carries a stable Q ID, its gate line, a [default] recommendation with its reason, and a destination",
+        "The run asks no question before the human picks the chat ask",
+        "After the human picks the chat ask, the run renders the same park blocks in chat one question at a time",
+        "Silence in chat keeps the park and passes no gate line",
+        "Each chat answer is recorded at its named destination before the gate re-runs"
+      ]
     }
   ]
 }
