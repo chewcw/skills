@@ -7,7 +7,7 @@
 # NN-<task>.md per task. Task N is the file NN-<task>.md.
 #
 # Usage: task-brief PLAN TASK_NUMBER [OUTFILE]
-# Default OUTFILE: <repo-root>/.ai/sdd/<plan-name>/task-<N>-brief.md
+# Default OUTFILE: task-<N>-brief.md inside the dir sdd-workspace resolves through ai-path sdd.
 # (per plan and per worktree; concurrent runs of the SAME plan in the same
 # working tree share it).
 set -euo pipefail

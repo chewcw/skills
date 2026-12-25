@@ -68,17 +68,20 @@ if ! command -v uvx >/dev/null 2>&1; then
   exit 1
 fi
 dir=$(uvx --from chewcw-ai-path@latest ai-path sdd --name "$slug")
-# In a linked worktree, print the path through this checkout when its .ai
-# link resolves to the same .ai dir the resolver answered with. Paths derived
-# from this output then start inside this checkout. A physical-path print
-# would resolve the link back to the main checkout root.
+# In a linked worktree, print the path through this checkout when its ai
+# root link resolves to the same ai root the resolver answered with. Paths
+# derived from this output then start inside this checkout. A physical-path
+# print would resolve the link back to the main checkout root.
 git_dir=$(git rev-parse --path-format=absolute --git-dir 2>/dev/null || true)
 git_common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
 if [ -n "$git_dir" ] && [ "$git_dir" != "$git_common" ]; then
   toplevel=$(git rev-parse --show-toplevel 2>/dev/null || true)
-  if [ -n "$toplevel" ] && [ -d "$toplevel/.ai" ] \
-    && [ "$(cd "$toplevel/.ai" && pwd -P)" = "$(dirname "$(dirname "$dir")")" ]; then
-    dir="$toplevel/.ai/sdd/$slug"
+  ai_root=$(dirname "$(dirname "$dir")")
+  ai_name=$(basename "$ai_root")
+  tail=${dir#"$ai_root"/}
+  if [ -n "$toplevel" ] && [ -d "$toplevel/$ai_name" ] && [ "$tail" != "$dir" ] \
+    && [ "$(cd "$toplevel/$ai_name" && pwd -P)" = "$ai_root" ]; then
+    dir="$toplevel/$ai_name/$tail"
   fi
 fi
 if [ "$archive" -eq 1 ]; then
