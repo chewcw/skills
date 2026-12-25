@@ -5,8 +5,9 @@ Read `executing-plans` SKILL.md Steps 1.0-1.4 now and execute them in order. Tha
 1. Run the Step 1.1 detection commands (`GIT_DIR` vs `GIT_COMMON`, submodule guard, `BRANCH`, `STATUS`).
 2. Apply the Step 1.0 skip table (existing worktree, harness-owned workspace, declared preference, non-interactive run). A non-interactive run takes the default: option 2, a new branch in place.
 3. Otherwise ask the Step 1.2 block verbatim and act per Step 1.3 (option 1 via `git-worktrees`, option 2 via `git checkout -b`, option 3 in place). Fill `<branch-name>` from Step 1.2.1 — do not invent your own. Default: option 2, a new branch in place.
-4. Run Steps 2-3 of `git-worktrees` (Project Setup and its clean-baseline step) regardless of the option you chose.
-5. Emit the Step 1.4 `Isolated: ...` line in transcript before doing anything else.
+4. A saved `Isolation:` line in the scratch ledger counts as the Step 1.2 answer. Act per Step 1.3 and still emit the `Isolated:` line.
+5. Run Steps 2-3 of `git-worktrees` (Project Setup and its clean-baseline step) regardless of the option you chose.
+6. Emit the Step 1.4 `Isolated: ...` line in transcript before doing anything else.
 
 Gate: do not run `scripts/sdd-workspace`, ledger check, plan read, pre-flight scan, or `task-brief` until the `Isolated:` line exists. One exception runs before it: read the `issue:` field from `00-index.md` frontmatter for Claim first above, and nothing else from the plan. Never start implementation on `main` / `master` / `develop` without explicit consent from your human partner.
 
