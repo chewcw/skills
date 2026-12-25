@@ -66,16 +66,16 @@ Why: two masters produce two truths, and the reconciliation becomes the product.
 # Requirements
 
 ## Functional
-| Id | Requirement | Acceptance criterion | Source |
-|---|---|---|---|
-| RQ-01 | See the current state of every machine on a line | A tile changes within 5s of a machine state change | concept note |
-| RQ-02 | Record a downtime reason per stop | A stop has one reason from a fixed list, entered at the line | concept note |
-| RQ-03 | Locate an open batch on the line | A batch number returns its current station and last event | concept note |
-| RQ-04 | Produce the weekly production report | Report matches the shift records for the same week | plant manager |
-| RQ-05 | Calculate OEE per line per shift | Figure equals the manual calculation for a test week | plant manager |
-| RQ-06 | Raise a quality defect against a batch | A defect reaches the quality queue before batch close | quality engineer |
-| RQ-07 | Read orders and materials from SAP | Order number resolves to material, quantity, due date | IT lead |
-| RQ-08 | Feed quality results back to the line | A released batch shows its result on the line screen | concept note |
+| Id | Requirement | Acceptance criterion | Source | Release |
+|---|---|---|---|---|
+| RQ-01 | See the current state of every machine on a line | A tile changes within 5s of a machine state change | concept note | REL-1 |
+| RQ-02 | Record a downtime reason per stop | A stop has one reason from a fixed list, entered at the line | concept note | REL-1 |
+| RQ-03 | Locate an open batch on the line | A batch number returns its current station and last event | concept note | REL-1 |
+| RQ-04 | Produce the weekly production report | Report matches the shift records for the same week | plant manager | REL-2 |
+| RQ-05 | Calculate OEE per line per shift | Figure equals the manual calculation for a test week | plant manager | REL-2 |
+| RQ-06 | Raise a quality defect against a batch | A defect reaches the quality queue before batch close | quality engineer | REL-3 |
+| RQ-07 | Read orders and materials from SAP | Order number resolves to material, quantity, due date | IT lead | REL-2 |
+| RQ-08 | Feed quality results back to the line | A released batch shows its result on the line screen | concept note | REL-3 |
 
 ## Non-functional
 | Id | Target | Value |
