@@ -235,24 +235,15 @@ function variantTitle(id) {
 
 function copyFeedback() {
   var text = buildFeedbackText();
-  function fallbackCopy() {
-    var ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    var ok = false;
-    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-    document.body.removeChild(ta);
-    setStatus(ok ? "Feedback copied. Paste it into the chat." : "Copy failed; use Export feedback.", !ok);
+  function copyFailed() {
+    setStatus("Copy failed. Use Export feedback to save the feedback as a file.", true);
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function () {
       setStatus("Feedback copied. Paste it into the chat.");
-    }, fallbackCopy);
+    }, copyFailed);
   } else {
-    fallbackCopy();
+    copyFailed();
   }
 }
 
