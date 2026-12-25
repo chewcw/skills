@@ -1174,9 +1174,15 @@ def check(pack_dir):
     eidx, ebody = section(texts["03-architecture.md"], r"^\s*#+\s*data")
     eoff = (eidx + 1) if eidx is not None else 0
     existing, new_entities = [], []
+    reported_state = False
     for _lineno, cidx2, rows in named_tables(ebody, "entity", offset=eoff):
         ent, state = pick(cidx2, "entity"), pick(cidx2, "new or existing")
         if state is None:
+            if ent is not None and not reported_state:
+                findings.append(Finding(
+                    "03-architecture.md", eoff, "DATA_STATE_MISSING",
+                    "`03 § Data` carries no `New or existing` column; mark each entity new or existing"))
+                reported_state = True
             continue
         existing.extend(cell(r, ent) for r in rows
                         if cell(r, ent) and cell(r, state).strip().lower().startswith("existing"))
