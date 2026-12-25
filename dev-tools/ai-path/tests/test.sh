@@ -59,7 +59,7 @@ contains "not a git repository" "$err" "outside a repo names the reason"
 
 repo
 run --version
-check "version prints" "$out" "0.12.0"
+check "version prints" "$out" "0.13.0"
 want="$out"
 out=$(PYTHONPATH="$here/.." python3 -m ai_path --version 2>"$tmp/err"); code=$?
 check "module version exits 0" "$code" "0"
@@ -561,7 +561,7 @@ check "put writes a kind with no frontmatter contract" "$code" "0"
 
 readme=$(cat "$here/../README.md" 2>/dev/null)
 [ -f "$here/../pyproject.toml" ] && ok "pyproject exists" || bad "pyproject exists"
-check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.12.0"
+check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.13.0"
 for word in docs env ai-write "--version" glossary; do
   contains "$word" "$readme" "the README names $word"
 done
