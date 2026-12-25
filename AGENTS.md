@@ -17,6 +17,18 @@
   - If yes, add the check and a test that proves the check can fail.
   - If no, keep the rule in prose and say why a script cannot check it.
 
+## No backward compatibility
+
+- When a change renames or moves a name, path, field, format, flag, or tool interface, update every caller, test, doc, and vendored copy in the same change.
+- Delete the old form in that change.
+- Break the old form cleanly. Do not keep an alias, a shim, a dual path, an old-and-new branch, a deprecation period, or a fallback default to protect old callers.
+- Do not add a fallback, a default, or a try-old-first branch just because old input, old files, or old callers might exist.
+- Old input that the new form no longer accepts fails with a clear error.
+- Add no migration shim and no old-format reader unless the user or an approved spec asks for one by name.
+- If keeping the old form looks necessary for safety or for published users, stop and put the trade-off in the spec. Do not add compat code on your own.
+- For `dev-tools/`, a dropped or renamed public name or a changed default takes the existing major bump kind. The bump replaces a compat shim. It does not sit beside one.
+- This rule lives in prose only. A script cannot tell a compat shim from a real fallback or error handling. A keyword ban on "fallback" would also hit the skill-not-installed fallback this file already requires.
+
 ## Two directories
 
 - `skills/` holds every skill. `dev-tools/` holds the Python tools the skills call.
