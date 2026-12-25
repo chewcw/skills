@@ -144,7 +144,7 @@ Print this command. Do not run it.
 
 `plannotator annotate "<plan-dir>" --gate --json`
 
-The agent does not see that result. It reaches you only when the user brings the JSON or the feedback back in chat, or names a result file path. Apply feedback brought back before execution to the plan files. Run the plan check, seal again, and rebuild the review page before any move.
+Show the user these steps: run the command in your terminal, approve or comment, then paste the JSON or feedback into this chat. Apply pasted feedback to the plan files, reseal, and rebuild the review page before any move.
 
 The handoff question stays the approval point. With no human, run no prompt. Report the took line. Do not start execution without the handoff answer.
 
