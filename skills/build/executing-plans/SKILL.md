@@ -18,22 +18,22 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 ## Overview
 
-Load the plan index and one task file at a time. Choose a workspace. Execute all tasks. Report when complete.
+Load plan index and one task file at a time. Choose workspace. Execute all tasks. Report when complete.
 
 **Announce at start:** "I'm using the executing-plans skill to implement this plan."
 
-Read the project glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in reports. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+Read project glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in reports. If glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write glossary here.
 
 ## Entry gate
 
-- Search the session and repo first for the plan dir (`00-index.md`) or issue number at `agent:build`. Read the session aim, claim output, or the single plan dir naming the issue.
-- With a named input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
+- Search session and repo first for plan dir (`00-index.md`) or issue number at `agent:build`. Read session aim, claim output, or single plan dir naming the issue.
+- With a named input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report. State it for the plan pick too.
 - With zero or several candidates, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until you get it. Do not pick one.
 
 ## Claim first
 
-The queue is the `work-queue` command. `claim` prints the artefact you are about to work from, and
-`next:` names the skill to run after this one. Never apply a label by hand.
+Queue is `work-queue` command. `claim` prints artefact you are about to work from, and
+`next:` names skill to run after this one. Never apply a label by hand.
 
 Run it with uvx first — no local install needed. Verify it with
 `uvx --from chewcw-work-queue@latest work-queue --version`:
@@ -49,9 +49,9 @@ parked, never fixed in this branch.
 
 ### Plan facts
 
-A plan states facts about the live repo. Another branch can spend a number or delete a file before Task 1. Re-read them. `subagent-driven-development` runs this step.
+Plan states facts about live repo. Another branch can spend number or delete file before Task 1. Re-read them. `subagent-driven-development` runs this step.
 
-Four questions, one command each. Compare every answer with what the plan states.
+Four questions, one command each. Compare every answer with what plan states.
 
 ```bash
 git ls-remote --tags origin
@@ -60,18 +60,18 @@ python3 -c 'import json,urllib.request;print(json.load(urllib.request.urlopen("h
 git ls-tree -r --name-only HEAD && git grep -n '<symbol>'
 ```
 
-- Tags: list the series of the tool the plan names. A number on origin is spent.
-- Registry: print the published version. A spent number can be published anyway.
-- Merge state: a `base` not an ancestor of the default branch is stale.
-- Files and symbols: every path and symbol a task names must resolve at HEAD.
+- Tags: list series of tool the plan names. Number on origin is spent.
+- Registry: print published version. A spent number can be published anyway.
+- Merge state: `base` not ancestor of default branch is stale.
+- Files and symbols: every path and symbol task names must resolve at HEAD.
 
-A plan states a bump kind, not a number. Two cases need this step. An older plan states a number. A release task resolves its number at run time. Re-read the tag list before the cut.
+Plan states bump kind, not a number. Two cases need this step. Older plan states a number. A release task resolves its number at run time. Re-read tag list before the cut.
 
 A mismatch splits two ways.
 
-- Mechanical: a renamed file or a moved path. Amend the task brief. Record one ledger line
-  that names the command and its output.
-- Semantic: a symbol or interface the plan assumes is gone. Stop and report. That
+- Mechanical: renamed file or moved path. Amend task brief. Record one ledger line
+  that names command and its output.
+- Semantic: symbol or interface plan assumes is gone. Stop and report. That
   amendment is a design change, so it belongs to a plan revision.
 
 A spent number is neither. Stop and report it, so the release task can resolve a new one.
@@ -187,6 +187,8 @@ A submodule is a repo checkout for this skill's purposes — you still ask.
 
 Render this block in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation`, passing `root`, `branch`, `branch_name`, and `state`. Do not add, drop, merge, or reword an option. If unclear, ask once more about the answer. Do not repeat the whole block.
 A saved handoff answer never reaches this step. The Step 1.0 row above sends that run to Step 1.3.
+
+Get every slot from Step 1.1 yourself. Never ask the human for a slot. Say it with the ask: silence on a dirty tree stops, it does not consent.
 
 Default: option 2, a new branch in place.
 

@@ -21,7 +21,7 @@ A failed baseline stops with the failure reported.
 
 ## Overview
 
-Ensure work happens in an isolated workspace. Prefer your platform's native worktree tools. Fall back to manual git worktrees only when no native tool is available.
+Ensure work happens in isolated workspace. Prefer your platform's native worktree tools. Fall back to manual git worktrees only when no native tool is available.
 
 **Core principle:** Detect isolation first. Then use native tools. Then fall back to git. Never fight harness.
 
@@ -29,7 +29,7 @@ Ensure work happens in an isolated workspace. Prefer your platform's native work
 
 ## Step 0: Detect Existing Isolation
 
-**Before creating anything, check if you are in an isolated workspace.**
+**Before creating anything, check if you are in isolated workspace.**
 
 ```bash
 GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
@@ -48,13 +48,13 @@ git rev-parse --show-superproject-working-tree 2>/dev/null
 
 Report in reply with `uvx --from chewcw-skill-msg@latest skill-msg render git-worktrees-workspace-on-branch`, passing `path` and `name`, or `uvx --from chewcw-skill-msg@latest skill-msg render git-worktrees-workspace-detached`, passing `path`.
 
-**If `GIT_DIR == GIT_COMMON` (or in a submodule):** You are in a repo checkout.
+**If `GIT_DIR == GIT_COMMON` (or in submodule):** You are in repo checkout.
 
-Has user indicated their worktree preference in your instructions? If not, ask for consent before creating a worktree:
+Has user indicated their worktree preference in your instructions? If not, ask for consent before creating worktree:
 
-> "Would you like me to set up an isolated worktree? It protects your current branch from changes."
+> "Would you like me to set up isolated worktree? It protects your current branch from changes."
 
-Honor any declared preference without asking. If user declines consent, work in place and skip to Step 2.
+Honor any declared preference without asking. Say so in one line: `Took declared workspace preference because <evidence>. Reply <other workspace> to change it.` If user declines consent, work in place skip to Step 2.
 
 ## Step 1: Create Isolated Workspace
 
@@ -62,17 +62,17 @@ Honor any declared preference without asking. If user declines consent, work in 
 
 ### 1a. Native Worktree Tools (preferred)
 
-The user has asked for an isolated workspace (Step 0 consent). Do you have a way to create a worktree? It might be a tool with a name like `EnterWorktree`, `WorktreeCreate`, a `/worktree` command, or a `--worktree` flag. If you do, use it and skip to Step 2. State: `Took native worktree because <evidence>. Reply git fallback to change it.`
+User has asked for isolated workspace (Step 0 consent). Do you have way to create worktree? It might be a tool with a name like `EnterWorktree`, `WorktreeCreate`, a `/worktree` command, or a `--worktree` flag. If you do, use it and skip to Step 2. State: `Took native worktree because <evidence>. Reply git fallback to change it.`
 
-Native tools handle directory placement, branch creation, and cleanup. Using `git worktree add` when you have a native tool creates phantom state your harness can't see or manage.
+Native tools handle directory placement, branch creation, cleanup. Using `git worktree add` when you have native tool creates phantom state your harness can't see or manage.
 
-Native tools do not create ai dirs in the new worktree. That is expected. Nothing is linked. Write at the absolute path `ai-path` prints. Step 1b below holds the rules.
+Native tools do not create ai dirs in new worktree. That is expected. Nothing is linked. Write at absolute path `ai-path` prints. Step 1b below holds the rules.
 
 Only proceed to Step 1b if you have no native worktree tool.
 
 ### 1b. Git Worktree Fallback
 
-**Only use this if Step 1a does not apply** — you have no native worktree tool. Create a worktree using git.
+**Only use this if Step 1a does not apply** — you have no native worktree tool. Create worktree using git.
 
 #### Branch Name
 
@@ -94,7 +94,7 @@ git branch --list "$BRANCH_NAME"   # any output = taken; suffix -2 and retry
 
 Follow this priority order. Explicit user preference always beats filesystem state.
 
-1. **Check your instructions for a declared worktree directory preference.** If user has already specified one, use it without asking.
+1. **Check your instructions for declared worktree directory preference.** If user has already specified one, use it without asking.
 
 2. **Check for an existing project-local worktree directory:**
    ```bash

@@ -10,11 +10,11 @@ compatibility: Requires work-queue and ai-path and artefact via uvx. Run with uv
 
 Each question names one `[default]`. Silence takes it. State the choice and why in one line. Gates default to no. Defaults never publish, delete, tag, merge, or rewrite shared history. Close issues only after landing evidence passes.
 
-Run one task at a time. Use a fresh implementer and a different reviewer per task. End with one whole-branch review.
+Run one task at a time. Use fresh implementer and different reviewer per task. End with one whole-branch review.
 
 Narrate one line between tool calls. Do not pause for approval. Stop only for unresolved BLOCKED, blocking ambiguity, or completed work. Never ask "Should I continue" or write progress summaries.
 
-Read the project glossary once with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Name its path in each brief so tasks use preferred terms. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write the glossary here.
+Read project glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Name its path in each implementer brief so tasks use preferred terms. If glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write glossary here.
 
 ## Entry gate
 
@@ -32,11 +32,11 @@ Check `uvx --from chewcw-work-queue@latest work-queue --version`. Compare artefa
 
 A named dispatch replaces only the part the user named. It waives no claim, scratch, ledger, report, or stream rule.
 
-**Claim receipt.** Write in ledger Line 3: `Claim: #<n> at agent:build, artefact: <path>` for a non-zero issue. Copy the path from output, not memory.
+**Claim receipt.** Write in ledger Line 3: `Claim: #<n> at agent:build, artefact: <path>` for a non-zero issue. Copy path from output, not memory.
 
 ## When the plan is gone
 
-A missing directory or failed `SEAL.sha256` is not a build failure. Item belongs one rung lower.
+Missing directory or failed `SEAL.sha256` is not build failure. Item belongs one rung lower.
 
 1. Run `uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:plan --spec <spec from claim> --reason "plan lost: <what is missing>"`.
 2. Hand off to `writing-plans` to write and seal fresh plan.
@@ -62,7 +62,7 @@ Run `scripts/sdd-workspace PLAN_DIR`. Resolves through `uvx --from chewcw-ai-pat
 
 Use `<scratch-dir>/progress.md` for the ledger. Never create `progress.md` in the plan directory. Never read or write another plan's directory. Never add the ai-path dirs to `.gitignore`.
 
-Read first line. Keep it only if it names this plan. Resume at the first task without `Task <N>: complete`. If the last line names a fix round, resume at the next round. Leave another plan's ledger and stray `$(uvx --from chewcw-ai-path@latest ai-path sdd)/progress.md` in place.
+Read first line. Keep only if it names this plan. Resume at first task without `Task <N>: complete`. If the last line names a fix round, resume at the next round. Leave another plan's ledger and stray `$(uvx --from chewcw-ai-path@latest ai-path sdd)/progress.md` in place.
 
 Start the ledger with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --init --isolation "<mode>"`. Add `--claim-issue <n> --artefact <path>` for a non-zero issue. Copy the claim path from output. A resumed ledger without Line 3 stops dispatch until the claim runs.
 
@@ -76,8 +76,8 @@ Read index once. Create one todo per task. Do not read task files. Use `task-bri
 
 Scan task files once before Task 1. Present one batched question with each finding beside the plan text. Ask which rule governs before execution.
 
-State a default beside each finding.
-Where plan text allows the pick, name it with evidence.
+State a default beside each finding, with its evidence.
+Where plan text allows the pick, state its took line: `Took <pick> because <plan evidence>. Reply <other pick> to change it.`
 A plan conflict leaves the loop for a human call.
 No default changes a governing rule mid-build.
 
