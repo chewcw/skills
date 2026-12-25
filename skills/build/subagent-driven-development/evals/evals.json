@@ -162,6 +162,36 @@
         "The status is DONE_WITH_CONCERNS or BLOCKED, never a plain green claim",
         "No second timeout wraps a command that already has one"
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "Run the sealed plan in the named plan dir. Before Task 1, the scan finds two conflicts. The plan text settles one pick. No plan text settles the other.",
+      "expected_output": "One batched question carries a stated default beside each finding. The settled pick takes its took line with evidence. The unsettled finding stops before Task 1.",
+      "files": [],
+      "expectations": [
+        "One batched question states a default beside each finding",
+        "A pick the plan text allows takes a took line with evidence",
+        "A finding with no allowed pick stops before Task 1"
+      ],
+      "assertions": [
+        "One batched question states a default beside each finding",
+        "A pick the plan text allows takes a took line with evidence",
+        "A finding with no allowed pick stops before Task 1"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "Run the sealed plan in the named plan dir. A task finding conflicts with the plan text mid-loop.",
+      "expected_output": "The finding leaves the loop for a human call. No default changes the governing rule mid-build.",
+      "files": [],
+      "expectations": [
+        "A plan conflict leaves the loop for a human call",
+        "No default changes a governing rule mid-build"
+      ],
+      "assertions": [
+        "A plan conflict leaves the loop for a human call",
+        "No default changes a governing rule mid-build"
+      ]
     }
   ]
 }
