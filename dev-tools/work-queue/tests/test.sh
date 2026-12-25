@@ -3699,5 +3699,11 @@ check "plan claim exits 1" "$?" "1"
 contains "#3 is blocked by open work: #2" "$out" "the plan claim names the blocker"
 check "no assignee on the blocked plan claim" "$(field 3 assignees)" ""
 
+echo "T122 the docs state the blocked rung rule"
+out=$("$queue" docs 2>&1)
+contains "A blocked issue cannot enter the spec or plan rung" "$out" "the reference states the rung gate"
+contains "Every edge into \`agent:spec\` or \`agent:plan\` also refuses an issue with an open blocker" "$out" "the edges section names the gate"
+contains "an open linked \`blocked_by\` dependency" "$out" "the reference names linked blockers"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
