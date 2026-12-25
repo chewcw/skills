@@ -155,51 +155,9 @@ Moved to references/plan-details.md.
 
 Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then move the issue if it has one. Follow the Plan review gate above. Recommend, per `references/plan-details.md`.
 
-Detect the isolation state before you render. Read `executing-plans` Steps 1.0, 1.1, 1.2, and 1.2.1 now. If that skill is not installed, run the detection commands in this step yourself.
+Ask execution and isolation in one combined block. Render it with `skill-msg render writing-plans-execution-handoff`. The reply holds one execution letter and one isolation number. Detection, block shape, reply handling, and ledger saves live in `references/plan-details.md` under Execution Handoff detail. That detail also holds the skip rules and the saved phrase for each skip case. It needs no other skill installed. Save both picks in the scratch ledger before execution starts.
 
-```bash
-GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
-GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
-BRANCH=$(git branch --show-current)
-STATUS=$(git status --porcelain | wc -l)
-ROOT=$(git rev-parse --show-toplevel)
-```
-
-Name the branch before you ask. Use the Step 1.2.1 rule in `executing-plans`. Fall back to `<type>/<feature-name>` from the plan dir name. Use `feat` as the type. Use `fix` for a plan whose goal is a bug fix.
-
-Apply the Step 1.0 skip table from `executing-plans` to this state. When a skip row holds, pass `isolation_block` as empty. Pass `iso_reply_line` as `Reply A or B. Silence takes the recommended option.` Save the took isolation phrase from the table row.
-
-When no skip row holds, build `isolation_block` in this shape. Start the value with a blank line. Use the detection values in the state line. Write `clean` for a count of 0. Write `<N> uncommitted files` for any other count.
-
-```text
-How should this plan's work be isolated? Current state: <root> on branch `<branch>` (<state>).
-
-- **1:** Worktree (location per `git-worktrees`, fallback `.worktrees/<branch-name>` if skill not found) — your current branch and working directory stay untouched; the code lands in a second checkout
-- **2:** New branch in place [default] — `git checkout -b <branch-name>`; one directory, no second checkout, uncommitted files carry over
-- **3:** Work in place on `<branch>` — no new branch; this is not main/master/develop
-```
-
-On `main`, `master`, or `develop`, render the protected line from `executing-plans-isolation-protected` after the state line. Omit choice 3 in that case. Pass `iso_reply_line` as `Reply with one execution letter and one isolation number, such as B 2. Silence takes the recommended option and isolation choice 2.`
-
-Print the handoff question with `skill-msg render writing-plans-execution-handoff`, passing `plan_path`, `recommended`, `why`, `a_default`, `b_default`, `isolation_block`, and `iso_reply_line`, only when a human is present.
-
-Pass `why` as evidence. Pass ` [default]` in pick suffix, blank otherwise.
-
-Take one letter for execution and one number for isolation from the reply. A reply with one part leaves the other part at its default. Silence takes both defaults. An unclear part gets one short ask about that part alone.
-
-Save both picks in the scratch ledger before execution starts. Run `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --init --isolation "<phrase>"`. Use `worktree at <path>` for choice 1. Use `new branch <branch-name> in place` for choice 2 and for a skip row default. Use `none, working in place on <branch>` for choice 3. Append one line `Execution: <pick>` to the same ledger file.
-
-The pasted-approval path renders no handoff block. It saves the recommended execution pick and isolation choice 2 in the same ledger shape.
-
-**Executor contract (both options):**
-- Claim at `agent:build` before Task 1 when `issue:` is non-zero. Each execution skill states its exact claim form.
-- The orchestrator loads only `00-index.md` and the scratch dir's `progress.md` (`$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`). It never loads all task files at once.
-- Each task gets fresh context: index (Global Constraints, Conventions) plus that task file.
-- A task agent commits and reports at most 10 lines: done or blocked, deviations, interface differences.
-- The orchestrator appends that report to the scratch dir's `progress.md`. It never edits plan files.
-- If a deviation changes an interface a later task consumes, stop and tell the user. Re-plan only the affected task files and re-seal.
-- If the spec's `revision` is higher than the index's, or its `base` moved under `touches`, re-plan and re-seal those task files. Untouched tasks keep their files. Re-planning all is the fallback.
-- Inline execution follows this rule. Finish a task. Write its progress entry. Read only the next task file.
+**Executor contract (both options):** Moved to references/plan-details.md.
 
 **If Subagent-Driven chosen:** REQUIRED SUB-SKILL: subagent-driven-development. Fresh subagent per task and two-stage review. If not installed, execute inline per the task file steps.
 
