@@ -1,0 +1,32 @@
+[
+  {
+    "query": "Provision infrastructure and walk me through every dashboard for API keys",
+    "should_trigger": true,
+    "owner": "wizard"
+  },
+  {
+    "query": "Set up CI secrets for this repo step by step in my browser",
+    "should_trigger": true,
+    "owner": "wizard"
+  },
+  {
+    "query": "Run a one-off migration with manual switch flips in order",
+    "should_trigger": true,
+    "owner": "wizard"
+  },
+  {
+    "query": "Add a unit test for the parser",
+    "should_trigger": false,
+    "owner": "wizard"
+  },
+  {
+    "query": "Decide the scope for the checkout feature",
+    "should_trigger": false,
+    "owner": "wizard"
+  },
+  {
+    "query": "Create the .env file from .env.example with local defaults",
+    "should_trigger": false,
+    "owner": "wizard"
+  }
+]
