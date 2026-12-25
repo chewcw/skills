@@ -514,6 +514,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "names the timeout value for this task",
             "report the blocked command and stop",
             "Never report the full suite green after a timeout",
+            "unless an exception covers it",
+            "before writing new code",
         ],
     },
     "executing-plans": {
@@ -532,6 +534,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "uvx --from chewcw-artefact@latest artefact plan verify",
             "report the blocked command and stop",
             "Never report the full suite green after a timeout",
+            "unless an exception covers it",
         ],
     },
     "intent-to-scopes": {

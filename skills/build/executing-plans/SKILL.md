@@ -271,22 +271,21 @@ report the failures and ask whether to proceed.
 
 #### Step 1.4: Restate the Choice
 
-State the decision in the transcript. Later steps rely on it:
+State the decision in the transcript:
 
-Render the isolation line in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, or `none, working in place on <branch>`. For a worktree, use the `git-worktrees` path, or `.worktrees/<branch-name>` if that skill is not found.
+Render the isolation line in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, or `none, working in place on <branch>`. For a worktree, use `git-worktrees` or `.worktrees/<branch-name>`.
 
 The main checkout's `.ai/` holds every plan and every spec.
 Never delete or move it. Clear scratch only under `.ai/sdd/<plan-name>/`.
 
-Skip this line only in a case Step 1.0 already covered — and then say which
-skip condition applied.
+Skip only for a Step 1.0 condition. Say which one applied.
 
 ### Step 2: Load and Review Plan
 
 1. Read the plan directory (`$(uvx --from chewcw-ai-path@latest ai-path plans)/<plan-name>`): start with `00-index.md` (goal, constraints, conventions, task table)
 2. Review critically — identify any questions or concerns about the plan
 3. If concerns: Raise them with your human partner before starting
-4. If no concerns: Run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`. Fix the failed files as it prints, then create todos for the plan's tasks and proceed
+4. If no concerns: Run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`. Fix failed files as printed, create todos, and proceed
 
 ### Step 3: Execute Tasks
 
@@ -296,6 +295,7 @@ For each task:
 3. Follow each step (the task file has bite-sized steps)
 4. Run verifications as specified, under the dispatch timeout
 5. Record `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --task <N> --status complete --note "<summary>"`, then mark as completed
+6. Before marking a task complete, delete each new comment unless an exception covers it. Reuse existing code and the standard library before writing new code.
 
 The plan index Decisions line may name an Accepted ADR. A conflict with that ADR stops the task. A missing ADR file stops the task too. Escalate both cases to the human. Edit no ADR file.
 

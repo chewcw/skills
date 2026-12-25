@@ -120,6 +120,8 @@ on one command. On timeout, report the blocked command and stop. Use
 `DONE_WITH_CONCERNS` only when the rest of the work is complete and
 focused runs prove it. Otherwise report `BLOCKED`.
 Never report the full suite green after a timeout.
+Did I delete each new comment unless an exception covers it, or code can say it alone?
+Did I reuse existing code and the standard library before writing new code?
 MD
 
 cat > "$tmp/skills/build/executing-plans/SKILL.md" <<'MD'
@@ -145,6 +147,7 @@ MD
 printf '%s\n' \
   'On timeout, report the blocked command and stop.' \
   'Never report the full suite green after a timeout.' \
+  'Before marking a task complete, delete each new comment unless an exception covers it.' \
   >> "$tmp/skills/build/executing-plans/SKILL.md"
 
 cat > "$tmp/skills/build/git-worktrees/SKILL.md" <<'MD'
@@ -474,6 +477,20 @@ grep -v "same dispatch shape" "$pristine/skills/build/subagent-driven-developmen
   > "$tmp/skills/build/subagent-driven-development/SKILL.md"
 run_gate; check "missing dispatch-shape contract fails the gate" "$code" "1"
 check_contains "failure names the lost dispatch-shape contract" "$out" "same dispatch shape"
+restore
+
+# Comment test contract: the implementer prompt loses its comment-test line.
+grep -v "unless an exception covers it" "$pristine/skills/build/subagent-driven-development/implementer-prompt.md" \
+  > "$tmp/skills/build/subagent-driven-development/implementer-prompt.md"
+run_gate; check "missing comment-test contract fails the gate" "$code" "1"
+check_contains "failure reports a lost contract token" "$out" "behaviour contract lost"
+restore
+
+# Executing-plans loses its comment-test contract.
+grep -v "unless an exception covers it" "$pristine/skills/build/executing-plans/SKILL.md" \
+  > "$tmp/skills/build/executing-plans/SKILL.md"
+run_gate; check "missing executing comment-test contract fails the gate" "$code" "1"
+check_contains "failure reports a lost contract token" "$out" "behaviour contract lost"
 restore
 
 # STE prose ratchet: a semicolon in a skill file fails, and a baseline of N
