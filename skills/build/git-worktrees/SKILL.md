@@ -44,7 +44,7 @@ BRANCH=$(git branch --show-current)
 git rev-parse --show-superproject-working-tree 2>/dev/null
 ```
 
-**If `GIT_DIR != GIT_COMMON` (and not a submodule):** You are in a linked worktree. Skip to Step 2 (Project Setup). Do NOT create another worktree.
+**If `GIT_DIR != GIT_COMMON` (and not a submodule):** You are in linked worktree. Skip to Step 2 (Project Setup). Do NOT create another worktree.
 
 Report in reply with `uvx --from chewcw-skill-msg@latest skill-msg render git-worktrees-workspace-on-branch`, passing `path` and `name`, or `uvx --from chewcw-skill-msg@latest skill-msg render git-worktrees-workspace-detached`, passing `path`.
 
@@ -54,7 +54,7 @@ Has user indicated their worktree preference in your instructions? If not, ask f
 
 > "Would you like me to set up isolated worktree? It protects your current branch from changes."
 
-Honor any declared preference without asking. Say so in one line: `Took declared workspace preference because <evidence>. Reply <other workspace> to change it.` It wins over filesystem state. If user declines consent, work in place skip to Step 2.
+Honor any declared preference without asking. Say so in one line: `Took declared workspace preference because instructions declare it and it wins over filesystem state. Reply <other workspace> to change it.` It wins over filesystem state. If user declines consent, work in place skip to Step 2.
 
 ## Step 1: Create Isolated Workspace
 
@@ -66,7 +66,7 @@ User has asked for isolated workspace (Step 0 consent). Do you have way to creat
 
 Native tools handle directory placement, branch creation, cleanup. Using `git worktree add` when you have native tool creates phantom state your harness can't see or manage.
 
-Native tools do not create ai dirs in new worktree. That is expected. Nothing is linked. Write at absolute path `ai-path` prints. Step 1b below holds the rules.
+Native tools do not create ai dirs in new worktree. That is expected. Nothing is linked. Write at absolute path `ai-path` prints. Step 1b below holds rules.
 
 Only proceed Step 1b if you have no native worktree tool.
 
@@ -127,13 +127,13 @@ path="$LOCATION/$BRANCH_NAME"
 git worktree add "$path" -b "$BRANCH_NAME"
 ```
 
-A typed branch name nests one level: `.worktrees/feat/answer-reference-links`.
+Typed branch name nests one level: `.worktrees/feat/answer-reference-links`.
 `git worktree add` creates parent directory, and `git worktree remove`
-takes nested path. Both work. Do not flatten the name to avoid the nesting.
+takes nested path. Both work. Do not flatten name to avoid nesting.
 
 #### Address the parent's state by path, never by link
 
-A fresh worktree has no ai dirs, and that is deliberate. No link to them is created.
+Fresh worktree has no ai dirs, and that is deliberate. No link to them is created.
 
 `ai-path` resolves plan, spec and scratch directories in the parent checkout from any working
 directory. So does `work-queue`. Print path and use it:
@@ -149,7 +149,7 @@ Rules:
 - A tool with no `ai-path` gets that absolute path in its command. It never gets a relative ai-dir path.
 - Never create a link, copy, or junction to ai dirs inside the worktree. A link points a throwaway checkout at every plan and spec, and one `rm -rf` clears both. State written inside the worktree dies with it, so say so once and use the absolute path.
 - Do NOT link `node_modules/`, `.venv/`, `__pycache__/`, or build dirs.
-- The cleanup command deletes a worktree under `.worktrees/` and salvages ignored state from it.
+- Cleanup command deletes worktree under `.worktrees/` and salvages ignored state from it.
   Nothing in parent depends on a link.
 
 **Sandbox fallback:** If `git worktree add` fails with a permission error, treat it as a sandbox denial. Tell the user that the sandbox blocked worktree creation, and that you will work in the current directory instead. Then run setup and baseline tests in place.
