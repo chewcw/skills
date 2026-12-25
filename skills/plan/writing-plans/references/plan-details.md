@@ -312,17 +312,26 @@ git rev-parse --show-superproject-working-tree 2>/dev/null
 
 Any superproject output means a submodule. A submodule is not a linked worktree. You still ask in that case.
 
-Name the branch before you ask. Build `<branch-name>` as `<type>/<feature-name>`. Take `<feature-name>` from the plan dir name. Strip a leading date stamp from that name. Use `feat` as the type. Use `fix` for a plan whose goal is a bug fix.
+Name the branch before you ask. Build `<branch-name>` as `<type>/<feature-name>`. For example, `feat/answer-reference-links`.
+Take `<feature-name>` from the plan directory name. Strip leading `YYYY-MM-DD-HHMMSS-` from that name. Strip old-shape `YYYY-MM-DD-` too.
+Use `feat` as the default type. Use `fix` for a bug-fix goal. Use `chore` for docs, tooling, or config work only. Use `hotfix` only for human-partner urgent fixes.
+`refactor` and `docs` are not valid types. Put that work under `chore`.
+No plan directory means slugify the plan title. Lowercase it. Replace every run of non-alphanumeric characters with one `-`. Trim leading and trailing `-`. Cap it at 50 characters.
+Check with `git check-ref-format --branch <branch-name>`. Run `git branch --list <branch-name>` too.
+If taken, append `-2`, then `-3`, until free. Never reuse a taken name.
+Never name a branch `main`, `master`, or `develop`. Never use a bare type with no feature name.
 
 **Skip conditions:** Do not ask the isolation question when a row below holds. This list is the single source for the skip-row phrase. Save the phrase in the row that holds.
 
 - Already in a linked worktree. The test is `GIT_DIR != GIT_COMMON` with no superproject output. Save `worktree at <root>`.
-- Workspace owned by the harness. Examples are a herdr session worktree and a platform throwaway checkout. An environment-managed workspace counts too. Save `worktree at <root>`.
+- Workspace owned by the harness. Examples are a herdr session worktree and a platform throwaway checkout. An environment-managed workspace counts too. Save `harness workspace at <root>`.
 - Preference already declared this session. Examples are "use a worktree" and "just make a branch". "skip worktrees" and "work in place" also count. Save `worktree at <path>` for a worktree preference. Save `new branch <branch-name> in place` for a branch preference. Save `none, working in place on <branch>` for an in-place preference.
+- Saved answer in the scratch ledger. The scratch `progress.md` holds an `Isolation:` line. Save that saved phrase unchanged.
 - Non-interactive run. No human is present to answer. Save `new branch <branch-name> in place`.
 - Clean tree off a protected branch. The status count is 0. The branch is not `main`, `master`, or `develop`. Save `new branch <branch-name> in place`.
 
 When a skip row holds, pass `isolation_block` as empty. Pass `iso_reply_line` as `Reply A or B. Silence takes the recommended option.` Save the phrase from the row that holds.
+For `worktree at <path>`, `<path>` is the `git-worktrees` fallback path. Execution may restate a native path in its `Isolated:` line.
 
 When no skip row holds, build `isolation_block` in this shape. Start the value with a blank line. Use the detection values in the state line. Write `clean` for a count of 0. Write `<N> uncommitted files` for any other count.
 
@@ -334,13 +343,14 @@ How should this plan's work be isolated? Current state: <root> on branch `<branc
 - **3:** Work in place on `<branch>` — no new branch; this is not main/master/develop
 ```
 
-On `main`, `master`, or `develop`, render the protected line from `executing-plans-isolation-protected` after the state line. Omit choice 3 in that case. Pass `iso_reply_line` as `Reply with one execution letter and one isolation number, such as B 2. Silence takes the recommended option and isolation choice 2.`
+On `main`, `master`, or `develop`, render the protected line from `executing-plans-isolation-protected` after the state line. Omit choice 3 in that case. Pass `iso_reply_line` as "Reply with one execution letter and one isolation number, such as `B 2`. Silence takes the recommended option and isolation choice 2."
 
 Print the handoff question with `skill-msg render writing-plans-execution-handoff`, passing `plan_path`, `recommended`, `why`, `a_default`, `b_default`, `isolation_block`, and `iso_reply_line`, only when a human is present.
 
 Pass `why` as evidence. Pass ` [default]` in pick suffix, blank otherwise.
 
 Take one letter for execution and one number for isolation from the reply. A reply with one part leaves the other part at its default. Silence takes both defaults. An unclear part gets one short ask about that part alone.
+With no human, the took line names the recommended execution pick and isolation choice 2.
 
 Save both picks in the scratch ledger before execution starts. Run `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --init --isolation "<phrase>"`. Use `worktree at <path>` for choice 1. Use `new branch <branch-name> in place` for choice 2. Use `none, working in place on <branch>` for choice 3. Append one line `Execution: <pick>` to the same ledger file.
 
