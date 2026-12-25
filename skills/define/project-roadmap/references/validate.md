@@ -21,7 +21,7 @@ counts, so one table per capability is read in full. `RQ-07 to RQ-10` is read as
 A `Home` must say `REL-<n>` or `every release`. `release 1` names no release and is
 reported, not skipped.
 
-A functional table may carry a `Release` column. A value that names a release (`3`,
+A functional table carries a `Release` column. A value that names a release (`3`,
 `REL-3`) places the requirement, alongside the capability map. A value with no number in
 it (`not scheduled`) is read as a stated reason and left alone. A number that names no
 release places nothing, and the requirement is reported.
@@ -47,7 +47,7 @@ release places nothing, and the requirement is reported.
 | Code | Catches |
 |---|---|
 | `REQ_DANGLING` | a release delivers an `RQ-` that is in no requirements table |
-| `REQ_UNPLACED` | an `RQ-` in no release, through no capability, and in no out-of-scope row |
+| `REQ_UNPLACED` | an `RQ-` with no stated release and no out-of-scope row |
 | `REQ_DOUBLE_PLACED` | one `RQ-` reachable from two releases |
 | `CAP_DANGLING` | a release delivers a `C-` that is in no capability map |
 | `CAP_UNPLACED` | a `C-` delivered by no release and disposed of nowhere |

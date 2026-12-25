@@ -728,17 +728,13 @@ def check_placement(docs, blocks, findings):
             continue
         cell = stated.get(rq, "").strip()
         if cell:
-            # A stated release is authoritative; the capability route is the fallback
-            # for a table that carries no Release column.
+            # A stated release is authoritative. An empty cell places nothing.
             nums = [int(n) for n in re.findall(r"(?:REL-)?(\d+)", cell)]
             if not nums:
                 continue
             placed = {n for n in nums if n in blocks}
         else:
-            placed, _ = placement(rq)
-            for cap in sorted(rq_caps.get(rq, set())):
-                got, _ = placement(cap)
-                placed |= got
+            placed = set()
         if not placed:
             findings.append(Finding(
                 "REQUIREMENTS.md", 0, "REQ_UNPLACED",

@@ -59,12 +59,12 @@ Pallet status and stop reasons for the pilot line.
 REQUIREMENTS = """# Requirements
 
 ## Functional
-| Id | Requirement | Acceptance criterion | Source |
-|---|---|---|---|
-| RQ-01 | See the current state of a scanner | A tile changes within 5s | concept note |
-| RQ-02 | Record a stop reason | One reason from a fixed list | concept note |
-| RQ-03 | Produce the weekly report | Matches the shift records | plant manager |
-| RQ-04 | Track supplier quality | A defect reaches the queue | quality engineer |
+| Id | Requirement | Acceptance criterion | Source | Release |
+|---|---|---|---|---|
+| RQ-01 | See the current state of a scanner | A tile changes within 5s | concept note | 1 |
+| RQ-02 | Record a stop reason | One reason from a fixed list | concept note | 1 |
+| RQ-03 | Produce the weekly report | Matches the shift records | plant manager | 2 |
+| RQ-04 | Track supplier quality | A defect reaches the queue | quality engineer |  |
 
 ## Non-functional
 | Id | Target | Value |
@@ -342,8 +342,13 @@ def bad_id():
 
 @case
 def duplicate_id():
-    return mutate("REQUIREMENTS.md", "| RQ-04 | Track supplier quality",
-                  "| RQ-01 | Track supplier quality"), {"DUPLICATE_ID"}
+    files = mutate("REQUIREMENTS.md", "| RQ-04 | Track supplier quality",
+                   "| RQ-01 | Track supplier quality")
+    # Keep a stated release on the duplicate row so only the duplicate fires.
+    files["REQUIREMENTS.md"] = files["REQUIREMENTS.md"].replace(
+        "| RQ-01 | Track supplier quality | A defect reaches the queue | quality engineer |  |",
+        "| RQ-01 | Track supplier quality | A defect reaches the queue | quality engineer | 1 |")
+    return files, {"DUPLICATE_ID"}
 
 
 # ---------------------------------------------------------------- registration
@@ -365,14 +370,17 @@ def req_unplaced():
 
 @case
 def req_double_placed():
-    return mutate("ROADMAP.md", "**Delivers** C-03.", "**Delivers** C-03, C-01."), \
+    # A stated cell naming two releases is the double placement now.
+    return mutate("REQUIREMENTS.md",
+                  "| RQ-01 | See the current state of a scanner | A tile changes within 5s | concept note | 1 |",
+                  "| RQ-01 | See the current state of a scanner | A tile changes within 5s | concept note | 1, 2 |"), \
         {"REQ_DOUBLE_PLACED"}
 
 
 @case
 def cap_dangling():
     return mutate("ROADMAP.md", "**Delivers** C-03.", "**Delivers** C-09."), \
-        {"CAP_DANGLING", "CAP_UNPLACED", "REQ_UNPLACED"}
+        {"CAP_DANGLING", "CAP_UNPLACED"}
 
 
 @case
@@ -516,7 +524,7 @@ def disposition_dangling():
     files["ROADMAP.md"] = CLOSED_ROADMAP.replace(
         "**Disposition** C-02 — re-homed to REL-2, with the report that gives it a reason.",
         "**Disposition** C-09 — re-homed to REL-2.")
-    return sync(files), {"DISPOSITION_DANGLING", "REQ_DOUBLE_PLACED"}
+    return sync(files), {"DISPOSITION_DANGLING"}
 
 
 @case
@@ -525,7 +533,7 @@ def disposition_target_earlier():
     files["ROADMAP.md"] = CLOSED_ROADMAP.replace(
         "**Disposition** C-02 — re-homed to REL-2, with the report that gives it a reason.",
         "**Disposition** C-02 — re-homed to REL-1.")
-    return sync(files), {"DISPOSITION_TARGET", "REQ_DOUBLE_PLACED"}
+    return sync(files), {"DISPOSITION_TARGET"}
 
 
 @case
@@ -534,7 +542,7 @@ def disposition_target_missing_release():
     files["ROADMAP.md"] = CLOSED_ROADMAP.replace(
         "**Disposition** C-02 — re-homed to REL-2, with the report that gives it a reason.",
         "**Disposition** C-02 — re-homed to REL-9.")
-    return sync(files), {"DISPOSITION_TARGET", "REQ_DOUBLE_PLACED"}
+    return sync(files), {"DISPOSITION_TARGET"}
 
 
 @case
@@ -559,7 +567,7 @@ def disposition_no_target():
 def as_built_orphan():
     files = closed()
     files["ROADMAP.md"] = CLOSED_ROADMAP.replace("**As built** 2026-01-12 — ", "")
-    return sync(files), {"AS_BUILT_ORPHAN", "REQ_DOUBLE_PLACED"}
+    return sync(files), {"AS_BUILT_ORPHAN"}
 
 
 # ---------------------------------------------------------------- requirement tables
@@ -568,8 +576,8 @@ def as_built_orphan():
 def requirements_section_read():
     files = mutate("REQUIREMENTS.md", "## Functional", "## Requirements")
     files["REQUIREMENTS.md"] = files["REQUIREMENTS.md"].replace(
-        "| RQ-04 | Track supplier quality | A defect reaches the queue | quality engineer |",
-        "| RQ-01 | Track supplier quality | A defect reaches the queue | quality engineer |")
+        "| RQ-04 | Track supplier quality | A defect reaches the queue | quality engineer |  |",
+        "| RQ-01 | Track supplier quality | A defect reaches the queue | quality engineer | 1 |")
     return files, {"DUPLICATE_ID"}
 
 
@@ -578,7 +586,7 @@ def requirement_gap_under_requirements_heading():
     files = mutate("REQUIREMENTS.md", "## Functional", "## Requirements")
     text = files["REQUIREMENTS.md"]
     text = text.replace(
-        "| RQ-02 | Record a stop reason | One reason from a fixed list | concept note |\n", "")
+        "| RQ-02 | Record a stop reason | One reason from a fixed list | concept note | 1 |\n", "")
     text = text.replace("| C-02 | Stop capture | Stops attributed | RQ-02 |",
                         "| C-02 | Stop capture | Stops attributed | |")
     files["REQUIREMENTS.md"] = text
@@ -610,7 +618,7 @@ def home_not_a_release():
 @case
 def home_without_delivers():
     return mutate("ROADMAP.md", "**Delivers** C-01, C-02; F-01.\n", ""), \
-        {"REL_NO_FIELD", "FDN_HOME_MISMATCH", "CAP_UNPLACED", "REQ_UNPLACED"}
+        {"REL_NO_FIELD", "FDN_HOME_MISMATCH", "CAP_UNPLACED"}
 
 
 # ---------------------------------------------------------------- release column
@@ -663,6 +671,13 @@ def release_column_beats_capability():
     files["ROADMAP.md"] = files["ROADMAP.md"].replace(
         "**Delivers** C-03.", "**Delivers** C-03, C-01.")
     return files, set()
+
+
+@case
+def no_release_column_places_nothing():
+    files = base()
+    files["REQUIREMENTS.md"] = REQUIREMENTS.replace(" | Release |", "").replace(" | 1 |", " |").replace(" | 2 |", " |").replace(" |  |", " |")
+    return files, {"REQ_UNPLACED"}
 
 
 def main():
