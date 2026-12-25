@@ -143,7 +143,7 @@ Never re-seal a plan that is gone. Re-planning from the spec is the next step.
 
 ### Step 1: Choose the Workspace
 
-Decide where this plan's code gets written **before** touching a file. This skill defines one question with three answers. Every agent asks it the same way.
+Decide where this plan's code gets written **before** touching a file.
 
 **Never start implementation on `main` / `master` / `develop` without your human partner's explicit consent.**
 
@@ -153,13 +153,14 @@ Do **not** ask when any of these hold:
 
 | Condition | Test | Action |
 |---|---|---|
-| Already in a linked worktree | `GIT_DIR != GIT_COMMON` (Step 1.1), and not a submodule | Proceed. Report which worktree |
-| Workspace owned by the harness | herdr session worktree, a platform-provided throwaway checkout, or another environment-managed workspace | Proceed. Report the workspace |
-| Preference already declared | your instructions this session named a mode ("use a worktree", "just make a branch", "skip worktrees") | Honor it verbatim. Do not re-ask |
-| Non-interactive session | CI, `claude -p`, a scheduled run, or any run with no human to answer | Take the default: **option 2, new branch in place**. Report which mode you took and why |
-| Clean tree off a protected branch | git status empty and branch not main, master, or develop | Take option 2, a new branch in place. Report the mode and why |
+| Already in a linked worktree | `GIT_DIR != GIT_COMMON` (Step 1.1), not a submodule | Proceed. Report which worktree |
+| Workspace owned by the harness | herdr worktree, supplied throwaway checkout, or environment-managed workspace | Proceed. Report the workspace |
+| Preference already declared | instructions named a mode ("use a worktree", "just make a branch", "skip worktrees") | Honor it verbatim. Do not re-ask |
+| Isolation answered at the writing-plans handoff | Scratch `progress.md` holds an `Isolation:` line | Proceed in that mode per Step 1.3. Report it. Do not ask |
+| Non-interactive session | CI, `claude -p`, scheduled run, or no human to answer | Take the default: **option 2, new branch in place**. Report mode and why |
+| Clean tree off a protected branch | git status empty and branch not main, master, or develop | Take option 2, a new branch in place. Report mode and why |
 
-State the took line for this pick: `Took <pick> because <evidence>. Reply <other option> to change it.` Dirty tree and protected branch keep the ask. Everything else asks.
+State the took line: `Took <pick> because <evidence>. Reply <other option> to change it.` Dirty tree and protected branch keep the ask. Everything else asks.
 
 #### Step 1.1: Detect Current State
 
@@ -178,21 +179,21 @@ that as an existing worktree, verify:
 git rev-parse --show-superproject-working-tree 2>/dev/null   # any output = submodule, not a worktree
 ```
 
-A submodule is a repo checkout for this skill's purposes — you still ask.
+A submodule still asks.
 
 #### Step 1.2: Ask
 
-Render this block in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation`, passing `root`, `branch`, `branch_name`, and `state`. Do not add, drop, merge, or reword an option. If the answer is unclear, ask once more about the answer itself — do not repeat the whole block.
+Render this block in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation`, passing `root`, `branch`, `branch_name`, and `state`. Do not add, drop, merge, or reword an option. If unclear, ask once more about the answer. Do not repeat the whole block.
+A saved handoff answer never reaches this step. The Step 1.0 row above sends that run to Step 1.3. Map a saved phrase that starts with `worktree`, `new branch`, or `none` to option 1, 2, or 3.
 
 Default: option 2, a new branch in place.
 
 Slot rules:
 
-- `<branch>`: the current branch name. On a detached HEAD, write
-  `detached HEAD` in place of the name.
-- `<N>`: the `git status --porcelain` count from Step 1.1. Write `clean` when
-  it is 0, otherwise `<N> uncommitted files`.
-- `<branch-name>`: built by the rule in Step 1.2.1. Name it before you ask. Do not ask the human partner to invent it.
+- `<branch>`: current branch name, or `detached HEAD` on detached HEAD.
+- `<N>`: `git status --porcelain` count from Step 1.1. Write `clean` when
+  0, otherwise `<N> uncommitted files`.
+- `<branch-name>`: built by Step 1.2.1 rule. Name it before you ask. Do not ask your partner to invent it.
 
 **Omit option 3 when `<branch>` is `main`, `master`, or `develop`.** In that
 case present only options 1 and 2, and add this line after the
@@ -265,7 +266,7 @@ that no isolation was added.
 
 Then run Steps 2 and 3 of git-worktrees — **Project
 Setup** and **Prove a Clean Baseline** — regardless of which option was chosen.
-Install dependencies and run the project's test suite to verify a clean
+Install dependencies and run the project's test suite to verify a
 baseline. A dirty baseline makes every later failure ambiguous. If tests fail,
 report the failures and ask whether to proceed.
 
