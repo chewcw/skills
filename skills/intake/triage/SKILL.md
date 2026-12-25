@@ -273,7 +273,7 @@ Render the comment with `uvx --from chewcw-skill-msg@latest skill-msg render tri
 **Mark a retro proposal routed.** Do this only when brief names a retro file and proposal as its source.
 Do it after the create, kind, move, or park step succeeds.
 Set proposal entry to `status: routed` and its `issue:` to issue number.
-Legacy retro with no frontmatter gets frontmatter.
+Missing frontmatter stops this. Report the path.
 List every body proposal in order as `open`, then set this one routed.
 A failed create or a failed move changes no retro file.
 When the brief names a retro file, link ticketed proposals from that retro under one parent. Create the retro parent on the first ticketed proposal when retro frontmatter records no parent. Record the parent number under a file-level `parent:` key in retro frontmatter. Link each ticketed proposal as a child of the retro parent. Report a failed link by child and parent number. Leave every retro entry alone on a failed link.
