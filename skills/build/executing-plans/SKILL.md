@@ -222,8 +222,8 @@ characters with one `-`, trim leading and trailing `-`, cap at 50 characters.
 `refactor` and `docs` are not valid branch types under Conventional Branch.
 Put that work under `chore`.
 
-Worktree placement: single source of truth is `git-worktrees`. If that skill is not found, fallback to `.worktrees/` at the project root. So
-`feat/answer-reference-links` lives at `.worktrees/feat/answer-reference-links` in fallback mode.
+Worktree placement: `git-worktrees` is the single source of truth. Not found: fallback `.worktrees/<branch-name>`. So
+`feat/answer-reference-links` lives at `.worktrees/feat/answer-reference-links`.
 
 Verify the name before you present it:
 
