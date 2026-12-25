@@ -31,6 +31,20 @@ def _body(n):
     return issue["body"]
 
 
+def deps_in_body(body):
+    """Issue numbers named in a `Depends on` or `Blocked by` section of the body."""
+    inside = False
+    found = []
+    for line in body.split("\n"):
+        if re.match(r"^#+ *(Depends on|Blocked by)", line, re.I):
+            inside = True
+        elif re.match(r"^#+", line):
+            inside = False
+        elif inside:
+            found += [int(m[1:]) for m in re.findall(r"#[0-9]+", line)]
+    return found
+
+
 def gate_kind(n):
     """Every rung needs a recorded kind: an untyped issue cannot enter the queue."""
     if not labels.kind_in(_labels(n)):
@@ -107,6 +121,33 @@ def gate_scope(n, projected_status="", announce=None):
         announce = projected_status == ""
     if path and announce:
         print(f"#{n} returns to agent:spec to finish the draft at {path} (status: {status or 'missing'})")
+
+
+def open_blockers(n):
+    """The sorted open blocker numbers for n, from body sections and linked edges.
+
+    Returns [] when nothing blocks n. Exits 2 when the open-issue set or the linked
+    edges cannot be read: an unreadable dependency view is not "no blockers".
+    """
+    open_numbers = tracker.get().open_issue_numbers()
+    if open_numbers is None:
+        errors.envfail("could not read the open issues")
+    linked = tracker.get().linked_blockers(int(n))
+    if linked is None:
+        errors.envfail(f"could not read the linked blockers of #{n}")
+    named = set(deps_in_body(_body(n))) | set(linked)
+    return sorted(b for b in named if b in open_numbers)
+
+
+def gate_unblocked(n):
+    """A blocked issue cannot enter the spec or plan rung."""
+    blockers = open_blockers(n)
+    if blockers:
+        names = ", ".join(f"#{b}" for b in blockers)
+        errors.die(
+            f"#{n} is blocked by open work: {names}. Wait for each blocker to close, "
+            "or close the blocker first"
+        )
 
 
 def gate_passed(path):

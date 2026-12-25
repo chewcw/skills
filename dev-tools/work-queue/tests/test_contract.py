@@ -99,6 +99,7 @@ def run(t):
     issue = t.get_issue(number)
     check("a new issue reads back", issue["number"], int(number))
     check("a new issue is open and lowercase", issue["state"], "open")
+    check("open_issue_numbers lists the open issue", int(number) in (t.open_issue_numbers() or []), True)
     check("labels are names", all(isinstance(l, str) for l in issue["labels"]), True)
 
     t.add_label(number, "probe:one", False)

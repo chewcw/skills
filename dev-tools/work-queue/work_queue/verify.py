@@ -264,6 +264,19 @@ def _repair_lost_artefact(n, label_text, dry):
             labels.apply_queue_label(n, "human:triage", dry)
         return "human:triage"
 
+    blockers = gates.open_blockers(int(n))
+    if blockers:
+        names = ", ".join(f"#{b}" for b in blockers)
+        message = (
+            f"Reconciled: #{n} is blocked by open work: {names}. "
+            "The item cannot enter the agent rung while blocked; routed to human:triage."
+        )
+        tracker.get().post_comment(n, message, dry)
+        print(message)
+        if not labels.has_label(label_text, "human:triage"):
+            labels.apply_queue_label(n, "human:triage", dry)
+        return "human:triage"
+
     if status == "draft":
         message = (
             f"Reconciled: spec recovered as a draft at {artefacts.display_artefact(path)}. "
@@ -364,6 +377,17 @@ def cmd_reconcile(args, dry):
                 print(f"#{issue}: spec records a failed gate, leaving it where it is ({path})")
             else:
                 print(f"#{issue}: spec has no gate verdict, leaving it where it is ({path})")
+            continue
+        blockers = gates.open_blockers(int(issue))
+        if blockers:
+            names = ", ".join(f"#{b}" for b in blockers)
+            message = (
+                f"Reconciled: #{issue} is blocked by open work: {names}. "
+                "The item cannot enter the agent rung while blocked; routed to human:triage."
+            )
+            tracker.get().post_comment(issue, message, dry)
+            print(message)
+            labels.apply_queue_label(issue, "human:triage", dry)
             continue
         print(f"#{issue}: spec is ready, moving it to agent:plan")
         labels.apply_queue_label(issue, "agent:plan", dry)

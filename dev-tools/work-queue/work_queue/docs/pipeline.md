@@ -69,6 +69,12 @@ Rules:
 - **`list` orders the frontier by priority**, urgent first, then by issue number so two items
   of equal priority have a stable order. It orders what is already unblocked; it never
   promotes an issue whose `## Depends on` names open work.
+- **A blocked issue cannot enter the spec or plan rung.** The gate refuses an open-blocker
+  issue on `move` to `agent:spec` or `agent:plan`. It also refuses on `publish-spec --issue`,
+  on `revise-spec`, and on `claim` with a named issue at either rung. A blocker is open work
+  named in a `Depends on` or `Blocked by` body section, or an open linked `blocked_by` dependency.
+  The refusal exits 1 and names each open blocker and the fix: wait, or close
+  the blocker. A failed blocker read exits 2 and writes nothing.
 - **No `reconcile` repair.** Setting a priority is a scheduling judgement, which `reconcile`
   cannot make. It leaves the finding standing, as it does for a missing kind.
 - **Exactly one kind on queued work.** An issue carrying an `agent:` label carries one of
@@ -103,6 +109,8 @@ Rules:
 | any | `human:question` | any | a non-empty `--reason`; reached through `park` or `create --park` |
 | `human:question` | `agent:spec`, `agent:plan` | triage router | the body holds `## Outcome` + `## Boundary`, written from the answer, plus one `kind:` label; the label alone is not an answer |
 | `human:triage` | `agent:spec`, `agent:plan` | triage router | a `<!-- triage: … -->` marker comment on the issue |
+
+Every edge into `agent:spec` or `agent:plan` also refuses an issue with an open blocker.
 
 A `done` close on an item with a plan is gated. The caller names the landing proof: `--pr <n>` for a merged pull request, or `--branch <name> [--base <name>]` for a branch provably on the base (merged, rebased, or squashed with an exact patch match). Without proof the close exits 1 and changes nothing on the tracker. Closes with reason `wontfix`, `dup`, or `deferred` are not gated.
 

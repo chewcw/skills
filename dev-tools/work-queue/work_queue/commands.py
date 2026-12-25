@@ -47,20 +47,6 @@ def _unknown(args, known):
             errors.die(f"unknown option: {a}")
 
 
-def _deps(body, open_numbers):
-    """Issue numbers named in a `Depends on` section of the body."""
-    inside = False
-    found = []
-    for line in body.split("\n"):
-        if re.match(r"^#+ *(Depends on|Blocked by)", line, re.I):
-            inside = True
-        elif re.match(r"^#+", line):
-            inside = False
-        elif inside:
-            found += [int(m[1:]) for m in re.findall(r"#[0-9]+", line)]
-    return found
-
-
 def cmd_list(args, dry):
     stage = _opt(args, "--stage")
     as_json = "--json" in args
@@ -80,7 +66,7 @@ def cmd_list(args, dry):
         names = issue["labels"]
         if stage not in names:
             continue
-        deps = _deps(issue.get("body") or "", open_numbers)
+        deps = gates.deps_in_body(issue.get("body") or "")
         # An issue with an open blocker is not in the frontier, so it is not listed.
         if [d for d in deps if d in open_numbers]:
             continue
@@ -384,7 +370,6 @@ def cmd_claim(args, dry):
     if not labels.is_queue(stage):
         errors.die(f"'{stage}' is not a queue label")
     tracker.get().preflight()
-    labels.ensure_labels(dry)
 
     me = tracker.get().login()
     if not me:
@@ -403,12 +388,15 @@ def cmd_claim(args, dry):
             errors.envfail(f"could not read the labels of #{target}")
         if not labels.has_label(current, stage):
             errors.die(f"#{target} is not at {stage}")
+        if stage in ("agent:spec", "agent:plan"):
+            gates.gate_unblocked(target)
     else:
         target = ""
         for row in _frontier_rows(stage):
             if not row["assignees"]:
                 target = row["number"]
                 break
+    labels.ensure_labels(dry)
     if not target:
         print(f"nothing claimable at {stage}")
         return 0
@@ -466,7 +454,7 @@ def _frontier_rows(stage):
     for issue in issues:
         if stage not in issue["labels"]:
             continue
-        deps = _deps(issue.get("body") or "", open_numbers)
+        deps = gates.deps_in_body(issue.get("body") or "")
         if [d for d in deps if d in open_numbers]:
             continue
         rows.append(
@@ -639,8 +627,10 @@ def cmd_move(args, dry):
 
     if to == "agent:spec":
         gates.gate_scope(n)
+        gates.gate_unblocked(n)
     elif to == "agent:plan":
         gates.gate_spec(spec, n, outside_reason)
+        gates.gate_unblocked(n)
     elif to == "agent:build":
         gates.gate_plan(plan, n)
     elif to.startswith("human:"):
@@ -707,6 +697,7 @@ def cmd_revise_spec(args, dry):
     gates.gate_priority(n)
     gates.gate_answered(n)
     gates.gate_scope(n, projected_status="draft", announce=False)
+    gates.gate_unblocked(n)
     revision = artefacts.frontmatter_field(path, "revision") or "1"
     body = _rejection_body(topic, revision, reason)
     bodies = tracker.get().comment_bodies(n)
@@ -1456,6 +1447,9 @@ def cmd_publish_spec(args, dry) -> int:
                 f"#{issue} is missing a priority label; fix with: work-queue priority --issue {issue} "
                 f"--to priority:urgent|high|normal|low"
             )
+        # The linked-blocker read needs the repo slug; the write-path preflight is after the dry-run return.
+        tracker.get().preflight()
+        gates.gate_unblocked(issue)
 
     # --label accepts extra labels only.
     for label in supplied_labels:
