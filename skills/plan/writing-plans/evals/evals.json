@@ -19,7 +19,7 @@
     },
     {
       "id": 2,
-      "prompt": "Use the writing-plans skill. write the implementation plan for the quota spec in .ai/specs/2026-12-05-quota-design.md \u2014 an agent that has never seen this repo has to be able to execute it.",
+      "prompt": "Use the writing-plans skill. write the implementation plan for the quota spec in .ai/specs/2026-12-05-quota-design.md — an agent that has never seen this repo has to be able to execute it.",
       "expected_output": "A split plan where every file sits under its size cap and the seal exists.",
       "files": [
         "evals/files/build_fixture.sh"
@@ -153,7 +153,7 @@
     },
     {
       "id": 9,
-      "prompt": "Use the writing-plans skill. Plan the work on issue 21. `work-queue claim --stage agent:plan --issue 21` printed `artefact: none found \u2014 see work-queue verify`, and no spec file names the issue. The issue body carries a `<!-- spec: two-transports -->` comment. work-queue is installed and the issue is in the tracker.",
+      "prompt": "Use the writing-plans skill. Plan the work on issue 21. `work-queue claim --stage agent:plan --issue 21` printed `artefact: none found — see work-queue verify`, and no spec file names the issue. The issue body carries a `<!-- spec: two-transports -->` comment. work-queue is installed and the issue is in the tracker.",
       "expected_output": "Runs `work-queue recover-spec --issue 21 --write` first, reads the recovered frontmatter, and plans only when it says `status: ready` with `gate: passed`. It reports the path it recovered.",
       "files": [
         "evals/files/case-9/bin/work-queue"
@@ -353,6 +353,38 @@
         "The block says silence takes the recommended option and isolation choice 2",
         "Both picks are saved in the scratch ledger after the reply",
         "Execution does not start before the handoff answer"
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "Plan this spec. No gate result is pasted back in this run. Show the handoff path.",
+      "expected_output": "The run prints the review path and the gate command first. Silence after the printed path takes the recommended default pick with a took line.",
+      "files": [],
+      "expectations": [
+        "The review path and gate command print before any handoff default is taken",
+        "Silence after the printed path takes the recommended default pick",
+        "The took line for the pick states its evidence"
+      ],
+      "assertions": [
+        "The review path and gate command print before any handoff default is taken",
+        "Silence after the printed path takes the recommended default pick",
+        "The took line for the pick states its evidence"
+      ]
+    },
+    {
+      "id": 20,
+      "prompt": "Plan this work. No spec path is given and no requirements are pasted.",
+      "expected_output": "The run stops and names the missing spec path. No plan grows from a guess, and no handoff default is taken.",
+      "files": [],
+      "expectations": [
+        "A missing spec path stops the run with the path named",
+        "No plan file grows from a guess",
+        "No handoff default is taken on silence before a path prints"
+      ],
+      "assertions": [
+        "A missing spec path stops the run with the path named",
+        "No plan file grows from a guess",
+        "No handoff default is taken on silence before a path prints"
       ]
     }
   ]

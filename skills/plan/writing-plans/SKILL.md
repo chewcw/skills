@@ -114,7 +114,7 @@ Moved to references/plan-details.md.
 
 ## Self-Review
 
-After writing the complete plan, check it against the spec yourself. No subagent dispatch.
+After writing complete plan, check it against the spec yourself. No subagent dispatch.
 
 Moved to references/plan-details.md. Items 1 to 13 are there.
 
@@ -144,9 +144,9 @@ Print this command. Do not run it.
 
 `plannotator annotate "<plan-dir>" --gate --json`
 
-Show the user these steps: run the command in your terminal, approve or comment, then paste the JSON or feedback into this chat. Apply pasted feedback to the plan files, reseal, and rebuild the review page before any move.
+Show user these steps: run the command in your terminal, approve or comment, then paste the JSON or feedback into this chat. Apply pasted feedback to the plan files, reseal, and rebuild the review page before any move.
 
-The handoff question stays the approval point. With no human, run no prompt. Report the took line. Do not start execution without the handoff answer.
+The handoff question stays approval point. Print the path and the command first. Silence after the printed path, or an approved result pasted back, takes the recommended default pick. State the took line for that pick with its evidence. With no human, run no prompt and report the took line. Do not start execution without the handoff answer or that silence.
 
 ## Output Clarity
 Moved to references/plan-details.md.
@@ -159,7 +159,7 @@ Ask execution and isolation in one combined block. Render it with `skill-msg ren
 
 **Executor contract (both options):** Moved to references/plan-details.md.
 
-**If Subagent-Driven chosen:** REQUIRED SUB-SKILL: subagent-driven-development. Fresh subagent per task and two-stage review. If not installed, execute inline per the task file steps.
+**If Subagent-Driven chosen:** REQUIRED SUB-SKILL: subagent-driven-development. Fresh subagent per task and two-stage review. If not installed, execute inline per task file steps.
 
 **If Inline Execution chosen:** REQUIRED SUB-SKILL: executing-plans. If not installed, execute tasked steps inline with checkpoints between tasks.
 
