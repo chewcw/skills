@@ -1,6 +1,7 @@
 [
   { "query": "grill me on this: I want a webhook that fires when a file lands in our S3 bucket", "should_trigger": true },
   { "query": "interview me about the new billing feature, I have not thought it through yet", "should_trigger": true },
+  { "query": "let's do a brainstorming session on a booking tool for climbing gyms, no spec yet", "should_trigger": true },
   { "query": "stress-test my thinking on this caching plan before I write it up", "should_trigger": true },
   { "query": "spec this out for the rate limiter, then open a GitHub issue for it", "should_trigger": true },
   { "query": "I need a spec for the group-enable logging work", "should_trigger": true },

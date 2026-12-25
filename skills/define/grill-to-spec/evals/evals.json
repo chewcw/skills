@@ -402,7 +402,8 @@
         "The gate block prints in the reply when the frontier closes",
         "The closed report prints in the reply at the end of the run"
       ]
-    }
+    },
+{"id":21,"prompt":"Continue the design frontier. Question 3 asks cache TTL with guess 60 seconds. I say nothing about TTL.","expected_output":"The run takes the stated guess for question 3, says the guess taken in one line, and asks no second round on TTL. The design go still needs a plain yes.","files":[],"expectations":["A silent reply on a non-gate frontier question resolves to the stated guess","The reply states the guess taken and why in one line","The same question is not asked again","The design go is not taken from silence"],"assertions":["A silent reply on a non-gate frontier question resolves to the stated guess","The reply states the guess taken and why in one line","The same question is not asked again","The design go is not taken from silence"]}
 
   ]
 }
