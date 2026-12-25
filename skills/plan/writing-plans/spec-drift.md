@@ -93,8 +93,8 @@ Do not add a `## Revisions` row. Do not bump `revision`. A rename is not a direc
 Example of the shape, from a spec line that named a function:
 
 ```diff
---- .ai/specs/2026-12-05-quota-design.md
-+++ .ai/specs/2026-12-05-quota-design.md
+--- <specs-dir>/2026-12-05-quota-design.md
++++ <specs-dir>/2026-12-05-quota-design.md
 @@
 -- `saveFilter` rejects a duplicate key.
 +- `upsertFilter` rejects a duplicate key.

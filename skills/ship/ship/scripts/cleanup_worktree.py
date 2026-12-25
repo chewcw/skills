@@ -2,8 +2,8 @@
 """Reclaim a finished worktree without losing the state git cannot see.
 
 `git worktree remove` refuses on a modified tracked file, so it looks safe. It
-succeeds on ignored files, which is where every agent artefact lives: `.ai/plans`,
-`.ai/sdd`, `.study`. It takes them with the directory and says nothing.
+succeeds on ignored files, which is where every agent artefact lives: the ai dirs,
+`.study`. It takes them with the directory and says nothing.
 
 This command copies that ignored state into the main checkout first, refuses to
 touch a worktree that holds uncommitted branch content, and only then removes it.
@@ -33,7 +33,7 @@ editing this file. Directories outside the main checkout are skipped, and
 sweep, so no state is lost silently.
 
 Exit codes: 0 done, 1 usage, 2 no such worktree, 3 unsafe target,
-4 uncommitted branch content, 5 conflict outside `.ai/`, 6 a git command failed,
+4 uncommitted branch content, 5 conflict outside the ai dirs, 6 a git command failed,
 7 uvx is missing or an ai-path call through uvx failed.
 Non-zero always means the worktree is still on disk.
 """

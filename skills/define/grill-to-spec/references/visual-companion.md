@@ -40,8 +40,8 @@ scripts/start-server.sh --artefact-dir <brainstorm-dir> --open
 
 # Returns: {"type":"server-started","port":52341,
 #           "url":"http://localhost:52341/?key=ab12…",
-#           "screen_dir":"/path/to/project/.ai/brainstorm/12345-1706000000/content",
-#           "state_dir":"/path/to/project/.ai/brainstorm/12345-1706000000/state"}
+#           "screen_dir":"/path/to/project/<brainstorm-dir>/12345-1706000000/content",
+#           "state_dir":"/path/to/project/<brainstorm-dir>/12345-1706000000/state"}
 ```
 
 Save `screen_dir` and `state_dir` from the response. With `--open`, the browser opens itself when you push the first screen. You do not need to ask the user to open it. Still share the URL as a fallback, because headless and remote setups will not auto-open.
@@ -56,7 +56,7 @@ without repeating it.
 
 **Finding connection info:** The server writes its startup JSON to `$STATE_DIR/server-info`. If you started the server in the background and didn't capture stdout, read that file to get the URL and port. When using `--artefact-dir`, the session directory sits inside that directory.
 
-**Note:** Pass the directory `uvx --from chewcw-ai-path@latest ai-path brainstorm` prints as `--artefact-dir` so mockups persist and survive server restarts. Without it, files go to `/tmp` and get cleaned up. Do NOT add `.ai/` to `.gitignore` automatically — the user decides whether to commit it.
+**Note:** Pass the directory `uvx --from chewcw-ai-path@latest ai-path brainstorm` prints as `--artefact-dir` so mockups persist and survive server restarts. Without it, files go to `/tmp` and get cleaned up. Do NOT add the ai-path dirs to `.gitignore` automatically — the user decides whether to commit them.
 
 **Starting the server by platform:**
 

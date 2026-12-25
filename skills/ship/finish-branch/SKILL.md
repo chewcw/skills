@@ -44,7 +44,7 @@ GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
 WORKTREE_PATH=$(git rev-parse --show-toplevel)
 ```
 
-This determines which menu to show and how cleanup works:
+This determines the menu and cleanup:
 
 | State | Menu | Cleanup |
 |-------|------|---------|
@@ -69,7 +69,7 @@ Take no demo capture. The capture never gates. Continue to Step 4b, Step 4 (`Q4`
 
 Say: `Took no demo capture because the capture never gates. Reply Q4a A to capture before the PR opens.`
 
-- Say that line per run. Never offer capture twice.
+- Say that line. Never offer capture twice.
 - Say nothing here when the human asked to discard the work.
 - On a `Q4a A` reply, run `demo-evidence` before the PR opens.
 - **If `demo-evidence` is not installed**, name it and go to the menu. Do not
@@ -194,7 +194,7 @@ It attaches images and video with `gh pr create --attach`. That flag uploads the
 
 If `ship` is not installed, build the body by hand. Use `--attach` for images and video only. Paste text file contents into the body. Never paste a local file path as evidence. Add the Merge section ship section 1 defines.
 
-Run `gh pr create --help` and `gh --version` before you trust a flag from memory. Report the URL to your human partner.
+Run `gh pr create --help` and `gh --version` before trusting memory. Report the URL to your human partner.
 
 Keep the worktree — your human partner iterates on PR feedback.
 
@@ -212,7 +212,7 @@ If this branch belongs to a work-queue issue (a non-zero `issue:` in the plan in
 
 `executing-plans` closes items. This section backs up work outside that flow. Never write labels. `work-queue` is the only writer. Its rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
-Run it with uvx. No local install is needed. Try `uvx --from chewcw-work-queue@latest work-queue --version`. Include that version in your report:
+Run it with uvx. Try `uvx --from chewcw-work-queue@latest work-queue --version`. Include that version in your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
@@ -240,7 +240,7 @@ git branch -D <feature-branch>
 **Runs for `Q4` option A, a verified discard, and a merged PR.**
 Keep the worktree while a `Q4` option B PR (option A on a detached HEAD) is open. Keep it after `Q4` option C (option B on a detached HEAD).
 
-Removal is one script. It copies ignored agent state to the main checkout. It refuses when the worktree holds uncommitted branch content. It deletes the worktree only under `.worktrees/` or `worktrees/`. Never run `git worktree remove`. It deletes `.ai/` and `.study/`.
+Removal is one script. It copies ignored agent state to the main checkout. It refuses when the worktree holds uncommitted branch content. It deletes the worktree only under `.worktrees/` or `worktrees/`. Never run `git worktree remove`. It deletes the ai dirs and `.study/`.
 
 **If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Skip to the
 retrospective hook.
@@ -267,9 +267,9 @@ Read the exit code before going on:
 |------|---------|-----|
 | 0 | swept, then deleted or left to the host | report how many files moved |
 | 4 | uncommitted branch content | stop. The worktree stays. Show the blocked paths |
-| 5 | a conflict outside `.ai/` | stop. The worktree stays. A human picks a version |
+| 5 | a conflict outside the ai dirs | stop. The worktree stays. A human picks a version |
 
-A conflict inside `.ai/` never stops the run. The main copy stays untouched. The branch version goes to `.ai/_incoming/<branch>/`. The report names it. Say where it is in one line.
+A conflict inside the ai dirs never stops the run. The main copy stays untouched. The branch version goes to the cleanup script's incoming dir under the resolved ai root. The report names it. Say where it is in one line.
 
 `--delete-branch` accepts three proofs that the branch work is on base. Ancestry proves a merge commit, a rebase, or a fast-forward. An equal patch on base proves a squash merge. An equal tree proves a rebase that rewrites every commit. It prints `deleted (squashed as <sha> on <base>)` for a patch proof and `deleted (same tree as <base>)` for a tree proof.
 

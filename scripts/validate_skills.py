@@ -468,7 +468,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     },
     "git-worktrees": {
         "SKILL.md": [
-            "No `.ai/` link is created",
+            "No link to them is created",
         ],
     },
     "finish-branch": {

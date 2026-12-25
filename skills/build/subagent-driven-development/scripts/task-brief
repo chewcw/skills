@@ -3,7 +3,7 @@
 # implementer reads in one call, so the task text never has to be pasted
 # through the controller's context.
 #
-# The plan is a directory (.ai/plans/<plan-name>/) holding 00-index.md and one
+# The plan is a directory under the path ai-path plans prints (<plan-name>/) holding 00-index.md and one
 # NN-<task>.md per task. Task N is the file NN-<task>.md.
 #
 # Usage: task-brief PLAN TASK_NUMBER [OUTFILE]

@@ -43,11 +43,11 @@ Subagent (general-purpose):
     5. Self-review (see below)
     6. Report back
 
-    Work from git checkout: [ISOLATED_CHECKOUT_PATH from Step 0 Isolated: line — the worktree or repo directory where code lands, not the .ai/sdd scratch dir]
+    Work from git checkout: [ISOLATED_CHECKOUT_PATH from Step 0 Isolated: line — the worktree or repo directory where code lands]
 
-    ## The parent checkout's `.ai/`
+    ## The parent checkout's ai dirs
 
-    The main checkout's `.ai/` holds every plan, every spec and the ledger. It is addressed by the
+    The main checkout's ai dirs hold every plan, every spec and the ledger. It is addressed by the
     absolute path `uvx --from chewcw-ai-path@latest ai-path sdd` prints, and no link exists inside the worktree.
     Never delete or move it, including any directory you did not create.
     Clear scratch only under `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)`.
