@@ -370,7 +370,6 @@ def cmd_claim(args, dry):
     if not labels.is_queue(stage):
         errors.die(f"'{stage}' is not a queue label")
     tracker.get().preflight()
-    labels.ensure_labels(dry)
 
     me = tracker.get().login()
     if not me:
@@ -389,12 +388,15 @@ def cmd_claim(args, dry):
             errors.envfail(f"could not read the labels of #{target}")
         if not labels.has_label(current, stage):
             errors.die(f"#{target} is not at {stage}")
+        if stage in ("agent:spec", "agent:plan"):
+            gates.gate_unblocked(target)
     else:
         target = ""
         for row in _frontier_rows(stage):
             if not row["assignees"]:
                 target = row["number"]
                 break
+    labels.ensure_labels(dry)
     if not target:
         print(f"nothing claimable at {stage}")
         return 0
@@ -695,6 +697,7 @@ def cmd_revise_spec(args, dry):
     gates.gate_priority(n)
     gates.gate_answered(n)
     gates.gate_scope(n, projected_status="draft", announce=False)
+    gates.gate_unblocked(n)
     revision = artefacts.frontmatter_field(path, "revision") or "1"
     body = _rejection_body(topic, revision, reason)
     bodies = tracker.get().comment_bodies(n)
@@ -1444,6 +1447,9 @@ def cmd_publish_spec(args, dry) -> int:
                 f"#{issue} is missing a priority label; fix with: work-queue priority --issue {issue} "
                 f"--to priority:urgent|high|normal|low"
             )
+        # The linked-blocker read needs the repo slug; the write-path preflight is after the dry-run return.
+        tracker.get().preflight()
+        gates.gate_unblocked(issue)
 
     # --label accepts extra labels only.
     for label in supplied_labels:

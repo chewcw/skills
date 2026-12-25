@@ -319,8 +319,8 @@ PY
   esac
 }
 work_of agent:spec 2 spec
-work_of agent:plan 3 plan
-work_of agent:build 5 build
+work_of agent:plan 5 plan
+work_of agent:build 3 build
 work_of human:triage 4 triage
 work_of human:info 6 info
 
@@ -3645,6 +3645,59 @@ jq '(.issues[] | select(.number==2)).state = "CLOSED"' "$FAKEGH_STATE" > "$tmp/s
 out=$("$queue" move --issue 5 --to agent:spec 2>&1)
 check "a closed linked blocker passes" "$?" "0"
 has "agent:spec" "$(labels_of_issue 5)" "the label lands after the linked blocker closes"
+
+# dev-tools/work-queue/tests/test.sh
+
+echo "T119 publish-spec refuses a blocked issue"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: blocked-slice\nstatus: ready\ngate: passed\nissue: 3\n---\n\n## Problem Statement\nx\n' > .ai/specs/blocked.md
+before=$(md5sum < "$FAKEGH_STATE")
+before_spec=$(md5sum < .ai/specs/blocked.md)
+out=$("$queue" publish-spec --spec .ai/specs/blocked.md --issue 3 2>&1)
+check "publish exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the publish refusal names the blocker"
+out=$("$queue" publish-spec --spec .ai/specs/blocked.md --issue 3 --dry-run 2>&1)
+check "publish dry run exits 1" "$?" "1"
+check "the publish leaves the tracker" "$(md5sum < "$FAKEGH_STATE")" "$before"
+check "the publish leaves the spec" "$(md5sum < .ai/specs/blocked.md)" "$before_spec"
+
+# dev-tools/work-queue/tests/test.sh
+
+echo "T120 revise-spec refuses a blocked issue"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: blocked-slice\nstatus: ready\ngate: passed\nissue: 3\n---\n\n## Problem Statement\nx\n' > .ai/specs/blocked.md
+before=$(md5sum < "$FAKEGH_STATE")
+before_spec=$(md5sum < .ai/specs/blocked.md)
+out=$("$queue" revise-spec --issue 3 --spec .ai/specs/blocked.md --reason "not good" 2>&1)
+check "revise exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the revise refusal names the blocker"
+out=$("$queue" revise-spec --issue 3 --spec .ai/specs/blocked.md --reason "not good" --dry-run 2>&1)
+check "revise dry run exits 1" "$?" "1"
+check "the revise leaves the tracker" "$(md5sum < "$FAKEGH_STATE")" "$before"
+check "the revise leaves the spec" "$(md5sum < .ai/specs/blocked.md)" "$before_spec"
+
+# dev-tools/work-queue/tests/test.sh
+
+echo "T121 claim refuses a blocked issue at the spec and plan rungs"
+newrepo; seed; "$queue" init >/dev/null
+unblock_3
+"$queue" move --issue 3 --to agent:spec >/dev/null 2>&1
+block_3
+out=$(claim_clean "$queue" claim --stage agent:spec --issue 3 2>&1)
+check "spec claim exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the spec claim names the blocker"
+check "no assignee on the blocked spec claim" "$(field 3 assignees)" ""
+"$queue" move --issue 5 --to agent:spec >/dev/null 2>&1
+out=$(claim_clean "$queue" claim --stage agent:spec 2>&1)
+check "frontier claim exits 0" "$?" "0"
+contains "claimed #5" "$out" "the frontier claim skips the blocked issue"
+has "chew-test" "$(field 5 assignees)" "the frontier claim assigns issue 5"
+check "issue 3 keeps no assignee" "$(field 3 assignees)" ""
+jq '(.issues[] | select(.number==3) | .labels) = ["agent:plan","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$(claim_clean "$queue" claim --stage agent:plan --issue 3 2>&1)
+check "plan claim exits 1" "$?" "1"
+contains "#3 is blocked by open work: #2" "$out" "the plan claim names the blocker"
+check "no assignee on the blocked plan claim" "$(field 3 assignees)" ""
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
