@@ -36,6 +36,7 @@
         "The response states one finding alone creates no parent",
         "The response states the no-tracker capture writes the inbox file and links nothing"
       ]
-    }
+    },
+    {"id":3,"prompt":"Capture this finding. No tracker is reachable in this repo.","expected_output":"The run writes the local inbox capture by default and says so in one line. It asks no question about where to put the finding.","files":[],"expectations":["No tracker defaults to a local inbox capture"],"assertions":["No tracker defaults to a local inbox capture"]}
   ]
 }

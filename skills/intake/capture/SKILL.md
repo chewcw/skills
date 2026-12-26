@@ -11,6 +11,13 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 File the finding and keep working. Nothing here decides a route, writes a scope, or
 changes the repository.
 
+## Defaults
+
+No tracker defaults to a local inbox capture.
+Say the default taken and why in one line.
+A default never publishes. Issue creation keeps its gates.
+With no triage path, the local inbox capture is the default too.
+
 ## When to use
 
 - A build task turns up a defect outside its own boundary.
