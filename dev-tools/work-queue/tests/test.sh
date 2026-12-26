@@ -3733,5 +3733,28 @@ has "human:triage" "$(labels_of_issue 3)" "the blocked build item is routed to h
 hasnt "agent:plan" "$(labels_of_issue 3)" "a blocked lost-plan item is not moved to agent:plan"
 contains "#3 is blocked by open work: #2" "$out" "the reconcile line names the open blocker"
 
+echo "T125 sync-spec comment dry run, refusals, and tracker failures"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: two\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/two.md
+comments_before=$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")
+out=$("$queue" sync-spec --spec .ai/specs/two.md --dry-run 2>&1)
+check "the comment dry run exits 0" "$?" "0"
+contains "would: sync #2" "$out" "the dry run prints the sync"
+check "the dry run writes nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before"
+printf -- '---\ntopic: two\nstatus: ready\ngate: passed\nissue: 2\nspec_in: other\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/other.md
+out=$("$queue" sync-spec --spec .ai/specs/other.md 2>&1)
+check "an other spec_in exits 1" "$?" "1"
+contains "spec_in:" "$out" "the refusal names spec_in"
+check "the refusal posts nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before"
+{ printf -- '---\ntopic: big\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n\n## Problem Statement\n'; head -c 70000 /dev/zero | tr '\0' 'x'; printf '\n'; } > .ai/specs/big.md
+out=$("$queue" sync-spec --spec .ai/specs/big.md 2>&1)
+check "the oversize comment sync exits 1" "$?" "1"
+contains "65536" "$out" "the refusal names the limit"
+check "the oversize sync posts nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before"
+FAKEGH_NO_REPO=1 "$queue" sync-spec --spec .ai/specs/two.md >/dev/null 2>&1
+check "no tracker exits 2" "$?" "2"
+FAKEGH_DROP_COMMENTS=1 "$queue" sync-spec --spec .ai/specs/two.md >/dev/null 2>&1
+check "a dropped comment exits 3" "$?" "3"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
