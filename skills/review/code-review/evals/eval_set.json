@@ -17,7 +17,7 @@
   },
   {
     "query": "review my branch for over-engineering",
-    "should_trigger": false
+    "should_trigger": true
   },
   {
     "query": "start judgment day on this PR",
@@ -37,7 +37,7 @@
   },
   {
     "query": "how many lines can we delete from this module?",
-    "should_trigger": false
+    "should_trigger": true
   },
   {
     "query": "review this pasted diff for readability",
@@ -57,6 +57,18 @@
   },
   {
     "query": "profile this function and tell me where the time goes",
+    "should_trigger": false
+  },
+  {
+    "query": "what can we delete from this change?",
+    "should_trigger": true
+  },
+  {
+    "query": "is this over-engineered? run a simplify review",
+    "should_trigger": true
+  },
+  {
+    "query": "run the security lens on this change",
     "should_trigger": false
   }
 ]
