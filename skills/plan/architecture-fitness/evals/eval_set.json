@@ -48,5 +48,15 @@
     "query": "Write an ADR for this architecture decision",
     "should_trigger": false,
     "owner": "documentation-and-adrs"
+  },
+  {
+    "query": "Move the billing fitness definition to retired",
+    "should_trigger": true,
+    "owner": "architecture-fitness"
+  },
+  {
+    "query": "Revise the billing fitness definition",
+    "should_trigger": true,
+    "owner": "architecture-fitness"
   }
 ]
