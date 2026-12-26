@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Everyday code review loop. Freeze the diff, dispatch a context-free reviewer, and act on findings with evidence. It works on any target. Examples are a plan task, a PR, a commit range, a file set, or a pasted diff. The target may have a contract, or none. The skill accepts a named focus ("review this for readability / architecture / performance / error handling") that loads only that lens. Use it after you complete a task, a feature, or an unplanned change, and before merge. The `subagent-driven-development` skill runs it per task and once at branch end. `dual-blind-review` is the heavyweight escalation, when stakes or contested findings warrant two blind judges. It runs over-engineering-review and security-review as extra lenses on the same frozen diff. It also handles the receiving half. A reviewer flagged something and you have to check or refute it. Trigger phrases are "a reviewer flagged this, I do not think it is right", "handle the review findings", "settle these findings".
+description: Everyday code review loop. Freeze the diff, dispatch a context-free reviewer, and act on findings with evidence. It works on any target. Examples are a plan task, a PR, a commit range, a file set, or a pasted diff. The target may have a contract, or none. The skill accepts a named focus ("review this for readability / architecture / performance / error handling / complexity") that loads only that lens. Use it after you complete a task, a feature, or an unplanned change, and before merge. The `subagent-driven-development` skill runs it per task and once at branch end. `dual-blind-review` is the heavyweight escalation, when stakes or contested findings warrant two blind judges. It runs the security lens as an extra pass on the same frozen diff. It also handles the receiving half. A reviewer flagged something and you have to check or refute it. Trigger phrases are "a reviewer flagged this, I do not think it is right", "handle the review findings", "settle these findings".
 compatibility: Requires work-queue and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
@@ -68,7 +68,7 @@ or triggered, plus the baseline. The default review loads none of them.
 | quality and reuse | named, or the diff adds a helper, parameter, flag, or state variable | `references/lens-quality.md` |
 | performance | named, or the diff adds a query, an unbounded loop, or a client bundle change | `references/lens-performance.md` |
 | error handling and concurrency | named, or the diff adds `try`/`catch`, `await`, a background task, a lock, or a retry | `references/lens-error-handling.md` |
-| complexity | the diff adds an abstraction, a dependency, or speculative flexibility | `over-engineering-review` |
+| complexity | named, or the diff adds an abstraction, a dependency, or speculative flexibility | `references/lens-complexity.md` |
 | security | the diff touches auth, sessions, permissions, money, user input reaching a query or a shell or a path, secrets, crypto, or an external integration | `security-review` |
 
 The lens files are review-sized checklists, derived from MIT-licensed upstream projects and
@@ -80,12 +80,9 @@ decision. Skipping it silently is not.
 
 ### If a lens skill is not installed
 
-This skill must work alone. When `over-engineering-review`, `security-review`, or
+This skill must work alone. When `security-review` or
 `no-comments` is absent, run the inline version instead and say which you did:
 
-- **Complexity** — hunt reinvented standard library, unneeded dependencies, speculative
-  abstraction, dead flexibility. One line per finding: location, what to cut, what replaces
-  it.
 - **Security** — one pass over changed paths: secrets, injection, authz, untrusted input at
   boundaries. No CWE citation, so mark these findings as unverified against a standard.
 - **No comments** — ask the question directly: does each new comment match an exception,
@@ -164,10 +161,10 @@ Moved to references/review-playbook.md.
 | loop | `references/review-playbook.md#the-loop` |
 | escalate | `references/review-playbook.md#escalation` |
 
-## Over-engineering-review lens handoff
+## Complexity lens handoff
 
-If the diff adds an abstraction, a new dependency, or speculative flexibility, run
-`over-engineering-review` on the same frozen diff and merge its findings into the ledger
+If the diff adds an abstraction, a new dependency, or speculative flexibility, load
+`references/lens-complexity.md` on the same frozen diff and merge its findings into the ledger
 as Minor by default. Correctness and security stay in the main pass. The receiving
 discipline below settles them.
 
@@ -197,8 +194,7 @@ The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@l
 
 ## See Also
 
-- `dual-blind-review` — the dual-blind escalation protocol
-- `over-engineering-review` — the complexity lens
+- `dual-blind-review` — the dual-blind escalation protocol. The complexity lens ships in `references/lens-complexity.md`.
 - `security-review` — the security lens, when the diff touches a trust boundary
 - `no-comments` — the delete-first comment pass
 - `verify-completion` — the green-suite gate before and after review
@@ -208,7 +204,7 @@ them is not installed.
 
 ## Next skill
 
-- During this review, if the named focus is complexity: `over-engineering-review` - pass the same frozen diff.
+- During this review, if the named focus is complexity: load `references/lens-complexity.md` - pass the same frozen diff.
 - During this review, if the diff touches a trust boundary: `security-review` - pass the same frozen diff.
 - During this review, for the comment check: `no-comments` - pass the new comments. Pass commit messages to the `commit` skill rules.
 - If an Escalation condition in this skill holds: `dual-blind-review` - pass the frozen diff and the contested finding.
