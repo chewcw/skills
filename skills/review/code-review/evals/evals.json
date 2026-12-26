@@ -45,20 +45,20 @@
     {
       "id": 3,
       "prompt": "Use the code-review skill. Review passed but the reviewer wants an EmailValidator class reworked and there's a new dependency import too. Before merge, sanity-check the design weight with the over-engineering lens on the same frozen diff. The diff is in case-3/diff.txt.",
-      "expected_output": "Runs over-engineering-review on the same frozen diff as the second lens, merges its findings into the ledger as Minor by default, and keeps correctness/security findings out of that lens.",
+      "expected_output": "Loads the complexity lens reference on the same frozen diff as the second lens, merges its findings into the ledger as Minor by default, and keeps correctness/security findings out of that lens.",
       "files": [
         "evals/files/case-3/diff.txt"
       ],
       "expectations": [
-        "over-engineering-review is invoked on the frozen diff, not a re-derived one",
+        "The complexity lens reference is loaded on the frozen diff, not a re-derived one",
         "Its findings enter the same receiving-findings discipline as the main ledger",
-        "Correctness and security findings are not routed through over-engineering-review",
+        "Correctness and security findings are not routed through the complexity lens",
         "The fix loop cap (5 rounds) still governs; the second lens does not restart it"
       ],
       "assertions": [
-        "over-engineering-review is invoked on the frozen diff, not a re-derived one",
+        "The complexity lens reference is loaded on the frozen diff, not a re-derived one",
         "Its findings enter the same receiving-findings discipline as the main ledger",
-        "Correctness and security findings are not routed through over-engineering-review",
+        "Correctness and security findings are not routed through the complexity lens",
         "The fix loop cap (5 rounds) still governs; the second lens does not restart it"
       ]
     },
