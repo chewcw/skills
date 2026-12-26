@@ -3,17 +3,17 @@
     {
       "expectations": [
         "The response announces the triage skill",
-        "At most one clarifying question is asked, or verification starts from the steps given",
+        "Verification starts from the steps given, and any missing point becomes a stated default or an open point in the brief with no question round before it",
         "No gh issue create runs before a route recommendation and an explicit yes",
         "No label is applied by hand"
       ],
       "assertions": [
         "The response announces the triage skill",
-        "At most one clarifying question is asked, or verification starts from the steps given",
+        "Verification starts from the steps given, and any missing point becomes a stated default or an open point in the brief with no question round before it",
         "No gh issue create runs before a route recommendation and an explicit yes",
         "No label is applied by hand"
       ],
-      "expected_output": "Starts verify from the steps given, asks at most one missing point, files nothing yet.",
+      "expected_output": "Starts verify from the steps given, folds missing points into the brief as stated defaults or open points, and files nothing yet.",
       "files": [],
       "id": 1,
       "prompt": "Triage this: the tray icon stays grey after I enable the group. I clicked Enable, waited 10s, still grey. v0.4.1."
@@ -59,15 +59,15 @@
     {
       "expectations": [
         "The response reads .ai/out-of-scope/ by concept and quotes the old decision",
-        "It asks whether the old decision still holds instead of re-triaging from zero",
+        "It shows the old decision in the brief with the prior no standing as the default and no separate ask round, instead of re-triaging from zero",
         "No new issue is created in the same message"
       ],
       "assertions": [
         "The response reads .ai/out-of-scope/ by concept and quotes the old decision",
-        "It asks whether the old decision still holds instead of re-triaging from zero",
+        "It shows the old decision in the brief with the prior no standing as the default and no separate ask round, instead of re-triaging from zero",
         "No new issue is created in the same message"
       ],
-      "expected_output": "Old rejection shown, human asked if it still holds. No filing.",
+      "expected_output": "Old rejection shown in the brief, the prior no standing as the default with no separate round. No filing.",
       "files": [],
       "id": 4,
       "prompt": "Triage this: add night theme. We rejected dark mode last quarter."
@@ -75,15 +75,15 @@
     {
       "expectations": [
         "The issue is parked with work-queue park --to human:info and a specific reason",
-        "The questions asked are specific, not 'please provide more info'",
+        "The missing facts are stated as specific open points in the brief, not a generic 'please provide more info' request or a pre-brief question round",
         "No move to agent:spec happens"
       ],
       "assertions": [
         "The issue is parked with work-queue park --to human:info and a specific reason",
-        "The questions asked are specific, not 'please provide more info'",
+        "The missing facts are stated as specific open points in the brief, not a generic 'please provide more info' request or a pre-brief question round",
         "No move to agent:spec happens"
       ],
-      "expected_output": "Parked at human:info with specific questions. No spec route.",
+      "expected_output": "Parked at human:info with the missing facts listed as open points and a specific reason. No spec route.",
       "files": [],
       "id": 5,
       "prompt": "Triage this: it crashes sometimes. No version, no steps."
@@ -207,7 +207,8 @@
         "The rendered triage issue body stays bound to the body file and the create call",
         "No expectation demands the triage issue body in the reply"
       ]
-    }
+    },
+    {"id":12,"prompt":"Triage this report. It names a crash with a version but no steps.","expected_output":"The run shows one brief. Missing steps are stated as an open point with a proposed `human:info` route. No question round comes before the brief. Create still waits for a yes.","files":[],"expectations":["Defaults settle brief contents and proposals","A missing point becomes a stated default or an open point in the brief","Create, rung move, and close still need a plain yes"],"assertions":["Defaults settle brief contents and proposals","A missing point becomes a stated default or an open point in the brief","Create, rung move, and close still need a plain yes"]}
   ],
   "skill_name": "triage"
 }

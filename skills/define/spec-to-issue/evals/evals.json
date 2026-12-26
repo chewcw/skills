@@ -268,7 +268,8 @@
         "The Render instruction for the report says in the reply",
         "The response names writing-plans as the next skill"
       ]
-    }
+    },
+    {"id":15,"prompt":"Publish this spec. Search returns one open issue whose title and body match the topic.","expected_output":"The run takes the match with a took line and asks nothing about the target. Several matches list for a pick. A missing priority asks once.","files":[],"expectations":["One clear search match takes no ask","A missing priority asks once and is never invented"],"assertions":["One clear search match takes no ask","A missing priority asks once and is never invented"]}
 
   ]
 }

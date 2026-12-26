@@ -13,6 +13,10 @@ values:
     description: Issue title
   body_sketch:
     description: Short body sketch
+  defaults:
+    description: Default taken in this brief
+    optional: true
+    list: true
 ---
 
 ## Triage brief
@@ -22,3 +26,4 @@ values:
 - Why: {{why}}
 - Issue title: {{issue_title}}
 - Body sketch: {{body_sketch}}
+- Default taken: {{defaults}}

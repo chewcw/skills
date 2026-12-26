@@ -6,7 +6,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg via uv
 
 # Spec to issue
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A rendered block is chat text to print in the reply.
 
 ## Defaults
 
@@ -20,7 +20,7 @@ The last step of the spec rung. `spec-from-issue` turns a ticket into a spec. `g
 
 **Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to agent:plan."
 
-**Running the tools.** Every command runs in uvx form. For example, `uvx --from chewcw-work-queue@latest work-queue …`.
+**Running the tools.** Every command runs in uvx form. `uvx --from chewcw-work-queue@latest work-queue …`.
 
 **Read first**
 
@@ -50,7 +50,7 @@ FIT: publish — <the spec file, and why it is ready>
 FIT: republish — <the spec file, the issue it names, and the revision statement>
 ```
 
-If the shape is not Publish, say the route in one line and stop. Do not fix a draft, and do not write a spec, from here.
+If the shape is not Publish, say the route in one line and stop. Do not fix a draft or write a spec from here.
 
 ## The six checks
 
@@ -70,7 +70,7 @@ LOOSE: <check> — <what the chat did not settle>
 ROUTE: grill-to-spec, because <n> of the six checks missed.
 ```
 
-Three gate lines never apply here: the ADR line, the intent revision, and the base commit. Never send a spec back over one of those three.
+Three gate lines never apply here: the ADR line, the intent revision, and the base commit. Never send a spec back over those three.
 
 ## Steps
 
@@ -88,7 +88,7 @@ State: `Took <pick> because <reason>. Reply <other option> to change it.` With n
 - The body holds words the user said. Add no decision of your own.
 
 - **A spec the user named wins.** A path, a file name, a topic. Read it.
-- **Otherwise** use the tool's own candidate reader, so the list and the drift rule cannot disagree:
+- **Otherwise** use the tool's candidate reader, so the list and the drift rule cannot disagree:
 
   ```bash
   uvx --from chewcw-work-queue@latest work-queue verify 2>&1 | grep '^V13'
@@ -98,14 +98,14 @@ State: `Took <pick> because <reason>. Reply <other option> to change it.` With n
   Several: list them, one line each, and ask which. Never publish one the user did not
   resolve.
 
-  Do not re-derive the list by reading frontmatter yourself. `V13` is the same rule
+  Do not re-derive the list by reading frontmatter. `V13` is the same rule
   `verify` enforces, so a missing spec is not a candidate.
 
-- **None found.** Say so in one line and stop. There is nothing to publish. The chat path above is the only case where this skill writes a spec.
+- **None found.** Say so in one line and stop. Nothing to publish. The chat path above is the only case this skill writes a spec.
 
 ### 2. Check it can be published
 
-On the chat path the fields are right, because step 1 wrote them from the six checks. The table below checks a file that came from somewhere else.
+On the chat path the fields are right, because step 1 wrote them from the six checks. The table below checks a file from elsewhere.
 
 Read the frontmatter and stop on the first miss. Each refusal names what is missing.
 
@@ -134,13 +134,15 @@ Two outcomes:
 - **An open issue covers the topic** — the spec becomes a marked comment on it, by the `--issue <n>` shape. The body is never touched: it holds the reporter's or the ticket's words.
 - **Nothing covers it** — the spec becomes a new issue, by the `--new` shape.
 
-Never create a second issue for a topic an open one already covers. When the search result is ambiguous, name the candidate issue and ask. One question beats a duplicate issue.
+One clear search match takes no ask. State the took line with its evidence.
 
-Default: no new issue. Name the closest candidate and stop.
+Never create a second issue for a topic an open one already covers. When several matches are ambiguous, list them for a pick and ask. One question beats a duplicate issue.
+
+Default: no new issue and no pick. On silence, stop and wait for the pick.
 
 ### 4. Decide the kind, once
 
-On the chat path, step 1 named the kind from the six checks. The table below is for a file that arrived with no kind.
+On the chat path, step 1 named the kind from the six checks. The table below is for a file with no kind.
 
 `--new` requires exactly one `kind:`. It is a claim about the work, so read it from the spec rather than the first value that fits:
 
@@ -150,11 +152,13 @@ On the chat path, step 1 named the kind from the six checks. The table below is 
 | changing what a user sees or can do | `kind:feature` |
 | internal work with no visible behaviour change | `kind:task` |
 
-If two fit equally well, ask one question with the two options and their consequence. A wrong kind travels with the issue.
+If two fit equally, ask one question with the two options and their consequence. A wrong kind travels with the issue.
 
 An existing issue has its kind. Do not pass `--kind` with `--issue`.
 
 ### 5. Resolve the priority source
+
+A missing priority asks once and is never invented.
 
 - **Existing issue.** Read its labels:
 
@@ -189,7 +193,7 @@ Exit 3 names the missing step and the retry command. Run it. A rerun adopts the 
 
 Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render spec-to-issue-report`, passing `spec_path`, `issue_url` from `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`, `route`, `triage_marker`, `close_out`, and `work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.
 
-Stop here. Do not start `writing-plans`, edit code, run tests, or dispatch implementers. Wait for a separate user request.
+Stop. Do not start `writing-plans`, edit code, run tests, or dispatch implementers. Wait for a separate user request.
 
 ## When the tracker is not there
 
@@ -199,12 +203,12 @@ Stop here. Do not start `writing-plans`, edit code, run tests, or dispatch imple
 gh auth status
 ```
 
-Say which of the four is missing. Write nothing that pretends otherwise. The spec file keeps `issue: 0` and stays valid input for a later run.
+Say which of the four is missing. Write nothing pretending otherwise. The spec file keeps `issue: 0` and stays valid input for a later run.
 
 ## What this skill must not do
 
-- **Write or revise a spec body, except in the chat-settled case**. There the body holds only words the user said. Write it only when all six checks hold. A missing section on a file from elsewhere is a route back to the skill that owns it.
-- **Run the readiness gate.** A spec that is not `ready` is not this skill's input. The gate belongs to `grill-to-spec` and `spec-from-issue`.
+- **Write or revise a spec body, except in the chat-settled case**. The body holds only words the user said. Write it only when all six checks hold. A missing section on a file from elsewhere routes back to the owning skill.
+- **Run the readiness gate.** A spec not `ready` is not this skill's input. The gate belongs to `grill-to-spec` and `spec-from-issue`.
 - **Interview.** No Phase A question runs here. For a chat-settled spec, no readback question runs when all six checks hold. For a spec that is written there is nothing to ask apart from which file, which kind, and the priority value.
 - **Publish a spec with `gate: failed`.** A refused draft wears no marker.
 - **Edit the issue body of an existing issue.** The spec is a comment.
@@ -216,7 +220,7 @@ Say which of the four is missing. Write nothing that pretends otherwise. The spe
 
 ## Red flags
 
-- Asked "which kind?" when the spec already says what the work is.
+- Asked "which kind?" when the spec says what the work is.
 - Skipped `search` and created an issue for a topic an open one covers.
 - Published a draft, or a spec whose gate failed, because the user was in a hurry.
 - Hand-edited `issue:` after a publish instead of letting `publish-spec` write it.

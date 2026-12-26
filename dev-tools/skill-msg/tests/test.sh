@@ -40,7 +40,7 @@ values:
 TPL
 
 run --version
-check "version prints" "$out" "1.2.0"
+check "version prints" "$out" "1.3.0"
 want="$out"
 out=$(PYTHONPATH="$here/.." python3 -m skill_msg --version 2>"$tmp/err"); code=$?
 check "module version exits 0" "$code" "0"
@@ -616,9 +616,25 @@ want=$(cat <<'BLOCK'
 - Why: confirmed crash
 - Issue title: Crash on save
 - Body sketch: Outcome and boundary.
+- Default taken: (empty)
 BLOCK
 )
 check "triage brief renders standard shape" "$out" "$want"
+
+run render triage-brief --value category=bug --value priority=normal --value route=agent:spec --value why='confirmed crash' --value issue_title='Crash on save' --value body_sketch='Outcome and boundary.' --value defaults='priority normal by default' --value defaults='version unknown, not route-deciding'
+want=$(cat <<'BLOCK'
+## Triage brief
+- Category: bug
+- Priority: normal
+- Route: agent:spec
+- Why: confirmed crash
+- Issue title: Crash on save
+- Body sketch: Outcome and boundary.
+- Default taken: priority normal by default
+- Default taken: version unknown, not route-deciding
+BLOCK
+)
+check "triage brief renders defaults list" "$out" "$want"
 
 run render verify-completion-report --value source_file=spec.md --value criteria=3 --value not_covered='visual check'
 want=$(cat <<'BLOCK'

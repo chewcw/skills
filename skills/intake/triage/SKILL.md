@@ -7,15 +7,18 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg via uv
 
 # Triage
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A rendered block is chat text to print in the reply.
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
-Silence takes it. So does a run with no human present.
+Every question names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human.
 Say which default you took, and why, in one line.
-A gate that decides whether work proceeds defaults to no.
+A gate deciding whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
+Defaults settle brief contents and proposals.
+Create, rung move, and close still need a plain yes with the route named.
+A missing point becomes a stated default or an open point in the brief.
 
 **Announce at start:** "I'm using the triage skill. Verify, then recommend, then route."
 
@@ -27,14 +30,14 @@ One skill, three entries:
 | B. Issue already filed | human names an issue number or URL | no |
 | C. Landed change reverted | a merged commit was reverted, or a human says "revert this" | no, it reopens the item |
 
-All three end the same way: one queue label and a triage marker. A and B run the same first three steps. C reopens the item, then runs them.
+All three end the same way: one queue label and a triage marker. A and B run the first three steps. C reopens the item, then runs them.
 
-Two ideas here come from Matt Pocock's `/triage`:
+Two ideas come from Matt Pocock's `/triage`:
 
 - Verify before you brief. Reproduce the bug or check the code.
 - Recommend, then wait. Nothing moves until the human says yes.
 
-The routing table, the moves, the marker shape and the needs-info format live in `references/routes.md`. Read that. This file adds the two entry shapes and the rules that keep the decision honest, and does not restate the vocabulary.
+The routing table, the moves, the marker shape and the needs-info format live in `references/routes.md`. Read that. This file adds the two entry shapes and the rules.
 
 ## Read first
 
@@ -52,7 +55,7 @@ vocabulary is the drift this repo exists to delete.
 
     uvx --from chewcw-work-queue@latest work-queue --version
 
-Do not write a label by hand to get around it.
+Do not write a label by hand.
 
 Run it with uvx first — no local install needed. Confirm with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
@@ -65,7 +68,7 @@ The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@l
 ## When to use
 
 - **Entry A.** Human pastes a bug, a feature ask, or a rough report in chat with no issue number.
-- **Entry B.** Human names an inbound issue that has no route yet, or asks "what needs my attention".
+- **Entry B.** Human names an inbound issue with no route yet, or asks "what needs my attention".
 - **Entry C.** A merged change was reverted because it was not up to par. The item is closed,
   so `reopen` comes first.
 - A report arrives during a build and no issue covers it.
@@ -101,7 +104,7 @@ uvx --from chewcw-work-queue@latest work-queue triage --issue <N>
 That prints the labels, whether the body carries Outcome and Boundary, any spec or plan naming the issue, and the last triage marker. A present marker decides the route. A parked draft changes the report.
 
 Before asking for a report, check the capture buffer. A name `uvx --from chewcw-ai-path@latest ai-path list inbox` prints, whose
-file carries no `issue:` in its frontmatter, is a report an agent wrote:
+file carries no `issue:` in its frontmatter, is an agent's report:
 
 ```bash
 uvx --from chewcw-ai-path@latest ai-path list inbox 2>/dev/null
@@ -109,23 +112,23 @@ uvx --from chewcw-ai-path@latest ai-path list inbox 2>/dev/null
 
 Read one and use it as the report. Do not ask the human to retype it.
 
-Entry A has no body yet, so pull these from what the human said. Ask only for what is missing, one question at a time:
+Entry A has no body yet, so derive these from the report. Missing points become defaults or open points in the brief:
 
 - What breaks or what is wanted, in one line.
 - Steps to see it, or the wanted outcome.
 - Expected vs actual, for bugs.
 - Version, command, or screen, if it decides the route.
-- For a question: the question in the asker's words, and what its answer would decide. Nothing else. Asking for a spec here is asking a human to answer their question.
+- For a question: the question in the asker's words, and what its answer would decide. Nothing else. Asking for a spec is asking a human to answer their question.
 
-Keep it light. This is not a grill. Two or three questions max. Past that, route to `human:info` instead of draining the human.
+Keep it light. This is not a grill. Raise two or three questions max in the brief. A blocking gap proposes `human:info`.
 
 ### 2. Verify
 
 - **Bug:** follow the steps. Delegate the deep dive to `systematic-debugging` if needed. Report one of: confirmed with code path, failed to reproduce, not enough detail to try.
 - **Feature:** search the code by concept, not by the reporter's words. Is it built?
-- **Prior no:** read what `uvx --from chewcw-ai-path@latest ai-path list out-of-scope` names, by concept, with `uvx --from chewcw-ai-path@latest ai-path get out-of-scope --name <file>`. A hit means show the old decision and ask if it still holds. Do not re-argue it.
-- **Prior decision:** search what `uvx --from chewcw-ai-path@latest ai-path list decisions` names, by concept, with `uvx --from chewcw-ai-path@latest ai-path get decisions --name <file>`. A hit goes in the brief, quoted or linked. A report that contradicts an Accepted ADR parks with the ADR id named. Ask if the decision still holds. Do not re-argue it. Change no ADR status here. Route to `agent:spec` only after a human answers that the decision no longer holds. With no human answer, the item stays at `human:triage`.
-- **Question:** nothing to verify, because there is no answer yet. Check one thing only: does the repo already answer it? `uvx --from chewcw-work-queue@latest work-queue search`, the docs, the out-of-scope files. A hit means give the answer and close, not park it. Never answer the question yourself as if it were settled.
+- **Prior no:** read what `uvx --from chewcw-ai-path@latest ai-path list out-of-scope` names, by concept, with `uvx --from chewcw-ai-path@latest ai-path get out-of-scope --name <file>`. A hit shows the old decision in the brief. The prior no stands as the default, with no separate round. Do not re-argue it.
+- **Prior decision:** search what `uvx --from chewcw-ai-path@latest ai-path list decisions` names, by concept, with `uvx --from chewcw-ai-path@latest ai-path get decisions --name <file>`. A hit goes in the brief, quoted or linked. A report that contradicts an Accepted ADR parks with the ADR id named. List the contradiction as an open point in the brief. Do not re-argue it. Change no ADR status here. Route to `agent:spec` only after a human answers that the decision no longer holds. With no human answer, the default keeps it at `human:triage`.
+- **Question:** nothing to verify, because no answer exists yet. Check one thing: does the repo answer it? `uvx --from chewcw-work-queue@latest work-queue search`, the docs, the out-of-scope files. A hit means give the answer and close, not park it. Never answer the question yourself as if it were settled.
 
 A confirmed reproduction makes a stronger brief than a guess.
 
@@ -133,18 +136,18 @@ A confirmed reproduction makes a stronger brief than a guess.
 
 Show this, then wait:
 
-Render the brief in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render triage-brief`, passing `category`, `priority`, `route`, `why`, `issue_title`, and `body_sketch`.
+Render the brief in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render triage-brief`, passing `category`, `priority`, `route`, `why`, `issue_title`, `body_sketch`, and `defaults` once per stated default.
 
 Default: the recommended route at priority normal. Silence takes it. Filing waits for a human.
 
-`Priority:` is the only bullet here that is a judgement rather than a record. Name a value from the
+`Priority:` is the only bullet, a judgement rather than a record. Name a value from the
 four, defaulting to `normal`, so a plain yes records a decision the human read. The
-three-question cap holds. Ask the light scope questions in the brief. Park points that stay
+three-question cap holds. Ask the light scope questions in the brief, each with its stated default. Park points that stay
 open at `human:info`. The human corrects scheduling in the brief.
 
 Word it so a plain "yes" accepts the route. Do not file on "sounds good" or silence. Ask "anything you would change?"
 
-The route table, with what each route means and when it applies, is in `references/routes.md`. Do not re-derive it here.
+The route table is in `references/routes.md`. Do not re-derive it.
 
 ## The queue, for anything that outlives this conversation
 
@@ -152,21 +155,21 @@ The queue is the `work-queue` command. If uvx is missing or a run fails, stop an
 fall back to `gh issue edit`, because a label applied by hand is the drift the queue exists to
 prevent. The labels, the gates and the drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
-Hard rules, in the order they cost you time:
+Hard rules:
 
 - **Never apply a label by hand.** `move` creates the label if the repo lacks it, applies it,
   deletes the other queue labels, and reads back.
-- **Exactly one queue label per open issue.** A repo with no queue labels is a fresh repo: run `uvx --from chewcw-work-queue@latest work-queue init` once, then continue.
+- **Exactly one queue label per open issue.** A repo with no queue labels is fresh: run `uvx --from chewcw-work-queue@latest work-queue init` once, then continue.
 - **`agent:spec`, `agent:plan` and `agent:build` each need evidence**: a scope, a published spec
   with `status: ready`, a verified seal. `move` refuses without it and names the gap.
 - **An issue at `agent:*` carries one `kind:` label.** `human:triage` may carry none until a human
   decides what the work is.
-- **Exit 1 is a gate refusal** — say which criterion failed. **Exit 2 means there is no tracker** —
+- **Exit 1 is a gate refusal** — say which criterion failed. **Exit 2 means no tracker** —
   write the artefact, set `status: local-only`, stop. **Exit 3 means a label did not land** —
   report it, never retry blind.
 - **`reconcile` never invents an artefact.** It demotes to `human:triage` and says what is missing.
 
-One consequence of entry A: a issue cannot already be named by a spec, so `agent:plan` is never its route. Offer it only in entry B.
+Entry A: an issue cannot already be named by a spec, so `agent:plan` is never its route. Offer it only in entry B.
 
 ### 4. Route it
 
@@ -178,7 +181,7 @@ and stop. Silence is not permission to create one.
 
 1. Run `uvx --from chewcw-work-queue@latest work-queue init`, so the labels exist.
 
-**One report, several pieces of work.** Create one umbrella parent first for several pieces of work. Write one umbrella body from the report. Create it with the kind the Category bullet decides. Pass no priority flag on the umbrella create call. Give it no queue label at creation. The fail-closed Action parks it at `human:triage`. It is a container and never moves to a rung. Create one child issue per piece through the steps below. Link each child as a child of one umbrella parent after creation and before its route move. Report a failed link by child and parent number. The child route still runs.
+**One report, several pieces of work.** Create one umbrella parent first for several pieces of work. Write one umbrella body from the report. Create it with the kind the Category bullet decides. Pass no priority flag on the umbrella create call. Give it no queue label at creation. The fail-closed Action parks it at `human:triage`. It is a container and never moves to a rung. Create one child issue per piece. Link each as a child of one umbrella parent after creation and before its route move. Report a failed link by child and parent number. The child route still runs.
 
 2. Write the body to `/tmp/triage-<slug>.md`.
 
@@ -195,7 +198,7 @@ grep -qiE '^#+ *(Outcome|Question)' /tmp/triage-<slug>.md || { echo "no Outcome 
 
 A missing or blank file means stop. Do not run `uvx --from chewcw-work-queue@latest work-queue create` with an empty `--body-file`.
 
-3. Create it with no queue label. A new issue that carries no `agent:` / `human:` label gets `human:triage` from the fail-closed Action. Do not label at creation:
+3. Create it with no queue label. A new issue with no `agent:` / `human:` label gets `human:triage` from the fail-closed Action. Do not label at creation:
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue create --title "<name>" --body-file /tmp/triage-<slug>.md --priority priority:<value>
@@ -206,7 +209,7 @@ fail-closed Action still parks the issue at `human:triage` if it opens unlabelle
 rides along untouched. **Skip the flag on a `human:question` route**: nobody can order work whose
 shape is still unknown, and step 4 says the same.
 
-4. Record the kind. The `Category` bullet in the brief already decides it:
+4. Record the kind. The `Category` bullet in the brief decides it:
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue kind --issue <N> --to kind:bug
@@ -214,7 +217,7 @@ uvx --from chewcw-work-queue@latest work-queue kind --issue <N> --to kind:bug
 
 `kind:bug` for a confirmed defect, `kind:feature` for a wanted change, `kind:task` for
 upkeep with no new behaviour. Do not skip this on a route to a rung: `move` refuses an
-`agent:` label on an issue with no kind, and that refusal is the point.
+`agent:` label on an issue with no kind.
 
 The priority is the sibling call. **Entry A carries it on the create call. Entry B runs it after kind.** A rung route sets both,
 because a rung without a priority is a frontier with no order:
@@ -228,7 +231,7 @@ and the axis is only asked of `agent:` labels. The parked issue gains it when a 
 onward, and that run shows the `Priority:` bullet.
 
 **One route skips the kind: `human:question`.** Nobody can say what the work is before the answer
-arrives, and a guessed kind is the guess this route exists to avoid. Park it instead:
+arrives. Park it instead:
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue park --issue <N> --to human:question --reason "<the question, one line>"
@@ -254,19 +257,19 @@ uvx --from chewcw-work-queue@latest work-queue reopen --issue <N> --reason "reve
 follow entry B. The route follows the cause. Use `agent:spec` when the design did not hold,
 `agent:plan` when the build did, and `close --reason wontfix` when the need is gone.
 
-Never delete the spec. Mark it `status: superseded`, which is what sends the item back to
+Never delete the spec. Mark it `status: superseded`, which sends the item back to
 `agent:spec`. Do not reopen with a bare reason. The sha is the only link back to the revert
 commit.
 
-Use the moves in `references/routes.md`, one per route. Four things that file does not cover:
+Use the moves in `references/routes.md`, one per route. Four things it does not cover:
 
 - **A rung needs a kind.** When the issue carries no `kind:` label, set one first with
   `uvx --from chewcw-work-queue@latest work-queue kind --issue <N> --to <kind>`, using the `Category` bullet. A route to `agent:spec` or
   `agent:plan` is refused without it.
-- **A rung needs a priority too.** `move` refuses a rung that carries no priority. Set it first with `uvx --from chewcw-work-queue@latest work-queue priority --issue <N> --to priority:<value>`, from the `Priority:` bullet of the brief.
+- **A rung needs a priority too.** `move` refuses a rung with no priority. Set it first with `uvx --from chewcw-work-queue@latest work-queue priority --issue <N> --to priority:<value>`, from the brief's `Priority:` bullet.
 
 - **`intent` is not a label.** Park it: `park --issue <N> --to human:triage --reason "<why it needs slicing>"`, then ask a human to run `/skill:intent-to-scopes` with the issue as input. Do not spec it yourself.
-- **A marker alone renders as a blank bubble.** GitHub hides HTML comments, so a marker posted by itself shows as an empty comment. Post it with two visible lines under it, always:
+- **A marker alone renders as a blank bubble**, because GitHub hides HTML comments. Post it with two visible lines under it, always:
 
 Render the comment with `uvx --from chewcw-skill-msg@latest skill-msg render triage-marker-comment`, passing `route`, `reject` as `-`, and `why_line`.
 
@@ -284,7 +287,7 @@ Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-ms
 
 ## Failure cases
 
-- **The report is huge.** A pasted log or trace belongs as a link or attachment in `## Further Notes`, never inlined. A scope body is a few hundred bytes, so the 65536-byte limit is not a risk. Do not split or truncate the report to get under it: keep the link and say the body is short.
+- **The report is huge.** A pasted log or trace belongs as a link or attachment in `## Further Notes`, never inlined. A scope body is a few hundred bytes, so the 65536-byte limit is not a risk. Do not split or truncate the report: keep the link and say the body is short.
 - **Exit 1 (gate refusal).** Say which check failed and what is missing. Never work around it by editing the label.
 - **Exit 2 (no tracker).** `work-queue` cannot run: no `gh`, not authenticated, or no repository. Write nothing to the tracker, keep the brief in chat, set `status: local-only`, say it in one line, and stop. The contract is `uvx --from chewcw-work-queue@latest work-queue docs` → No tracker.
 - **Exit 3 (label did not land).** Report it. Do not retry blind and do not report success.
@@ -304,6 +307,8 @@ Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-ms
 - A question moved to a rung while `human:question` is still on it, or with no answer in the body.
 - A revert routed without `uvx --from chewcw-work-queue@latest work-queue reopen` first, or a spec deleted instead of marked.
 - More than three interview questions before routing.
+- An unstated default, or a missing point with no default or open point.
+- Silence taken as a yes to create, rung move, or close.
 - A second scope pulled into one issue.
 - File paths or line numbers inside the brief as promises. Name types and behaviour; paths rot.
 - A comment with no `> *This was generated by AI during triage.*` line, per Matt's convention.
@@ -311,7 +316,8 @@ Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-ms
 ## Verification
 
 - [ ] Announced the skill at the start
-- [ ] Asked at most three missing-point questions, one at a time
+- [ ] Missing points became stated defaults or open points in the brief, two or three questions max
+- [ ] No create, rung move, or close on silence. Each had a plain yes naming the route
 - [ ] Bug reproduced or parked; feature checked in code; out-of-scope read by concept
 - [ ] A question was not answered in chat, and not filed at a rung: it went to `human:question` with no kind and no Outcome
 - [ ] Recommendation showed category, route, why, title, and body sketch
@@ -320,7 +326,7 @@ Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-ms
 - [ ] The entry was named as A, B or C, and step 4 followed that entry
 - [ ] Entry B ran `uvx --from chewcw-work-queue@latest work-queue triage --issue N` and checked any parked draft under the marker
 - [ ] `agent:plan` was never recommended for a newly created issue
-- [ ] Entry A wrote a body file that was non-empty and held Outcome before `uvx --from chewcw-work-queue@latest work-queue create`
+- [ ] Entry A wrote a non-empty body file with Outcome before `uvx --from chewcw-work-queue@latest work-queue create`
 - [ ] Entry C reopened the item before it routed, and named the cause of the revert
 - [ ] Entry A created the issue with no queue label, and let the Action apply `human:triage`
 - [ ] The brief named a priority, and a route to a rung set it before the move, or the route was
