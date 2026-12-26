@@ -49,6 +49,9 @@ Search the session and repo first for the target. Sources: files this session to
 With a named target or one candidate, use it with no ask. State an inferred target in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
 With zero or several candidates, stop and ask. "What should I review — a PR, a diff, a file set, or a pasted snippet?" Default: stop and name the missing target. Moved to references/review-playbook.md.
 
+Zero candidates stop with the missing target named.
+Dead code deletion asks before any delete step.
+
 ## The Review Basis
 
 Moved to references/review-playbook.md.

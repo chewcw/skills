@@ -10,6 +10,8 @@ With a named target or one candidate, use it with no ask. State an inferred targ
 line in the report. With zero or several candidates, ask once: "What should I review — a PR,
 a diff, a file set, or a pasted snippet?"
 
+Zero candidates stop with the missing target named.
+
 | Input | Target |
 |---|---|
 | plan task file, spec section, or a pasted ask plus a diff | the diff, with that file as the contract |
