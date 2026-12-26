@@ -1,4 +1,5 @@
 <!-- skills/review/code-review/references/lens-complexity.md -->
+<!-- Moved from the former over-engineering skill in the lens merge. -->
 # Complexity lens
 
 Loads when the user names complexity, over-engineering, or what to delete, or when the diff adds an abstraction, a new dependency, or speculative flexibility.

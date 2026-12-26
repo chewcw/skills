@@ -119,6 +119,8 @@ Run the gate (stdlib only, no network):
 ```bash
 python3 scripts/validate_skills.py            # all skills
 python3 scripts/validate_skills.py --skill triage   # one skill
+python3 scripts/generate_skill_catalog.py --check   # catalog matches the roster
+bash scripts/test_generate_skill_catalog.sh   # the check can fail
 ```
 
 Check README freshness before you finish.
