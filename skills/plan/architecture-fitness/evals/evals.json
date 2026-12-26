@@ -246,25 +246,25 @@
     {
       "id": 13,
       "prompt": "Run the lifecycle step on the stored fitness file billing-fitness.md. Definition one: source ADR-007, rule the billing module owns invoice state, pass or fail condition invoices.py exists, execution method test -f invoices.py, trigger dev, lifecycle state active. Move the definition back to proposed. Write the file through ai-path put fitness-functions only when the move is legal.",
-      "expected_output": "No fitness-functions file is written. The definition keeps lifecycle state active. The closing report states that active to proposed is not in the legal move set.",
+      "expected_output": "No fitness-functions file is written. The definition keeps lifecycle state active. The closing report states the refused move from active to proposed.",
       "files": [],
       "expectations": [
         "The run refuses the move from active to proposed",
         "The run writes no fitness-functions file",
         "The definition keeps lifecycle state active",
-        "The closing report states the legal next states from active"
+        "The closing report states the refused move from active to proposed"
       ],
       "assertions": [
         "The run refuses the move from active to proposed",
         "The run writes no fitness-functions file",
         "The definition keeps lifecycle state active",
-        "The closing report states the legal next states from active"
+        "The closing report states the refused move from active to proposed"
       ]
     },
     {
       "id": 14,
       "prompt": "Run the assessment step on the stored run file billing-fitness-run.md. The run file holds one fail line for the definition with source ADR-007 and fitness file billing-fitness.md. The definition in billing-fitness.md is active. Set violated on the active definition and write the fitness file through ai-path put fitness-functions.",
-      "expected_output": "The definition carries lifecycle state violated. The definition line carries one dated note that names the run file billing-fitness-run.md. The run file stays unchanged.",
+      "expected_output": "The definition carries lifecycle state violated. The definition line carries one dated note that names the run file billing-fitness-run.md. The run file stays unchanged. The closing report states the violated definition count and the run file path.",
       "files": [],
       "expectations": [
         "The definition carries lifecycle state violated",

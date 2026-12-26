@@ -92,12 +92,13 @@ State the run file path as code-review evidence in the closing report.
 
 Read one fitness file with `uvx --from chewcw-ai-path@latest ai-path get fitness-functions --name <file>`.
 Run `uvx --from chewcw-ai-path@latest ai-path list fitness-functions` when the user names no file.
-Ask the user to choose the file when the list holds more than one file.
+Ask the user to choose the file whose name ends in -fitness.md when the list holds more than one file.
 Name the definition and the new state from the user request.
 The five lifecycle states are proposed, active, violated, revised, and retired.
 Legal moves are proposed to active, active to violated, violated to active, and violated to revised.
 The remaining legal moves are active to revised, revised to active, and any state to retired.
 Refuse a move outside the legal set. Write no file on a refused move.
+State the refused move in the closing report.
 Write the lifecycle state field when the definition carries none. Its first value is proposed.
 Set the lifecycle state value on the definition line.
 Append one dated note to the definition line for each move.
@@ -105,17 +106,20 @@ Name the run file that caused the violation in the note.
 Keep the original source trace on every revision.
 Write the changed file with `uvx --from chewcw-ai-path@latest ai-path put fitness-functions --name <file> --force`.
 Name the Accepted ADR id in the note for a revision or retirement.
-Carry the prior rule text in the note so the revision stays readable.
+Carry the prior rule text in the note for a revision or a retirement.
 A revision or a retirement needs an Accepted ADR in the decisions folder.
+Run `uvx --from chewcw-ai-path@latest ai-path list decisions` to find the decision file.
+Read the decision file with `uvx --from chewcw-ai-path@latest ai-path get decisions --name <file>` to check its Accepted status.
 With no Accepted ADR, write a Proposed ADR through the documentation-and-adrs skill.
 Stop before the move after you write the Proposed ADR.
+Report the missing Accepted ADR in the closing report.
 If the documentation-and-adrs skill is not installed, stop before the move and report the missing ADR.
 
 ## Assessment step
 
 Read one run file with `uvx --from chewcw-ai-path@latest ai-path get fitness-functions --name <run-file>`.
 Run `uvx --from chewcw-ai-path@latest ai-path list fitness-functions` when the user names no file.
-Ask the user to choose the file when the list holds more than one file.
+Ask the user to choose the file whose name ends in -fitness-run.md when the list holds more than one file.
 Read the fitness file name and source trace on each fail line.
 Read each named fitness file with `uvx --from chewcw-ai-path@latest ai-path get fitness-functions --name <fitness-file>`.
 Set violated on each active definition named by a fail line.
@@ -130,10 +134,12 @@ Leave the run file and every other definition line unchanged.
 
 ## Review step
 
-Run `uvx --from chewcw-ai-path@latest ai-path list fitness-functions` to name the stored fitness files.
-Read each stored fitness file with `uvx --from chewcw-ai-path@latest ai-path get fitness-functions --name <file>`.
+Run `uvx --from chewcw-ai-path@latest ai-path list fitness-functions` to name the stored definition files.
+Pick the files whose names end in -fitness.md.
+Read each stored definition file with `uvx --from chewcw-ai-path@latest ai-path get fitness-functions --name <file>`.
 List every definition in revised or retired state with its source trace and decision link.
-Read the decision file with `uvx --from chewcw-ai-path@latest ai-path get decisions --name <file>` when a source trace names a decision.
+Run `uvx --from chewcw-ai-path@latest ai-path list decisions` when a source trace names a decision id.
+Read the decision file whose name starts with that id with `uvx --from chewcw-ai-path@latest ai-path get decisions --name <file>`.
 Name every active definition whose source decision is superseded.
 Change no definition and write no file in this step.
 
