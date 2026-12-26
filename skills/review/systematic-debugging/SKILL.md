@@ -52,6 +52,9 @@ either cause.
 - If the chat has no symptom (error text, failing test, or repro steps), stop and ask: "What is broken? Paste the error or the failing test." Do not move on until you get it. Default: name the missing symptom and stop. Silence takes it.
 - Do not explore the repo looking for bugs.
 
+A symptom already in the chat takes no ask. State the took line with its evidence.
+No symptom stops and names the missing symptom.
+
 ## The Four Phases
 
 You MUST complete each phase before proceeding to the next.
