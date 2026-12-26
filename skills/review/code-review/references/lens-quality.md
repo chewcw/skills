@@ -12,7 +12,7 @@ new state variable.
 This lens hunts the specific anti-patterns that a generic readability pass walks past. Each
 one is a shape, not a taste, so each finding is checkable.
 
-Boundary: complexity for its own sake belongs to `over-engineering-review`. Interior design
+Boundary: complexity for its own sake belongs to the complexity lens. Interior design
 and dependency direction belong to the architecture lens. This lens covers the shapes in
 between.
 

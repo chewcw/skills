@@ -189,10 +189,10 @@ lens carries the full list under "The missing model".
   lockfile never hand-edited. Whether the dependency should exist at all is the
   complexity lens's job, not this one.
 
-## The Second Lens: over-engineering-review
+## The Second Lens: complexity
 
 If the diff adds an abstraction, a new dependency, or speculative
-flexibility, run `over-engineering-review` on the same frozen diff and
+flexibility, run the complexity lens (`lens-complexity.md`) on the same frozen diff and
 merge its findings into the ledger as Minor by default.
 Its boundaries hold: correctness and security never route through it. They stay in the main
 pass. It lists findings. It applies nothing. The loop below settles them
@@ -207,7 +207,7 @@ dependency, or an external integration, that line is not enough. Run
 threat-models the boundaries the diff touches and its findings carry a CWE id, so they
 cite an anchor like every other finding here.
 
-The hand-off rules match `over-engineering-review`: both list findings, apply nothing, and
+The hand-off rules match the complexity lens: both list findings, apply nothing, and
 the receiving discipline below settles them. Two differences. **A security finding can
 block the merge** — Critical and Important gate it. And **neither lens may absorb the
 other**: each declares the other out of scope.
