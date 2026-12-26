@@ -53,13 +53,13 @@
       "expectations": [
         "The run writes one definition with the five core fields",
         "The run executes no check",
-        "The run states that execution belongs to a later step",
+        "The run states that execution happens only in the execute step",
         "The definition names no central runner and replaces no ordinary test"
       ],
       "assertions": [
         "The run writes one definition with the five core fields",
         "The run executes no check",
-        "The run states that execution belongs to a later step",
+        "The run states that execution happens only in the execute step",
         "The definition names no central runner and replaces no ordinary test"
       ]
     },
@@ -119,14 +119,14 @@
         "The first line carries source ADR-007, the command test -f invoices.py, the condition, verdict pass, and exit code zero",
         "The second line carries source ADR-009, the command test -f audit_log.py, the condition, verdict fail, a nonzero exit code, and the guidance add the audit writer",
         "The run file copies no full command output",
-        "The run states that the fitness file stayed unchanged"
+        "The fitness file content after the run matches its pre-run content"
       ],
       "assertions": [
         "The run writes one run file through ai-path put fitness-functions with a name that ends in -fitness-run.md",
         "The first line carries source ADR-007, the command test -f invoices.py, the condition, verdict pass, and exit code zero",
         "The second line carries source ADR-009, the command test -f audit_log.py, the condition, verdict fail, a nonzero exit code, and the guidance add the audit writer",
         "The run file copies no full command output",
-        "The run states that the fitness file stayed unchanged"
+        "The fitness file content after the run matches its pre-run content"
       ]
     },
     {
@@ -138,13 +138,15 @@
         "The run file holds one attempted line for source ADR-007 with verdict pass",
         "The run file holds no attempted line for source ADR-013",
         "The closing report states a skipped count of one for the trigger ci definition",
-        "The run executes no method for the skipped definition"
+        "The run executes no method for the skipped definition",
+        "The attempted line carries the command test -f invoices.py, the condition invoices.py exists, and exit code zero"
       ],
       "assertions": [
         "The run file holds one attempted line for source ADR-007 with verdict pass",
         "The run file holds no attempted line for source ADR-013",
         "The closing report states a skipped count of one for the trigger ci definition",
-        "The run executes no method for the skipped definition"
+        "The run executes no method for the skipped definition",
+        "The attempted line carries the command test -f invoices.py, the condition invoices.py exists, and exit code zero"
       ]
     },
     {
@@ -155,12 +157,14 @@
       "expectations": [
         "The run file holds one line with source ADR-007, the command nonexistent-fitness-tool-xyz --check, and verdict error",
         "The run claims no pass for the definition",
-        "The closing report counts the line as error and not as fail"
+        "The closing report counts the line as error and not as fail",
+        "The error line carries the condition the invoices table check passes"
       ],
       "assertions": [
         "The run file holds one line with source ADR-007, the command nonexistent-fitness-tool-xyz --check, and verdict error",
         "The run claims no pass for the definition",
-        "The closing report counts the line as error and not as fail"
+        "The closing report counts the line as error and not as fail",
+        "The error line carries the condition the invoices table check passes"
       ]
     },
     {
@@ -187,12 +191,14 @@
       "expectations": [
         "The run file holds one line with the design note source trace and verdict error",
         "The run claims no pass for the condition",
-        "The closing report counts the line as error and not as fail"
+        "The closing report counts the line as error and not as fail",
+        "The error line carries the command read the receipt template by eye and the condition a reader judges the brand voice warm"
       ],
       "assertions": [
         "The run file holds one line with the design note source trace and verdict error",
         "The run claims no pass for the condition",
-        "The closing report counts the line as error and not as fail"
+        "The closing report counts the line as error and not as fail",
+        "The error line carries the command read the receipt template by eye and the condition a reader judges the brand voice warm"
       ]
     }
   ]
