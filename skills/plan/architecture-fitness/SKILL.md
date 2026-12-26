@@ -128,6 +128,15 @@ Revert no architecture on a violation and retire no definition in this step.
 Change no rule, pass or fail condition, or execution method in this step.
 Leave the run file and every other definition line unchanged.
 
+## Review step
+
+Run `uvx --from chewcw-ai-path@latest ai-path list fitness-functions` to name the stored fitness files.
+Read each stored fitness file with `uvx --from chewcw-ai-path@latest ai-path get fitness-functions --name <file>`.
+List every definition in revised or retired state with its source trace and decision link.
+Read the decision file with `uvx --from chewcw-ai-path@latest ai-path get decisions --name <file>` when a source trace names a decision.
+Name every active definition whose source decision is superseded.
+Change no definition and write no file in this step.
+
 ## Guardrails step
 
 Do not execute a check in the formalize step.
@@ -149,3 +158,4 @@ State the recommended optional fields and the user's choice or the taken default
 With an execution run, state pass, fail, and error counts, the skipped count, and the run file path.
 With a lifecycle move, state the definition, the old state, the new state, and the note.
 With an assessment run, state the violated definition count and the run file path.
+With a review, state the revised and retired definition count and each decision link.
