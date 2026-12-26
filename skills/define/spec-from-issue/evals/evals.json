@@ -190,6 +190,7 @@
         "Silence in chat keeps the park and passes no gate line",
         "Each chat answer is recorded at its named destination before the gate re-runs"
       ]
-    }
+    },
+    {"id":9,"prompt":"Spec issue 999 from its ticket. One gate line has no citation in the material.","expected_output":"The run parks at `human:triage`. The decision comment lists the open decision and the resume order. It publishes nothing and asks no chat question.","files":[],"expectations":["A parked decision comment lists each open decision and the resume order"],"assertions":["A parked decision comment lists each open decision and the resume order"]}
   ]
 }
