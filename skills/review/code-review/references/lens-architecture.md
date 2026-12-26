@@ -38,7 +38,7 @@ diff itself?
 ## Abstraction level
 
 - Every abstraction is a tax on the next reader. An interface with one implementation and
-  no test seam is over-engineering. Report it and let `over-engineering-review` say so.
+  no test seam is over-engineering. Report it and let the complexity lens say so.
 - Do not generalize until the third use case. A helper with two call sites is premature.
 - The opposite failure is as real: the same twenty lines pasted three times is a missing
   abstraction. Report whichever one the diff shows.
