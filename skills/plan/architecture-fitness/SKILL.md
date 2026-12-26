@@ -1,6 +1,6 @@
 ---
 name: architecture-fitness
-description: "Formalize selected architectural constraints into executable fitness definitions. Use when a candidate constraints file holds enforceable items that need a rule, a pass or fail condition, and an execution method. Use when the user asks to define fitness functions or turn one selected candidate into a check. Not for discovering constraints, which stays with the architect skill. Not for running checks, which stays with a later execution step."
+description: "Formalize selected architectural constraints into executable fitness definitions and run stored definitions for evidence. Use when a candidate constraints file holds enforceable items that need a rule, a pass or fail condition, and an execution method. Use when the user asks to define fitness functions, turn one selected candidate into a check, run fitness definitions, or produce pass and fail evidence. Not for discovering constraints, which stays with the architect skill. Not for managing lifecycle moves, which stays with a later step."
 compatibility: Requires ai-path via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
@@ -48,10 +48,51 @@ Write the file with `uvx --from chewcw-ai-path@latest ai-path put fitness-functi
 State the printed path in the closing report.
 With no selected enforceable candidate, the fitness-functions file holds one line with the single word none.
 
+## Execute step
+
+Read one fitness file with `uvx --from chewcw-ai-path@latest ai-path get fitness-functions --name <file>`.
+Run `uvx --from chewcw-ai-path@latest ai-path list fitness-functions` when the user names no file.
+Ask the user to choose the file when the list holds more than one file.
+Run this step only on a stored fitness file.
+A formalize request never runs this step.
+Name the stage from the user request when the request names one.
+With a named stage, run only definitions whose trigger matches that stage.
+Match the whole trigger phrase. Ignore case only.
+With no named stage, run every definition in the file.
+State the skipped count for stage mismatches in the closing report.
+Run each named execution method as written.
+Run each command from the target project root.
+CI runs the same named command from project configuration.
+Use no central runner. Add no runner script.
+State no pass for a command you did not run.
+
+## Verdict step
+
+Pass needs exit code zero and output that meets the stated condition.
+Fail records a nonzero exit code.
+Fail also records output that does not meet the stated condition.
+Error records a command that cannot start.
+Error also records a condition that no output can judge.
+Read no error as a pass.
+
+## Run file step
+
+Write one run file per execution.
+Write the file with `uvx --from chewcw-ai-path@latest ai-path put fitness-functions --name YYYY-MM-DD-HHMMSS-<topic>-fitness-run.md`.
+Write one line per attempted definition.
+Carry source trace, fitness file name, trigger, command, condition, verdict, and exit code on each line.
+Carry failure guidance on a fail line when the definition carries it.
+Copy no full command output into the run file.
+The command on the line is the replay path.
+With a none fitness file, write one line with the single word none.
+Edit no definition in the fitness file during execution.
+State the run file path as code-review evidence in the closing report.
+
 ## Guardrails step
 
-Do not execute a fitness function in this step.
-Do not run the named execution method.
+Do not execute a check in the formalize step.
+Run a named method only in the execute step.
+Do not change a lifecycle state in the execute step.
 Do not add a central runner, registry, or execution platform.
 Do not replace an ordinary test with a definition.
 Do not sweep stored candidate files from other runs.
@@ -62,3 +103,4 @@ If that skill is not installed, keep the source trace in each definition and con
 
 State the definition count, the fitness file path, and the skipped item count.
 State the recommended optional fields and the user's choice or the taken default in the closing report.
+With an execution run, state pass, fail, and error counts, the skipped count, and the run file path.
