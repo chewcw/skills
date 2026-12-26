@@ -111,11 +111,28 @@ With no Accepted ADR, write a Proposed ADR through the documentation-and-adrs sk
 Stop before the move after you write the Proposed ADR.
 If the documentation-and-adrs skill is not installed, stop before the move and report the missing ADR.
 
+## Assessment step
+
+Read one run file with `uvx --from chewcw-ai-path@latest ai-path get fitness-functions --name <file>`.
+Run `uvx --from chewcw-ai-path@latest ai-path list fitness-functions` when the user names no file.
+Ask the user to choose the file when the list holds more than one file.
+Read the fitness file name and source trace on each fail line.
+Set violated on each active definition named by a fail line.
+Append one dated note that names the run file.
+Write the changed file with `uvx --from chewcw-ai-path@latest ai-path put fitness-functions --name <file> --force`.
+An error line moves no lifecycle state.
+Leave definitions in other states unchanged.
+Report the violated definitions as evidence for a decision.
+Revert no architecture on a violation and retire no definition in this step.
+Change no rule, pass or fail condition, or execution method in this step.
+Leave the run file and every other definition line unchanged.
+
 ## Guardrails step
 
 Do not execute a check in the formalize step.
 Run a named method only in the execute step.
 Do not change a lifecycle state in the execute step.
+Move a lifecycle state only in the lifecycle step or the assessment step.
 Do not add a central runner, registry, or execution platform.
 Do not replace an ordinary test with a definition.
 Do not sweep stored candidate files from other runs.
@@ -130,3 +147,4 @@ State the definition count, the fitness file path, and the skipped item count.
 State the recommended optional fields and the user's choice or the taken default in the closing report.
 With an execution run, state pass, fail, and error counts, the skipped count, and the run file path.
 With a lifecycle move, state the definition, the old state, the new state, and the note.
+With an assessment run, state the violated definition count and the run file path.
