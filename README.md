@@ -58,7 +58,6 @@ install unit is still the single skill folder.
 | `code-review` | review | Everyday code review loop. |
 | `dual-blind-review` | review | Blind dual adversarial review of one target: a diff, a PR, a feature, a file, an architecture change, or a config change. |
 | `no-comments` | review | Delete code comments by default. |
-| `over-engineering-review` | review | Code review focused exclusively on over-engineering. |
 | `security-review` | review | Review a diff, feature, or design for security defects before merge. |
 | `systematic-debugging` | review | Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes. |
 | `verify-completion` | review | Prove the work is done before claiming it is done. |
