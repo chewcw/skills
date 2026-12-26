@@ -28,5 +28,25 @@
     "query": "Write a plan from this spec file",
     "should_trigger": false,
     "owner": "writing-plans"
+  },
+  {
+    "query": "Run these fitness definitions and show pass and fail evidence",
+    "should_trigger": true,
+    "owner": "architecture-fitness"
+  },
+  {
+    "query": "Execute the stored fitness functions for the billing boundary",
+    "should_trigger": true,
+    "owner": "architecture-fitness"
+  },
+  {
+    "query": "Produce fitness evidence for this change",
+    "should_trigger": true,
+    "owner": "architecture-fitness"
+  },
+  {
+    "query": "Write an ADR for this architecture decision",
+    "should_trigger": false,
+    "owner": "documentation-and-adrs"
   }
 ]
