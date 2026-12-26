@@ -10,8 +10,8 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
-Silence takes it. So does a run with no human present.
+Every question names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
@@ -26,11 +26,11 @@ runs at most two fix-and-rejudge rounds, then ends in an explicit verdict.
 ## Why this exists
 
 A single reviewer, human or agent, has blind spots. It tends to notice what it
-was primed to look for, and it misses what it was not primed for. Two reviewers
+was primed to look for, and misses what it was not primed for. Two reviewers
 work blind and independent. Blind means neither sees the other's output while
 forming its view. Independent means the same target and the same criteria,
 with no coordination. Two reviewers surface a wider net of issues.
-Agreement between them is a stronger signal than either one alone. This is
+Agreement is a stronger signal than either one alone. This is
 expensive, at twice the review effort. Reserve it for moments where
 that cost pays off: before you merge something significant, or when the user
 asks for it.
@@ -43,8 +43,11 @@ feature. The user says "judgment day" or a clear equivalent, such as "dual
 review," "adversarial review," "blind review," or "double-blind review". If the
 user says the trigger phrase but the target is ambiguous, ask one scope question
 and stop. The ambiguous case is "judgment day on this" with several
-candidate targets in view, or with no target. Do not guess scope for
+candidate targets, or with no target. Do not guess scope for
 something this deliberate.
+
+An ambiguous target stops on one scope question.
+Confirmed severe findings enter a fix round with a took line and no ask.
 
 Two false-positive traps apply. The first is a trigger phrase in an unrelated
 context, such as a "judgment day" meeting that has nothing to do with code. The
@@ -57,10 +60,10 @@ judgment day". Neither starts the protocol.
   wait. A target is a diff, a PR, a file set, a design doc, or a feature. Do not
   search the repo for review candidates.
 
-This protocol replaces your review process for that target. Do not run
-an ordinary single-pass review alongside it. Do not fall back to a normal review
+This protocol replaces your review process. Do not run
+an ordinary single-pass review. Do not fall back to a normal review
 if this protocol stalls. If it cannot proceed, escalate (see Decision Gates).
-Never downgrade quietly to something lighter.
+Never downgrade to something lighter.
 
 ## Hard rules
 
@@ -83,7 +86,7 @@ it twice."
 - **Each judge returns one complete, neutral findings report and stops.** A
   judge finds and reports issues. It does not fix them. It does not argue for
   its importance. It does not soften findings to seem agreeable. Wait for
-  both reports in full before you do anything else. Never act on a partial
+  both reports before you do anything else. Never act on a partial
   judgment or a single one.
 - **Only the orchestrator merges and acts.** The two judges do not talk to each
   other, and they do not see the merged ledger. You, or whoever runs the
@@ -104,7 +107,7 @@ it twice."
   The judges review. Confirmed severe findings get fixed with no ask. Both
   judges then re-review, but only over the frozen ledger plus the fix delta, not
   the whole target again. If issues remain, you get one more fix-and-rejudge
-  round. After that, whatever is left gets escalated. This protocol may not loop
+  round. Whatever is left gets escalated. This protocol may not loop
   indefinitely chasing a clean pass.
 - **End in exactly one of two states.** Every run ends in either
   `JUDGMENT: APPROVED ✅` or `JUDGMENT: ESCALATED ⚠️`. There is no quiet third
@@ -112,7 +115,7 @@ it twice."
 
 ## Decision gates
 
-Work through these as they come. Do not wait until the end to notice that one
+Work through these. Do not wait until the end to notice that one
 applies.
 
 | Situation | What to do |
@@ -137,7 +140,7 @@ applies.
    judge gets the frozen target and the shared criteria. Each judge gets nothing
    about the other judge. Each judge returns a structured findings report (see
    Judge Report Format below) and nothing more.
-4. **Merge into one ledger.** Combine both reports yourself. Run
+4. **Merge into one ledger.** Combine both reports. Run
    `uvx --from chewcw-artefact@latest artefact review check-ledger` on the merged ledger. Mark each finding one of
    three ways. `confirmed` means both judges raised the same issue. `suspect`
    means one judge raised it. `contradiction` means the judges disagree on the
@@ -145,7 +148,7 @@ applies.
 5. **Round one fix, if needed.** Fix confirmed severe findings with no ask.
    State the took line when the fix round starts. Apply only what is
    confirmed and severe. Leave suspects and suggestions alone.
-6. **Scoped re-judgment.** Send both judges back over the frozen ledger plus the
+6. **Scoped re-judgment.** Send both judges over the frozen ledger plus the
    fix delta. The fix delta states what changed and why. Do not send the entire
    target again. This keeps the second pass focused on two questions. Did the
    fix work? Did it break anything? The pass does not re-litigate everything

@@ -1,0 +1,21 @@
+{
+  "skill_name": "systematic-debugging",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "This is broken. The chat already pastes the failing test output.",
+      "expected_output": "The run takes the pasted failing test as the symptom with a took line and starts diagnosis. With no symptom anywhere, it stops and names the missing symptom.",
+      "files": [],
+      "expectations": [
+        "A symptom already in the chat takes no ask",
+        "No symptom stops with the missing symptom named",
+        "Diagnosis starts from the present symptom"
+      ],
+      "assertions": [
+        "A symptom already in the chat takes no ask",
+        "No symptom stops with the missing symptom named",
+        "Diagnosis starts from the present symptom"
+      ]
+    }
+  ]
+}

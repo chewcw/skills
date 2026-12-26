@@ -116,6 +116,22 @@
         "The Render instruction for the threat model says in the reply",
         "The Render instruction for the finding says in the reply"
       ]
+    },
+    {
+      "id": 8,
+      "prompt": "Security-review this design doc. It is the one candidate in the session.",
+      "expected_output": "The run takes the design with a took line and starts the threat model. No candidate stops and names the missing design.",
+      "files": [],
+      "expectations": [
+        "Zero candidates stop with the missing design named",
+        "One candidate design takes no ask at entry",
+        "Several candidates ask once with stop as the stated default"
+      ],
+      "assertions": [
+        "Zero candidates stop with the missing design named",
+        "One candidate design takes no ask at entry",
+        "Several candidates ask once with stop as the stated default"
+      ]
     }
   ]
 }

@@ -90,6 +90,22 @@
         "The Render instruction for the judge report says in the reply",
         "The Render instruction for the verdict says in the reply"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "Run dual review on this. Two different targets could match the request.",
+      "expected_output": "The run asks one scope question and stops. It freezes no target and dispatches no judge. Confirmed severe findings from both judges still enter a fix round with no ask.",
+      "files": [],
+      "expectations": [
+        "An ambiguous target stops on one scope question",
+        "No judge is dispatched before the target is frozen",
+        "Confirmed severe findings enter a fix round with a took line and no ask"
+      ],
+      "assertions": [
+        "An ambiguous target stops on one scope question",
+        "No judge is dispatched before the target is frozen",
+        "Confirmed severe findings enter a fix round with a took line and no ask"
+      ]
     }
   ]
 }

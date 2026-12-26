@@ -308,6 +308,22 @@
         "The report carries the inferred target in one line: Took <target> because <evidence>. Reply <other target> to change it.",
         "The inferred target is the target reviewed"
       ]
+    },
+    {
+      "id": 17,
+      "prompt": "Review this diff. Git shows one candidate diff in the session.",
+      "expected_output": "The run takes the candidate with a took line and asks nothing at entry. A run with no candidate stops and names the missing target.",
+      "files": [],
+      "expectations": [
+        "Zero candidates stop with the missing target named",
+        "One candidate takes no ask at entry and carries a took line",
+        "Dead code deletion asks before any delete step"
+      ],
+      "assertions": [
+        "Zero candidates stop with the missing target named",
+        "One candidate takes no ask at entry and carries a took line",
+        "Dead code deletion asks before any delete step"
+      ]
     }
   ]
 }
