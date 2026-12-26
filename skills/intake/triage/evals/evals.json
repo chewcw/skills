@@ -207,7 +207,8 @@
         "The rendered triage issue body stays bound to the body file and the create call",
         "No expectation demands the triage issue body in the reply"
       ]
-    }
+    },
+    {"id":12,"prompt":"Triage this report. It names a crash with a version but no steps.","expected_output":"The run shows one brief. Missing steps are stated as an open point with a proposed `human:info` route. No question round comes before the brief. Create still waits for a yes.","files":[],"expectations":["Defaults settle brief contents and proposals","A missing point becomes a stated default or an open point in the brief","Create, rung move, and close still need a plain yes"],"assertions":["Defaults settle brief contents and proposals","A missing point becomes a stated default or an open point in the brief","Create, rung move, and close still need a plain yes"]}
   ],
   "skill_name": "triage"
 }
