@@ -20,6 +20,60 @@ install unit is still the single skill folder.
 | `writing/` | prose quality |
 | `output/` | prototypes, mockups, readers |
 
+## Skills
+
+<!-- skill-catalog:start -->
+| Skill | Stage | Job |
+| --- | --- | --- |
+| `executing-plans` | build | Use this skill to run a written implementation plan in this session. |
+| `git-worktrees` | build | Use this skill to isolate feature work from the current workspace. |
+| `minimal-implementation` | build | Forces the laziest solution that actually works, simplest, shortest, most minimal. |
+| `subagent-driven-development` | build | Use this skill to run a sealed implementation plan in this session. |
+| `test-driven-development` | build | Write the failing test before the code it demands. |
+| `test-plan` | build | Decide what to test and at which level before code exists. |
+| `wizard` | build | Generate an interactive bash wizard that walks a human through steps only they can perform. |
+| `grill-to-spec` | define | Interview the user, then write a spec. |
+| `idea-refine` | define | Refines raw ideas into sharp, actionable concepts through structured divergent and convergent thinking. |
+| `intent-to-scopes` | define | Interview the user about a vague, product-level idea. |
+| `project-roadmap` | define | Turn a system concept into a project definition, a requirements registry, and a multi-release roadmap before any implementation planning. |
+| `spec-from-issue` | define | Write a spec from what the issue already carries, with no interview. |
+| `spec-revalidate` | define | Check whether a spec still describes the code before a plan is written or a sealed plan is claimed. |
+| `spec-to-issue` | define | Turn a spec into a GitHub issue and move it to agent:plan. |
+| `capture` | intake | File a finding you are not going to fix now. |
+| `triage` | intake | Triage inbound work you did not create. |
+| `documentation-and-adrs` | knowledge | Records decisions and documentation. |
+| `glossary` | knowledge | Reads and maintains the project glossary as one file of project terms, definitions and avoided synonyms. |
+| `research-and-report` | knowledge | Research a topic and write a short evidence-backed report. |
+| `study-codebase` | knowledge | Produces personal study knowledge docs for any existing codebase. |
+| `author-skill` | meta | Create a new agent skill with its evals, from an observed failure rather than from imagination. |
+| `design-mockups` | output | Produce UI design mockup options as self-contained HTML prototypes, show them in the user's browser on a review page, and run an approve/comment loop before implementation. |
+| `markdown-report-reader` | output | Create or update a shareable report as an authoritative Markdown file and a generated offline HTML reader with sidebar contents, embedded diagrams, light/dark themes, image zoom, print layout, text highlights and portable review notes. |
+| `prototype` | output | Build or adjust a clickable HTML prototype of a UI screen or flow. |
+| `architect` | plan | architect this. |
+| `architecture-fitness` | plan | Formalize selected architectural constraints into executable fitness definitions and run stored definitions for evidence. |
+| `arena` | plan | Arena this: run the same task several ways and graft the best parts. |
+| `master-plan` | plan | Turn one requirement into a handoff pack another team and their agent can build from without interviewing you. |
+| `pack-to-issues` | plan | Turn one sealed master plan pack into tracked queue work. |
+| `writing-plans` | plan | Use when you have a spec or requirements for a multi-step task, before touching code. |
+| `code-review` | review | Everyday code review loop. |
+| `dual-blind-review` | review | Blind dual adversarial review of one target: a diff, a PR, a feature, a file, an architecture change, or a config change. |
+| `no-comments` | review | Delete code comments by default. |
+| `over-engineering-review` | review | Code review focused exclusively on over-engineering. |
+| `security-review` | review | Review a diff, feature, or design for security defects before merge. |
+| `systematic-debugging` | review | Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes. |
+| `verify-completion` | review | Prove the work is done before claiming it is done. |
+| `commit` | ship | Write a commit message for staged git changes and create the commit. |
+| `demo-evidence` | ship | Capture what a change looks like when it runs, on whichever surface it lives. |
+| `finish-branch` | ship | Use this skill when a feature branch holds finished work and you must decide what happens to it next. |
+| `release` | ship | Take verified work the last mile. |
+| `retrospective` | ship | Extract lessons after work closes and write them where the pipeline reads them. |
+| `ship` | ship | Produce the shipping artifacts for finished work. |
+| `stacked-prs` | ship | Use this skill when a finished branch will open one large PR that is too big to review. |
+| `asd-ste100` | writing | Use when English text must be parsed without a human to resolve ambiguity — tool descriptions, error messages, inter-agent instructions, system prompts, status reports — and misreading has a real cost, or when text reads as dense, hedged, or easy to misparse. |
+| `clear-writing` | writing | Write and edit human-facing text with clear, natural language and a structure suited to the content. |
+| `unslop` | writing | Cut AI tells from any writing. |
+<!-- skill-catalog:end -->
+
 ## Install a skill
 
     git clone git@github.com:chewcw/skills.git
