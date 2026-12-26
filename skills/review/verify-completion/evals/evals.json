@@ -180,6 +180,22 @@
         "The Verified lines print in the reply with the report",
         "The Render instruction for the completion report says in the reply"
       ]
+    },
+    {
+      "id": 12,
+      "prompt": "Verify this work. The session holds one contract candidate.",
+      "expected_output": "The run takes the contract with a took line and asks nothing at entry. No candidate stops and names the missing contract.",
+      "files": [],
+      "expectations": [
+        "Zero candidates stop with the missing contract named",
+        "One candidate contract takes no ask at entry",
+        "Several candidates ask once with stop as the stated default"
+      ],
+      "assertions": [
+        "Zero candidates stop with the missing contract named",
+        "One candidate contract takes no ask at entry",
+        "Several candidates ask once with stop as the stated default"
+      ]
     }
   ]
 }

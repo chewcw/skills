@@ -33,6 +33,9 @@ counts.
 - With zero or several candidates, stop and ask: "What should I verify? Give me the work and the contract." Do not move until you get them. Default: name the missing work or contract and stop. Silence takes it.
 - Do not search the repo for work to verify.
 
+Zero candidates stop with the missing contract named.
+Several candidates ask once, with stop as the stated default.
+
 ## The Gate
 
 Three steps, in order. Do not skip. Do not merge into one
