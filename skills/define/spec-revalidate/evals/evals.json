@@ -28,15 +28,29 @@
         "The run applies the approved local amendment and sets a new base",
         "The run calls sync-spec once for the body-published spec",
         "The run stops before planning when the sync exits non-zero",
-        "The report gives the sync command as the retry",
-        "No sync runs for a spec with spec_in comment"
+        "The report gives the sync command as the retry"
       ],
       "assertions": [
         "The run applies the approved local amendment and sets a new base",
         "The run calls sync-spec once for the body-published spec",
         "The run stops before planning when the sync exits non-zero",
-        "The report gives the sync command as the retry",
-        "No sync runs for a spec with spec_in comment"
+        "The report gives the sync command as the retry"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Run the drift check on a spec with spec_in comment and issue 20. The drift is mechanical. The user approved the amendment.",
+      "expected_output": "The check applies the local amendment. It runs the sync command once. It then continues planning.",
+      "files": [],
+      "expectations": [
+        "The run applies the approved local amendment and sets a new base",
+        "The run calls sync-spec once for the comment-published spec",
+        "The run continues planning after the sync succeeds"
+      ],
+      "assertions": [
+        "The run applies the approved local amendment and sets a new base",
+        "The run calls sync-spec once for the comment-published spec",
+        "The run continues planning after the sync succeeds"
       ]
     }
   ]
