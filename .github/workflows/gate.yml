@@ -30,6 +30,10 @@ jobs:
         run: python3 scripts/prompt_budget.py
       - name: the budget gate rejects growth, stale baselines and long descriptions
         run: bash scripts/test_prompt_budget.sh
+      - name: the skill catalog matches the roster
+        run: python3 scripts/generate_skill_catalog.py --check
+      - name: the catalog check can fail on a stale catalog
+        run: bash scripts/test_generate_skill_catalog.sh
       - name: eval data is clean in CI mode
         run: python3 skills/meta/author-skill/scripts/validate_evals.py --all --ci
       - name: the eval tools' own tests pass
