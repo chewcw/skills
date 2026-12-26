@@ -1,6 +1,6 @@
 ---
 name: architecture-fitness
-description: "Formalize selected architectural constraints into executable fitness definitions and run stored definitions for evidence. Use when a candidate constraints file holds enforceable items that need a rule, a pass or fail condition, and an execution method. Use when the user asks to define fitness functions, turn one selected candidate into a check, run fitness definitions, or produce pass and fail evidence. Not for discovering constraints, which stays with the architect skill. Not for managing lifecycle moves, which stays with a later step."
+description: "Formalize selected architectural constraints into executable fitness definitions, run stored definitions for evidence, and manage their lifecycle. Use when a candidate constraints file holds enforceable items that need a rule, a pass or fail condition, and an execution method. Use when the user asks to define fitness functions, turn one selected candidate into a check, or run fitness definitions for evidence. Use when the user asks to move a fitness definition through its lifecycle, assess a violation, or review obsolete checks. Not for discovering constraints, which stays with the architect skill."
 compatibility: Requires ai-path via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
@@ -88,6 +88,22 @@ With a none fitness file, write one line with the single word none.
 Edit no definition in the fitness file during execution.
 State the run file path as code-review evidence in the closing report.
 
+## Lifecycle step
+
+Read one fitness file with `uvx --from chewcw-ai-path@latest ai-path get fitness-functions --name <file>`.
+Run `uvx --from chewcw-ai-path@latest ai-path list fitness-functions` when the user names no file.
+Ask the user to choose the file when the list holds more than one file.
+Name the definition and the new state from the user request.
+The five lifecycle states are proposed, active, violated, revised, and retired.
+Legal moves are proposed to active, active to violated, violated to active, and violated to revised.
+The remaining legal moves are active to revised, revised to active, and any state to retired.
+Refuse a move outside the legal set. Write no file on a refused move.
+Write the lifecycle state field when the definition carries none. Its first value is proposed.
+Set the lifecycle state value on the definition line.
+Append one dated note to the definition line for each move.
+Name the run file that caused the violation in the note.
+Keep the original source trace on every revision.
+
 ## Guardrails step
 
 Do not execute a check in the formalize step.
@@ -104,3 +120,4 @@ If that skill is not installed, keep the source trace in each definition and con
 State the definition count, the fitness file path, and the skipped item count.
 State the recommended optional fields and the user's choice or the taken default in the closing report.
 With an execution run, state pass, fail, and error counts, the skipped count, and the run file path.
+With a lifecycle move, state the definition, the old state, the new state, and the note.
