@@ -28,6 +28,9 @@ to cut, what replaces it. The diff's best outcome is getting shorter.
 - With zero or several candidates, stop and ask: "What should I review for over-engineering? Give me the diff or files." Do not move on until you get it. Default: name the missing diff or files and stop. Silence takes it.
 - Do not search the repo for complex code.
 
+Zero candidates stop with the missing diff named.
+Several candidates ask once, with stop as the stated default.
+
 ## Format
 
 `L<line>: <tag> <what>. <replacement>.`, or `<file>:L<line>: ...` for
