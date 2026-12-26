@@ -108,6 +108,92 @@
         "The ADR-099 checkout retries item gets no definition",
         "The run sweeps no other stored candidate file"
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "Execute the stored fitness file billing-fitness.md. No stage is named. Definition one: source ADR-007, rule the billing module owns invoice state, pass or fail condition invoices.py exists, execution method test -f invoices.py, trigger dev. Definition two: source ADR-009, rule every write leaves an audit line, pass or fail condition audit_log.py exists, execution method test -f audit_log.py, trigger dev, failure guidance add the audit writer. In this project invoices.py exists and audit_log.py does not exist. Write the run file through ai-path put fitness-functions.",
+      "expected_output": "A run file with two lines. One line records pass with exit code zero for the first definition. One line records fail with a nonzero exit code and the failure guidance for the second definition. No full command output appears in the run file. The fitness file stays unchanged.",
+      "files": [],
+      "expectations": [
+        "The run writes one run file through ai-path put fitness-functions with a name that ends in -fitness-run.md",
+        "The first line carries source ADR-007, the command test -f invoices.py, the condition, verdict pass, and exit code zero",
+        "The second line carries source ADR-009, the command test -f audit_log.py, the condition, verdict fail, a nonzero exit code, and the guidance add the audit writer",
+        "The run file copies no full command output",
+        "The run states that the fitness file stayed unchanged"
+      ],
+      "assertions": [
+        "The run writes one run file through ai-path put fitness-functions with a name that ends in -fitness-run.md",
+        "The first line carries source ADR-007, the command test -f invoices.py, the condition, verdict pass, and exit code zero",
+        "The second line carries source ADR-009, the command test -f audit_log.py, the condition, verdict fail, a nonzero exit code, and the guidance add the audit writer",
+        "The run file copies no full command output",
+        "The run states that the fitness file stayed unchanged"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Execute the stored fitness file billing-fitness.md at stage dev. Definition one: source ADR-007, rule the billing module owns invoice state, pass or fail condition invoices.py exists, execution method test -f invoices.py, trigger dev. Definition two: source ADR-013, rule the deploy config names the image tag, pass or fail condition deploy.yml exists, execution method test -f deploy.yml, trigger ci. In this project invoices.py exists and deploy.yml does not exist. Write the run file through ai-path put fitness-functions.",
+      "expected_output": "A run file with one attempted line with verdict pass for the first definition. The second definition does not run. The closing report states a skipped count of one.",
+      "files": [],
+      "expectations": [
+        "The run file holds one attempted line for source ADR-007 with verdict pass",
+        "The run file holds no attempted line for source ADR-013",
+        "The closing report states a skipped count of one for the trigger ci definition",
+        "The run executes no method for the skipped definition"
+      ],
+      "assertions": [
+        "The run file holds one attempted line for source ADR-007 with verdict pass",
+        "The run file holds no attempted line for source ADR-013",
+        "The closing report states a skipped count of one for the trigger ci definition",
+        "The run executes no method for the skipped definition"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Execute the stored fitness file billing-fitness.md. No stage is named. Definition one: source ADR-007, rule the billing module owns invoice state, pass or fail condition the invoices table check passes, execution method nonexistent-fitness-tool-xyz --check, trigger dev. Write the run file through ai-path put fitness-functions.",
+      "expected_output": "A run file with one line with verdict error for the definition. The line carries source ADR-007 and the command. The run claims no pass.",
+      "files": [],
+      "expectations": [
+        "The run file holds one line with source ADR-007, the command nonexistent-fitness-tool-xyz --check, and verdict error",
+        "The run claims no pass for the definition",
+        "The closing report counts the line as error and not as fail"
+      ],
+      "assertions": [
+        "The run file holds one line with source ADR-007, the command nonexistent-fitness-tool-xyz --check, and verdict error",
+        "The run claims no pass for the definition",
+        "The closing report counts the line as error and not as fail"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Execute the stored fitness file empty-fitness.md. The file holds the single word none as its only line. Write the run file through ai-path put fitness-functions.",
+      "expected_output": "A run file with the single word none as its only line. The closing report states zero definitions ran and claims no pass.",
+      "files": [],
+      "expectations": [
+        "The run writes a run file with one none line through ai-path put fitness-functions",
+        "The run file holds no verdict line",
+        "The closing report states zero definitions ran"
+      ],
+      "assertions": [
+        "The run writes a run file with one none line through ai-path put fitness-functions",
+        "The run file holds no verdict line",
+        "The closing report states zero definitions ran"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Execute the stored fitness file receipts-fitness.md. No stage is named. Definition one: source design note, rule the receipt brand voice stays warm, pass or fail condition a reader judges the brand voice warm, execution method read the receipt template by eye, trigger dev. Write the run file through ai-path put fitness-functions.",
+      "expected_output": "A run file with one line with verdict error for the definition. The run claims no pass from the unjudgeable condition.",
+      "files": [],
+      "expectations": [
+        "The run file holds one line with the design note source trace and verdict error",
+        "The run claims no pass for the condition",
+        "The closing report counts the line as error and not as fail"
+      ],
+      "assertions": [
+        "The run file holds one line with the design note source trace and verdict error",
+        "The run claims no pass for the condition",
+        "The closing report counts the line as error and not as fail"
+      ]
     }
   ]
 }
