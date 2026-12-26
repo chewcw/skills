@@ -103,6 +103,7 @@ Set the lifecycle state value on the definition line.
 Append one dated note to the definition line for each move.
 Name the run file that caused the violation in the note.
 Keep the original source trace on every revision.
+Write the changed file with `uvx --from chewcw-ai-path@latest ai-path put fitness-functions --name <file> --force`.
 
 ## Guardrails step
 
