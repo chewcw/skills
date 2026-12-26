@@ -13,6 +13,11 @@ asks it when a diff does not match the spec.
 **Announce at start:** "I'm using the spec-revalidate skill to check this spec against the
 current tree."
 
+## Defaults
+
+Classification asks nothing. Read the base, the touched paths, and HEAD.
+Applying a printed amendment needs one explicit yes.
+
 ## When to use
 
 - `writing-plans` runs it before any planning work.

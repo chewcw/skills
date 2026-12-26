@@ -52,6 +52,7 @@
         "The run calls sync-spec once for the comment-published spec",
         "The run continues planning after the sync succeeds"
       ]
-    }
+    },
+    {"id":4,"prompt":"Revalidate this spec against HEAD. The drift is mechanical.","expected_output":"The run classifies the drift with no question asked. Applying a printed amendment waits for one explicit yes.","files":[],"expectations":["Classification asks nothing"],"assertions":["Classification asks nothing"]}
   ]
 }
