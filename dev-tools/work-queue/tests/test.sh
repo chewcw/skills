@@ -3514,15 +3514,25 @@ out=$("$queue" sync-spec --spec .ai/specs/fresh.md 2>&1)
 check "a repeat sync exits 0" "$?" "0"
 contains "already synced #20" "$out" "the repeat is a no-op"
 check "the repeat body is unchanged" "$(field 20 body)" "$before"
-echo "T113b a comment-published spec is refused"
+echo "T113b sync-spec posts a new marked comment for a comment-published spec"
 printf -- '---\ntopic: two\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/two.md
 before2=$(field 2 body)
+labels_before2=$(labels_of_issue 2)
 comments_before2=$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")
 out=$("$queue" sync-spec --spec .ai/specs/two.md 2>&1)
-check "the refusal exits 1" "$?" "1"
-contains "spec_in:" "$out" "the refusal names spec_in"
+check "the comment sync exits 0" "$?" "0"
+contains "synced #2" "$out" "the comment sync is printed"
+contains "spec_in: comment" "$out" "the sync names the comment shape"
 check "the body is untouched" "$(field 2 body)" "$before2"
-check "the comment count is unchanged" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before2"
+check "labels are unchanged" "$(labels_of_issue 2)" "$labels_before2"
+check "one comment was posted" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$((comments_before2 + 1))"
+newest=$(last_comment 2)
+check "the marker is the first line" "$(printf '%s' "$newest" | head -1)" "<!-- spec: two -->"
+contains "changed" "$newest" "the newest comment carries the amendment"
+out=$("$queue" sync-spec --spec .ai/specs/two.md 2>&1)
+check "a repeat comment sync exits 0" "$?" "0"
+contains "already synced #2" "$out" "the repeat is a no-op"
+check "the repeat posts nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$((comments_before2 + 1))"
 echo "T113c a spec with no issue is refused"
 printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\nspec_in: body\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/noissue.md
 out=$("$queue" sync-spec --spec .ai/specs/noissue.md 2>&1)

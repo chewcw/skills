@@ -1239,8 +1239,8 @@ def cmd_sync_spec(args, dry) -> int:
     if not issue.isdigit():
         errors.die(f"spec issue field is not a number: {issue}")
     spec_in = artefacts.frontmatter_field(path, "spec_in")
-    if spec_in != "body":
-        errors.die(f"spec at {path} is not published in an issue body (spec_in: {spec_in or 'missing'})")
+    if spec_in not in ("body", "comment"):
+        errors.die(f"spec at {path} is not published in an issue body or comment (spec_in: {spec_in or 'missing'})")
     topic = artefacts.frontmatter_field(path, "topic")
     if not topic:
         errors.die(f"spec has no 'topic': {path}")
@@ -1254,6 +1254,24 @@ def cmd_sync_spec(args, dry) -> int:
     current = tracker.get().get_issue(int(issue))
     if current is None:
         errors.envfail(f"could not read #{issue}")
+    if spec_in == "comment":
+        bodies = tracker.get().comment_bodies(issue)
+        if bodies is None:
+            errors.envfail(f"could not read the comments of #{issue}")
+        newest = ""
+        for text in bodies:
+            if text.startswith(gates.SPEC_MARK):
+                newest = text
+        already = _normalize_spec_for_sync(newest, int(issue)) == _normalize_spec_for_sync(marked, int(issue))
+        if already:
+            print(f"already synced #{issue}")
+            return 0
+        if dry:
+            print(f"would: sync #{issue} comment from {path}")
+            return 0
+        _post_comment(issue, marked, gates.SPEC_MARK, False)
+        print(f"synced #{issue} to {path} (spec_in: comment)")
+        return 0
     current_body = current.get("body") or ""
     already = _normalize_spec_for_sync(current_body, int(issue)) == _normalize_spec_for_sync(marked, int(issue))
     if already:
