@@ -44,10 +44,12 @@ uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --new 
 
 `publish-spec` completes the route: it appends the close-out line, checks it, and prints the report. No separate `uvx --from chewcw-work-queue@latest work-queue move` is needed.
 
-`sync-spec` is the later body sync for a spec already published with `--new`.
-It rewrites that issue body from the amended spec file.
+`sync-spec` is the later sync for a spec already published.
+For a body-published spec it rewrites that issue body from the amended spec file.
+For a comment-published spec it posts one new marked comment when the newest marked comment differs.
 Run `uvx --from chewcw-work-queue@latest work-queue sync-spec --spec <spec> [--outside-reason TEXT]` for that sync.
-It posts no comment and changes no label or rung.
+It changes no label or rung.
+An identical sync posts nothing.
 
 Exit 3 names the missing step and the retry command. Run the retry command without posting duplicate comments or close-out lines.
 
