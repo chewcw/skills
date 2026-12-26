@@ -7,7 +7,7 @@ and repo first. Sources beyond the named input: files this session touched, the 
 or a named PR. Never hunt `git log` for something to review and never pick a recent branch.
 With a named target or one candidate, use it with no ask. State an inferred target in one line:
 `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that
-line in the report. With zero or several candidates, ask once: "What should I review — a PR,
+line in the report. With several candidates, ask once, with stop as the stated default: "What should I review — a PR,
 a diff, a file set, or a pasted snippet?"
 
 Zero candidates stop with the missing target named.
@@ -20,7 +20,6 @@ Zero candidates stop with the missing target named.
 | branch name | `git diff <branch>...HEAD` |
 | file or directory paths, or a glob | the named files, whole, or their diff against the base |
 | a diff pasted into the chat | the paste, verbatim, written to a file first |
-| nothing named and no candidate found | ask once: "What should I review — a PR, a diff, a file set, or a pasted snippet?" |
 
 Default: stop. The run names what it needs and ends. With several candidates, name them all and end.
 

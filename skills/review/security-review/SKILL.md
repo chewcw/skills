@@ -31,7 +31,7 @@ view.
 
 - Search the session and repo for the diff or design to check. Sources: files this session touched, the current diff, or a named PR.
 - With a named input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
-- With zero or several candidates, stop and ask: "What should I security-review? Give me the diff or design doc." Do not move until you get it. Default: stop. Name the missing input and end the run.
+- With several candidates, ask once, with stop as the stated default: "What should I security-review? Give me the diff or design doc." Do not move until you get it. Default: stop. Name the missing input and end the run.
 - Do not search the repo for auth or money code to review.
 
 Zero candidates stop with the missing design named.
@@ -87,7 +87,7 @@ The categories, with what each looks like in a diff rather than in a lecture, ar
 in `references/owasp-diff-checks.md`. Read it before step 2 rather than recalling
 it — the value is the diff-shaped tell for each category, not the category.
 
-Four checks that catch most findings and are cheap:
+Four checks that catch most findings:
 
 1. **Every new entrypoint has a stated authz decision.** Not "the middleware
    covers it" — the line that covers it. A new route is the most common

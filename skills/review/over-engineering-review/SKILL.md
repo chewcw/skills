@@ -25,7 +25,7 @@ to cut, what replaces it. The diff's best outcome is getting shorter.
 
 - Search the session and repo first for the target. Sources: files this session touched, the current diff, or a named PR.
 - With a named target or one candidate, use it with no ask. State an inferred target in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
-- With zero or several candidates, stop and ask: "What should I review for over-engineering? Give me the diff or files." Do not move on until you get it. Default: name the missing diff or files and stop. Silence takes it.
+- With several candidates, ask once: "What should I review for over-engineering? Give me the diff or files." Do not move on until you get it. Default: stop. Silence takes it.
 - Do not search the repo for complex code.
 
 Zero candidates stop with the missing diff named.
