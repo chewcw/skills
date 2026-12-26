@@ -10,15 +10,15 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
-Silence takes it. So does a run with no human present.
+Every question names one default, marked `[default]` on one option.
+Silence takes it. So does a run with no human.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 The security lens for the everyday review loop. `code-review` gives security
 one line in a five-item list. This skill expands that line into a pass with
-evidence, and hands findings back to the same ledger.
+evidence, and hands findings to the same ledger.
 
 Three steps, in this order: **who can reach this**, **what the changed code does
 with it**, **what it pulled in**.
@@ -34,6 +34,9 @@ view.
 - With zero or several candidates, stop and ask: "What should I security-review? Give me the diff or design doc." Do not move until you get it. Default: stop. Name the missing input and end the run.
 - Do not search the repo for auth or money code to review.
 
+Zero candidates stop with the missing design named.
+Several candidates ask once, with stop as the stated default.
+
 ## When
 
 Run it when any of these is true for the diff or design:
@@ -46,8 +49,8 @@ Run it when any of these is true for the diff or design:
 - A new dependency, a new external service, or a new inbound endpoint.
 - The change widens what an unauthenticated or lower-privileged caller can do.
 
-Skip it when the diff is docs, pure formatting, a test-only change,
-or generated code. Say which of those applied — do not skip silently.
+Skip it when the diff is docs, formatting, a test-only change,
+or generated code. Say which applied — do not skip silently.
 
 ## Where it sits
 
@@ -77,17 +80,17 @@ boundary and keep the categories that apply.
 
 ## Step 2 — Check the changed code
 
-Scope is the diff, plus the smallest call path needed to judge it. Never audit
-the repo from here. Findings outside the diff get parked, not chased.
+Scope is the diff, plus the smallest call path to judge it. Never audit
+the repo. Findings outside the diff get parked, not chased.
 
 The categories, with what each looks like in a diff rather than in a lecture, are
 in `references/owasp-diff-checks.md`. Read it before step 2 rather than recalling
 it — the value is the diff-shaped tell for each category, not the category.
 
-Four checks that catch most real findings and are cheap:
+Four checks that catch most findings and are cheap:
 
 1. **Every new entrypoint has a stated authz decision.** Not "the middleware
-   covers it" — the line that covers it. A new route is the single most common
+   covers it" — the line that covers it. A new route is the most common
    place a check is missing.
 2. **Every new sink has a stated encoding or parameterisation.** Query built by
    concatenation, shell built from variables, path joined from input, HTML
@@ -132,7 +135,7 @@ Use `uvx --from chewcw-artefact@latest artefact review check-ledger` on findings
   only works against production, and do not reproduce a live secret's value —
   cite the file and line, and say "rotate this" when it is a real credential.
 - **No pre-dismissal in the request.** If you believe a finding is wrong, it
-  still goes in the ledger and comes back to be refuted with evidence.
+  goes in the ledger and comes back to be refuted with evidence.
 
 ## Receiving
 
@@ -141,8 +144,8 @@ before the fix, or refuted with the code path, the contract line, or the
 framework behaviour that makes the concern inapplicable. "The framework handles
 it" is a refutation only with the version and the setting that make it true.
 
-A security fix that is out of the diff's scope is parked, not fixed here.
-`/skill:capture` when it is installed. Otherwise:
+A security fix out of the diff's scope is parked, not fixed.
+`/skill:capture` when installed. Otherwise:
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue create --title "<what>" --body-file /tmp/finding.md --kind kind:bug
@@ -152,7 +155,7 @@ uvx --from chewcw-work-queue@latest work-queue park --issue N --to human:triage 
 A **proven live exposure** is the exception and stops the loop. Rotate first,
 then fix, then file. Tell the human in the same message, not in a summary later.
 
-Run it with uvx first — no local install needed. Check it with
+Run it with uvx — no local install needed. Check it with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and include that version in your report:
 
     uvx --from chewcw-work-queue@latest work-queue docs
