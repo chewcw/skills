@@ -104,6 +104,12 @@ Append one dated note to the definition line for each move.
 Name the run file that caused the violation in the note.
 Keep the original source trace on every revision.
 Write the changed file with `uvx --from chewcw-ai-path@latest ai-path put fitness-functions --name <file> --force`.
+Name the Accepted ADR id in the note for a revision or retirement.
+Carry the prior rule text in the note so the revision stays readable.
+A revision or a retirement needs an Accepted ADR in the decisions folder.
+With no Accepted ADR, write a Proposed ADR through the documentation-and-adrs skill.
+Stop before the move after you write the Proposed ADR.
+If the documentation-and-adrs skill is not installed, stop before the move and report the missing ADR.
 
 ## Guardrails step
 
@@ -115,6 +121,8 @@ Do not replace an ordinary test with a definition.
 Do not sweep stored candidate files from other runs.
 Send a fresh architectural decision through the documentation-and-adrs skill.
 If that skill is not installed, keep the source trace in each definition and continue.
+Require an Accepted ADR for a revision or a retirement.
+Accept no ADR in the architecture-fitness skill.
 
 ## Close step
 
