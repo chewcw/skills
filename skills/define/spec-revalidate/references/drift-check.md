@@ -89,7 +89,7 @@ Print the amendment as a unified diff of the spec lines that change. Ask once. O
 
 - apply those lines.
 - set `base` to `git rev-parse HEAD`.
-- When `spec_in: body` and `issue:` name a real issue, run `uvx --from chewcw-work-queue@latest work-queue sync-spec --spec <spec>`.
+- When `issue:` names a real issue, run `uvx --from chewcw-work-queue@latest work-queue sync-spec --spec <spec>`.
 - When that command exits non-zero, stop before planning. Report the same command as the retry.
 Do not add a `## Revisions` row. Do not bump `revision`. A rename is not a direction change.
 
@@ -124,4 +124,4 @@ the loop is worse than a stale one, because the next reader trusts it.
 - Never edits a spec without a yes.
 - Never plans from a spec whose class is semantic.
 - Never compares against `origin/main`. A skill cannot assume a remote exists.
-- Never writes beyond the amendment in 6a and the body sync it calls.
+- Never writes beyond the amendment in 6a and the spec sync it calls.
