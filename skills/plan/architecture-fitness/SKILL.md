@@ -113,13 +113,14 @@ If the documentation-and-adrs skill is not installed, stop before the move and r
 
 ## Assessment step
 
-Read one run file with `uvx --from chewcw-ai-path@latest ai-path get fitness-functions --name <file>`.
+Read one run file with `uvx --from chewcw-ai-path@latest ai-path get fitness-functions --name <run-file>`.
 Run `uvx --from chewcw-ai-path@latest ai-path list fitness-functions` when the user names no file.
 Ask the user to choose the file when the list holds more than one file.
 Read the fitness file name and source trace on each fail line.
+Read each named fitness file with `uvx --from chewcw-ai-path@latest ai-path get fitness-functions --name <fitness-file>`.
 Set violated on each active definition named by a fail line.
-Append one dated note that names the run file.
-Write the changed file with `uvx --from chewcw-ai-path@latest ai-path put fitness-functions --name <file> --force`.
+Append one dated note that names the triggering run file.
+Write each changed fitness file with `uvx --from chewcw-ai-path@latest ai-path put fitness-functions --name <fitness-file> --force`.
 An error line moves no lifecycle state.
 Leave definitions in other states unchanged.
 Report the violated definitions as evidence for a decision.
