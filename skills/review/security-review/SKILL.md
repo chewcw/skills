@@ -58,7 +58,7 @@ or generated code. Say which applied — do not skip silently.
 |---|---|
 | `code-review` | the loop, the frozen diff, the ledger, the receiving discipline |
 | **`security-review`** | the security findings for that diff, with CWE ids |
-| `over-engineering-review` | complexity only. Never security |
+| complexity lens | `code-review`. Never security |
 | `dual-blind-review` | escalation when a security finding is contested or stakes are high |
 
 Do not re-derive the diff. Take the one `code-review` froze. If you are
@@ -186,7 +186,7 @@ Not a shrug, not a "later".
 - A real secret's value pasted into the review.
 - A working exploit written out beyond what the fix needs.
 - Severity assigned by category rather than by who can reach it.
-- Security findings routed to `over-engineering-review`, which owns complexity only.
+- Security findings routed to the complexity lens.
 - Re-deriving the diff instead of taking the frozen one from `code-review`.
 
 ## Verification
