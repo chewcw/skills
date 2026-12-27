@@ -102,3 +102,12 @@ RED and GREEN cannot differ. Per brief resolution 4 the case is not a case: I re
 and its trigger entry again. Neither file now contains id 6, and no GREEN run was made.
 The installed copy was restored from `/tmp/executing-plans.bak` and matches the worktree
 `SKILL.md` (section count back to 1).
+
+## Cases added for the new-session resume change (Issue #346)
+
+Cases 20 to 22 come from the observed failure in Issue #346. A new session started
+from an issue id and had to learn the checkout state from the saved `Isolation:` line.
+
+- Case 20 checks that an existing saved worktree path becomes the working directory with no isolation question.
+- Case 21 checks that a missing target plus a completed ledger task stops as drift and creates nothing.
+- Case 22 checks that an existing saved branch is checked out and never gets a `-2` suffix.

@@ -137,3 +137,11 @@ Cases: 1 to 9 and 11 from `evals/evals.json`.
 Result: `10/10 passed`.
 
 Passed: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11.
+
+## Cases added for the new-session resume change (Issue #346)
+
+Cases 22 and 23 come from the observed failure in Issue #346. A new session had no
+bridge to a started plan. The saved `Execution:` line named no skill.
+
+- Case 22 checks the new save line for `subagent-driven-development` and the printed issue-form resume command.
+- Case 23 checks the new save line for `executing-plans` and the printed zero-issue resume line.
