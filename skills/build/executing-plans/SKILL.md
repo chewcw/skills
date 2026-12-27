@@ -127,7 +127,7 @@ The title says what you saw. The label says what it is.
 
 The body says what you saw, where, why it is not fixed. Do not write `## Outcome` or `## Boundary`. Those headings make an issue look scoped.
 
-This skill works better with subagents. Run it in the controller session. If subagents are available, use subagent-driven-development instead.
+If subagents are available, use subagent-driven-development instead.
 
 ## When the plan is gone
 
@@ -137,7 +137,7 @@ A missing plan directory, or a `SEAL.sha256` that fails, is not a build failure.
 2. Hand off to `writing-plans`. It writes a fresh plan and seals it.
 3. Do not release the claim. The item stays yours until the move.
 
-Never re-seal a plan that is gone. Re-planning from the spec is the next step.
+Never re-seal a plan that is gone.
 
 ## The Process
 
@@ -156,9 +156,11 @@ Do **not** ask when any of these hold:
 | Already in a linked worktree | `GIT_DIR != GIT_COMMON` (Step 1.1), and not a submodule | Proceed. Report which worktree |
 | Workspace owned by the harness | herdr worktree, supplied throwaway checkout, or environment-managed workspace | Proceed. Report the workspace |
 | Preference already declared | your instructions this session named a mode ("use a worktree", "just make a branch", "skip worktrees") | Honor it verbatim. Do not re-ask |
-| Isolation answered at the writing-plans handoff | Scratch `progress.md` holds an `Isolation:` line | Proceed in that mode per Step 1.3. Report it. Do not ask except the Step 1.3 protected-branch fallback |
+| Isolation answered at the writing-plans handoff | Scratch `progress.md` holds an `Isolation:` line | Run `references/isolation-resume.md` first. Then proceed in that mode per Step 1.3. Report it. Do not ask except the Step 1.3 protected-branch fallback |
 | Non-interactive session | CI, `claude -p`, scheduled run, or no human to answer | Take the default: **option 2, new branch in place**. Report mode and why |
 | Clean tree off a protected branch | git status empty and branch not main, master, or develop | Take option 2, a new branch in place. Report the mode and why |
+
+Run that saved-phrase step before the generic linked-worktree row. A mismatch stops the run.
 
 State the took line: `Took <pick> because <evidence>. Reply <other option> to change it.` Dirty tree and protected branch keep the ask. Everything else asks.
 
