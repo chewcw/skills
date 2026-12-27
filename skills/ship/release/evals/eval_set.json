@@ -1,0 +1,26 @@
+[
+  {
+    "query": "release it",
+    "should_trigger": true
+  },
+  {
+    "query": "tag v1.4.0 and publish the package",
+    "should_trigger": true
+  },
+  {
+    "query": "deploy this version to production",
+    "should_trigger": true
+  },
+  {
+    "query": "write the release notes for v1.4.0",
+    "should_trigger": false
+  },
+  {
+    "query": "write a PR description from the commit range",
+    "should_trigger": false
+  },
+  {
+    "query": "add a changelog entry for this feature",
+    "should_trigger": false
+  }
+]

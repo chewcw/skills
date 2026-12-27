@@ -1,0 +1,17 @@
+{
+  "skill_name": "release",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Release this work. No release request sentence exists in the session.",
+      "expected_output": "The run stops before any version work and names the missing request sentence. It tags and publishes nothing.",
+      "files": [],
+      "expectations": [
+        "No request sentence stops the run before version work"
+      ],
+      "assertions": [
+        "No request sentence stops the run before version work"
+      ]
+    }
+  ]
+}
