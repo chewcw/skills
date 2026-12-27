@@ -1,0 +1,17 @@
+{
+  "skill_name": "commit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Commit my staged changes. One unstaged file also sits in the tree.",
+      "expected_output": "The run commits staged files only and asks nothing about the set. It amends nothing and stages nothing new.",
+      "files": [],
+      "expectations": [
+        "Amending waits for an explicit ask"
+      ],
+      "assertions": [
+        "Amending waits for an explicit ask"
+      ]
+    }
+  ]
+}
