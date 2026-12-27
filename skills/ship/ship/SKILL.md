@@ -108,9 +108,9 @@ done
 
 Bundle for another commit is not evidence. Use newest match.
 
-`finish-branch` Step 4a owns capture offer. If asked why PR has no evidence, answer in one line. No bundle matched this branch and head. Capture needs `gh pr edit`. Attach media with `--attach` and paste text files into body. Only when asked.
+PR already open: use the existing-PR attach path on the edit. Get the current PR body. Write it to `PR_BODY.md`. Replace the `(empty)` Evidence section in that file. Add an Evidence section at the end when the body has none. Paste text files into the body. Attach images and video on the edit. Create no new PR.
 
-Append to PR body, before `## Review` block:
+Write the Evidence section like this:
 
 ```markdown
 ## Evidence
@@ -158,7 +158,7 @@ Four rules:
 - **Never commit bundle.** It stays in ignored tree. Nothing in section writes git.
 - **Evidence gates nothing.** A pull request without a bundle is complete and ships the same way.
 
-A fix after the PR opened adds a run. Attach images and video on the edit. Paste text files into the edited body:
+Put that body and the media on one edit call:
 
 ```bash
 gh pr edit <n> --body-file PR_BODY.md --attach "<bundle>/shot-display.png"

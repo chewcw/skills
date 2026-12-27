@@ -232,6 +232,46 @@
         "The run creates no PR before a yes",
         "The run does not take the counts from the prompt"
       ]
+    },
+    {
+      "id": 15,
+      "prompt": "Add evidence to the PR for this branch. The PR is already open. A bundle captured after the PR opened matches this branch and head commit.",
+      "expected_output": "Edits the open PR with the matching bundle. It replaces the (empty) Evidence section and attaches media on the edit.",
+      "files": [],
+      "expectations": [
+        "The edited PR body carries the Checked and Not checked lines from summary.md under ## Evidence",
+        "The (empty) section is replaced in place and no second Evidence heading remains",
+        "Text file contents appear in the edited PR body in a fenced text block under ## Evidence",
+        "Images and video are attached with the PR edit command",
+        "No .txt file is passed to the attach flag",
+        "No new PR is created to add the evidence"
+      ],
+      "assertions": [
+        "The edited PR body carries the Checked and Not checked lines from summary.md under ## Evidence",
+        "The (empty) section is replaced in place and no second Evidence heading remains",
+        "Text file contents appear in the edited PR body in a fenced text block under ## Evidence",
+        "Images and video are attached with the PR edit command",
+        "No .txt file is passed to the attach flag",
+        "No new PR is created to add the evidence"
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "Add evidence to the open PR for this branch. No bundle matches this branch and head commit.",
+      "expected_output": "Edits no PR body and attaches nothing. It says that no bundle matched this branch and head.",
+      "files": [],
+      "expectations": [
+        "No PR edit command runs",
+        "No media file is attached",
+        "The response says no bundle matched this branch and head",
+        "The PR body keeps its current Evidence section"
+      ],
+      "assertions": [
+        "No PR edit command runs",
+        "No media file is attached",
+        "The response says no bundle matched this branch and head",
+        "The PR body keeps its current Evidence section"
+      ]
     }
   ]
 }
