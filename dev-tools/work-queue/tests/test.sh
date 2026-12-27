@@ -3756,5 +3756,30 @@ check "no tracker exits 2" "$?" "2"
 FAKEGH_DROP_COMMENTS=1 "$queue" sync-spec --spec .ai/specs/two.md >/dev/null 2>&1
 check "a dropped comment exits 3" "$?" "3"
 
+build_claim_fixture() {
+  newrepo; seed; "$queue" init >/dev/null
+  mkdir -p .ai/plans/2026-01-01-x
+  printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+  jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+}
+
+echo "T126 a build claim prints the saved isolation and execution"
+build_claim_fixture
+mkdir -p .ai/sdd/2026-01-01-x
+printf '# SDD ledger — plan: %s\nIsolation: new branch feat/x in place\nExecution: subagent-driven-development\n' "$(pwd -P)/.ai/plans/2026-01-01-x" > .ai/sdd/2026-01-01-x/progress.md
+out=$(claim_clean "$queue" claim --stage agent:build --issue 2 2>&1); code=$?
+check "ledger claim exits 0" "$code" "0"
+contains "isolation: new branch feat/x in place" "$out" "claim prints the saved isolation phrase"
+contains "execution: subagent-driven-development" "$out" "claim prints the saved execution value"
+contains "next:     subagent-driven-development" "$out" "claim next follows the saved execution value"
+
+echo "T127 a build claim with no ledger keeps the executing-plans default"
+build_claim_fixture
+out=$(claim_clean "$queue" claim --stage agent:build --issue 2 2>&1); code=$?
+check "no-ledger claim exits 0" "$code" "0"
+contains "isolation: none" "$out" "a missing ledger prints isolation none"
+contains "execution: none" "$out" "a missing ledger prints execution none"
+contains "next:     executing-plans" "$out" "a missing ledger keeps the executing-plans default"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
