@@ -26,3 +26,7 @@ Read the saved phrase from the ledger. Compare it with the current checkout.
 
 - A saved phrase that does not match the current checkout is a report-and-stop row. Run it before the generic linked-worktree row.
 - Never append a `-2` suffix to a saved branch name.
+
+## Output line
+
+After a switch, an entry, or a proceed decision, render the Step 1.4 isolation line with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`. A drift stop does not render it.

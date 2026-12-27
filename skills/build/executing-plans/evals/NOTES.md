@@ -111,3 +111,12 @@ from an issue id and had to learn the checkout state from the saved `Isolation:`
 - Case 20 checks that an existing saved worktree path becomes the working directory with no isolation question.
 - Case 21 checks that a missing target plus a completed ledger task stops as drift and creates nothing.
 - Case 22 checks that an existing saved branch is checked out and never gets a `-2` suffix.
+
+## Live model eval for the new resume cases (fixed runner)
+
+Runner: fresh pi children with a temp agent dir, `--no-skills`, and explicit `--skill` paths for
+`writing-plans` and `executing-plans`. Green and grader children used
+`command-code/reflection/beam-contributor:free`.
+
+The new output-line rule in `references/isolation-resume.md` closes the Step 1.4 miss.
+Case 22 rerun: 4/4 assertions pass.

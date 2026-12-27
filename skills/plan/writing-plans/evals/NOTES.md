@@ -145,3 +145,13 @@ bridge to a started plan. The saved `Execution:` line named no skill.
 
 - Case 22 checks the new save line for `subagent-driven-development` and the printed issue-form resume command.
 - Case 23 checks the new save line for `executing-plans` and the printed zero-issue resume line.
+
+## Live model eval for the new resume cases (fixed runner)
+
+Runner: fresh pi children with a temp agent dir, `--no-skills`, and explicit `--skill` paths for
+`writing-plans` and `executing-plans`. Green and grader children used
+`command-code/reflection/beam-contributor:free`.
+
+Case 23 now passes assertion 3: `executing-plans` loads in the same turn. Assertion 2 still
+fails: the transcript prints no `New session: run the plan at .ai/plans/2026-12-21-widget with
+executing-plans` line. The case stays open.
