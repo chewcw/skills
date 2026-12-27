@@ -112,6 +112,6 @@
         "Handles wrapped title/buttons and the open notes panel",
         "Preserves source Markdown and normal print layout"
       ]
-    }
+    },{"id":7,"prompt":"Make a reader for this report. No destination is named.","expected_output":"The run defaults the destination to the stated path beside the source and builds without a round. It asks only if a missing decision blocks a correct build.","files":[],"expectations":["A missing destination defaults to the stated path"],"assertions":["A missing destination defaults to the stated path"]}
   ]
 }
