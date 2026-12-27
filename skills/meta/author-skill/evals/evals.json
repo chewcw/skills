@@ -40,6 +40,6 @@
         "evals/evals.json is written with both 'expectations' and 'assertions', carrying the same list",
         "The report states which gates ran and which did not, instead of asserting the skill is valid overall"
       ]
-    }
+    },{"id":3,"prompt":"Create a skill from this observed failure. No model is named.","expected_output":"The run takes the parent model and provider with no ask and never asks about evals.","files":[],"expectations":["The parent model takes no ask"],"assertions":["The parent model takes no ask"]}
   ]
 }

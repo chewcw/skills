@@ -7,7 +7,7 @@ description: Create a new agent skill with its evals, from an observed failure r
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
@@ -18,7 +18,7 @@ Two rules that do not bend:
 1. **No skill without an observed failure.** If an agent with no skill does the task correctly, the skill is dead weight. Say so and stop.
 2. **The body is written once.** After the draft, only the frontmatter description changes. A gate that fails is reported, never patched away.
 
-Why the second rule: rewriting the body to pass its own evals produces a skill fitted to the test. The evals stop being evidence and become a mirror.
+Why the second rule: rewriting the body to pass its evals produces a skill fitted to the test. The evals stop being evidence and become a mirror.
 
 ## Before anything else — the `hc` gate
 
@@ -63,6 +63,8 @@ named a model or provider, use theirs for every child and for the trigger evals
 (`SKILL_PROVIDER` / `SKILL_MODEL`) — the parent is the default, not a hard gate.
 
 Default: the parent model and provider. Ask nothing.
+The parent model takes no ask.
+Name the taken model and provider in one line.
 
 Whatever is chosen stays fixed for the whole loop, and goes in the final report.
 
@@ -71,11 +73,11 @@ Whatever is chosen stays fixed for the whole loop, and goes in the final report.
 Write 2–3 task prompts a real user would type, and hand the child the same real
 inputs a user would: a sample postmortem, a spark diff, a fixture. A baseline
 starved of inputs fails for the wrong reason — it invents a template, and you
-record your own missing fixture as a model failure. This skill's own authoring
-produced both outcomes on one task for exactly that reason.
+record your missing fixture as a model failure. This skill's authoring
+produced both outcomes on one task for that reason.
 
 The child must not be told a skill exists, must not see this conversation, and
-must not be asked about evals. It just does the task.
+must not be asked about evals. It does the task.
 
 Run one fresh child per prompt with the RED brief in `references/subagent-briefs.md`,
 using the commands above.
@@ -96,7 +98,7 @@ One case per RED prompt. The assertions are what the failing agent failed to do,
 model-invocable skills: a skill with `disable-model-invocation: true` is never
 offered to the router, so a case asserting it should *not* load proves nothing.
 Worse, it scores a false positive when the model picks the nearest neighbour that
-was actually available.
+was available.
 
 When a query's real owner is human-invoked, you have two honest options, and one
 dishonest one:
@@ -110,7 +112,7 @@ dishonest one:
 Before finishing, read every `false` case and name the skill that *should* answer
 it. If that skill is human-invoked, or absent from the roster, the case is
 unscorable. `python3 <this-skill-dir>/scripts/run_trigger_evals.py --dry-run`
-prints the roster the model actually sees; check your negatives against it.
+prints the roster the model sees; check your negatives against it.
 
 ```bash
 python3 <this-skill-dir>/scripts/validate_evals.py <skill-name>
@@ -131,7 +133,7 @@ Budget: `SKILL.md` under 1,500 words. Depth goes to `references/`, loaded on dem
 If the flow hands off to a later skill, end the body with a `## Next skill` section.
 Each entry states the condition, the skill name in backticks, what to pass, and when to stop.
 Omit the section when no later skill runs after this flow.
-Do not list entry routes, prerequisites, boundaries, or a calling skill that resumes its own flow.
+Do not list entry routes, prerequisites, boundaries, or a calling skill that resumes its flow.
 
 **The body is frozen from here.**
 
@@ -140,7 +142,7 @@ Do not list entry routes, prerequisites, boundaries, or a calling skill that res
 Run one fresh child per RED prompt, handing it the `SKILL.md` path explicitly —
 GREEN brief in `references/subagent-briefs.md`. Then a **different** fresh child
 grades the transcript against the assertions — grader brief, same file. You never
-grade your own draft, and the grader never wrote it.
+grade your draft, and the grader never wrote it.
 
 - **All assertions pass → Step 5.**
 - **Any fails → STOP.** Do not rewrite the body. Report the failing transcript, the assertion it broke, and your best guess at the cause. Whether to redraft is the human's call. A redraft returns to Step 2, because the eval set may now be wrong too.
@@ -154,7 +156,7 @@ python3 <this-skill-dir>/scripts/run_trigger_evals.py --model "${SKILL_MODEL:-$P
 
 Edit **only** the frontmatter `description`. Never the body, never the evals.
 
-Each iteration: read the failure list, add the words users actually typed for the cases you missed, delete wording that pulls in the near-misses you wrongly fired on.
+Each iteration: read the failure list, add the words users typed for the cases you missed, delete wording that pulls in the near-misses you wrongly fired on.
 
 Cap: **5 iterations.** Then report residual failures and stop. A description that will not converge means the boundary between this skill and a neighbour is wrong — report that instead of widening the description until everything matches.
 
@@ -174,7 +176,7 @@ Give the user:
 | RED | verbatim failure(s), one line each |
 | GREEN | assertions passed / total, grader name or model |
 | Triggers | score, iterations used |
-| Residual | any failure still open, and why it was not fixed |
+| Residual | any failure open, and why it was not fixed |
 
 Do not commit. Do not symlink into `~/.agents/skills` — that is the human's step,
 after they have read the skill.
@@ -183,7 +185,7 @@ after they have read the skill.
 
 Before reporting, every box must be true:
 
-- [ ] RED: a fresh subagent actually failed, and its failure is quoted in my report
+- [ ] RED: a fresh subagent failed, and its failure is quoted in my report
 - [ ] the model that ran is named in the report, and is the user's choice or the parent's
 - [ ] `evals/evals.json` carries both `expectations` and `assertions`, identical per case
 - [ ] `evals/eval_set.json` has at least 3 `true` and 3 `false`
@@ -198,7 +200,7 @@ Before reporting, every box must be true:
 
 - Writing the body first, then evals to match it. The evals become a mirror.
 - Assertions nobody observed, justified as "obvious".
-- Grading your own draft, or reusing the RED subagent for GREEN.
+- Grading your draft, or reusing the RED subagent for GREEN.
 - A description that summarises the workflow.
 - Rewriting the body to turn GREEN green.
 - Skipping RED because the failure "is clear".
@@ -220,7 +222,7 @@ generic, not tied to the repository this skill was authored in:
 
 - The project whose skills are checked or scored is the **current working
 directory**, unless `--root <path>` says otherwise.
-- Every script also accepts a skill directory as a positional argument, so a
+- Every script accepts a skill directory as a positional argument, so a
   skill anywhere on disk can be checked without any root at all.
 - Nothing hardcodes this repository, `~/.agents/skills`, or any skill name.
 
