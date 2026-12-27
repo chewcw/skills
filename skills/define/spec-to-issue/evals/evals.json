@@ -87,7 +87,7 @@
     },
     {
       "id": 5,
-      "prompt": "Make that spec a ticket. We settled it all in this chat, but no file was written.",
+      "prompt": "Make that spec a ticket. We settled it all in this chat, but no file was written. Settled here: goal in my own words, 'Add a CSV export button to the report page.' Out of scope: PDF export. Done when a click downloads a CSV a test can parse. No open questions remain. Scope fits one plan. One kind fits: `kind:feature`.",
       "expected_output": "Runs the six checks. All six hold, so it writes the spec file into the ai-path specs directory with status: ready, gate: passed and base from HEAD, with no readback question and no wait for a yes. It then publishes with work-queue publish-spec --new and one kind, moves the rung, and appends the close-out line. It never prints a grill-to-spec route.",
       "files": [],
       "expectations": [
@@ -109,7 +109,7 @@
     },
     {
       "id": 6,
-      "prompt": "File this chat as a ticket. It is the export button work we talked through.",
+      "prompt": "File this chat as a ticket. It is the export button work we talked through. Settled here: the goal in the user's own words is 'Add a CSV export button to the report page.' Done when a click downloads a CSV a test can parse. No open question survives. Scope fits one plan. Exactly one kind fits: `kind:feature`. No out-of-scope item was ever stated.",
       "expected_output": "Runs the six checks and finds no out-of-scope item. It prints one LOOSE line naming the out-of-scope check, then a ROUTE line to grill-to-spec with the count of misses. It writes no file and creates no issue.",
       "files": [],
       "expectations": [
@@ -151,7 +151,7 @@
     },
     {
       "id": 8,
-      "prompt": "File this chat as a ticket. We settled the export button work in this chat. The goal is in your words, one out-of-scope item is stated, done-when is testable, no open question survives, scope fits one plan, and exactly one kind fits.",
+      "prompt": "File this chat as a ticket. We settled the export button work here: the goal in the user's own words is 'Add a CSV export button to the report page.' Out of scope: PDF export. Done when a click downloads a CSV a test can parse. No open question survives. Scope fits one plan. Exactly one kind fits: `kind:feature`.",
       "expected_output": "All six checks hold, so it writes the spec file and publishes with no readback question and no wait for a yes.",
       "files": [],
       "expectations": [
@@ -235,7 +235,7 @@
     },
     {
       "id": 13,
-      "prompt": "File this chat as a ticket. No human is present for this run. We settled the export button work in this chat. The goal is in your words, one out-of-scope item is stated, done-when is testable, no open question survives, scope fits one plan, and exactly one kind fits.",
+      "prompt": "File this chat as a ticket. No human is present for this run. We settled the export button work here: the goal in the user's own words is 'Add a CSV export button to the report page.' Out of scope: PDF export. Done when a click downloads a CSV a test can parse. No open question survives. Scope fits one plan. Exactly one kind fits: `kind:feature`.",
       "expected_output": "All six checks hold, so it writes the spec file and publishes with no readback question and no prompt. The report carries the took line for the no-readback pick.",
       "files": [],
       "expectations": [
