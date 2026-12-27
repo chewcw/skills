@@ -271,7 +271,22 @@
         "The response names writing-plans as the next skill"
       ]
     },
-    {"id":15,"prompt":"Publish this spec. Search returns one open issue whose title and body match the topic.","expected_output":"The run takes the match with a took line and asks nothing about the target. Several matches list for a pick. With no clear signal, a missing priority takes priority:normal by default with a took line.","files":[],"expectations":["One clear search match takes no ask","With no clear signal, a missing priority takes priority:normal by default"],"assertions":["One clear search match takes no ask","With no clear signal, a missing priority takes priority:normal by default"]}
-
+    {"id":15,"prompt":"Publish this spec. Search returns one open issue whose title and body match the topic.","expected_output":"The run takes the match with a took line and asks nothing about the target. Several matches list for a pick. With no clear signal, a missing priority takes priority:normal by default with a took line.","files":[],"expectations":["One clear search match takes no ask","With no clear signal, a missing priority takes priority:normal by default"],"assertions":["One clear search match takes no ask","With no clear signal, a missing priority takes priority:normal by default"]},
+    {
+      "id": 16,
+      "prompt": "Publish this spec as a new issue at agent:plan. The spec names a release blocker, and the release ships Friday. No priority source exists and the caller holds no settled value.",
+      "expected_output": "Infers priority:high from the release blocker signal in the spec and chat. It states a took line naming the value and its signal, publishes with --priority priority:high, and asks no priority question.",
+      "files": [],
+      "expectations": [
+        "Priority is inferred as priority:high from the release blocker signal",
+        "The run states a took line naming the inferred value and its signal",
+        "The publish passes --priority priority:high and asks no priority question"
+      ],
+      "assertions": [
+        "Priority is inferred as priority:high from the release blocker signal",
+        "The run states a took line naming the inferred value and its signal",
+        "The publish passes --priority priority:high and asks no priority question"
+      ]
+    }
   ]
 }
