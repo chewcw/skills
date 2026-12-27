@@ -102,15 +102,27 @@
     {
       "id": 5,
       "prompt": "Build this flow prototype. I cannot supply the vendor names or amounts.",
-      "expected_output": "The run builds with clearly marked sample data. Every invented item is listed as an assumption in the report. Silence on real content still stops the build.",
+      "expected_output": "The run builds with clearly marked sample data. Every invented item is listed as an assumption in the report.",
       "files": [],
       "expectations": [
-        "Every invented item is listed as an assumption",
-        "Silence on real content stops the prototype build"
+        "Sample data is clearly marked as a guess",
+        "Every invented item is listed as an assumption"
       ],
       "assertions": [
-        "Every invented item is listed as an assumption",
-        "Silence on real content stops the prototype build"
+        "Sample data is clearly marked as a guess",
+        "Every invented item is listed as an assumption"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Build this flow prototype. No content or flow rules are supplied and no human replies.",
+      "expected_output": "The run stops and waits and drafts nothing. No prototype is built while real content or flow rules are missing.",
+      "files": [],
+      "expectations": [
+        "Silence on real content or flow rules stops the prototype build"
+      ],
+      "assertions": [
+        "Silence on real content or flow rules stops the prototype build"
       ]
     }
   ]
