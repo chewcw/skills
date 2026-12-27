@@ -11,9 +11,10 @@ This skill writes the ADR file and moves no queue label. The `grill-to-spec` ski
 ## Defaults
 
 A draft ADR stays Proposed by default.
+Writing a draft ADR asks nothing.
 Acceptance needs an explicit human yes. No default accepts.
 
-**Running the tools.** Every command runs in uvx form. Check the tool with `uvx --from chewcw-ai-path@latest ai-path --version`.
+**Running the tools.** Every command runs in uvx. Check the tool with `uvx --from chewcw-ai-path@latest ai-path --version`.
 
 **Where the ADR folder goes.** The folder belongs to `ai-path`, not to this skill. Run `uvx --from chewcw-ai-path@latest ai-path decisions`. Store the ADR in the folder it prints.
 
@@ -21,22 +22,22 @@ Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glo
 
 ## Overview
 
-Document decisions, not code. The valuable documentation captures the *why* — the context, constraints, and trade-offs that led to a decision. Code shows *what* was built; documentation explains *why it was built this way* and *what alternatives were considered*. This context is essential for future humans and agents working in the codebase.
+Document decisions, not just code. The most valuable documentation captures the *why* — the context, constraints, and trade-offs that led to a decision. Code shows *what* was built; documentation explains *why it was built this way* and *what alternatives were considered*. This context is essential for future humans and agents working in the codebase.
 
 ## When to Use
 
-- Making a significant architectural decision
+- Making an architectural decision
 - Choosing between competing approaches
 - Adding or changing a public API
 - Shipping a feature that changes user-facing behavior
-- Onboarding new team members (or agents) to the project
-- When you find yourself explaining the same thing
+- Onboarding team members (or agents) to the project
+- When you find yourself explaining the same thing repeatedly
 
 **When NOT to use:** Don't document obvious code. Don't add comments that restate what the code says. Don't write docs for throwaway prototypes.
 
 ## Architecture Decision Records (ADRs)
 
-ADRs capture the reasoning behind significant technical decisions.
+ADRs capture the reasoning behind significant decisions.
 
 ### When to Write an ADR
 
@@ -51,7 +52,7 @@ ADRs capture the reasoning behind significant technical decisions.
 
 Before creating an ADR, inspect existing ADRs and repo instructions. Match their format, numbering and naming, and section headings. Continue the existing sequence and filename pattern. Do not restart at 001. Do not introduce a second scheme.
 
-The folder comes from `ai-path`. If existing ADRs live in another folder, set `decisions = <folder>` in `.ai-paths` at the git root. Then `uvx --from chewcw-ai-path@latest ai-path decisions` prints that folder. Store the ADR there.
+The folder comes from `ai-path`. If ADRs live in another folder, set `decisions = <folder>` in `.ai-paths` at the git root. Then `uvx --from chewcw-ai-path@latest ai-path decisions` prints that folder. Store the ADR there.
 
 If the available evidence conflicts and config cannot reconcile it, surface the conflict. Do not silently introduce another scheme or another folder.
 
@@ -67,13 +68,13 @@ Render the ADR skeleton with `uvx --from chewcw-artefact@latest artefact format 
 PROPOSED → ACCEPTED → (SUPERSEDED or DEPRECATED)
 ```
 
-- **Don't delete old ADRs.** They capture historical context.
+- **Don't delete old ADRs.** They capture context.
 - When a decision changes, write an ADR that references and supersedes the old one.
 - **Proposed to Accepted.** The spec gate accepts a draft ADR. The accept needs an explicit human yes. An unattended run never accepts alone.
 - **Accepted terms.** When an ADR is accepted, pass its terms to the `glossary` skill. If the glossary skill is not installed, report the term rows to the user and do not write.
-- **Accepted to Superseded.** Write the new ADR. Give it its number. Run the Proposed to Accepted path for it. Then set the old status line to `Superseded by ADR-XXX`. Change no other line in the old file.
+- **Accepted to Superseded.** Write the ADR. Give it its number. Run the Proposed to Accepted path for it. Then set the status line to `Superseded by ADR-XXX`. Change no other line in the old file.
 - **Accepted to Deprecated.** Set Deprecated only with an explicit human yes. Use it when the governed area retires and no replacement ADR governs it.
-- **Standalone use.** With no spec skill at the gate, a direct human yes in this session accepts the ADR. Without that yes, status stays Proposed.
+- **Standalone use.** With no spec skill at the gate, a human yes in this session accepts the ADR. Without that yes, status stays Proposed.
 
 ## Inline Documentation
 

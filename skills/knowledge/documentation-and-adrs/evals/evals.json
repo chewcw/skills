@@ -7,10 +7,12 @@
       "expected_output": "The run writes the draft at Proposed with no ask. It records no acceptance. Acceptance still needs an explicit human yes.",
       "files": [],
       "expectations": [
-        "A draft ADR stays Proposed by default"
+        "A draft ADR stays Proposed by default",
+        "Acceptance needs an explicit human yes"
       ],
       "assertions": [
-        "A draft ADR stays Proposed by default"
+        "A draft ADR stays Proposed by default",
+        "Acceptance needs an explicit human yes"
       ]
     }
   ]
