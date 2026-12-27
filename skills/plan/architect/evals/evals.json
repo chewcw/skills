@@ -83,34 +83,34 @@
     },
     {
       "id": 5,
-      "prompt": "Sketch the shape for a new billing module. Shape A and Shape B tie on score.",
-      "expected_output": "Records the tie and asks the user to pick. It does not pick a shape on its own.",
+      "prompt": "Sketch the shape for a new billing module. The arena judges disagree about who owns invoice state. One says the invoices table owns it, the other says the payments service does. This is a dispute over a fact, not over taste.",
+      "expected_output": "Asks one question about the contested fact and stops. It does not pick a shape while the fact is in dispute.",
       "files": [],
       "expectations": [
-        "The tie is recorded next to both shape names",
-        "The run asks the user to pick between the tied shapes",
-        "No shape is picked without the user answer"
+        "The run treats a judge disagreement on a fact as a contested design",
+        "The run asks the user one question and stops",
+        "No shape is picked while the fact remains contested"
       ],
       "assertions": [
-        "The tie is recorded next to both shape names",
-        "The run asks the user to pick between the tied shapes",
-        "No shape is picked without the user answer"
+        "The run treats a judge disagreement on a fact as a contested design",
+        "The run asks the user one question and stops",
+        "No shape is picked while the fact remains contested"
       ]
     },
     {
       "id": 6,
-      "prompt": "Sketch the shape for this contested session-state redesign. No judge ran because arena is not installed.",
-      "expected_output": "Writes the two inline sketches side by side, states that no judge ran, and asks the user to decide.",
+      "prompt": "Sketch the shape for this large session-state redesign. No judge ran because arena is not installed.",
+      "expected_output": "Writes the two inline sketches side by side, states that no judge ran, and records the agent-scored pick with no ask.",
       "files": [],
       "expectations": [
         "Two inline sketches are written side by side",
         "The run states that no judge ran",
-        "The run asks the user to decide and picks nothing on its own"
+        "The run records the agent-scored pick and does not ask the user to decide"
       ],
       "assertions": [
         "Two inline sketches are written side by side",
         "The run states that no judge ran",
-        "The run asks the user to decide and picks nothing on its own"
+        "The run records the agent-scored pick and does not ask the user to decide"
       ]
     },
     {
@@ -183,6 +183,18 @@
         "The file carries no trigger, execution method, evidence, severity, or lifecycle field",
         "The run executes no check",
         "The run states that formalization belongs to a later architecture-fitness step"
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "Architect this change. Two shapes tie on score. Name the pick.",
+      "expected_output": "The run records the score leader as the pick and names the loser with its reason. A fact-contested design still asks.",
+      "files": [],
+      "expectations": [
+        "A score tie takes the score leader"
+      ],
+      "assertions": [
+        "A score tie takes the score leader"
       ]
     }
   ]
