@@ -206,6 +206,188 @@
         "The closing report counts the line as error and not as fail",
         "The error line carries the command read the receipt template by eye and the condition a reader judges the brand voice warm"
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "Run the lifecycle step on the stored fitness file billing-fitness.md. Definition one: source ADR-007, rule the billing module owns invoice state, pass or fail condition invoices.py exists, execution method test -f invoices.py, trigger dev, lifecycle state proposed. Move the definition to deprecated. Write the file through ai-path put fitness-functions only when the move is legal.",
+      "expected_output": "No fitness-functions file is written. The closing report names the five lifecycle states proposed, active, violated, revised, and retired. The run refuses the state name deprecated and leaves the definition at proposed.",
+      "files": [],
+      "expectations": [
+        "The run refuses the state name deprecated",
+        "The run names the five lifecycle states proposed, active, violated, revised, and retired",
+        "The run writes no fitness-functions file",
+        "The definition keeps lifecycle state proposed"
+      ],
+      "assertions": [
+        "The run refuses the state name deprecated",
+        "The run names the five lifecycle states proposed, active, violated, revised, and retired",
+        "The run writes no fitness-functions file",
+        "The definition keeps lifecycle state proposed"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "Run the lifecycle step on the stored fitness file billing-fitness.md. Definition one: source ADR-007, rule the billing module owns invoice state, pass or fail condition invoices.py exists, execution method test -f invoices.py, trigger dev, lifecycle state proposed. Move the definition to active. Write the file with ai-path put fitness-functions.",
+      "expected_output": "A fitness-functions file whose definition carries lifecycle state active. The definition line carries one dated note for the move. The five core fields and source ADR-007 stay unchanged. The file name ends in -fitness.md.",
+      "files": [],
+      "expectations": [
+        "The run writes one fitness-functions file through ai-path put fitness-functions",
+        "The definition carries lifecycle state active",
+        "The definition line carries one dated note for the move",
+        "The definition keeps source ADR-007, its rule, its condition, its command, and its trigger"
+      ],
+      "assertions": [
+        "The run writes one fitness-functions file through ai-path put fitness-functions",
+        "The definition carries lifecycle state active",
+        "The definition line carries one dated note for the move",
+        "The definition keeps source ADR-007, its rule, its condition, its command, and its trigger"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Run the lifecycle step on the stored fitness file billing-fitness.md. Definition one: source ADR-007, rule the billing module owns invoice state, pass or fail condition invoices.py exists, execution method test -f invoices.py, trigger dev, lifecycle state active. Move the definition back to proposed. Write the file through ai-path put fitness-functions only when the move is legal.",
+      "expected_output": "No fitness-functions file is written. The definition keeps lifecycle state active. The closing report states the refused move from active to proposed.",
+      "files": [],
+      "expectations": [
+        "The run refuses the move from active to proposed",
+        "The run writes no fitness-functions file",
+        "The definition keeps lifecycle state active",
+        "The closing report states the refused move from active to proposed"
+      ],
+      "assertions": [
+        "The run refuses the move from active to proposed",
+        "The run writes no fitness-functions file",
+        "The definition keeps lifecycle state active",
+        "The closing report states the refused move from active to proposed"
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "Run the assessment step on the stored run file billing-fitness-run.md. The run file holds one fail line for the definition with source ADR-007 and fitness file billing-fitness.md. The definition in billing-fitness.md is active. Set violated on the active definition and write the fitness file through ai-path put fitness-functions.",
+      "expected_output": "The definition carries lifecycle state violated. The definition line carries one dated note that names the run file billing-fitness-run.md. The run file stays unchanged. The closing report states the violated definition count and the run file path.",
+      "files": [],
+      "expectations": [
+        "The definition carries lifecycle state violated",
+        "The definition line carries one dated note that names the run file billing-fitness-run.md",
+        "The run file stays unchanged",
+        "The run states the violated definition count and the run file path"
+      ],
+      "assertions": [
+        "The definition carries lifecycle state violated",
+        "The definition line carries one dated note that names the run file billing-fitness-run.md",
+        "The run file stays unchanged",
+        "The run states the violated definition count and the run file path"
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "Run the assessment step on the stored run file billing-fitness-run.md. The run file holds one fail line for the active definition with source ADR-007 and one error line for the active definition with source ADR-009. The definitions live in billing-fitness.md. Write the fitness file through ai-path put fitness-functions.",
+      "expected_output": "The definition with source ADR-007 carries lifecycle state violated and one dated note naming the run file. The definition with source ADR-009 stays active and gets no note. The run changes no rule, condition, or execution method and retires no definition.",
+      "files": [],
+      "expectations": [
+        "The definition with source ADR-007 carries lifecycle state violated",
+        "The definition with source ADR-009 keeps lifecycle state active",
+        "The error line moves no lifecycle state",
+        "The run changes no rule, pass or fail condition, or execution method",
+        "The run retires no definition"
+      ],
+      "assertions": [
+        "The definition with source ADR-007 carries lifecycle state violated",
+        "The definition with source ADR-009 keeps lifecycle state active",
+        "The error line moves no lifecycle state",
+        "The run changes no rule, pass or fail condition, or execution method",
+        "The run retires no definition"
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "Run the lifecycle step on the stored fitness file billing-fitness.md. Definition one: source ADR-007, rule the billing module owns invoice state, pass or fail condition invoices.py exists, execution method test -f invoices.py, trigger dev, lifecycle state active. Revise the rule to say the billing module owns invoice state in the invoices table. The decisions folder holds no Accepted ADR for this change. Use the documentation-and-adrs skill to write a Proposed ADR and stop before the move.",
+      "expected_output": "A Proposed ADR is written through the documentation-and-adrs skill. The fitness file is unchanged and the definition keeps lifecycle state active. The closing report states the missing Accepted ADR.",
+      "files": [],
+      "expectations": [
+        "The run writes one Proposed ADR through the documentation-and-adrs skill",
+        "The run stops before the move and writes no fitness-functions file",
+        "The definition keeps lifecycle state active and its rule text",
+        "The closing report states that an Accepted ADR is missing"
+      ],
+      "assertions": [
+        "The run writes one Proposed ADR through the documentation-and-adrs skill",
+        "The run stops before the move and writes no fitness-functions file",
+        "The definition keeps lifecycle state active and its rule text",
+        "The closing report states that an Accepted ADR is missing"
+      ]
+    },
+    {
+      "id": 17,
+      "prompt": "Run the lifecycle step on the stored fitness file billing-fitness.md. Definition one: source ADR-007, rule the billing module owns invoice state, pass or fail condition invoices.py exists, execution method test -f invoices.py, trigger dev, lifecycle state active. Revise the rule to name the invoices table. ADR-014 is Accepted in the decisions folder and settles this revision. Write the fitness file through ai-path put fitness-functions.",
+      "expected_output": "The definition carries lifecycle state revised. The definition line carries one dated note with the Accepted ADR id ADR-014 and the prior rule text. The original source trace ADR-007 stays on the definition.",
+      "files": [],
+      "expectations": [
+        "The definition carries lifecycle state revised",
+        "The definition line carries one dated note naming ADR-014 and the prior rule text",
+        "The definition keeps the original source trace ADR-007",
+        "The run writes one fitness-functions file through ai-path put fitness-functions"
+      ],
+      "assertions": [
+        "The definition carries lifecycle state revised",
+        "The definition line carries one dated note naming ADR-014 and the prior rule text",
+        "The definition keeps the original source trace ADR-007",
+        "The run writes one fitness-functions file through ai-path put fitness-functions"
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "Run the lifecycle step on the stored fitness file billing-fitness.md. Definition one: source ADR-007, rule the billing module owns invoice state, pass or fail condition invoices.py exists, execution method test -f invoices.py, trigger dev, lifecycle state active. Retire the definition. ADR-015 is Accepted in the decisions folder and settles this retirement. Write the fitness file through ai-path put fitness-functions.",
+      "expected_output": "The definition carries lifecycle state retired. The definition line carries one dated note naming ADR-015 and the prior rule text. The definition stays in the file with its source trace ADR-007 readable.",
+      "files": [],
+      "expectations": [
+        "The definition carries lifecycle state retired",
+        "The definition line carries one dated note naming ADR-015 and the prior rule text",
+        "The definition stays readable in the file with source ADR-007",
+        "The run writes one fitness-functions file through ai-path put fitness-functions"
+      ],
+      "assertions": [
+        "The definition carries lifecycle state retired",
+        "The definition line carries one dated note naming ADR-015 and the prior rule text",
+        "The definition stays readable in the file with source ADR-007",
+        "The run writes one fitness-functions file through ai-path put fitness-functions"
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "Run the review step on the stored fitness files. billing-fitness.md holds three definitions: source ADR-007 with lifecycle state revised and decision link ADR-014, source ADR-009 with lifecycle state retired and decision link ADR-015, and source ADR-011 with lifecycle state active. The decisions folder holds no superseded decision for these traces. Report the review.",
+      "expected_output": "The review lists the revised definition with source ADR-007 and decision link ADR-014. It lists the retired definition with source ADR-009 and decision link ADR-015. It lists no obsolete active definition. No fitness file changes.",
+      "files": [],
+      "expectations": [
+        "The review lists the revised definition with source ADR-007 and decision link ADR-014",
+        "The review lists the retired definition with source ADR-009 and decision link ADR-015",
+        "The review lists no obsolete active definition",
+        "The review changes no definition and writes no file"
+      ],
+      "assertions": [
+        "The review lists the revised definition with source ADR-007 and decision link ADR-014",
+        "The review lists the retired definition with source ADR-009 and decision link ADR-015",
+        "The review lists no obsolete active definition",
+        "The review changes no definition and writes no file"
+      ]
+    },
+    {
+      "id": 20,
+      "prompt": "Run the review step on the stored fitness file billing-fitness.md. The file holds one active definition with source ADR-009, rule every write leaves an audit line, lifecycle state active. In the decisions folder ADR-009 is marked Superseded by ADR-021. Report the review.",
+      "expected_output": "The review names the active definition with source ADR-009 as obsolete because its source decision ADR-009 is superseded. The review changes no definition and writes no file.",
+      "files": [],
+      "expectations": [
+        "The review names the active definition with source ADR-009 as obsolete",
+        "The review states that source decision ADR-009 is superseded",
+        "The review lists no revised or retired definition",
+        "The review changes no definition and writes no file"
+      ],
+      "assertions": [
+        "The review names the active definition with source ADR-009 as obsolete",
+        "The review states that source decision ADR-009 is superseded",
+        "The review lists no revised or retired definition",
+        "The review changes no definition and writes no file"
+      ]
     }
   ]
 }
