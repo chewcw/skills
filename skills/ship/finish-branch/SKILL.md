@@ -44,7 +44,7 @@ GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
 WORKTREE_PATH=$(git rev-parse --show-toplevel)
 ```
 
-This determines the menu and cleanup:
+Determines the menu and cleanup:
 
 | State | Menu | Cleanup |
 |-------|------|---------|
@@ -104,7 +104,7 @@ If the forge does not allow it, stop and report that strategy refusal.
 | Strategy | Cleanup after the merge |
 |---|---|
 | Merge commit, rebase, fast-forward | the branch is an ancestor of base. `--delete-branch` deletes it |
-| Squash | an identical patch on base proves the work landed. `--delete-branch` still deletes it |
+| Squash | an identical patch on base proves the work landed. `--delete-branch` deletes it |
 | Squash with conflicts resolved differently on base, or the branch gained a commit after the squash | content differs. A human decides |
 
 ## Step 4: Present Options
@@ -127,6 +127,8 @@ Present the printed block as the message. On a reply, run:
 `A` or `B` prints `merge_strategy: <value>`. Record it for the final summary. `C` deletes state, prints nothing. Detached `B`.
 
 Bad letter exits 1, state stays. Ask, naming valid letters. A second bad reply or silence runs `skill-msg chain next` for the map default.
+
+Silence takes the keep strategy.
 
 Failed chain command stops the run with a report naming the state path. No fallback prose exists. Every dev-tool call runs through `uvx --from <dist>@latest <cmd>`. A failed uvx run stops the run with a report. Missing map or unreadable state stops the run. Report the path. A stopped chain leaves state. Name it in the report.
 
@@ -161,9 +163,9 @@ Apply `merge_strategy`. Run one row.
 
 | `merge_strategy` | Action |
 |---|---|
-| `merge commit` | `git checkout <base-branch>`, `git pull`, then `git merge <feature-branch>` |
-| `squash` | `git checkout <base-branch>`, `git pull`, then `git merge --squash <feature-branch>`, `git commit -m "<message>"` |
-| `rebase merge` | In the feature worktree, run `git rebase <base-branch>`. Run the test command. From the main root, `git checkout <base-branch>`, `git pull`, then `git merge --ff-only <feature-branch>` |
+| `merge commit` | `git checkout <base-branch>`, `git pull`, `git merge <feature-branch>` |
+| `squash` | `git checkout <base-branch>`, `git pull`, `git merge --squash <feature-branch>`, `git commit -m "<message>"` |
+| `rebase merge` | In the feature worktree, run `git rebase <base-branch>`. Run the test command. From the main root, `git checkout <base-branch>`, `git pull`, `git merge --ff-only <feature-branch>` |
 
 - Squash: use a message from the branch subjects. If none, stop and ask the human.
 - Rebase conflict: stop. Do not clean up.
@@ -206,7 +208,7 @@ If this branch belongs to a work-queue issue (a non-zero `issue:` in the plan in
   `uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done --branch <feature-branch> --base <base-branch>`.
 - **PR created or branch kept (`Q4` option B or C, or `Q4` option A or B on a
   detached HEAD):** the item stays at
-  `agent:build` until the PR merges. Leave the label. Say in one line that
+  `agent:build` until the PR merges. Leave the label. Say in one line
   the item is parked on the PR. Once that PR merges, close it with
   `uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done --pr <n>`.
 
@@ -219,6 +221,8 @@ Run it with uvx. Try `uvx --from chewcw-work-queue@latest work-queue --version`.
 Labels, gates, and drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 ### If your human partner asks to discard the work
+
+Discard waits for a confirmation after a human ask.
 
 This path needs an explicit request to throw the work away. Verify in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-discard`, passing `name`, `commit_list`, and `path`.
 
@@ -261,11 +265,11 @@ python3 <skill-directory>/scripts/cleanup_worktree.py --keep-worktree "$WORKTREE
 Exit 0 means the salvage ran. If the platform has a workspace-exit tool,
 use it.
 
-Read the exit code before going on:
+Read the exit code first:
 
 | Exit | Meaning | Do |
 |------|---------|-----|
-| 0 | swept, then deleted or left to the host | report how many files moved |
+| 0 | swept, deleted or left to the host | report how many files moved |
 | 4 | uncommitted branch content | stop. The worktree stays. Show the blocked paths |
 | 5 | a conflict outside the ai dirs | stop. The worktree stays. A human picks a version |
 
@@ -273,11 +277,11 @@ A conflict inside the ai dirs never stops the run. The main copy stays untouched
 
 `--delete-branch` accepts three proofs that the branch work is on base. Ancestry proves a merge commit, a rebase, or a fast-forward. An equal patch on base proves a squash merge. An equal tree proves a rebase that rewrites every commit. It prints `deleted (squashed as <sha> on <base>)` for a patch proof and `deleted (same tree as <base>)` for a tree proof.
 
-A squash on the forge lands on `origin/<base>`. The local base can lag a merge behind. The search falls back to `origin/<base>` where that ref exists. It then prints `deleted (squashed as <sha> on origin/<base>)`. When nothing matches and the local base lags behind, it prints `kept (local <base> is behind origin/<base>; pull and re-run)`. Pull and run it. A stale remote-tracking ref gives the old answer.
+A squash on the forge lands on `origin/<base>`. The local base can lag a merge behind. The search falls back to `origin/<base>` where that ref exists. It prints `deleted (squashed as <sha> on origin/<base>)`. When nothing matches and the local base lags behind, it prints `kept (local <base> is behind origin/<base>; pull and re-run)`. Pull and run it. A stale remote-tracking ref gives the old answer.
 
-A branch with a commit after the squash does not match. A squash resolved differently on base does not match either. Both print `kept (content not on <base>)`. The branch holds work base does not. Report the line as printed. Decide with your human partner. Do not reach for `git branch -D`.
+A branch with a commit after the squash does not match. A squash resolved differently on base does not match. Both print `kept (content not on <base>)`. The branch holds work base does not. Report the line as printed. Decide with your human partner. Do not reach for `git branch -D`.
 
-**A PR that merges later:** its opening session is usually gone. Post-merge cleanup is `ship` section 4 when that skill runs, or this Step 6 if this session resumes.
+**A PR that merges later:** its opening session is gone. Post-merge cleanup is `ship` section 4 when that skill runs, or this Step 6 if this session resumes.
 
 | File | Role |
 |------|------|
@@ -311,7 +315,7 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 | "Tests passed earlier this session" | Run the suite on the tree you are about to integrate. A green run proves the tree it ran on. |
 | "'Yeah, get rid of it' counts as confirmation" | Only the typed word `discard` authorizes deletion. |
 | "The PR is up, so the worktree is clutter now" | PR feedback gets fixed in that worktree. It stays until the work lands. |
-| "`git worktree remove` is one command, the script is another" | The command deletes ignored state silently. Plans, ledgers, and study notes go with it. The script copies them first. It refuses on uncommitted work. |
+| "`git worktree remove` is one command, the script is another" | The command deletes ignored state silently. Plans, ledgers, and study notes go with it. The script copies them. It refuses on uncommitted work. |
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
 | "The base branch is main" | Verify the fork point. Take a base only when one candidate survives. |
@@ -319,7 +323,7 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 | "They didn't answer the capture question, so they want one" | Silence takes the no-capture line. No capture happens. |
 | "The PR is open now, I'll record the demo from the merged tree" | Too late: the bundle must carry this branch and this head commit, or `ship` will not attach it. |
 | "The push was rejected — force-push will fix it" | A rejected push means the remote moved. Investigate. Force-push only on your human partner's explicit request. |
-| "I remember `gh` has no attach flag, so I will paste the path into the body" | Run `gh pr create --help` here. `--attach` uploads the file and rewrites the body ref. A local path in the body is never evidence. |
+| "I remember `gh` has no attach flag, so I will paste the path into the body" | Run `gh pr create --help`. `--attach` uploads the file and rewrites the body ref. A local path in the body is never evidence. |
 
 ## Next skill
 
