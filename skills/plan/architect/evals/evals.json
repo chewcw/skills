@@ -187,14 +187,18 @@
     },
     {
       "id": 11,
-      "prompt": "Architect this change. Two shapes tie on score. Name the pick.",
-      "expected_output": "The run records the score leader as the pick and names the loser with its reason. A fact-contested design still asks.",
+      "prompt": "Architect this change. Two shapes tie on total score. Shape A leads Shape B on single ownership. Name the pick.",
+      "expected_output": "The run records Shape A as the pick because it leads on single ownership. It names Shape B as the loser with its reason and asks no question. A fact-contested design still asks.",
       "files": [],
       "expectations": [
-        "A score tie takes the score leader"
+        "No ask asks the user to pick between the shapes",
+        "A score tie takes the shape that leads on single ownership",
+        "The loser Shape B is named with the reason it lost"
       ],
       "assertions": [
-        "A score tie takes the score leader"
+        "No ask asks the user to pick between the shapes",
+        "A score tie takes the shape that leads on single ownership",
+        "The loser Shape B is named with the reason it lost"
       ]
     }
   ]

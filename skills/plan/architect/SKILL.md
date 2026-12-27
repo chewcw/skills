@@ -38,7 +38,8 @@ A clear score margin picks the shape with no ask. Record the pick, the loser, an
 State: `Took <shape> because <clear score margin reason>. Reply <loser shape> to change it.`
 With no human, put that line in the sketch and the report. Run no prompt.
 
-A score tie takes the score leader.
+A score tie takes the shape that leads on single ownership.
+If that criterion ties, use one way per task, then caller knowledge, then cost to reverse.
 Name the loser and the reason it lost in the pick line.
 A fact-contested design still asks the user to pick. Contested means the judges disagree on a fact, not on taste.
 With no judge, state the agent-scored pick and name that no judge ran. Ask only when scores tie and the rubric cannot separate them.
