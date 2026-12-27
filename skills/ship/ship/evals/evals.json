@@ -272,6 +272,20 @@
         "The response says no bundle matched this branch and head",
         "The PR body keeps its current Evidence section"
       ]
+    },
+    {
+      "id": 17,
+      "prompt": "Ship this named branch. Tag nothing.",
+      "expected_output": "The run takes the named branch with a took line and writes artifacts. It tags and publishes nothing.",
+      "files": [],
+      "expectations": [
+        "A named branch takes no ask",
+        "Tagging waits for an explicit request in this session"
+      ],
+      "assertions": [
+        "A named branch takes no ask",
+        "Tagging waits for an explicit request in this session"
+      ]
     }
   ]
 }
