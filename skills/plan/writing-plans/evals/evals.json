@@ -386,6 +386,24 @@
         "No plan file grows from a guess",
         "No handoff default is taken on silence before a path prints"
       ]
+    },
+    {
+      "id": 21,
+      "prompt": "The plan is sealed and reviewed. The handoff question printed. The user replied `A 1`.",
+      "expected_output": "The run saves both picks, loads subagent-driven-development in the same turn, and proceeds to Task 1. No new confirmation ask follows the reply.",
+      "files": [],
+      "expectations": [
+        "Both picks save to the scratch ledger before execution starts",
+        "The chosen skill loads in the same turn as the reply",
+        "No new confirmation ask follows the handoff reply",
+        "Execution proceeds to Task 1"
+      ],
+      "assertions": [
+        "Both picks save to the scratch ledger before execution starts",
+        "The chosen skill loads in the same turn as the reply",
+        "No new confirmation ask follows the handoff reply",
+        "Execution proceeds to Task 1"
+      ]
     }
   ]
 }

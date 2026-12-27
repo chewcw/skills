@@ -157,6 +157,8 @@ Run `uvx --from chewcw-artefact@latest artefact plan verify <dir>` first, then m
 
 Ask execution and isolation in one combined block. Render it with `skill-msg render writing-plans-execution-handoff`. The reply holds one execution letter and one isolation number. Detection, block shape, reply handling, and ledger saves live in `references/plan-details.md` under Execution Handoff detail. That detail also holds the skip rules and the saved phrase for each skip case. It needs no other skill installed. Save both picks in the scratch ledger before execution starts.
 
+The reply is the go-ahead. Load the chosen execution skill in the same turn. Proceed to Task 1 with no new confirmation ask.
+
 Pass `why` as evidence. Pass ` [default]` in pick suffix, blank otherwise.
 
 **If Subagent-Driven chosen:** REQUIRED SUB-SKILL: subagent-driven-development. Fresh subagent per task and two-stage review. If not installed, execute inline per task file steps.

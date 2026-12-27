@@ -354,6 +354,8 @@ With no human, the took line names the recommended execution pick and isolation 
 
 Save both picks in the scratch ledger before execution starts. Run `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --init --isolation "<phrase>"`. Use `worktree at <path>` for choice 1. Use `new branch <branch-name> in place` for choice 2. Use `none, working in place on <branch>` for choice 3. Append one line `Execution: <pick>` to the same ledger file.
 
+That save starts execution. Load the chosen skill in the same turn. Ask no new confirmation question.
+
 The pasted-approval path renders no handoff block. It saves the recommended execution pick and isolation choice 2 in the same ledger shape.
 
 ## Executor contract (both options)
@@ -372,4 +374,5 @@ The pasted-approval path renders no handoff block. It saves the recommended exec
 - If the user chooses Subagent-Driven execution: `subagent-driven-development` - pass the plan index path.
 - If the user chooses Inline Execution: `executing-plans` - pass the plan index path.
 - The saved `Isolation:` line in the scratch ledger is the Step 1.2 answer. Execution acts on it with no second ask.
+- The saved `Execution:` line names the chosen skill. Execution starts in the same turn as the handoff reply, with no second ask.
 - If the user stops at the plan: no next skill. The Execution Handoff above holds the detail.
