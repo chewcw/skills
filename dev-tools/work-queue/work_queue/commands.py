@@ -208,7 +208,13 @@ def _build_ledger_facts(plan_dir):
         if line.startswith("Isolation:"):
             facts["isolation"] = line.split(":", 1)[1].strip() or "none"
         elif line.startswith("Execution:"):
-            facts["execution"] = line.split(":", 1)[1].strip() or "none"
+            value = line.split(":", 1)[1].strip()
+            if value not in ("executing-plans", "subagent-driven-development"):
+                errors.die(
+                    f"ledger {ledger}: execution value '{value}' is not "
+                    "executing-plans or subagent-driven-development"
+                )
+            facts["execution"] = value
     return facts
 
 
@@ -432,6 +438,15 @@ def cmd_claim(args, dry):
     if not target:
         print(f"nothing claimable at {stage}")
         return 0
+
+    if stage == "agent:build":
+        plans = artefacts.plan_dirs_for(target)
+        if len(plans) > 1:
+            errors.die(
+                f"issue #{target} names {len(plans)} plan directories: "
+                + ", ".join(plans)
+            )
+        _build_ledger_facts(plans[0] if plans else "")
 
     rung = stage.split(":", 1)[1]
     if not dry and _already_claimed(target, me, rung):
