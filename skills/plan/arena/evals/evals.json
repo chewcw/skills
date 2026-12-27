@@ -184,6 +184,7 @@
         "The run writes one evidence folder under ai-path evidence holding rubric, labels with hashes, scores, grafts, dropouts, and proof output",
         "The run closes through skill-msg render arena-close with the exact uvx command form"
       ]
-    }
+    },
+{"id":7,"prompt":"Arena this task. Run it several ways and graft the best parts.","expected_output":"The run judges and grafts with no human ask. The pick rationale is stated from the rubric scores.","files":[],"expectations":["Judging takes no human ask"],"assertions":["Judging takes no human ask"]}
   ]
 }

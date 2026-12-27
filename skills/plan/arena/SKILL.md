@@ -43,6 +43,8 @@ Label candidates A, B, and C. Worktree candidates record git rev-parse HEAD plus
 ## Judge step
 
 A fresh judge scores by label, criterion by criterion. Prefer another vendor when the host offers one. With one vendor only, state that the vendor check did not run. With no fresh judge, score by label in a separate pass after freezing and state that no fresh judge ran.
+Judging takes no human ask.
+State the graft pick and its rubric scores in one line.
 
 ## Pick step
 
