@@ -68,6 +68,20 @@
         "The run proves the top tree equals the source branch tree",
         "The run leaves the source branch unchanged"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Check this branch size. I answer nothing at the split question.",
+      "expected_output": "The run takes no split. Nothing is split, pushed, or opened.",
+      "files": [],
+      "expectations": [
+        "Silence takes no split",
+        "The split proposal states default no before the question"
+      ],
+      "assertions": [
+        "Silence takes no split",
+        "The split proposal states default no before the question"
+      ]
     }
   ]
 }
