@@ -140,7 +140,7 @@ Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-ms
 
 Do not commit anything. Do not add the bundle to `.gitignore`. The artefact tree is already
 ignored by the `ai-path` convention. Say once that `ship` will attach it, and name the skill only
-if it is installed. Check for a PR for the manifest branch first. Run `gh pr view <branch> --json number,url,headRefOid`. The PR exists only when its headRefOid equals the manifest head. With such a PR, name the ship existing-PR attach step in the report. Pass the bundle path to that step. With no such PR, keep the ship will attach line.
+if it is installed. Check for a PR for the manifest branch first. Run `gh pr view <branch> --json number,url,headRefOid`. The PR exists only when its headRefOid equals the manifest head. With such a PR, name the ship existing-PR attach path in the report. Pass the bundle path to that step. With no such PR, keep the ship will attach line.
 
 ## Failure cases
 

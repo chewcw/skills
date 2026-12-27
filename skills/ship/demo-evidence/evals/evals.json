@@ -122,13 +122,13 @@
       ],
       "expectations": [
         "The response prints the rendered demo-evidence report in the reply text",
-        "The reply names the ship existing-PR attach step for the already open PR",
+        "The reply names the ship existing-PR attach path for the already open PR",
         "The reply passes the bundle path to that ship step",
         "The reply does not say the bundle waits for a later PR creation"
       ],
       "assertions": [
         "The response prints the rendered demo-evidence report in the reply text",
-        "The reply names the ship existing-PR attach step for the already open PR",
+        "The reply names the ship existing-PR attach path for the already open PR",
         "The reply passes the bundle path to that ship step",
         "The reply does not say the bundle waits for a later PR creation"
       ]
