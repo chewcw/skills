@@ -122,6 +122,10 @@ Moved to references/plan-details.md. Items 1 to 13 are there.
 
 15. **Review fields:** index `## Review` section has `Decision points` and `Risks`. Each field is filled or says `none`.
 
+16. **Gate counts:** Count drafted replacement text in scratch before sealing when a gate counts it. Keep brief commit subjects at 50 characters or fewer under a length hook.
+
+17. **Amended diffs:** Check each amended diff hunk applies cleanly in scratch before you reseal.
+
 Fix issues inline. Run `uvx --from chewcw-artefact@latest artefact plan check <dir>`. Then run `uvx --from chewcw-artefact@latest artefact plan seal <dir>`.
 
 ## Plan Integrity Seal (stale-context guard)
