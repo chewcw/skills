@@ -166,13 +166,13 @@ Order: existing label, caller value, then inference from clear signals. No clear
   uvx --from chewcw-work-queue@latest work-queue triage --issue <n>
   ```
 
-  With a label: no flag.
+  With a label, pass no flag.
   With no label, pass `--priority priority:<value>`.
 
 - **New issue at `agent:plan`.** Pass a caller value.
   With no source, pass `--priority priority:<value>`.
 
-State the took line: `Took priority:high because the spec names a blocker. Reply priority:normal to change it.`
+Took line: `Took priority:high because the spec names a release blocker. Reply priority:normal to change it.`
 
 ### 6. Publish and route
 
