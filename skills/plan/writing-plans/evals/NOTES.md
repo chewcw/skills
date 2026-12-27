@@ -152,6 +152,7 @@ Runner: fresh pi children with a temp agent dir, `--no-skills`, and explicit `--
 `writing-plans` and `executing-plans`. Green and grader children used
 `command-code/reflection/beam-contributor:free`.
 
-Case 23 now passes assertion 3: `executing-plans` loads in the same turn. Assertion 2 still
-fails: the transcript prints no `New session: run the plan at .ai/plans/2026-12-21-widget with
-executing-plans` line. The case stays open.
+Reorder rerun with the same runner and model: case 23 is 1/3. Assertion 1 passes.
+Assertion 2 still fails: the transcript prints no actual plan-path line and mentions only the
+placeholder text. Assertion 3 also failed in this run because only `writing-plans` loaded.
+The case stays open.

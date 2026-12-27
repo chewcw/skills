@@ -354,9 +354,9 @@ With no human, the took line names the recommended execution pick and isolation 
 
 Save both picks in the scratch ledger before execution starts. Run `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --init --isolation "<phrase>"`. Use `worktree at <path>` for choice 1. Use `new branch <branch-name> in place` for choice 2. Use `none, working in place on <branch>` for choice 3. Append one line `Execution: executing-plans` for Inline Execution, or `Execution: subagent-driven-development` for Subagent-Driven, to the same ledger file.
 
-That save starts execution. Load the chosen skill in the same turn. Ask no new confirmation question.
-
 Print one new-session resume line after the save. With a non-zero `issue:`, print `New session: uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>`. With no issue, print `New session: run the plan at <plan-dir> with <skill-name>`. The pasted-approval path prints this line too.
+
+That save starts execution. Load the chosen skill in the same turn. Ask no new confirmation question.
 
 The pasted-approval path renders no handoff block. It saves the recommended execution pick and isolation choice 2 in the same ledger shape.
 
