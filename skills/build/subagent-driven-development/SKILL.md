@@ -119,7 +119,7 @@ Never use `HEAD~1` as BASE. Never ignore escalation. Never retry same model unch
 
 Run task check after every task. Never skip. Never accept a report without a verdict. Require spec compliance and task quality.
 
-Send diff file from `uvx --from chewcw-artefact@latest artefact review freeze --plan PLAN_DIR --range BASE..HEAD`. Payload path: `file:` line. Never dispatch a reviewer without it. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
+Never dispatch a reviewer without the freeze diff file. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
 
 Code blocks with target source must name file first. Do not pre-judge findings. Resolve every "Cannot check from diff" item before completion. Use `task-reviewer-prompt.md`.
 
@@ -158,11 +158,3 @@ Archive with `scripts/sdd-workspace --archive PLAN_DIR`. Never delete scratch. A
 ## Common Rationalizations
 
 Moved to references/task-loop.md.
-
-## Next skill
-
-At plan end, run these:
-
-1. `code-review` for final whole-branch check.
-2. `verify-completion` after check is clean and fixes are merged.
-3. `finish-branch` to complete work.
