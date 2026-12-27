@@ -158,7 +158,7 @@ An existing issue has its kind. Do not pass `--kind` with `--issue`.
 
 ### 5. Resolve the priority source
 
-With no source, infer priority from clear signals in the spec and chat. No clear signal means `priority:normal`.
+Order: existing label, caller value, then inference from clear signals. No clear signal means `priority:normal`.
 
 - **Existing issue.** Read its labels:
 
@@ -166,7 +166,7 @@ With no source, infer priority from clear signals in the spec and chat. No clear
   uvx --from chewcw-work-queue@latest work-queue triage --issue <n>
   ```
 
-  An existing `priority:` label wins. Pass no `--priority` flag with `--issue`.
+  With a label, pass no flag.
   With no label, pass `--priority priority:<value>`.
 
 - **New issue at `agent:plan`.** Pass a caller value.
