@@ -98,6 +98,20 @@
         "The page still renders after the removal and every control still does something",
         "A BRIEF.md records the screens, the design direction, and an `Assumed:` entry for every value the agent had to invent"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Build this flow prototype. I cannot supply the vendor names or amounts.",
+      "expected_output": "The run builds with clearly marked sample data. Every invented item is listed as an assumption in the report. Silence on real content still stops the build.",
+      "files": [],
+      "expectations": [
+        "Every invented item is listed as an assumption",
+        "Silence on real content stops the prototype build"
+      ],
+      "assertions": [
+        "Every invented item is listed as an assumption",
+        "Silence on real content stops the prototype build"
+      ]
     }
   ]
 }
