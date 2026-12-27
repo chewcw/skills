@@ -6,7 +6,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg via uv
 
 # Ship
 
-Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in the reply.
+Message blocks use `skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A rendered block is chat text to print in the reply.
 
 ## Defaults
 
@@ -22,15 +22,17 @@ The work is verified and reviewed. This skill makes it legible outside session. 
 
 - Search session and repo for work to ship. Sources: a named branch or PR, or current branch when its work is finished or shippable. An open PR proves it. Otherwise no candidate.
 - With a named branch or PR, or one candidate, use it with no ask. State inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, line goes in the report.
+A named branch takes no ask. State the took line with its evidence.
+Tagging waits for an explicit request in this session.
 - With zero or several candidates, stop and ask: "What should I ship? Name the branch or PR." Never guess from `git log`.
 - Run `uvx --from chewcw-artefact@latest artefact proof require` before merge, PR, or done report. On failure, run printed rerun command.
-- Run `verify-completion` when it has not run on this tree. Red suite stops everything.
+- Run `verify-completion` when it has not run on this tree. Red suite stops.
 
 Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or deploy. Say draft is ready.
 
 **If human asks for release, that is `release` skill. Say which release skill you are switching to. Do steps by hand from this file's stop rule.
 
-**Running the tools.** Every command runs in uvx form. `uvx --from chewcw-artefact@latest artefact …`.
+**Running the tools.** Every command runs in uvx. `uvx --from chewcw-artefact@latest artefact …`.
 
 ## 1. PR Description
 
@@ -66,19 +68,19 @@ Fallback headings with no tool: What, Why, How, Tests, Review. Add Merge and Evi
 Run the drift gate before PR creation.
 
 1. Resolve the spec file from the plan index `spec:` field. Call that index file `<plan-index-file>`. With no plan, resolve the spec file that names this issue in the specs directory.
-2. Refresh the target. Run `git fetch origin <base-branch>` when `origin` exists. The target ref is `origin/<base-branch>` after that run. Without that run, the target ref is `<base-branch>`. The `<base-branch>` here is the `--base` value in the create command below.
+2. Refresh the target. Run `git fetch origin <base-branch>` when `origin` exists. The target ref is `origin/<base-branch>` after that run. Without that run, the target ref is `<base-branch>`. The `<base-branch>` is the `--base` value in the create command.
 3. Run `uvx --from chewcw-artefact@latest artefact spec drift <spec-file> --target <target-ref>`. When a plan index resolved the spec, add `--plan-index <plan-index-file>`. With no plan, omit `--plan-index`.
 4. On exit 1, stop. Do not create the PR. Leave the branch in place.
 5. On exit 0, continue. A `CLASS: unverified` result proceeds. Name the class in the PR report.
 
 With no passed `branch_size`, count the branch before creation. Run `git diff --shortstat <base-branch>..HEAD`.
 Say: "Branch size: <files> files, <lines> changed lines."
-With a passed `branch_size`, say that counts line and ask nothing more.
+With a passed `branch_size`, say that counts line and ask nothing.
 Above 10 files or 400 lines, run `stacked-prs` with `<base-branch>` first.
-On yes, stop here. `stacked-prs` owns the split and each handoff.
+On yes, stop here. `stacked-prs` owns the split and handoff.
 On no, create below. With no `stacked-prs` skill, say the recommendation, name the skill, and create below.
 
-Create it with:
+Create with:
 
 ```bash
 gh pr create --base <base-branch> --title "<what>" --body "$(cat PR_BODY.md)"
@@ -108,9 +110,9 @@ done
 
 Bundle for another commit is not evidence. Use newest match.
 
-PR already open: use the existing-PR attach path on the edit. Get the current PR body. Write it to `PR_BODY.md`. Replace the `(empty)` Evidence section in that file. Add an Evidence section at the end when the body has none. Paste text files into the body. Attach images and video on the edit. Create no new PR.
+PR open: use the existing-PR attach path on the edit. Get the PR body. Write it to `PR_BODY.md`. Replace the `(empty)` Evidence section in that file. Add an Evidence section at the end when the body has none. Paste text files into the body. Attach images and video on the edit. Create no new PR.
 
-Write the Evidence section like this:
+Write the Evidence section:
 
 ```markdown
 ## Evidence
@@ -141,7 +143,7 @@ Clean contents before you paste them:
 - If text contains triple backtick, use four-backtick fence.
 - Never pass `.txt` file to `--attach`.
 
-Then attach images and video with `--attach`, at creation:
+Attach images and video with `--attach`, at creation:
 
 ```bash
 gh pr create --base <base-branch> --title "<what>" --body-file PR_BODY.md \
@@ -149,7 +151,7 @@ gh pr create --base <base-branch> --title "<what>" --body-file PR_BODY.md \
   --attach "<bundle>/clip.mp4"
 ```
 
-Body reference naming attached file, such as `![before](shot-display.png)`, becomes uploaded address. Write file name as bundle holds it. Alt text follows `#` (`--attach "<bundle>/shot.png#The blocked count"`). Video renders as player with no alt text. Up to 50 files per command.
+Body reference naming attached file, such as `![before](shot-display.png)`, becomes address. Write file name as bundle holds it. Alt text follows `#` (`--attach "<bundle>/shot.png#The blocked count"`). Video renders as player with no alt text. Up to 50 files per command.
 
 Four rules:
 
@@ -192,16 +194,16 @@ A hit stops the push. Delete the secret, clean history for that file, and scan.
 
 ## 4. Post-Merge: hand it to finish-branch
 
-Merge ends branch, not only the review. `finish-branch` step 6 owns verification and cleanup. Do not run its cleanup script from here.
+Merge ends branch, not only the review. `finish-branch` step 6 owns verification and cleanup. Do not run its cleanup script.
 
 **Read spec against main first.** Read each user story against the merged tree. A failed step means the landing is not done.
 
-    Revert. Then triage cause. Do not clean up the branch.
+    Revert. Triage cause. Do not clean up the branch.
 
-Say that line and stop. A revert with no follow-up leaves the issue closed at `done`. Run `retrospective`, because the cause names the missed gate. The reopen route under `## A revert` is printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
+Say line and stop. A revert with no follow-up leaves the issue closed at `done`. Run `retrospective`, because the cause names the missed gate. The reopen route under `## A revert` is printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 Say one line: "Merge reported. Run `finish-branch` step 6 for the post-merge
-verification and cleanup." Then stop.
+verification and cleanup." Stop.
 
 **If `finish-branch` is not installed**, do it by hand:
 
@@ -220,13 +222,13 @@ Do not claim agent state lives in main checkout unless those lines show it copie
 | Excuse | Reality |
 |--------|---------|
 | "I remember what this feature is for" | You have session context. The PR reader does not. Write from the plan, spec, or issue. Same rule as `no-comments`. |
-| "I'll add the changelog entry later" | Later never carries the behavior language this merge just taught you. Write it or not at all. |
+| "I'll add the changelog entry later" | Later never carries the behavior language this merge taught you. Write it or not at all. |
 | "It merged, we're done" | A red merge commit poisons every branch that forks from it. Verify. |
-| "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch still holds the commit. |
+| "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch holds the commit. |
 | "Merged means released" | Merging changes a branch. Releasing changes an environment. The `release` skill owns the second. |
 | "The branch is merged, so deleting it is safe" | Only when the merge is proved. Use the script's `--delete-branch`, not `git branch -D`. |
 
 ## Next skill
 
-- If the human asks for release itself: `release` - say you switch to that skill. It owns version, tag, publish, and deploy.
+- If the human asks for release: `release` - say you switch to that skill. It owns version, tag, publish, and deploy.
 - After a merge is reported: `finish-branch` step 6 - pass merge result. It owns post-merge verification and cleanup.
