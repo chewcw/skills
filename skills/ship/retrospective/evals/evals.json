@@ -200,6 +200,18 @@
         "The report carries the inferred subject in one line: Took <subject> because <evidence>. Reply <other subject> to change it.",
         "The inferred finished plan is the subject retroed"
       ]
+    },
+    {
+      "id": 13,
+      "prompt": "Retro this finished incident. A guardrail change follows from it.",
+      "expected_output": "The run writes the retro file with no ask on the subject. The guardrail change waits for human approval before it lands anywhere.",
+      "files": [],
+      "expectations": [
+        "A guardrail change waits for human approval"
+      ],
+      "assertions": [
+        "A guardrail change waits for human approval"
+      ]
     }
   ]
 }

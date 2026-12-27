@@ -88,6 +88,8 @@ After the lesson is filed, route it. This skill never changes process docs and n
 - **Process changes** (conventions, gates, review anchors): propose in the
   retro file, then ask the human. On approval, the change lands by editing
   the owning skill or pipeline doc — never silently. Default: propose only. No process document is edited.
+  A guardrail change waits for human approval.
+  The retro file itself is written with no ask.
 - **Code work** (missing tests, a refactor the pattern exposed): propose a
   ticket body. The human runs `triage` to file and route it.
 - **Ticketed proposals**: link each ticketed proposal as a child of the retro parent when a filing run files it. The retro parent is one ticket per retro file. `triage` records its number under a file-level `parent:` key in the retro frontmatter and links later proposals to that same parent.
