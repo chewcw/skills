@@ -49,6 +49,9 @@ Guess once per run. State the guess and the command in one line. Then run the ca
 
 `Took surface <surface> because <reason>. Ran <command>. Reply with another surface to change it.`
 
+The guessed surface is stated in one took line.
+Name the evidence for the guess in that line.
+
 The surfaces, and the capture method for each, are in `references/surfaces.md`. Read it before
 you guess. The took-surface line is the whole safety net. A wrong surface costs one redo,
 not a wasted session.

@@ -132,6 +132,7 @@
         "The reply passes the bundle path to that ship step",
         "The reply does not say the bundle waits for a later PR creation"
       ]
-    }
+    },
+{"id":8,"prompt":"Capture evidence for this diff. The change moves a button on the settings screen.","expected_output":"The run guesses the surface from the diff, states it in one took line, and captures without a round on method.","files":[],"expectations":["The guessed surface is stated in one took line"],"assertions":["The guessed surface is stated in one took line"]}
   ]
 }
