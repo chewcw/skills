@@ -82,12 +82,14 @@ Fallback sections in order: Global Constraints, Conventions, Tasks. Fields: issu
 Fallback task blocks: **Depends on:**, **Files:**, **Interfaces:**, **Non-goals:**.
 Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
 The reply holds one execution letter and one isolation number.
+Load the chosen execution skill in the same turn. Proceed with no new confirmation ask.
 MD
 
 cat > "$tmp/skills/plan/writing-plans/references/plan-details.md" <<'MD'
 # Plan details
 
 Pass `isolation_block` to the render.
+That save starts execution.
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/SKILL.md" <<'MD'
@@ -100,6 +102,7 @@ description: runs plans with subagents
 
     uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
 
+A saved `Execution:` line is the named input. Take it with no which-plan ask.
 A named dispatch replaces only the part the user named.
 Check the ledger at `<scratch-dir>/progress.md`.
 Line 3: `Claim: #<n> at agent:build, artefact: <path>`.
@@ -491,6 +494,20 @@ grep -v "same dispatch shape" "$pristine/skills/build/subagent-driven-developmen
   > "$tmp/skills/build/subagent-driven-development/SKILL.md"
 run_gate; check "missing dispatch-shape contract fails the gate" "$code" "1"
 check_contains "failure names the lost dispatch-shape contract" "$out" "same dispatch shape"
+restore
+
+# Hole 5b: writing-plans loses its proceed-after-handoff contract.
+grep -v "no new confirmation ask" "$pristine/skills/plan/writing-plans/SKILL.md" \
+  > "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "missing proceed contract fails the gate" "$code" "1"
+check_contains "failure names the lost proceed contract" "$out" "no new confirmation ask"
+restore
+
+# Hole 5c: subagent-driven-development loses its saved-line contract.
+grep -v "no which-plan ask" "$pristine/skills/build/subagent-driven-development/SKILL.md" \
+  > "$tmp/skills/build/subagent-driven-development/SKILL.md"
+run_gate; check "missing saved-line contract fails the gate" "$code" "1"
+check_contains "failure names the lost saved-line contract" "$out" "no which-plan ask"
 restore
 
 # Comment test contract: the implementer prompt loses its comment-test line.

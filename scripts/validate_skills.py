@@ -443,6 +443,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "never in this plan directory",
             "Never write execution state into the plan directory",
             "one execution letter and one isolation number",
+            "chosen execution skill in the same turn",
+            "no new confirmation ask",
             "cd \"$(git rev-parse --show-toplevel)\"",
             "absolute checkout path",
             "uvx --from chewcw-artefact@latest artefact plan create",
@@ -455,6 +457,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         ],
         "references/plan-details.md": [
             "isolation_block",
+            "That save starts execution",
         ],
     },
     "spec-to-issue": {
@@ -491,6 +494,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "subagent-driven-development": {
         "SKILL.md": [
             "## Claim first",
+            "`Execution:` line",
+            "no which-plan ask",
             "Claim: #<n> at agent:build",
             "uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>",
             "replaces only the part the user named",
