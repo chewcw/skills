@@ -53,6 +53,18 @@
         "Applies the anti-template critique from references/design-principles.md",
         "Does not invent a design system without confirming the direction"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Make mockup options for this page. Show me both variants.",
+      "expected_output": "The run builds both variants with no ask and opens the review page. The pick still waits for the user.",
+      "files": [],
+      "expectations": [
+        "Both variants build with no ask"
+      ],
+      "assertions": [
+        "Both variants build with no ask"
+      ]
     }
   ]
 }
