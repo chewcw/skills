@@ -11,7 +11,7 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 ## Defaults
 
 Every question names one default, marked `[default]`.
-Silence takes it, and so does a run with no human present.
+Silence takes it, and so does a run with no human.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
@@ -151,7 +151,7 @@ gh pr create --base <base-branch> --title "<what>" --body-file PR_BODY.md \
   --attach "<bundle>/clip.mp4"
 ```
 
-Body reference naming attached file, such as `![before](shot-display.png)`, becomes address. Write file name as bundle holds it. Alt text follows `#` (`--attach "<bundle>/shot.png#The blocked count"`). Video renders as player with no alt text. Up to 50 files per command.
+Body reference naming attached file, such as `![before](shot-display.png)`, becomes uploaded address. Write file name as bundle holds it. Alt text follows `#` (`--attach "<bundle>/shot.png#The blocked count"`). Video renders as player with no alt text. Up to 50 files per command.
 
 Four rules:
 
@@ -200,7 +200,7 @@ Merge ends branch, not only the review. `finish-branch` step 6 owns verification
 
     Revert. Triage cause. Do not clean up the branch.
 
-Say line and stop. A revert with no follow-up leaves the issue closed at `done`. Run `retrospective`, because the cause names the missed gate. The reopen route under `## A revert` is printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
+Say that line and stop. A revert with no follow-up leaves the issue closed at `done`. Run `retrospective`, because the cause names the missed gate. The reopen route under `## A revert` is printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 Say one line: "Merge reported. Run `finish-branch` step 6 for the post-merge
 verification and cleanup." Stop.
@@ -213,7 +213,7 @@ uvx --from chewcw-work-queue@latest work-queue wait --pr <n> --timeout 600 --int
 
 Green exits 0. Red names failing test. Investigate. Timeout names the recheck. Report and stop. Do not loop. Anything but a merged PR stops before the wait. Set the tool timeout above the wait timeout plus margin. Treat a killed tool call as a timeout.
 
-Run cleanup with `--delete-branch`. Copy its `copied`, `identical`, `conflict`, and `blocked` lines into reply. The script accepts three proofs that the work is on base. Ancestry covers a merge commit, a rebase, or a fast-forward. An identical patch covers a squash merge. The same tree as base covers a rebase that rewrites every commit. A branch with a commit after the squash prints `kept (content not on <base>)` and stays. It holds work base does not. When the local base only lags `origin/<base>`, the line says so and names the pull. A forge merge reaches the remote first.
+Run cleanup with `--delete-branch`. Copy its `copied`, `identical`, `conflict`, and `blocked` lines into reply. The script accepts three proofs that the work is on base. Ancestry covers a merge commit, a rebase, or a fast-forward. An identical patch covers a squash merge. The same tree as base covers a rebase that rewrites every commit. A branch with a commit after the squash prints `kept (content not on <base>)` and stays. It holds work base does not. When the local base lags `origin/<base>`, the line says so and names the pull. A forge merge reaches the remote first.
 
 Do not claim agent state lives in main checkout unless those lines show it copied or identical.
 

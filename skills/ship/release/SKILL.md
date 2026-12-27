@@ -101,7 +101,7 @@ git rev-parse --short <name>^{commit}   # must equal HEAD
 ```
 
 **Tag after the version is written in one place, not before.** A tag on a commit
-whose version field says something ships an artefact that lies.
+whose version field says something else ships an artefact that lies.
 
 Push the tag only when the publish step needs it. A pushed tag in a repo with a
 release workflow is itself a deploy.
@@ -111,7 +111,7 @@ release workflow is itself a deploy.
 The artefact, to its registry. Bothered only if the project has one.
 
 - Read the publish config before running it. Do not recall the command.
-- Dry-run where supported, and read the dry-run output, not the exit code.
+- Dry-run where supported, and read the dry-run output, not just the exit code.
 - One artefact per release. Two publishes of the same version is a re-tag, and
   most registries refuse it — so the version was wrong at step 3.
 
@@ -192,7 +192,7 @@ Before reporting the release done:
       with the forward fix and a verified backup.
 - [ ] The version was written in one place before the tag.
 - [ ] The tag's target commit equals the verified commit.
-- [ ] The dry-run or registry output was read, not the exit code.
+- [ ] The dry-run or registry output was read, not just the exit code.
 - [ ] Every rollout stage had its observation window, and the metric was read.
 - [ ] The deployed artefact reports the tagged version.
 - [ ] The release record exists, with the rollback plan in it.
