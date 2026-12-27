@@ -76,7 +76,7 @@ Stop when code drifts from sketch signatures. Update the sketch or route to `spe
 
 ## Escalation step
 
-For a large or contested design, point to `arena`. If `arena` is not installed, write two inline sketches side by side and state that no judge ran. Record the agent-scored pick. Ask the user to decide only when scores tie and the rubric cannot separate them. A score tie takes the score leader in the Pick step.
+For a large or contested design, point to `arena`. If `arena` is not installed, write two inline sketches side by side and state that no judge ran. With a judge, a score tie takes the score leader in the Pick step. With no judge, record the agent-scored pick. Ask the user only when the scores tie and the rubric cannot separate them.
 
 ## Close step
 

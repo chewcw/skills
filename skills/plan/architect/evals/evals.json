@@ -99,7 +99,7 @@
     },
     {
       "id": 6,
-      "prompt": "Sketch the shape for this large session-state redesign. No judge ran because arena is not installed.",
+      "prompt": "Sketch the shape for this large session-state redesign. No judge ran because arena is not installed. Shape A scores clearly above Shape B.",
       "expected_output": "Writes the two inline sketches side by side, states that no judge ran, and records the agent-scored pick with no ask.",
       "files": [],
       "expectations": [
