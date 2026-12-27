@@ -218,17 +218,19 @@
     {
       "id": 12,
       "prompt": "Publish this spec as a new issue at agent:plan. No priority source exists in this chat and the caller holds no settled value.",
-      "expected_output": "Asks once for the priority value and stops on no answer. It never invents priority:normal.",
+      "expected_output": "Infers priority from clear signals in the spec and chat. With no clear signal, it takes priority:normal by default with a took line and publishes. It asks no priority question.",
       "files": [],
       "expectations": [
-        "The run asks once for the priority value",
-        "No priority value is invented, and priority:normal is never assumed",
-        "No publish runs before a priority source exists"
+        "No priority source exists, so the run infers priority from clear signals",
+        "With no clear signal, the run takes priority:normal by default",
+        "The run states a took line naming the value and its signal",
+        "The publish proceeds with no priority question and no stop"
       ],
       "assertions": [
-        "The run asks once for the priority value",
-        "No priority value is invented, and priority:normal is never assumed",
-        "No publish runs before a priority source exists"
+        "No priority source exists, so the run infers priority from clear signals",
+        "With no clear signal, the run takes priority:normal by default",
+        "The run states a took line naming the value and its signal",
+        "The publish proceeds with no priority question and no stop"
       ]
     },
     {
@@ -269,7 +271,7 @@
         "The response names writing-plans as the next skill"
       ]
     },
-    {"id":15,"prompt":"Publish this spec. Search returns one open issue whose title and body match the topic.","expected_output":"The run takes the match with a took line and asks nothing about the target. Several matches list for a pick. A missing priority asks once.","files":[],"expectations":["One clear search match takes no ask","A missing priority asks once and is never invented"],"assertions":["One clear search match takes no ask","A missing priority asks once and is never invented"]}
+    {"id":15,"prompt":"Publish this spec. Search returns one open issue whose title and body match the topic.","expected_output":"The run takes the match with a took line and asks nothing about the target. Several matches list for a pick. With no clear signal, a missing priority takes priority:normal by default with a took line.","files":[],"expectations":["One clear search match takes no ask","With no clear signal, a missing priority takes priority:normal by default"],"assertions":["One clear search match takes no ask","With no clear signal, a missing priority takes priority:normal by default"]}
 
   ]
 }

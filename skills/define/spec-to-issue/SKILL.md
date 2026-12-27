@@ -158,7 +158,7 @@ An existing issue has its kind. Do not pass `--kind` with `--issue`.
 
 ### 5. Resolve the priority source
 
-A missing priority asks once and is never invented.
+With no source, infer priority from clear signals in the spec and chat. No clear signal means `priority:normal`.
 
 - **Existing issue.** Read its labels:
 
@@ -166,10 +166,13 @@ A missing priority asks once and is never invented.
   uvx --from chewcw-work-queue@latest work-queue triage --issue <n>
   ```
 
-  An existing `priority:` label is the source. Pass no `--priority` flag with `--issue`.
-  If the issue has no `priority:` label, ask one question and pass `--priority priority:<value>`.
+  An existing `priority:` label wins. Pass no `--priority` flag with `--issue`.
+  With no label, pass `--priority priority:<value>`.
 
-- **New issue at `agent:plan`.** The source is a settled value the caller holds. With no source, ask once for the value and stop on no answer. Never invent `priority:normal`.
+- **New issue at `agent:plan`.** Pass a caller value.
+  With no source, pass `--priority priority:<value>`.
+
+Took line: `Took priority:high because the spec names a release blocker. Reply priority:normal to change it.`
 
 ### 6. Publish and route
 
@@ -209,7 +212,7 @@ Say which of the four is missing. Write nothing pretending otherwise. The spec f
 
 - **Write or revise a spec body, except in the chat-settled case**. The body holds only words the user said. Write it only when all six checks hold. A missing section on a file from elsewhere routes back to the owning skill.
 - **Run the readiness gate.** A spec not `ready` is not this skill's input. The gate belongs to `grill-to-spec` and `spec-from-issue`.
-- **Interview.** No Phase A question runs here. For a chat-settled spec, no readback question runs when all six checks hold. For a spec that is written there is nothing to ask apart from which file, which kind, and the priority value.
+- **Interview.** No Phase A question runs here. For a chat-settled spec, no readback question runs when all six checks hold. For a spec that is written there is nothing to ask apart from which file and which kind.
 - **Publish a spec with `gate: failed`.** A refused draft wears no marker.
 - **Edit the issue body of an existing issue.** The spec is a comment.
 - **Move the rung before publishing.** `agent:plan` with no published marker is drift, and `move` refuses it.
