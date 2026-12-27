@@ -191,6 +191,33 @@ def _claim_artefact_path(stage, target):
     return artefacts.display_artefact(path) if path else ""
 
 
+def _build_ledger_facts(plan_dir):
+    missing = {"isolation": "none", "execution": "none"}
+    if not plan_dir:
+        return missing
+    ledger = Path(artefacts.resolved("sdd", ".ai/sdd")) / Path(plan_dir).name / "progress.md"
+    title = f"# SDD ledger — plan: {Path(plan_dir).resolve()}"
+    try:
+        lines = ledger.read_text().splitlines()
+    except OSError:
+        return missing
+    if not lines or lines[0] != title:
+        return missing
+    facts = dict(missing)
+    for line in lines[1:]:
+        if line.startswith("Isolation:"):
+            facts["isolation"] = line.split(":", 1)[1].strip() or "none"
+        elif line.startswith("Execution:"):
+            value = line.split(":", 1)[1].strip()
+            if value not in ("executing-plans", "subagent-driven-development"):
+                errors.die(
+                    f"ledger {ledger}: execution value '{value}' is not "
+                    "executing-plans or subagent-driven-development"
+                )
+            facts["execution"] = value
+    return facts
+
+
 def _claim_artefact(stage, target):
     """The artefact line and the next-skill line for a claimed issue."""
     if stage == "agent:spec":
@@ -210,11 +237,22 @@ def _claim_artefact(stage, target):
     elif stage == "agent:build":
         directory = artefacts.plan_dir_for(target)
         art = artefacts.display_artefact(directory) if directory else ""
-        nxt = "executing-plans"
+        execution = _build_ledger_facts(directory)["execution"]
+        nxt = execution if execution != "none" else "executing-plans"
     else:
         art = f"issue #{target}"
         nxt = "triage"
     return art or "none found — see work-queue verify", nxt
+
+
+def _print_claim(stage, target, art, nxt):
+    print(f"claimed #{target}")
+    print(f"artefact: {art}")
+    if stage == "agent:build":
+        facts = _build_ledger_facts(artefacts.plan_dir_for(target))
+        print(f"isolation: {facts['isolation']}")
+        print(f"execution: {facts['execution']}")
+    print(f"next:     {nxt}")
 
 
 ARTEFACT_LINE = "- artefact: "
@@ -401,6 +439,15 @@ def cmd_claim(args, dry):
         print(f"nothing claimable at {stage}")
         return 0
 
+    if stage == "agent:build":
+        plans = artefacts.plan_dirs_for(target)
+        if len(plans) > 1:
+            errors.die(
+                f"issue #{target} names {len(plans)} plan directories: "
+                + ", ".join(plans)
+            )
+        _build_ledger_facts(plans[0] if plans else "")
+
     rung = stage.split(":", 1)[1]
     if not dry and _already_claimed(target, me, rung):
         # A repeat claim must still win the read-back race: re-read the comment
@@ -414,9 +461,7 @@ def cmd_claim(args, dry):
         if not _is_our_claim(newest.split("\n")[0], me):
             _refuse_lost_claim(target, me, newest)
         art, nxt = _claim_artefact(stage, target)
-        print(f"claimed #{target}")
-        print(f"artefact: {art}")
-        print(f"next:     {nxt}")
+        _print_claim(stage, target, art, nxt)
         return 0
 
     body = _claim_body(stage, me, harness, session, _claim_artefact_path(stage, target))
@@ -438,9 +483,7 @@ def cmd_claim(args, dry):
         _refuse_lost_claim(target, me, newest)
 
     art, nxt = _claim_artefact(stage, target)
-    print(f"claimed #{target}")
-    print(f"artefact: {art}")
-    print(f"next:     {nxt}")
+    _print_claim(stage, target, art, nxt)
     return 0
 
 

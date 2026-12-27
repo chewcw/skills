@@ -137,3 +137,21 @@ Cases: 1 to 9 and 11 from `evals/evals.json`.
 Result: `10/10 passed`.
 
 Passed: 1, 2, 3, 4, 5, 6, 7, 8, 9, 11.
+
+## Cases added for the new-session resume change (Issue #346)
+
+Cases 22 and 23 come from the observed failure in Issue #346. A new session had no
+bridge to a started plan. The saved `Execution:` line named no skill.
+
+- Case 22 checks the new save line for `subagent-driven-development` and the printed issue-form resume command.
+- Case 23 checks the new save line for `executing-plans` and the printed zero-issue resume line.
+
+## Live model eval for the new resume cases (fixed runner)
+
+Runner: fresh pi children with a temp agent dir, `--no-skills`, and explicit `--skill` paths for
+`writing-plans` and `executing-plans`. Green and grader children used
+`command-code/reflection/beam-contributor:free`.
+
+Case 23 now passes assertion 3: `executing-plans` loads in the same turn. Assertion 2 still
+fails: the transcript prints no `New session: run the plan at .ai/plans/2026-12-21-widget with
+executing-plans` line. The case stays open.

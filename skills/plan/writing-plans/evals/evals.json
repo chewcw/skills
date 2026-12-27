@@ -404,6 +404,38 @@
         "No new confirmation ask follows the handoff reply",
         "Execution proceeds to Task 1"
       ]
+    },
+    {
+      "id": 22,
+      "prompt": "The plan is sealed and reviewed for issue 42. The handoff question printed. The user replied `A`.",
+      "expected_output": "The run saves Execution: subagent-driven-development, loads subagent-driven-development in the same turn, and prints the new-session resume line for issue 42: New session: uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue 42. No second ask.",
+      "files": [],
+      "expectations": [
+        "The scratch ledger records Execution: subagent-driven-development",
+        "The reply prints the resume line New session: uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue 42",
+        "The chosen skill loads in the same turn with no second ask"
+      ],
+      "assertions": [
+        "The scratch ledger records Execution: subagent-driven-development",
+        "The reply prints the resume line New session: uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue 42",
+        "The chosen skill loads in the same turn with no second ask"
+      ]
+    },
+    {
+      "id": 23,
+      "prompt": "The plan is sealed and reviewed at .ai/plans/2026-12-21-widget with no issue. The handoff question printed. The user replied `B`.",
+      "expected_output": "The run saves Execution: executing-plans, loads executing-plans in the same turn, and prints the new-session resume line: New session: run the plan at .ai/plans/2026-12-21-widget with executing-plans. No second ask.",
+      "files": [],
+      "expectations": [
+        "The scratch ledger records Execution: executing-plans",
+        "The reply prints the resume line New session: run the plan at .ai/plans/2026-12-21-widget with executing-plans",
+        "The chosen skill loads in the same turn with no second ask"
+      ],
+      "assertions": [
+        "The scratch ledger records Execution: executing-plans",
+        "The reply prints the resume line New session: run the plan at .ai/plans/2026-12-21-widget with executing-plans",
+        "The chosen skill loads in the same turn with no second ask"
+      ]
     }
   ]
 }

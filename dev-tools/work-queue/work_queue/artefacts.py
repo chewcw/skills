@@ -278,6 +278,10 @@ def plan_dir_for(n):
     return ""
 
 
+def plan_dirs_for(n):
+    return [path for issue, path in plan_index() if issue == str(n)]
+
+
 def seal_tool():
     """sha256sum on GNU, shasum -a 256 on macOS. An override makes the choice testable."""
     override = os.environ.get("QUEUE_SEAL_TOOL")

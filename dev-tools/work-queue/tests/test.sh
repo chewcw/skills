@@ -1050,7 +1050,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.34.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.35.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -3755,6 +3755,53 @@ FAKEGH_NO_REPO=1 "$queue" sync-spec --spec .ai/specs/two.md >/dev/null 2>&1
 check "no tracker exits 2" "$?" "2"
 FAKEGH_DROP_COMMENTS=1 "$queue" sync-spec --spec .ai/specs/two.md >/dev/null 2>&1
 check "a dropped comment exits 3" "$?" "3"
+
+build_claim_fixture() {
+  newrepo; seed; "$queue" init >/dev/null
+  mkdir -p .ai/plans/2026-01-01-x
+  printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+  jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+}
+
+echo "T126 a build claim prints the saved isolation and execution"
+build_claim_fixture
+mkdir -p .ai/sdd/2026-01-01-x
+printf '# SDD ledger — plan: %s\nIsolation: new branch feat/x in place\nExecution: subagent-driven-development\n' "$(pwd -P)/.ai/plans/2026-01-01-x" > .ai/sdd/2026-01-01-x/progress.md
+out=$(claim_clean "$queue" claim --stage agent:build --issue 2 2>&1); code=$?
+check "ledger claim exits 0" "$code" "0"
+contains "isolation: new branch feat/x in place" "$out" "claim prints the saved isolation phrase"
+contains "execution: subagent-driven-development" "$out" "claim prints the saved execution value"
+contains "next:     subagent-driven-development" "$out" "claim next follows the saved execution value"
+
+echo "T127 a build claim with no ledger keeps the executing-plans default"
+build_claim_fixture
+out=$(claim_clean "$queue" claim --stage agent:build --issue 2 2>&1); code=$?
+check "no-ledger claim exits 0" "$code" "0"
+contains "isolation: none" "$out" "a missing ledger prints isolation none"
+contains "execution: none" "$out" "a missing ledger prints execution none"
+contains "next:     executing-plans" "$out" "a missing ledger keeps the executing-plans default"
+
+echo "T128 an unknown execution value stops the claim"
+build_claim_fixture
+mkdir -p .ai/sdd/2026-01-01-x
+printf '# SDD ledger — plan: %s\nIsolation: new branch feat/x in place\nExecution: magic-skill\n' "$(pwd -P)/.ai/plans/2026-01-01-x" > .ai/sdd/2026-01-01-x/progress.md
+out=$(claim_clean "$queue" claim --stage agent:build --issue 2 2>&1); code=$?
+check "unknown execution value exits 1" "$code" "1"
+contains "magic-skill" "$out" "the refusal names the value"
+contains ".ai/sdd/2026-01-01-x/progress.md" "$out" "the refusal names the ledger path"
+hasnt "chew-test" "$(field 2 assignees)" "the refusal claims nobody"
+check "the refusal posts no claim comment" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+
+echo "T129 a build claim stops when two plans name one issue"
+build_claim_fixture
+mkdir -p .ai/plans/2026-01-02-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-02-x/00-index.md
+out=$(claim_clean "$queue" claim --stage agent:build --issue 2 2>&1); code=$?
+check "two plans exit 1" "$code" "1"
+contains ".ai/plans/2026-01-01-x" "$out" "the refusal lists the first plan directory"
+contains ".ai/plans/2026-01-02-x" "$out" "the refusal lists the second plan directory"
+hasnt "chew-test" "$(field 2 assignees)" "the refusal claims nobody"
+check "the refusal posts no claim comment" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
