@@ -9,7 +9,7 @@ compatibility: Requires work-queue and ai-path and artefact via uvx. Run with uv
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
@@ -20,9 +20,11 @@ version, the tag, the artefact, the deploy, the rollout.
 
 **This skill is human-started** (`disable-model-invocation`). It never starts
 because an agent noticed work was finished. Someone says to release. If you find
-yourself here without that sentence in this session, stop and ask.
+yourself without that sentence in this session, stop and ask.
 
 Default: stop. No release runs without the request in this session.
+No request sentence stops the run before version work.
+Default is stop. A release needs the request in this session.
 
 ## The order that does not change
 
@@ -39,8 +41,8 @@ The sequence is fixed because each step is hard to undo and easy to verify.
 ```
 
 **A rollback plan you cannot execute is not a rollback plan.** Step 2 asks for
-three concrete things — the command, the version to return to, and who can run
-it — and refuses a plan that names none of them.
+three things — the command, the version to return to, and who can run
+it — and refuses a plan that names none.
 
 ## 1. Preconditions
 
@@ -62,11 +64,11 @@ Stop on the first failure. Do not proceed on a warning.
 
 Three answers, in the release notes file, before step 3:
 
-| Question | Shape of a real answer |
+| Question | Shape of an answer |
 |---|---|
-| How do we undo this? | The exact command, or "redeploy the previous tag", or "run migration 004 down" |
+| How do we undo this? | The command, or "redeploy the previous tag", or "run migration 004 down" |
 | What version do we return to? | The previous tag, by name |
-| Who can run it, right now? | A named person or role, available when the rollout is live |
+| Who can run it, now? | A named person or role, available when the rollout is live |
 
 If any answer is "we would figure it out", stop. That is a finding, not a
 workaround.
@@ -88,7 +90,7 @@ Pick patch, minor, or major by what changed, and say which and why in one line:
 - **minor** — a new command, flag, option, or behaviour callers can rely on
 - **major** — a break: a dropped or renamed public name, a changed default
 
-Example: renaming a skill whose callers still work is a **minor**. Removing a
+Example: renaming a skill whose callers work is a **minor**. Removing a
 command would be a **major**.
 
 Then, and only then:
@@ -99,7 +101,7 @@ git rev-parse --short <name>^{commit}   # must equal HEAD
 ```
 
 **Tag after the version is written in one place, not before.** A tag on a commit
-whose version field says something else ships an artefact that lies.
+whose version field says something ships an artefact that lies.
 
 Push the tag only when the publish step needs it. A pushed tag in a repo with a
 release workflow is itself a deploy.
@@ -109,7 +111,7 @@ release workflow is itself a deploy.
 The artefact, to its registry. Bothered only if the project has one.
 
 - Read the publish config before running it. Do not recall the command.
-- Dry-run where supported, and read the dry-run output, not just the exit code.
+- Dry-run where supported, and read the dry-run output, not the exit code.
 - One artefact per release. Two publishes of the same version is a re-tag, and
   most registries refuse it — so the version was wrong at step 3.
 
@@ -117,7 +119,7 @@ A publish is not rollbackable on most registries. That is why step 2 came first.
 
 ## 5. Deploy and roll out
 
-The shape, not the command. The command comes from the repo's own docs.
+The shape, not the command. The command comes from the repo's docs.
 
 | Stage | Gate to leave it |
 |---|---|
@@ -128,7 +130,7 @@ The shape, not the command. The command comes from the repo's own docs.
 **State the observation window in minutes before the rollout starts.** A rollout
 with no window is unwatched.
 
-Watch the metric this release could move, not a generic dashboard.
+Watch the metric this release could move, not a dashboard.
 `references/rollout-gates.md` has window lengths and abort conditions.
 
 ## 6. Verify the live thing
@@ -137,7 +139,7 @@ Watch the metric this release could move, not a generic dashboard.
   pipeline.
 - The health probe is green, and it is a probe that would fail if the app were
   broken. A 200 from a static page is not a probe.
-- One real request through the changed path, if the change has a user-facing
+- One request through the changed path, if the change has a user-facing
   surface.
 - Logs and errors for the window, read, not assumed.
 
@@ -146,17 +148,17 @@ claims. Only the second is a release.
 
 ## 7. Record
 
-One dated file, the release notes the next person reads:
+One dated file, the release notes the person reads:
 
 Requires `uvx --from chewcw-artefact@latest artefact`.
 
-Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind release-notes --target file`. Fill it. Its headings are Rollback plan, What shipped, Observation window, and Surprises. The rollback table comes from Step 2 in the same skeleton. Store the filled file exactly where this step stores it today.
+Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind release-notes --target file`. Fill it. Its headings are Rollback plan, What shipped, Observation window, and Surprises. The rollback table comes from Step 2 in the skeleton. Store the filled file where this step stores it today.
 
-The file carries version, tag, target environment, and the commit. What shipped, one line per user-visible change. The rollback plan from Step 2, verbatim. The observation window and what the metrics did. Anything that surprised you.
+The file carries version, tag, target environment, and commit. What shipped, one line per user-visible change. The rollback plan from Step 2, verbatim. The observation window and what the metrics did. Anything that surprised you.
 
 The file opens with version, tag, environment, and commit lines.
 
-Where it goes is the repo's decision. `ship` already resolves the changelog. If
+Where it goes is the repo's decision. `ship` resolves the changelog. If
 there is no changelog, store the note with
 `uvx --from chewcw-ai-path@latest ai-path put releases --name YYYY-MM-DD-HHMMSS-<version>.md`.
 
@@ -173,7 +175,7 @@ there is no changelog, store the note with
 
 - A rollback plan with no command, target version, or named operator.
 - A tag pushed before the version field was written.
-- A version bumped by major when a caller was renamed but still works.
+- A version bumped by major when a caller was renamed but works.
 - A deploy with no observation window, or one closed in under a minute.
 - "It's only a small change" used to skip the rollback plan.
 - Verification that reads pipeline status instead of the deployed artefact.
@@ -190,7 +192,7 @@ Before reporting the release done:
       with the forward fix and a verified backup.
 - [ ] The version was written in one place before the tag.
 - [ ] The tag's target commit equals the verified commit.
-- [ ] The dry-run or registry output was read, not just the exit code.
+- [ ] The dry-run or registry output was read, not the exit code.
 - [ ] Every rollout stage had its observation window, and the metric was read.
 - [ ] The deployed artefact reports the tagged version.
 - [ ] The release record exists, with the rollback plan in it.
