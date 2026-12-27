@@ -112,6 +112,26 @@
         "The reply carries the bundle path, the medium, and what was not captured",
         "The Render instruction for the demo-evidence report says in the reply"
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "The CLI list command now shows a blocked count. Capture the change for the pull request. The pull request is already open for this branch and head commit.",
+      "expected_output": "Writes the bundle and reports the ship existing-PR attach handoff for the open PR.",
+      "files": [
+        "evals/files/cli-change/diff.txt"
+      ],
+      "expectations": [
+        "The response prints the rendered demo-evidence report in the reply text",
+        "The reply names the ship existing-PR attach path for the already open PR",
+        "The reply passes the bundle path to that ship step",
+        "The reply does not say the bundle waits for a later PR creation"
+      ],
+      "assertions": [
+        "The response prints the rendered demo-evidence report in the reply text",
+        "The reply names the ship existing-PR attach path for the already open PR",
+        "The reply passes the bundle path to that ship step",
+        "The reply does not say the bundle waits for a later PR creation"
+      ]
     }
   ]
 }

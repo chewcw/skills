@@ -50,7 +50,7 @@ install unit is still the single skill folder.
 | `markdown-report-reader` | output | Create or update a shareable report as an authoritative Markdown file and a generated offline HTML reader with sidebar contents, embedded diagrams, light/dark themes, image zoom, print layout, text highlights and portable review notes. |
 | `prototype` | output | Build or adjust a clickable HTML prototype of a UI screen or flow. |
 | `architect` | plan | architect this. |
-| `architecture-fitness` | plan | Formalize selected architectural constraints into executable fitness definitions and run stored definitions for evidence. |
+| `architecture-fitness` | plan | Formalize selected architectural constraints into executable fitness definitions, run stored definitions for evidence, and manage their lifecycle. |
 | `arena` | plan | Arena this: run the same task several ways and graft the best parts. |
 | `master-plan` | plan | Turn one requirement into a handoff pack another team and their agent can build from without interviewing you. |
 | `pack-to-issues` | plan | Turn one sealed master plan pack into tracked queue work. |
