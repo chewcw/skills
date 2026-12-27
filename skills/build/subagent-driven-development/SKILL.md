@@ -19,6 +19,7 @@ Read project glossary once at start with `uvx --from chewcw-ai-path@latest ai-pa
 ## Entry gate
 
 - Search session and repo first for the plan dir (`00-index.md`) or issue number at `agent:build`. Read the session aim, claim output, or the single plan dir naming the issue. Use a named input or one candidate with no ask. State: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report. With zero or several candidates, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until answered. Do not pick one.
+- A handoff in this session or a saved `Execution:` line in the scratch ledger is the named input. Take it with no which-plan ask. Ask no new question about execution mode. Then proceed to Claim first.
 
 ## Claim first
 
@@ -118,7 +119,7 @@ Never use `HEAD~1` as BASE. Never ignore escalation. Never retry same model unch
 
 Run task check after every task. Never skip. Never accept a report without a verdict. Require spec compliance and task quality.
 
-Send diff file from `uvx --from chewcw-artefact@latest artefact review freeze --plan PLAN_DIR --range BASE..HEAD`. Payload path: `file:` line. Never dispatch a reviewer without it. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
+Never dispatch a reviewer without the freeze diff file. Give the brief, report, and binding constraints. Do not ask it to repeat implementer tests.
 
 Code blocks with target source must name file first. Do not pre-judge findings. Resolve every "Cannot check from diff" item before completion. Use `task-reviewer-prompt.md`.
 
@@ -157,11 +158,3 @@ Archive with `scripts/sdd-workspace --archive PLAN_DIR`. Never delete scratch. A
 ## Common Rationalizations
 
 Moved to references/task-loop.md.
-
-## Next skill
-
-At plan end, run these:
-
-1. `code-review` for final whole-branch check.
-2. `verify-completion` after check is clean and fixes are merged.
-3. `finish-branch` to complete work.
