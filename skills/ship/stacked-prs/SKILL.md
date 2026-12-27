@@ -47,6 +47,9 @@ Then recommend stacked PRs in one line.
 Ask yes or no with default no, then wait.
 Silence takes no.
 
+Silence takes no split.
+The split proposal states default no before the question.
+
 On no, change nothing.
 Create no branch, push nothing, and return control.
 
