@@ -51,8 +51,11 @@ This is the default mode. Read the file and answer with the definition, the cont
 
 Before writing a term, compare it with every row.
 - Match the same term ignoring case as an exact duplicate. Offer to update that row.
-- Match an abbreviation and its expansion, or a term with the same meaning, as a near-duplicate. Ask which term to keep.
+- Match an abbreviation and its expansion, or a term with the same meaning, as a near-duplicate.
 - Match the same name in another context as a context conflict. Ask which context owns the term.
+
+A near-duplicate keeps the existing term by default.
+List the kept term for confirmation in the run report.
 
 Draft one row with the three columns. Show the row before you write it. Write after a yes. A request that says to go ahead takes the default.
 
