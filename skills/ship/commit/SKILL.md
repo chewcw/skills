@@ -8,6 +8,11 @@ compatibility: Requires artefact and ai-path via uvx. Run with uvx --from chewcw
 
 Write and create a commit for staged changes only.
 
+## Defaults
+
+Facts come from git. No question asks for the staged set.
+Amending waits for an explicit ask.
+
 ## Preconditions
 
 1. Confirm the working directory is a git repository. If not, stop and report it.

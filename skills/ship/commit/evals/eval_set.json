@@ -1,0 +1,26 @@
+[
+  {
+    "query": "commit my staged changes",
+    "should_trigger": true
+  },
+  {
+    "query": "commit the staged files",
+    "should_trigger": true
+  },
+  {
+    "query": "write a commit message for the staged changes",
+    "should_trigger": true
+  },
+  {
+    "query": "stash my unstaged changes",
+    "should_trigger": false
+  },
+  {
+    "query": "push this branch to origin",
+    "should_trigger": false
+  },
+  {
+    "query": "write release notes for v1.4.0",
+    "should_trigger": false
+  }
+]
