@@ -198,8 +198,8 @@ BLOCK
 check "finish-branch-summary renders exact block" "$out" "$want"
 
 shipped=$(ls "$tpl"/*.md | grep -v '/zz-' | wc -l)
-check "inventory has 43 templates" "$shipped" "43"
-names="executing-plans-isolation executing-plans-isolation-protected writing-plans-execution-handoff finish-branch-q4 finish-branch-q4-detached test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report spec-from-issue-park-question orchestration-progress orchestration-decision-required"
+check "inventory has 45 templates" "$shipped" "45"
+names="executing-plans-isolation executing-plans-isolation-protected writing-plans-execution-handoff finish-branch-q4 finish-branch-q4-detached test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report spec-from-issue-park-question orchestration-progress orchestration-decision-required orchestration-blocked orchestration-done"
 run render --help
 for name in $names; do contains "render help lists $name" "$out" "$name"; done
 for path in "$tpl"/*.md; do case "$(basename "$path")" in zz-*) continue ;; esac
@@ -688,6 +688,49 @@ contains "decision refusal names options" "$err" "missing required value: option
 run render orchestration-decision-required --value recipient=o --value subject=s --value decision=d --value options='A: One'
 check "decision envelope without default exits 1" "$code" "1"
 contains "decision refusal names default" "$err" "missing required value: default"
+
+run render orchestration-blocked --value recipient=orchestrator --value subject='Envelope rollout' --value blocker='Render exits 1 on a missing field.' --value needed='A decision on the field list.' --value detail=/tmp/report.md
+want=$(cat <<'BLOCK'
+To: orchestrator
+Subject: Envelope rollout
+Kind: blocked
+
+Blocker: Render exits 1 on a missing field.
+Needed: A decision on the field list.
+Detail: /tmp/report.md
+BLOCK
+)
+check "blocked envelope renders exact text" "$out" "$want"
+
+run render orchestration-blocked --value recipient=o --value subject=s --value blocker=b --value needed=n
+check "blocked envelope without detail exits 1" "$code" "1"
+contains "blocked refusal names detail" "$err" "missing required value: detail"
+
+run render orchestration-done --value recipient=orchestrator --value subject='Envelope rollout' --value outcome='Four envelope types render.' --value evidence='PR open with exact gate results' --value detail=/tmp/report.md
+want=$(cat <<'BLOCK'
+To: orchestrator
+Subject: Envelope rollout
+Kind: done
+
+Four envelope types render.
+
+Evidence: PR open with exact gate results
+Detail: /tmp/report.md
+BLOCK
+)
+check "done envelope renders exact text" "$out" "$want"
+
+run render orchestration-done --value recipient=o --value subject=s --value outcome=x --value detail=d
+check "done envelope without evidence exits 1" "$code" "1"
+contains "done refusal names evidence" "$err" "missing required value: evidence"
+
+run render orchestration-done --value recipient=o --value subject=s --value outcome= --value evidence=e --value detail=d
+check "done envelope with blank outcome exits 1" "$code" "1"
+contains "blank refusal names outcome" "$err" "empty value: outcome"
+
+run render orchestration-done --value recipient=o --value subject=s --value outcome=x --value evidence=e --value detail=d --value status=done
+check "done envelope with unknown value exits 1" "$code" "1"
+contains "unknown value refusal lists valid fields" "$err" "valid values"
 
 # --- chain commands ---
 chain_map() {
