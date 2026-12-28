@@ -4310,5 +4310,67 @@ out=$("$queue" verify-spec-sync --spec .ai/specs/slice.md --dry-run 2>&1); check
 contains "spec in sync #2" "$out" "the dry run prints the same verdict"
 FAKEGH_NO_REPO=1 "$queue" verify-spec-sync --spec .ai/specs/slice.md >/dev/null 2>&1; check "no tracker exits 2" "$?" "2"
 
+echo "T147 verify-slice aggregates the five acceptance predicates"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: slice-test\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n## Problem Statement\nx\n- Work-queue bump kind: minor.\n' > .ai/specs/slice.md
+marker_on 2 $'<!-- spec: slice-test -->\n\n## Problem Statement\nx\n- Work-queue bump kind: minor.\n'
+mkdir -p .ai/plans/2026-01-01-slice
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-slice/00-index.md
+(cd .ai/plans/2026-01-01-slice && sha256sum 00-index.md > SEAL.sha256)
+printf 'base\n' > track.txt
+git init -q -b main >/dev/null 2>&1
+git config user.email test@example.com; git config user.name test
+git add -A >/dev/null 2>&1; git commit -q -m base
+git checkout -q -b feat/slice-test
+printf 'work\n' >> track.txt
+git add -A >/dev/null 2>&1; git commit -q -m work
+slice_args="--issue 2 --spec .ai/specs/slice.md --plan .ai/plans/2026-01-01-slice/00-index.md --branch feat/slice-test"
+out=$("$queue" verify-slice $slice_args 2>&1); check "a complete slice exits 0" "$?" "0"
+contains "pass marker:" "$out" "the marker passes"
+contains "pass seal:" "$out" "the seal passes"
+contains "pass bump: minor" "$out" "the bump field passes"
+contains "pass sync-clean:" "$out" "sync is clean"
+contains "pass slice-commits:" "$out" "slice commits pass"
+contains "5/5 predicates passed" "$out" "the summary counts five"
+before_state=$(sha256sum "$FAKEGH_STATE" | cut -d' ' -f1)
+"$queue" verify-slice $slice_args >/dev/null 2>&1
+check "verify-slice writes no tracker state" "$(sha256sum "$FAKEGH_STATE" | cut -d' ' -f1)" "$before_state"
+out=$("$queue" verify-slice --issue 2 --spec .ai/specs/slice.md 2>&1); check "a missing flag exits 1" "$?" "1"
+contains "usage: work-queue verify-slice" "$out" "the refusal prints the usage"
+printf '# changed\n' >> .ai/plans/2026-01-01-slice/00-index.md
+out=$("$queue" verify-slice $slice_args 2>&1); check "a broken seal exits 1" "$?" "1"
+contains "fail seal:" "$out" "the seal fails"
+contains "pass marker:" "$out" "the marker still passes"
+check "all five lines print" "$(printf '%s\n' "$out" | grep -cE '^(pass|fail) ')" "5"
+(cd .ai/plans/2026-01-01-slice && sha256sum 00-index.md > SEAL.sha256)
+jq '(.issues[] | select(.number==2)).comments = []' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
+out=$("$queue" verify-slice $slice_args 2>&1); check "a missing marker exits 1" "$?" "1"
+contains "fail marker:" "$out" "the marker fails"
+contains "fail sync-clean:" "$out" "sync fails with no text"
+marker_on 2 $'<!-- spec: slice-test -->\n\n## Problem Statement\nx\n- Work-queue bump kind: minor.\n'
+printf -- '---\ntopic: slice-test\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n## Problem Statement\nx\n' > .ai/specs/slice.md
+out=$("$queue" verify-slice $slice_args 2>&1); check "a missing bump kind exits 1" "$?" "1"
+contains "fail bump:" "$out" "the bump field fails"
+printf -- '---\ntopic: slice-test\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n## Problem Statement\nx\n- Work-queue bump kind: yearly.\n' > .ai/specs/slice.md
+out=$("$queue" verify-slice $slice_args 2>&1); check "a non-kind word in place of a kind exits 1" "$?" "1"
+contains "fail bump:" "$out" "only patch, minor, or major pass"
+printf -- '---\ntopic: slice-test\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n## Problem Statement\nx\n- Work-queue bump kind: minor.\n' > .ai/specs/slice.md
+printf -- '---\nissue: 5\n---\n\n# plan\n' > .ai/plans/2026-01-01-slice/00-index.md
+(cd .ai/plans/2026-01-01-slice && sha256sum 00-index.md > SEAL.sha256)
+out=$("$queue" verify-slice $slice_args 2>&1); check "a plan for another issue exits 1" "$?" "1"
+contains "fail seal:" "$out" "the seal fails on ownership"
+contains "owned by issue 5" "$out" "the refusal names the owner"
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-slice/00-index.md
+(cd .ai/plans/2026-01-01-slice && sha256sum 00-index.md > SEAL.sha256)
+out=$("$queue" verify-slice --issue 2 --spec .ai/specs/slice.md --plan .ai/plans/2026-01-01-slice/00-index.md --branch main 2>&1); check "zero slice commits exits 1" "$?" "1"
+contains "fail slice-commits:" "$out" "zero commits fail"
+contains "0 commits on main over main" "$out" "the refusal counts the commits"
+out=$("$queue" verify-slice --issue 2 --spec .ai/specs/slice.md --plan .ai/plans/2026-01-01-slice/00-index.md --branch feat/nope 2>&1); check "an unknown branch exits 1" "$?" "1"
+contains "does not resolve" "$out" "the refusal names the branch"
+out=$("$queue" verify-slice $slice_args --base nope 2>&1); check "an unknown base exits 1" "$?" "1"
+contains "base 'nope' does not resolve" "$out" "the refusal names the base"
+out=$("$queue" verify-slice $slice_args 2>&1); check "the restored slice exits 0" "$?" "0"
+contains "5/5 predicates passed" "$out" "the restored slice passes"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

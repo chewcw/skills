@@ -1529,6 +1529,77 @@ def cmd_verify_spec_sync(args, dry) -> int:
     return 0
 
 
+def cmd_verify_slice(args, dry) -> int:
+    n = _opt(args, "--issue")
+    spec = _opt(args, "--spec")
+    plan = _opt(args, "--plan")
+    branch = _opt(args, "--branch")
+    base = _opt(args, "--base")
+    outside_reason = _opt(args, "--outside-reason")
+    _unknown(args, {"--issue", n, "--spec", spec, "--plan", plan, "--branch", branch,
+                    "--base", base, "--outside-reason", outside_reason})
+    if not n or not spec or not plan or not branch:
+        errors.die(
+            "usage: work-queue verify-slice --issue N --spec F --plan <dir>/00-index.md "
+            "--branch B [--base REF] [--outside-reason TEXT]"
+        )
+    if not n.isdigit():
+        errors.die("--issue N must be a number")
+    if not Path(spec).is_file():
+        errors.die(f"no such spec file: {spec}")
+    if not Path(plan).is_file():
+        errors.die(f"no such plan file: {plan}")
+    tracker.get().preflight()
+    base_ref = base or "main"
+    passed = 0
+
+    if gates.spec_published(n):
+        passed += 1
+        print(f"pass marker: #{n} is published")
+    else:
+        print(
+            f"fail marker: #{n} carries no '{gates.SPEC_MARK}' marker in a comment or the body; "
+            f"publish the spec first: work-queue publish-spec --spec {spec} --issue {n}"
+        )
+
+    ok, detail = gates.plan_seal_state(plan, n)
+    if ok:
+        passed += 1
+        seal_detail = detail or f"seal verifies in {Path(plan).parent}"
+        print(f"pass seal: {seal_detail}")
+    else:
+        print(f"fail seal: {detail}")
+
+    kind = gates.bump_kind(spec)
+    if kind:
+        passed += 1
+        print(f"pass bump: {kind}")
+    else:
+        print(f"fail bump: no bump kind line in {spec} (need patch, minor, or major)")
+
+    state, _issue, detail, _local_hash, _published_hash = _spec_sync_state(spec, outside_reason)
+    if state == "clean":
+        passed += 1
+        print(f"pass sync-clean: {detail}")
+    elif state == "unpublished":
+        print(
+            f"fail sync-clean: {detail}; publish the spec first: "
+            f"work-queue publish-spec --spec {spec}"
+        )
+    else:
+        print(f"fail sync-clean: {detail}")
+
+    count, detail = artefacts.branch_commit_count(branch, base_ref)
+    if count > 0:
+        passed += 1
+        print(f"pass slice-commits: {detail}")
+    else:
+        print(f"fail slice-commits: {detail}")
+
+    print(f"verify-slice #{n}: {passed}/5 predicates passed")
+    return 0 if passed == 5 else 1
+
+
 def cmd_sync_spec(args, dry) -> int:
     path = _opt(args, "--spec") or ""
     outside_reason = _opt(args, "--outside-reason")
