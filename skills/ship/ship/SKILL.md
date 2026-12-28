@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Produce the shipping artifacts for finished work. These are the PR description from the commit range, the changelog entry, and the release notes. Verify the merge landed green. Clean up the branch and worktree after it merges. Use it when a PR is about to be created (finish-branch option 2). Use it when the user says "open the PR", "write the release notes", or "ship it". Use it when someone asks for a changelog entry or the changelog for a feature, or after a merge to verify. It owns the changelog, the PR description, and the release notes. The tag, publish, and deploy belong to release.
+description: Produce the shipping artifacts for finished work. These are the PR description from the commit range, the changelog entry, and the release notes. Verify the merge landed green. Hand cleanup to branch-cleanup. Use it when a PR is about to be created (finish-branch option 2). Use it when the user says "open the PR", "write the release notes", or "ship it". Use it when someone asks for a changelog entry or the changelog for a feature, or after a merge to verify. It owns the changelog, the PR description, and the release notes. The tag, publish, and deploy belong to release.
 compatibility: Requires work-queue and ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
@@ -183,9 +183,9 @@ git diff <base>..HEAD | grep -iE "api[_-]?key|secret|token|password" || true
 
 A hit stops the push. Delete the secret, clean history for that file, and scan.
 
-## 4. Post-Merge: hand it to finish-branch
+## 4. Post-Merge: verify, then pass cleanup to branch-cleanup
 
-Merge ends branch, not only the review. `finish-branch` step 6 owns verification and cleanup. Do not run its cleanup script.
+Merge ends branch, not only the review. This section owns post-merge verification and the revert path. `branch-cleanup` owns workspace cleanup.
 
 **Read spec against main first.** Read each user story against the merged tree. A failed step means the landing is not done.
 
@@ -193,10 +193,7 @@ Merge ends branch, not only the review. `finish-branch` step 6 owns verification
 
 Say that line and stop. A revert with no follow-up leaves the issue closed at `done`. Run `retrospective`, because the cause names the missed gate. The reopen route under `## A revert` is printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
-Say one line: "Merge reported. Run `finish-branch` step 6 for the post-merge
-verification and cleanup." Stop.
-
-**If `finish-branch` is not installed**, do it by hand:
+Verify the merged result:
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue wait --pr <n> --timeout 600 --interval 60
@@ -204,9 +201,15 @@ uvx --from chewcw-work-queue@latest work-queue wait --pr <n> --timeout 600 --int
 
 Green exits 0. Red names failing test. Investigate. Timeout names the recheck. Report and stop. Do not loop. Anything but a merged PR stops before the wait. Set the tool timeout above the wait timeout plus margin. Treat a killed tool call as a timeout.
 
-Run cleanup with `--delete-branch`. Copy its `copied`, `identical`, `conflict`, and `blocked` lines into reply. The script accepts three proofs that the work is on base. Ancestry covers a merge commit, a rebase, or a fast-forward. An identical patch covers a squash merge. The same tree as base covers a rebase that rewrites every commit. A branch with a commit after the squash prints `kept (content not on <base>)` and stays. It holds work base does not. When the local base lags `origin/<base>`, the line says so and names the pull. A forge merge reaches the remote first.
+Say one line: "Merge reported. Run `branch-cleanup` for workspace cleanup." Stop.
 
-Do not claim agent state lives in main checkout unless those lines show it copied or identical.
+**If branch-cleanup is not installed**, run the vendored copy in this skill folder:
+
+```bash
+python3 <skill-directory>/scripts/cleanup_worktree.py --delete-branch "$WORKTREE_PATH"
+```
+
+Read the exit code first: 0 means swept, deleted, or left to the host. Exit 4 means uncommitted branch content. Exit 5 means a conflict outside the ai dirs. Copy its `copied`, `identical`, `conflict`, and `blocked` lines into the reply. Do not claim agent state lives in main checkout unless those lines show it copied or identical.
 
 ## Common Rationalizations
 
@@ -222,4 +225,4 @@ Do not claim agent state lives in main checkout unless those lines show it copie
 ## Next skill
 
 - If the human asks for release: `release` - say you switch to that skill. It owns version, tag, publish, and deploy.
-- After a merge is reported: `finish-branch` step 6 - pass merge result. It owns post-merge verification and cleanup.
+- After a merge is reported: `branch-cleanup` - pass the merge result. It owns cleanup. This skill section 4 owns post-merge verification.
