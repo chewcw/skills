@@ -114,10 +114,10 @@ uvx --from chewcw-work-queue@latest work-queue claim --stage agent:plan --issue 
 
 `claim` prints the spec path. Read the spec, not the issue thread. If it exits 1 the item belongs to another runner: stop.
 
-After the seal and `artefact plan check` pass, post the seal entry.
+After seal and `artefact plan check` pass, post it.
 Run `uvx --from chewcw-work-queue@latest work-queue chronicle --issue <n> --step plan-sealed --detail plan="$(uvx --from chewcw-ai-path@latest ai-path plans)/<dir>/00-index.md" --detail seal=verified`.
-Post it before archive, record, and move.
-Skip the post only when the plan carries no issue.
+Post before archive, record, and move.
+Skip only when the plan has no issue.
 
 **After sealing**, archive old plans for this issue: run `uvx --from chewcw-artefact@latest artefact plan archive --issue <n> --keep <new plan dir>`. Then name the new plan in the claim, then move the rung.
 
