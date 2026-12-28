@@ -43,27 +43,12 @@ Write from repo evidence:
 - The plan's `00-index.md` goal line, or spec's `## Problem Statement`,
   or issue body — "why".
 
-Structure:
+Follow `references/pr-format.md` for the section order, field rules, and conditional sections.
 
-Render PR body with `uvx --from chewcw-skill-msg@latest skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for matching bundle.
+Render the core fields with `uvx --from chewcw-skill-msg@latest skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for matching bundle.
 
-Fill fields from repo evidence. Keep creation command unchanged.
-
-Under What, one paragraph in behavior terms.
-Under Why, one or two sentences with issue link.
-Under How, three to five load-bearing bullets, not file list.
-Under Tests, exact command and counts from last green run.
-Under Review, loop and open findings, or `clean`.
-Evidence only for matching bundle. See 1b.
-
-When `finish-branch` passes `merge_strategy`, insert after `## How` and before `## Tests`:
-
-```
-## Merge
-Preferred merge strategy: <value>.
-```
-
-Fallback headings with no tool: What, Why, How, Tests, Review. Add Merge and Evidence when this step calls for them. With no handed-off strategy, insert nothing.
+Fill the fields from repo evidence. Keep creation command unchanged.
+Append each conditional section after the rendered core when its trigger holds. Section 1b carries the evidence rules.
 
 Run the drift gate before PR creation.
 
