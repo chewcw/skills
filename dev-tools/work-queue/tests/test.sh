@@ -4230,5 +4230,27 @@ jq '(.issues[] | select(.number==5)).labels = ["agent:build","kind:task","priori
 out=$(claim_clean "$queue" claim --stage agent:build --issue 5 2>&1); check "claim with no plan exits 1" "$?" "1"
 contains "no sealed plan" "$out" "the refusal names the missing plan"
 
+echo "T144 publish-spec repeats are no-ops"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: repeat\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/repeat.md
+out=$("$queue" publish-spec --spec .ai/specs/repeat.md --new --kind kind:feature --priority priority:normal 2>&1); check "first publish exits 0" "$?" "0"
+out=$("$queue" publish-spec --spec .ai/specs/repeat.md --new --kind kind:feature --priority priority:normal 2>&1); check "same-file repeat exits 0" "$?" "0"
+check "one issue came from two publishes" "$(jq '.issues | length' "$FAKEGH_STATE")" "7"
+contains "route: agent:plan" "$out" "the repeat still routes to plan"
+printf -- '---\ntopic: repeat\nstatus: ready\ngate: passed\nissue: 20\nspec_in: body\n---\n\n## Problem Statement\ndifferent words\n' > .ai/specs/repeat.md
+out=$("$queue" publish-spec --spec .ai/specs/repeat.md --new --kind kind:feature --priority priority:normal 2>&1); check "a changed body still refuses exits 1" "$?" "1"
+contains "already names issue 20" "$out" "the refusal names the owning issue"
+printf -- '---\ntopic: twox\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/twox.md
+out=$("$queue" publish-spec --spec .ai/specs/twox.md --issue 2 2>&1); check "issue publish exits 0" "$?" "0"
+mkdir -p .ai/plans/2026-01-01-b
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-b/00-index.md
+(cd .ai/plans/2026-01-01-b && sha256sum 00-index.md > SEAL.sha256)
+"$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-b/00-index.md >/dev/null 2>&1; check "move to build exits 0" "$?" "0"
+out=$("$queue" publish-spec --spec .ai/specs/twox.md --issue 2 2>&1); check "repeat at build exits 0" "$?" "0"
+has "agent:build" "$(labels_of_issue 2)" "the rung stays at build"
+hasnt "agent:plan" "$(labels_of_issue 2)" "the rung does not regress to plan"
+contains "route: agent:build" "$out" "the report names the kept rung"
+check "one spec comment stands" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
