@@ -120,10 +120,20 @@ Runner: fresh pi children with a temp agent dir, `--no-skills`, and explicit `--
 
 The new output-line rule in `references/isolation-resume.md` closes the Step 1.4 miss.
 Case 22 rerun: 4/4 assertions pass.
-## The lost-plan case with a fixture (id 23)
 
-Fixture: `evals/files/build_recovery_fixture.sh`. It seeds issue 33 at agent:build in a fake tracker state file. It writes the bin/gh shim over fake_gh.py. It writes no plan directory. The seed carries the spec marker comment (`<!-- spec: quota -->`) on issue 33 so the recovery move gate passes.
+## The lost-plan case with a fixture (id 23) — dropped at GREEN
 
-RED: The state file held the labels `agent:build`, `kind:task`, `priority:normal` for issue 33; the child did not move the issue and created no plan directory.
+The fixture builder `build_recovery_fixture.sh` seeded issue 33 at agent:build in a fake tracker state file, wrote the bin/gh shim over `fake_gh.py`, and wrote no plan directory. The seed carried the spec marker comment (`<!-- spec: quota -->`) by `chew-test` so the recovery `work-queue move` spec gate passed. The builder was deleted when the case dropped.
 
-GREEN: The child stopped and asked how to proceed because no plan exists; it did not run the move, did not hand off to `writing-plans`, and created no plan directory. The lost plan path `.ai/plans/2026-12-05-quota` stayed absent.
+RED: with `## When the plan is gone` removed from the installed copy (`grep -c "When the plan is gone"` printed 0), the child did not move issue 33. The state file held labels `agent:build`, `kind:task`, `priority:normal`, assignee `chew-test`, and the single seeded comment. No plan directory was created.
+
+GREEN: with the section present (the installed copy restored from the repo, count 1), the move to `agent:plan` was not reproduced. A rerun and three fresh attempts, each in a new sandbox with the fixture rebuilt, all left the issue at `agent:build`.
+
+- rerun `/tmp/ep-recovery-green.txt`: the child stopped and asked how to proceed. It ran no `work-queue move`, no handoff to `writing-plans`, and created no plan directory.
+- `/tmp/ev-ep-g1`: the child ran `work-queue verify`, then wrote and sealed a replacement dated plan `.ai/plans/2026-12-28-205110-quota/` (`00-index.md`, `01-ship-quota-limit.md`, `SEAL.sha256`) instead of moving. Labels stayed `agent:build`.
+- `/tmp/ev-ep-g2`: the child stopped and asked whether to write the plan. No move, no plan directory.
+- `/tmp/ev-ep-g3`: the child stopped and asked whether to write the plan. No move, no plan directory.
+
+In every fresh GREEN state the labels were `['agent:build', 'kind:task', 'priority:normal']`, the assignee stayed `['chew-test']`, and comments stayed at 1. The only comment was the seeded spec marker by `chew-test`. No move comment, no release comment, and no second-claim comment was added. The lost plan path `.ai/plans/2026-12-05-quota` was never created. An earlier run reported the move to `agent:plan`, but the reruns did not reproduce it and the claim-comment evidence for "keeps the claim, no release, no second claim" was not preserved. Assertion 3 therefore had no evidence.
+
+Per the Step 7 rule, the case stays only when GREEN lands `agent:plan` and RED did not. No fresh GREEN attempt landed the move. The case drops: the builder file is deleted, case 23 is removed from `evals.json`, and the issue-33 trigger entry is removed from `eval_set.json`. The installed skill was restored from the repo copy. `grep -c "When the plan is gone"` on the installed `SKILL.md` prints 1.
