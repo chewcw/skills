@@ -11,6 +11,7 @@ from pathlib import Path
 from . import artefacts, errors, labels, tracker
 
 SPEC_MARK = "<!-- spec:"
+CHRONOLOGY_MARK = "<!-- chronology:"
 TRIAGE_MARK = "<!-- triage:"
 SPEC_REJECT_MARK = "<!-- spec-reject:"
 

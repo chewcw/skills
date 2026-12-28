@@ -1268,6 +1268,137 @@ def cmd_comment(args, dry) -> int:
     return 0
 
 
+def _chronicle_details(step, raw_details):
+    """Validate --detail values against the closed step set. Returns ordered (key, value) pairs."""
+    details = []
+    seen = set()
+    for raw in raw_details:
+        key, sep, value = raw.partition("=")
+        if not sep or not key or not value:
+            errors.die(f"bad --detail '{raw}': use key=value with a non-empty value")
+        if key in seen:
+            errors.die(f"repeated --detail key: {key}")
+        seen.add(key)
+        details.append((key, value))
+    values = dict(details)
+    if step == "revalidate":
+        for required in ("class", "base"):
+            if required not in values:
+                errors.die(f"step revalidate requires --detail {required}=...")
+        klass = values["class"]
+        if klass not in ("clean", "unverified", "mechanical"):
+            errors.die(f"class must be clean, unverified, or mechanical: {klass}")
+        if klass == "mechanical":
+            for required in ("new-base", "sync"):
+                if required not in values:
+                    errors.die(f"class mechanical also requires --detail {required}=...")
+            allowed = {"class", "base", "new-base", "sync"}
+        else:
+            allowed = {"class", "base"}
+        for key in values:
+            if key not in allowed:
+                errors.die(f"step revalidate with class {klass} refuses --detail {key}=...")
+        if klass == "mechanical" and values["sync"] not in ("comment", "body", "failed"):
+            errors.die(f"sync must be comment, body, or failed: {values['sync']}")
+    elif step == "plan-sealed":
+        for required in ("plan", "seal"):
+            if required not in values:
+                errors.die(f"step plan-sealed requires --detail {required}=...")
+        for key in values:
+            if key not in ("plan", "seal"):
+                errors.die(f"step plan-sealed refuses --detail {key}=...")
+        if values["seal"] != "verified":
+            errors.die(f"seal takes only verified: {values['seal']}")
+    else:
+        errors.die(f"unknown step: {step}; use revalidate or plan-sealed")
+    return details
+
+
+def cmd_chronicle(args, dry) -> int:
+    n = None
+    step = None
+    raw_details = []
+    i = 0
+    while i < len(args):
+        flag = args[i]
+        if flag not in ("--issue", "--step", "--detail"):
+            errors.die(f"unknown option: {flag}")
+        if i + 1 >= len(args):
+            errors.die(f"{flag} needs a value")
+        value = args[i + 1]
+        if flag == "--issue":
+            n = value
+        elif flag == "--step":
+            step = value
+        else:
+            raw_details.append(value)
+        i += 2
+    if not n or not step:
+        errors.die("usage: work-queue chronicle --issue N --step revalidate|plan-sealed --detail key=value")
+    tracker.get().preflight()
+    current = labels.labels_of(n)
+    if current is None:
+        errors.envfail(f"could not read the labels of #{n}")
+    bodies = tracker.get().comment_bodies(n)
+    if bodies is None:
+        errors.envfail(f"could not read the comments on #{n}")
+    newest = newest_claim_body(bodies)
+    first_line = newest.split("\n")[0] if newest else ""
+    prefix = f"the newest claim on #{n} is '{first_line}'; " if first_line else ""
+    stage = next((x for x in current.split() if labels.is_queue(x)), "")
+    if not stage:
+        errors.die(f"{prefix}#{n} carries no queue label")
+    me = tracker.get().login()
+    if not me:
+        errors.envfail("cannot determine the logged-in account")
+    assignees = labels.assignees_of(n)
+    if assignees is None:
+        errors.envfail(f"could not read the assignees of #{n}")
+    if me not in assignees:
+        errors.die(f"{prefix}{me} is not an assignee of #{n}")
+    if not _is_our_claim(first_line, me):
+        if first_line:
+            errors.die(f"the newest claim on #{n} is '{first_line}'; {me} does not hold the claim")
+        errors.die(f"no claim comment by {me} on #{n}; run claim first")
+    _cid, body = _claim_comment(n, me)
+    if not _cid:
+        errors.die(f"{prefix}no claim comment by {me} on #{n}; run claim first")
+    claimed = ""
+    for line in body.split("\n"):
+        if line.startswith("- work: "):
+            claimed = line[len("- work: "):].strip()
+            break
+    rung = stage.split(":", 1)[1]
+    if claimed != rung:
+        errors.die(f"{prefix}the claim on #{n} is for {claimed or 'no rung'}, and the issue is at {stage}")
+    details = _chronicle_details(step, raw_details)
+    if step == "plan-sealed":
+        details = [
+            (key, artefacts.display_artefact(value) if key == "plan" else value)
+            for key, value in details
+        ]
+    lines = [f"<!-- chronology: step={step} issue={n} -->"]
+    lines += [f"{key}: {value}" for key, value in details]
+    claim_lines = body.split("\n")
+    lines.append(claim_lines[0])
+    for line in claim_lines[1:]:
+        if line.startswith(("- work: ", "- harness: ", "- session: ", "- host: ", "- started: ")):
+            lines.append(line)
+    entry = "\n".join(lines)
+    size = len(entry.encode())
+    if size > 65536:
+        errors.die(f"chronology entry is {size} bytes; the limit is 65536 bytes: #{n}")
+    if entry in bodies:
+        print(f"already chronicled #{n}")
+        return 0
+    if dry:
+        print(f"would: chronicle #{n} step={step}")
+        return 0
+    _post_comment(n, entry, gates.CHRONOLOGY_MARK, False)
+    print(f"chronicled #{n}")
+    return 0
+
+
 def cmd_edit_body(args, dry) -> int:
     issue = _opt(args, "--issue")
     path = _opt(args, "--body-file")

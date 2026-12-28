@@ -35,6 +35,12 @@ A named dispatch replaces only the part the user named. It waives no claim, scra
 
 **Claim receipt.** Write in ledger Line 3: `Claim: #<n> at agent:build, artefact: <path>` for a non-zero issue. Copy path from output, not memory.
 
+After the claim gate, run `spec-revalidate` against the spec the plan index names.
+Post the chronicle entry the drift check names for the class.
+Do this before isolation choice work and before any dispatch.
+When the skill is not installed, run the inline drift commands from executing-plans.
+Stop on a semantic result.
+
 ## When the plan is gone
 
 Missing directory or failed `SEAL.sha256` is not build failure. Item belongs one rung lower.

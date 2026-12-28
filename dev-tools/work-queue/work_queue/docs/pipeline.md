@@ -135,7 +135,7 @@ close lines, and writes nothing.
 
 Every tracker write goes through this command. A skill never runs `gh` to create an issue,
 comment on one, or rewrite a body: it calls `create`, `comment`, `edit-body`, `sync-spec`,
-`publish-spec`, `recover-spec` or `release`.
+`publish-spec`, `recover-spec`, `chronicle` or `release`.
 An edge between two issues goes through it as well:
 `work-queue link --issue N --blocked-by M` records order.
 `work-queue link --issue N --parent M` records containment.
@@ -160,6 +160,7 @@ An edge between two issues goes through it as well:
 - **Where the spec lives.** `publish-spec` posts or places the marked spec and completes the route in the same command. `--new` puts the spec in the issue body and `--issue` posts it as a comment. `move --to agent:plan` accepts either form.
 - publish-spec publishes a ready spec, records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line.
 - sync-spec rewrites the issue body from a body-published spec file. For a comment-published spec it posts one new marked comment when the newest marked comment differs. It changes no label or rung. A matching shape is a no-op success.
+- chronicle posts one `<!-- chronology: step=<step> issue=<n> -->` entry for a must-post step inside a claim. Steps are `revalidate` and `plan-sealed`. A held claim is required from the caller. The entry copies attribution from the claim comment. A matching entry is a no-op success. Entries append only and change no label or rung.
 - `revise-spec` records a human rejection of a ready spec. It sets `status: draft` and `gate: failed — rejected by human: <reason>`, posts one `<!-- spec-reject: topic=<topic> rev=<revision> -->` comment with the reason and the note that the previous plan no longer applies, moves the issue to `agent:spec`, and clears the assignee on that move. A retry posts no duplicate comment and leaves a new assignee in place.
 - **A retry adopts its open issue.** `publish-spec --new` reads the open issues before it creates one. An open issue whose body equals the marked spec text is adopted when it is the only match, and two or more matches exit 1. The issue number is recorded in the spec file before labels attach, and a label failure exits 3 naming the retry command. A closed issue with the same body does not block a new one.
 - **An edge is written and read back.** `link` resolves the other issue's id on the

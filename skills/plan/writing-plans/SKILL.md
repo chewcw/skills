@@ -27,6 +27,7 @@ Moved to references/plan-details.md.
 - A spec outside that dir is not a planning input yet. Say so and offer to copy it in. Copy only on agreement.
 - Do not search for specs or guess a candidate.
 - Run `uvx --from chewcw-work-queue@latest work-queue verify 2>&1 | grep '^V3'`. If that run fails, stop and report. If the spec's issue appears, stop and name it.
+- Claim `agent:plan` before `spec-revalidate` so its entry posts under the held claim.
 - Before planning, run `spec-revalidate`. If missing, follow `spec-drift.md`. A spec with `base` behind HEAD over `touches` stops the run until the user answers. No `base` means unverified. Say so once.
 - If the shape is contested or spans modules, run `architect` first. If `architect` is not installed, sketch two shapes inline in this plan.
 
@@ -75,6 +76,11 @@ uvx --from chewcw-work-queue@latest work-queue claim --stage agent:plan --issue 
 ```
 
 `claim` prints the spec path. Read it. Exit 1 means another runner holds it: stop.
+
+After seal and `artefact plan check` pass, post it.
+Run `uvx --from chewcw-work-queue@latest work-queue chronicle --issue <n> --step plan-sealed --detail plan="$(uvx --from chewcw-ai-path@latest ai-path plans)/<dir>/00-index.md" --detail seal=verified`.
+Post before archive, record, and move.
+Skip only when the plan has no issue.
 
 **After the plan review gate**, archive old plans: run `uvx --from chewcw-artefact@latest artefact plan archive --issue <n> --keep <new plan dir>`. Then name the new plan in the claim, then move the rung.
 
