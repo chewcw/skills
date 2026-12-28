@@ -43,6 +43,9 @@ check "receipt model from env" "$(field "$r" model)" "modelA"
 check "receipt thinking from env" "$(field "$r" thinking)" "max"
 check "receipt keep true" "$(field "$r" keep)" "True"
 check "receipt hc exit code 0" "$(field "$r" hc_exit_code)" "0"
+check "receipt version 1" "$(field "$r" version)" "1"
+check "receipt task_bytes 20" "$(field "$r" task_bytes)" "20"
+check_contains "receipt started_at contains T" "$(field "$r" started_at)" "T"
 for a in --keep --bg pi provA "do the dogfood task"; do argv_has "$a" && ok "stub argv has $a" || bad "stub argv has $a"; done
 check_contains "stub PATH gains user bin" "$(cat "$stub_path")" "$tmp/home/.local/bin"
 check_contains "stub PATH gains usr local bin" "$(cat "$stub_path")" "/usr/local/bin"
@@ -86,6 +89,10 @@ env -i HOME="$tmp/home" PATH="/usr/bin:/bin" PI_PROVIDER=provA PI_MODEL=modelA P
 check "missing hc exits 1" "$?" 1
 check "missing hc receipt failed" "$(field "$r" status)" "failed"
 check_contains "missing hc error names hc" "$(field "$r" error)" "hc"
+
+out=$(dispatch provA modelA max 0 --task-file "$task" --receipt "$task/r.json" 2>&1); rc=$?
+check "receipt failure exits 1" "$rc" 1
+check_contains "receipt failure reports dispatch_hc" "$out" "dispatch_hc:"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
