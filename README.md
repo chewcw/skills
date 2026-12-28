@@ -2,7 +2,7 @@
 
 Agent Skills, and the CLIs they call.
 
-`skills/` holds the skills, `dev-tools/` the published tools, `scripts/` the repository checks.
+`skills/` holds the skills, `dev-tools/` the published tools, `scripts/` the repository checks and repo-local helpers.
 
 Skills are grouped by lifecycle stage, one folder per stage. The grouping is for readers; the
 install unit is still the single skill folder.
