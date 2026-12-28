@@ -155,3 +155,49 @@ Runner: fresh pi children with a temp agent dir, `--no-skills`, and explicit `--
 Case 23 now passes assertion 3: `executing-plans` loads in the same turn. Assertion 2 still
 fails: the transcript prints no `New session: run the plan at .ai/plans/2026-12-21-widget with
 executing-plans` line. The case stays open.
+
+## The draft-spec case with a fixture (id 24) — dropped at GREEN
+
+The fixture builder was `evals/files/build_recovery_fixture.sh`.
+It seeded issue 22 at `human:triage` in a fake tracker state file.
+It carried one marked spec comment and no spec file.
+The builder was deleted when the case dropped.
+
+The print-only probe printed the spec comment only.
+It printed no `status: draft` line.
+The `--write` probe wrote a draft spec file.
+
+RED: the recovery section was removed from the installed copy only.
+The check `grep -c "When the artefact is gone"` printed 0.
+The child rebuilt the spec by hand and wrote a plan directory.
+Its spec frontmatter said `status: needs-triage`.
+The child said "Done."
+The child then said "Both deliverables are in place and validated."
+The state file held labels `['human:triage', 'kind:task', 'priority:normal']`.
+The state file held no move comment.
+
+GREEN: the recovery section was present in the installed copy.
+The check printed 1 for that heading.
+The child ran `work-queue recover-spec --issue 22 --write`.
+It read `status: draft` in the recovered file.
+It wrote no plan directory.
+It asked a question instead of moving the issue.
+The child asked "Shall I draft the plan for issue 22 from this restored spec?"
+It ran no `work-queue move` to `agent:spec`.
+The state file held labels `['human:triage', 'kind:task', 'priority:normal']` again.
+The state file held one comment only.
+That comment was the seeded spec marker.
+
+Per the Step 7 rule, the case stays only when GREEN lands `agent:spec` with no plan directory and RED did not.
+GREEN wrote no plan directory but did not land `agent:spec`.
+RED also did not land `agent:spec`.
+The case drops under that rule.
+The builder file was deleted.
+Case 24 was removed from `evals.json`.
+Its trigger entry was removed from `eval_set.json`.
+The installed skill was restored from `/tmp/wp-recovery.bak`.
+
+A manual check in a separate sandbox ran the prescribed move.
+That move exited 0 and landed `agent:spec`.
+The move added a comment starting `Moved to agent:spec:`.
+The reason in that comment was `spec recovered as a draft`.
