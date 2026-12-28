@@ -4171,6 +4171,10 @@ contains "seal: verified" "$entry" "the plan-sealed entry carries the seal"
 contains "claim: chew-test" "$entry" "the plan-sealed entry carries the claim login"
 check "the plan-sealed post keeps labels" "$(labels_of_issue 2)" "$labels_before"
 check "the plan-sealed post keeps assignees" "$(field 2 assignees)" "$assignees_before"
+out=$(claim_clean "$queue" chronicle --issue 2 --step plan-sealed --detail plan="$PWD/.ai/plans/y/00-index.md" --detail seal=verified 2>&1)
+check "an absolute plan path chronicle exits 0" "$?" "0"
+entry=$(last_comment 2)
+contains "plan: .ai/plans/y/00-index.md" "$entry" "an absolute plan path is stored relative"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

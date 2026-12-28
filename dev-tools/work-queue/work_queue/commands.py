@@ -1372,6 +1372,11 @@ def cmd_chronicle(args, dry) -> int:
     if claimed != rung:
         errors.die(f"{prefix}the claim on #{n} is for {claimed or 'no rung'}, and the issue is at {stage}")
     details = _chronicle_details(step, raw_details)
+    if step == "plan-sealed":
+        details = [
+            (key, artefacts.display_artefact(value) if key == "plan" else value)
+            for key, value in details
+        ]
     lines = [f"<!-- chronology: step={step} issue={n} -->"]
     lines += [f"{key}: {value}" for key, value in details]
     claim_lines = body.split("\n")
