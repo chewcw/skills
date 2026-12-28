@@ -4014,7 +4014,7 @@ check "the dry run exits 0" "$?" "0"
 contains "would: chronicle #2" "$out" "the dry run prints the post"
 check "the dry run writes nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_after"
 
-echo "T132 chronicle refuses posts without a held claim"
+echo "T140 chronicle refuses posts without a held claim"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
 claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
@@ -4028,7 +4028,7 @@ check "a foreign newest claim exits 1" "$?" "1"
 contains "claim: other-agent" "$out" "the refusal names the newest claim"
 check "the refusal posts nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$((comments_before + 1))"
 
-echo "T132b chronicle refuses bad steps, details, and oversize entries"
+echo "T140b chronicle refuses bad steps, details, and oversize entries"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
 claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
@@ -4053,7 +4053,7 @@ check "no refusal posts a comment" "$(jq -r '.issues[] | select(.number==2) | .c
 out=$(claim_clean "$queue" chronicle --issue 5 --step revalidate --detail class=clean --detail base=abc123 2>&1)
 check "an issue with no queue label exits 1" "$?" "1"
 
-echo "T132c chronicle tracker failures exit 2 and 3"
+echo "T140c chronicle tracker failures exit 2 and 3"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
 claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
@@ -4062,7 +4062,7 @@ check "no tracker exits 2" "$?" "2"
 FAKEGH_DROP_COMMENTS=1 claim_clean "$queue" chronicle --issue 2 --step revalidate --detail class=clean --detail base=abc123 >/dev/null 2>&1
 check "a dropped comment exits 3" "$?" "3"
 
-echo "T133 the docs state the chronicle contract"
+echo "T141 the docs state the chronicle contract"
 doc=$(cd "$here/.." && "$queue" docs)
 contains '<!-- chronology:' "$doc" "the pipeline doc names the marker"
 contains "chronicle" "$doc" "the pipeline doc names the verb"
@@ -4071,7 +4071,7 @@ readme=$(cat "$here/../README.md")
 contains "work-queue chronicle --issue N --step" "$readme" "the README lists the command"
 contains "chronology" "$readme" "the README states the entry name"
 
-echo "T134 chronicle refusal coverage and successful variants"
+echo "T142 chronicle refusal coverage and successful variants"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
 jq --argjson n 2 '(.issues[] | select(.number==$n)).assignees = ["chew-test"]' "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
