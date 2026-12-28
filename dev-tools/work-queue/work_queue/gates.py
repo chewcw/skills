@@ -221,7 +221,7 @@ def spec_published(n):
 def bump_kind(path):
     """The bump kind recorded in the spec body, or "" when no kind line is there."""
     match = re.search(
-        r"bump kind:\s*(patch|minor|major)\b",
+        r"bump kind:[ \t]*(patch|minor|major)\b",
         artefacts.body_without_frontmatter(path),
         re.I,
     )
@@ -239,11 +239,18 @@ def gate_spec_published(n):
 
 
 def plan_seal_state(path, n):
-    """(ok, detail) for the seal half of gate_plan, with its refusal texts as details.
+    """Return the seal verdict for a plan path and issue number.
 
-    A plan with no issue frontmatter is ok and carries the warning text as its
-    detail, so gate_plan can warn exactly as it did before the split.
+    This mirrors the seal half of gate_plan without the marker check.
+    Return the ok flag and a detail string.
+    Return True for a plan with no issue.
+    Carry the warning text as detail in that case.
+    Return False when a check fails.
+    Carry the refusal text as detail in that case.
     """
+    index_name = artefacts.resolved("plan_index", "00-index.md")
+    if not str(path).endswith("/" + index_name):
+        return False, f"--plan must be <plan dir>/{index_name}, got: {path}"
     directory = str(Path(path).parent)
     seal = artefacts.resolved("seal", "SEAL.sha256")
     if not (Path(directory) / seal).is_file():

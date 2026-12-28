@@ -4381,5 +4381,48 @@ contains "slice-commits" "$out" "the pipeline docs name the predicates"
 contains "verify-spec-sync --spec" "$(cat "$here/../README.md")" "the tool README names the sync check"
 contains "verify-slice --issue" "$(cat "$here/../README.md")" "the tool README names the slice check"
 
+echo "T149 verify-slice refuses a non-index plan file in a sealed dir"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: slice-test\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n## Problem Statement\nx\n- Work-queue bump kind: minor.\n' > .ai/specs/slice.md
+marker_on 2 $'<!-- spec: slice-test -->\n\n## Problem Statement\nx\n- Work-queue bump kind: minor.\n'
+mkdir -p .ai/plans/2026-01-01-slice
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-slice/00-index.md
+printf -- '---\nissue: 2\n---\n\n# notes\n' > .ai/plans/2026-01-01-slice/notes.md
+(cd .ai/plans/2026-01-01-slice && sha256sum 00-index.md > SEAL.sha256)
+printf 'base\n' > track.txt
+git init -q -b main >/dev/null 2>&1
+git config user.email test@example.com; git config user.name test
+git add -A >/dev/null 2>&1; git commit -q -m base
+git checkout -q -b feat/slice-test
+printf 'work\n' >> track.txt
+git add -A >/dev/null 2>&1; git commit -q -m work
+out=$("$queue" verify-slice --issue 2 --spec .ai/specs/slice.md --plan .ai/plans/2026-01-01-slice/notes.md --branch feat/slice-test 2>&1); check "a non-index plan file in the sealed dir exits 1" "$?" "1"
+contains "fail seal:" "$out" "the seal fails on the wrong plan file"
+contains "--plan must be" "$out" "the refusal names the plan form"
+contains "00-index.md" "$out" "the refusal names the index file"
+check "all five lines print on a suffix failure" "$(printf '%s\n' "$out" | grep -cE '^(pass|fail) ')" "5"
+out=$("$queue" verify-slice --issue 2 --spec .ai/specs/slice.md --plan .ai/plans/2026-01-01-slice/00-index.md --branch feat/slice-test 2>&1); check "the correct plan path passes the seal again" "$?" "0"
+contains "pass seal:" "$out" "the seal passes on the index file"
+contains "5/5 predicates passed" "$out" "the restored slice passes"
+
+echo "T150 verify-slice fails a bump kind on the next line"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: slice-test\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n## Problem Statement\nx\n- Work-queue bump kind:\nminor.\n' > .ai/specs/slice.md
+marker_on 2 $'<!-- spec: slice-test -->\n\n## Problem Statement\nx\n- Work-queue bump kind:\nminor.\n'
+mkdir -p .ai/plans/2026-01-01-slice
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-slice/00-index.md
+(cd .ai/plans/2026-01-01-slice && sha256sum 00-index.md > SEAL.sha256)
+printf 'base\n' > track.txt
+git init -q -b main >/dev/null 2>&1
+git config user.email test@example.com; git config user.name test
+git add -A >/dev/null 2>&1; git commit -q -m base
+git checkout -q -b feat/slice-test
+printf 'work\n' >> track.txt
+git add -A >/dev/null 2>&1; git commit -q -m work
+out=$("$queue" verify-slice --issue 2 --spec .ai/specs/slice.md --plan .ai/plans/2026-01-01-slice/00-index.md --branch feat/slice-test 2>&1); check "a bump kind on the next line exits 1" "$?" "1"
+contains "fail bump:" "$out" "the bump field fails on a split line"
+check "all five lines print on a bump failure" "$(printf '%s\n' "$out" | grep -cE '^(pass|fail) ')" "5"
+contains "4/5 predicates passed" "$out" "only the bump predicate fails"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

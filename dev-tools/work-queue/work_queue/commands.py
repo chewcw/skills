@@ -1525,8 +1525,10 @@ def cmd_verify_spec_sync(args, dry) -> int:
         errors.die(f"{detail}; publish the spec first: work-queue publish-spec --spec {path}")
     if state == "drift":
         errors.die(detail)
-    print(f"spec in sync #{issue} (sha256: {local_hash})")
-    return 0
+    if state == "clean":
+        print(detail)
+        return 0
+    errors.die(f"unknown spec sync state '{state}'; refusing to report success")
 
 
 def cmd_verify_slice(args, dry) -> int:
