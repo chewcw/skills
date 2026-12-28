@@ -198,8 +198,8 @@ BLOCK
 check "finish-branch-summary renders exact block" "$out" "$want"
 
 shipped=$(ls "$tpl"/*.md | grep -v '/zz-' | wc -l)
-check "inventory has 41 templates" "$shipped" "41"
-names="executing-plans-isolation executing-plans-isolation-protected writing-plans-execution-handoff finish-branch-q4 finish-branch-q4-detached test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report spec-from-issue-park-question"
+check "inventory has 43 templates" "$shipped" "43"
+names="executing-plans-isolation executing-plans-isolation-protected writing-plans-execution-handoff finish-branch-q4 finish-branch-q4-detached test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report spec-from-issue-park-question orchestration-progress orchestration-decision-required"
 run render --help
 for name in $names; do contains "render help lists $name" "$out" "$name"; done
 for path in "$tpl"/*.md; do case "$(basename "$path")" in zz-*) continue ;; esac
@@ -644,6 +644,50 @@ want=$(cat <<'BLOCK'
 BLOCK
 )
 check "verify completion report renders standard shape" "$out" "$want"
+
+run render orchestration-progress --value recipient=orchestrator --value subject='Envelope rollout' --value progress='Templates drafted.' --value next_step='Review, then send.' --value detail=/tmp/detail.md
+want=$(cat <<'BLOCK'
+To: orchestrator
+Subject: Envelope rollout
+Kind: progress
+
+Templates drafted.
+
+Next step: Review, then send.
+Detail: /tmp/detail.md
+BLOCK
+)
+check "progress envelope renders exact text" "$out" "$want"
+
+run render orchestration-progress --value recipient=o --value subject=s --value progress=p
+check "progress envelope without next step exits 1" "$code" "1"
+contains "progress refusal names next step" "$err" "missing required value: next_step"
+
+run render orchestration-decision-required --value recipient=orchestrator --value subject='Retry shape' --value decision='Where does retry live?' --value options='A: In checkout' --value options='B: New worker' --value default='A: In checkout, because one slice holds it.'
+want=$(cat <<'BLOCK'
+To: orchestrator
+Subject: Retry shape
+Kind: decision-required
+
+Where does retry live?
+
+Options:
+- A: In checkout
+- B: New worker
+
+Default: A: In checkout, because one slice holds it.
+Detail: (empty)
+BLOCK
+)
+check "decision envelope renders exact text" "$out" "$want"
+
+run render orchestration-decision-required --value recipient=o --value subject=s --value decision=d --value default=x
+check "decision envelope without options exits 1" "$code" "1"
+contains "decision refusal names options" "$err" "missing required value: options"
+
+run render orchestration-decision-required --value recipient=o --value subject=s --value decision=d --value options='A: One'
+check "decision envelope without default exits 1" "$code" "1"
+contains "decision refusal names default" "$err" "missing required value: default"
 
 # --- chain commands ---
 chain_map() {
