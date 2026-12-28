@@ -46,8 +46,8 @@ issues = [
        body="## Outcome\ntwo transports work\n\n## Boundary\nno media yet\n\n## Depends on\nNone\n",
        labels=["kind:feature", "priority:normal"], assignees=[], comments=[]),
   dict(number=3, state="OPEN", title="scope: blocked slice",
-       body="## Outcome\nx\n\n## Boundary\ny\n\n## Depends on\n- #2\n",
-       labels=["kind:feature", "priority:normal"], assignees=[], comments=[]),
+       body="## Outcome\nx\n\n## Boundary\ny\n",
+       labels=["kind:feature", "priority:normal"], assignees=[], comments=[], blocked_by=[2]),
   dict(number=4, state="OPEN", title="bug: missing label",
        body="no headings here\n", labels=[], assignees=[], comments=[]),
   dict(number=5, state="OPEN", title="already built",
@@ -61,13 +61,11 @@ PY
 }
 
 unblock_3() {
-  printf '## Outcome\nx\n\n## Boundary\ny\n' > "$tmp/unblock-3.md"
-  "$queue" edit-body --issue 3 --body-file "$tmp/unblock-3.md" >/dev/null 2>&1
+  jq '(.issues[] | select(.number==3)).blocked_by = []' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 }
 
 block_3() {
-  printf '## Outcome\nx\n\n## Boundary\ny\n\n## Depends on\n- #2\n' > "$tmp/block-3.md"
-  "$queue" edit-body --issue 3 --body-file "$tmp/block-3.md" >/dev/null 2>&1
+  jq '(.issues[] | select(.number==3)).blocked_by = [2]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 }
 
 field() { jq -r --argjson n "$1" --arg f "$2" \
@@ -3592,7 +3590,7 @@ check "a dropped write exits 3" "$?" "3"
 
 # dev-tools/work-queue/tests/test.sh
 
-echo "T115 gate_unblocked refuses a body blocker"
+echo "T115 gate_unblocked refuses a linked blocker"
 newrepo; seed; "$queue" init >/dev/null
 gate_probe() {
   # The probe calls the gate directly, skipping the CLI preflight that resolves the repo slug.
@@ -3608,16 +3606,13 @@ except SystemExit as e:
 PY
 }
 out=$(gate_probe 3)
-check "an open body blocker exits 1" "$(printf '%s\n' "$out" | grep -c '^exit=1$')" "1"
+check "an open linked blocker exits 1" "$(printf '%s\n' "$out" | grep -c '^exit=1$')" "1"
 contains "#3 is blocked by open work: #2" "$out" "the refusal names the blocker"
 out=$(gate_probe 2)
 check "an issue with no blocker passes" "$out" "passed"
-body=$(mktemp)
-printf '## Outcome\nx\n\n## Boundary\ny\n\n## Blocked by\n- #1\n' > "$body"
-"$queue" edit-body --issue 2 --body-file "$body" >/dev/null 2>&1
-rm "$body"
+jq '(.issues[] | select(.number==2)).blocked_by = [1]' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
 out=$(gate_probe 2)
-contains "#2 is blocked by open work: #1" "$out" "a Blocked by heading counts"
+contains "#2 is blocked by open work: #1" "$out" "a linked edge counts"
 out=$(FAKEGH_FAIL_READS=issue-list gate_probe 3)
 contains "exit=2" "$out" "a failed open-issue read exits 2"
 contains "could not read the open issues" "$out" "the failure names the read"
@@ -4251,6 +4246,20 @@ has "agent:build" "$(labels_of_issue 2)" "the rung stays at build"
 hasnt "agent:plan" "$(labels_of_issue 2)" "the rung does not regress to plan"
 contains "route: agent:build" "$out" "the report names the kept rung"
 check "one spec comment stands" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "1"
+
+echo "T145 dependencies come from structured edges only"
+newrepo; seed; "$queue" init >/dev/null
+jq '(.issues[] | select(.number==4)).body = "## Outcome\nx\n\n## Boundary\ny\n\n## Depends on\n- #2\n" | (.issues[] | select(.number==2)).labels += ["agent:spec"] | (.issues[] | select(.number==3)).labels += ["agent:spec"] | (.issues[] | select(.number==4)).labels += ["agent:spec","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
+out=$("$queue" list --stage agent:spec 2>&1)
+case "$out" in *"blocked slice"*) bad "structured-blocked issue stays listed" "$out" ;; *) ok "structured-blocked issue leaves the list" ;; esac
+case "$out" in *"missing label"*) ok "prose-only issue stays listed" ;; *) bad "prose-only issue left the list" "$out" ;; esac
+out=$("$queue" move --issue 3 --to agent:spec 2>&1); check "blocked move exits 1" "$?" "1"
+contains "blocked by open work: #2" "$out" "the refusal names the edge blocker"
+out=$(claim_clean "$queue" claim --stage agent:spec --issue 4 2>&1); check "prose-only claim exits 0" "$?" "0"
+jq '(.issues[] | select(.number==2)).state = "CLOSED"' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
+out=$("$queue" list --stage agent:spec --json 2>&1)
+case "$out" in *'"number":3'*'"blocked_by":[2]'*) ok "closed blocker frees the issue and edge shows" ;; *) bad "closed blocker case" "$out" ;; esac
+out=$(FAKEGH_FAIL_READS=dependencies "$queue" list --stage agent:spec 2>&1); check "unreadable edges exit 2" "$?" "2"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

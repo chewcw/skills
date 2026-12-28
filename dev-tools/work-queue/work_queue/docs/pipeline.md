@@ -14,7 +14,7 @@ Five artefacts, each in a file:
 | Rung | Artefact | Path |
 |---|---|---|
 | intent | product intent, one copy | `.ai/intent/<slug>.md` |
-| scope | a slice, on the issue | issue body: `## Outcome`, `## Boundary`, `## Depends on` |
+| scope | a slice, on the issue | issue body: `## Outcome`, `## Boundary`, plus linked `blocked_by` edges |
 | spec | the change, in full | `.ai/specs/YYYY-MM-DD-HHMMSS-<topic>-design.md` |
 | plan | the run, split into tasks | `.ai/plans/YYYY-MM-DD-HHMMSS-<name>/00-index.md` + `SEAL.sha256` |
 | build | code and a PR | the repository |
@@ -67,12 +67,12 @@ Rules:
   writes it. A default applied in code would make a chosen value indistinguishable from an
   unchosen one.
 - **`list` orders the frontier by priority**, urgent first, then by issue number so two items
-  of equal priority have a stable order. It orders what is already unblocked; it never
-  promotes an issue whose `## Depends on` names open work.
+  of equal priority have a stable order. It orders what is already unblocked and never
+  promotes an issue with an open linked blocker.
 - **A blocked issue cannot enter the spec or plan rung.** The gate refuses an open-blocker
   issue on `move` to `agent:spec` or `agent:plan`. It also refuses on `publish-spec --issue`,
-  on `revise-spec`, and on `claim` with a named issue at either rung. A blocker is open work
-  named in a `Depends on` or `Blocked by` body section, or an open linked `blocked_by` dependency.
+  on `revise-spec`, and on `claim` with a named issue at either rung. A blocker is
+  an open linked `blocked_by` dependency. Linked edges are the only dependency source.
   The refusal exits 1 and names each open blocker and the fix: wait, or close
   the blocker. A failed blocker read exits 2 and writes nothing.
 - **No `reconcile` repair.** Setting a priority is a scheduling judgement, which `reconcile`
@@ -103,7 +103,7 @@ Rules:
 |---|---|---|---|
 | ticket | `agent:spec` | `intent-to-scopes`, triage router | body has `## Outcome` + `## Boundary`, or a triage marker; one `kind:` label; no **ready** spec file names the issue yet (a draft may return here) |
 | `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), or `spec-to-issue` after `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
-| `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, and its `issue:` matches |
+| `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, its `issue:` matches, and a `<!-- spec: … -->` marker is on the issue |
 | `agent:build` | closed | `executing-plans` | `close --reason done` with `--pr` or `--branch` evidence |
 | `agent:plan` | `agent:spec` | `reconcile` | the recovered file is a draft |
 | `agent:build` | `agent:plan` | `reconcile`, or `executing-plans` and `subagent-driven-development` | the plan directory is gone, or `SEAL.sha256` does not verify |
@@ -129,7 +129,7 @@ open and the run names it. All reads happen before the first write, so a failed
 read exits 2 and writes nothing. A dry run applies both rules, prints the same
 close lines, and writes nothing.
 
-`agent:build` is unreachable without a sealed plan. That is the requirement "an implementation plan must exist for each spec", expressed as a check rather than a promise.
+`agent:build` is unreachable without a sealed plan and a published spec marker. That is the requirement "an implementation plan must exist for each spec", expressed as a check rather than a promise.
 
 ## Tracker writes
 
@@ -167,8 +167,8 @@ An edge between two issues goes through it as well:
   tracker, posts the edge, and reads the edge back. With `--parent`, the id is the
   child's, the post lands on the parent, and the read-back lists its children.
   A write that did not land exits 3.
-  The frontier does not move: `list` still hides an issue whose `## Depends on` names
-  open work, and `link` writes no body line. Containment and order stay separate.
+  The frontier does not move: `list` still hides an issue with an open linked blocker,
+  and `link` writes no body line. Containment and order stay separate.
 - **The spec lives in one directory.** `publish-spec` and `move --spec` refuse a file outside
   the directory `ai-path` owns. They also accept the main checkout's copy when a worktree
   resolves to it. `--outside-reason TEXT` accepts a file where it is and prints the reason.
@@ -296,7 +296,7 @@ inserts it under `work`, then reads the comment back. It refuses when the file d
 issue, when the claim was made at another rung, or when no claim comment exists. The label and the
 file frontmatter stay the machine contract; the comment is the human record.
 
-`list` hides any issue whose `## Depends on` names still-open work. That is the frontier, not a suggestion.
+`list` hides any issue with an open linked blocker. That is the frontier, not a suggestion.
 
 A claim has a time to live, `WORK_QUEUE_CLAIM_TTL_HOURS`, default 24. `verify` reports a claim
 past it as V17. `reconcile` leaves that finding alone, because two runners on one issue is

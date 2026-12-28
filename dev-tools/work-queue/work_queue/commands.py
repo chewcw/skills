@@ -66,7 +66,9 @@ def cmd_list(args, dry):
         names = issue["labels"]
         if stage not in names:
             continue
-        deps = gates.deps_in_body(issue.get("body") or "")
+        deps = tracker.get().linked_blockers(issue["number"])
+        if deps is None:
+            errors.envfail(f"could not read the blockers of #{issue['number']}")
         # An issue with an open blocker is not in the frontier, so it is not listed.
         if [d for d in deps if d in open_numbers]:
             continue
@@ -521,7 +523,9 @@ def _frontier_rows(stage):
     for issue in issues:
         if stage not in issue["labels"]:
             continue
-        deps = gates.deps_in_body(issue.get("body") or "")
+        deps = tracker.get().linked_blockers(issue["number"])
+        if deps is None:
+            errors.envfail(f"could not read the blockers of #{issue['number']}")
         if [d for d in deps if d in open_numbers]:
             continue
         rows.append(
