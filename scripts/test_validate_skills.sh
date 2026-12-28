@@ -408,6 +408,11 @@ printf '%s\n' '# Release contract' > "$tmp/skills/ship/ship/references/release-c
 mkdir -p "$tmp/skills/ship/ship/scripts"
 cp "$here/../skills/ship/ship/scripts/verify_release.py" "$tmp/skills/ship/ship/scripts/verify_release.py"
 cp "$here/../skills/ship/ship/scripts/test_verify_release.py" "$tmp/skills/ship/ship/scripts/test_verify_release.py"
+printf '%s\n' 'Hand cleanup to branch-cleanup.' >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' '**If branch-cleanup is not installed**, run `scripts/cleanup_worktree.py` with `--delete-branch`.' >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' 'After a merge is reported: `branch-cleanup`.' >> "$tmp/skills/ship/ship/SKILL.md"
+mkdir -p "$tmp/skills/ship/ship/scripts"
+cp "$here/../skills/ship/ship/scripts/cleanup_worktree.py" "$tmp/skills/ship/ship/scripts/cleanup_worktree.py"
 
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-to-issue/SKILL.md"
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-from-issue/SKILL.md"
@@ -835,6 +840,27 @@ for pair in \
   run_gate
   check "missing cleanup needle fails the gate: $needle" "$code" "1"
   check_contains "failure names the lost cleanup needle: $needle" "$out" "$needle"
+done
+reset_gate
+restore
+
+# Ship cleanup handoff contracts fail when a token is lost.
+echo "ship cleanup contracts"
+reset_gate
+for pair in \
+  "ship/ship/SKILL.md|Hand cleanup to branch-cleanup." \
+  "ship/ship/SKILL.md|branch-cleanup" \
+  "ship/ship/SKILL.md|If branch-cleanup is not installed" \
+  "ship/ship/SKILL.md|scripts/cleanup_worktree.py" \
+  "ship/ship/SKILL.md|--delete-branch" \
+  "ship/ship/SKILL.md|After a merge is reported:"; do
+  file=${pair%%|*}
+  needle=${pair#*|}
+  restore
+  drop_needle "$file" "$needle"
+  run_gate
+  check "missing ship cleanup needle fails the gate: $needle" "$code" "1"
+  check_contains "failure names the lost ship cleanup needle: $needle" "$out" "$needle"
 done
 reset_gate
 restore

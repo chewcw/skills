@@ -516,6 +516,12 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "version_file_pattern",
             "release_command",
             "UNKNOWN",
+            "Hand cleanup to branch-cleanup.",
+            "branch-cleanup",
+            "If branch-cleanup is not installed",
+            "scripts/cleanup_worktree.py",
+            "--delete-branch",
+            "After a merge is reported:",
         ],
         "references/pr-format.md": [
             "## What",
