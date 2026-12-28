@@ -30,6 +30,7 @@ USAGE = {
     "chronicle": "chronicle --issue N --step revalidate|plan-sealed --detail key=value [--detail key=value]",
     "edit-body": "edit-body --issue N --body-file F",
     "sync-spec": "sync-spec --spec F [--outside-reason TEXT]",
+    "verify-spec-sync": "verify-spec-sync --spec F [--outside-reason TEXT]",
     "publish-spec": "publish-spec --spec F (--new --kind K --priority P | --issue N [--kind K] [--priority P]) [--topic T] [--label L] [--outside-reason TEXT]",
     "recover-spec": "recover-spec --issue N [--write]",
     "revise-spec": "revise-spec --issue N --spec PATH --reason TEXT",
@@ -98,6 +99,7 @@ DISPATCH["comment"] = commands.cmd_comment
 DISPATCH["chronicle"] = commands.cmd_chronicle
 DISPATCH["edit-body"] = commands.cmd_edit_body
 DISPATCH["sync-spec"] = commands.cmd_sync_spec
+DISPATCH["verify-spec-sync"] = commands.cmd_verify_spec_sync
 DISPATCH["publish-spec"] = commands.cmd_publish_spec
 DISPATCH["recover-spec"] = commands.cmd_recover_spec
 DISPATCH["move"] = commands.cmd_move

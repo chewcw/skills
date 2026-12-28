@@ -144,19 +144,34 @@ def gate_passed(path):
     return verdict.strip() == "passed"
 
 
-def gate_spec_location(path, reason=""):
-    """A spec belongs in the directory `ai-path` owns."""
+def _outside_specs(path):
+    """The specs directory when `path` sits outside it, else None."""
     target = Path(path).resolve()
     specs = Path(artefacts.resolved("specs", ".ai/specs")).resolve()
     if target.is_relative_to(specs):
-        return
-    if reason:
-        errors.warn(f"spec {path} is outside {specs}; accepted for: {reason}")
-        return
-    errors.die(
+        return None
+    return specs
+
+
+def location_problem(path, reason=""):
+    """The outside-specs refusal text for `path`, or "" when it may sit there."""
+    specs = _outside_specs(path)
+    if specs is None or reason:
+        return ""
+    return (
         f"spec {path} is outside the specs directory {specs}; move it there, "
         "or pass --outside-reason TEXT to accept it where it is"
     )
+
+
+def gate_spec_location(path, reason=""):
+    """A spec belongs in the directory `ai-path` owns."""
+    problem = location_problem(path, reason)
+    if problem:
+        errors.die(problem)
+    specs = _outside_specs(path)
+    if specs is not None and reason:
+        errors.warn(f"spec {path} is outside {specs}; accepted for: {reason}")
 
 
 def gate_spec_file(path, n):

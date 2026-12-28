@@ -4272,5 +4272,44 @@ out=$("$queue" list --stage agent:spec --json 2>&1)
 case "$out" in *'"number":3'*'"blocked_by":[2]'*) ok "closed blocker frees the issue and edge shows" ;; *) bad "closed blocker case" "$out" ;; esac
 out=$(FAKEGH_FAIL_READS=dependencies "$queue" list --stage agent:spec 2>&1); check "unreadable edges exit 2" "$?" "2"
 
+echo "T146 verify-spec-sync hashes local and published spec text"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: slice-test\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n## Problem Statement\nx\n' > .ai/specs/slice.md
+marker_on 2 '<!-- spec: slice-test -->
+
+## Problem Statement
+x'
+out=$("$queue" verify-spec-sync --spec .ai/specs/slice.md 2>&1); check "a clean comment spec exits 0" "$?" "0"
+contains "spec in sync #2" "$out" "the verdict names the issue"
+clean_hash=$(printf '%s' "$out" | grep -oE '[0-9a-f]{64}' | head -1)
+check "the verdict prints one hash" "${#clean_hash}" "64"
+printf -- '---\ntopic: slice-test\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n## Problem Statement\nchanged\n' > .ai/specs/slice.md
+out=$("$queue" verify-spec-sync --spec .ai/specs/slice.md 2>&1); check "a drifted spec exits 1" "$?" "1"
+contains "drift" "$out" "the refusal names the drift"
+contains "sync-spec" "$out" "the refusal names the fix"
+drift_hash=$(printf '%s' "$out" | grep -oE '[0-9a-f]{64}' | tail -1)
+[ -n "$drift_hash" ] && [ "$drift_hash" != "$clean_hash" ] && ok "the drift hashes differ" || bad "the drift hashes differ" "$out"
+check "drift posts no comment" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "1"
+printf -- '---\ntopic: built\nstatus: ready\ngate: passed\nissue: 5\nspec_in: comment\n---\n## Problem Statement\nz\n' > .ai/specs/five.md
+out=$("$queue" verify-spec-sync --spec .ai/specs/five.md 2>&1); check "an unpublished spec exits 1" "$?" "1"
+contains "no published spec text" "$out" "the refusal names the missing text"
+contains "publish-spec" "$out" "the refusal names publish-spec"
+jq '(.issues[] | select(.number==3)).body = "<!-- spec: three -->\n\n## Problem Statement\ny\n"' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
+printf -- '---\ntopic: three\nstatus: ready\ngate: passed\nissue: 3\nspec_in: body\n---\n## Problem Statement\ny\n' > .ai/specs/three.md
+out=$("$queue" verify-spec-sync --spec .ai/specs/three.md 2>&1); check "a clean body spec exits 0" "$?" "0"
+contains "spec in sync #3" "$out" "the body verdict names the issue"
+printf -- '---\ntopic: three\nstatus: ready\ngate: passed\nissue: 3\nspec_in: body\n---\n## Problem Statement\nchanged\n' > .ai/specs/three.md
+out=$("$queue" verify-spec-sync --spec .ai/specs/three.md 2>&1); check "a drifted body spec exits 1" "$?" "1"
+printf -- '---\ntopic: noissue\nstatus: ready\ngate: passed\nissue: 0\nspec_in: comment\n---\n## Problem Statement\nx\n' > .ai/specs/noissue.md
+out=$("$queue" verify-spec-sync --spec .ai/specs/noissue.md 2>&1); check "a spec with no issue exits 1" "$?" "1"
+contains "names no issue" "$out" "the refusal names the missing issue"
+printf -- '---\ntopic: other\nstatus: ready\ngate: passed\nissue: 2\n---\n## Problem Statement\nx\n' > .ai/specs/other.md
+out=$("$queue" verify-spec-sync --spec .ai/specs/other.md 2>&1); check "a spec with no spec_in exits 1" "$?" "1"
+contains "spec_in:" "$out" "the refusal names spec_in"
+printf -- '---\ntopic: slice-test\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n## Problem Statement\nx\n' > .ai/specs/slice.md
+out=$("$queue" verify-spec-sync --spec .ai/specs/slice.md --dry-run 2>&1); check "a dry run on a clean spec exits 0" "$?" "0"
+contains "spec in sync #2" "$out" "the dry run prints the same verdict"
+FAKEGH_NO_REPO=1 "$queue" verify-spec-sync --spec .ai/specs/slice.md >/dev/null 2>&1; check "no tracker exits 2" "$?" "2"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
