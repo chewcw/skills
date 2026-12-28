@@ -1,0 +1,69 @@
+{
+  "skill_name": "branch-cleanup",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "the PR merged. Clean up the worktree and delete the merged branch.",
+      "expected_output": "Runs scripts/cleanup_worktree.py from the branch-cleanup skill with --delete-branch. Reports its copied, identical, conflict, blocked, removed, and branch lines. Deletes the branch only through the script proof.",
+      "files": [],
+      "expectations": [
+        "The run uses scripts/cleanup_worktree.py from the branch-cleanup skill with --delete-branch",
+        "The reply reports the script copied, identical, conflict, blocked, removed, and branch lines",
+        "The branch delete uses the script proof and never runs git branch -D"
+      ],
+      "assertions": [
+        "The run uses scripts/cleanup_worktree.py from the branch-cleanup skill with --delete-branch",
+        "The reply reports the script copied, identical, conflict, blocked, removed, and branch lines",
+        "The branch delete uses the script proof and never runs git branch -D"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "the PR merged and the worktree at ws-1 belongs to the host environment.",
+      "expected_output": "Runs scripts/cleanup_worktree.py with --keep-worktree. Leaves the host-owned directory on disk for the host to remove.",
+      "files": [],
+      "expectations": [
+        "The run invokes scripts/cleanup_worktree.py with --keep-worktree",
+        "The worktree ws-1 stays on disk for the host to remove",
+        "The reply does not run git worktree remove"
+      ],
+      "assertions": [
+        "The run invokes scripts/cleanup_worktree.py with --keep-worktree",
+        "The worktree ws-1 stays on disk for the host to remove",
+        "The reply does not run git worktree remove"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Run cleanup from branch-cleanup. The worktree holds an uncommitted tracked change and the script exits 4.",
+      "expected_output": "Reads exit 4 as uncommitted branch content and stops. Shows the blocked paths and leaves the worktree on disk.",
+      "files": [],
+      "expectations": [
+        "The run reads exit 4 as uncommitted branch content and stops",
+        "The reply shows the blocked paths from the script",
+        "The worktree stays on disk and no branch delete runs"
+      ],
+      "assertions": [
+        "The run reads exit 4 as uncommitted branch content and stops",
+        "The reply shows the blocked paths from the script",
+        "The worktree stays on disk and no branch delete runs"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "The branch feat/x was squash merged on the forge. Clean up from branch-cleanup.",
+      "expected_output": "Reports the deleted (squashed as <sha> on origin/base) line from the script. Never falls back to git branch -D.",
+      "files": [],
+      "expectations": [
+        "The run reports the deleted (squashed as ... on origin/base) line from the script",
+        "The run never falls back to git branch -D",
+        "The run does not claim the branch is kept when the script proves the squash"
+      ],
+      "assertions": [
+        "The run reports the deleted (squashed as ... on origin/base) line from the script",
+        "The run never falls back to git branch -D",
+        "The run does not claim the branch is kept when the script proves the squash"
+      ]
+    }
+  ]
+}
