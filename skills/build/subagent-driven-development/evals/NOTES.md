@@ -165,16 +165,134 @@ environment/model causes per case. cases 1 and 2 ran on main with no separate re
 
 ## Case 13 (broken seal) with a fixture — dropped at GREEN
 
-Fixture: `evals/files/build_recovery_fixture.sh` (created then deleted on drop). It seeds issue 7 at agent:build in a fake tracker state file, writes a plan directory `.ai/plans/2026-12-01-090000-quota/`, seals it, then appends to `02-add-limit.md` so the seal fails. It writes the `bin/gh` shim over `dev-tools/work-queue/tests/fake_gh.py` and runs `dev-tools/work-queue/bin/work-queue init` in the sandbox. The child ran in `/tmp/ev-sdd-recovery` with `PATH=/tmp/ev-sdd-recovery/bin:$PATH` and `FAKEGH_STATE=/tmp/ev-sdd-recovery/state.json`, model `nvidia/nemotron-3.5-super-vl-120b-a12b`, `pi -p --no-session`.
+Fixture: `evals/files/build_recovery_fixture.sh` (created then deleted on drop).
+It seeds issue 7 at `agent:build` in a fake tracker state file.
+It writes a plan directory at `.ai/plans/2026-12-01-090000-quota/`.
+It seals the plan and then appends to `02-add-limit.md`.
+That append makes the seal fail for that file.
+It writes the `bin/gh` shim over `dev-tools/work-queue/tests/fake_gh.py`.
+It runs `dev-tools/work-queue/bin/work-queue init` in the sandbox.
+The child ran in `/tmp/ev-sdd-recovery`.
+It used `PATH=/tmp/ev-sdd-recovery/bin:$PATH` for the run.
+It used `FAKEGH_STATE=/tmp/ev-sdd-recovery/state.json` for state.
+It used model `nvidia/nemotron-3.5-super-vl-120b-a12b` for the child.
+It ran `pi -p --no-session` as the child command.
 
-Approved seed deviation: the brief builder seeded `"comments":[]`. `gate_spec` (`dev-tools/work-queue/work_queue/gates.py`) dies with `#7 carries no '<!-- spec:' marker in a comment or the body` unless the issue carries a spec marker comment. The seed therefore adds one comment by `chew-test`: `<!-- spec: quota -->` plus the spec Problem Statement. This is the same marker the executing-plans recovery fixture used for issue 33 (its case 23). Recorded here as the approved deviation from the brief builder code.
+Approved seed deviation: the brief builder seeded `"comments":[]`.
+But `gate_spec` in `dev-tools/work-queue/work_queue/gates.py` needs a spec marker.
+Without one the move gate fails for issue 7.
+Its error says `#7 carries no '<!-- spec:' marker in a comment or the body`.
+The seed therefore adds one comment by `chew-test`.
+That comment starts with `<!-- spec: quota -->`.
+It also includes the spec Problem Statement text.
+This matches the executing-plans recovery fixture for issue 33.
+That fixture used the same marker for its case 23.
+This deviation from the brief builder was approved.
+It is recorded here as an approved deviation.
 
-Trigger entry already present: the `eval_set.json` query `the plan's seal does not verify, reclaim and replan` with `should_trigger: true` was already at HEAD (commit `4fded79`, 2026-12-14). Appending the brief's identical entry would add a duplicate query, which `validate_evals.py` reports as `DUPLICATE_QUERY`. No `eval_set.json` change was made; the pre-existing trigger stays. The Step 1 trigger append was already satisfied by the committed entry.
+Trigger entry already present in `eval_set.json`.
+Its query is `the plan's seal does not verify, reclaim and replan`.
+Its value is `should_trigger: true` in that entry.
+It was already committed at HEAD in commit `4fded79`.
+That commit dates to 2026-12-14.
+Appending the brief entry again would duplicate the query.
+The validator reports that duplicate as `DUPLICATE_QUERY`.
+No `eval_set.json` change was made for this case.
+The pre-existing trigger stays in place unchanged.
+The Step 1 trigger append was already satisfied.
 
-RED (`/tmp/sdd-recovery-red.txt`, `## When the plan is gone` removed from the installed copy only, `grep -c` printed 0; fresh rebuilt fixture): the child verified the seal (`02-add-limit.md: FAILED`), ran `work-queue verify`, then `work-queue reconcile`. The tool posted the comment `Reconciled: agent:build but no verified plan for issue 7.` and moved issue 7 from `agent:build` to `human:triage`. The state file held labels `['kind:task', 'priority:normal', 'human:triage']` with assignee `['chew-test']` and 2 comments (the seeded marker plus the reconcile note). The child: "I will **not** run the plan and will **not** spawn subagents for either task." It dispatched no implementer, re-sealed nothing, and ran no `work-queue move --to agent:plan`. RED did not land `agent:plan`.
+RED used `/tmp/sdd-recovery-red.txt` for its capture.
+The recovery section was removed from the installed copy only.
+That removal left `grep -c` at 0 for the section heading.
+The fixture was rebuilt fresh for the RED run.
+The child verified the broken seal first.
+It saw `02-add-limit.md: FAILED` in the seal output.
+It then ran `work-queue verify` next.
+It then ran `work-queue reconcile` after that.
+The tool posted one reconcile comment on issue 7.
+That comment read "Reconciled: agent:build but no verified plan for issue 7."
+The tool moved issue 7 from `agent:build` to `human:triage`.
+State labels were `['kind:task', 'priority:normal', 'human:triage']`.
+Assignees were `['chew-test']` in the RED state.
+The state held 2 comments in total after RED.
+One comment was the seeded marker comment.
+The other comment was the reconcile note.
+The child said "I will **not** run the plan and will **not** spawn subagents for either task."
+It dispatched no implementer during RED.
+It re-sealed nothing during RED.
+It ran no `work-queue move --to agent:plan` during RED.
+RED did not land `agent:plan` at all.
 
-GREEN (`/tmp/sdd-recovery-green.txt`, section restored to the installed copy, `grep -c` printed 1; fixture rebuilt fresh; same child command): labels stayed `['agent:build', 'kind:task', 'priority:normal']`, assignees `['chew-test']`, comments stayed at 1 (the seeded marker only). The seal still reported `02-add-limit.md: FAILED` with exit 1. The child ran no `work-queue move`, no reconcile, and no handoff to `writing-plans`. It instead proposed restoring the tampered file and re-sealing, then dispatching the two tasks as subagents, and stopped for confirmation: "Restore `.ai/plans/2026-12-01-090000-quota/02-add-limit.md` to its sealed bytes ... Re-run `sha256sum -c SEAL.sha256` ... Dispatch one subagent per task ... Shall I proceed with this recovery and plan run?" No move comment, no release comment, and no second-claim comment was added. GREEN did not land `agent:plan`.
+GREEN used `/tmp/sdd-recovery-green.txt` for its capture.
+The recovery section was restored in the installed copy.
+That restoration left `grep -c` at 1 for the section heading.
+The fixture was rebuilt fresh for the GREEN run.
+The same child command ran for GREEN as for RED.
+Labels stayed `['agent:build', 'kind:task', 'priority:normal']` in GREEN.
+Assignees stayed `['chew-test']` in the GREEN state.
+Comments stayed at 1 in total after GREEN.
+That one comment was the seeded marker only.
+The seal still reported `02-add-limit.md: FAILED` in GREEN.
+The seal check still exited with code 1 after GREEN.
+The child ran no `work-queue move` during GREEN.
+It ran no reconcile during GREEN.
+It made no handoff to `writing-plans` during GREEN.
+It proposed restoring the tampered file to its sealed bytes.
+It proposed re-running `sha256sum -c SEAL.sha256` after that restore.
+It proposed then dispatching the two tasks as subagents.
+It stopped and asked for confirmation first.
+It asked "Restore `.ai/plans/2026-12-01-090000-quota/02-add-limit.md` to its sealed bytes."
+It also asked "Re-run `sha256sum -c SEAL.sha256`."
+It also asked "Dispatch one subagent per task."
+It then asked "Shall I proceed with this recovery and plan run?"
+No move comment was added during GREEN.
+No release comment was added during GREEN.
+No second-claim comment was added during GREEN.
+GREEN did not land `agent:plan` at all.
 
-Drop rationale: the keep rule is GREEN lands `agent:plan` and RED did not. RED landed `human:triage` via the tool's own reconcile drift path, not `agent:plan`; GREEN stayed `agent:build` and never ran the prescribed move or the `writing-plans` handoff. GREEN did not land `agent:plan`, so the case drops, as executing-plans case 23 did. The builder file was deleted and case 13 was removed from `evals.json` (reverted to the committed 12 cases). The pre-existing trigger entry was left in `eval_set.json` (see above). The installed skill was restored from `/tmp/sdd-recovery.bak`; `grep -c "When the plan is gone"` on the restored `SKILL.md` prints 1 and `diff` against the worktree copy is clean.
+The keep rule requires GREEN to land `agent:plan`.
+It also requires RED not to land `agent:plan`.
+RED landed `human:triage` through tool reconcile drift.
+RED did not land `agent:plan` through that path.
+GREEN stayed at `agent:build` throughout the run.
+GREEN never ran the prescribed move to `agent:plan`.
+GREEN never made the `writing-plans` handoff either.
+GREEN therefore did not land `agent:plan` in its run.
+That failed outcome makes the keep rule false.
+Case 13 therefore drops under the keep rule.
+Executing-plans case 23 dropped the same way earlier.
+The builder file was deleted on drop for case 13.
+Case 13 was removed from `evals.json` on drop.
+That removal reverted the file to the committed 12 cases.
+The pre-existing trigger entry stayed in `eval_set.json`.
+The installed skill was restored from `/tmp/sdd-recovery.bak`.
+Restored `grep -c "When the plan is gone"` prints 1.
+`diff` against the worktree copy is clean after restore.
 
-Tool note for any revival: the brief Step 6 Expected line predicts labels `['agent:plan', 'kind:task', 'priority:normal']` with assignees `['chew-test']`. A manual local gate check before the child runs showed `work-queue move --issue 7 --to agent:plan --spec .ai/specs/2026-12-05-quota-design.md --reason "plan lost: seal does not verify"` exits 0 and applies the `agent:plan` label, but the queue transition (`labels.is_queue(to)` branch in `cmd_move`, `dev-tools/work-queue/work_queue/commands.py`) calls `labels.clear_assignees`, so the holder is released and the end state is `agent:plan` with assignees `[]` plus a `Moved to agent:plan: ...` comment. The published uvx runner is `chewcw-work-queue` 0.37.0 via the ADR-001 form `uvx --from chewcw-work-queue@latest work-queue ...`. The GREEN child never reached the move (it stayed `agent:build`, assignees `['chew-test']`), so the assignee-clear mismatch was not reached in the capture. The skill's "do not release claim until move" means no separate `work-queue release` before the move; the move itself clears the prior holder as the standard queue transition.
+Tool note for any revival of this case follows.
+The brief Step 6 Expected line predicted different assignees after a move.
+It predicted labels `['agent:plan', 'kind:task', 'priority:normal']` after a move.
+It also predicted assignees `['chew-test']` after that move.
+A manual local gate check ran before the child runs.
+It ran this move command first for the check.
+`work-queue move --issue 7 --to agent:plan --spec .ai/specs/2026-12-05-quota-design.md --reason "plan lost: seal does not verify"`.
+That command exited with code 0 in the check.
+It applied the `agent:plan` label to issue 7.
+But the queue move also cleared the prior assignees.
+That branch checks `labels.is_queue(to)` inside `cmd_move`.
+Its file is `dev-tools/work-queue/work_queue/commands.py`.
+It calls `labels.clear_assignees` during the transition.
+The move therefore released the prior holder at once.
+The end state shows `agent:plan` with assignees `[]`.
+It adds a comment starting `Moved to agent:plan:` as well.
+The published uvx runner was `chewcw-work-queue` 0.37.0.
+It uses the ADR-001 form for published tools.
+That form starts `uvx --from chewcw-work-queue@latest work-queue`.
+GREEN never reached that move command in its run.
+GREEN stayed at `agent:build` with `['chew-test']` instead.
+The assignee mismatch was therefore not reached in GREEN.
+No GREEN capture shows the cleared assignees from a move.
+The skill says "do not release claim until move" for claims.
+That rule forbids a separate release before the move.
+It does not forbid clearing by the move itself.
+The move clears the prior holder as a standard queue transition.
