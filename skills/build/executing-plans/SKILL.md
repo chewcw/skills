@@ -6,11 +6,11 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg via uv
 
 # Executing Plans
 
-Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in reply.
+Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A rendered block is chat text to print.
 
 ## Defaults
 
-Every question names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]`.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
@@ -22,12 +22,12 @@ Load plan index and one task file at a time. Choose workspace. Execute all tasks
 
 **Announce at start:** "I'm using executing-plans skill to implement this plan."
 
-Read project glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in reports. If glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write glossary here.
+Read glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in reports. If glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write glossary here.
 
 ## Entry gate
 
 - Search session and repo first for plan dir (`00-index.md`) or issue number at `agent:build`. Read session aim, claim output, or single plan dir naming issue.
-- With a named input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report. State it for the plan pick too.
+- With an input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report. State it for the plan pick too.
 - With zero or several candidates, stop and ask: "Which plan should I run? Give me plan dir or the issue number." Do not move on until you get it. Do not pick one.
 
 ## Claim first
@@ -49,7 +49,7 @@ parked, never fixed in this branch.
 
 ### Plan facts
 
-Plan states facts about live repo. Another branch can spend number or delete file before Task 1. Re-read them. `subagent-driven-development` runs this step.
+Plan states facts about repo. Another branch can spend number or delete file before Task 1. Re-read them. `subagent-driven-development` runs this step.
 
 Four questions, one command each. Compare every answer with what plan states.
 
@@ -61,9 +61,9 @@ git ls-tree -r --name-only HEAD && git grep -n '<symbol>'
 ```
 
 - Tags: list series of tool the plan names. Number on origin is spent.
-- Registry: print published version. A spent number can be published anyway.
-- Merge state: `base` not ancestor of default branch is stale.
-- Files and symbols: every path and symbol task names must resolve at HEAD.
+- Registry: print published version. A spent number can be published.
+- Merge state: `base` not ancestor of branch is stale.
+- Files and symbols: path and symbol task names must resolve at HEAD.
 
 Plan states bump kind, not a number. Two cases need this step. Older plan states a number. A release task resolves its number at run time. Re-read tag list before the cut.
 
@@ -77,18 +77,18 @@ A mismatch splits two ways.
 A spent number is neither. Stop and report it, so the release task can resolve a new one.
 Never retag, delete a tag, or republish. Do not reuse a spent number.
 
-If `00-index.md` has non-zero `issue:`, claim it first:
+If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), claim it before touching code:
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
 ```
 
-Exit 1 means another runner holds it. Stop. `claim` prints plan directory. If it disagrees with handed plan, stop and ask. Two plans, one issue: drift. `uvx --from chewcw-work-queue@latest work-queue verify` reports it.
+Exit 1 means another runner holds it. Stop. `claim` prints the plan directory. If that directory disagrees with the plan you were handed, stop and ask. Two plans for one issue is drift. `uvx --from chewcw-work-queue@latest work-queue verify` will report it.
 
 After the claim, make sure the plan matches the code.
 
 - Read `spec:` and `base:` from `00-index.md`.
-- Run `spec-revalidate` against spec `spec:` names.
+- Run the `spec-revalidate` skill against the spec `spec:` names.
 - Post the entry the drift result names. Drift owns the exact chronicle call per class.
 - Stop when the report needs an answer from the user.
 
@@ -144,7 +144,7 @@ Never re-seal a plan that is gone.
 
 ### Step 1: Choose the Workspace
 
-Decide where this plan's code gets written **before** touching a file. This skill defines one question with three answers. Every agent asks it the same way.
+Decide where this plan's code gets written **before** touching a file. This skill defines one question with three answers.
 
 **Never start implementation on `main` / `master` / `develop` without your human partner's explicit consent.**
 
@@ -178,7 +178,7 @@ ROOT=$(git rev-parse --show-toplevel)
 ```
 
 `GIT_DIR != GIT_COMMON` is true inside a **submodule**. Before treating
-that as an existing worktree, verify:
+that as a worktree, verify:
 
 ```bash
 git rev-parse --show-superproject-working-tree 2>/dev/null   # any output = submodule, not a worktree
@@ -191,7 +191,7 @@ A submodule is a repo checkout for this skill's purposes — you still ask.
 Render this block in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation`, passing `root`, `branch`, `branch_name`, and `state`. Do not add, drop, merge, or reword an option. If unclear, ask once more about the answer. Do not repeat the whole block.
 A saved handoff answer never reaches this step. The Step 1.0 row above sends that run to Step 1.3.
 
-Get every slot from Step 1.1 yourself. Never ask the human for a slot. Say it with the ask: silence on a dirty tree stops, it does not consent.
+Get every slot from Step 1.1. Never ask the human for a slot. Say it with the ask: silence on a dirty tree stops, it does not consent.
 
 Default: option 2, a new branch in place.
 
