@@ -3,6 +3,7 @@
 Kept in one module so the dispatch table in cli.py stays a table.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -1426,6 +1427,181 @@ def cmd_edit_body(args, dry) -> int:
     return 0
 
 
+def _marked_spec(path, outside_reason):
+    """Build the marked spec text for `path`, or say why it cannot be built.
+
+    Returns (issue, spec_in, marked, problem). The problem string is empty
+    when the inputs pass. The checks and refusal texts are the ones
+    `sync-spec` has always used, in the same order.
+    """
+    issue = ""
+    spec_in = ""
+    marked = ""
+    problem = gates.location_problem(path, outside_reason)
+    if problem:
+        return issue, spec_in, marked, problem
+    if outside_reason:
+        gates.gate_spec_location(path, outside_reason)
+    if not Path(path).is_file():
+        return issue, spec_in, marked, f"no such spec file: {path}"
+    issue = artefacts.frontmatter_field(path, "issue")
+    if not issue or issue in ("0", "none"):
+        return issue, spec_in, marked, f"spec at {path} names no issue; sync needs an issue: field"
+    if not issue.isdigit():
+        return issue, spec_in, marked, f"spec issue field is not a number: {issue}"
+    spec_in = artefacts.frontmatter_field(path, "spec_in")
+    if spec_in not in ("body", "comment"):
+        return issue, spec_in, marked, f"spec at {path} is not published in an issue body or comment (spec_in: {spec_in or 'missing'})"
+    topic = artefacts.frontmatter_field(path, "topic")
+    if not topic:
+        return issue, spec_in, marked, f"spec has no 'topic': {path}"
+    body = _normalize_spec_for_sync(artefacts.body_without_frontmatter(path), int(issue))
+    if not artefacts.first_heading(body):
+        return issue, spec_in, marked, f"spec body has no heading: {path}"
+    marked = "<!-- spec: " + topic + " -->\n\n" + body
+    if len(marked.encode()) > 65536:
+        return issue, spec_in, marked, f"marked spec is {len(marked.encode())} bytes; the limit is 65536 bytes: {path}"
+    return issue, spec_in, marked, ""
+
+
+def _spec_sync_hash(text, issue):
+    """SHA-256 over the UTF-8 bytes of the normalized text for one side."""
+    canonical = _normalize_spec_for_sync(text, int(issue))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def _spec_sync_state(path, outside_reason):
+    """Compare the local marked spec with the published text, writing nothing.
+
+    Returns (state, issue, detail, local_hash, published_hash). State is
+    one of clean, drift, unpublished, or problem. An unreadable issue or
+    comment read exits 2, as `sync-spec` does today.
+    """
+    issue, spec_in, marked, problem = _marked_spec(path, outside_reason)
+    if problem:
+        return "problem", issue, problem, "", ""
+    local_hash = _spec_sync_hash(marked, issue)
+    tracker.get().preflight()
+    if spec_in == "comment":
+        bodies = tracker.get().comment_bodies(issue)
+        if bodies is None:
+            errors.envfail(f"could not read the comments of #{issue}")
+        newest = ""
+        for text in bodies:
+            if text.startswith(gates.SPEC_MARK):
+                newest = text
+        if not newest:
+            return "unpublished", issue, f"#{issue} carries no published spec text", local_hash, ""
+        published = newest
+    else:
+        current = tracker.get().get_issue(int(issue))
+        if current is None:
+            errors.envfail(f"could not read #{issue}")
+        published = current.get("body") or ""
+        if not published.lstrip().startswith(gates.SPEC_MARK):
+            return "unpublished", issue, f"#{issue} carries no published spec text", local_hash, ""
+    published_hash = _spec_sync_hash(published, issue)
+    if local_hash == published_hash:
+        return "clean", issue, f"spec in sync #{issue} (sha256: {local_hash})", local_hash, published_hash
+    detail = (
+        f"spec drift for #{issue}: published sha256:{published_hash} "
+        f"local sha256:{local_hash}; run work-queue sync-spec --spec {path} to sync it"
+    )
+    return "drift", issue, detail, local_hash, published_hash
+
+
+def cmd_verify_spec_sync(args, dry) -> int:
+    path = _opt(args, "--spec") or ""
+    outside_reason = _opt(args, "--outside-reason")
+    _unknown(args, {"--spec", path, "--outside-reason", outside_reason})
+    if not path:
+        errors.die("usage: work-queue verify-spec-sync --spec F [--outside-reason TEXT]")
+    if not Path(path).is_file():
+        errors.die(f"no such spec file: {path}")
+    state, issue, detail, local_hash, published_hash = _spec_sync_state(path, outside_reason)
+    if state == "problem":
+        errors.die(detail)
+    if state == "unpublished":
+        errors.die(f"{detail}; publish the spec first: work-queue publish-spec --spec {path}")
+    if state == "drift":
+        errors.die(detail)
+    if state == "clean":
+        print(detail)
+        return 0
+    errors.die(f"unknown spec sync state '{state}'; refusing to report success")
+
+
+def cmd_verify_slice(args, dry) -> int:
+    n = _opt(args, "--issue")
+    spec = _opt(args, "--spec")
+    plan = _opt(args, "--plan")
+    branch = _opt(args, "--branch")
+    base = _opt(args, "--base")
+    outside_reason = _opt(args, "--outside-reason")
+    _unknown(args, {"--issue", n, "--spec", spec, "--plan", plan, "--branch", branch,
+                    "--base", base, "--outside-reason", outside_reason})
+    if not n or not spec or not plan or not branch:
+        errors.die(
+            "usage: work-queue verify-slice --issue N --spec F --plan <dir>/00-index.md "
+            "--branch B [--base REF] [--outside-reason TEXT]"
+        )
+    if not n.isdigit():
+        errors.die("--issue N must be a number")
+    if not Path(spec).is_file():
+        errors.die(f"no such spec file: {spec}")
+    if not Path(plan).is_file():
+        errors.die(f"no such plan file: {plan}")
+    tracker.get().preflight()
+    base_ref = base or "main"
+    passed = 0
+
+    if gates.spec_published(n):
+        passed += 1
+        print(f"pass marker: #{n} is published")
+    else:
+        print(
+            f"fail marker: #{n} carries no '{gates.SPEC_MARK}' marker in a comment or the body; "
+            f"publish the spec first: work-queue publish-spec --spec {spec} --issue {n}"
+        )
+
+    ok, detail = gates.plan_seal_state(plan, n)
+    if ok:
+        passed += 1
+        seal_detail = detail or f"seal verifies in {Path(plan).parent}"
+        print(f"pass seal: {seal_detail}")
+    else:
+        print(f"fail seal: {detail}")
+
+    kind = gates.bump_kind(spec)
+    if kind:
+        passed += 1
+        print(f"pass bump: {kind}")
+    else:
+        print(f"fail bump: no bump kind line in {spec} (need patch, minor, or major)")
+
+    state, _issue, detail, _local_hash, _published_hash = _spec_sync_state(spec, outside_reason)
+    if state == "clean":
+        passed += 1
+        print(f"pass sync-clean: {detail}")
+    elif state == "unpublished":
+        print(
+            f"fail sync-clean: {detail}; publish the spec first: "
+            f"work-queue publish-spec --spec {spec}"
+        )
+    else:
+        print(f"fail sync-clean: {detail}")
+
+    count, detail = artefacts.branch_commit_count(branch, base_ref)
+    if count > 0:
+        passed += 1
+        print(f"pass slice-commits: {detail}")
+    else:
+        print(f"fail slice-commits: {detail}")
+
+    print(f"verify-slice #{n}: {passed}/5 predicates passed")
+    return 0 if passed == 5 else 1
+
+
 def cmd_sync_spec(args, dry) -> int:
     path = _opt(args, "--spec") or ""
     outside_reason = _opt(args, "--outside-reason")
@@ -1434,24 +1610,9 @@ def cmd_sync_spec(args, dry) -> int:
         errors.die("usage: work-queue sync-spec --spec F [--outside-reason TEXT]")
     if not Path(path).is_file():
         errors.die(f"no such spec file: {path}")
-    gates.gate_spec_location(path, outside_reason)
-    issue = artefacts.frontmatter_field(path, "issue")
-    if not issue or issue in ("0", "none"):
-        errors.die(f"spec at {path} names no issue; sync needs an issue: field")
-    if not issue.isdigit():
-        errors.die(f"spec issue field is not a number: {issue}")
-    spec_in = artefacts.frontmatter_field(path, "spec_in")
-    if spec_in not in ("body", "comment"):
-        errors.die(f"spec at {path} is not published in an issue body or comment (spec_in: {spec_in or 'missing'})")
-    topic = artefacts.frontmatter_field(path, "topic")
-    if not topic:
-        errors.die(f"spec has no 'topic': {path}")
-    body = _normalize_spec_for_sync(artefacts.body_without_frontmatter(path), int(issue))
-    if not artefacts.first_heading(body):
-        errors.die(f"spec body has no heading: {path}")
-    marked = "<!-- spec: " + topic + " -->\n\n" + body
-    if len(marked.encode()) > 65536:
-        errors.die(f"marked spec is {len(marked.encode())} bytes; the limit is 65536 bytes: {path}")
+    issue, spec_in, marked, problem = _marked_spec(path, outside_reason)
+    if problem:
+        errors.die(problem)
     tracker.get().preflight()
     current = tracker.get().get_issue(int(issue))
     if current is None:

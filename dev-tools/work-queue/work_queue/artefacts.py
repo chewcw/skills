@@ -415,6 +415,32 @@ def _patch_id(diff_text):
     return token[0] if token and token[0].strip("0") else ""
 
 
+def branch_commit_count(branch, base):
+    """(count, detail) for commits on `branch` over `base` in this checkout.
+
+    Count is -1 with a detail when a ref does not resolve. A branch resolves
+    as a local branch first, then as `origin/<branch>`. A base resolves as
+    `origin/<base>` first, then local, then as given.
+    """
+    def resolve(candidates):
+        for candidate in candidates:
+            if _git(["rev-parse", "--verify", "--quiet", candidate + "^{commit}"]).returncode == 0:
+                return candidate
+        return ""
+
+    branch_ref = resolve([f"refs/heads/{branch}", f"refs/remotes/origin/{branch}"])
+    if not branch_ref:
+        return -1, f"branch '{branch}' does not resolve"
+    base_ref = resolve([f"refs/remotes/origin/{base}", f"refs/heads/{base}", base])
+    if not base_ref:
+        return -1, f"base '{base}' does not resolve"
+    result = _git(["rev-list", "--count", f"{base_ref}..{branch_ref}"])
+    if result.returncode != 0:
+        return -1, f"could not count commits on '{branch}' over '{base}'"
+    count = int(result.stdout.strip() or 0)
+    return count, f"{count} commits on {branch} over {base}"
+
+
 def branch_on_base(branch, base):
     """(landed, proof) for a branch against a base branch in this checkout.
     Landed: the branch head is an ancestor of the base, or one recent base commit

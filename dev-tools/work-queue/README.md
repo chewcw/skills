@@ -52,6 +52,8 @@ transient failure is visible even when the retry succeeds.
     work-queue comment --issue N --body-file F [--marker spec|triage]
     work-queue edit-body --issue N --body-file F
     work-queue sync-spec --spec F [--outside-reason TEXT]
+    work-queue verify-spec-sync --spec F [--outside-reason TEXT]
+    work-queue verify-slice --issue N --spec F --plan <dir>/00-index.md --branch B [--base REF] [--outside-reason TEXT]
     work-queue chronicle --issue N --step revalidate|plan-sealed --detail key=value [--detail key=value]
     work-queue link --issue N --blocked-by M   record that one issue waits on another
     work-queue link --issue N --parent M       record that one issue belongs to another
@@ -80,6 +82,10 @@ publish-spec publishes a ready spec and routes it in one command. A new issue re
 `revise-spec` records a human rejection of a ready spec, posts the reason on the issue, and moves the issue to `agent:spec`. A retry posts no duplicate comment and leaves a new assignee in place.
 
 `sync-spec` rewrites the body of the issue a body-published spec names. For a comment-published spec it posts one new marked comment when the newest marked comment differs. It reads the issue and `spec_in` from the spec file. It changes no label or rung. A matching shape is a no-op success.
+
+`verify-spec-sync` hashes the local spec against the published text. It prints both SHA-256 hashes and exits 0 only when they match. It exits 1 on drift, on an unpublished spec, and on a missing marker. It writes nothing. A drift refusal names sync-spec as the fix. It is read-only.
+
+`verify-slice` aggregates slice acceptance. It runs marker, seal, bump, sync-clean, and slice-commits predicates. It prints one pass or fail line per predicate and exits 0 only when all five pass. It writes nothing. An unreadable tracker read exits 2. It is read-only.
 
 `chronicle` posts one marked chronology entry for a step that runs between claims. The entry carries its detail lines and the claim identity copied verbatim. A caller without the current claim is refused. A repeat of the same entry posts nothing.
 

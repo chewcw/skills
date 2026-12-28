@@ -144,19 +144,34 @@ def gate_passed(path):
     return verdict.strip() == "passed"
 
 
-def gate_spec_location(path, reason=""):
-    """A spec belongs in the directory `ai-path` owns."""
+def _outside_specs(path):
+    """The specs directory when `path` sits outside it, else None."""
     target = Path(path).resolve()
     specs = Path(artefacts.resolved("specs", ".ai/specs")).resolve()
     if target.is_relative_to(specs):
-        return
-    if reason:
-        errors.warn(f"spec {path} is outside {specs}; accepted for: {reason}")
-        return
-    errors.die(
+        return None
+    return specs
+
+
+def location_problem(path, reason=""):
+    """The outside-specs refusal text for `path`, or "" when it may sit there."""
+    specs = _outside_specs(path)
+    if specs is None or reason:
+        return ""
+    return (
         f"spec {path} is outside the specs directory {specs}; move it there, "
         "or pass --outside-reason TEXT to accept it where it is"
     )
+
+
+def gate_spec_location(path, reason=""):
+    """A spec belongs in the directory `ai-path` owns."""
+    problem = location_problem(path, reason)
+    if problem:
+        errors.die(problem)
+    specs = _outside_specs(path)
+    if specs is not None and reason:
+        errors.warn(f"spec {path} is outside {specs}; accepted for: {reason}")
 
 
 def gate_spec_file(path, n):
@@ -196,16 +211,63 @@ def gate_spec(path, n, outside_reason=""):
     gate_spec_published(n)
 
 
+def spec_published(n):
+    """True when a spec comment or a body-start marker counts as published."""
+    if comment_count(n, SPEC_MARK) > 0:
+        return True
+    return _body(n).lstrip().startswith(SPEC_MARK)
+
+
+def bump_kind(path):
+    """The bump kind recorded in the spec body, or "" when no kind line is there."""
+    match = re.search(
+        r"bump kind:[ \t]*(patch|minor|major)\b",
+        artefacts.body_without_frontmatter(path),
+        re.I,
+    )
+    return match.group(1).lower() if match else ""
+
+
 def gate_spec_published(n):
     """A spec comment or a body-start marker counts as published."""
-    if comment_count(n, SPEC_MARK) > 0:
-        return
-    if _body(n).lstrip().startswith(SPEC_MARK):
+    if spec_published(n):
         return
     errors.die(
         f"#{n} carries no '{SPEC_MARK}' marker in a comment or the body; "
         "publish the spec first: work-queue publish-spec"
     )
+
+
+def plan_seal_state(path, n):
+    """Return the seal verdict for a plan path and issue number.
+
+    This mirrors the seal half of gate_plan without the marker check.
+    Return the ok flag and a detail string.
+    Return True for a plan with no issue.
+    Carry the warning text as detail in that case.
+    Return False when a check fails.
+    Carry the refusal text as detail in that case.
+    """
+    index_name = artefacts.resolved("plan_index", "00-index.md")
+    if not str(path).endswith("/" + index_name):
+        return False, f"--plan must be <plan dir>/{index_name}, got: {path}"
+    directory = str(Path(path).parent)
+    seal = artefacts.resolved("seal", "SEAL.sha256")
+    if not (Path(directory) / seal).is_file():
+        return False, f"no {seal} in {directory}; seal the plan before it can be built"
+    tool = artefacts.seal_tool()
+    if not tool:
+        return False, f"neither sha256sum nor shasum is installed; cannot verify the seal in {directory}"
+    if not shutil.which(tool[0]):
+        return False, f"seal tool '{tool[0]}' is not installed; cannot verify the seal in {directory}"
+    if not artefacts.seal_ok(directory):
+        return False, f"seal does not verify in {directory}; re-seal before it can be built"
+    owned = artefacts.frontmatter_field(path, "issue")
+    if not owned:
+        return True, "plan has no 'issue:' frontmatter; verify will not be able to trace it"
+    if owned != str(n):
+        return False, f"plan is owned by issue {owned}, not #{n}"
+    return True, ""
 
 
 def gate_plan(path, n):
@@ -217,22 +279,11 @@ def gate_plan(path, n):
         errors.die(f"--plan must be <plan dir>/{index_name}, got: {path}")
     if not Path(path).is_file():
         errors.die(f"no such plan file: {path}")
-    directory = str(Path(path).parent)
-    seal = artefacts.resolved("seal", "SEAL.sha256")
-    if not (Path(directory) / seal).is_file():
-        errors.die(f"no {seal} in {directory}; seal the plan before it can be built")
-    tool = artefacts.seal_tool()
-    if not tool:
-        errors.die(f"neither sha256sum nor shasum is installed; cannot verify the seal in {directory}")
-    if not shutil.which(tool[0]):
-        errors.die(f"seal tool '{tool[0]}' is not installed; cannot verify the seal in {directory}")
-    if not artefacts.seal_ok(directory):
-        errors.die(f"seal does not verify in {directory}; re-seal before it can be built")
-    owned = artefacts.frontmatter_field(path, "issue")
-    if not owned:
-        errors.warn("plan has no 'issue:' frontmatter; verify will not be able to trace it")
-    elif owned != str(n):
-        errors.die(f"plan is owned by issue {owned}, not #{n}")
+    ok, detail = plan_seal_state(path, n)
+    if not ok:
+        errors.die(detail)
+    if detail:
+        errors.warn(detail)
 
 
 def gate_build_claim(n, directory):
