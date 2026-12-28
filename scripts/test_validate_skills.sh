@@ -760,7 +760,6 @@ done
 reset_gate
 restore
 
-# Ship PR body format contracts fail when the pointer or a reference heading is lost.
 echo "ship pr-format contract"
 reset_gate
 restore
