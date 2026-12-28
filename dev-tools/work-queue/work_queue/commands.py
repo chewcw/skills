@@ -1339,9 +1339,15 @@ def cmd_chronicle(args, dry) -> int:
     current = labels.labels_of(n)
     if current is None:
         errors.envfail(f"could not read the labels of #{n}")
+    bodies = tracker.get().comment_bodies(n)
+    if bodies is None:
+        errors.envfail(f"could not read the comments on #{n}")
+    newest = newest_claim_body(bodies)
+    first_line = newest.split("\n")[0] if newest else ""
+    prefix = f"the newest claim on #{n} is '{first_line}'; " if first_line else ""
     stage = next((x for x in current.split() if labels.is_queue(x)), "")
     if not stage:
-        errors.die(f"#{n} carries no queue label")
+        errors.die(f"{prefix}#{n} carries no queue label")
     me = tracker.get().login()
     if not me:
         errors.envfail("cannot determine the logged-in account")
@@ -1349,19 +1355,14 @@ def cmd_chronicle(args, dry) -> int:
     if assignees is None:
         errors.envfail(f"could not read the assignees of #{n}")
     if me not in assignees:
-        errors.die(f"{me} is not an assignee of #{n}")
-    bodies = tracker.get().comment_bodies(n)
-    if bodies is None:
-        errors.envfail(f"could not read the comments on #{n}")
-    newest = newest_claim_body(bodies)
-    first_line = newest.split("\n")[0] if newest else ""
+        errors.die(f"{prefix}{me} is not an assignee of #{n}")
     if not _is_our_claim(first_line, me):
         if first_line:
             errors.die(f"the newest claim on #{n} is '{first_line}'; {me} does not hold the claim")
         errors.die(f"no claim comment by {me} on #{n}; run claim first")
     _cid, body = _claim_comment(n, me)
     if not _cid:
-        errors.die(f"no claim comment by {me} on #{n}; run claim first")
+        errors.die(f"{prefix}no claim comment by {me} on #{n}; run claim first")
     claimed = ""
     for line in body.split("\n"):
         if line.startswith("- work: "):
@@ -1369,7 +1370,7 @@ def cmd_chronicle(args, dry) -> int:
             break
     rung = stage.split(":", 1)[1]
     if claimed != rung:
-        errors.die(f"the claim on #{n} is for {claimed or 'no rung'}, and the issue is at {stage}")
+        errors.die(f"{prefix}the claim on #{n} is for {claimed or 'no rung'}, and the issue is at {stage}")
     details = _chronicle_details(step, raw_details)
     lines = [f"<!-- chronology: step={step} issue={n} -->"]
     lines += [f"{key}: {value}" for key, value in details]

@@ -4051,7 +4051,7 @@ check "an oversize entry exits 1" "$?" "1"
 contains "65536" "$out" "the refusal names the limit"
 check "no refusal posts a comment" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before"
 out=$(claim_clean "$queue" chronicle --issue 5 --step revalidate --detail class=clean --detail base=abc123 2>&1)
-check "an issue with no claim exits 1" "$?" "1"
+check "an issue with no queue label exits 1" "$?" "1"
 
 echo "T132c chronicle tracker failures exit 2 and 3"
 newrepo; seed; "$queue" init >/dev/null
@@ -4070,6 +4070,107 @@ contains "held claim" "$doc" "the pipeline doc names the claim rule"
 readme=$(cat "$here/../README.md")
 contains "work-queue chronicle --issue N --step" "$readme" "the README lists the command"
 contains "chronology" "$readme" "the README states the entry name"
+
+echo "T134 chronicle refusal coverage and successful variants"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+jq --argjson n 2 '(.issues[] | select(.number==$n)).assignees = ["chew-test"]' "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
+labels_before=$(labels_of_issue 2); assignees_before=$(field 2 assignees); comments_before=$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")
+out=$(claim_clean "$queue" chronicle --issue 2 --step revalidate --detail class=clean --detail base=abc123 2>&1)
+check "queue-labeled unclaimed exits 1" "$?" "1"
+contains "no claim comment by chew-test" "$out" "the unclaimed refusal names the missing claim"
+check "the unclaimed refusal keeps labels" "$(labels_of_issue 2)" "$labels_before"
+check "the unclaimed refusal keeps assignees" "$(field 2 assignees)" "$assignees_before"
+check "the unclaimed refusal posts nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+jq --argjson n 2 --argjson cid 90 --arg body "claim: other-agent" '
+  (.issues[] | select(.number==$n)).assignees = ["chew-test"]
+  | (.issues[] | select(.number==$n)).comments += [{"id": $cid, "body": $body, "author": "other-agent"}]
+  | .next_comment = 90
+' "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
+labels_before=$(labels_of_issue 2); assignees_before=$(field 2 assignees); comments_before=$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")
+out=$(claim_clean "$queue" chronicle --issue 2 --step revalidate --detail class=clean --detail base=abc123 2>&1)
+check "no-own-claim with a foreign claim exits 1" "$?" "1"
+contains "claim: other-agent" "$out" "the no-own-claim refusal names the newest claim"
+check "the no-own-claim refusal keeps labels" "$(labels_of_issue 2)" "$labels_before"
+check "the no-own-claim refusal keeps assignees" "$(field 2 assignees)" "$assignees_before"
+check "the no-own-claim refusal posts nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+jq --argjson n 2 '(.issues[] | select(.number==$n)).labels |= map(if . == "agent:spec" then "agent:plan" else . end)' "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
+labels_before=$(labels_of_issue 2); assignees_before=$(field 2 assignees); comments_before=$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")
+out=$(claim_clean "$queue" chronicle --issue 2 --step revalidate --detail class=clean --detail base=abc123 2>&1)
+check "claimed-other-rung exits 1" "$?" "1"
+contains "claim: chew-test" "$out" "the wrong-rung refusal names the newest claim"
+contains "agent:plan" "$out" "the wrong-rung refusal names the current rung"
+check "the wrong-rung refusal keeps labels" "$(labels_of_issue 2)" "$labels_before"
+check "the wrong-rung refusal keeps assignees" "$(field 2 assignees)" "$assignees_before"
+check "the wrong-rung refusal posts nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+labels_before=$(labels_of_issue 2); assignees_before=$(field 2 assignees); comments_before=$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")
+export FAKEGH_LOGIN=other-agent
+out=$(claim_clean "$queue" chronicle --issue 2 --step revalidate --detail class=clean --detail base=abc123 2>&1); code=$?
+export FAKEGH_LOGIN=chew-test
+check "non-assignee caller exits 1" "$code" "1"
+contains "is not an assignee" "$out" "the non-assignee refusal names the caller"
+contains "claim: chew-test" "$out" "the non-assignee refusal names the newest claim"
+check "the non-assignee refusal keeps labels" "$(labels_of_issue 2)" "$labels_before"
+check "the non-assignee refusal keeps assignees" "$(field 2 assignees)" "$assignees_before"
+check "the non-assignee refusal posts nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+jq --argjson n 2 '(.issues[] | select(.number==$n)).labels |= map(select(. != "agent:spec"))' "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
+labels_before=$(labels_of_issue 2); assignees_before=$(field 2 assignees); comments_before=$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")
+out=$(claim_clean "$queue" chronicle --issue 2 --step revalidate --detail class=clean --detail base=abc123 2>&1)
+check "no-queue-label with a claim exits 1" "$?" "1"
+contains "no queue label" "$out" "the no-label refusal names the missing label"
+contains "claim: chew-test" "$out" "the no-label refusal names the newest claim"
+check "the no-label refusal keeps labels" "$(labels_of_issue 2)" "$labels_before"
+check "the no-label refusal keeps assignees" "$(field 2 assignees)" "$assignees_before"
+check "the no-label refusal posts nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+labels_before=$(labels_of_issue 2); assignees_before=$(field 2 assignees); comments_before=$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")
+out=$(claim_clean "$queue" chronicle --issue 2 --step revalidate --detail class=clean --detail base=abc123 --detail bogus=x 2>&1)
+check "an unknown detail key exits 1" "$?" "1"
+contains "bogus" "$out" "the unknown-detail refusal names the key"
+check "the unknown-detail refusal keeps labels" "$(labels_of_issue 2)" "$labels_before"
+check "the unknown-detail refusal keeps assignees" "$(field 2 assignees)" "$assignees_before"
+check "the unknown-detail refusal posts nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before"
+out=$(claim_clean "$queue" chronicle --issue 2 --step bogus --detail class=clean 2>&1)
+check "a bad step under a held claim exits 1" "$?" "1"
+big=$(head -c 70000 /dev/zero | tr '\0' 'x')
+out=$(claim_clean "$queue" chronicle --issue 2 --step revalidate --detail class=clean --detail "base=$big" 2>&1)
+check "an oversize entry under a held claim exits 1" "$?" "1"
+check "the bad-input refusals keep labels" "$(labels_of_issue 2)" "$labels_before"
+check "the bad-input refusals keep assignees" "$(field 2 assignees)" "$assignees_before"
+check "the bad-input refusals post nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_before"
+out=$(claim_clean "$queue" chronicle --issue 2 --step revalidate --detail class=mechanical --detail base=abc123 --detail new-base=def456 --detail sync=comment 2>&1)
+check "a mechanical chronicle exits 0" "$?" "0"
+contains "chronicled #2" "$out" "the mechanical post is printed"
+entry=$(last_comment 2)
+check "the mechanical marker is the first line" "$(printf '%s' "$entry" | head -1)" "<!-- chronology: step=revalidate issue=2 -->"
+contains "class: mechanical" "$entry" "the mechanical entry carries the class"
+contains "new-base: def456" "$entry" "the mechanical entry carries the new base"
+contains "sync: comment" "$entry" "the mechanical entry carries the sync"
+contains "claim: chew-test" "$entry" "the mechanical entry carries the claim login"
+check "the mechanical post keeps labels" "$(labels_of_issue 2)" "$labels_before"
+out=$(claim_clean "$queue" chronicle --issue 2 --step plan-sealed --detail plan=.ai/plans/x/00-index.md --detail seal=verified 2>&1)
+check "a plan-sealed chronicle exits 0" "$?" "0"
+contains "chronicled #2" "$out" "the plan-sealed post is printed"
+entry=$(last_comment 2)
+check "the plan-sealed marker is the first line" "$(printf '%s' "$entry" | head -1)" "<!-- chronology: step=plan-sealed issue=2 -->"
+contains "plan: .ai/plans/x/00-index.md" "$entry" "the plan-sealed entry carries the plan"
+contains "seal: verified" "$entry" "the plan-sealed entry carries the seal"
+contains "claim: chew-test" "$entry" "the plan-sealed entry carries the claim login"
+check "the plan-sealed post keeps labels" "$(labels_of_issue 2)" "$labels_before"
+check "the plan-sealed post keeps assignees" "$(field 2 assignees)" "$assignees_before"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -135,7 +135,7 @@ close lines, and writes nothing.
 
 Every tracker write goes through this command. A skill never runs `gh` to create an issue,
 comment on one, or rewrite a body: it calls `create`, `comment`, `edit-body`, `sync-spec`,
-`publish-spec`, `recover-spec` or `release`.
+`publish-spec`, `recover-spec`, `chronicle` or `release`.
 An edge between two issues goes through it as well:
 `work-queue link --issue N --blocked-by M` records order.
 `work-queue link --issue N --parent M` records containment.
