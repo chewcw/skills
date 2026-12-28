@@ -110,13 +110,17 @@ x'
   claim_clean "$queue" claim --stage agent:plan --issue 2 >/dev/null 2>&1
 }
 
+# Labels init creates, counted from the vocabulary itself. Adding a label to
+# labels.py needs no edit here.
+vocab_count=$(PYTHONPATH="$here/.." python3 -c 'from work_queue.labels import STATE_VOCAB, VOCAB; print(len(VOCAB) + len(STATE_VOCAB))')
+
 echo "T1 init"
 newrepo; seed
 "$queue" init >/dev/null; check "init exit" "$?" "0"
-check "fifteen labels" "$(jq '.labels | length' "$FAKEGH_STATE")" "15"
+check "vocabulary labels landed" "$(jq '.labels | length' "$FAKEGH_STATE")" "$vocab_count"
 check "colour of agent:build" "$(jq -r '.labels[] | select(.name=="agent:build").color' "$FAKEGH_STATE")" "0E8A16"
 check "every label has a description" "$(jq -r '[.labels[] | select(.description=="")] | length' "$FAKEGH_STATE")" "0"
-"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "15"
+"$queue" init >/dev/null; check "init is idempotent" "$(jq '.labels | length' "$FAKEGH_STATE")" "$vocab_count"
 
 echo "T2 move to agent:plan with no spec"
 "$queue" move --issue 2 --to agent:plan >/dev/null 2>&1; check "exit 1" "$?" "1"
@@ -730,7 +734,7 @@ import json, sys
 p = sys.argv[1]; d = json.load(open(p))
 for i in d["issues"]:
     if i["number"] == 2: i["labels"] = ["agent:spec"]
-    if i["number"] == 1: i["labels"] = ["kind:intent"]
+    if i["number"] == 1: i["labels"] = ["kind:epic"]
 json.dump(d, open(p, "w"), indent=1)
 PY
 out=$("$queue" verify --json 2>&1)
@@ -869,7 +873,7 @@ out=$(FAKEGH_FAIL_LABEL=agent:spec FAKEGH_FAIL_LABEL_TIMES=1 "$queue" init 2>&1)
 check "a label create that fails once exits 0" "$?" "0"
 contains "retrying after gh failed" "$out" "the retry is announced"
 contains "agent:spec" "$out" "the warning names the label being retried"
-check "all fifteen labels landed" "$(jq '.labels | length' "$FAKEGH_STATE")" "15"
+check "all vocabulary labels landed" "$(jq '.labels | length' "$FAKEGH_STATE")" "$vocab_count"
 
 echo "T29e the account read reports gh's words when it fails"
 newrepo; seed
@@ -1866,9 +1870,20 @@ esac
 
 echo "T48c the epic is exempt"
 newrepo; seed; "$queue" init >/dev/null
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == 1: i["labels"] = ["kind:epic"]
+json.dump(d, open(p, "w"), indent=1)
+PY
 case "$("$queue" verify 2>&1)" in
   *"V14 #1"*) bad "an epic is a container" "" ;;
   *) ok "an epic is a container" ;;
+esac
+case "$("$queue" verify 2>&1)" in
+  *"V1 #1"*) bad "an epic needs no queue label" "" ;;
+  *) ok "an epic needs no queue label" ;;
 esac
 
 echo "T48d two priorities is a finding"
@@ -3919,7 +3934,7 @@ printf 'area:payments\n' > .work-queue/labels.txt
 add_repo_label area:payments
 printf '## What\n\nx\n' > body.md
 before=$(jq '.issues | length' "$FAKEGH_STATE")
-out=$("$queue" create --title "epic: with extra" --body-file body.md --label kind:intent --label area:payments 2>&1); code=$?
+out=$("$queue" create --title "epic: with extra" --body-file body.md --label kind:epic --label area:payments 2>&1); code=$?
 check "an epic with an extra exits 1" "$code" "1"
 contains "epic" "$out" "the refusal names the epic"
 out=$("$queue" create --title "park: question extra" --body-file body.md --park human:question --label area:payments 2>&1); code=$?
@@ -3932,9 +3947,9 @@ out=$("$queue" create --title "park: label info extra" --body-file body.md --kin
 check "a label-parked info item with an extra exits 1" "$code" "1"
 contains "human:info" "$out" "the refusal names the label park"
 check "the refusals created nothing" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
-n=$("$queue" create --title "epic: plain" --body-file body.md --label kind:intent 2>/dev/null | tr -dc '0-9')
+n=$("$queue" create --title "epic: plain" --body-file body.md --label kind:epic 2>/dev/null | tr -dc '0-9')
 check "a plain epic exits with a number" "$n" "20"
-has "kind:intent" "$(labels_of_issue 20)" "the epic label landed"
+has "kind:epic" "$(labels_of_issue 20)" "the epic label landed"
 hasnt "area:payments" "$(labels_of_issue 20)" "no extra on the epic"
 
 echo "T136 publish-spec takes extra labels from the repo list only"
@@ -3977,7 +3992,8 @@ case "$out" in *"label 'area:payments' is missing"*) bad "a present label is not
 case "$out" in *"label 'agent:spec' is missing"*) bad "a vocabulary label is not named" "$out" ;; *) ok "a vocabulary label is not named" ;; esac
 check "a duplicate missing label is named once" "$(printf '%s' "$out" | grep -c "label 'ghost:label'")" "1"
 check "no missing label was created" "$(jq '[.labels[] | select(.name=="ghost:label" or .name=="team:checkout")] | length' "$FAKEGH_STATE")" "0"
-check "only the vocabulary was created" "$(jq '.labels | length' "$FAKEGH_STATE")" "16"
+# +1: this block pre-adds the area:payments repo label before init runs.
+check "only the vocabulary was created" "$(jq '.labels | length' "$FAKEGH_STATE")" "$((vocab_count + 1))"
 rm .work-queue/labels.txt
 out=$(QUEUE_EXTRA_LABELS=envghost:label "$queue" init 2>&1); code=$?
 check "env-only init exits 0" "$code" "0"
@@ -4423,6 +4439,73 @@ out=$("$queue" verify-slice --issue 2 --spec .ai/specs/slice.md --plan .ai/plans
 contains "fail bump:" "$out" "the bump field fails on a split line"
 check "all five lines print on a bump failure" "$(printf '%s\n' "$out" | grep -cE '^(pass|fail) ')" "5"
 contains "4/5 predicates passed" "$out" "only the bump predicate fails"
+
+echo "T151 kind:epic is the container kind, and kind:intent is the old kind"
+newrepo; seed
+printf '# Epic\n\n## Slices\n' > /tmp/epic-parent.md
+out=$("$queue" create --title "epic: parent" --body-file /tmp/epic-parent.md --label kind:epic 2>&1); rc=$?
+check "a parent create with kind:epic exits 0" "$rc" "0"
+n=$(printf '%s' "$out" | tr -dc '0-9')
+check "the created parent carries kind:epic and no queue label" "$(labels_of_issue "$n")" "kind:epic"
+check "create made the kind:epic label when the repo lacked it" "$(jq -r '[.labels[] | select(.name=="kind:epic")] | length' "$FAKEGH_STATE")" "1"
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+clean = {1: ["kind:epic"], 2: ["kind:feature", "priority:normal", "agent:spec"],
+         3: ["kind:feature", "priority:normal", "human:triage"], 4: ["human:info"],
+         5: ["kind:task", "priority:normal", "human:triage"]}
+for i in d["issues"]:
+    if i["number"] in clean: i["labels"] = clean[i["number"]]
+json.dump(d, open(p, "w"), indent=1)
+PY
+out=$("$queue" list --stage agent:spec 2>&1)
+contains "2" "$out" "the listing holds queued work"
+case "$out" in *"$n"$'\t'*) bad "the listing omits the parent" "$out" ;; *) ok "the listing omits the parent" ;; esac
+out=$("$queue" verify 2>&1); check "verify is clean for a kind:epic parent" "$?" "0"
+contains "clean: no drift" "$out" "no finding names the parent"
+python3 - "$FAKEGH_STATE" "$n" <<'PY'
+import json, sys
+p, n = sys.argv[1], int(sys.argv[2]); d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == n: i["labels"] = ["kind:intent"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+out=$("$queue" verify 2>&1); check "verify reports an unretagged parent" "$?" "3"
+contains "V18 #$n" "$out" "the finding names the issue"
+line=$(printf '%s\n' "$out" | grep "V18 #$n" || true)
+contains "kind:intent" "$line" "the finding names the old kind"
+python3 - "$FAKEGH_STATE" "$n" <<'PY'
+import json, sys
+p, n = sys.argv[1], int(sys.argv[2]); d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == n: i["labels"] = ["kind:intent", "agent:spec"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+out=$("$queue" verify 2>&1)
+contains "V12 #$n" "$out" "the old kind grants no missing-kind exemption"
+contains "V14 #$n queued with no priority label" "$out" "the old kind grants no missing-priority exemption"
+python3 - "$FAKEGH_STATE" "$n" <<'PY'
+import json, sys
+p, n = sys.argv[1], int(sys.argv[2]); d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == n: i["labels"] = ["kind:intent"]
+json.dump(d, open(p, "w"), indent=1)
+PY
+"$queue" kind --issue "$n" --to kind:intent >/dev/null 2>&1
+check "the old kind stays refused as a target" "$?" "1"
+out=$("$queue" kind --issue "$n" --to kind:epic 2>&1); check "the kind command retags to kind:epic" "$?" "0"
+check "the retagged parent carries only kind:epic" "$(labels_of_issue "$n")" "kind:epic"
+out=$("$queue" verify 2>&1); check "verify is clean after the retag" "$?" "0"
+"$queue" kind --issue 2 --to kind:epic >/dev/null 2>&1
+check "a second kind swaps out, never stacks" "$(jq -r '[.issues[] | select(.number==2) | .labels[] | select(startswith("kind:"))] | length' "$FAKEGH_STATE")" "1"
+has "kind:epic" "$(labels_of_issue 2)" "issue 2 now carries the container kind"
+ref=$("$queue" docs)
+contains "kind:epic" "$ref" "the docs name the container kind"
+contains "is the old container kind" "$ref" "the docs name the old kind as old"
+contains "work-queue kind --issue" "$ref" "the docs name the human retag path"
+case "$ref" in *"--label kind:intent"*) bad "the docs teach no new parent with the old kind" "$ref" ;; *) ok "the docs teach no new parent with the old kind" ;; esac
+case "$ref" in *'epic `kind:intent`'*) bad "the docs name no epic with the old kind" "$ref" ;; *) ok "the docs name no epic with the old kind" ;; esac
+
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

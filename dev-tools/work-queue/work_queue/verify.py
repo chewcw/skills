@@ -60,7 +60,7 @@ def findings():
         priority_count = sum(1 for x in names if labels.is_priority(x))
 
         if state == "open":
-            if labels.has_label(label_text, "kind:intent"):
+            if labels.has_label(label_text, labels.CONTAINER_KIND):
                 if queue_count:
                     out.append(("V1", n, f"epic carries a queue label ({label_text})"))
             elif queue_count != 1:
@@ -72,17 +72,20 @@ def findings():
         if kind_count > 1:
             out.append(("V6", n, f"{kind_count} kind labels ({label_text})"))
 
+        if state == "open" and labels.has_label(label_text, labels.OLD_CONTAINER_KIND):
+            out.append(("V18", n, f"parent on the old kind {labels.OLD_CONTAINER_KIND}; a human retags it with: work-queue kind --issue {n} --to {labels.CONTAINER_KIND}"))
+
         if priority_count > 1:
             out.append(("V14", n, f"{priority_count} priority labels ({label_text})"))
 
         # Queued work needs a kind. A parked item waits for a human to decide what it is,
         # and an epic is a container rather than a queue item.
         if state == "open" and any(x.startswith("agent:") for x in names):
-            if not labels.has_label(label_text, "kind:intent") and not labels.kind_in(label_text):
+            if not labels.has_label(label_text, labels.CONTAINER_KIND) and not labels.kind_in(label_text):
                 out.append(("V12", n, "queued with no kind label"))
             # Priority orders the frontier. It is reported rather than gated: a missing
             # value costs a wrong order, not a broken artefact.
-            if not labels.has_label(label_text, "kind:intent") and not labels.priority_in(label_text):
+            if not labels.has_label(label_text, labels.CONTAINER_KIND) and not labels.priority_in(label_text):
                 out.append(("V14", n, "queued with no priority label"))
 
         for name in names:
@@ -327,7 +330,7 @@ def cmd_reconcile(args, dry):
                 print(f"#{n} closed: queue label removed")
             continue
 
-        if labels.has_label(label_text, "kind:intent"):
+        if labels.has_label(label_text, labels.CONTAINER_KIND):
             if queue_count:
                 for name in names:
                     if labels.is_queue(name):
@@ -357,7 +360,7 @@ def cmd_reconcile(args, dry):
 
         if kind_count > 1:
             for name in names:
-                if name.startswith("kind:") and name != "kind:intent":
+                if name.startswith("kind:") and name != labels.CONTAINER_KIND:
                     labels.remove_label(n, name, dry)
             print(f"#{n}: extra kind label removed")
 
