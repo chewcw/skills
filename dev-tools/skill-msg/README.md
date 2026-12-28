@@ -44,6 +44,23 @@ Each file starts with frontmatter, then a blank line, then the body:
 `optional: true` and `list: true` are optional. The file name without `.md` is
 the type name. Adding a file exposes the type and its help with no Python change.
 
+## Orchestration envelopes
+
+Four render types print plain addressed text for agent-to-agent reports.
+The tool prints the text and sends nothing.
+It invokes no messenger.
+Send the printed text through whatever channel the caller uses.
+
+    skill-msg render orchestration-progress --value recipient=<name> --value subject=<text> --value progress=<text> --value next_step=<text>
+    skill-msg render orchestration-decision-required --value recipient=<name> --value subject=<text> --value decision=<text> --value options=<text> --value default=<text>
+    skill-msg render orchestration-blocked --value recipient=<name> --value subject=<text> --value blocker=<text> --value needed=<text> --value detail=<path>
+    skill-msg render orchestration-done --value recipient=<name> --value subject=<text> --value outcome=<text> --value evidence=<text> --value detail=<path>
+
+`progress` also accepts an optional `detail` value.
+`decision-required` also accepts an optional `detail` value.
+A missing or blank required value exits 1 and names the field.
+`render <type> --help` lists the fields for one kind.
+
 ## Chain commands
 
     skill-msg chain start --map PATH --state PATH [--value NAME=VALUE ...]
