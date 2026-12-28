@@ -15,7 +15,7 @@ install unit is still the single skill folder.
 | `plan/` | plans and handoff packs |
 | `build/` | implementation |
 | `review/` | review, debug, verification |
-| `ship/` | commit, merge, release, retro |
+| `ship/` | commit, merge, cleanup, release, retro |
 | `knowledge/` | documentation, study, research |
 | `writing/` | prose quality |
 | `output/` | prototypes, mockups, readers |
@@ -61,6 +61,7 @@ install unit is still the single skill folder.
 | `security-review` | review | Review a diff, feature, or design for security defects before merge. |
 | `systematic-debugging` | review | Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes. |
 | `verify-completion` | review | Prove the work is done before claiming it is done. |
+| `branch-cleanup` | ship | Reclaim a finished worktree and delete a merged branch after the work lands. |
 | `commit` | ship | Write a commit message for staged git changes and create the commit. |
 | `demo-evidence` | ship | Capture what a change looks like when it runs, on whichever surface it lives. |
 | `finish-branch` | ship | Use this skill when a feature branch holds finished work and you must decide what happens to it next. |
