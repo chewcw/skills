@@ -3803,5 +3803,23 @@ contains ".ai/plans/2026-01-02-x" "$out" "the refusal lists the second plan dire
 hasnt "chew-test" "$(field 2 assignees)" "the refusal claims nobody"
 check "the refusal posts no claim comment" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
 
+echo "T130 an explicit claim by a second login is refused"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+out=$(claim_clean "$queue" claim --stage agent:spec --issue 2 2>&1); code=$?
+check "first claim exits 0" "$code" "0"
+contains "claimed #2" "$out" "first claim lands"
+out=$(FAKEGH_LOGIN=other-agent "$queue" claim --stage agent:spec --issue 2 2>&1); code=$?
+check "second explicit claim exits 1" "$code" "1"
+contains "issue #2 is already claimed by chew-test" "$out" "refusal names the issue and holder"
+has "chew-test" "$(field 2 assignees)" "holder stays assigned"
+hasnt "other-agent" "$(field 2 assignees)" "second login gains no assignee"
+check "one claim comment stays" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("claim:"))] | length' "$FAKEGH_STATE")" "1"
+out=$(FAKEGH_LOGIN=other-agent "$queue" claim --stage agent:spec --issue 2 --dry-run 2>&1); code=$?
+check "dry second claim exits 1" "$code" "1"
+contains "issue #2 is already claimed by chew-test" "$out" "dry refusal names the holder"
+hasnt "other-agent" "$(field 2 assignees)" "dry refusal assigns nobody"
+check "dry refusal posts nothing" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("claim:"))] | length' "$FAKEGH_STATE")" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
