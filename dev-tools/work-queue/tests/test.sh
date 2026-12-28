@@ -4372,5 +4372,14 @@ contains "base 'nope' does not resolve" "$out" "the refusal names the base"
 out=$("$queue" verify-slice $slice_args 2>&1); check "the restored slice exits 0" "$?" "0"
 contains "5/5 predicates passed" "$out" "the restored slice passes"
 
+echo "T148 the docs state both verify commands"
+out=$("$queue" docs 2>&1)
+contains "verify-spec-sync --spec" "$out" "the pipeline docs name the sync check"
+contains "verify-slice --issue" "$out" "the pipeline docs name the slice check"
+contains "read-only" "$out" "the pipeline docs state the read-only rule"
+contains "slice-commits" "$out" "the pipeline docs name the predicates"
+contains "verify-spec-sync --spec" "$(cat "$here/../README.md")" "the tool README names the sync check"
+contains "verify-slice --issue" "$(cat "$here/../README.md")" "the tool README names the slice check"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
