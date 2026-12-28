@@ -392,6 +392,13 @@ printf '%s\n' \
   >> "$tmp/skills/ship/ship/SKILL.md"
 printf '%s\n' 'Run `git diff --shortstat <base-branch>..HEAD`.' >> "$tmp/skills/ship/ship/SKILL.md"
 printf '%s\n' 'A passed `branch_size` states the counts.' >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' 'Follow `references/pr-format.md` for the format.' >> "$tmp/skills/ship/ship/SKILL.md"
+mkdir -p "$tmp/skills/ship/ship/references"
+printf '%s\n' \
+  '## What' '## Why' '## Closes' '## How' '## Merge' '## Tests' '## Review' \
+  '## Spec and plan' '## Version' '## Deviations' '## Evidence' \
+  'Preferred merge strategy:' 'revision' 'gate' 'seal' 'pushed' 'published' 'RED' 'GREEN' \
+  > "$tmp/skills/ship/ship/references/pr-format.md"
 
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-to-issue/SKILL.md"
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-from-issue/SKILL.md"
@@ -752,6 +759,19 @@ for pair in \
 done
 reset_gate
 restore
+
+echo "ship pr-format contract"
+reset_gate
+restore
+drop_needle ship/ship/SKILL.md "references/pr-format.md"
+run_gate; check "missing ship pr-format pointer fails the gate" "$code" "1"
+check_contains "the refusal names the lost pointer" "$out" "references/pr-format.md"
+restore
+drop_needle ship/ship/references/pr-format.md "## Spec and plan"
+run_gate; check "missing pr-format heading fails the gate" "$code" "1"
+check_contains "the refusal names the lost heading" "$out" "## Spec and plan"
+restore
+run_gate; check "restored ship pr-format fixtures pass" "$code" "0"
 
 # Format command contracts: a lost render command needle fails the gate.
 echo "format command contracts"
