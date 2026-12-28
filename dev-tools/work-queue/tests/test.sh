@@ -3858,5 +3858,57 @@ set_labels 4 "envonly:label"
 out=$(QUEUE_EXTRA_LABELS=envonly:label "$queue" verify 2>&1)
 case "$out" in *"V8 #4"*) ok "an empty list file still replaces the env setting" ;; *) bad "an empty list file still replaces the env setting" "$out" ;; esac
 
+add_repo_label() { # $1 label name: put it on the fake repo so gh accepts it
+  python3 - "$FAKEGH_STATE" "$1" <<'PY'
+import json, sys
+p, name = sys.argv[1], sys.argv[2]
+d = json.load(open(p))
+if name not in [l["name"] for l in d["labels"]]:
+    d["labels"].append({"name": name, "color": "000000", "description": ""})
+json.dump(d, open(p, "w"), indent=1)
+PY
+}
+
+echo "T134 create accepts a listed extra label and refuses an unlisted one"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .work-queue
+printf 'area:payments\n' > .work-queue/labels.txt
+add_repo_label area:payments
+printf '## What\n\nx\n' > body.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+n=$("$queue" create --title "ticket: listed extra" --body-file body.md --kind kind:feature --park human:triage --label area:payments 2>/dev/null | tail -1 | tr -dc '0-9')
+check "the listed number came back" "$n" "20"
+has "area:payments" "$(labels_of_issue 20)" "the listed label landed"
+has "kind:feature" "$(labels_of_issue 20)" "the kind label landed"
+has "human:triage" "$(labels_of_issue 20)" "the park label landed"
+out=$("$queue" create --title "ticket: unlisted extra" --body-file body.md --kind kind:feature --park human:triage --label ghost:label 2>&1); code=$?
+check "the unlisted create exits 1" "$code" "1"
+contains "ghost:label is not on the repo extra label list" "$out" "the refusal names the label"
+check "the refusal created nothing" "$(jq '.issues | length' "$FAKEGH_STATE")" "$((before + 1))"
+out=$("$queue" create --title "ticket: env extra" --body-file body.md --kind kind:feature --park human:triage --label envonly:label 2>&1); code=$?
+check "an env-only label is refused when the file exists" "$code" "1"
+
+echo "T135 create refuses extra labels on epics and parked questions"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .work-queue
+printf 'area:payments\n' > .work-queue/labels.txt
+add_repo_label area:payments
+printf '## What\n\nx\n' > body.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$("$queue" create --title "epic: with extra" --body-file body.md --label kind:intent --label area:payments 2>&1); code=$?
+check "an epic with an extra exits 1" "$code" "1"
+contains "epic" "$out" "the refusal names the epic"
+out=$("$queue" create --title "park: question extra" --body-file body.md --park human:question --label area:payments 2>&1); code=$?
+check "a parked question with an extra exits 1" "$code" "1"
+contains "human:question" "$out" "the refusal names the park"
+out=$("$queue" create --title "park: info extra" --body-file body.md --kind kind:bug --park human:info --label area:payments 2>&1); code=$?
+check "a parked info item with an extra exits 1" "$code" "1"
+contains "human:info" "$out" "the refusal names the park"
+check "the refusals created nothing" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+n=$("$queue" create --title "epic: plain" --body-file body.md --label kind:intent 2>/dev/null | tr -dc '0-9')
+check "a plain epic exits with a number" "$n" "20"
+has "kind:intent" "$(labels_of_issue 20)" "the epic label landed"
+hasnt "area:payments" "$(labels_of_issue 20)" "no extra on the epic"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

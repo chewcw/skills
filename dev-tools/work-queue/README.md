@@ -84,7 +84,7 @@ publish-spec publishes a ready spec and routes it in one command. A new issue re
 
 `create` refuses a title that an open issue already carries. It ignores letter case and
 repeated whitespace. The refusal names the existing issue and its URL.
-`--allow-duplicate` skips only the title comparison.
+`--allow-duplicate` skips only the title comparison. `--label` takes built-in labels as before. It takes extra labels only from the effective repo list. An epic and an issue parked at `human:question` or `human:info` refuse extra labels.
 
 Exit codes: 0 ok, 1 refused (gate or lost claim), 2 gh missing, not authenticated, or no repo
 resolved, 3 a label did not land or drift was found.
