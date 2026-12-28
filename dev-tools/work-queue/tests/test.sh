@@ -3988,5 +3988,31 @@ out=$("$queue" verify 2>&1); code=$?
 check "an unreadable list exits 2" "$code" "2"
 contains "could not read the repo label list" "$out" "the failure names the list"
 
+echo "T139 chronicle posts a marked entry under a held claim"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+labels_before=$(labels_of_issue 2)
+out=$(claim_clean "$queue" chronicle --issue 2 --step revalidate --detail class=clean --detail base=abc123 2>&1)
+check "chronicle exits 0" "$?" "0"
+contains "chronicled #2" "$out" "the post is printed"
+entry=$(last_comment 2)
+check "the marker is the first line" "$(printf '%s' "$entry" | head -1)" "<!-- chronology: step=revalidate issue=2 -->"
+contains "class: clean" "$entry" "the entry carries the class"
+contains "base: abc123" "$entry" "the entry carries the base"
+contains "claim: chew-test" "$entry" "the entry carries the claim login"
+contains "- work: spec" "$entry" "the entry carries the claim rung"
+contains "- started:" "$entry" "the entry carries the claim start"
+check "labels are unchanged" "$(labels_of_issue 2)" "$labels_before"
+comments_after=$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")
+out=$(claim_clean "$queue" chronicle --issue 2 --step revalidate --detail class=clean --detail base=abc123 2>&1)
+check "a repeat chronicle exits 0" "$?" "0"
+contains "already chronicled #2" "$out" "the repeat is a no-op"
+check "the repeat posts nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_after"
+out=$(claim_clean "$queue" chronicle --issue 2 --step plan-sealed --detail plan=.ai/plans/x/00-index.md --detail seal=verified --dry-run 2>&1)
+check "the dry run exits 0" "$?" "0"
+contains "would: chronicle #2" "$out" "the dry run prints the post"
+check "the dry run writes nothing" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "$comments_after"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
