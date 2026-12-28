@@ -74,7 +74,7 @@ transient failure is visible even when the retry succeeds.
 The `close` command refuses while a linked child is open. It closes a parent in
 the same run when all children are closed, and stops at a planned parent.
 
-publish-spec publishes a ready spec and routes it in one command. A new issue requires --kind and --priority. An existing issue uses its labels; flags fill a missing label and a conflicting flag is refused. --label accepts extra labels only. The command posts the triage marker when absent, moves the issue to agent:plan, appends the close-out line, verifies the result, and prints the report.
+publish-spec publishes a ready spec and routes it in one command. A new issue requires --kind and --priority. An existing issue uses its labels; flags fill a missing label and a conflicting flag is refused. --label accepts extra labels only from the effective repo list. An unlisted label stops the publish before any write. The command posts the triage marker when absent, moves the issue to agent:plan, appends the close-out line, verifies the result, and prints the report.
 
 `revise-spec` records a human rejection of a ready spec, posts the reason on the issue, and moves the issue to `agent:spec`. A retry posts no duplicate comment and leaves a new assignee in place.
 
@@ -84,7 +84,7 @@ publish-spec publishes a ready spec and routes it in one command. A new issue re
 
 `create` refuses a title that an open issue already carries. It ignores letter case and
 repeated whitespace. The refusal names the existing issue and its URL.
-`--allow-duplicate` skips only the title comparison.
+`--allow-duplicate` skips only the title comparison. `--label` takes built-in labels as before. It takes extra labels only from the effective repo list. An epic and an issue parked at `human:question` or `human:info` refuse extra labels.
 
 Exit codes: 0 ok, 1 refused (gate or lost claim), 2 gh missing, not authenticated, or no repo
 resolved, 3 a label did not land or drift was found.
@@ -102,6 +102,8 @@ ships inside the package so an installed copy can print it.
 Once per target repo:
 
     work-queue init
+
+`init` also names each configured extra label that GitHub lacks. It creates no project label.
 
 Then copy `assets/triage-label.yml` to `.github/workflows/triage-label.yml` in the target repo.
 It is the fail-closed step: every issue opened without an `agent:` or `human:` label gets
@@ -122,7 +124,8 @@ It is the fail-closed step: every issue opened without an `agent:` or `human:` l
 | `QUEUE_SEAL_FILE` | `SEAL.sha256` | the seal filename |
 | `QUEUE_SEAL_TOOL` | detected | override the sha tool used to verify a seal |
 | `QUEUE_INBOX_DIR` | `.ai/inbox` | where un-tracked captures wait |
-| `QUEUE_EXTRA_LABELS` | empty | comma-separated labels the repo already uses |
+| `QUEUE_LABELS_FILE` | `.work-queue/labels.txt` at the git top level | committed extra label list, one per line |
+| `QUEUE_EXTRA_LABELS` | empty | comma-separated labels, used only when no list file exists |
 
 ### Org project board
 

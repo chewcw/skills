@@ -4,10 +4,11 @@ This is the only module that changes a label on an issue, which is what makes th
 read-back checks possible: a write that silently missed is reported, not assumed.
 """
 
-from . import errors, tracker
+from . import artefacts, errors, tracker
 
 import os
 from datetime import datetime, timezone
+from pathlib import Path
 
 # Name, colour, description. Order matters: `init` creates them in this order.
 VOCAB = [
@@ -55,6 +56,61 @@ GITHUB_DEFAULTS = (
 )
 
 
+# The committed repo list. One label per line below the git top level.
+REPO_LABELS_RELATIVE = Path(".work-queue") / "labels.txt"
+
+_EXTRA_CACHE = {}
+
+
+def repo_labels_path():
+    override = (os.environ.get("QUEUE_LABELS_FILE", "") or "").strip()
+    if override:
+        return Path(override).expanduser()
+    top = artefacts.git_top() or os.getcwd()
+    return Path(top) / REPO_LABELS_RELATIVE
+
+
+def _parse_repo_labels(text):
+    out = []
+    for line in text.splitlines():
+        name = line.strip()
+        if not name or name.startswith("#"):
+            continue
+        if name not in out:
+            out.append(name)
+    return out
+
+
+def repo_extra_labels():
+    """The committed repo list, or None when no list file exists."""
+    path = repo_labels_path()
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return None
+    except OSError:
+        errors.envfail(f"could not read the repo label list at {path}")
+    key = (str(path), stat.st_mtime_ns, stat.st_size)
+    if key in _EXTRA_CACHE:
+        return list(_EXTRA_CACHE[key])
+    try:
+        text = path.read_text()
+    except OSError:
+        errors.envfail(f"could not read the repo label list at {path}")
+    parsed = _parse_repo_labels(text)
+    _EXTRA_CACHE[key] = parsed
+    return list(parsed)
+
+
+def extra_labels():
+    """The effective extra list. A repo list file replaces the env setting."""
+    listed = repo_extra_labels()
+    if listed is not None:
+        return listed
+    raw = os.environ.get("QUEUE_EXTRA_LABELS", "") or ""
+    return [entry.strip() for entry in raw.split(",") if entry.strip()]
+
+
 def vocab_names():
     return [name for name, _color, _desc in VOCAB]
 
@@ -100,8 +156,7 @@ def kind_in(labels):
 def is_allowed(name):
     if name in GITHUB_DEFAULTS:
         return True
-    extra = (os.environ.get("QUEUE_EXTRA_LABELS", "") or "").split(",")
-    return name in [e for e in extra if e]
+    return name in extra_labels()
 
 
 def labels_of(n):

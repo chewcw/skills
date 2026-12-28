@@ -294,6 +294,17 @@ def seal_tool():
     return []
 
 
+def git_top():
+    """The git top level of the current checkout, or '' when not in a repo."""
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True
+        )
+    except OSError:
+        return ""
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
 def _git_roots():
     """Candidate repo roots for a display path, main worktree first."""
     top = subprocess.run(

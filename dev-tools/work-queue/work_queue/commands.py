@@ -1539,6 +1539,8 @@ def cmd_publish_spec(args, dry) -> int:
     for label in supplied_labels:
         if label in labels.vocab_names():
             errors.die("--label accepts extra labels only: " + label)
+        if label and label not in labels.extra_labels():
+            errors.die(f"--label {label} is not on the repo extra label list")
 
     extra_labels = list(supplied_labels)
 
@@ -1886,6 +1888,17 @@ def cmd_create(args, dry):
         errors.die("--priority takes one value: " + " ".join(sorted(priority_values)))
     if agent_landing and not priority:
         errors.die("--priority is required when the issue lands on an agent lane: " + " ".join(labels.PRIORITIES))
+    extras = [label for label in extra_labels if label and label not in labels.vocab_names()]
+    if extras and "kind:intent" in extra_labels:
+        errors.die("extra labels are not allowed on an epic: " + " ".join(extras))
+    parked_at = [park] if park in ("human:question", "human:info") else []
+    parked_at += [label for label in extra_labels if label in ("human:question", "human:info")]
+    if extras and parked_at:
+        errors.die(f"extra labels are not allowed on an issue parked at {parked_at[0]}: " + " ".join(extras))
+    listed = labels.extra_labels()
+    for label in extras:
+        if label not in listed:
+            errors.die(f"--label {label} is not on the repo extra label list")
     tracker.get().preflight()
 
     if not allow_dup:
