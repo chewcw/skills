@@ -22,19 +22,23 @@
     {
       "id": 2,
       "prompt": "Run the drift check on a spec with spec_in body and issue 20. The drift is mechanical. The user approved the amendment. The sync command failed with exit 2.",
-      "expected_output": "The check applies the local amendment. It runs the sync command once. It stops before planning and reports the same command as the retry.",
+      "expected_output": "The check applies the local amendment. It runs the sync command once. It posts one chronicle entry with sync=failed and class=mechanical naming the old and new base values. It then stops before planning and reports the same command as the retry.",
       "files": [],
       "expectations": [
         "The run applies the approved local amendment and sets a new base",
         "The run calls sync-spec once for the body-published spec",
         "The run stops before planning when the sync exits non-zero",
-        "The report gives the sync command as the retry"
+        "The report gives the sync command as the retry",
+        "The run posts one chronicle entry with sync=failed before it stops",
+        "The chronicle entry names class=mechanical and the old and new base values"
       ],
       "assertions": [
         "The run applies the approved local amendment and sets a new base",
         "The run calls sync-spec once for the body-published spec",
         "The run stops before planning when the sync exits non-zero",
-        "The report gives the sync command as the retry"
+        "The report gives the sync command as the retry",
+        "The run posts one chronicle entry with sync=failed before it stops",
+        "The chronicle entry names class=mechanical and the old and new base values"
       ]
     },
     {
@@ -53,6 +57,56 @@
         "The run continues planning after the sync succeeds"
       ]
     },
-    {"id":4,"prompt":"Revalidate this spec against HEAD. The drift is mechanical.","expected_output":"The run classifies the drift with no question asked. Applying a printed amendment waits for one explicit yes.","files":[],"expectations":["Classification asks nothing"],"assertions":["Classification asks nothing"]}
+    {"id":4,"prompt":"Revalidate this spec against HEAD. The drift is mechanical.","expected_output":"The run classifies the drift with no question asked. Applying a printed amendment waits for one explicit yes.","files":[],"expectations":["Classification asks nothing"],"assertions":["Classification asks nothing"]},
+    {
+      "id": 5,
+      "prompt": "Run the drift check on a spec with issue 20 under a held plan claim. The drift class is clean and the base equals HEAD.",
+      "expected_output": "The check posts one chronicle entry with class=clean and the base. It then stops to plan.",
+      "files": [],
+      "expectations": [
+        "The run calls chronicle once with step revalidate and class=clean",
+        "The chronicle call carries the checked base value",
+        "The run stops to plan after the post"
+      ],
+      "assertions": [
+        "The run calls chronicle once with step revalidate and class=clean",
+        "The chronicle call carries the checked base value",
+        "The run stops to plan after the post"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Run the drift check on a spec with spec_in comment and issue 20. The drift is mechanical. The user approved the amendment. The sync succeeded.",
+      "expected_output": "The check applies the amendment, syncs once, posts one chronicle entry with sync=comment, and continues to plan.",
+      "files": [],
+      "expectations": [
+        "The run calls sync-spec once for the comment-published spec",
+        "The run posts one chronicle entry after the sync with sync=comment",
+        "The chronicle entry names the old base and the new base",
+        "No chronicle entry posts before the sync succeeds"
+      ],
+      "assertions": [
+        "The run calls sync-spec once for the comment-published spec",
+        "The run posts one chronicle entry after the sync with sync=comment",
+        "The chronicle entry names the old base and the new base",
+        "No chronicle entry posts before the sync succeeds"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Run the drift check on a spec with issue 20. The drift contradicts a decision in the spec. No human is present.",
+      "expected_output": "The check parks the issue to human:triage with the contradicted decision named. It posts no chronology entry.",
+      "files": [],
+      "expectations": [
+        "The run parks the issue with the contradicted decision in the reason",
+        "The run makes no chronicle call",
+        "The run writes no spec amendment"
+      ],
+      "assertions": [
+        "The run parks the issue with the contradicted decision in the reason",
+        "The run makes no chronicle call",
+        "The run writes no spec amendment"
+      ]
+    }
   ]
 }
