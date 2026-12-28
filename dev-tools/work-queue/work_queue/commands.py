@@ -1310,7 +1310,7 @@ def _chronicle_details(step, raw_details):
         if values["seal"] != "verified":
             errors.die(f"seal takes only verified: {values['seal']}")
     else:
-        errors.die(f"unknown chronicle step: {step}; use revalidate or plan-sealed")
+        errors.die(f"unknown step: {step}; use revalidate or plan-sealed")
     return details
 
 
@@ -1350,16 +1350,18 @@ def cmd_chronicle(args, dry) -> int:
         errors.envfail(f"could not read the assignees of #{n}")
     if me not in assignees:
         errors.die(f"{me} is not an assignee of #{n}")
-    _cid, body = _claim_comment(n, me)
-    if not _cid:
-        errors.die(f"no claim comment by {me} on #{n}; run claim first")
     bodies = tracker.get().comment_bodies(n)
     if bodies is None:
         errors.envfail(f"could not read the comments on #{n}")
     newest = newest_claim_body(bodies)
     first_line = newest.split("\n")[0] if newest else ""
     if not _is_our_claim(first_line, me):
-        errors.die(f"the newest claim on #{n} is '{first_line}'; {me} does not hold the claim")
+        if first_line:
+            errors.die(f"the newest claim on #{n} is '{first_line}'; {me} does not hold the claim")
+        errors.die(f"no claim comment by {me} on #{n}; run claim first")
+    _cid, body = _claim_comment(n, me)
+    if not _cid:
+        errors.die(f"no claim comment by {me} on #{n}; run claim first")
     claimed = ""
     for line in body.split("\n"):
         if line.startswith("- work: "):
