@@ -107,5 +107,6 @@ With no matching bundle, add no `Evidence` section.
 ## Fallback headings with no tool
 
 Use `What`, `Why`, `Closes`, `How`, `Merge`, `Tests`, `Review` as the core headings.
+`Merge` appears only when a passed `merge_strategy` exists.
 Add `Spec and plan`, `Version`, and `Deviations` only when their trigger holds.
 Add `## Evidence` last only when a bundle matches.
