@@ -77,15 +77,24 @@ A mismatch splits two ways.
 A spent number is neither. Stop and report it, so the release task can resolve a new one.
 Never retag, delete a tag, or republish. Do not reuse a spent number.
 
-Before you claim, make sure the plan matches the code.
+If `00-index.md` has non-zero `issue:`, claim it first:
+
+```bash
+uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
+```
+
+Exit 1 means another runner holds it. Stop. `claim` prints plan directory. If it disagrees with handed plan, stop and ask. Two plans, one issue: drift. `uvx --from chewcw-work-queue@latest work-queue verify` reports it.
+
+After the claim, make sure the plan matches the code.
 
 - Read `spec:` and `base:` from `00-index.md`.
-- Run the `spec-revalidate` skill against the spec `spec:` names.
+- Run `spec-revalidate` against spec `spec:` names.
+- Post the entry the drift result names. Drift owns the exact chronicle call per class.
 - Stop when the report needs an answer from the user.
 
-A plan with neither field is older than this step. Warn once and carry on.
+No fields means older plan. Warn once, carry on.
 
-Without `spec-revalidate`, run the drift procedure by hand. Each command answers one question.
+Without `spec-revalidate`, run drift procedure by hand.
 
 ```bash
 git merge-base --is-ancestor <base> HEAD && echo on-branch || echo diverged
@@ -93,15 +102,7 @@ git log --oneline <base>..HEAD -- <path> [<path> ...]
 git grep -n '<symbol>' -- <path>
 ```
 
-Stop on a non-empty log until the user answers.
-
-If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), claim it before touching code:
-
-```bash
-uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
-```
-
-Exit 1 means another runner holds it. Stop. `claim` prints the plan directory. If that directory disagrees with the plan you were handed, stop and ask. Two plans for one issue is drift. `uvx --from chewcw-work-queue@latest work-queue verify` will report it.
+Stop on non-empty log until user answers. After classifying drift, post entry naming class=clean with HEAD base when ancestor passes and touched-path log empty.
 
 The ledger is `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`. Write every ledger entry with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir>`. Never create `progress.md` in the plan directory. That directory is the sealed artefact.
 
