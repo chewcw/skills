@@ -86,8 +86,10 @@ def repo_extra_labels():
     path = repo_labels_path()
     try:
         stat = path.stat()
-    except OSError:
+    except FileNotFoundError:
         return None
+    except OSError:
+        errors.envfail(f"could not read the repo label list at {path}")
     key = (str(path), stat.st_mtime_ns, stat.st_size)
     if key in _EXTRA_CACHE:
         return list(_EXTRA_CACHE[key])

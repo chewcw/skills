@@ -74,10 +74,12 @@ def cmd_init(args, dry):
     present = tracker.get().label_names()
     if present is None:
         errors.envfail("could not read the repo labels")
+    configured = labels.extra_labels()
     labels.ensure_labels(dry)
     print("vocabulary ready: " + " ".join(labels.vocab_names()) + " ")
-    for name in labels.extra_labels():
-        if name not in present:
+    ensured = set(labels.vocab_names()) | {name for name, _color, _desc in labels.STATE_VOCAB}
+    for name in configured:
+        if name not in present and name not in ensured:
             print(f"label '{name}' is missing from the repo")
     return 0
 

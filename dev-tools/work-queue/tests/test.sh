@@ -3836,14 +3836,16 @@ PY
 echo "T131 verify accepts labels from the repo list file"
 newrepo; seed; "$queue" init >/dev/null
 mkdir -p .work-queue
-printf '# project labels\n\narea:payments\narea:payments\nteam:checkout\n' > .work-queue/labels.txt
+printf '# ghost:only\n\narea:payments\narea:payments\nteam:checkout\n' > .work-queue/labels.txt
 set_labels 2 "kind:feature,priority:normal,ghost:label"
+set_labels 3 "kind:feature,priority:normal,ghost:only"
 set_labels 4 "area:payments"
 set_labels 5 "kind:task,priority:normal,envonly:label"
 out=$(QUEUE_EXTRA_LABELS=envonly:label "$queue" verify 2>&1)
 case "$out" in *"V8 #4"*) bad "a listed label draws no V8" "$out" ;; *) ok "a listed label draws no V8" ;; esac
 case "$out" in *"V8 #2"*) ok "an unlisted label still draws V8" ;; *) bad "an unlisted label still draws V8" "$out" ;; esac
 case "$out" in *"V8 #5"*) ok "the list file replaces the env setting" ;; *) bad "the list file replaces the env setting" "$out" ;; esac
+case "$out" in *"V8 #3"*) ok "a comment line grants no label" ;; *) bad "a comment line grants no label" "$out" ;; esac
 
 echo "T132 verify keeps QUEUE_EXTRA_LABELS when no list file exists"
 newrepo; seed; "$queue" init >/dev/null
@@ -3887,6 +3889,9 @@ contains "ghost:label is not on the repo extra label list" "$out" "the refusal n
 check "the refusal created nothing" "$(jq '.issues | length' "$FAKEGH_STATE")" "$((before + 1))"
 out=$("$queue" create --title "ticket: env extra" --body-file body.md --kind kind:feature --park human:triage --label envonly:label 2>&1); code=$?
 check "an env-only label is refused when the file exists" "$code" "1"
+out=$(FAKEGH_NO_REPO=1 "$queue" create --title "ticket: unlisted first" --body-file body.md --kind kind:feature --park human:triage --label ghost:label 2>&1); code=$?
+check "the refusal precedes the preflight" "$code" "1"
+contains "ghost:label is not on the repo extra label list" "$out" "the refusal names the label before preflight"
 
 echo "T135 create refuses extra labels on epics and parked questions"
 newrepo; seed; "$queue" init >/dev/null
@@ -3904,6 +3909,9 @@ contains "human:question" "$out" "the refusal names the park"
 out=$("$queue" create --title "park: info extra" --body-file body.md --kind kind:bug --park human:info --label area:payments 2>&1); code=$?
 check "a parked info item with an extra exits 1" "$code" "1"
 contains "human:info" "$out" "the refusal names the park"
+out=$("$queue" create --title "park: label info extra" --body-file body.md --kind kind:bug --label human:info --label area:payments 2>&1); code=$?
+check "a label-parked info item with an extra exits 1" "$code" "1"
+contains "human:info" "$out" "the refusal names the label park"
 check "the refusals created nothing" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
 n=$("$queue" create --title "epic: plain" --body-file body.md --label kind:intent 2>/dev/null | tr -dc '0-9')
 check "a plain epic exits with a number" "$n" "20"
@@ -3940,13 +3948,15 @@ has "agent:plan" "$(labels_of_issue 2)" "the rung label landed on the existing i
 echo "T137 init names each configured label missing from GitHub"
 newrepo; seed
 mkdir -p .work-queue
-printf 'area:payments\nghost:label\nteam:checkout\n' > .work-queue/labels.txt
+printf 'area:payments\nghost:label\nghost:label\nagent:spec\nteam:checkout\n' > .work-queue/labels.txt
 add_repo_label area:payments
 out=$("$queue" init 2>&1); code=$?
 check "init exits 0" "$code" "0"
 contains "label 'ghost:label' is missing from the repo" "$out" "a missing label is named"
 contains "label 'team:checkout' is missing from the repo" "$out" "a second missing label is named"
 case "$out" in *"label 'area:payments' is missing"*) bad "a present label is not named" "$out" ;; *) ok "a present label is not named" ;; esac
+case "$out" in *"label 'agent:spec' is missing"*) bad "a vocabulary label is not named" "$out" ;; *) ok "a vocabulary label is not named" ;; esac
+check "a duplicate missing label is named once" "$(printf '%s' "$out" | grep -c "label 'ghost:label'")" "1"
 check "no missing label was created" "$(jq '[.labels[] | select(.name=="ghost:label" or .name=="team:checkout")] | length' "$FAKEGH_STATE")" "0"
 check "only the vocabulary was created" "$(jq '.labels | length' "$FAKEGH_STATE")" "16"
 rm .work-queue/labels.txt
@@ -3959,6 +3969,24 @@ out=$("$queue" init --dry-run 2>&1); code=$?
 check "dry init exits 0" "$code" "0"
 contains "label 'ghost:label' is missing from the repo" "$out" "a dry run names it"
 check "a dry run changes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
+echo "T138 repo list anchors at the git top and QUEUE_LABELS_FILE overrides"
+newrepo; seed; "$queue" init >/dev/null
+git init -q .
+mkdir -p .work-queue
+printf 'area:payments\n' > .work-queue/labels.txt
+set_labels 4 "area:payments"
+mkdir -p sub/dir
+out=$(cd sub/dir && "$queue" verify 2>&1)
+case "$out" in *"V8 #4"*) bad "the root list applies from a subdirectory" "$out" ;; *) ok "the root list applies from a subdirectory" ;; esac
+printf 'custom:listed\n' > custom-labels.txt
+set_labels 4 "custom:listed"
+out=$(QUEUE_LABELS_FILE=custom-labels.txt "$queue" verify 2>&1)
+case "$out" in *"V8 #4"*) bad "QUEUE_LABELS_FILE overrides the path" "$out" ;; *) ok "QUEUE_LABELS_FILE overrides the path" ;; esac
+rm .work-queue/labels.txt; mkdir .work-queue/labels.txt
+out=$("$queue" verify 2>&1); code=$?
+check "an unreadable list exits 2" "$code" "2"
+contains "could not read the repo label list" "$out" "the failure names the list"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

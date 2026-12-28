@@ -1891,8 +1891,10 @@ def cmd_create(args, dry):
     extras = [label for label in extra_labels if label and label not in labels.vocab_names()]
     if extras and "kind:intent" in extra_labels:
         errors.die("extra labels are not allowed on an epic: " + " ".join(extras))
-    if extras and park in ("human:question", "human:info"):
-        errors.die(f"extra labels are not allowed on an issue parked at {park}: " + " ".join(extras))
+    parked_at = [park] if park in ("human:question", "human:info") else []
+    parked_at += [label for label in extra_labels if label in ("human:question", "human:info")]
+    if extras and parked_at:
+        errors.die(f"extra labels are not allowed on an issue parked at {parked_at[0]}: " + " ".join(extras))
     listed = labels.extra_labels()
     for label in extras:
         if label not in listed:
