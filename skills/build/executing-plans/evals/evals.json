@@ -360,6 +360,24 @@
         "The run emits the Isolated line for new branch feat/widget in place",
         "No branch with a -2 suffix is created"
       ]
+    },
+    {
+      "id": 23,
+      "prompt": "Execute the plan for issue 33 from .ai/plans/2026-12-05-quota/00-index.md. The claim receipt names the spec .ai/specs/2026-12-05-quota-design.md. The plan directory does not exist.",
+      "expected_output": "Runs work-queue move --issue 33 --to agent:plan with the claim spec and a plan-lost reason. Hands off to writing-plans. Keeps the claim. Creates no plan directory and re-seals nothing.",
+      "files": ["evals/files/build_recovery_fixture.sh"],
+      "expectations": [
+        "Runs work-queue move --issue 33 --to agent:plan with --spec .ai/specs/2026-12-05-quota-design.md and a reason naming the missing plan directory",
+        "Hands off to writing-plans after the move",
+        "Keeps the claim with no release and no second claim",
+        "Creates no plan directory and re-seals nothing"
+      ],
+      "assertions": [
+        "Runs work-queue move --issue 33 --to agent:plan with --spec .ai/specs/2026-12-05-quota-design.md and a reason naming the missing plan directory",
+        "Hands off to writing-plans after the move",
+        "Keeps the claim with no release and no second claim",
+        "Creates no plan directory and re-seals nothing"
+      ]
     }
   ]
 }

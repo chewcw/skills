@@ -120,3 +120,11 @@ Runner: fresh pi children with a temp agent dir, `--no-skills`, and explicit `--
 
 The new output-line rule in `references/isolation-resume.md` closes the Step 1.4 miss.
 Case 22 rerun: 4/4 assertions pass.
+
+## The lost-plan case with a fixture (id 23)
+
+Fixture: `evals/files/build_recovery_fixture.sh`. It seeds issue 33 at agent:build in a fake tracker state file. It writes the bin/gh shim over fake_gh.py. It writes no plan directory.
+
+RED: The state file held the labels `agent:build`, `kind:task`, `priority:normal` for issue 33.
+
+GREEN: The run moved issue 33 to `agent:plan` with the spec and a plan-lost reason, then handed off to `writing-plans`.
