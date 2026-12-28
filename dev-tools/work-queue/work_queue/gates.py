@@ -206,11 +206,14 @@ def gate_spec(path, n, outside_reason=""):
         errors.die("--spec FILE is required to move to agent:plan")
     gate_spec_location(path, outside_reason)
     gate_spec_file(path, n)
-    count = comment_count(n, SPEC_MARK)
-    if count > 0:
+    gate_spec_published(n)
+
+
+def gate_spec_published(n):
+    """A spec comment or a body-start marker counts as published."""
+    if comment_count(n, SPEC_MARK) > 0:
         return
-    body = _body(n)
-    if body.lstrip().startswith(SPEC_MARK):
+    if _body(n).lstrip().startswith(SPEC_MARK):
         return
     errors.die(
         f"#{n} carries no '{SPEC_MARK}' marker in a comment or the body; "
@@ -219,6 +222,7 @@ def gate_spec(path, n, outside_reason=""):
 
 
 def gate_plan(path, n):
+    gate_spec_published(n)
     if not path:
         errors.die("--plan PATH is required to move to agent:build")
     index_name = artefacts.resolved("plan_index", "00-index.md")
@@ -242,3 +246,23 @@ def gate_plan(path, n):
         errors.warn("plan has no 'issue:' frontmatter; verify will not be able to trace it")
     elif owned != str(n):
         errors.die(f"plan is owned by issue {owned}, not #{n}")
+
+
+def gate_build_claim(n, directory):
+    """The build claim needs the marker and a seal that verifies."""
+    gate_spec_published(n)
+    if not directory:
+        errors.die(
+            f"no sealed plan names #{n}; write and seal a plan first, "
+            f"then move to agent:build --plan <plan dir>/00-index.md"
+        )
+    seal = artefacts.resolved("seal", "SEAL.sha256")
+    if not (Path(directory) / seal).is_file():
+        errors.die(f"no {seal} in {directory}; seal the plan before it can be built")
+    tool = artefacts.seal_tool()
+    if not tool:
+        errors.die(f"neither sha256sum nor shasum is installed; cannot verify the seal in {directory}")
+    if not shutil.which(tool[0]):
+        errors.die(f"seal tool '{tool[0]}' is not installed; cannot verify the seal in {directory}")
+    if not artefacts.seal_ok(directory):
+        errors.die(f"seal does not verify in {directory}; re-seal before it can be built")

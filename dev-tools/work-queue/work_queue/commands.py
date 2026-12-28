@@ -464,6 +464,7 @@ def cmd_claim(args, dry):
                 f"issue #{target} names {len(plans)} plan directories: "
                 + ", ".join(plans)
             )
+        gates.gate_build_claim(target, plans[0] if plans else "")
         _build_ledger_facts(plans[0] if plans else "")
 
     rung = stage.split(":", 1)[1]
