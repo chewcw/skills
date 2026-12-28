@@ -103,6 +103,8 @@ Once per target repo:
 
     work-queue init
 
+`init` also names each configured extra label that GitHub lacks. It creates no project label.
+
 Then copy `assets/triage-label.yml` to `.github/workflows/triage-label.yml` in the target repo.
 It is the fail-closed step: every issue opened without an `agent:` or `human:` label gets
 `human:triage`, so nothing unvetted can be built. Issues created already labelled are left alone.

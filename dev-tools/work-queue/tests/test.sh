@@ -3937,5 +3937,28 @@ check "a listed existing publish exits 0" "$code" "0"
 has "area:payments" "$(labels_of_issue 2)" "the listed label landed on the existing issue"
 has "agent:plan" "$(labels_of_issue 2)" "the rung label landed on the existing issue"
 
+echo "T137 init names each configured label missing from GitHub"
+newrepo; seed
+mkdir -p .work-queue
+printf 'area:payments\nghost:label\nteam:checkout\n' > .work-queue/labels.txt
+add_repo_label area:payments
+out=$("$queue" init 2>&1); code=$?
+check "init exits 0" "$code" "0"
+contains "label 'ghost:label' is missing from the repo" "$out" "a missing label is named"
+contains "label 'team:checkout' is missing from the repo" "$out" "a second missing label is named"
+case "$out" in *"label 'area:payments' is missing"*) bad "a present label is not named" "$out" ;; *) ok "a present label is not named" ;; esac
+check "no missing label was created" "$(jq '[.labels[] | select(.name=="ghost:label" or .name=="team:checkout")] | length' "$FAKEGH_STATE")" "0"
+check "only the vocabulary was created" "$(jq '.labels | length' "$FAKEGH_STATE")" "16"
+rm .work-queue/labels.txt
+out=$(QUEUE_EXTRA_LABELS=envghost:label "$queue" init 2>&1); code=$?
+check "env-only init exits 0" "$code" "0"
+contains "label 'envghost:label' is missing from the repo" "$out" "an env label is named"
+printf 'ghost:label\n' > .work-queue/labels.txt
+before=$(md5sum < "$FAKEGH_STATE")
+out=$("$queue" init --dry-run 2>&1); code=$?
+check "dry init exits 0" "$code" "0"
+contains "label 'ghost:label' is missing from the repo" "$out" "a dry run names it"
+check "a dry run changes nothing" "$(md5sum < "$FAKEGH_STATE")" "$before"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

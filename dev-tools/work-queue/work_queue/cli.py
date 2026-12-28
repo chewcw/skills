@@ -71,8 +71,14 @@ def cmd_docs(args, dry):
 
 def cmd_init(args, dry):
     tracker.get().preflight()
+    present = tracker.get().label_names()
+    if present is None:
+        errors.envfail("could not read the repo labels")
     labels.ensure_labels(dry)
     print("vocabulary ready: " + " ".join(labels.vocab_names()) + " ")
+    for name in labels.extra_labels():
+        if name not in present:
+            print(f"label '{name}' is missing from the repo")
     return 0
 
 
