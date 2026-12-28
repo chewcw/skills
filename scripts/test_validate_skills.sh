@@ -413,6 +413,7 @@ printf '%s\n' '**If branch-cleanup is not installed**, run `scripts/cleanup_work
 printf '%s\n' 'After a merge is reported: `branch-cleanup`.' >> "$tmp/skills/ship/ship/SKILL.md"
 mkdir -p "$tmp/skills/ship/ship/scripts"
 cp "$here/../skills/ship/ship/scripts/cleanup_worktree.py" "$tmp/skills/ship/ship/scripts/cleanup_worktree.py"
+cp "$here/../skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py" "$tmp/skills/ship/ship/scripts/test_cleanup_worktree.py"
 
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-to-issue/SKILL.md"
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-from-issue/SKILL.md"
@@ -438,6 +439,7 @@ printf '%s\n' \
   >> "$tmp/skills/ship/branch-cleanup/SKILL.md"
 mkdir -p "$tmp/skills/ship/finish-branch/scripts"
 cp "$here/../skills/ship/branch-cleanup/scripts/cleanup_worktree.py" "$tmp/skills/ship/finish-branch/scripts/cleanup_worktree.py"
+cp "$here/../skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py" "$tmp/skills/ship/finish-branch/scripts/test_cleanup_worktree.py"
 cp "$here/../skills/ship/branch-cleanup/scripts/cleanup_worktree.py" "$tmp/skills/ship/branch-cleanup/scripts/cleanup_worktree.py"
 cp "$here/../skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py" "$tmp/skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py"
 for spec in ship/release knowledge/documentation-and-adrs plan/master-plan; do name=${spec##*/}; printf '%s\n' '---' "name: $name" "description: fake $name" '---' > "$tmp/skills/$spec/SKILL.md"; done
@@ -907,6 +909,22 @@ printf '\nDrift.\n' >> "$tmp/skills/intake/triage/references/issue-publishing.md
 out=$(python3 "$tmp/scripts/validate_skills.py" 2>&1); check "a drifted copy exits 1" "$?" "1"
 check_contains "the refusal names the file" "$out" "issue-publishing.md"
 check_contains "the refusal names the triage copy" "$out" "intake/triage"
+
+# Required cleanup script copies fail on drift or a missing copy.
+echo "required cleanup script copies"
+reset_gate
+restore
+run_gate; check "identical required cleanup copies pass" "$code" "0"
+printf '\n# drift\n' >> "$tmp/skills/ship/ship/scripts/cleanup_worktree.py"
+run_gate; check "a drifted required cleanup copy exits 1" "$code" "1"
+check_contains "the refusal names the required copy" "$out" "required script copies differ (scripts/cleanup_worktree.py)"
+check_contains "the refusal names the ship copy" "$out" "ship/ship/scripts/cleanup_worktree.py"
+restore
+rm "$tmp/skills/ship/finish-branch/scripts/test_cleanup_worktree.py"
+run_gate; check "a missing required cleanup test copy exits 1" "$code" "1"
+check_contains "the missing refusal names the test copy" "$out" "required script copy missing: skills/ship/finish-branch/scripts/test_cleanup_worktree.py"
+restore
+run_gate; check "restored required cleanup copies pass" "$code" "0"
 
 # The link parent guard: a rewrite that drops a link step must fail the gate.
 echo "link parent guard"

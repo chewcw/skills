@@ -426,6 +426,34 @@ def vendored_copies_check(repo_files: list[Path],
     return errors
 
 
+REQUIRED_SCRIPT_COPIES: dict[str, tuple[str, ...]] = {
+    "scripts/cleanup_worktree.py": (
+        "skills/ship/branch-cleanup/scripts/cleanup_worktree.py",
+        "skills/ship/finish-branch/scripts/cleanup_worktree.py",
+        "skills/ship/ship/scripts/cleanup_worktree.py",
+    ),
+    "scripts/test_cleanup_worktree.py": (
+        "skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py",
+        "skills/ship/finish-branch/scripts/test_cleanup_worktree.py",
+        "skills/ship/ship/scripts/test_cleanup_worktree.py",
+    ),
+}
+
+
+def required_script_copies_check() -> list[str]:
+    """Each cleanup skill must ship both script copies, with the same body."""
+    errors = []
+    for label, rels in sorted(REQUIRED_SCRIPT_COPIES.items()):
+        for rel in rels:
+            if not (REPO / rel).exists():
+                errors.append(f"required script copy missing: {rel}")
+        present = [REPO / rel for rel in rels if (REPO / rel).exists()]
+        if len({body_after_header(p) for p in present}) > 1:
+            errors.append(
+                f"required script copies differ ({label}): {', '.join(rels)}")
+    return errors
+
+
 # Behaviour contracts (point 5). Each needle is a command, a path template,
 # or a file name — the load-bearing tokens, not whole sentences — so a prose
 # rewrite may reword around them but may not silently lose them. Source:
@@ -1350,6 +1378,15 @@ def main(argv: list[str]) -> int:
             print(f"  {e}")
     else:
         print("ok   every duplicated script is identical")
+
+    print("--- required script copies ---")
+    req_errs = required_script_copies_check()
+    if req_errs:
+        failures += 1
+        for e in req_errs:
+            print(f"  {e}")
+    else:
+        print("ok   required script copies are present and identical")
 
     if failures:
         print("\nFAILURES: see above")
