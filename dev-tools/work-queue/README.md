@@ -122,7 +122,8 @@ It is the fail-closed step: every issue opened without an `agent:` or `human:` l
 | `QUEUE_SEAL_FILE` | `SEAL.sha256` | the seal filename |
 | `QUEUE_SEAL_TOOL` | detected | override the sha tool used to verify a seal |
 | `QUEUE_INBOX_DIR` | `.ai/inbox` | where un-tracked captures wait |
-| `QUEUE_EXTRA_LABELS` | empty | comma-separated labels the repo already uses |
+| `QUEUE_LABELS_FILE` | `.work-queue/labels.txt` at the git top level | committed extra label list, one per line |
+| `QUEUE_EXTRA_LABELS` | empty | comma-separated labels, used only when no list file exists |
 
 ### Org project board
 

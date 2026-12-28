@@ -3821,5 +3821,42 @@ contains "issue #2 is already claimed by chew-test" "$out" "dry refusal names th
 hasnt "other-agent" "$(field 2 assignees)" "dry refusal assigns nobody"
 check "dry refusal posts nothing" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("claim:"))] | length' "$FAKEGH_STATE")" "1"
 
+set_labels() { # $1 issue number, $2 comma-separated labels
+  python3 - "$FAKEGH_STATE" "$1" "$2" <<'PY'
+import json, sys
+p, n, raw = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+d = json.load(open(p))
+for i in d["issues"]:
+    if i["number"] == n:
+        i["labels"] = [x for x in raw.split(",") if x]
+json.dump(d, open(p, "w"), indent=1)
+PY
+}
+
+echo "T131 verify accepts labels from the repo list file"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .work-queue
+printf '# project labels\n\narea:payments\narea:payments\nteam:checkout\n' > .work-queue/labels.txt
+set_labels 2 "kind:feature,priority:normal,ghost:label"
+set_labels 4 "area:payments"
+set_labels 5 "kind:task,priority:normal,envonly:label"
+out=$(QUEUE_EXTRA_LABELS=envonly:label "$queue" verify 2>&1)
+case "$out" in *"V8 #4"*) bad "a listed label draws no V8" "$out" ;; *) ok "a listed label draws no V8" ;; esac
+case "$out" in *"V8 #2"*) ok "an unlisted label still draws V8" ;; *) bad "an unlisted label still draws V8" "$out" ;; esac
+case "$out" in *"V8 #5"*) ok "the list file replaces the env setting" ;; *) bad "the list file replaces the env setting" "$out" ;; esac
+
+echo "T132 verify keeps QUEUE_EXTRA_LABELS when no list file exists"
+newrepo; seed; "$queue" init >/dev/null
+set_labels 4 "envonly:label"
+out=$(QUEUE_EXTRA_LABELS=envonly:label "$queue" verify 2>&1)
+case "$out" in *"V8 #4"*) bad "an env label draws no V8 with no list file" "$out" ;; *) ok "an env label draws no V8 with no list file" ;; esac
+
+echo "T133 an empty repo list file replaces the env setting"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .work-queue; : > .work-queue/labels.txt
+set_labels 4 "envonly:label"
+out=$(QUEUE_EXTRA_LABELS=envonly:label "$queue" verify 2>&1)
+case "$out" in *"V8 #4"*) ok "an empty list file still replaces the env setting" ;; *) bad "an empty list file still replaces the env setting" "$out" ;; esac
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

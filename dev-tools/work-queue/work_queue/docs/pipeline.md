@@ -94,6 +94,7 @@ Rules:
   Reaching it never requires `init`, because the close path creates the label on first
   use.
 - No `spec` label: reaching `agent:plan` already proves a spec exists.
+- **Extra labels are metadata.** A repo commits `.work-queue/labels.txt` with one extra label per line. Blank lines and `#` comment lines are ignored. When that file exists, it replaces `QUEUE_EXTRA_LABELS`. `verify` accepts labels on the effective list. It still reports labels outside the list. `QUEUE_LABELS_FILE` overrides the file path.
 
 ## Edges
 
