@@ -1636,7 +1636,7 @@ def cmd_publish_spec(args, dry) -> int:
         if named is None:
             errors.envfail(f"could not read issue #{adopt_owned}")
         named_body = named.get("body") or ""
-        same = _normalize_spec_for_duplicate(named_body, int(adopt_owned)) == _normalize_spec_for_duplicate(marked, int(adopt_owned))
+        same = _normalize_spec_for_duplicate(named_body, int(adopt_owned)).strip() == _normalize_spec_for_duplicate(marked, int(adopt_owned)).strip()
         if str(named.get("state") or "open").lower() == "open" and same:
             issue, new = adopt_owned, False
         else:
@@ -1736,7 +1736,9 @@ def cmd_publish_spec(args, dry) -> int:
         spec_in = "body"
         if matches:
             num = str(matches[0])
-            current_adopt_labels = labels.labels_of(int(num)) or ""
+            current_adopt_labels = labels.labels_of(int(num))
+            if current_adopt_labels is None:
+                errors.envfail(f"could not read the labels of #{num}")
             existing_kind = labels.kind_in(current_adopt_labels)
             existing_priority = labels.priority_in(current_adopt_labels)
             if existing_kind and existing_kind != kind:

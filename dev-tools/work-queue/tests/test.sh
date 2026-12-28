@@ -4246,6 +4246,17 @@ has "agent:build" "$(labels_of_issue 2)" "the rung stays at build"
 hasnt "agent:plan" "$(labels_of_issue 2)" "the rung does not regress to plan"
 contains "route: agent:build" "$out" "the report names the kept rung"
 check "one spec comment stands" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "1"
+printf -- '---\ntopic: repeat\nstatus: ready\ngate: passed\nissue: 20\nspec_in: body\n---\n\n\n## Problem Statement\nx\n' > .ai/specs/repeat.md
+jq '(.issues[] | select(.number==20)).body |= "\n\n" + .' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
+out=$("$queue" publish-spec --spec .ai/specs/repeat.md --new --kind kind:feature --priority priority:normal 2>&1); check "leading-blank repeat exits 0" "$?" "0"
+printf -- '---\ntopic: guard\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nguard\n' > .ai/specs/guard.md
+out=$("$queue" publish-spec --spec .ai/specs/guard.md --new --kind kind:feature --priority priority:normal 2>&1); check "guard first publish exits 0" "$?" "0"
+guard_num=$(sed -n 's/^issue: *//p' .ai/specs/guard.md | head -1)
+jq --argjson n "$guard_num" '(.issues[] | select(.number==$n)).labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
+printf -- '---\ntopic: guard\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nguard\n' > .ai/specs/guard.md
+out=$(FAKEGH_FAIL_READS=labels "$queue" publish-spec --spec .ai/specs/guard.md --new --kind kind:feature --priority priority:normal 2>&1); check "adopt label read failure exits 2" "$?" "2"
+has "agent:build" "$(labels_of_issue "$guard_num")" "the rung stays at build after the failed read"
+hasnt "agent:plan" "$(labels_of_issue "$guard_num")" "the rung does not gain plan after the failed read"
 
 echo "T145 dependencies come from structured edges only"
 newrepo; seed; "$queue" init >/dev/null
