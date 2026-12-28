@@ -84,15 +84,29 @@ check "default receipt path exits 0" "$?" 0
 [ -f "$task2.receipt.json" ] && ok "default receipt beside task file" || bad "default receipt beside task file"
 
 r="$tmp/r13.json"
-env -i HOME="$tmp/home" PATH="/usr/bin:/bin" PI_PROVIDER=provA PI_MODEL=modelA PI_REASONING_LEVEL=max \
-  "$wrapper" --task-file "$task" --receipt "$r" >/dev/null 2>&1
-check "missing hc exits 1" "$?" 1
-check "missing hc receipt failed" "$(field "$r" status)" "failed"
-check_contains "missing hc error names hc" "$(field "$r" error)" "hc"
+if [ -e /usr/local/bin/hc ]; then
+  ok "missing hc case skipped, hc present in /usr/local/bin"
+else
+  env -i HOME="$tmp/home" PATH="/usr/bin:/bin" PI_PROVIDER=provA PI_MODEL=modelA PI_REASONING_LEVEL=max \
+    "$wrapper" --task-file "$task" --receipt "$r" >/dev/null 2>&1
+  check "missing hc exits 1" "$?" 1
+  check "missing hc receipt failed" "$(field "$r" status)" "failed"
+  check_contains "missing hc error names hc" "$(field "$r" error)" "hc"
+fi
 
 out=$(dispatch provA modelA max 0 --task-file "$task" --receipt "$task/r.json" 2>&1); rc=$?
 check "receipt failure exits 1" "$rc" 1
 check_contains "receipt failure reports dispatch_hc" "$out" "dispatch_hc:"
+
+task3="$tmp/task3.txt"; printf 'line one\n\n' > "$task3"
+rm -f "$stub_log"; r="$tmp/r14.json"
+dispatch provA modelA max 0 --task-file "$task3" --receipt "$r" --keep >/dev/null 2>&1
+check "trailing newlines exits 0" "$?" 0
+python3 -c 'import sys; data=open(sys.argv[1],"rb").read(); sys.exit(0 if b"line one\n\n" in data else 1)' "$stub_log" && ok "stub argv preserves trailing blank line" || bad "stub argv preserves trailing blank line"
+
+out=$(dispatch provA modelA max 0 --task-file "$task" --receipt "$task/r.json" --provider other 2>&1); rc=$?
+check "rejected receipt failure exits 2" "$rc" 2
+check_contains "rejected receipt failure reports failed write" "$out" "failed to write receipt"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

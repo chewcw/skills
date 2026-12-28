@@ -101,7 +101,6 @@ reject() {
   printf 'dispatch_hc: %s\n' "$message" >&2
   if ! write_receipt "rejected" "$message" "" ""; then
     printf 'dispatch_hc: failed to write receipt: %s\n' "$(effective_receipt)" >&2
-    exit 1
   fi
   exit 2
 }
@@ -152,7 +151,8 @@ fi
 [ -n "$thinking" ] || reject "thinking not set: set PI_REASONING_LEVEL or pass --thinking"
 
 [ -f "$task_file" ] || reject "task file not found: $task_file"
-task_text=$(cat -- "$task_file")
+task_text=$(cat -- "$task_file"; printf x)
+task_text=${task_text%x}
 [ -n "$task_text" ] || reject "task file is empty: $task_file"
 
 if ! command -v hc >/dev/null 2>&1; then
