@@ -3910,5 +3910,32 @@ check "a plain epic exits with a number" "$n" "20"
 has "kind:intent" "$(labels_of_issue 20)" "the epic label landed"
 hasnt "area:payments" "$(labels_of_issue 20)" "no extra on the epic"
 
+echo "T136 publish-spec takes extra labels from the repo list only"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .work-queue .ai/specs
+printf 'area:payments\n' > .work-queue/labels.txt
+add_repo_label area:payments
+printf -- '---\ntopic: route\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/route.md
+before=$(jq '.issues | length' "$FAKEGH_STATE")
+out=$("$queue" publish-spec --spec .ai/specs/route.md --new --kind kind:feature --priority priority:normal --label ghost:label 2>&1); code=$?
+check "an unlisted new publish exits 1" "$code" "1"
+contains "ghost:label is not on the repo extra label list" "$out" "the refusal names the label"
+check "the refusal created nothing" "$(jq '.issues | length' "$FAKEGH_STATE")" "$before"
+check "the refusal left the spec issue field" "$(grep -c '^issue: 0$' .ai/specs/route.md)" "1"
+out=$("$queue" publish-spec --spec .ai/specs/route.md --issue 2 --label ghost:label 2>&1); code=$?
+check "an unlisted existing publish exits 1" "$code" "1"
+hasnt "agent:plan" "$(labels_of_issue 2)" "the refusal adds no rung label"
+hasnt "ghost:label" "$(labels_of_issue 2)" "the refusal adds no extra label"
+check "the refusal posts no comment" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+out=$("$queue" publish-spec --spec .ai/specs/route.md --new --kind kind:feature --priority priority:normal --label area:payments 2>&1); code=$?
+check "a listed new publish exits 0" "$code" "0"
+has "area:payments" "$(labels_of_issue 20)" "the listed label landed on the new issue"
+has "agent:plan" "$(labels_of_issue 20)" "the rung label landed on the new issue"
+printf -- '---\ntopic: route\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/route.md
+out=$("$queue" publish-spec --spec .ai/specs/route.md --issue 2 --label area:payments 2>&1); code=$?
+check "a listed existing publish exits 0" "$code" "0"
+has "area:payments" "$(labels_of_issue 2)" "the listed label landed on the existing issue"
+has "agent:plan" "$(labels_of_issue 2)" "the rung label landed on the existing issue"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

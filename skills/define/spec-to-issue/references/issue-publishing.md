@@ -44,6 +44,8 @@ uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --new 
 
 `publish-spec` completes the route: it appends the close-out line, checks it, and prints the report. No separate `uvx --from chewcw-work-queue@latest work-queue move` is needed.
 
+`--label` takes extra labels only from the effective repo list. An unlisted label stops the publish before any write.
+
 `sync-spec` is the later sync for a spec already published.
 For a body-published spec it rewrites that issue body from the amended spec file.
 For a comment-published spec it posts one new marked comment when the newest marked comment differs.

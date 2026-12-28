@@ -1539,6 +1539,8 @@ def cmd_publish_spec(args, dry) -> int:
     for label in supplied_labels:
         if label in labels.vocab_names():
             errors.die("--label accepts extra labels only: " + label)
+        if label and label not in labels.extra_labels():
+            errors.die(f"--label {label} is not on the repo extra label list")
 
     extra_labels = list(supplied_labels)
 

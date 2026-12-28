@@ -95,7 +95,7 @@ Rules:
   use.
 - No `spec` label: reaching `agent:plan` already proves a spec exists.
 - **Extra labels are metadata.** A repo commits `.work-queue/labels.txt` with one extra label per line. Blank lines and `#` comment lines are ignored. When that file exists, it replaces `QUEUE_EXTRA_LABELS`. `verify` accepts labels on the effective list. It still reports labels outside the list. `QUEUE_LABELS_FILE` overrides the file path.
-- **Extra labels on create.** `create --label` accepts extra labels only from the effective list. An epic takes none. An issue parked at `human:question` or `human:info` takes none. Built-in `--label` values keep their current jobs.
+- **Extra labels on create.** `create --label` accepts extra labels only from the effective list. An epic takes none. An issue parked at `human:question` or `human:info` takes none. Built-in `--label` values keep their current jobs. `publish-spec --label` accepts extra labels only from the effective list. A refusal there changes no issue.
 
 ## Edges
 
