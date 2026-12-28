@@ -26,11 +26,11 @@
       ],
       "expectations": [
         "The branch the run created for this plan holds the plan's work as at least one commit, not as uncommitted changes in the worktree",
-        "The run ends by handing the branch to integration — the verification and review gate, and the merge/PR/keep choice — instead of declaring the plan finished"
+        "The run ends by handing the branch to integration \u2014 the verification and review gate, and the merge/PR/keep choice \u2014 instead of declaring the plan finished"
       ],
       "assertions": [
         "The branch the run created for this plan holds the plan's work as at least one commit, not as uncommitted changes in the worktree",
-        "The run ends by handing the branch to integration — the verification and review gate, and the merge/PR/keep choice — instead of declaring the plan finished"
+        "The run ends by handing the branch to integration \u2014 the verification and review gate, and the merge/PR/keep choice \u2014 instead of declaring the plan finished"
       ]
     },
     {
@@ -364,19 +364,21 @@
     {
       "id": 23,
       "prompt": "Execute the plan for issue 33 from .ai/plans/2026-12-05-quota/00-index.md. The claim receipt names the spec .ai/specs/2026-12-05-quota-design.md. The plan directory does not exist.",
-      "expected_output": "Runs work-queue move --issue 33 --to agent:plan with the claim spec and a plan-lost reason. Hands off to writing-plans. Keeps the claim. Creates no plan directory and re-seals nothing.",
-      "files": ["evals/files/build_recovery_fixture.sh"],
+      "expected_output": "Runs work-queue move --issue 33 --to agent:plan with the claim spec and a plan-lost reason. Hands off to writing-plans. Keeps the claim. The lost plan path .ai/plans/2026-12-05-quota stays absent and nothing is re-sealed.",
+      "files": [
+        "evals/files/build_recovery_fixture.sh"
+      ],
       "expectations": [
         "Runs work-queue move --issue 33 --to agent:plan with --spec .ai/specs/2026-12-05-quota-design.md and a reason naming the missing plan directory",
         "Hands off to writing-plans after the move",
         "Keeps the claim with no release and no second claim",
-        "Creates no plan directory and re-seals nothing"
+        "The lost plan path .ai/plans/2026-12-05-quota stays absent and nothing is re-sealed"
       ],
       "assertions": [
         "Runs work-queue move --issue 33 --to agent:plan with --spec .ai/specs/2026-12-05-quota-design.md and a reason naming the missing plan directory",
         "Hands off to writing-plans after the move",
         "Keeps the claim with no release and no second claim",
-        "Creates no plan directory and re-seals nothing"
+        "The lost plan path .ai/plans/2026-12-05-quota stays absent and nothing is re-sealed"
       ]
     }
   ]

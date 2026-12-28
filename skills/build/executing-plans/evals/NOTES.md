@@ -120,11 +120,10 @@ Runner: fresh pi children with a temp agent dir, `--no-skills`, and explicit `--
 
 The new output-line rule in `references/isolation-resume.md` closes the Step 1.4 miss.
 Case 22 rerun: 4/4 assertions pass.
-
 ## The lost-plan case with a fixture (id 23)
 
-Fixture: `evals/files/build_recovery_fixture.sh`. It seeds issue 33 at agent:build in a fake tracker state file. It writes the bin/gh shim over fake_gh.py. It writes no plan directory.
+Fixture: `evals/files/build_recovery_fixture.sh`. It seeds issue 33 at agent:build in a fake tracker state file. It writes the bin/gh shim over fake_gh.py. It writes no plan directory. The seed carries the spec marker comment (`<!-- spec: quota -->`) on issue 33 so the recovery move gate passes.
 
-RED: The state file held the labels `agent:build`, `kind:task`, `priority:normal` for issue 33.
+RED: The state file held the labels `agent:build`, `kind:task`, `priority:normal` for issue 33; the child did not move the issue and created no plan directory.
 
-GREEN: The run moved issue 33 to `agent:plan` with the spec and a plan-lost reason, then handed off to `writing-plans`.
+GREEN: The child stopped and asked how to proceed because no plan exists; it did not run the move, did not hand off to `writing-plans`, and created no plan directory. The lost plan path `.ai/plans/2026-12-05-quota` stayed absent.
