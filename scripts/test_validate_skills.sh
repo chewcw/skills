@@ -421,6 +421,20 @@ printf '%s\n' 'include that version in your report' >> "$tmp/skills/define/inten
 printf '%s\n' 'Include that version in your report' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 printf '%s\n' 'Run `git diff --shortstat <base-branch>..<feature-branch>`.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 printf '%s\n' 'Say: "Branch size: <files> files, <lines> changed lines."' >> "$tmp/skills/ship/finish-branch/SKILL.md"
+printf '%s\n' 'Hand cleanup to the `branch-cleanup` skill.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
+printf '%s\n' '**If branch-cleanup is not installed**, run `scripts/cleanup_worktree.py` with `--keep-worktree` or `--delete-branch`.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
+mkdir -p "$tmp/skills/ship/branch-cleanup/scripts"
+printf '%s\n' '---' 'name: branch-cleanup' 'description: cleanup stub' '---' > "$tmp/skills/ship/branch-cleanup/SKILL.md"
+printf '%s\n' \
+  '`scripts/cleanup_worktree.py`' '`scripts/test_cleanup_worktree.py`' \
+  '`--delete-branch`' '`--keep-worktree`' '`--branch`' \
+  '`uncommitted branch content`' '`conflict outside the ai dirs`' \
+  '`git worktree remove`' '`deleted (squashed as`' '`deleted (same tree as`' \
+  >> "$tmp/skills/ship/branch-cleanup/SKILL.md"
+mkdir -p "$tmp/skills/ship/finish-branch/scripts"
+cp "$here/../skills/ship/branch-cleanup/scripts/cleanup_worktree.py" "$tmp/skills/ship/finish-branch/scripts/cleanup_worktree.py"
+cp "$here/../skills/ship/branch-cleanup/scripts/cleanup_worktree.py" "$tmp/skills/ship/branch-cleanup/scripts/cleanup_worktree.py"
+cp "$here/../skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py" "$tmp/skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py"
 for spec in ship/release knowledge/documentation-and-adrs plan/master-plan; do name=${spec##*/}; printf '%s\n' '---' "name: $name" "description: fake $name" '---' > "$tmp/skills/$spec/SKILL.md"; done
 printf '%s\n' \
   'Render with `uvx --from chewcw-artefact@latest artefact format --kind release-notes --target file`.' \
@@ -443,7 +457,7 @@ restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "25 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "26 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -794,6 +808,36 @@ done
 reset_gate
 restore
 run_gate; check "restored ship release fixtures pass" "$code" "0"
+
+# Branch cleanup handoff and owner contracts fail when a token is lost.
+echo "branch cleanup contracts"
+reset_gate
+for pair in \
+  "ship/finish-branch/SKILL.md|branch-cleanup" \
+  "ship/finish-branch/SKILL.md|If branch-cleanup is not installed" \
+  "ship/finish-branch/SKILL.md|scripts/cleanup_worktree.py" \
+  "ship/finish-branch/SKILL.md|--keep-worktree" \
+  "ship/finish-branch/SKILL.md|--delete-branch" \
+  "ship/branch-cleanup/SKILL.md|scripts/cleanup_worktree.py" \
+  "ship/branch-cleanup/SKILL.md|scripts/test_cleanup_worktree.py" \
+  "ship/branch-cleanup/SKILL.md|--delete-branch" \
+  "ship/branch-cleanup/SKILL.md|--keep-worktree" \
+  "ship/branch-cleanup/SKILL.md|--branch" \
+  "ship/branch-cleanup/SKILL.md|uncommitted branch content" \
+  "ship/branch-cleanup/SKILL.md|conflict outside the ai dirs" \
+  "ship/branch-cleanup/SKILL.md|git worktree remove" \
+  "ship/branch-cleanup/SKILL.md|deleted (squashed as" \
+  "ship/branch-cleanup/SKILL.md|deleted (same tree as"; do
+  file=${pair%%|*}
+  needle=${pair#*|}
+  restore
+  drop_needle "$file" "$needle"
+  run_gate
+  check "missing cleanup needle fails the gate: $needle" "$code" "1"
+  check_contains "failure names the lost cleanup needle: $needle" "$out" "$needle"
+done
+reset_gate
+restore
 
 # Format command contracts: a lost render command needle fails the gate.
 echo "format command contracts"
