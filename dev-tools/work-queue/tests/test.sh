@@ -4275,14 +4275,13 @@ out=$(FAKEGH_FAIL_READS=dependencies "$queue" list --stage agent:spec 2>&1); che
 echo "T146 verify-spec-sync hashes local and published spec text"
 newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: slice-test\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n## Problem Statement\nx\n' > .ai/specs/slice.md
-marker_on 2 '<!-- spec: slice-test -->
-
-## Problem Statement
-x'
+marker_on 2 $'<!-- spec: slice-test -->\n\n## Problem Statement\nx\n'
 out=$("$queue" verify-spec-sync --spec .ai/specs/slice.md 2>&1); check "a clean comment spec exits 0" "$?" "0"
 contains "spec in sync #2" "$out" "the verdict names the issue"
 clean_hash=$(printf '%s' "$out" | grep -oE '[0-9a-f]{64}' | head -1)
 check "the verdict prints one hash" "${#clean_hash}" "64"
+expected_hash=$(python3 -c "import hashlib; print(hashlib.sha256(b'<!-- spec: slice-test -->\n\n## Problem Statement\nx\n').hexdigest())")
+contains "$expected_hash" "$out" "the verdict prints the exact normalized hash"
 printf -- '---\ntopic: slice-test\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\n---\n## Problem Statement\nchanged\n' > .ai/specs/slice.md
 out=$("$queue" verify-spec-sync --spec .ai/specs/slice.md 2>&1); check "a drifted spec exits 1" "$?" "1"
 contains "drift" "$out" "the refusal names the drift"

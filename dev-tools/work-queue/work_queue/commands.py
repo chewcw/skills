@@ -1465,12 +1465,8 @@ def _marked_spec(path, outside_reason):
 
 
 def _spec_sync_hash(text, issue):
-    """SHA-256 of the normalized text for one side of the sync check.
-
-    One trailing newline is dropped on both sides. A spec file ends with
-    one and a published comment body need not carry it.
-    """
-    canonical = _normalize_spec_for_sync(text, int(issue)).removesuffix("\n")
+    """SHA-256 over the UTF-8 bytes of the normalized text for one side."""
+    canonical = _normalize_spec_for_sync(text, int(issue))
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
