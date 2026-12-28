@@ -52,6 +52,7 @@ transient failure is visible even when the retry succeeds.
     work-queue comment --issue N --body-file F [--marker spec|triage]
     work-queue edit-body --issue N --body-file F
     work-queue sync-spec --spec F [--outside-reason TEXT]
+    work-queue chronicle --issue N --step revalidate|plan-sealed --detail key=value [--detail key=value]
     work-queue link --issue N --blocked-by M   record that one issue waits on another
     work-queue link --issue N --parent M       record that one issue belongs to another
     work-queue kind --issue N --to kind:bug|kind:feature|kind:task
@@ -79,6 +80,8 @@ publish-spec publishes a ready spec and routes it in one command. A new issue re
 `revise-spec` records a human rejection of a ready spec, posts the reason on the issue, and moves the issue to `agent:spec`. A retry posts no duplicate comment and leaves a new assignee in place.
 
 `sync-spec` rewrites the body of the issue a body-published spec names. For a comment-published spec it posts one new marked comment when the newest marked comment differs. It reads the issue and `spec_in` from the spec file. It changes no label or rung. A matching shape is a no-op success.
+
+`chronicle` posts one marked chronology entry for a step that runs between claims. The entry carries its detail lines and the claim identity copied verbatim. A caller without the current claim is refused. A repeat of the same entry posts nothing.
 
 `publish-spec --new` is safe to retry. It adopts an open issue whose body is the same marked spec and records the issue in the spec file before it attaches labels. A label failure exits 3 naming the retry command.
 

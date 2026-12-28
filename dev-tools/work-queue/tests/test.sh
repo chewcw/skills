@@ -4062,5 +4062,14 @@ check "no tracker exits 2" "$?" "2"
 FAKEGH_DROP_COMMENTS=1 claim_clean "$queue" chronicle --issue 2 --step revalidate --detail class=clean --detail base=abc123 >/dev/null 2>&1
 check "a dropped comment exits 3" "$?" "3"
 
+echo "T133 the docs state the chronicle contract"
+doc=$(cd "$here/.." && "$queue" docs)
+contains '<!-- chronology:' "$doc" "the pipeline doc names the marker"
+contains "chronicle" "$doc" "the pipeline doc names the verb"
+contains "held claim" "$doc" "the pipeline doc names the claim rule"
+readme=$(cat "$here/../README.md")
+contains "work-queue chronicle --issue N --step" "$readme" "the README lists the command"
+contains "chronology" "$readme" "the README states the entry name"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
