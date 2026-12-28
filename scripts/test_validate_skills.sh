@@ -816,7 +816,6 @@ reset_gate
 restore
 run_gate; check "restored ship release fixtures pass" "$code" "0"
 
-# Branch cleanup handoff and owner contracts fail when a token is lost.
 echo "branch cleanup contracts"
 reset_gate
 for pair in \
@@ -846,7 +845,6 @@ done
 reset_gate
 restore
 
-# Ship cleanup handoff contracts fail when a token is lost.
 echo "ship cleanup contracts"
 reset_gate
 for pair in \
@@ -910,7 +908,6 @@ out=$(python3 "$tmp/scripts/validate_skills.py" 2>&1); check "a drifted copy exi
 check_contains "the refusal names the file" "$out" "issue-publishing.md"
 check_contains "the refusal names the triage copy" "$out" "intake/triage"
 
-# Required cleanup script copies fail on drift or a missing copy.
 echo "required cleanup script copies"
 reset_gate
 restore
