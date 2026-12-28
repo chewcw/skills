@@ -56,8 +56,9 @@ A landing caller passes `--target <ref>` for the branch the work lands on. The c
 It ends in one of three places: the spec still holds, a mechanical amendment needs a yes,
 or the class is semantic and the run stops.
 
-`CLASS: clean` and `CLASS: unverified` mean the spec still holds. `CLASS: review` goes to
-the mechanical-or-semantic read. `CLASS: semantic-stop` stops.
+`CLASS: clean` and `CLASS: unverified` mean the spec still holds. The run posts the entry
+before it plans. `CLASS: review` goes to the mechanical-or-semantic read.
+`CLASS: semantic-stop` stops.
 
 ## The report
 
@@ -71,6 +72,8 @@ MOVED: <up to three paths>
 DECISION: <the spec line the code contradicts>
 NEXT: <one command>
 ```
+
+Name the chronicle result for the class in that report.
 
 ## What this never does
 

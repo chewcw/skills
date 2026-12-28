@@ -31,8 +31,16 @@ A landing caller adds `--target <ref>` for the branch the work lands on. Fetch t
 
 Add `--plan-index <file>` when a plan index exists. Read the report block. Map its class:
 
-- `unverified`: the spec predates this check. Say that once and continue.
-- `clean`: the spec still holds. Stop here and plan.
+- `unverified`: the spec predates this check. Say that once and continue. Post one entry, then plan.
+  Run `uvx --from chewcw-work-queue@latest work-queue chronicle --issue <n> --step revalidate --detail class=unverified --detail base=none`.
+  Use the issue from the spec `issue:` field.
+  Post only when the run holds the claim.
+  A run without a claim posts nothing and says so in the report.
+- `clean`: the spec still holds. Post the entry, then stop here and plan.
+  Run `uvx --from chewcw-work-queue@latest work-queue chronicle --issue <n> --step revalidate --detail class=clean --detail base=<base>`.
+  Use the issue from the spec `issue:` field.
+  Post only when the run holds the claim.
+  A run without a claim posts nothing and says so in the report.
 - `semantic-stop`: report and stop.
 - `review`: read the moved-path diff.
 
@@ -90,7 +98,12 @@ Print the amendment as a unified diff of the spec lines that change. Ask once. O
 - apply those lines.
 - set `base` to `git rev-parse HEAD`.
 - When `issue:` names a real issue, run `uvx --from chewcw-work-queue@latest work-queue sync-spec --spec <spec>`.
-- When that command exits non-zero, stop before planning. Report the same command as the retry.
+- After a successful sync, post one entry under the same yes.
+  Run `uvx --from chewcw-work-queue@latest work-queue chronicle --issue <n> --step revalidate --detail class=mechanical --detail base=<old base> --detail new-base=<new base> --detail sync=comment`.
+  Use `sync=body` for a body-published spec.
+- When the sync exits non-zero, post one entry with `sync=failed` before the stop.
+  Use the same call with the other details unchanged.
+  Stop before planning. Report the same command as the retry.
 Do not add a `## Revisions` row. Do not bump `revision`. A rename is not a direction change.
 
 Example of the shape, from a spec line that named a function:
@@ -116,6 +129,8 @@ Then continue planning unless the sync failed. Nothing else changes in the spec 
 uvx --from chewcw-work-queue@latest work-queue park --to human:triage --reason "spec stale: <what the code contradicts>"
 ```
 
+- A semantic result posts no chronology entry. The park comment is the entry.
+
 Do not plan, and do not edit the spec alone. A spec that changes meaning with no person in
 the loop is worse than a stale one, because the next reader trusts it.
 
@@ -124,4 +139,6 @@ the loop is worse than a stale one, because the next reader trusts it.
 - Never edits a spec without a yes.
 - Never plans from a spec whose class is semantic.
 - Never compares against `origin/main`. A skill cannot assume a remote exists.
-- Never writes beyond the amendment in 6a and the spec sync it calls.
+- Never writes beyond the amendment in 6a, the spec sync it calls, and the chronology post in 6a.
+  That post sits inside the same yes.
+  Clean and unverified entries post as part of the claimed run with no extra yes.
