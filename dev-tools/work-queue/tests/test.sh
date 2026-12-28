@@ -46,8 +46,8 @@ issues = [
        body="## Outcome\ntwo transports work\n\n## Boundary\nno media yet\n\n## Depends on\nNone\n",
        labels=["kind:feature", "priority:normal"], assignees=[], comments=[]),
   dict(number=3, state="OPEN", title="scope: blocked slice",
-       body="## Outcome\nx\n\n## Boundary\ny\n\n## Depends on\n- #2\n",
-       labels=["kind:feature", "priority:normal"], assignees=[], comments=[]),
+       body="## Outcome\nx\n\n## Boundary\ny\n",
+       labels=["kind:feature", "priority:normal"], assignees=[], comments=[], blocked_by=[2]),
   dict(number=4, state="OPEN", title="bug: missing label",
        body="no headings here\n", labels=[], assignees=[], comments=[]),
   dict(number=5, state="OPEN", title="already built",
@@ -61,13 +61,11 @@ PY
 }
 
 unblock_3() {
-  printf '## Outcome\nx\n\n## Boundary\ny\n' > "$tmp/unblock-3.md"
-  "$queue" edit-body --issue 3 --body-file "$tmp/unblock-3.md" >/dev/null 2>&1
+  jq '(.issues[] | select(.number==3)).blocked_by = []' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 }
 
 block_3() {
-  printf '## Outcome\nx\n\n## Boundary\ny\n\n## Depends on\n- #2\n' > "$tmp/block-3.md"
-  "$queue" edit-body --issue 3 --body-file "$tmp/block-3.md" >/dev/null 2>&1
+  jq '(.issues[] | select(.number==3)).blocked_by = [2]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 }
 
 field() { jq -r --argjson n "$1" --arg f "$2" \
@@ -320,6 +318,10 @@ PY
 }
 work_of agent:spec 2 spec
 work_of agent:plan 5 plan
+mkdir -p .ai/plans/2026-01-01-build3
+printf -- '---\nissue: 3\n---\n\n# plan\n' > .ai/plans/2026-01-01-build3/00-index.md
+(cd .ai/plans/2026-01-01-build3 && sha256sum 00-index.md > SEAL.sha256)
+marker_on 3 '<!-- spec: blocked-slice -->'
 work_of agent:build 3 build
 work_of human:triage 4 triage
 work_of human:info 6 info
@@ -355,6 +357,7 @@ printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Probl
 mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+marker_on 2 '<!-- spec: t -->'
 "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
 check "move to agent:build" "$?" "0"
 out=$("$queue" verify 2>&1)
@@ -948,6 +951,8 @@ esac
 newrepo; seed; "$queue" init >/dev/null
 mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 5\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+marker_on 5 '<!-- spec: built -->'
 jq '(.issues[] | select(.number==5) | .labels) += ["agent:build"]' \
   "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
 claim_clean "$queue" claim --stage agent:build --issue 5 >/dev/null 2>&1
@@ -3193,6 +3198,7 @@ printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .project = {"items": {"2": {"item_id": "PVTI_2", "status": "Agent: Plan", "estimate": 3, "release": "2026-01-15", "assignees": []}}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 proj() { QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 FAKEGH_SCOPES="repo,project" "$@"; }
 board_field() { jq -r --argjson n "$1" --arg f "$2" '.project.items[$n | tostring] | .[$f] // empty | tostring' "$FAKEGH_STATE"; }
+marker_on 2 '<!-- spec: two-transports -->'
 proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
 check "project move exits 0" "$?" "0"
 check "board status follows the move" "$(board_field 2 status)" "Agent: Build"
@@ -3246,6 +3252,7 @@ jq '.project = {"id": "PVT_real_99", "items": {}}' "$FAKEGH_STATE" > "$tmp/state
 mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+marker_on 2 '<!-- spec: two-transports -->'
 proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
 check "project move exits 0" "$?" "0"
 check "addItem used the real project id" "$(jq -r '.project.mutations[0].projectId' "$FAKEGH_STATE")" "PVT_real_99"
@@ -3278,6 +3285,7 @@ newrepo; seed; "$queue" init >/dev/null
 mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+marker_on 2 '<!-- spec: two-transports -->'
 out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md 2>&1)
 check "agent:build repair exits 3" "$?" "3"
 contains "work-queue move --issue 2 --to agent:build --plan " "$out" "agent:build repair carries the plan index"
@@ -3288,6 +3296,10 @@ contains '--reason "board sync repair"' "$out" "human repair names the reason"
 
 echo "T106 assignee repair matches the trigger"
 newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+marker_on 2 '<!-- spec: two-transports -->'
 jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" claim --stage agent:build --issue 2 2>&1)
 check "claim repair exits 3" "$?" "3"
@@ -3299,6 +3311,10 @@ check "release repair exits 3" "$?" "3"
 contains "work-queue release --issue 2 --reason done" "$out" "remove_assignee failure names the original command"
 echo "T106b a board with no Assignees field still syncs assignees by ensuring the item"
 newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+marker_on 2 '<!-- spec: two-transports -->'
 jq '.project = {"id": "PVT_1", "items": {}, "fields": [{"id": "PVTF_status", "name": "Status", "options": [{"id": "opt_build", "name": "Agent: Build"}]}]} | .issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 out=$(proj "$queue" claim --stage agent:build --issue 2 2>&1)
 check "missing Assignees field claim exits 0" "$?" "0"
@@ -3423,6 +3439,10 @@ hasnt "work-queue release" "$relfb" "release fallback emits no broken release co
 echo "T110 claim is the first board touch for a fresh issue with no board item"
 newrepo; seed; "$queue" init >/dev/null
 jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+mkdir -p .ai/plans/2026-01-01-x
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+(cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+marker_on 2 '<!-- spec: two-transports -->'
 check "no board item exists before the claim" "$(jq '.project.items | length' "$FAKEGH_STATE" 2>/dev/null || echo 0)" "0"
 rm -f "$tmp/gh.log"
 out=$(FAKEGH_LOG="$tmp/gh.log" proj "$queue" claim --stage agent:build --issue 2 2>&1)
@@ -3570,7 +3590,7 @@ check "a dropped write exits 3" "$?" "3"
 
 # dev-tools/work-queue/tests/test.sh
 
-echo "T115 gate_unblocked refuses a body blocker"
+echo "T115 gate_unblocked refuses a linked blocker"
 newrepo; seed; "$queue" init >/dev/null
 gate_probe() {
   # The probe calls the gate directly, skipping the CLI preflight that resolves the repo slug.
@@ -3586,16 +3606,13 @@ except SystemExit as e:
 PY
 }
 out=$(gate_probe 3)
-check "an open body blocker exits 1" "$(printf '%s\n' "$out" | grep -c '^exit=1$')" "1"
+check "an open linked blocker exits 1" "$(printf '%s\n' "$out" | grep -c '^exit=1$')" "1"
 contains "#3 is blocked by open work: #2" "$out" "the refusal names the blocker"
 out=$(gate_probe 2)
 check "an issue with no blocker passes" "$out" "passed"
-body=$(mktemp)
-printf '## Outcome\nx\n\n## Boundary\ny\n\n## Blocked by\n- #1\n' > "$body"
-"$queue" edit-body --issue 2 --body-file "$body" >/dev/null 2>&1
-rm "$body"
+jq '(.issues[] | select(.number==2)).blocked_by = [1]' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
 out=$(gate_probe 2)
-contains "#2 is blocked by open work: #1" "$out" "a Blocked by heading counts"
+contains "#2 is blocked by open work: #1" "$out" "a linked edge counts"
 out=$(FAKEGH_FAIL_READS=issue-list gate_probe 3)
 contains "exit=2" "$out" "a failed open-issue read exits 2"
 contains "could not read the open issues" "$out" "the failure names the read"
@@ -3760,6 +3777,8 @@ build_claim_fixture() {
   newrepo; seed; "$queue" init >/dev/null
   mkdir -p .ai/plans/2026-01-01-x
   printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
+  (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+  marker_on 2 '<!-- spec: two-transports -->'
   jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 }
 
@@ -3790,7 +3809,7 @@ check "unknown execution value exits 1" "$code" "1"
 contains "magic-skill" "$out" "the refusal names the value"
 contains ".ai/sdd/2026-01-01-x/progress.md" "$out" "the refusal names the ledger path"
 hasnt "chew-test" "$(field 2 assignees)" "the refusal claims nobody"
-check "the refusal posts no claim comment" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+check "the refusal posts no claim comment" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("claim:"))] | length' "$FAKEGH_STATE")" "0"
 
 echo "T129 a build claim stops when two plans name one issue"
 build_claim_fixture
@@ -3801,7 +3820,7 @@ check "two plans exit 1" "$code" "1"
 contains ".ai/plans/2026-01-01-x" "$out" "the refusal lists the first plan directory"
 contains ".ai/plans/2026-01-02-x" "$out" "the refusal lists the second plan directory"
 hasnt "chew-test" "$(field 2 assignees)" "the refusal claims nobody"
-check "the refusal posts no claim comment" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+check "the refusal posts no claim comment" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("claim:"))] | length' "$FAKEGH_STATE")" "0"
 
 echo "T130 an explicit claim by a second login is refused"
 newrepo; seed; "$queue" init >/dev/null
@@ -4175,6 +4194,83 @@ out=$(claim_clean "$queue" chronicle --issue 2 --step plan-sealed --detail plan=
 check "an absolute plan path chronicle exits 0" "$?" "0"
 entry=$(last_comment 2)
 contains "plan: .ai/plans/y/00-index.md" "$entry" "an absolute plan path is stored relative"
+
+echo "T143 build claim and move refuse without a published spec"
+newrepo; seed; "$queue" init >/dev/null
+mkdir -p .ai/plans/2026-01-01-b
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-b/00-index.md
+(cd .ai/plans/2026-01-01-b && sha256sum 00-index.md > SEAL.sha256)
+out=$("$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-b/00-index.md 2>&1); check "move without marker exits 1" "$?" "1"
+contains "publish-spec" "$out" "the move refusal names publish-spec"
+hasnt "agent:build" "$(labels_of_issue 2)" "the rung stays off build"
+jq '(.issues[] | select(.number==2)).labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
+out=$(claim_clean "$queue" claim --stage agent:build --issue 2 --dry-run 2>&1); check "dry claim without marker exits 1" "$?" "1"
+contains "publish-spec" "$out" "the dry refusal names publish-spec"
+out=$(claim_clean "$queue" claim --stage agent:build --issue 2 2>&1); check "claim without marker exits 1" "$?" "1"
+contains "publish-spec" "$out" "the claim refusal names publish-spec"
+check "no assignee landed" "$(field 2 assignees)" ""
+marker_on 2 '<!-- spec: two-transports -->
+
+## Problem Statement
+x'
+out=$(claim_clean "$queue" claim --stage agent:build --issue 2 2>&1); check "claim with marker and seal exits 0" "$?" "0"
+printf '# changed\n' >> .ai/plans/2026-01-01-b/00-index.md
+out=$(claim_clean "$queue" claim --stage agent:build --issue 2 2>&1); check "claim with a broken seal exits 1" "$?" "1"
+contains "seal does not verify" "$out" "the refusal names the seal"
+marker_on 5 '<!-- spec: built -->
+
+## Problem Statement
+x'
+jq '(.issues[] | select(.number==5)).labels = ["agent:build","kind:task","priority:normal"]' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
+out=$(claim_clean "$queue" claim --stage agent:build --issue 5 2>&1); check "claim with no plan exits 1" "$?" "1"
+contains "no sealed plan" "$out" "the refusal names the missing plan"
+
+echo "T144 publish-spec repeats are no-ops"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: repeat\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n' > .ai/specs/repeat.md
+out=$("$queue" publish-spec --spec .ai/specs/repeat.md --new --kind kind:feature --priority priority:normal 2>&1); check "first publish exits 0" "$?" "0"
+out=$("$queue" publish-spec --spec .ai/specs/repeat.md --new --kind kind:feature --priority priority:normal 2>&1); check "same-file repeat exits 0" "$?" "0"
+check "one issue came from two publishes" "$(jq '.issues | length' "$FAKEGH_STATE")" "7"
+contains "route: agent:plan" "$out" "the repeat still routes to plan"
+printf -- '---\ntopic: repeat\nstatus: ready\ngate: passed\nissue: 20\nspec_in: body\n---\n\n## Problem Statement\ndifferent words\n' > .ai/specs/repeat.md
+out=$("$queue" publish-spec --spec .ai/specs/repeat.md --new --kind kind:feature --priority priority:normal 2>&1); check "a changed body still refuses exits 1" "$?" "1"
+contains "already names issue 20" "$out" "the refusal names the owning issue"
+printf -- '---\ntopic: twox\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/twox.md
+out=$("$queue" publish-spec --spec .ai/specs/twox.md --issue 2 2>&1); check "issue publish exits 0" "$?" "0"
+mkdir -p .ai/plans/2026-01-01-b
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-b/00-index.md
+(cd .ai/plans/2026-01-01-b && sha256sum 00-index.md > SEAL.sha256)
+"$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-b/00-index.md >/dev/null 2>&1; check "move to build exits 0" "$?" "0"
+out=$("$queue" publish-spec --spec .ai/specs/twox.md --issue 2 2>&1); check "repeat at build exits 0" "$?" "0"
+has "agent:build" "$(labels_of_issue 2)" "the rung stays at build"
+hasnt "agent:plan" "$(labels_of_issue 2)" "the rung does not regress to plan"
+contains "route: agent:build" "$out" "the report names the kept rung"
+check "one spec comment stands" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- spec:"))] | length' "$FAKEGH_STATE")" "1"
+printf -- '---\ntopic: repeat\nstatus: ready\ngate: passed\nissue: 20\nspec_in: body\n---\n\n\n## Problem Statement\nx\n' > .ai/specs/repeat.md
+jq '(.issues[] | select(.number==20)).body |= "\n\n" + .' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
+out=$("$queue" publish-spec --spec .ai/specs/repeat.md --new --kind kind:feature --priority priority:normal 2>&1); check "leading-blank repeat exits 0" "$?" "0"
+printf -- '---\ntopic: guard\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nguard\n' > .ai/specs/guard.md
+out=$("$queue" publish-spec --spec .ai/specs/guard.md --new --kind kind:feature --priority priority:normal 2>&1); check "guard first publish exits 0" "$?" "0"
+guard_num=$(sed -n 's/^issue: *//p' .ai/specs/guard.md | head -1)
+jq --argjson n "$guard_num" '(.issues[] | select(.number==$n)).labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
+printf -- '---\ntopic: guard\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nguard\n' > .ai/specs/guard.md
+out=$(FAKEGH_FAIL_READS=labels "$queue" publish-spec --spec .ai/specs/guard.md --new --kind kind:feature --priority priority:normal 2>&1); check "adopt label read failure exits 2" "$?" "2"
+has "agent:build" "$(labels_of_issue "$guard_num")" "the rung stays at build after the failed read"
+hasnt "agent:plan" "$(labels_of_issue "$guard_num")" "the rung does not gain plan after the failed read"
+
+echo "T145 dependencies come from structured edges only"
+newrepo; seed; "$queue" init >/dev/null
+jq '(.issues[] | select(.number==4)).body = "## Outcome\nx\n\n## Boundary\ny\n\n## Depends on\n- #2\n" | (.issues[] | select(.number==2)).labels += ["agent:spec"] | (.issues[] | select(.number==3)).labels += ["agent:spec"] | (.issues[] | select(.number==4)).labels += ["agent:spec","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
+out=$("$queue" list --stage agent:spec 2>&1)
+case "$out" in *"blocked slice"*) bad "structured-blocked issue stays listed" "$out" ;; *) ok "structured-blocked issue leaves the list" ;; esac
+case "$out" in *"missing label"*) ok "prose-only issue stays listed" ;; *) bad "prose-only issue left the list" "$out" ;; esac
+out=$("$queue" move --issue 3 --to agent:spec 2>&1); check "blocked move exits 1" "$?" "1"
+contains "blocked by open work: #2" "$out" "the refusal names the edge blocker"
+out=$(claim_clean "$queue" claim --stage agent:spec --issue 4 2>&1); check "prose-only claim exits 0" "$?" "0"
+jq '(.issues[] | select(.number==2)).state = "CLOSED"' "$FAKEGH_STATE" > "$tmp/s.edit" && cp "$tmp/s.edit" "$FAKEGH_STATE"
+out=$("$queue" list --stage agent:spec --json 2>&1)
+case "$out" in *'"number":3'*'"blocked_by":[2]'*) ok "closed blocker frees the issue and edge shows" ;; *) bad "closed blocker case" "$out" ;; esac
+out=$(FAKEGH_FAIL_READS=dependencies "$queue" list --stage agent:spec 2>&1); check "unreadable edges exit 2" "$?" "2"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

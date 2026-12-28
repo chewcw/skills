@@ -75,7 +75,7 @@ transient failure is visible even when the retry succeeds.
 The `close` command refuses while a linked child is open. It closes a parent in
 the same run when all children are closed, and stops at a planned parent.
 
-publish-spec publishes a ready spec and routes it in one command. A new issue requires --kind and --priority. An existing issue uses its labels; flags fill a missing label and a conflicting flag is refused. --label accepts extra labels only from the effective repo list. An unlisted label stops the publish before any write. The command posts the triage marker when absent, moves the issue to agent:plan, appends the close-out line, verifies the result, and prints the report.
+publish-spec publishes a ready spec and routes it in one command. A new issue requires --kind and --priority. An existing issue uses its labels. Flags fill a missing label. A conflicting flag is refused. --label accepts extra labels only from the effective repo list. An unlisted label stops the publish before any write. The command posts the triage marker when absent. It moves a first publish to agent:plan. It appends the close-out line. It verifies the result. It prints the report. The build claim refuses work without the published spec marker and a valid seal. The build move refuses work without the published spec marker and a valid seal. A repeat publish is a no-op. A repeat publish never moves an issue back from agent:build. The tool reads dependencies from structured `blocked_by` edges only.
 
 `revise-spec` records a human rejection of a ready spec, posts the reason on the issue, and moves the issue to `agent:spec`. A retry posts no duplicate comment and leaves a new assignee in place.
 

@@ -32,20 +32,6 @@ def _body(n):
     return issue["body"]
 
 
-def deps_in_body(body):
-    """Issue numbers named in a `Depends on` or `Blocked by` section of the body."""
-    inside = False
-    found = []
-    for line in body.split("\n"):
-        if re.match(r"^#+ *(Depends on|Blocked by)", line, re.I):
-            inside = True
-        elif re.match(r"^#+", line):
-            inside = False
-        elif inside:
-            found += [int(m[1:]) for m in re.findall(r"#[0-9]+", line)]
-    return found
-
-
 def gate_kind(n):
     """Every rung needs a recorded kind: an untyped issue cannot enter the queue."""
     if not labels.kind_in(_labels(n)):
@@ -125,10 +111,11 @@ def gate_scope(n, projected_status="", announce=None):
 
 
 def open_blockers(n):
-    """The sorted open blocker numbers for n, from body sections and linked edges.
+    """The sorted open blocker numbers for n, from linked edges only.
 
     Returns [] when nothing blocks n. Exits 2 when the open-issue set or the linked
     edges cannot be read: an unreadable dependency view is not "no blockers".
+    Linked `blocked_by` edges are the only dependency source.
     """
     open_numbers = tracker.get().open_issue_numbers()
     if open_numbers is None:
@@ -136,7 +123,7 @@ def open_blockers(n):
     linked = tracker.get().linked_blockers(int(n))
     if linked is None:
         errors.envfail(f"could not read the linked blockers of #{n}")
-    named = set(deps_in_body(_body(n))) | set(linked)
+    named = set(linked)
     return sorted(b for b in named if b in open_numbers)
 
 
@@ -206,11 +193,14 @@ def gate_spec(path, n, outside_reason=""):
         errors.die("--spec FILE is required to move to agent:plan")
     gate_spec_location(path, outside_reason)
     gate_spec_file(path, n)
-    count = comment_count(n, SPEC_MARK)
-    if count > 0:
+    gate_spec_published(n)
+
+
+def gate_spec_published(n):
+    """A spec comment or a body-start marker counts as published."""
+    if comment_count(n, SPEC_MARK) > 0:
         return
-    body = _body(n)
-    if body.lstrip().startswith(SPEC_MARK):
+    if _body(n).lstrip().startswith(SPEC_MARK):
         return
     errors.die(
         f"#{n} carries no '{SPEC_MARK}' marker in a comment or the body; "
@@ -219,6 +209,7 @@ def gate_spec(path, n, outside_reason=""):
 
 
 def gate_plan(path, n):
+    gate_spec_published(n)
     if not path:
         errors.die("--plan PATH is required to move to agent:build")
     index_name = artefacts.resolved("plan_index", "00-index.md")
@@ -242,3 +233,23 @@ def gate_plan(path, n):
         errors.warn("plan has no 'issue:' frontmatter; verify will not be able to trace it")
     elif owned != str(n):
         errors.die(f"plan is owned by issue {owned}, not #{n}")
+
+
+def gate_build_claim(n, directory):
+    """The build claim needs the marker and a seal that verifies."""
+    gate_spec_published(n)
+    if not directory:
+        errors.die(
+            f"no sealed plan names #{n}; write and seal a plan first, "
+            f"then move to agent:build --plan <plan dir>/00-index.md"
+        )
+    seal = artefacts.resolved("seal", "SEAL.sha256")
+    if not (Path(directory) / seal).is_file():
+        errors.die(f"no {seal} in {directory}; seal the plan before it can be built")
+    tool = artefacts.seal_tool()
+    if not tool:
+        errors.die(f"neither sha256sum nor shasum is installed; cannot verify the seal in {directory}")
+    if not shutil.which(tool[0]):
+        errors.die(f"seal tool '{tool[0]}' is not installed; cannot verify the seal in {directory}")
+    if not artefacts.seal_ok(directory):
+        errors.die(f"seal does not verify in {directory}; re-seal before it can be built")

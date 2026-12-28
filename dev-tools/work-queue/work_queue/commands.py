@@ -66,7 +66,9 @@ def cmd_list(args, dry):
         names = issue["labels"]
         if stage not in names:
             continue
-        deps = gates.deps_in_body(issue.get("body") or "")
+        deps = tracker.get().linked_blockers(issue["number"])
+        if deps is None:
+            errors.envfail(f"could not read the blockers of #{issue['number']}")
         # An issue with an open blocker is not in the frontier, so it is not listed.
         if [d for d in deps if d in open_numbers]:
             continue
@@ -464,6 +466,7 @@ def cmd_claim(args, dry):
                 f"issue #{target} names {len(plans)} plan directories: "
                 + ", ".join(plans)
             )
+        gates.gate_build_claim(target, plans[0] if plans else "")
         _build_ledger_facts(plans[0] if plans else "")
 
     rung = stage.split(":", 1)[1]
@@ -520,7 +523,9 @@ def _frontier_rows(stage):
     for issue in issues:
         if stage not in issue["labels"]:
             continue
-        deps = gates.deps_in_body(issue.get("body") or "")
+        deps = tracker.get().linked_blockers(issue["number"])
+        if deps is None:
+            errors.envfail(f"could not read the blockers of #{issue['number']}")
         if [d for d in deps if d in open_numbers]:
             continue
         rows.append(
@@ -1600,13 +1605,18 @@ def cmd_publish_spec(args, dry) -> int:
             errors.die(f"spec records 'gate: {gate}': {path}")
         errors.die(f"spec has no gate verdict: {path}")
     owned = artefacts.frontmatter_field(path, "issue")
+    adopt_owned = ""
+    route_name = "agent:plan"
     if owned and owned not in ("0", "none"):
         if new:
-            errors.die(
-                f"{path} already names issue {owned}; publish it onto that issue with "
-                f"--issue {owned}, or clear the field to make a new one"
-            )
-        if owned != str(issue):
+            if owned.isdigit():
+                adopt_owned = owned
+            else:
+                errors.die(
+                    f"{path} already names issue {owned}; publish it onto that issue with "
+                    f"--issue {owned}, or clear the field to make a new one"
+                )
+        if not adopt_owned and owned != str(issue):
             errors.die(
                 f"{path} already names issue {owned}, not #{issue}; "
                 "one spec is published onto one issue"
@@ -1620,6 +1630,20 @@ def cmd_publish_spec(args, dry) -> int:
     size = len(marked.encode())
     if size > 65536:
         errors.die(f"marked spec is {size} bytes; the limit is 65536 bytes: {path}")
+
+    if adopt_owned:
+        named = tracker.get().get_issue(int(adopt_owned))
+        if named is None:
+            errors.envfail(f"could not read issue #{adopt_owned}")
+        named_body = named.get("body") or ""
+        same = _normalize_spec_for_duplicate(named_body, int(adopt_owned)).strip() == _normalize_spec_for_duplicate(marked, int(adopt_owned)).strip()
+        if str(named.get("state") or "open").lower() == "open" and same:
+            issue, new = adopt_owned, False
+        else:
+            errors.die(
+                f"{path} already names issue {adopt_owned}; publish it onto that issue with "
+                f"--issue {adopt_owned}, or clear the field to make a new one"
+            )
 
     # Validate kind and priority before any tracker write.
     if new:
@@ -1712,7 +1736,9 @@ def cmd_publish_spec(args, dry) -> int:
         spec_in = "body"
         if matches:
             num = str(matches[0])
-            current_adopt_labels = labels.labels_of(int(num)) or ""
+            current_adopt_labels = labels.labels_of(int(num))
+            if current_adopt_labels is None:
+                errors.envfail(f"could not read the labels of #{num}")
             existing_kind = labels.kind_in(current_adopt_labels)
             existing_priority = labels.priority_in(current_adopt_labels)
             if existing_kind and existing_kind != kind:
@@ -1721,10 +1747,13 @@ def cmd_publish_spec(args, dry) -> int:
                 errors.die(f"#{num} already has {existing_priority}")
             # Record the issue before labels attach so a failed label step can retry it.
             artefacts.set_frontmatter_fields(path, {"issue": num, "spec_in": spec_in})
-            try:
-                _apply_route_labels(num, kind, priority, extra_labels, False)
-            except SystemExit:
-                _label_fail(path, int(num), kind, priority)
+            if labels.has_label(current_adopt_labels, "agent:build"):
+                route_name = "agent:build"
+            else:
+                try:
+                    _apply_route_labels(num, kind, priority, extra_labels, False)
+                except SystemExit:
+                    _label_fail(path, int(num), kind, priority)
             print(f"adopted existing issue #{num}")
         else:
             def record(created_num: str) -> None:
@@ -1754,21 +1783,34 @@ def cmd_publish_spec(args, dry) -> int:
         for text in bodies:
             if text.startswith("<!-- spec:"):
                 newest = text
+        identical = False
         if _normalize_spec_for_duplicate(issue_body, int(num)).strip() == _normalize_spec_for_duplicate(marked, int(num)).strip():
             spec_in = "body"
+            identical = True
         elif _normalize_spec_for_duplicate(newest, int(num)).strip() == _normalize_spec_for_duplicate(marked, int(num)).strip():
             print(f"#{num} already carries this spec comment; nothing posted")
             spec_in = "comment"
+            identical = True
         else:
             _post_comment(num, marked, gates.SPEC_MARK, False)
             spec_in = "comment"
         # Write the frontmatter as soon as the spec is published.
         artefacts.set_frontmatter_fields(path, {"issue": str(num), "spec_in": spec_in})
         # Route the existing issue onto the plan rung and release any claim.
-        try:
-            _apply_route_labels(num, kind, priority, extra_labels, False)
-        except SystemExit:
-            _label_fail(path, int(num), kind, priority)
+        # An identical repeat keeps a build rung instead of moving it back.
+        apply_route = True
+        if identical:
+            current_route_labels = labels.labels_of(int(num))
+            if current_route_labels is None:
+                errors.envfail(f"could not read the labels of #{num}")
+            if labels.has_label(current_route_labels, "agent:build"):
+                route_name = "agent:build"
+                apply_route = False
+        if apply_route:
+            try:
+                _apply_route_labels(num, kind, priority, extra_labels, False)
+            except SystemExit:
+                _label_fail(path, int(num), kind, priority)
 
     # Post the triage marker once when absent.
     if gates.comment_count(num, gates.TRIAGE_MARK) == 0:
@@ -1792,8 +1834,8 @@ def cmd_publish_spec(args, dry) -> int:
     # Final route checks before exit 0.
     current_labels = labels.labels_of(num) or ""
     queue_present = [name for name in labels.vocab_names() if labels.is_queue(name) and labels.has_label(current_labels, name)]
-    if len(queue_present) != 1 or queue_present[0] != "agent:plan":
-        _route_fail(path, int(num), "agent:plan rung")
+    if len(queue_present) != 1 or queue_present[0] != route_name:
+        _route_fail(path, int(num), f"{route_name} rung")
     kinds = [k for k in labels.ITEM_KINDS if labels.has_label(current_labels, k)]
     if len(kinds) != 1:
         _route_fail(path, int(num), "kind label")
@@ -1823,7 +1865,7 @@ def cmd_publish_spec(args, dry) -> int:
 
     print(f"issue: {url}")
     print(f"spec: {path}")
-    print("route: agent:plan")
+    print(f"route: {route_name}")
     print(f"triage: {triage_status}")
     print(f"close-out: {close_line}")
     print("next: writing-plans")
