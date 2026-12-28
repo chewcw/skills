@@ -1050,7 +1050,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "0.35.0"
+check "the version moved with the new command" "$("$queue" --version)" "0.36.0"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
@@ -3802,6 +3802,24 @@ contains ".ai/plans/2026-01-01-x" "$out" "the refusal lists the first plan direc
 contains ".ai/plans/2026-01-02-x" "$out" "the refusal lists the second plan directory"
 hasnt "chew-test" "$(field 2 assignees)" "the refusal claims nobody"
 check "the refusal posts no claim comment" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+
+echo "T130 an explicit claim by a second login is refused"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+out=$(claim_clean "$queue" claim --stage agent:spec --issue 2 2>&1); code=$?
+check "first claim exits 0" "$code" "0"
+contains "claimed #2" "$out" "first claim lands"
+out=$(FAKEGH_LOGIN=other-agent "$queue" claim --stage agent:spec --issue 2 2>&1); code=$?
+check "second explicit claim exits 1" "$code" "1"
+contains "issue #2 is already claimed by chew-test" "$out" "refusal names the issue and holder"
+has "chew-test" "$(field 2 assignees)" "holder stays assigned"
+hasnt "other-agent" "$(field 2 assignees)" "second login gains no assignee"
+check "one claim comment stays" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("claim:"))] | length' "$FAKEGH_STATE")" "1"
+out=$(FAKEGH_LOGIN=other-agent "$queue" claim --stage agent:spec --issue 2 --dry-run 2>&1); code=$?
+check "dry second claim exits 1" "$code" "1"
+contains "issue #2 is already claimed by chew-test" "$out" "dry refusal names the holder"
+hasnt "other-agent" "$(field 2 assignees)" "dry refusal assigns nobody"
+check "dry refusal posts nothing" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("claim:"))] | length' "$FAKEGH_STATE")" "1"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

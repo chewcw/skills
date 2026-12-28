@@ -353,6 +353,24 @@ def _already_claimed(n, me, rung):
     return False
 
 
+def _foreign_holder(target, me):
+    """Login that holds target, or "" when no different login holds it."""
+    issue = tracker.get().get_issue(target)
+    if issue is None:
+        errors.envfail(f"could not read issue #{target}")
+    bodies = tracker.get().comment_bodies(target)
+    if bodies is None:
+        errors.envfail(f"could not read back the claim on #{target}")
+    newest = newest_claim_body(bodies)
+    first = newest.split("\n")[0]
+    if not first.startswith("claim: "):
+        return ""
+    holder = first[len("claim: "):].split(" ", 1)[0]
+    if holder == me or holder not in issue["assignees"]:
+        return ""
+    return holder
+
+
 def cmd_record(args, dry):
     n = _opt(args, "--issue")
     path = _opt(args, "--artefact")
@@ -463,6 +481,11 @@ def cmd_claim(args, dry):
         art, nxt = _claim_artefact(stage, target)
         _print_claim(stage, target, art, nxt)
         return 0
+
+    if want:
+        holder = _foreign_holder(target, me)
+        if holder:
+            errors.die(f"issue #{target} is already claimed by {holder}")
 
     body = _claim_body(stage, me, harness, session, _claim_artefact_path(stage, target))
 
