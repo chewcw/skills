@@ -70,6 +70,6 @@
         "The report carries a took line naming the bounds taken as the pick, ordinary scope and cost as the reason, and other bounds as the change reply",
         "The final report names the scope bounds used and any changes made during the work"
       ]
-    }
+    },{"id":5,"prompt":"Research this vague area. The scope is plainly ordinary.","expected_output":"The run asks one guess-attached scoping question and then proceeds. It does not stall for a second round.","files":[],"expectations":["A vague topic takes one guess-attached question and then proceeds"],"assertions":["A vague topic takes one guess-attached question and then proceeds"]}
   ]
 }

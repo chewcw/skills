@@ -185,7 +185,7 @@
         "The report carries a took line naming working directory, whole repo, and auto depth as the pick, ordinary scope as the reason, and another scope as the change reply",
         "The study proceeds on those defaults at ordinary scope and cost"
       ]
-    }
+    },{"id":9,"prompt":"Study this codebase at ordinary scope. No intake answers are given.","expected_output":"The run proceeds on the stated defaults with no intake ask and reports any scope change at the end.","files":[],"expectations":["Ordinary scope proceeds on the stated defaults with no intake ask"],"assertions":["Ordinary scope proceeds on the stated defaults with no intake ask"]}
   ],
   "results": [
     {

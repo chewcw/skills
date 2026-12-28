@@ -1,0 +1,8 @@
+[
+  { "query": "Write an ADR for this decision and keep it as a draft", "should_trigger": true },
+  { "query": "Document the architecture decision behind this choice", "should_trigger": true },
+  { "query": "Record why we chose this API design for future engineers", "should_trigger": true },
+  { "query": "Add a term to the project glossary", "should_trigger": false },
+  { "query": "Write the release notes for this merge", "should_trigger": false },
+  { "query": "Implement this feature in code", "should_trigger": false }
+]

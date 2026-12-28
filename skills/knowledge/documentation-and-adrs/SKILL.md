@@ -8,11 +8,17 @@ compatibility: Requires ai-path and artefact via uvx. Run with uvx --from chewcw
 
 This skill writes the ADR file and moves no queue label. The `grill-to-spec` skill calls it at the spec gate. That gate accepts a draft ADR with the explicit human yes. The `spec-from-issue` skill calls it to draft an ADR as Proposed only. Triage searches ADRs by concept. The spec rung reads them before design settles.
 
-**Running the tools.** Every command runs in uvx form. Check the tool first with `uvx --from chewcw-ai-path@latest ai-path --version`.
+## Defaults
+
+A draft ADR stays Proposed by default.
+Writing a draft ADR asks nothing.
+Acceptance needs an explicit human yes. No default accepts.
+
+**Running the tools.** Every command runs in uvx. Check the tool with `uvx --from chewcw-ai-path@latest ai-path --version`.
 
 **Where the ADR folder goes.** The folder belongs to `ai-path`, not to this skill. Run `uvx --from chewcw-ai-path@latest ai-path decisions`. Store the ADR in the folder it prints.
 
-Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md` before you write docs or ADRs. Use its terms. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue.
+Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md` before you write docs or ADRs. Use its terms. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` and continue.
 
 ## Overview
 
@@ -20,18 +26,18 @@ Document decisions, not just code. The most valuable documentation captures the 
 
 ## When to Use
 
-- Making a significant architectural decision
+- Making an architectural decision
 - Choosing between competing approaches
 - Adding or changing a public API
 - Shipping a feature that changes user-facing behavior
-- Onboarding new team members (or agents) to the project
+- Onboarding team members (or agents) to the project
 - When you find yourself explaining the same thing repeatedly
 
-**When NOT to use:** Don't document obvious code. Don't add comments that restate what the code already says. Don't write docs for throwaway prototypes.
+**When NOT to use:** Don't document obvious code. Don't add comments that restate what the code says. Don't write docs for throwaway prototypes.
 
 ## Architecture Decision Records (ADRs)
 
-ADRs capture the reasoning behind significant technical decisions.
+ADRs capture the reasoning behind significant decisions.
 
 ### When to Write an ADR
 
@@ -46,7 +52,7 @@ ADRs capture the reasoning behind significant technical decisions.
 
 Before creating an ADR, inspect existing ADRs and repo instructions. Match their format, numbering and naming, and section headings. Continue the existing sequence and filename pattern. Do not restart at 001. Do not introduce a second scheme.
 
-The folder comes from `ai-path`. If existing ADRs live in another folder, set `decisions = <folder>` in `.ai-paths` at the git root first. Then `uvx --from chewcw-ai-path@latest ai-path decisions` prints that folder. Store the new ADR there.
+The folder comes from `ai-path`. If ADRs live in another folder, set `decisions = <folder>` in `.ai-paths` at the git root. Then `uvx --from chewcw-ai-path@latest ai-path decisions` prints that folder. Store the ADR there.
 
 If the available evidence conflicts and config cannot reconcile it, surface the conflict. Do not silently introduce another scheme or another folder.
 
@@ -54,7 +60,7 @@ If the available evidence conflicts and config cannot reconcile it, surface the 
 
 Store an ADR with `uvx --from chewcw-ai-path@latest ai-path put decisions --name <file>`, and read one with `uvx --from chewcw-ai-path@latest ai-path get decisions --name <file>`. Continue the existing numbering and naming pattern. Use sequential numbering when the repo has none:
 
-Render the ADR skeleton with `uvx --from chewcw-artefact@latest artefact format --kind adr --target file`. Fill it. Match the existing convention first. The ADR carries Status, Date, Context, Decision, Alternatives Considered, and Consequences.
+Render the ADR skeleton with `uvx --from chewcw-artefact@latest artefact format --kind adr --target file`. Fill it. Match the existing convention. The ADR carries Status, Date, Context, Decision, Alternatives Considered, and Consequences.
 
 ### ADR Lifecycle
 
@@ -62,13 +68,13 @@ Render the ADR skeleton with `uvx --from chewcw-artefact@latest artefact format 
 PROPOSED → ACCEPTED → (SUPERSEDED or DEPRECATED)
 ```
 
-- **Don't delete old ADRs.** They capture historical context.
-- When a decision changes, write a new ADR that references and supersedes the old one.
+- **Don't delete old ADRs.** They capture context.
+- When a decision changes, write an ADR that references and supersedes the old one.
 - **Proposed to Accepted.** The spec gate accepts a draft ADR. The accept needs an explicit human yes. An unattended run never accepts alone.
-- **Accepted terms.** When an ADR is accepted, pass its new terms to the `glossary` skill. If the glossary skill is not installed, report the term rows to the user and do not write.
-- **Accepted to Superseded.** Write the new ADR first. Give it its own number. Run the same Proposed to Accepted path for it. Then set the old status line to `Superseded by ADR-XXX`. Change no other line in the old file.
+- **Accepted terms.** When an ADR is accepted, pass its terms to the `glossary` skill. If the glossary skill is not installed, report the term rows to the user and do not write.
+- **Accepted to Superseded.** Write the ADR. Give it its number. Run the Proposed to Accepted path for it. Then set the status line to `Superseded by ADR-XXX`. Change no other line in the old file.
 - **Accepted to Deprecated.** Set Deprecated only with an explicit human yes. Use it when the governed area retires and no replacement ADR governs it.
-- **Standalone use.** With no spec skill at the gate, a direct human yes in this session accepts the ADR. Without that yes, status stays Proposed.
+- **Standalone use.** With no spec skill at the gate, a human yes in this session accepts the ADR. Without that yes, status stays Proposed.
 
 ## Inline Documentation
 
@@ -193,7 +199,7 @@ One-paragraph description of what this project does.
 | `npm run lint` | Run linter |
 
 ## Architecture
-Brief overview of the project structure and key design decisions.
+Overview of the project structure and key design decisions.
 Link to ADRs for details.
 
 ## Contributing
@@ -216,12 +222,12 @@ For shipped features:
 - Duplicate tasks appearing when rapidly clicking create button (#125)
 
 ### Changed
-- Task list now loads 50 items per page (was 20) for better UX (#126)
+- Task list loads 50 items per page (was 20) for better UX (#126)
 ```
 
 ## Documentation for Agents
 
-Special consideration for AI agent context:
+Consideration for AI agent context:
 
 - **CLAUDE.md / rules files** — Document project conventions so agents follow them
 - **Spec files** — Keep specs updated so agents build the right thing
@@ -243,7 +249,7 @@ After checking the technical content, review the prose for the people who will u
 | "The code is self-documenting" | Code shows what. It doesn't show why, what alternatives were rejected, or what constraints apply. |
 | "We'll write docs when the API stabilizes" | APIs stabilize faster when you document them. The doc is the first test of the design. |
 | "Nobody reads docs" | Agents do. Future engineers do. Your 3-months-later self does. |
-| "ADRs are overhead" | A 10-minute ADR prevents a 2-hour debate about the same decision six months later. |
+| "ADRs are overhead" | A 10-minute ADR prevents a 2-hour debate about the decision six months later. |
 | "Comments get outdated" | Comments on *why* are stable. Comments on *what* get outdated — that's why you only write the former. |
 
 ## Red Flags

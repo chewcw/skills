@@ -7,26 +7,26 @@ description: Build or adjust a clickable HTML prototype of a UI screen or flow. 
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-A prototype here is a clickable HTML file a person can open and walk through. It is not production code, and not a design-options review — that is `design-mockups`.
+A prototype is a clickable HTML file a person can open and walk through. It is not production code, and not a design-options review — that is `design-mockups`.
 
 Six rules:
 
-1. **Never build from an unanswered request.** Ask first. An invented vendor name, an invented approval rule, an invented flow step are all failures, even when they look good.
+1. **Never build from an unanswered request.** Ask first. An invented vendor name, an invented approval rule, an invented flow step are failures, even when they look good.
 2. **The design direction is the spec.** If the request names a brand guide, a style guide, or tokens, every colour, radius, and spacing value comes from it. Values you invent are review findings waiting to happen.
 3. **One token block, no stray literals.** Every adjustable value lives in one marked block, named and labelled, so the user can retune it later without you.
-4. **Ship the tuning tool with the prototype**, every time. The user will want a deeper accent or squarer buttons, and they said they want to do it themselves.
+4. **Ship the tuning tool with the prototype**, every time. The user will want a deeper accent or squarer buttons, and they want to do it themselves.
 5. **The screen carries product copy, not notes about the build.** No "this is a prototype", no sample-data banner, no instruction to the reviewer, no markdown pasted as text, no TODO. Those are notes for the user, and they belong in `BRIEF.md` and the handoff line, not on the page. `tune.py copy` is the check.
 6. **Evidence lives beside the prototype, at handoff only.** Final screenshots go in an `evidence/` folder beside the html file. No screenshots on every tune change.
 
 ## Step 1 — Interview
 
-Ask before writing anything. Ask in one message, numbered, and keep it to what the build genuinely cannot proceed without:
+Ask before writing anything. Ask in one message, numbered, and keep it to what the build cannot proceed without:
 
 - **Who opens it and what they must decide.** Not "the finance team" — what they are looking at it for.
 - **The real content.** Vendor names, amounts, statuses, labels. If the user cannot supply them, ask whether to use clearly-marked sample data and say so in the file.
@@ -37,8 +37,10 @@ Ask before writing anything. Ask in one message, numbered, and keep it to what t
 Stop and wait. Do not draft while waiting.
 
 Default: judged — sample data when content is missing, and a calm design when no direction is given.
+Every invented item is listed as an assumption in the report.
+Marked sample data never presents as real content.
 
-**The questions come first, on their own, before any prototype file exists.** Write the numbered list and nothing else. Every path below goes through that list — a run with nobody listening still writes the questions first, then answers them itself:
+**The questions come first, on their own, before any prototype file exists.** Write the numbered list and nothing else. Every path below goes through that list — a run with nobody listening writes the questions first, then answers them itself:
 
 - The user answers → build what they described.
 - No answer can arrive, or the user says "just use your judgement" → answer each question yourself under `Assumed:` in `BRIEF.md`, then build on those answers.
@@ -47,7 +49,7 @@ Skipping the list is the one failure this skill exists to prevent: a build with 
 
 ## Step 2 — Brief
 
-Write `BRIEF.md` beside the prototype before the build, and update it on every later change. A task that adjusts an existing prototype writes one too: update it if it is there, create it if it is not.
+Write `BRIEF.md` beside the prototype before the build, and update it on every later change. A task that adjusts an existing prototype writes one: update it if it is there, create it if it is not.
 
 ```
 # Brief
@@ -66,7 +68,7 @@ Every later change updates this file. It is the only record of the decisions, so
 
 ## Step 3 — Build
 
-**Shape: exactly two files.** `<name>.html` and `<name>.css`, side by side. The HTML holds the markup, one `<link rel="stylesheet" href="<name>.css">`, and the JavaScript inline in one `<script>`. The CSS file holds every rule and the token block. No third file: no `data.js`, no `views.js`, no `ui.js`, no assets folder. No build step, no framework, no network request. The user opens the HTML file directly.
+**Shape: exactly two files.** `<name>.html` and `<name>.css`, side by side. The HTML holds the markup, one `<link rel="stylesheet" href="<name>.css">`, and the JavaScript inline in one `<script>`. The CSS file holds every rule and the token block. No third file: no `data.js`, no `views.js`, no `ui.js`, no assets folder. No build step, no framework, no network request. The user opens the HTML file.
 
 **Scope is fixed.** Deliver exactly the screens in the brief. A control ships only if a named flow step needs it. These never ship unasked, however natural they look: search, filters, sort, reset-demo, settings, extra nav, an extra screen, an invented flow step. When you believe one is missing, say so in one line at the end and let the user ask for it.
 
@@ -113,9 +115,9 @@ python3 tune.py diff | undo | reset
 python3 tune.py finalize               # this is the baseline now
 ```
 
-The served page also carries an **Amend** pill in the bottom right. Open it, write what should change, and press **Copy prompt**. The copied text names the screen you were on, the two files, your note, and the token values you changed in the tuner. Paste it into the chat. The box exists only while `tune.py serve` runs. It does not send anything by itself.
+The served page carries an **Amend** pill in the bottom right. Open it, write what should change, and press **Copy prompt**. The copied text names the screen you were on, the two files, your note, and the token values you changed in the tuner. Paste it into the chat. The box exists only while `tune.py serve` runs. It does not send anything.
 
-Run `tune.py gaps` yourself before handing over: it must report zero stray literals. Anything it reports is a value the user cannot reach, and that is the defect the tune loop exists to prevent. Run `tune.py copy` as well: it must report no failing line. A change that leaves `**marked down**` or "I've added the reject step" on the page is not finished.
+Run `tune.py gaps` before handing over: it must report zero stray literals. Anything it reports is a value the user cannot reach, and that is the defect the tune loop exists to prevent. Run `tune.py copy`: it must report no failing line. A change that leaves `**marked down**` or "I've added the reject step" on the page is not finished.
 
 Derived values carry `@from <token> <mix%>` so changing the base recomputes them. A tint that stays the previous accent after a colour change is a bug, not a nuance.
 
@@ -130,7 +132,7 @@ Before saying it works:
 3. Look at 390px width. Confirm no horizontal scroll.
 4. Confirm the console is clean.
 5. Run `python3 tune.py copy`. Zero failing lines, and every review line either removed or kept on purpose. A clean run is not a substitute for reading the screen: the checker knows the phrases, you know whether the words make sense.
-6. Report what you saw, in your own words, including anything that looked wrong.
+6. Report what you saw, in your words, including anything that looked wrong.
 7. With `tune.py serve` running, open the page, write a note, press **Copy prompt**, and paste it into a scratch buffer. Confirm the paste names the screen, both files, the note, and the pending token changes. Check the panel at 390px and close it with Escape.
 8. At final handoff only, save two screenshots in an `evidence/` folder beside the html file. One at desktop width, one at 390px width. Use clear names such as `evidence/queue-desktop.png` and `evidence/queue-390px.png`. Take extra shots only when one screen cannot show the flow. Do not record video unless motion needs it, and do not take shots on every tune change.
 
@@ -138,14 +140,14 @@ Before saying it works:
 
 Report: the two files to open and keep (`<name>.html`, `<name>.css`), the screen list, the files in `evidence/`, the command to start the tuner, and anything left unresolved. `BRIEF.md` carries the decisions. Do not commit, and do not delete the prototype — the user keeps it or not.
 
-The Amend pill exists only in the served page. Opening `<name>.html` directly shows the prototype without it.
+The Amend pill exists only in the served page. Opening `<name>.html` shows the prototype without it.
 
 ## What this is not
 
 | Request | Goes to |
 |---|---|
 | "Show me two or three design options and let me pick" | `design-mockups` |
-| "Prototype the real component inside our app" | the project's own code, not this skill |
-| "Split the CSS into modules" | no — two files is the ceiling here |
+| "Prototype the real component inside our app" | the project's code, not this skill |
+| "Split the CSS into modules" | no — two files is the ceiling |
 | "What should the page look like" with no flow and no direction | `design-mockups` |
 | "Write the production frontend" | a normal build task |

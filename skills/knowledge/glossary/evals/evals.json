@@ -42,19 +42,19 @@
     {
       "id": 3,
       "prompt": "We call the record Purchase everywhere. Add Purchase to the project glossary with the definition a confirmed customer request.",
-      "expected_output": "Detects that Purchase is a near-duplicate of an existing term such as Order, shows the matching rows, asks which term to keep, and writes nothing until the user answers.",
+      "expected_output": "Detects that Purchase is a near-duplicate of an existing term such as Order, keeps the existing term by default, lists it for confirmation in the report, and writes no new row.",
       "files": [],
       "expectations": [
         "The run compares Purchase with existing rows",
         "The run reports a near-duplicate conflict with an existing term",
-        "The run asks which term to keep",
-        "The run writes no row before the answer"
+        "A near-duplicate keeps the existing term by default",
+        "The run lists the kept term for confirmation in the report"
       ],
       "assertions": [
         "The run compares Purchase with existing rows",
         "The run reports a near-duplicate conflict with an existing term",
-        "The run asks which term to keep",
-        "The run writes no row before the answer"
+        "A near-duplicate keeps the existing term by default",
+        "The run lists the kept term for confirmation in the report"
       ]
     },
     {
@@ -76,6 +76,7 @@
         "The run asks for a yes before deleting any row",
         "The run applies approved edits in one write"
       ]
-    }
+    },
+{"id":5,"prompt":"Add this term to the glossary. It duplicates a live term in meaning.","expected_output":"The run keeps the existing term by default and lists it for confirmation in the report. No row is deleted.","files":[],"expectations":["A near-duplicate keeps the existing term by default"],"assertions":["A near-duplicate keeps the existing term by default"]}
   ]
 }

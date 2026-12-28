@@ -43,6 +43,8 @@ State: `Took <pick> because <reason>. Reply <other option> to change it.` With n
 - Output dir: default is `<research-dir>/{topic-slug}/`
 
 If topic is vague, ask one scoping question with your best guess attached, then proceed. Do not stall.
+A vague topic takes one guess-attached question and then proceeds.
+Do not stall for a second scoping round.
 
 ## Workflow
 

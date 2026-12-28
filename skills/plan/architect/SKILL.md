@@ -38,7 +38,11 @@ A clear score margin picks the shape with no ask. Record the pick, the loser, an
 State: `Took <shape> because <clear score margin reason>. Reply <loser shape> to change it.`
 With no human, put that line in the sketch and the report. Run no prompt.
 
-A tie still asks the user to pick. A contested design still asks the user to pick. A no-judge fallback still asks the user to pick.
+A score tie takes the shape that leads on single ownership.
+If that criterion ties, use one way per task, then caller knowledge, then cost to reverse.
+Name the loser and the reason it lost in the pick line.
+A fact-contested design still asks the user to pick. Contested means the judges disagree on a fact, not on taste.
+With no judge, state the agent-scored pick and name that no judge ran. Ask only when scores tie and the rubric cannot separate them.
 
 ## Candidate constraints step
 
@@ -73,7 +77,7 @@ Stop when code drifts from sketch signatures. Update the sketch or route to `spe
 
 ## Escalation step
 
-For a large or contested design, point to `arena`. If `arena` is not installed, write two inline sketches side by side and state that no judge ran. Then ask the user to decide. A tie asks the user to decide in the Pick step.
+For a large or contested design, point to `arena`. If `arena` is not installed, write two inline sketches side by side and state that no judge ran. With a judge, a score tie takes the score leader in the Pick step. With no judge, record the agent-scored pick. Ask the user only when the scores tie and the rubric cannot separate them.
 
 ## Close step
 
