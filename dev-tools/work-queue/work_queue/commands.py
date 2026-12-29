@@ -986,14 +986,18 @@ def _apply_close(n, reason, body, dry, snapshot):
     tracker.get().close_issue(n, reason, dry)
     labels.clear_assignees(n, dry, assignees=assignees)
 
-    for name in labels.vocab_names():
-        if labels.is_queue(name) and labels.has_label(current, name):
-            labels.remove_label(n, name, dry)
+    known = current.split()
+    remove = [
+        name for name in labels.vocab_names()
+        if labels.is_queue(name) and name in known
+    ]
+    add = []
     if reason == "deferred":
         labels.ensure_labels(dry)
-        labels.add_label(n, "deferred", dry)
-    else:
-        labels.remove_label(n, "deferred", dry)
+        add = ["deferred"]
+    elif "deferred" in known:
+        remove.append("deferred")
+    labels.swap_labels(n, add, remove, dry, known_labels=known)
 
 
 def cmd_close(args, dry):

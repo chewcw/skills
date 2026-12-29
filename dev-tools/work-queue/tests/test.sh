@@ -4733,5 +4733,26 @@ check "priority edit adds the new value" "$(grep -c -- '--add-label priority:hig
 check "priority edit removes the old value" "$(grep -c -- '--remove-label priority:normal' "$tmp/gh.log")" "1"
 check "one priority label stands" "$(jq -r '[.issues[] | select(.number == 2) | .labels[] | select(startswith("priority:"))] | join(" ")' "$FAKEGH_STATE")" "priority:high"
 
+echo "T160 close swaps labels in one combined edit"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+rm -f "$tmp/gh.log"
+FAKEGH_LOG="$tmp/gh.log" "$queue" close --issue 2 --reason deferred >/dev/null 2>&1
+check "deferred close exits 0" "$?" "0"
+check "one deferred edit lands" "$(grep -E -c '^issue edit 2 ' "$tmp/gh.log")" "1"
+check "deferred edit adds deferred" "$(grep -c -- '--add-label deferred' "$tmp/gh.log")" "1"
+check "deferred edit removes the queue label" "$(grep -c -- '--remove-label agent:spec' "$tmp/gh.log")" "1"
+has "deferred" "$(labels_of_issue 2)" "deferred label landed"
+hasnt "agent:spec" "$(labels_of_issue 2)" "queue label left"
+
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[4].labels += ["agent:spec"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+rm -f "$tmp/gh.log"
+FAKEGH_LOG="$tmp/gh.log" "$queue" close --issue 5 --reason done >/dev/null 2>&1
+check "plain close exits 0" "$?" "0"
+check "one close edit lands" "$(grep -E -c '^issue edit 5 .*--remove-label' "$tmp/gh.log")" "1"
+check "close edit removes the queue label" "$(grep -c -- '--remove-label agent:spec' "$tmp/gh.log")" "1"
+hasnt "deferred" "$(labels_of_issue 5)" "no deferred label on a plain close"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
