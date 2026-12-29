@@ -4613,5 +4613,21 @@ probe_claim 5 "ZED_TERM=true" "TERM_PROGRAM=zed"
 body=$(last_comment 5)
 case "$body" in *"- harness: unknown"*) ok "a Zed terminal reads unknown" ;; *) bad "a Zed terminal reads unknown" "$body" ;; esac
 case "$body" in *"- session:"*) bad "a Zed terminal claim omits the session line" "$body" ;; *) ok "a Zed terminal claim omits the session line" ;; esac
+
+
+echo "T155 the docs name every harness and the session order"
+out=$("$queue" docs 2>&1)
+check "docs exits 0" "$?" "0"
+for name in pi-roam kilo-code pi claude-code codex opencode copilot-cli qwen-code goose unknown; do
+  contains "\`$name\`" "$out" "the docs name the harness $name"
+done
+contains "The session line takes the first non-empty source in this order" "$out" "the docs state the session order"
+contains "The \`--session\` flag" "$out" "the docs name the session flag first"
+contains "PI_ROAM_SESSION_ID" "$out" "the docs name the Pi Roam session variable"
+contains "KILO_PID" "$out" "the docs name the Kilo Code marker"
+contains "CODEX_VERSION" "$out" "the docs name the Codex version marker"
+contains "Zed" "$out" "the docs name the excluded Zed terminal"
+contains "work-queue docs" "$(cat "$here/../README.md")" "the README points at the docs"
+contains "marker table" "$(cat "$here/../README.md")" "the README names the marker table source"
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

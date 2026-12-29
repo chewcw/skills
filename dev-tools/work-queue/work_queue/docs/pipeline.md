@@ -288,6 +288,40 @@ compare-and-set in the GitHub API, so the window is real but tiny, and the loser
 touching any code. A repeat claim by the same login at the same rung posts no second comment.
 It exits 0 and prints the same lines as the first claim.
 
+### Harness markers
+
+`claim` names the coding tool from the first matching environment marker in this table.
+A non-empty marker holds at least one character.
+An exact marker equals one named value.
+
+| Order | Harness | Marker | Session variable |
+|---|---|---|---|
+| 1 | `pi-roam` | `PI_ROAM` non-empty | `PI_ROAM_SESSION_ID` |
+| 2 | `kilo-code` | `KILO_PID` non-empty | none |
+| 3 | `pi` | `PI_CODING_AGENT` non-empty, or `AI_AGENT` exact `pi` | `PI_SESSION_ID` |
+| 4 | `claude-code` | `CLAUDECODE` non-empty | `CLAUDE_CODE_SESSION_ID` |
+| 5 | `codex` | `CODEX_SESSION_ID` non-empty, or `CODEX_VERSION` non-empty | `CODEX_SESSION_ID` |
+| 6 | `opencode` | `OPENCODE` non-empty | `OPENCODE_SESSION_ID` |
+| 7 | `copilot-cli` | `COPILOT_CLI` non-empty | `COPILOT_AGENT_SESSION_ID` |
+| 8 | `qwen-code` | `QWEN_CODE_CLI` non-empty | `QWEN_CODE_SESSION_ID` |
+| 9 | `goose` | `AGENT` exact `goose`, or `GOOSE_TERMINAL` non-empty | `AGENT_SESSION_ID` |
+| 10 | `unknown` | no row matched | none |
+
+`pi-roam` comes before `pi`, because a Pi Roam worker inherits Pi markers and `PI_SESSION_ID`.
+`kilo-code` comes before `opencode`, because Kilo Code sets `OPENCODE` beside `KILO_PID`.
+`--harness` beats this table when the caller passes it.
+Tools with no row in this table read as `unknown`.
+Zed terminals and Cursor read as `unknown` unless the caller passes `--harness`.
+
+The session line takes the first non-empty source in this order:
+
+1. The `--session` flag.
+2. The session variable of the resolved harness.
+3. `PI_SESSION_ID`.
+4. `OPENCODE_SESSION_ID`.
+
+When no source yields a value, the claim omits the session line.
+
 The `- artefact:` bullet names the file a reader should open, and `claim` writes it when the file
 already exists: the plan index at `agent:build`, the spec at every other rung. When the rung's file
 does not exist yet, because the claim is about to write it, `claim` leaves the bullet out and the
