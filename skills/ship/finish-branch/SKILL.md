@@ -244,12 +244,14 @@ git branch -D <feature-branch>
 **Runs for `Q4` option A, a verified discard, and a merged PR.**
 Keep the worktree while a `Q4` option B PR (option A on a detached HEAD) is open. Keep it after `Q4` option C (option B on a detached HEAD).
 
-Removal is one script. It copies ignored agent state to the main checkout. It refuses when the worktree holds uncommitted branch content. It deletes the worktree only under `.worktrees/` or `worktrees/`. Never run `git worktree remove`. It deletes the ai dirs and `.study/`.
+Hand cleanup to the `branch-cleanup` skill and pass the merge result. It owns the script, the exit codes, the merged-branch proofs, and the host-owned rule.
+
+**If branch-cleanup is not installed**, run the vendored copy in this skill folder.
 
 **If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Skip to the
 retrospective hook.
 
-**If `WORKTREE_PATH` is under `.worktrees/` or `worktrees/`:** we own the removal.
+**If `WORKTREE_PATH` is under `.worktrees/` or `worktrees/`:**
 
 ```bash
 python3 <skill-directory>/scripts/cleanup_worktree.py --delete-branch "$WORKTREE_PATH"
@@ -262,31 +264,16 @@ delete it:
 python3 <skill-directory>/scripts/cleanup_worktree.py --keep-worktree "$WORKTREE_PATH"
 ```
 
-Exit 0 means the salvage ran. If the platform has a workspace-exit tool,
-use it.
+Read the exit code first. Exit 0 means swept, deleted, or left to the host. Exit 4 means uncommitted branch content and stops the run. Exit 5 means a conflict outside the ai dirs and stops the run. Report the script's `copied`, `identical`, `conflict`, `blocked`, `removed`, and `branch` lines.
 
-Read the exit code first:
+A conflict inside the ai dirs never stops the run. The main copy stays untouched. The branch version goes to the cleanup script's incoming dir under the resolved ai root. Report where it is in one line.
 
-| Exit | Meaning | Do |
-|------|---------|-----|
-| 0 | swept, deleted or left to the host | report how many files moved |
-| 4 | uncommitted branch content | stop. The worktree stays. Show the blocked paths |
-| 5 | a conflict outside the ai dirs | stop. The worktree stays. A human picks a version |
-
-A conflict inside the ai dirs never stops the run. The main copy stays untouched. The branch version goes to the cleanup script's incoming dir under the resolved ai root. The report names it. Say where it is in one line.
-
-`--delete-branch` accepts three proofs that the branch work is on base. Ancestry proves a merge commit, a rebase, or a fast-forward. An equal patch on base proves a squash merge. An equal tree proves a rebase that rewrites every commit. It prints `deleted (squashed as <sha> on <base>)` for a patch proof and `deleted (same tree as <base>)` for a tree proof.
-
-A squash on the forge lands on `origin/<base>`. The local base can lag a merge behind. The search falls back to `origin/<base>` where that ref exists. It prints `deleted (squashed as <sha> on origin/<base>)`. When nothing matches and the local base lags behind, it prints `kept (local <base> is behind origin/<base>; pull and re-run)`. Pull and run it. A stale remote-tracking ref gives the old answer.
-
-A branch with a commit after the squash does not match. A squash resolved differently on base does not match. Both print `kept (content not on <base>)`. The branch holds work base does not. Report the line as printed. Decide with your human partner. Do not reach for `git branch -D`.
-
-**A PR that merges later:** its opening session is gone. Post-merge cleanup is `ship` section 4 when that skill runs, or this Step 6 if this session resumes.
+**A PR that merges later:** its opening session is gone. `ship` section 4 runs verification, and `branch-cleanup` owns cleanup. If `ship` does not run, this Step 6 hands cleanup to `branch-cleanup`.
 
 | File | Role |
 |------|------|
-| `scripts/cleanup_worktree.py` | salvage ignored state, guard branch content, delete the worktree, optionally delete the merged branch |
-| `scripts/test_cleanup_worktree.py` | its behaviour tests against throwaway repositories. Run it after any change to the script |
+| `scripts/cleanup_worktree.py` | fallback copy of the cleanup script |
+| `scripts/test_cleanup_worktree.py` | its behaviour tests against throwaway repositories |
 
 ## Retrospective hook
 
@@ -329,4 +316,4 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 
 - On a `Q4a A` reply, before the PR opens: `demo-evidence` - pass the current branch and head commit.
 - If the human chooses a pull request: `ship` - hand it PR creation, sections 1 and 1b, with the branch name.
-- After a merge, when `ship` runs: `ship` section 4 owns the post-merge cleanup. If `ship` does not run, step 6 of this skill does it.
+- After a merge, when `ship` runs: `ship` section 4 owns post-merge verification. `branch-cleanup` owns cleanup. If `ship` does not run, step 6 of this skill hands cleanup to `branch-cleanup`.

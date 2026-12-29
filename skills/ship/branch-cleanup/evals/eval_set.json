@@ -1,0 +1,12 @@
+[
+  { "query": "the PR merged, clean up the worktree and delete the merged branch", "should_trigger": true },
+  { "query": "reclaim the finished worktree and salvage its ignored agent state", "should_trigger": true },
+  { "query": "the squash merge landed on main, delete the branch and clean up the worktree", "should_trigger": true },
+  { "query": "clean up the worktree for branch feat/parser-refactor in a fresh session", "should_trigger": true },
+  { "query": "merge this branch into main", "should_trigger": false },
+  { "query": "open the PR for this branch", "should_trigger": false },
+  { "query": "the timeout refactor didn't pan out, get rid of it", "should_trigger": false },
+  { "query": "write a commit message for the staged changes", "should_trigger": false },
+  { "query": "review my changes before merge", "should_trigger": false },
+  { "query": "run a retro after the closed bug fix", "should_trigger": false }
+]
