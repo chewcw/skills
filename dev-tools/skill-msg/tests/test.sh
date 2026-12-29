@@ -484,9 +484,15 @@ run render writing-plans-execution-handoff --value plan_path=.ai/plans/small --v
 contains "blank value refused when a required field is missing" "$err" "missing required value: b_default"
 
 # dev-tools/skill-msg/tests/test.sh
-run render intent-to-scopes-slice-set --value slice_1_name=Auth --value slice_1_outcome='Users sign in.' --value slice_1_does_not='Password reset.' --value slice_2_name=Billing --value slice_2_outcome='Users pay.' --value slice_2_does_not='Refunds.' --value slice_2_blocked_by='Auth' --value fog_count=2 --value out_of_scope='Mobile apps.'
+run render intent-to-scopes-slice-set --value source='doc .ai/reqs/payments.md' --value fit='FIT VERDICT: doc — outcomes 2, size 14 tasks, bounded 3 pieces' --value slice_1_name=Auth --value slice_1_outcome='Users sign in.' --value slice_1_does_not='Password reset.' --value slice_2_name=Billing --value slice_2_outcome='Users pay.' --value slice_2_does_not='Refunds.' --value slice_2_blocked_by='Auth' --value fog_count=2 --value out_of_scope='Mobile apps.'
 want=$(cat <<'BLOCK'
 ## Slices, in order. Risk first, not ease.
+
+**Source**  
+doc .ai/reqs/payments.md
+
+**Fit verdict**  
+FIT VERDICT: doc — outcomes 2, size 14 tasks, bounded 3 pieces
 
 ### 1. Auth
 
@@ -513,7 +519,7 @@ Auth
 ### Kept out of the slice set
 
 **Fog**  
-2 areas, listed in the intent file, not ticketed yet.
+2 areas, listed on the parent, not ticketed yet.
 
 **Out of scope**  
 Mobile apps.
@@ -522,6 +528,9 @@ Cut it or keep it? (yes / change)
 BLOCK
 )
 check "slice set renders standard shape" "$out" "$want"
+
+run render intent-to-scopes-slice-set --value source='doc .ai/reqs/payments.md' --value slice_1_name=Auth --value slice_1_outcome='Users sign in.' --value slice_1_does_not='Password reset.' --value slice_2_name=Billing --value slice_2_outcome='Users pay.' --value slice_2_does_not='Refunds.' --value slice_2_blocked_by='Auth' --value fog_count=2 --value out_of_scope='Mobile apps.'
+contains "slice set refusal names fit" "$err" "missing required value: fit"
 
 run render triage-needs-info --value established_facts='The bug repeats on demand.' --value established_facts='Version one shows it.' --value needed_info='Which command fails?'
 want=$(cat <<'BLOCK'
