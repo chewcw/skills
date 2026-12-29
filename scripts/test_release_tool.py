@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Behaviour tests for release_tool.py. Run: python3 scripts/test_release_tool.py"""
+from __future__ import annotations
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+HERE = Path(__file__).resolve().parent
+SCRIPT = HERE / "release_tool.py"
+CHECKS = [0]
+FAILURES = []
+def check(name, ok, detail=""):
+    CHECKS[0] += 1
+    if ok:
+        print(f"ok {CHECKS[0]} {name}")
+    else:
+        FAILURES.append(name)
+        print(f"FAIL {CHECKS[0]} {name} :: {detail}")
+def git(repo, *args):
+    return subprocess.run(["git", *args], cwd=str(repo), capture_output=True, text=True)
+def must(repo, *args):
+    r = git(repo, *args)
+    if r.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)} failed: {r.stderr}")
+    return r.stdout.strip()
+def commit(repo, files, message):
+    for name, content in files.items():
+        path = Path(repo) / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    must(repo, "add", "-A")
+    must(repo, "commit", "-q", "-m", message)
+    return must(repo, "rev-parse", "HEAD")
+def new_work(root, label):
+    bare = Path(root) / f"{label}-origin.git"
+    work = Path(root) / label
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+    work.mkdir(parents=True)
+    must(work, "init", "-q", "-b", "main")
+    must(work, "config", "user.email", "t@example.invalid")
+    must(work, "config", "user.name", "Tester")
+    must(work, "remote", "add", "origin", str(bare))
+    return work
+def layout(work, version="1.2.3", passing=True):
+    init = Path(work) / "dev-tools/ai-path/ai_path/__init__.py"
+    init.parent.mkdir(parents=True, exist_ok=True)
+    init.write_text(f'__version__ = "{version}"\n')
+    body = ["#!/usr/bin/env bash", 'check() { [ "$2" = "$3" ]; }',
+            f'check "version prints" "{version}" "{version}"',
+            "exit 0" if passing else "exit 1"]
+    test = Path(work) / "dev-tools/ai-path/tests/test.sh"
+    test.parent.mkdir(parents=True, exist_ok=True)
+    test.write_text("\n".join(body) + "\n")
+def base_repo(root, label, version="1.2.3", passing=True):
+    work = new_work(root, label)
+    layout(work, version, passing)
+    sha = commit(work, {}, "base")
+    must(work, "push", "-q", "origin", "main")
+    must(work, "tag", "ai-path-v1.2.3")
+    must(work, "push", "-q", "origin", "ai-path-v1.2.3")
+    return work, sha
+def run_tool(work, *args, env=None):
+    full = {**os.environ, **env} if env else None
+    return subprocess.run([sys.executable, str(SCRIPT), "--repo", str(work), *args],
+                          capture_output=True, text=True, env=full)
+def origin_has(work, tag):
+    return tag in git(work, "ls-remote", "--tags", "origin").stdout
+def head(work):
+    return must(work, "rev-parse", "HEAD")
+def init_text(work):
+    return (Path(work) / "dev-tools/ai-path/ai_path/__init__.py").read_text()
+def test_text(work):
+    return (Path(work) / "dev-tools/ai-path/tests/test.sh").read_text()
+def main():
+    with tempfile.TemporaryDirectory(prefix="release-tool-") as tmp:
+        work, _ = base_repo(tmp, "dry")
+        before = head(work)
+        r = run_tool(work, "ai-path", "--bump", "patch")
+        check("dry-run is the default and prints the plan", r.returncode == 0 and "to: ai-path-v1.2.4" in r.stdout and "mode: dry-run" in r.stdout, r.stdout + r.stderr)
+        check("dry-run changes nothing", init_text(work) == '__version__ = "1.2.3"\n' and head(work) == before and not origin_has(work, "ai-path-v1.2.4") and git(work, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "")
+        must(work, "tag", "ai-path-v9.9.9")
+        r = run_tool(work, "ai-path", "--bump", "patch")
+        check("a local-only tag never sets the next number", r.returncode == 0 and "to: ai-path-v1.2.4" in r.stdout and "9.9.9" not in r.stdout, r.stdout + r.stderr)
+        must(work, "tag", "-d", "ai-path-v9.9.9")
+        r = run_tool(work, "ai-path", "--bump", "patch", "--execute")
+        files = sorted(must(work, "show", "--name-only", "--format=", "HEAD").splitlines())
+        check("execute updates both files and commits only them", r.returncode == 0 and "v1.2.4" in must(work, "log", "-1", "--format=%s") and init_text(work) == '__version__ = "1.2.4"\n' and '"1.2.4"' in test_text(work) and '"1.2.3"' not in test_text(work) and files == ["dev-tools/ai-path/ai_path/__init__.py", "dev-tools/ai-path/tests/test.sh"], r.stdout + r.stderr)
+        check("execute tags and pushes the tag", r.returncode == 0 and origin_has(work, "ai-path-v1.2.4") and "mode: execute" in r.stdout, r.stdout + r.stderr)
+        local, _ = base_repo(tmp, "localcand")
+        must(local, "tag", "ai-path-v1.2.4")
+        r = run_tool(local, "ai-path", "--bump", "patch", "--execute")
+        check("a local-only candidate tag never blocks execute", r.returncode == 0 and origin_has(local, "ai-path-v1.2.4"), r.stdout + r.stderr)
+        r = run_tool(work, "nope", "--bump", "patch")
+        check("an unknown tool exits 2 and lists valid names", r.returncode == 2 and "ai-path" in (r.stdout + r.stderr), r.stdout + r.stderr)
+    print(f"{CHECKS[0] - len(FAILURES)} checks passed, {len(FAILURES)} failed")
+    return 1 if FAILURES else 0
+if __name__ == "__main__":
+    raise SystemExit(main())
