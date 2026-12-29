@@ -98,6 +98,16 @@ class MemoryTracker:
         if not dry:
             self.issues[int(n)]["labels"] = [l for l in self.issues[int(n)]["labels"] if l != label]
 
+    def edit_labels(self, n, add, remove, dry):
+        if dry:
+            return None
+        labels = [l for l in self.issues[int(n)]["labels"] if l not in remove]
+        for name in add:
+            if name not in labels:
+                labels.append(name)
+        self.issues[int(n)]["labels"] = labels
+        return None
+
     def add_assignee(self, n, login, dry):
         if not dry and login not in self.issues[int(n)]["assignees"]:
             self.issues[int(n)]["assignees"].append(login)

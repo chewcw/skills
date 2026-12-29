@@ -240,6 +240,16 @@ class GitHubTracker:
     def remove_label(self, n: int, label: str, dry: bool) -> None:
         ghm(["issue", "edit", str(n), "--remove-label", label], dry)
 
+    def edit_labels(self, n: int, add: List[str], remove: List[str], dry: bool):
+        if not add and not remove:
+            return None
+        args = ["issue", "edit", str(n)]
+        if add:
+            args += ["--add-label", ",".join(add)]
+        if remove:
+            args += ["--remove-label", ",".join(remove)]
+        return ghm(args, dry)
+
     def add_assignee(self, n: int, login: str, dry: bool) -> None:
         ghm(["issue", "edit", str(n), "--add-assignee", login], dry)
 
