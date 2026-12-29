@@ -53,9 +53,9 @@ The argument is a subject, not an order. A slash command does not raise the rung
 | Revise a rejected spec | a ticket names a ready spec. The human rejects it | revise entry only |
 | Task | one file, fix, no decisions left open | no interview. The entry gate applies before code (`test-driven-development`) |
 
-Three tells that the rung is wrong. Each ends the turn in your message:
+Three tells that the rung is wrong. Each ends the turn in your first message:
 
-- The request names its implementation ("using Playwright", "with Redis"). A tool choice is a plan decision. Spec interviews cannot settle it. It can only rubber-stamp it.
+- The request names its implementation ("using Playwright", "with Redis"). A tool choice is a plan decision. A spec interview cannot settle it. It can only rubber-stamp it.
 - Nothing is undecided. The sentence carries its job and boundary.
 - The ask is too big for one spec.
 
@@ -64,7 +64,7 @@ FIT: <shape> — <one clause of evidence>
 ROUTE: <skill or action>, because <one clause>
 ```
 
-If the shape is ambiguous, one fit question replaces the interview question. Then stop and wait.
+If the shape is ambiguous, one fit question replaces the first interview question. Then stop and wait.
 
 ## When to use
 
@@ -410,7 +410,7 @@ If `$asd-ste100` is available, read it first and apply Strict mode to requiremen
 
 ### Spec template
 
-The queue is `work-queue`, run through uvx.
+The queue is `work-queue`.
 
 Run with uvx first, no local install needed. Check with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and include that version in your report:

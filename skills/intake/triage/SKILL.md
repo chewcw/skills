@@ -18,7 +18,7 @@ A gate deciding whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 Defaults settle brief contents and proposals.
 Create, rung move, and close still need a plain yes with the route named.
-A missing point becomes a stated default or an open point.
+A missing point becomes a stated default or an open point in the brief.
 
 **Announce at start:** "I'm using the triage skill. Verify, then recommend, then route."
 
@@ -49,7 +49,7 @@ The routing table, the moves, the marker shape and the needs-info format live in
 
 ## Finding the script
 
-`work-queue` owns the label writer. One command, one owner: run it through uvx.
+`work-queue` owns the label writer. Run it through uvx.
 Do not vendor a copy, because two copies of the label vocabulary drift apart.
 
     uvx --from chewcw-work-queue@latest work-queue --version
@@ -67,7 +67,7 @@ The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@l
 ## When to use
 
 - **Entry A.** Human pastes a bug, a feature ask, or a rough report in chat with no issue number.
-- **Entry B.** Human names an issue with no route yet, or asks "what needs my attention".
+- **Entry B.** Human names an inbound issue with no route yet, or asks "what needs my attention".
 - **Entry C.** A merged change was reverted because it was not up to par. The item is closed,
   so `reopen` comes first.
 - A report arrives during a build and no issue covers it.
