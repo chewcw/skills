@@ -8,5 +8,7 @@
   { "query": "tag v2.0 and publish the package", "should_trigger": false },
   { "query": "write a commit message for the staged changes", "should_trigger": false },
   { "query": "review the diff", "should_trigger": false },
-  { "query": "run the test suite one more time", "should_trigger": false }
+  { "query": "run the test suite one more time", "should_trigger": false },
+  { "query": "was this commit released on its own or bundled with others", "should_trigger": true },
+  { "query": "cut the release tag and publish it now", "should_trigger": false }
 ]

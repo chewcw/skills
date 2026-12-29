@@ -490,6 +490,13 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "git diff --shortstat <base-branch>..HEAD",
             "branch_size",
             "references/pr-format.md",
+            "scripts/verify_release.py",
+            "scripts/test_verify_release.py",
+            "references/release-contract.md",
+            "tag_prefix",
+            "version_file_pattern",
+            "release_command",
+            "UNKNOWN",
         ],
         "references/pr-format.md": [
             "## What",
