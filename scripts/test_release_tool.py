@@ -81,7 +81,7 @@ def fake_gh(root):
     script.write_text(
         "#!/usr/bin/env bash\n"
         "case \"$1\" in\n"
-        "  run) echo '[{\"status\":\"queued\"}]' ;;\n"
+        "  run) if [ \"$FAKE_GH_RUN_MODE\" = completed ]; then echo '[{\"status\":\"completed\",\"conclusion\":\"success\"}]'; else echo '[{\"status\":\"queued\"}]'; fi ;;\n"
         "  issue) if [ \"$FAKE_GH_MODE\" = fail ]; then exit 1; fi\n"
         "         if [ \"$FAKE_GH_MODE\" = nopr ]; then echo '{\"closedByPullRequestsReferences\":[]}'; exit 0; fi\n"
         "         echo '{\"closedByPullRequestsReferences\":[{\"number\":363}]}' ;;\n"
@@ -141,6 +141,8 @@ def main():
         files = sorted(must(work, "show", "--name-only", "--format=", "HEAD").splitlines())
         check("execute updates both files and commits only them", r.returncode == 0 and "v1.2.4" in must(work, "log", "-1", "--format=%s") and init_text(work) == '__version__ = "1.2.4"\n' and '"1.2.4"' in test_text(work) and '"1.2.3"' not in test_text(work) and files == ["dev-tools/ai-path/ai_path/__init__.py", "dev-tools/ai-path/tests/test.sh"] and "workflow-run: queued" in r.stdout and "pypi-latest: 1.2.3" in r.stdout, r.stdout + r.stderr)
         check("execute tags and pushes the tag", r.returncode == 0 and origin_has(work, "ai-path-v1.2.4") and "mode: execute" in r.stdout, r.stdout + r.stderr)
+        remote_tag = git(work, "ls-remote", "--tags", "origin", "refs/tags/ai-path-v1.2.4").stdout.split()
+        check("the pushed origin tag points at the release commit", bool(remote_tag) and remote_tag[0] == head(work), git(work, "ls-remote", "--tags", "origin").stdout + head(work))
         local, _ = base_repo(tmp, "localcand")
         must(local, "tag", "ai-path-v1.2.4")
         r = run_tool(local, "ai-path", "--bump", "patch", "--execute")
@@ -168,12 +170,17 @@ def main():
         r = run_tool(failing, "ai-path", "--bump", "patch", "--execute")
         check("a test failure exits 3 and restores both files", r.returncode == 3 and (Path(failing) / "dev-tools/ai-path/ai_path/__init__.py").read_bytes() == fin_before and (Path(failing) / "dev-tools/ai-path/tests/test.sh").read_bytes() == ftest_before, r.stdout + r.stderr)
         check("a test failure makes no commit and no tag", head(failing) == fhead and not origin_has(failing, "ai-path-v1.2.4") and git(failing, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "")
+        r = run_tool(failing, "ai-path", "--bump", "patch")
+        check("dry-run on a failing-test fixture exits 0 and changes nothing", r.returncode == 0 and "mode: dry-run" in r.stdout and (Path(failing) / "dev-tools/ai-path/ai_path/__init__.py").read_bytes() == fin_before and (Path(failing) / "dev-tools/ai-path/tests/test.sh").read_bytes() == ftest_before and head(failing) == fhead and not origin_has(failing, "ai-path-v1.2.4") and git(failing, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "", r.stdout + r.stderr)
         ahead, _ = base_repo(tmp, "ahead", version="1.2.9")
         ahead_head = head(ahead)
         ahead_test_before = (Path(ahead) / "dev-tools/ai-path/tests/test.sh").read_bytes()
         r = run_tool(ahead, "ai-path", "--bump", "patch", "--execute")
         aout = r.stdout + r.stderr
-        check("a tree version ahead of the computed next fails loud", r.returncode == 2 and "1.2.9" in aout and "ai-path-v1.2.4" in aout and "ai-path-v1.2.3" in aout and init_text(ahead) == '__version__ = "1.2.9"\n' and (Path(ahead) / "dev-tools/ai-path/tests/test.sh").read_bytes() == ahead_test_before and head(ahead) == ahead_head and not origin_has(ahead, "ai-path-v1.2.4"), aout)
+        check("a tree version ahead of the computed next fails loud", r.returncode == 2 and "1.2.9" in aout and "ai-path-v1.2.4" in aout and "ai-path-v1.2.3" in aout and init_text(ahead) == '__version__ = "1.2.9"\n' and (Path(ahead) / "dev-tools/ai-path/tests/test.sh").read_bytes() == ahead_test_before and head(ahead) == ahead_head and not origin_has(ahead, "ai-path-v1.2.4") and git(ahead, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "", aout)
+        r = run_tool(ahead, "ai-path", "--bump", "patch")
+        aout = r.stdout + r.stderr
+        check("dry-run refuses a tree version ahead of the computed next", r.returncode == 2 and "1.2.9" in aout and "ai-path-v1.2.4" in aout and "ai-path-v1.2.3" in aout and init_text(ahead) == '__version__ = "1.2.9"\n' and (Path(ahead) / "dev-tools/ai-path/tests/test.sh").read_bytes() == ahead_test_before and head(ahead) == ahead_head and not origin_has(ahead, "ai-path-v1.2.4") and git(ahead, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "", aout)
         dirty, _ = base_repo(tmp, "dirty")
         (Path(dirty) / "dirty.txt").write_text("x\n")
         dirty_head = head(dirty)
@@ -211,6 +218,21 @@ def main():
         check("for-issue prints gh-resolution-failed when gh fails", r.returncode == 0 and "UNKNOWN gh-resolution-failed" in r.stdout, r.stdout + r.stderr)
         r = run_tool(ded, "--for-issue", "251", env={**env, "FAKE_GH_MODE": "nopr", "FAKE_GH_SHA": dsha})
         check("for-issue prints no-commit-for-issue with no closing pull request", r.returncode == 0 and "UNKNOWN no-commit-for-issue" in r.stdout, r.stdout + r.stderr)
+        allwork = new_work(tmp, "allstatus")
+        for tool_name, pkg in [("ai-path", "ai_path"), ("artefact", "artefact"), ("skill-msg", "skill_msg"), ("ste-lint", "ste_lint"), ("work-queue", "work_queue")]:
+            p = Path(allwork) / f"dev-tools/{tool_name}/{pkg}/__init__.py"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text('__version__ = "1.2.3"\n')
+        commit(allwork, {}, "base")
+        must(allwork, "push", "-q", "origin", "main")
+        r = run_tool(allwork, "--status", env=env)
+        tool_lines = [f"tool: {n}" for n in ["ai-path", "artefact", "skill-msg", "ste-lint", "work-queue"]]
+        positions = [r.stdout.find(line) for line in tool_lines]
+        check("status without a tool prints all five blocks in order separated by blank lines", r.returncode == 0 and all(p >= 0 for p in positions) and positions == sorted(positions) and r.stdout.count("\n\ntool: ") == 4, r.stdout + r.stderr)
+        r = run_tool(swork, "ai-path", "--status", env={**env, "FAKE_GH_RUN_MODE": "completed"})
+        check("status prints workflow-run with a conclusion", r.returncode == 0 and "workflow-run: completed/success" in r.stdout, r.stdout + r.stderr)
+        r = run_tool(swork, "--for-issue", "251", env={**env, "FAKE_GH_MODE": "ok", "FAKE_GH_SHA": head(swork)})
+        check("for-issue without the checker script exits 2", r.returncode == 2 and "checker" in (r.stdout + r.stderr), r.stdout + r.stderr)
     print(f"{CHECKS[0] - len(FAILURES)} checks passed, {len(FAILURES)} failed")
     return 1 if FAILURES else 0
 if __name__ == "__main__":

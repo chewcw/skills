@@ -247,6 +247,17 @@ def print_plan(row, bump, highest, candidate, execute):
     print("\n".join(lines))
 
 
+def restore_pair(init_path, tst_path, saved_init, saved_test):
+    try:
+        init_path.write_bytes(saved_init)
+    except OSError as e:
+        print(str(e), file=sys.stderr)
+    try:
+        tst_path.write_bytes(saved_test)
+    except OSError as e:
+        print(str(e), file=sys.stderr)
+
+
 def run_step(repo, *args):
     r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
     if r.returncode != 0:
@@ -343,13 +354,21 @@ def main(argv=None):
     except ValueError as e:
         print(str(e), file=sys.stderr)
         return 2
+    if tree > candidate:
+        highest_tag = f"{row[0]}-v{format_version(highest)}" if highest is not None else "none"
+        print(f"tree version {format_version(tree)} is ahead of candidate {tag} (highest origin tag: {highest_tag})", file=sys.stderr)
+        return 2
     if not args.execute:
         print_plan(row, args.bump, highest, candidate, False)
         return 0
-    status = subprocess.run(
-        ["git", "-C", str(repo), "status", "--porcelain"],
-        capture_output=True, text=True,
-    )
+    try:
+        status = subprocess.run(
+            ["git", "-C", str(repo), "status", "--porcelain"],
+            capture_output=True, text=True,
+        )
+    except OSError as e:
+        print(str(e), file=sys.stderr)
+        return 2
     if status.returncode != 0:
         print(status.stderr.strip() or "git status failed", file=sys.stderr)
         return 2
@@ -360,28 +379,28 @@ def main(argv=None):
         highest_tag = f"{row[0]}-v{format_version(highest)}" if highest is not None else "none"
         print(f"tree version {format_version(tree)} is ahead of candidate {tag} (highest origin tag: {highest_tag})", file=sys.stderr)
         return 2
-    init_written = False
+    written = False
+    saved_init = None
+    saved_test = None
     try:
         saved_init = init_path.read_bytes()
         saved_test = tst_path.read_bytes()
+        written = True
         init_path.write_text(init_new)
-        init_written = True
         tst_path.write_text(test_new)
     except OSError as e:
-        if init_written:
-            try:
-                init_path.write_bytes(saved_init)
-            except OSError as restore_e:
-                print(str(restore_e), file=sys.stderr)
+        if written and saved_init is not None and saved_test is not None:
+            restore_pair(init_path, tst_path, saved_init, saved_test)
         print(str(e), file=sys.stderr)
         return 2
-    r = subprocess.run(["bash", f"dev-tools/{row[0]}/tests/test.sh"], cwd=str(repo))
+    try:
+        r = subprocess.run(["bash", f"dev-tools/{row[0]}/tests/test.sh"], cwd=str(repo))
+    except OSError as e:
+        restore_pair(init_path, tst_path, saved_init, saved_test)
+        print(str(e), file=sys.stderr)
+        return 2
     if r.returncode != 0:
-        try:
-            init_path.write_bytes(saved_init)
-            tst_path.write_bytes(saved_test)
-        except OSError as e:
-            print(str(e), file=sys.stderr)
+        restore_pair(init_path, tst_path, saved_init, saved_test)
         print(f"tool tests failed: bash dev-tools/{row[0]}/tests/test.sh", file=sys.stderr)
         return 3
     try:
