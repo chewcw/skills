@@ -28,7 +28,7 @@ Refines raw ideas into sharp, actionable concepts worth building through structu
 - Use when you want to expand options before converging on one
 - Trigger phrases: "Help me refine this idea", "Ideate on [concept]", "Stress-test my plan"
 - Not for: a user who is unsure what they want (use the intent interview inside `grill-to-spec`). Not for a direction already chosen that needs a spec (use `grill-to-spec`). With no queue installed, the entry gate in `test-driven-development` writes a short note to the inline directory before code. If that skill is not installed, say so and stop.
-- Route instead: the refined concept still needs a destination. One feature into the pipeline goes to `grill-to-spec`. Bigger than one feature goes to `intent-to-scopes`. A spec with no interview goes to `spec-from-issue`.
+- Route instead: the refined concept still needs a destination. One feature into the pipeline goes to `grill-to-spec`. Work too big for one spec goes to `intent-to-scopes`. It names the source shape first. A spec with no interview goes to `spec-from-issue`.
 
 ## How It Works
 
@@ -214,5 +214,5 @@ After completing an ideation session:
 ## Next skill
 
 - If the refined concept is one feature: `grill-to-spec` - pass the refined concept.
-- If the refined concept is bigger than one feature: `intent-to-scopes` - pass the refined concept.
+- If the refined concept is bigger than one feature: `intent-to-scopes` - pass the refined concept as the named source.
 - If a spec exists and no interview is needed: `spec-from-issue` - pass that spec.

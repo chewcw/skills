@@ -33,7 +33,7 @@ concept (note | email | inventory | pitch)
 | Shape | Tell | Where it goes |
 |---|---|---|
 | System | several user groups or capabilities, more than one release | here |
-| One idea, one effort | can be specced in one pass | `intent-to-scopes` |
+| One idea, one effort | one effort, size still unproved | `intent-to-scopes` |
 | One feature in a live product | boundary already exists | `grill-to-spec` |
 | One release chosen, needs a build plan | roadmap exists | `master-plan` |
 | Spec exists, needs tasks | spec is settled | `writing-plans` |
