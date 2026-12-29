@@ -1,7 +1,7 @@
 ---
 name: branch-cleanup
 description: Reclaim a finished worktree and delete a merged branch after the work lands. Use it after a merge or a verified discard. It salvages ignored agent state and reclaims the worktree only under .worktrees/ or worktrees/. It deletes a branch only with merged proof from the script. Triggers include "clean up after the merge", "reclaim the worktree", and "delete the merged branch". Not for merge strategy, PR writing, review, or the discard ask.
-compatibility: Requires ai-path through uvx. Runs scripts/cleanup_worktree.py with python3. Run with uvx --from chewcw-ai-path@latest ai-path
+compatibility: Requires ai-path via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
 ---
 
 # Branch cleanup
