@@ -4788,5 +4788,12 @@ out=$(WORK_QUEUE_MOVE_BUDGET_SECONDS=abc "$queue" move --issue 2 --to agent:spec
 check "bad budget exits 1" "$?" "1"
 contains "WORK_QUEUE_MOVE_BUDGET_SECONDS" "$out" "refusal names the variable"
 
+echo "T163 docs name the combined swap and the move budget"
+ref=$("$queue" docs)
+contains "WORK_QUEUE_MOVE_BUDGET_SECONDS" "$ref" "docs name the budget variable"
+contains "One edit per swap" "$ref" "docs name the combined swap"
+contains "creates absent labels only" "$ref" "docs name the ensure rule"
+check "README names the budget variable" "$(grep -c 'WORK_QUEUE_MOVE_BUDGET_SECONDS' "$here/../README.md")" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

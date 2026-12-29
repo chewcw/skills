@@ -91,6 +91,9 @@ Rules:
   in its frontmatter. `work-queue promote` applies it at creation, so the answer survives the
   wait. A capture without the key still promotes, untyped, at `human:triage`.
 - **No queue label on a closed issue.**
+- **One edit per swap.** Queue moves, kind changes, priority changes, and deferred closes add and remove labels in one `gh issue edit` call. No observer sees two values on one axis.
+- **Ensure creates absent labels only.** A move lists the repo labels once and creates the missing ones. `init` recreates the whole vocabulary.
+- **A move prints phase timings.** `WORK_QUEUE_MOVE_BUDGET_SECONDS` defaults to 120 seconds. A move over budget stops before the next phase and exits 3.
 - `deferred` is not a queue label. It marks a closed issue as "later" rather than
   "never", because GitHub records both as `not planned`. `work-queue icebox` lists them.
   Reaching it never requires `init`, because the close path creates the label on first
