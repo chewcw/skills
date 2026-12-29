@@ -4523,6 +4523,15 @@ contains "work-queue kind --issue" "$ref" "the docs name the human retag path"
 case "$ref" in *"--label kind:intent"*) bad "the docs teach no new parent with the old kind" "$ref" ;; *) ok "the docs teach no new parent with the old kind" ;; esac
 case "$ref" in *'epic `kind:intent`'*) bad "the docs name no epic with the old kind" "$ref" ;; *) ok "the docs name no epic with the old kind" ;; esac
 
+echo "T152 the fake gh splits comma labels and logs calls"
+newrepo; seed; "$queue" init >/dev/null
+rm -f "$tmp/gh.log"
+FAKEGH_LOG="$tmp/gh.log" gh issue edit 2 --add-label kind:bug,priority:low --remove-label kind:feature >/dev/null 2>&1
+check "comma edit exits 0" "$?" "0"
+has "kind:bug" "$(labels_of_issue 2)" "comma add landed"
+has "priority:low" "$(labels_of_issue 2)" "second comma add landed"
+hasnt "kind:feature" "$(labels_of_issue 2)" "comma remove landed"
+check "call log holds the edit" "$(grep -c 'issue edit 2' "$tmp/gh.log")" "1"
 
 echo "T152 harness markers follow one ordered table"
 newrepo; seed; "$queue" init >/dev/null
