@@ -516,6 +516,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "scripts/cleanup_worktree.py",
             "--keep-worktree",
             "--delete-branch",
+            "Exit 8 means uncleared artefacts",
+            "`uncleared`",
         ],
     },
     "branch-cleanup": {
@@ -530,6 +532,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "git worktree remove",
             "deleted (squashed as",
             "deleted (same tree as",
+            "8 | uncleared artefacts",
+            "`uncleared`",
         ],
     },
     "ship": {
@@ -550,6 +554,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "scripts/cleanup_worktree.py",
             "--delete-branch",
             "After a merge is reported:",
+            "Exit 8 means uncleared artefacts",
+            "`uncleared`",
         ],
         "references/pr-format.md": [
             "## What",
