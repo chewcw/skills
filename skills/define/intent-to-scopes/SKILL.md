@@ -14,7 +14,7 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
-Vague non-boundary replies take guesses. The repo answers facts. With no live user, stop, report missing answers, invent no intent.
+Vague non-boundary replies take guesses. The repo answers facts. With no live user, vague runs stop and report missing answers. Invent no intent.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
@@ -88,7 +88,7 @@ An already split epic or sealed plan is adopted as it stands. Keep its children 
 - A plan or code is wanted → `writing-plans` if a spec exists, else `grill-to-spec`.
 - Ready spec → `writing-plans`.
 - System concept → `project-roadmap`.
-- No live user. Phase A asks one question at a time and Phase B one message per round. Stop and report the missing answers. Do not invent intent.
+- No live user on a vague run. Phase A asks one question at a time and Phase B one message per round. Stop and report missing answers. Do not invent intent.
 
 ## Rules that override everything
 
@@ -134,7 +134,7 @@ With no intent file, skip this step.
 
 **Step 1. Hypothesize with a number, before asking anything.**
 
-A settled run may already hold its fit verdict from intake. A vague run waits for its verdict until after intent yes. Do not open with a hypothesis, because nothing needs settling at intent level. Route, or ask the fit question, and stop.
+A settled run may hold its fit verdict from intake. A vague run opens Phase A with the hypothesis/confidence lines. Its fit verdict follows the intent yes.
 
 ```
 HYPOTHESIS: <your best read of the product, two sentences>
@@ -281,7 +281,7 @@ Write no implementation code and no spec. Phase C resumes the draft.
 
 1. On an intent-sourced run, **resume the draft intent file** from Step 6. Update it in place with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Never a second copy. A doc-sourced run renders only the intent-epic and slice shapes. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). The file carries an `updated` field and Hard limits. Each slice states Why this slice exists. Keep it under about 150 lines. A revision bump passes `--force`.
 2. **Write the epic body** as an index only. See the issue contract.
-3. Create one parent with kind:epic and no queue label. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Add the blocking edges in a second pass, because issues need numbers before they can reference each other.
+3. Create one parent with `kind:epic` and no queue label. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Add the blocking edges in a second pass, because issues need numbers before they can reference each other.
 4. **Report** in this shape, one item per line:
 
 Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-publish-report`. Pass source and fit on every run. Pass slug as a full intent-file line on an intent-sourced run. Pass slug as none — doc-sourced run when no intent file exists. Pass epic_number, epic_title, slices once per slice, next_slice, and partial when the split was written but a child issue failed.
@@ -378,7 +378,7 @@ Write priority on the same `create` call as kind. The next command moves to `age
 
 The `move` to `agent:spec` is the gate. It refuses a ticket without `## Outcome` and `## Boundary`. It applies the label, deletes other queue labels, and reads it back. Never add the label any other way. A missed label leaves the slice invisible for days.
 
-Write the epic number into the intent frontmatter. A partial publish is fine when the split was written but an issue failed. Set `epic: 0`, say so in one line, and continue.
+On an intent-sourced run, write the epic number into the intent frontmatter. A partial publish is fine when the split was written but an issue failed. Set `epic: 0`, say so in one line, and continue.
 
 **No `gh`, not authed, not GitHub, or no write access:** write the file with `status: local-only`. Keep slices as plain text in its **Slices** section. Say so. Nothing enters the queue. No epic exists for other skills. Contract: `uvx --from chewcw-work-queue@latest work-queue docs` → No tracker.
 
@@ -550,7 +550,7 @@ Never rewrite a spec with code behind it. Note the divergence instead.
 
 - Cutting slices before the fit verdict.
 - Wrote code, a spec, or a plan — or ran another skill — after naming a different rung.
-- Started Phase A with no FIT line, or with no answer to the fit question.
+- Started a vague Phase A with no hypothesis line.
 - Treated the slash-command argument as an order that overrides the phase order.
 - An intent with no **Never** section, or a refusal written as a preference.
 - A piece with no outcome, no boundary, or no standalone demo.
@@ -585,7 +585,7 @@ Never rewrite a spec with code behind it. Note the divergence instead.
 - [ ] Every question carried what its answer depends on, written for someone who has never seen the repo, and fit on one screen
 - [ ] At least one want-vs-should-want probe ran against a convention-signaling answer
 - [ ] The intent restate covered what it is, who it is for, why now, success, non-negotiables, never, and hard limit
-- [ ] The user gave an explicit yes before slicing (not "sounds good", not "ok")
+- [ ] On a vague run, Gate A got an explicit yes before slicing.
 - [ ] Phase B ran breadth-first before depth
 - [ ] Every Phase B question carried a body: facts known, decision, options with costs, effect on the slice set
 - [ ] No question pointed outside its message. Every prior fact was restated in a clause
@@ -622,4 +622,4 @@ Never rewrite a spec with code behind it. Note the divergence instead.
 
 ## Next skill
 
-- `grill-to-spec` - pass the first unblocked slice name and the intent file.
+- `grill-to-spec` - pass the first unblocked slice and the intent file. Doc-sourced: pass the source link on the parent when no intent file exists.

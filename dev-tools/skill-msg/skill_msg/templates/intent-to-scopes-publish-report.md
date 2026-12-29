@@ -2,7 +2,7 @@
 description: Print the intent publish report.
 values:
   slug:
-    description: Full intent file line, or none for a doc-sourced run
+    description: Full intent file line, or the literal `none — doc-sourced run`
     optional: true
   epic_number:
     description: Epic issue number

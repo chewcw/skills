@@ -653,7 +653,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "only for a vague input with no source doc",
             "already split epic",
             "Count is a result, not a quota",
-            "one parent with",
+            "Create one parent with `kind:epic` and no queue label",
             "one verdict per piece",
             "source record on the parent",
             "bounded today",

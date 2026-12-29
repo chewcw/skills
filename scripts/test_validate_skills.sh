@@ -432,7 +432,7 @@ printf '%s\n' 'A settled doc input skips the interview.' >> "$tmp/skills/define/
 printf '%s\n' 'Write it only for a vague input with no source doc.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'An already split epic is adopted as it stands.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Count is a result, not a quota.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
-printf '%s\n' 'Create one parent with kind:epic and no queue label.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'Create one parent with `kind:epic` and no queue label.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Give one verdict per piece, cheapest rung first.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Verdict against the source record on the parent.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Ticket only the pieces bounded today.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
@@ -924,7 +924,7 @@ echo "intent-to-scopes split and publish contracts"
 reset_gate
 for pair in \
   "define/intent-to-scopes/SKILL.md|Count is a result, not a quota" \
-  "define/intent-to-scopes/SKILL.md|one parent with" \
+  "define/intent-to-scopes/SKILL.md|Create one parent with \`kind:epic\` and no queue label" \
   "define/intent-to-scopes/SKILL.md|one verdict per piece" \
   "define/intent-to-scopes/SKILL.md|source record on the parent" \
   "define/intent-to-scopes/SKILL.md|bounded today"; do
