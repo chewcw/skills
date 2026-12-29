@@ -173,7 +173,7 @@ Apply `merge_strategy`. Run one row.
 If tests fail on the merged result, stop. Leave the worktree and branch. Investigate. Nothing is pushed. The merge is local and recoverable.
 
 Once the result is green, report `Merge strategy: <merge_strategy>.`
-Report the merge result and hand cleanup to the `branch-cleanup` skill.
+Report the merge result and hand cleanup to the `branch-cleanup` skill. If branch-cleanup is not installed, leave the worktree in place and report that cleanup needs it.
 
 ### Push and Create PR (`Q4` option B, or `Q4` option A on a detached HEAD)
 
@@ -213,7 +213,7 @@ MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-tople
 cd "$MAIN_ROOT"
 ```
 
-Hand the worktree reclaim to the `branch-cleanup` skill for this verified discard, with no merged-proof branch delete. Then force-delete the branch. The work goes away, so no merge proof exists.
+Hand the worktree reclaim to the `branch-cleanup` skill for this verified discard, with no merged-proof branch delete. If branch-cleanup is not installed, leave the worktree in place and report that cleanup needs it. Then force-delete the branch. The work goes away, so no merge proof exists.
 
 ```bash
 git branch -D <feature-branch>
@@ -259,4 +259,4 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 
 - On a `Q4a A` reply, before the PR opens: `demo-evidence` - pass the current branch and head commit.
 - If the human chooses a pull request: `ship` - hand it PR creation, sections 1 and 1b, with the branch name.
-- After a merge: pass the merge result to `branch-cleanup`. It owns post-merge verification, queue close-out, and cleanup.
+- After a merge: pass the merge result to `branch-cleanup`. It owns post-merge verification, queue close-out, and cleanup. If branch-cleanup is not installed, leave the worktree in place and report that cleanup needs it.
