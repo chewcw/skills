@@ -429,19 +429,15 @@ def vendored_copies_check(repo_files: list[Path],
 REQUIRED_SCRIPT_COPIES: dict[str, tuple[str, ...]] = {
     "scripts/cleanup_worktree.py": (
         "skills/ship/branch-cleanup/scripts/cleanup_worktree.py",
-        "skills/ship/finish-branch/scripts/cleanup_worktree.py",
-        "skills/ship/ship/scripts/cleanup_worktree.py",
     ),
     "scripts/test_cleanup_worktree.py": (
         "skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py",
-        "skills/ship/finish-branch/scripts/test_cleanup_worktree.py",
-        "skills/ship/ship/scripts/test_cleanup_worktree.py",
     ),
 }
 
 
 def required_script_copies_check() -> list[str]:
-    """Each cleanup skill must ship both script copies, with the same body."""
+    """`branch-cleanup` ships both files as the single home."""
     errors = []
     for label, rels in sorted(REQUIRED_SCRIPT_COPIES.items()):
         for rel in rels:
@@ -512,12 +508,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "git diff --shortstat <base-branch>..<feature-branch>",
             "Branch size:",
             "branch-cleanup",
-            "If branch-cleanup is not installed",
-            "scripts/cleanup_worktree.py",
-            "--keep-worktree",
-            "--delete-branch",
-            "Exit 8 means uncleared artefacts",
-            "`uncleared`",
+            "drift_result",
+            "artefact spec drift",
         ],
     },
     "branch-cleanup": {
@@ -534,12 +526,16 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "deleted (same tree as",
             "8 | uncleared artefacts",
             "`uncleared`",
+            "work-queue wait --pr",
+            "work-queue close",
+            "Revert. Triage cause. Do not clean up the branch.",
         ],
     },
     "ship": {
         "SKILL.md": [
-            "git diff --shortstat <base-branch>..HEAD",
             "branch_size",
+            "drift_result",
+            "merge_strategy",
             "references/pr-format.md",
             "scripts/verify_release.py",
             "scripts/test_verify_release.py",
@@ -548,14 +544,6 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "version_file_pattern",
             "release_command",
             "UNKNOWN",
-            "Hand cleanup to branch-cleanup.",
-            "branch-cleanup",
-            "If branch-cleanup is not installed",
-            "scripts/cleanup_worktree.py",
-            "--delete-branch",
-            "After a merge is reported:",
-            "Exit 8 means uncleared artefacts",
-            "`uncleared`",
         ],
         "references/pr-format.md": [
             "## What",
@@ -794,6 +782,28 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     },
 }
 
+FORBIDDEN: dict[str, dict[str, list[str]]] = {
+    "finish-branch": {
+        "SKILL.md": [
+            "cleanup_worktree.py",
+            "--keep-worktree",
+            "--delete-branch",
+            "work-queue close",
+            "Step 6",
+        ],
+    },
+    "ship": {
+        "SKILL.md": [
+            "cleanup_worktree.py",
+            "--keep-worktree",
+            "--delete-branch",
+            "work-queue close",
+            "artefact spec drift",
+            "git diff --shortstat <base-branch>..HEAD",
+        ],
+    },
+}
+
 MESSAGE_CALLS: dict[str, dict[str, list[str]]] = {
     "architect": {"SKILL.md": ["architect-close"]}, "arena": {"SKILL.md": ["arena-close"]},
     "writing-plans": {"SKILL.md": ["writing-plans-execution-handoff"]},
@@ -916,6 +926,19 @@ def contract_check(skill: Path) -> list[str]:
                     f"{rel_path}: behaviour contract lost `{needle}`; "
                     f"restore it or remove it from CONTRACTS in "
                     f"scripts/validate_skills.py if the contract changed")
+    for rel, tokens in FORBIDDEN.get(name, {}).items():
+        path = skill / rel
+        if not path.exists():
+            continue
+        text = texts.get(rel)
+        if text is None:
+            text = path.read_text(encoding="utf-8")
+        rel_path = path.relative_to(REPO).as_posix()
+        for token in tokens:
+            if token in text:
+                errors.append(
+                    f"{rel_path}: forbidden token `{token}`; "
+                    f"this skill does not own it")
     for rel in qualified:
         text = texts.get(rel)
         if text is None:

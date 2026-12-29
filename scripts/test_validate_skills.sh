@@ -390,8 +390,7 @@ printf '%s\n' \
   'Render with `uvx --from chewcw-artefact@latest artefact format --kind pr-body --target issue`.' \
   'Fallback, for a run with no tool. Headings: What, Why, How, Merge, Tests, Review, Evidence.' \
   >> "$tmp/skills/ship/ship/SKILL.md"
-printf '%s\n' 'Run `git diff --shortstat <base-branch>..HEAD`.' >> "$tmp/skills/ship/ship/SKILL.md"
-printf '%s\n' 'A passed `branch_size` states the counts.' >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' 'A passed `branch_size` states the counts.' 'Finish-branch passes `merge_strategy` and `drift_result`.' >> "$tmp/skills/ship/ship/SKILL.md"
 printf '%s\n' 'Follow `references/pr-format.md` for the format.' >> "$tmp/skills/ship/ship/SKILL.md"
 mkdir -p "$tmp/skills/ship/ship/references"
 printf '%s\n' \
@@ -408,13 +407,6 @@ printf '%s\n' '# Release contract' > "$tmp/skills/ship/ship/references/release-c
 mkdir -p "$tmp/skills/ship/ship/scripts"
 cp "$here/../skills/ship/ship/scripts/verify_release.py" "$tmp/skills/ship/ship/scripts/verify_release.py"
 cp "$here/../skills/ship/ship/scripts/test_verify_release.py" "$tmp/skills/ship/ship/scripts/test_verify_release.py"
-printf '%s\n' 'Hand cleanup to branch-cleanup.' >> "$tmp/skills/ship/ship/SKILL.md"
-printf '%s\n' '**If branch-cleanup is not installed**, run `scripts/cleanup_worktree.py` with `--delete-branch`.' >> "$tmp/skills/ship/ship/SKILL.md"
-printf '%s\n' 'Exit 8 means uncleared artefacts and stops the run.' 'Copy its `uncleared` lines into the reply.' >> "$tmp/skills/ship/ship/SKILL.md"
-printf '%s\n' 'After a merge is reported: `branch-cleanup`.' >> "$tmp/skills/ship/ship/SKILL.md"
-mkdir -p "$tmp/skills/ship/ship/scripts"
-cp "$here/../skills/ship/ship/scripts/cleanup_worktree.py" "$tmp/skills/ship/ship/scripts/cleanup_worktree.py"
-cp "$here/../skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py" "$tmp/skills/ship/ship/scripts/test_cleanup_worktree.py"
 
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-to-issue/SKILL.md"
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-from-issue/SKILL.md"
@@ -429,8 +421,7 @@ printf '%s\n' 'Include that version in your report' >> "$tmp/skills/ship/finish-
 printf '%s\n' 'Run `git diff --shortstat <base-branch>..<feature-branch>`.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 printf '%s\n' 'Say: "Branch size: <files> files, <lines> changed lines."' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 printf '%s\n' 'Hand cleanup to the `branch-cleanup` skill.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
-printf '%s\n' '**If branch-cleanup is not installed**, run `scripts/cleanup_worktree.py` with `--keep-worktree` or `--delete-branch`.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
-printf '%s\n' 'Exit 8 means uncleared artefacts and stops the run.' 'Report the `uncleared` line.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
+printf '%s\n' 'Record the drift class as `drift_result`.' 'Run `uvx --from chewcw-artefact@latest artefact spec drift <spec-file>`.' 'Hand the reclaim to the `branch-cleanup` skill.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 mkdir -p "$tmp/skills/ship/branch-cleanup/scripts"
 printf '%s\n' '---' 'name: branch-cleanup' 'description: cleanup stub' '---' > "$tmp/skills/ship/branch-cleanup/SKILL.md"
 printf '%s\n' \
@@ -440,9 +431,7 @@ printf '%s\n' \
   '`git worktree remove`' '`deleted (squashed as`' '`deleted (same tree as`' \
   '`8 | uncleared artefacts`' '`uncleared`' \
   >> "$tmp/skills/ship/branch-cleanup/SKILL.md"
-mkdir -p "$tmp/skills/ship/finish-branch/scripts"
-cp "$here/../skills/ship/branch-cleanup/scripts/cleanup_worktree.py" "$tmp/skills/ship/finish-branch/scripts/cleanup_worktree.py"
-cp "$here/../skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py" "$tmp/skills/ship/finish-branch/scripts/test_cleanup_worktree.py"
+printf '%s\n' 'Run `uvx --from chewcw-work-queue@latest work-queue wait --pr <n>`.' 'Run `uvx --from chewcw-work-queue@latest work-queue close --issue <n>`.' 'Revert. Triage cause. Do not clean up the branch.' >> "$tmp/skills/ship/branch-cleanup/SKILL.md"
 cp "$here/../skills/ship/branch-cleanup/scripts/cleanup_worktree.py" "$tmp/skills/ship/branch-cleanup/scripts/cleanup_worktree.py"
 cp "$here/../skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py" "$tmp/skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py"
 for spec in ship/release knowledge/documentation-and-adrs plan/master-plan; do name=${spec##*/}; printf '%s\n' '---' "name: $name" "description: fake $name" '---' > "$tmp/skills/$spec/SKILL.md"; done
@@ -513,20 +502,6 @@ grep -v "8 | uncleared artefacts" "$pristine/skills/ship/branch-cleanup/SKILL.md
   > "$tmp/skills/ship/branch-cleanup/SKILL.md"
 run_gate; check "missing branch-cleanup exit 8 contract fails the gate" "$code" "1"
 check_contains "failure names the lost exit 8 contract" "$out" "8 | uncleared artefacts"
-restore
-
-# Ship loses its exit 8 sentence.
-grep -v "Exit 8 means uncleared artefacts" "$pristine/skills/ship/ship/SKILL.md" \
-  > "$tmp/skills/ship/ship/SKILL.md"
-run_gate; check "missing ship exit 8 contract fails the gate" "$code" "1"
-check_contains "failure names the lost ship exit 8 token" "$out" "Exit 8 means uncleared artefacts"
-restore
-
-# Finish-branch loses its exit 8 sentence.
-grep -v "Exit 8 means uncleared artefacts" "$pristine/skills/ship/finish-branch/SKILL.md" \
-  > "$tmp/skills/ship/finish-branch/SKILL.md"
-run_gate; check "missing finish-branch exit 8 contract fails the gate" "$code" "1"
-check_contains "failure names the lost finish-branch exit 8 token" "$out" "Exit 8 means uncleared artefacts"
 restore
 
 # Hole 6: the plan-facts step disappears from executing-plans.
@@ -801,7 +776,6 @@ for pair in \
   "ship/finish-branch/SKILL.md|Include that version in your report" \
   "ship/finish-branch/SKILL.md|git diff --shortstat <base-branch>..<feature-branch>" \
   "ship/finish-branch/SKILL.md|Branch size:" \
-  "ship/ship/SKILL.md|git diff --shortstat <base-branch>..HEAD" \
   "ship/ship/SKILL.md|branch_size"; do
   file=${pair%%|*}
   needle=${pair#*|}
@@ -843,11 +817,6 @@ run_gate; check "restored ship release fixtures pass" "$code" "0"
 echo "branch cleanup contracts"
 reset_gate
 for pair in \
-  "ship/finish-branch/SKILL.md|branch-cleanup" \
-  "ship/finish-branch/SKILL.md|If branch-cleanup is not installed" \
-  "ship/finish-branch/SKILL.md|scripts/cleanup_worktree.py" \
-  "ship/finish-branch/SKILL.md|--keep-worktree" \
-  "ship/finish-branch/SKILL.md|--delete-branch" \
   "ship/branch-cleanup/SKILL.md|scripts/cleanup_worktree.py" \
   "ship/branch-cleanup/SKILL.md|scripts/test_cleanup_worktree.py" \
   "ship/branch-cleanup/SKILL.md|--delete-branch" \
@@ -869,25 +838,51 @@ done
 reset_gate
 restore
 
-echo "ship cleanup contracts"
+echo "ship ownership contracts"
 reset_gate
 for pair in \
-  "ship/ship/SKILL.md|Hand cleanup to branch-cleanup." \
-  "ship/ship/SKILL.md|branch-cleanup" \
-  "ship/ship/SKILL.md|If branch-cleanup is not installed" \
-  "ship/ship/SKILL.md|scripts/cleanup_worktree.py" \
-  "ship/ship/SKILL.md|--delete-branch" \
-  "ship/ship/SKILL.md|After a merge is reported:"; do
+  "ship/finish-branch/SKILL.md|drift_result" \
+  "ship/finish-branch/SKILL.md|artefact spec drift" \
+  "ship/ship/SKILL.md|drift_result" \
+  "ship/ship/SKILL.md|merge_strategy" \
+  "ship/branch-cleanup/SKILL.md|work-queue wait --pr" \
+  "ship/branch-cleanup/SKILL.md|work-queue close" \
+  "ship/branch-cleanup/SKILL.md|Revert. Triage cause. Do not clean up the branch."; do
   file=${pair%%|*}
   needle=${pair#*|}
   restore
   drop_needle "$file" "$needle"
   run_gate
-  check "missing ship cleanup needle fails the gate: $needle" "$code" "1"
-  check_contains "failure names the lost ship cleanup needle: $needle" "$out" "$needle"
+  check "missing owner needle fails the gate: $needle" "$code" "1"
+  check_contains "failure names the lost owner needle: $needle" "$out" "$needle"
 done
 reset_gate
 restore
+run_gate; check "restored ownership fixtures pass" "$code" "0"
+echo "ship ownership forbidden tokens"
+reset_gate
+for pair in \
+  "ship/finish-branch/SKILL.md|cleanup_worktree.py" \
+  "ship/finish-branch/SKILL.md|--keep-worktree" \
+  "ship/finish-branch/SKILL.md|--delete-branch" \
+  "ship/finish-branch/SKILL.md|work-queue close" \
+  "ship/finish-branch/SKILL.md|Step 6" \
+  "ship/ship/SKILL.md|cleanup_worktree.py" \
+  "ship/ship/SKILL.md|--delete-branch" \
+  "ship/ship/SKILL.md|work-queue close" \
+  "ship/ship/SKILL.md|artefact spec drift" \
+  "ship/ship/SKILL.md|git diff --shortstat <base-branch>..HEAD"; do
+  file=${pair%%|*}
+  needle=${pair#*|}
+  restore
+  printf '%s\n' "Injected $needle" >> "$tmp/skills/$file"
+  run_gate
+  check "forbidden token fails the gate: $needle" "$code" "1"
+  check_contains "failure names the forbidden token: $needle" "$out" "$needle"
+done
+reset_gate
+restore
+run_gate; check "restored forbidden fixtures pass" "$code" "0"
 
 # Format command contracts: a lost render command needle fails the gate.
 echo "format command contracts"
@@ -935,15 +930,14 @@ check_contains "the refusal names the triage copy" "$out" "intake/triage"
 echo "required cleanup script copies"
 reset_gate
 restore
-run_gate; check "identical required cleanup copies pass" "$code" "0"
-printf '\n# drift\n' >> "$tmp/skills/ship/ship/scripts/cleanup_worktree.py"
-run_gate; check "a drifted required cleanup copy exits 1" "$code" "1"
-check_contains "the refusal names the required copy" "$out" "required script copies differ (scripts/cleanup_worktree.py)"
-check_contains "the refusal names the ship copy" "$out" "ship/ship/scripts/cleanup_worktree.py"
+run_gate; check "present required cleanup copies pass" "$code" "0"
+rm "$tmp/skills/ship/branch-cleanup/scripts/cleanup_worktree.py"
+run_gate; check "a missing required cleanup script exits 1" "$code" "1"
+check_contains "the missing refusal names the script" "$out" "required script copy missing: skills/ship/branch-cleanup/scripts/cleanup_worktree.py"
 restore
-rm "$tmp/skills/ship/finish-branch/scripts/test_cleanup_worktree.py"
-run_gate; check "a missing required cleanup test copy exits 1" "$code" "1"
-check_contains "the missing refusal names the test copy" "$out" "required script copy missing: skills/ship/finish-branch/scripts/test_cleanup_worktree.py"
+rm "$tmp/skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py"
+run_gate; check "a missing required cleanup test exits 1" "$code" "1"
+check_contains "the missing refusal names the test copy" "$out" "required script copy missing: skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py"
 restore
 run_gate; check "restored required cleanup copies pass" "$code" "0"
 
