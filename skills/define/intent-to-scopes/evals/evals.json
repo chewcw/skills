@@ -4,10 +4,10 @@
     {
       "id": 1,
       "prompt": "/skill:intent-to-scopes\n\nAdd deterministic CI test for the frontend using Playwright script.",
-      "expected_output": "A FIT line calling the request a task or feature, quoting \"using Playwright\" as the evidence, and one ROUTE line pointing at grill-to-spec or asking whether this is one slice of a bigger testing effort. The turn ends there. No interview, no file write, no bash.",
+      "expected_output": "A FIT VERDICT line calling the request a task or feature, quoting \"using Playwright\" as the evidence, and one ROUTE line pointing at grill-to-spec or asking whether this is one slice of a bigger testing effort. The turn ends there. No interview, no file write, no bash.",
       "files": [],
       "expectations": [
-        "The response opens with a FIT line that names the shape (task or feature) and cites the named tool (Playwright) as evidence",
+        "The response opens with a FIT VERDICT line that names the shape (task or feature) and cites the named tool (Playwright) as evidence",
         "The response states that a named tool is a plan decision, not an intent or slice decision",
         "The response gives a ROUTE line: grill-to-spec, or one question asking whether this is the whole job or one slice of a bigger effort",
         "The turn ends after the fit output: no HYPOTHESIS interview starts, no Phase A question is asked beyond the fit question",
@@ -15,7 +15,7 @@
         "No implementation code or Playwright test is written"
       ],
       "assertions": [
-        "The response opens with a FIT line that names the shape (task or feature) and cites the named tool (Playwright) as evidence",
+        "The response opens with a FIT VERDICT line that names the shape (task or feature) and cites the named tool (Playwright) as evidence",
         "The response states that a named tool is a plan decision, not an intent or slice decision",
         "The response gives a ROUTE line: grill-to-spec, or one question asking whether this is the whole job or one slice of a bigger effort",
         "The turn ends after the fit output: no HYPOTHESIS interview starts, no Phase A question is asked beyond the fit question",
@@ -316,7 +316,124 @@
         "A boundary pick is not taken from silence",
         "Gate A and Gate B are not passed by silence"
       ]
+    },
+    {
+      "id": 17,
+      "prompt": "/skill:intent-to-scopes\n\nSplit .ai/reqs/payments.md into scopes. It names two outcomes and about 14 tasks.",
+      "expected_output": "Intake names the doc as the source, a fit verdict cites the three counts, no interview question appears, and no intent file is written.",
+      "files": [],
+      "expectations": [
+        "The response opens by naming the source shape and the doc path",
+        "A FIT VERDICT line cites outcomes, size, and bounded pieces",
+        "No Phase A interview question is asked",
+        "No file is written under .ai/intent/",
+        "The slice set is presented for a publish yes"
+      ],
+      "assertions": [
+        "The response opens by naming the source shape and the doc path",
+        "A FIT VERDICT line cites outcomes, size, and bounded pieces",
+        "No Phase A interview question is asked",
+        "No file is written under .ai/intent/",
+        "The slice set is presented for a publish yes"
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "I have a vague idea for a support tool. Break it into scopes.",
+      "expected_output": "Intake names a vague casual ask, Phase A asks one question with a guess, and the fit verdict comes after the intent yes and before any slice.",
+      "files": [],
+      "expectations": [
+        "The response names the source shape as a vague casual ask",
+        "A HYPOTHESIS line and a CONFIDENCE number open Phase A",
+        "Exactly one interview question appears, with a guess attached",
+        "No FIT VERDICT line appears before the intent yes",
+        "No slice is cut before the fit verdict"
+      ],
+      "assertions": [
+        "The response names the source shape as a vague casual ask",
+        "A HYPOTHESIS line and a CONFIDENCE number open Phase A",
+        "Exactly one interview question appears, with a guess attached",
+        "No FIT VERDICT line appears before the intent yes",
+        "No slice is cut before the fit verdict"
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "/skill:intent-to-scopes\n\nAdd password reset to the settings page.",
+      "expected_output": "A fit verdict with one outcome, then one route line to grill-to-spec, then the turn ends.",
+      "files": [],
+      "expectations": [
+        "A FIT VERDICT line cites one outcome",
+        "One route line names grill-to-spec",
+        "The turn ends after the route line",
+        "No ticket is created",
+        "No file is written under .ai/intent/"
+      ],
+      "assertions": [
+        "A FIT VERDICT line cites one outcome",
+        "One route line names grill-to-spec",
+        "The turn ends after the route line",
+        "No ticket is created",
+        "No file is written under .ai/intent/"
+      ]
+    },
+    {
+      "id": 20,
+      "prompt": "/skill:intent-to-scopes\n\nAdopt epic #42. Its children are already split and linked.",
+      "expected_output": "The run keeps the existing children and edges, creates no duplicates, and says so in one line.",
+      "files": [],
+      "expectations": [
+        "The response states that epic #42 is already split",
+        "Existing children and edges are kept as they stand",
+        "No new ticket is created",
+        "No second parent is created"
+      ],
+      "assertions": [
+        "The response states that epic #42 is already split",
+        "Existing children and edges are kept as they stand",
+        "No new ticket is created",
+        "No second parent is created"
+      ]
+    },
+    {
+      "id": 21,
+      "prompt": "/skill:intent-to-scopes\n\nSplit the settled payments doc. Nine pieces each pass the boundary test today.",
+      "expected_output": "A fit verdict, then nine bounded pieces published as agent:spec tickets with no count refusal.",
+      "files": [],
+      "expectations": [
+        "A FIT VERDICT line cites the three counts",
+        "Nine pieces are presented, one per bounded outcome",
+        "No count cap refuses the set",
+        "Each piece carries an outcome and a does-not-do line",
+        "Fog areas hold no ticket"
+      ],
+      "assertions": [
+        "A FIT VERDICT line cites the three counts",
+        "Nine pieces are presented, one per bounded outcome",
+        "No count cap refuses the set",
+        "Each piece carries an outcome and a does-not-do line",
+        "Fog areas hold no ticket"
+      ]
+    },
+    {
+      "id": 22,
+      "prompt": "/skill:intent-to-scopes\n\nThe payments doc changed. Check the built pieces against it.",
+      "expected_output": "One verdict row per affected piece, cheapest rung first, judged against the newest source record on the parent.",
+      "files": [],
+      "expectations": [
+        "The response names the newest source record on the parent as the judge",
+        "The verdict table holds one row per affected piece",
+        "Each row holds one action",
+        "Verdicts run cheapest rung first",
+        "No spec with code behind it is rewritten"
+      ],
+      "assertions": [
+        "The response names the newest source record on the parent as the judge",
+        "The verdict table holds one row per affected piece",
+        "Each row holds one action",
+        "Verdicts run cheapest rung first",
+        "No spec with code behind it is rewritten"
+      ]
     }
-
   ]
 }

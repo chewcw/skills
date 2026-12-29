@@ -171,7 +171,7 @@ is the authority when the two disagree.
 |---|---|---|
 | `agent:spec` | normal: a real request that needs a spec | `move --issue N --to agent:spec` |
 | `agent:plan` | a **ready** spec already names this issue | `move --issue N --to agent:plan` |
-| `intent` | too big for one spec | leave it at `human:triage`. Ask a human to run `/skill:intent-to-scopes` |
+| `intent` | too big for one spec | leave it at `human:triage`. Ask a human to run `/skill:intent-to-scopes` with the input as the named source |
 | `human:info` | the ask cannot be verified yet | `park --issue N --to human:info --reason "…"` |
 | `human:question` | the ask is a question with no answer yet | `park --issue N --to human:question --reason "…"` |
 | close | rejected, duplicate, or already implemented | `close --issue N --reason wontfix\|dup` |
