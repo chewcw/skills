@@ -525,6 +525,25 @@ class GitHubProjectTracker:
                 self.sync_status(n, name)
                 return
 
+    def edit_labels(self, n, add, remove, dry):
+        result = self._inner.edit_labels(n, add, remove, dry)
+        if dry:
+            return result
+        current = (self.get_issue(n) or {}).get("labels", [])
+        target = None
+        for name in add:
+            if stage_token(name) and name in current:
+                target = name
+                break
+        if target is None and any(stage_token(name) for name in remove):
+            for name in current:
+                if stage_token(name):
+                    target = name
+                    break
+        if target is not None:
+            self.sync_status(n, target)
+        return result
+
     def add_assignee(self, n, login, dry):
         self._inner.add_assignee(n, login, dry)
         if dry:
