@@ -4788,6 +4788,14 @@ out=$(WORK_QUEUE_MOVE_BUDGET_SECONDS=abc "$queue" move --issue 2 --to agent:spec
 check "bad budget exits 1" "$?" "1"
 contains "WORK_QUEUE_MOVE_BUDGET_SECONDS" "$out" "refusal names the variable"
 
+out=$(WORK_QUEUE_MOVE_BUDGET_SECONDS=nan "$queue" move --issue 2 --to agent:spec 2>&1)
+check "nan budget exits 1" "$?" "1"
+contains "WORK_QUEUE_MOVE_BUDGET_SECONDS" "$out" "nan refusal names the variable"
+
+out=$(WORK_QUEUE_MOVE_BUDGET_SECONDS=-1 "$queue" move --issue 2 --to agent:spec 2>&1)
+check "negative budget exits 1" "$?" "1"
+contains "WORK_QUEUE_MOVE_BUDGET_SECONDS" "$out" "negative refusal names the variable"
+
 echo "T163 docs name the combined swap and the move budget"
 ref=$("$queue" docs)
 contains "WORK_QUEUE_MOVE_BUDGET_SECONDS" "$ref" "docs name the budget variable"

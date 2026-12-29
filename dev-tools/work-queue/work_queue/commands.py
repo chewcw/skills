@@ -5,6 +5,7 @@ Kept in one module so the dispatch table in cli.py stays a table.
 
 import hashlib
 import json
+import math
 import os
 import re
 import socket
@@ -692,9 +693,12 @@ def _move_budget():
     if not raw:
         return 120.0
     try:
-        return float(raw)
+        value = float(raw)
     except ValueError:
         errors.die("WORK_QUEUE_MOVE_BUDGET_SECONDS must be a number of seconds")
+    if not math.isfinite(value) or value < 0:
+        errors.die("WORK_QUEUE_MOVE_BUDGET_SECONDS must be a number of seconds")
+    return value
 
 
 def _move_timing_lines(timings):
