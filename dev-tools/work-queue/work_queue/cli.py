@@ -38,7 +38,7 @@ USAGE = {
     "icebox": "icebox",
     "move": "move --issue N --to LABEL [--spec F] [--plan F] [--reason TEXT] [--outside-reason TEXT]",
     "park": "park --issue N --to human:triage|human:info|human:question --reason TEXT",
-    "kind": "kind --issue N --to kind:bug|kind:feature|kind:task",
+    "kind": "kind --issue N --to kind:bug|kind:feature|kind:task|kind:epic",
     "priority": "priority --issue N --to priority:urgent|high|normal|low",
     "link": "link --issue N (--blocked-by M | --parent M)",
     "close": "close --issue N --reason done|wontfix|dup|deferred [--note TEXT] [--of N] [--concept SLUG] [--pr P] [--branch B [--base BASE]]",

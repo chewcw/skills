@@ -47,7 +47,7 @@ Build one table before any tracker write. Give the table these columns: phase, w
 Publish only after a plain yes on the dry run table.
 Create every ticket first. Link tickets only after every issue number exists.
 
-1. Find the epic by marker search. Create it with `work-queue create` and the epic template from `references/templates.md` if no match exists. The epic carries the `kind:intent` label and no queue label.
+1. Find the epic by marker search. Create it with `work-queue create` and the epic template from `references/templates.md` if no match exists. The epic carries the `kind:epic` label and no queue label.
 2. Post the epic marker comment from the templates file. The marker starts with `pack-epic:`.
 3. Create each missing story with the story template. Its marker starts with `pack:`. Start each story title with its work package id. Set its kind with `work-queue kind`. Set its priority with `work-queue priority`.
 4. Create the proof task with the proof template. Its marker starts with `pack-proof:`.

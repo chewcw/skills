@@ -57,7 +57,7 @@ transient failure is visible even when the retry succeeds.
     work-queue chronicle --issue N --step revalidate|plan-sealed --detail key=value [--detail key=value]
     work-queue link --issue N --blocked-by M   record that one issue waits on another
     work-queue link --issue N --parent M       record that one issue belongs to another
-    work-queue kind --issue N --to kind:bug|kind:feature|kind:task
+    work-queue kind --issue N --to kind:bug|kind:feature|kind:task|kind:epic
     work-queue priority --issue N --to priority:urgent|high|normal|low
     work-queue move --issue N --to LABEL
     work-queue revise-spec --issue N --spec PATH --reason TEXT
@@ -153,7 +153,7 @@ can verify a plan.
 
 ## Drift
 
-`verify` reports V1–V16. V15 compares the spec base and touches against the repo default branch. `reconcile` repairs what needs no human judgement. A missing `kind:` is
+`verify` reports V1–V18. V15 compares the spec base and touches against the repo default branch. `reconcile` repairs what needs no human judgement. A missing `kind:` is
 reported and never guessed, because deciding what the work is takes a person.
 
 ## Testing

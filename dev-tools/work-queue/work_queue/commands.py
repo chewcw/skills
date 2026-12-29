@@ -1135,15 +1135,16 @@ def cmd_kind(args, dry):
     to = _opt(args, "--to")
     if not n:
         errors.die("--issue N is required")
-    if not labels.is_item_kind(to):
-        errors.die("--to must be one of: " + " ".join(labels.ITEM_KINDS))
+    if to != labels.CONTAINER_KIND and not labels.is_item_kind(to):
+        errors.die("--to must be one of: " + " ".join(labels.ITEM_KINDS + (labels.CONTAINER_KIND,)))
     tracker.get().preflight()
     labels.ensure_labels(dry)
     current = labels.labels_of(n)
     if current is None:
         errors.envfail(f"could not read the labels of #{n}")
     # The axis holds one value, so the previous answer is removed rather than stacked.
-    for name in labels.ITEM_KINDS:
+    # Swapping out the old container kind is the retag path for an open parent.
+    for name in labels.ITEM_KINDS + (labels.CONTAINER_KIND, labels.OLD_CONTAINER_KIND):
         if name != to and labels.has_label(current, name):
             labels.remove_label(n, name, dry)
     labels.add_label(n, to, dry)
@@ -1670,6 +1671,7 @@ def create_issue(
         return ""
     if on_created is not None:
         on_created(num)
+    labels.ensure_labels(dry)
     if rung:
         labels.apply_queue_label(num, rung, dry)
     if kind_label:
@@ -2223,7 +2225,7 @@ def cmd_create(args, dry):
     if agent_landing and not priority:
         errors.die("--priority is required when the issue lands on an agent lane: " + " ".join(labels.PRIORITIES))
     extras = [label for label in extra_labels if label and label not in labels.vocab_names()]
-    if extras and "kind:intent" in extra_labels:
+    if extras and labels.CONTAINER_KIND in extra_labels:
         errors.die("extra labels are not allowed on an epic: " + " ".join(extras))
     parked_at = [park] if park in ("human:question", "human:info") else []
     parked_at += [label for label in extra_labels if label in ("human:question", "human:info")]

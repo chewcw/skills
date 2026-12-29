@@ -43,7 +43,8 @@ This file owns the rules. Entry routing lives in each skill description plus Rou
 | `human:triage` | A human decides where this enters | human |
 | `human:info` | Waiting on the reporter to answer | human |
 | `human:question` | An open question; no answer yet, nothing to build | human |
-| `kind:intent` | Product intent; the epic indexes it | — (type axis) |
+| `kind:epic` | Epic; a container that indexes its scopes | — (type axis) |
+| `kind:intent` | The old container kind; open parents are retagged to `kind:epic` | — (type axis) |
 | `kind:bug` | A defect: something is wrong | — (type axis) |
 | `kind:feature` | A wanted change: new behaviour or capability | — (type axis) |
 | `kind:task` | A chore: upkeep with no new behaviour | — (type axis) |
@@ -55,7 +56,8 @@ This file owns the rules. Entry routing lives in each skill description plus Rou
 Rules:
 
 - **Exactly one queue label** on every open work item.
-- **The epic is exempt.** An issue carrying `kind:intent` is a container, not a queue item: it has no queue label, and it never appears in `list --stage`. Its thread is the intent's archive: one frozen comment per revision.
+- **The epic is exempt.** An issue carrying `kind:epic` is a container, not a queue item: it has no queue label, and it never appears in `list --stage`. An intent-sourced epic keeps one frozen comment per revision in its thread.
+- **`kind:intent` is the old container kind.** It grants no exemption. `verify` reports an open parent still carrying it as V18. A human retags that parent with `work-queue kind --issue N --to kind:epic`. No agent hand-labels it.
 - **At most one `kind:` label**, independent of the queue axis.
 - **At most one `priority:` label**, independent of both other axes. `priority` removes the
   previous value before adding the new one, so changing the answer is one command.
@@ -234,7 +236,7 @@ Rules:
 | Inbound request too big for one spec | human | stays `human:triage`, `route=intent`; runs `/skill:intent-to-scopes` |
 | Inbound report too thin to verify | human | `park --to human:info --reason …`; reporter replies → `move --to human:triage` |
 | A question with no answer yet ("is X feasible?") | human | `park --to human:question --reason …`, no kind and no spec. Answer arrives → write `## Outcome` + `## Boundary` into the body, `kind --issue N --to kind:feature`, then `move --to agent:spec`; answered "no" → `close --reason wontfix` |
-| An idea you had | human | `/skill:intent-to-scopes` → epic `kind:intent` + tickets `agent:spec` |
+| An idea you had | human | `/skill:intent-to-scopes` → epic `kind:epic` + tickets `agent:spec` |
 | A finding outside the current task | agent | `/skill:capture` → issue parked at `human:triage`, nothing is decided. Without that skill: `gh issue create`, then `kind --issue N --to kind:bug`, then `park --to human:triage`, same shape |
 | Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK), or `/skill:grill-to-spec` then `/skill:spec-to-issue` (human-started), then `move --to agent:plan --spec F` |
 | A finished spec with no issue | agent | `/skill:spec-to-issue` publishes it with work-queue publish-spec. The command records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line |

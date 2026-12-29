@@ -24,7 +24,7 @@ This is the rung above `grill-to-spec`. It settles the product, then names the p
 
 ```
 idea
-  ├── intent.md            ← this skill        epic issue: kind:intent
+  ├── intent.md            ← this skill        epic issue: kind:epic
   ├── scope ticket         ← this skill        agent:spec
   ├── spec                 ← spec-from-issue, or grill-to-spec then spec-to-issue   agent:plan
   └── plan                 ← writing-plans      agent:build
@@ -332,17 +332,17 @@ Nothing else carries a revision. No copies and no versions folder. Whether git h
 | Field | Epic | Slice |
 |---|---|---|
 | Title | `<name>` | `<name>` |
-| Labels | `kind:intent`, no queue label | `agent:spec` |
+| Labels | `kind:epic`, no queue label | `agent:spec` |
 | Body | index: file link, fog count, revision index | slice template |
 | Thread | one comment per revision, newest last | claim and verdict comments only |
 
 Commands. Link each slice as a child of the epic with the parent flag on `uvx --from chewcw-work-queue@latest work-queue link`. The command writes the edge and reads it back. The epic body keeps no slice list after the links land. With no tracker, the epic body keeps the plain-text slice list.
 
 ```bash
-uvx --from chewcw-work-queue@latest work-queue init          # creates kind:intent and the queue labels
+uvx --from chewcw-work-queue@latest work-queue init          # creates kind:epic and the queue labels
 
 # epic: a container, not a queue item, so no queue label
-uvx --from chewcw-work-queue@latest work-queue create --title '<name>' --body-file /tmp/epic.md --label kind:intent
+uvx --from chewcw-work-queue@latest work-queue create --title '<name>' --body-file /tmp/epic.md --label kind:epic
 
 # archive revision 1 in the epic thread; one comment per revision, never edited
 uvx --from chewcw-work-queue@latest work-queue comment --issue <epic> --body-file /tmp/revision-1.md
@@ -589,7 +589,7 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 - [ ] Blocking edges are written with issue numbers
 - [ ] Every slice ticket carries one `kind:` label, set before its move to `agent:spec`
 - [ ] Every slice ticket carries one `priority:` label, written on its `create` call
-- [ ] Every ticket is at `agent:spec`, and the epic carries `kind:intent` with no queue label
+- [ ] Every ticket is at `agent:spec`, and the epic carries `kind:epic` with no queue label
 - [ ] The pickup loop is stated in the report and in the epic body
 - [ ] File path, epic number, and slice numbers were all reported
 - [ ] Next skill named: `grill-to-spec` on the first unblocked slice

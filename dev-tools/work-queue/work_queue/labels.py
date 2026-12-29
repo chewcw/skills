@@ -18,7 +18,8 @@ VOCAB = [
     ("human:triage", "D93F0B", "A human decides where this enters the flow"),
     ("human:info", "BFD4F2", "Waiting on the reporter to answer"),
     ("human:question", "D4C5F9", "An open question; no answer yet, nothing to build"),
-    ("kind:intent", "5319E7", "Product intent; the epic indexes it"),
+    ("kind:epic", "5319E7", "Epic; a container that indexes its scopes"),
+    ("kind:intent", "5319E7", "Old container kind; retag parents to kind:epic"),
     ("kind:bug", "D73A4A", "A defect: something is wrong"),
     ("kind:feature", "A2EEEF", "A wanted change: new behaviour or capability"),
     ("kind:task", "C5DEF5", "A chore: upkeep with no new behaviour"),
@@ -31,8 +32,17 @@ VOCAB = [
 # Closed-and-later is a state, not a queue position, so it never appears on an open issue.
 STATE_VOCAB = [("deferred", "6E7781", "Not now; closed with a reason")]
 
-# The kinds a queue item can carry. kind:intent is excluded: it marks an epic, which is a
-# container and never sits in the queue.
+# The container kind. An issue carrying it is a parent, not queue work: it carries no
+# queue label, no item kind and no priority. It is the one kind that grants that
+# exemption.
+CONTAINER_KIND = "kind:epic"
+
+# The old container kind. It stays in the vocabulary so init never drops a label that
+# open parents still carry. It grants no exemption.
+OLD_CONTAINER_KIND = "kind:intent"
+
+# The kinds a queue item can carry. kind:epic is excluded: it marks a container, which
+# never sits in the queue.
 ITEM_KINDS = ("kind:bug", "kind:feature", "kind:task")
 
 # A fourth axis, single value. Rank order is the tuple order, so `list` sorts on the
