@@ -4716,5 +4716,22 @@ contains "gh exit 4" "$out" "failure names the gh exit code"
 contains "fake gh: forced edit failure" "$out" "failure prints the gh error text"
 contains "did not land" "$out" "failure names the labels"
 
+echo "T159 kind and priority swap in one combined edit"
+newrepo; seed; "$queue" init >/dev/null
+rm -f "$tmp/gh.log"
+FAKEGH_LOG="$tmp/gh.log" "$queue" kind --issue 2 --to kind:bug >/dev/null 2>&1
+check "kind change exits 0" "$?" "0"
+check "one kind edit lands" "$(grep -E -c '^issue edit 2 ' "$tmp/gh.log")" "1"
+check "kind edit adds the new kind" "$(grep -c -- '--add-label kind:bug' "$tmp/gh.log")" "1"
+check "kind edit removes the old kind" "$(grep -c -- '--remove-label kind:feature' "$tmp/gh.log")" "1"
+check "one kind label stands" "$(jq -r '[.issues[] | select(.number == 2) | .labels[] | select(startswith("kind:"))] | join(" ")' "$FAKEGH_STATE")" "kind:bug"
+rm -f "$tmp/gh.log"
+FAKEGH_LOG="$tmp/gh.log" "$queue" priority --issue 2 --to priority:high >/dev/null 2>&1
+check "priority change exits 0" "$?" "0"
+check "one priority edit lands" "$(grep -E -c '^issue edit 2 ' "$tmp/gh.log")" "1"
+check "priority edit adds the new value" "$(grep -c -- '--add-label priority:high' "$tmp/gh.log")" "1"
+check "priority edit removes the old value" "$(grep -c -- '--remove-label priority:normal' "$tmp/gh.log")" "1"
+check "one priority label stands" "$(jq -r '[.issues[] | select(.number == 2) | .labels[] | select(startswith("priority:"))] | join(" ")' "$FAKEGH_STATE")" "priority:high"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

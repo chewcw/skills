@@ -1155,10 +1155,12 @@ def cmd_kind(args, dry):
         errors.envfail(f"could not read the labels of #{n}")
     # The axis holds one value, so the previous answer is removed rather than stacked.
     # Swapping out the old container kind is the retag path for an open parent.
-    for name in labels.ITEM_KINDS + (labels.CONTAINER_KIND, labels.OLD_CONTAINER_KIND):
-        if name != to and labels.has_label(current, name):
-            labels.remove_label(n, name, dry)
-    labels.add_label(n, to, dry)
+    known = current.split()
+    remove = [
+        name for name in labels.ITEM_KINDS + (labels.CONTAINER_KIND, labels.OLD_CONTAINER_KIND)
+        if name != to and name in known
+    ]
+    labels.swap_labels(n, [to], remove, dry, known_labels=known)
     print(f"#{n} kind: {to.split(':', 1)[1]}")
     return 0
 
@@ -1176,10 +1178,9 @@ def cmd_priority(args, dry):
     if current is None:
         errors.envfail(f"could not read the labels of #{n}")
     # Single value, so the previous answer is removed rather than stacked.
-    for name in labels.PRIORITIES:
-        if name != to and labels.has_label(current, name):
-            labels.remove_label(n, name, dry)
-    labels.add_label(n, to, dry)
+    known = current.split()
+    remove = [name for name in labels.PRIORITIES if name != to and name in known]
+    labels.swap_labels(n, [to], remove, dry, known_labels=known)
     print(f"#{n} priority: {to.split(':', 1)[1]}")
     return 0
 
