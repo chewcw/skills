@@ -4754,5 +4754,17 @@ check "one close edit lands" "$(grep -E -c '^issue edit 5 .*--remove-label' "$tm
 check "close edit removes the queue label" "$(grep -c -- '--remove-label agent:spec' "$tmp/gh.log")" "1"
 hasnt "deferred" "$(labels_of_issue 5)" "no deferred label on a plain close"
 
+echo "T161 a move reads the issue once before writes"
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].assignees = ["someone"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+rm -f "$tmp/gh.log"
+FAKEGH_LOG="$tmp/gh.log" "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+check "snapshot move exits 0" "$?" "0"
+check "two issue views ran" "$(grep -c '^issue view 2' "$tmp/gh.log")" "2"
+total=$(grep -c . "$tmp/gh.log")
+if [ "$total" -le 9 ]; then ok "total gh calls stay single figure ($total)"; else bad "total gh calls stay single figure ($total)" "want at most 9 calls"; fi
+check "assignees cleared from the snapshot" "$(field 2 assignees)" ""
+has "agent:spec" "$(labels_of_issue 2)" "target label landed"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

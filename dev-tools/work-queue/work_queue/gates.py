@@ -16,34 +16,38 @@ TRIAGE_MARK = "<!-- triage:"
 SPEC_REJECT_MARK = "<!-- spec-reject:"
 
 
-def _labels(n):
+def _labels(n, issue=None):
     """Label string for an issue, refusing loudly when the read failed."""
+    if issue is not None:
+        return " ".join(issue["labels"])
     current = labels.labels_of(n)
     if current is None:
         errors.envfail(f"could not read the labels of #{n}")
     return current
 
 
-def _body(n):
+def _body(n, issue=None):
     """Body text for an issue, refusing loudly when the read failed."""
+    if issue is not None:
+        return issue["body"]
     issue = tracker.get().get_issue(n)
     if issue is None:
         errors.envfail(f"could not read the body of #{n}")
     return issue["body"]
 
 
-def gate_kind(n):
+def gate_kind(n, issue=None):
     """Every rung needs a recorded kind: an untyped issue cannot enter the queue."""
-    if not labels.kind_in(_labels(n)):
+    if not labels.kind_in(_labels(n, issue)):
         errors.die(
             f"#{n} has no kind label. Record what the work is first: "
             f"work-queue kind --issue {n} --to kind:bug"
         )
 
 
-def gate_priority(n):
+def gate_priority(n, issue=None):
     """Every rung needs a recorded priority: an unprioritised issue cannot be ordered."""
-    if not labels.priority_in(_labels(n)):
+    if not labels.priority_in(_labels(n, issue)):
         errors.die(
             f"#{n} has no priority label. Set one first: "
             f"work-queue priority --issue {n} --to priority:<value>"
@@ -62,15 +66,15 @@ def _has_heading(path, words):
         return False
 
 
-def gate_answered(n):
+def gate_answered(n, issue=None):
     """A question ticket has no answer until the body carries one.
 
     The triage marker alone would satisfy gate_scope, so without this a question
     could reach a rung with nothing written in it.
     """
-    if not labels.has_label(_labels(n), "human:question"):
+    if not labels.has_label(_labels(n, issue), "human:question"):
         return
-    body = _body(n)
+    body = _body(n, issue)
     if not _has_heading_text(body, ["Outcome", "Boundary"]):
         errors.die(
             f"#{n} is at human:question and the body holds no answer; write \"## Outcome\" and "
@@ -89,9 +93,9 @@ def comment_count(n, prefix):
     return count
 
 
-def gate_scope(n, projected_status="", announce=None):
+def gate_scope(n, projected_status="", announce=None, issue=None):
     """A scope ticket needs material to write a spec from, or a triage marker."""
-    body = _body(n)
+    body = _body(n, issue)
     if not re.search(r"^#+ *(Outcome|Boundary)", body, re.I | re.M):
         if comment_count(n, TRIAGE_MARK) == 0:
             errors.die(
