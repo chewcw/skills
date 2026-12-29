@@ -646,6 +646,12 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "uvx --from chewcw-artefact@latest artefact format --kind intent --target file",
             "uvx --from chewcw-artefact@latest artefact format --kind slice --target issue",
             "uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue",
+            "name the source shape",
+            "FIT VERDICT:",
+            "three counts",
+            "skips the interview",
+            "only for a vague input with no source doc",
+            "already split epic",
         ],
     },
     "triage": {

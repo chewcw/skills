@@ -1,6 +1,6 @@
 ---
 name: intent-to-scopes
-description: Interview the user about a vague, product-level idea. Then write one intent file and cut the idea into a small set of bounded slices, published as scope tickets at `agent:spec`. This skill is upstream of grill-to-spec, which turns one scope ticket into a spec. It also re-triages the artifacts already built from an intent that has since changed. Use it when the idea is bigger than one feature ("build me X", "what should we build first", "write the intent", "break this into scopes"). Use it when the user has a vision but no agreed boundary. Use it when the intent changed and the specs below it may be stale.
+description: Take any input shape — an epic, an idea, an intent, a requirement, a feature, a doc, a plan, or a casual ask. Name the source shape, then prove the work is too big for one spec and one plan with a three-count fit verdict. Interview only a vague input. Write an intent file only for a vague input with no source doc. Split by capability into pieces that are linkable, blockable, and plannable alone, with no count cap. Publish one `kind:epic` parent and one `agent:spec` ticket per bounded piece. Use it when the work is bigger than one feature and needs slicing before any spec.
 disable-model-invocation: true
 compatibility: Requires work-queue and artefact and skill-msg and ai-path via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg && uvx --from chewcw-ai-path@latest ai-path
 ---
@@ -18,7 +18,8 @@ Vague non-boundary replies take guesses. The repo answers facts. With no live us
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-**Announce at start:** "I'm using the intent-to-scopes skill. Intent interview, then slices with boundaries, then an intent file and `agent:spec` tickets." When re-entered for a changed intent: "I'm using the intent-to-scopes Phase D triage. I will not rewrite specs with code behind them."
+**Announce at start:** "I'm using the intent-to-scopes skill. Intake first, then a fit verdict, then slices with boundaries and agent:spec tickets."
+When re-entered for a changed intent: "I'm using the intent-to-scopes Phase D triage. I will not rewrite specs with code behind them."
 
 This is the rung above `grill-to-spec`. It settles the product, then names the pieces. It does not write a spec.
 
@@ -41,68 +42,69 @@ The drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue d
 
 One artefact per rung.
 
-## Fit test — your first output
+## Step 1 — Intake, name the source shape
 
-The argument is a subject, not an order. A slash command does not raise the rung of the request inside it.
+One line names shape and origin: `SOURCE: <shape> — <path, URL, or issue number>`.
+`FIT VERDICT:` never appears here.
+Shapes: an epic, an idea, an intent, a requirement, a feature, a doc, a plan, or a casual ask.
+Facts first: repo, doc, tracker. Never ask what you can find.
+Class: vague or settled. Settled: doc, spec, intent, or plan already names outcome and boundary.
+A live user can also call it settled.
+A vague input gets the Phase A interview in order.
+A settled doc input skips the interview.
+Settled input: gap questions on missing boundary facts only.
+No live user: settled gaps become fog. Vague run stops. Report missing answers.
 
-| Shape | Tell | Rung |
-|---|---|---|
-| Intent | something to be, no boundary, no tool named | here, Phase A |
-| Scope | one outcome, boundary still open | here only if it is one of 3–7 slices of a bigger intent. Otherwise `grill-to-spec` |
-| Feature | "add X", design decisions unmade | `grill-to-spec` |
-| Task | one file, one fix, or a tool chosen | not an interview |
+## Step 2 — Fit verdict, three counts
 
-Three tells that the rung is wrong. Each ends the turn in your first message:
-
-- The request names its tool ("using Playwright", "with Redis"). A tool choice is a plan decision. It cannot appear in an intent.
-- No product, no user, no refusal. Nothing exists to settle at intent level.
-- One sentence carries the whole job and its boundary.
-
-```
-FIT: <shape> — <one clause of evidence>
-ROUTE: <skill or action>, because <one clause>
-```
-
-If the shape is ambiguous, one fit question replaces the first interview question. The question is: "Is this the whole job, or one slice of a bigger effort?" Stop and wait.
-
-Default: judged — intent when the idea names two or more slices, task when it names one.
-
-| Phase | Shape | What it produces |
-|---|---|---|
-| A. Intent | One question at a time | A settled product statement |
-| B. Slices | Breadth-first, then a round of numbered questions, each with its body | 3–7 bounded slices, with edges |
-| C. Publish | No interview | intent file from `uvx --from chewcw-ai-path@latest ai-path intent` + epic issue + `agent:spec` tickets |
-| D. Triage | No interview, cheapest rung first | a verdict on every artifact built against a revision |
+First output that can route out. No slice before it.
+Vague run: after Phase A intent yes. Settled run: after intake.
+Exact line: `FIT VERDICT: <source> — outcomes <n>, size <n> tasks or <n> decision clusters, bounded <n> pieces`.
+Three counts required. No count means failed verdict.
+One: independent demoable outcomes. Oversize needs two or more.
+Two: size past one plan. Oversize needs rough task count past 12, or more than one spec-level decision cluster.
+Three: pieces bounded today. Oversize needs two or more.
+Count fails: route out in one line. Create no ticket. Stop.
+One outcome: `grill-to-spec`. Ready spec: `writing-plans`. System concept across releases: `project-roadmap`.
+An already split epic or sealed plan: adopt as it stands. Keep children, edges. Create no duplicates.
 
 ## When to use
 
-- A product-level idea with no agreed shape: "a tool for X", "rewrite Y", "an agent that does Z".
-- The user asks what to build first, or which part to start with.
-- The user wants the intent written before any feature work.
 - A previous `grill-to-spec` run came out too big and needs splitting. Start at Phase B in that case.
-- The intent changed and the specs below it may now be stale. That is Phase D.
+- Epic input.
+- Idea input.
+- Intent input.
+- Requirement input.
+- Feature input.
+- Doc input.
+- Plan input.
+- Casual ask.
+- The source changed and the pieces below it may now be stale. That is the re-verdict in Phase D.
 
 **When NOT to use** — say the route in one line, then stop. Do not run it.
 
 - Already one feature with a scope → `grill-to-spec`.
 - Scope agreed and one slice picked → `grill-to-spec`.
 - A plan or code is wanted → `writing-plans` if a spec exists, else `grill-to-spec`. Building now is not an option this skill offers.
+- Ready spec → `writing-plans`.
+- System concept across releases → `project-roadmap`.
 - No live user. Phase A asks one question at a time and Phase B one message per round. Stop and report the missing answers. Do not invent intent.
 
 ## Rules that override everything
 
 0. **This skill never writes code, a spec, or a plan. It never runs the skill that does.** Its only writes are the intent file, stored with `uvx --from chewcw-ai-path@latest ai-path put intent`, and the tracker writes in Phase C. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
 
-1. **Intent is settled before any slice is cut.** A slice inherits its boundary from the intent. Cut first and every slice argues for a different product.
-2. **One editable copy, one frozen archive.** The file is the copy people edit. The epic issue holds no intent text in its body, only an index. Every revision is posted to the epic thread as its own comment, full text, and never edited again. Each copy has one writer and one lifetime, so neither can drift from the other.
+1. **Intake and the fit verdict come before any slice is cut.** A vague run also needs an intent yes first. A settled run needs no intent yes.
+2. **One editable copy, one frozen archive.** On an intent-sourced run, one editable copy holds the intent. On a doc-sourced run, the parent issue is the split record. It links the source path or URL in its body index. The file is the copy people edit. The epic issue holds no intent text in its body, only an index. Every revision is posted to the epic thread as its own comment, full text, and never edited again. Each copy has one writer and one lifetime, so neither can drift from the other.
 3. **Every slice carries a boundary.** Outcome plus an explicit "does not do". A slice with no "does not do" hands the next rung a scope fight.
 4. **3–7 slices. Coarse.** Not 27. What you cannot phrase goes in the intent file's **Fog** section and graduates later. A ticket list goes stale faster than it gets done.
 5. **Fog is not a ticket, and out-of-scope is not fog.** Ticket when you can state the question sharply today. Fog when you can see the area but not the shape. Out of scope when the intent rules it out.
 6. **Slices are capability, not layer or phase.** "Search by tag", not "the database work", not "phase 1".
 7. **Facts are yours. Decisions are theirs.** Read the repo, the docs, the tracker. Never ask what you can find. Never decide what is the user's call.
-8. **Two gates, both explicit.** No slices before an intent yes. No publishing before a slice-set yes. Default: no, so a missing answer holds the gate.
-9. **The intent has a revision. Every artifact records it.** A direction change bumps the number. A reworded sentence does not. Stale is a comparison, never a feeling.
+8. **Gates are explicit.** Gate A binds a vague run only. No publishing before a slice-set yes. Default: no, so a missing answer holds the gate.
+9. **The intent has a revision. Every artifact records it.** Spec and plan files carry an intent: pointer only when an intent file exists. A direction change bumps the number. A reworded sentence does not. Stale is a comparison, never a feeling.
 10. **One idea per line, air between blocks.** Nothing you write to the user is one dense line. Each field gets its line and each block a blank line before it. A line needing a comma to carry three things is three lines. A block that reads as a wall gets skimmed. Skimmed answers are guessed answers.
+11. **The intent file is conditional.** Write the intent file only for a vague input with no source doc.
 
 ## Asking So the User Can Decide
 
@@ -120,13 +122,15 @@ A question that needs two screens is two questions, or a decision you should hav
 
 ## Phase A — Intent, one question at a time
 
-**Step 0. Load what is settled.** Read the repo, docs, `AGENTS.md` / `CLAUDE.md`, intent files in the directory `uvx --from chewcw-ai-path@latest ai-path intent` prints, and open issues. If an intent file covers this idea, say so and ask whether to revise it or start a second one. Two intents for one product is usually a mistake.
+**Step 0. Load what is settled.** Read the source named in Step 1 first. Then read the repo, docs, `AGENTS.md` / `CLAUDE.md`, and open issues. If an intent file covers this idea, say so and ask whether to revise it or start a second one. Two intents for one product is usually a mistake.
 
 Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in the intent and slice names. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` and continue. Do not write the glossary.
 
 If that intent file has `triage: open` in its frontmatter, stop. A revision landed and its downstream artifacts have not been triaged yet. Run Phase D first. Do not slice against a revision whose effects are still unresolved.
 
 Then inspect the archive. Compare the newest revision comment on the epic with the file's `revision:` frontmatter. Equal: say nothing. File higher: revisions were bumped and never posted. Post the file as one comment for its current revision, and say in one line which numbers have no copy. Never edit or backfill an older comment: a renumbered archive is worse than a gap.
+
+With no intent file, skip this step and continue.
 
 **Step 1. Hypothesize with a number, before asking anything.**
 
@@ -565,10 +569,10 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 
 ## Verification
 
-- [ ] A FIT line (or an answer to the fit question) opened the run, before any tool call that writes
-- [ ] A shape other than Intent was routed in one line and the turn ended
-- [ ] Phase A opened with a hypothesis line and a confidence number
-- [ ] Phase A asked one question at a time, each with a guess
+- [ ] Intake named the source shape and origin before any write
+- [ ] The fit verdict line cited all three counts before any slice was cut
+- [ ] A vague run opened Phase A with a hypothesis line and a confidence number
+- [ ] A vague run asked one question at a time, each with a guess
 - [ ] Every question carried what its answer depends on, written for someone who has never seen the repo, and fit on one screen
 - [ ] At least one want-vs-should-want probe ran against a convention-signaling answer
 - [ ] The intent restate covered what it is, who it is for, why now, success, non-negotiables, never, and hard limit
