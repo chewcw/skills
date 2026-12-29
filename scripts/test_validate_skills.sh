@@ -431,6 +431,11 @@ printf '%s\n' 'The verdict line cites all three counts.' >> "$tmp/skills/define/
 printf '%s\n' 'A settled doc input skips the interview.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Write it only for a vague input with no source doc.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'An already split epic is adopted as it stands.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'Count is a result, not a quota.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'Create one parent with kind:epic and no queue label.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'Give one verdict per piece, cheapest rung first.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'Verdict against the source record on the parent.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'Ticket only the pieces bounded today.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Include that version in your report' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 printf '%s\n' 'Run `git diff --shortstat <base-branch>..<feature-branch>`.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 printf '%s\n' 'Say: "Branch size: <files> files, <lines> changed lines."' >> "$tmp/skills/ship/finish-branch/SKILL.md"
@@ -914,6 +919,25 @@ done
 reset_gate
 restore
 run_gate; check "restored front door fixtures pass" "$code" "0"
+
+echo "intent-to-scopes split and publish contracts"
+reset_gate
+for pair in \
+  "define/intent-to-scopes/SKILL.md|Count is a result, not a quota" \
+  "define/intent-to-scopes/SKILL.md|one parent with" \
+  "define/intent-to-scopes/SKILL.md|one verdict per piece" \
+  "define/intent-to-scopes/SKILL.md|source record on the parent" \
+  "define/intent-to-scopes/SKILL.md|bounded today"; do
+  file=${pair%%|*}; needle=${pair#*|}
+  restore
+  drop_needle "$file" "$needle"
+  run_gate
+  check "missing split needle fails the gate: $needle" "$code" "1"
+  check_contains "failure names the lost split needle: $needle" "$out" "$needle"
+done
+reset_gate
+restore
+run_gate; check "restored split fixtures pass" "$code" "0"
 
 # Format command contracts: a lost render command needle fails the gate.
 echo "format command contracts"

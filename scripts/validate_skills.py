@@ -652,6 +652,11 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "skips the interview",
             "only for a vague input with no source doc",
             "already split epic",
+            "Count is a result, not a quota",
+            "one parent with",
+            "one verdict per piece",
+            "source record on the parent",
+            "bounded today",
         ],
     },
     "triage": {
