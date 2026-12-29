@@ -2943,6 +2943,7 @@ contains "route: agent:plan" "$out" "the route report still prints"
 # dev-tools/work-queue/tests/test.sh
 echo "T79b a label vocabulary failure creates no issue"
 newrepo; seed; "$queue" init >/dev/null
+jq 'del(.labels[] | select(.name == "agent:plan"))' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 spec_new vocab-fail .ai/specs/vocab-fail.md
 before=$(jq '.issues | length' "$FAKEGH_STATE")
 out=$(FAKEGH_FAIL_LABEL=agent:plan FAKEGH_FAIL_LABEL_TIMES=2 "$queue" publish-spec --spec .ai/specs/vocab-fail.md --new --kind kind:feature --priority priority:high 2>&1); rc=$?
@@ -4654,6 +4655,30 @@ has "agent:spec" "$(labels_of_issue 2)" "combined add landed"
 hasnt "agent:plan" "$(labels_of_issue 2)" "combined remove landed"
 check "board status follows the swap" "$(jq -r '.project.items["2"].status' "$FAKEGH_STATE")" "Agent: Spec"
 check "one board status write landed" "$(jq '[.project.mutations[] | select(.operation == "setStatus")] | length' "$FAKEGH_STATE")" "1"
+
+echo "T154 ensure creates only missing labels on a move"
+newrepo; seed; "$queue" init >/dev/null
+rm -f "$tmp/gh.log"
+FAKEGH_LOG="$tmp/gh.log" "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+check "settled move exits 0" "$?" "0"
+check "settled move makes no label create" "$(grep -c '^label create' "$tmp/gh.log")" "0"
+check "settled move lists labels once" "$(grep -c '^label list' "$tmp/gh.log")" "1"
+jq 'del(.labels[] | select(.name == "priority:low"))' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+rm -f "$tmp/gh.log"
+FAKEGH_LOG="$tmp/gh.log" "$queue" move --issue 2 --to human:triage --reason probe >/dev/null 2>&1
+check "move with a missing label exits 0" "$?" "0"
+check "one label create lands" "$(grep -c '^label create' "$tmp/gh.log")" "1"
+check "the created label is the missing one" "$(grep -c '^label create priority:low' "$tmp/gh.log")" "1"
+python3 - "$FAKEGH_STATE" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+for l in d["labels"]:
+    if l["name"] == "kind:bug":
+        l["color"] = "000000"
+json.dump(d, open(p, "w"), indent=1)
+PY
+"$queue" init >/dev/null 2>&1
+check "init repairs label colours" "$(jq -r '.labels[] | select(.name == "kind:bug") | .color' "$FAKEGH_STATE")" "D73A4A"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

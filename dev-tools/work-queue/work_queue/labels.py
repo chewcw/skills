@@ -177,9 +177,18 @@ def labels_of(n):
     return " ".join(issue["labels"])
 
 
-def ensure_labels(dry):
+def ensure_labels(dry, repair=False):
+    """Create absent vocabulary labels. Repair recreates the whole vocabulary."""
+    if repair:
+        for name, color, desc in list(VOCAB) + list(STATE_VOCAB):
+            tracker.get().ensure_label(name, color, desc, dry)
+        return
+    present = tracker.get().label_names()
+    if present is None:
+        errors.envfail("could not list the repo labels")
     for name, color, desc in list(VOCAB) + list(STATE_VOCAB):
-        tracker.get().ensure_label(name, color, desc, dry)
+        if name not in present:
+            tracker.get().ensure_label(name, color, desc, dry)
 
 
 def add_label(n, label, dry):
