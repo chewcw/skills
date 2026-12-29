@@ -94,8 +94,28 @@ PY
 }
 last_comment() { jq -r --argjson n "$1" \
   '(.issues[] | select(.number==$n)) | .comments | last | .body // ""' "$FAKEGH_STATE"; }
-claim_clean() { # claim with every ambient coding-agent marker removed
-  env -u PI_CODING_AGENT -u AI_AGENT -u CLAUDECODE -u OPENCODE -u COPILOT_CLI -u PI_SESSION_ID -u OPENCODE_SESSION_ID "$@"
+claim_clean() { # claim with every ambient harness marker and session variable removed
+  env -u PI_ROAM -u PI_ROAM_SESSION_ID -u KILO_PID -u PI_CODING_AGENT -u AI_AGENT \
+    -u PI_SESSION_ID -u CLAUDECODE -u CLAUDE_CODE_SESSION_ID -u CODEX_SESSION_ID \
+    -u CODEX_VERSION -u OPENCODE -u OPENCODE_SESSION_ID -u COPILOT_CLI \
+    -u COPILOT_AGENT_SESSION_ID -u QWEN_CODE_CLI -u QWEN_CODE_SESSION_ID \
+    -u AGENT -u AGENT_SESSION_ID -u GOOSE_TERMINAL "$@"
+}
+# dev-tools/work-queue/tests/test.sh
+add_issue() { # $1 issue number: append an open issue with a short body and no labels
+  jq --argjson n "$1" '.issues += [{"number": $n, "state": "OPEN", "title": "probe \($n)", "body": "x\n", "labels": [], "assignees": [], "comments": []}]' "$FAKEGH_STATE" > "$tmp/add.edit" && cp "$tmp/add.edit" "$FAKEGH_STATE"
+}
+move_to_spec() { # $1 issue: give it a triage marker, a kind, a priority, and the spec rung
+  local n=$1
+  marker_on "$n" '<!-- triage: probe -->'
+  "$queue" kind --issue "$n" --to kind:task >/dev/null 2>&1
+  "$queue" priority --issue "$n" --to priority:normal >/dev/null 2>&1
+  "$queue" move --issue "$n" --to agent:spec >/dev/null 2>&1
+}
+probe_claim() { # $1 issue, rest "VAR=value" assignments: claim the issue with those variables set
+  local n=$1; shift
+  move_to_spec "$n"
+  claim_clean "$@" "$queue" claim --stage agent:spec --issue "$n" >/dev/null 2>&1
 }
 revise_fixture() {
   newrepo
@@ -240,15 +260,12 @@ case "$c" in *"- session:"*) bad "no session source omits the line" "$c" ;; *) o
 case "$c" in *"- started: 2"*) ok "started keeps the UTC stamp" ;; *) bad "started keeps the UTC stamp" "$c" ;; esac
 case "$c" in *"
 - host: "*) ok "host keeps the short hostname" ;; *) bad "host keeps the short hostname" "$c" ;; esac
-probe_marker() { # $1 "VAR=value", $2 expected harness name, $3 issue number
-  marker_on "$3" '<!-- triage: probe -->'
-  "$queue" kind --issue "$3" --to kind:task >/dev/null 2>&1
-  "$queue" priority --issue "$3" --to priority:normal >/dev/null 2>&1
-  "$queue" move --issue "$3" --to agent:spec >/dev/null 2>&1
-  claim_clean "$1" "$queue" claim --stage agent:spec --issue "$3" >/dev/null 2>&1
+probe_marker() { # $1 "VAR=value", $2 expected harness name, $3 issue number, rest more "VAR=value"
+  local vars=("$1" "${@:4}")
+  probe_claim "$3" "${vars[@]}"
   case "$(last_comment "$3")" in
-    *"- harness: $2"*) ok "marker $1 reads as $2" ;;
-    *) bad "marker $1 reads as $2" "$(last_comment "$3")" ;;
+    *"- harness: $2"*) ok "marker ${vars[*]} reads as $2" ;;
+    *) bad "marker ${vars[*]} reads as $2" "$(last_comment "$3")" ;;
   esac
 }
 probe_marker "PI_CODING_AGENT=1" pi 1
@@ -4507,5 +4524,110 @@ case "$ref" in *"--label kind:intent"*) bad "the docs teach no new parent with t
 case "$ref" in *'epic `kind:intent`'*) bad "the docs name no epic with the old kind" "$ref" ;; *) ok "the docs name no epic with the old kind" ;; esac
 
 
+echo "T152 harness markers follow one ordered table"
+newrepo; seed; "$queue" init >/dev/null
+for n in 7 8 9 10 11 12 13 14 15 16; do add_issue "$n"; done
+probe_marker "PI_ROAM=1" pi-roam 7
+probe_marker "KILO_PID=4242" kilo-code 8
+probe_marker "CODEX_SESSION_ID=codex-sess-a" codex 9
+probe_marker "CODEX_VERSION=present" codex 10
+probe_marker "QWEN_CODE_CLI=1" qwen-code 11
+probe_marker "AGENT=goose" goose 12
+probe_marker "GOOSE_TERMINAL=1" goose 13
+probe_marker "PI_ROAM=1" pi-roam 14 "PI_CODING_AGENT=1"
+probe_marker "PI_ROAM=1" pi-roam 15 "AI_AGENT=pi"
+probe_marker "KILO_PID=4242" kilo-code 16 "OPENCODE=1"
+
+
+echo "T153 the session line follows the harness then the fallbacks"
+newrepo; seed; "$queue" init >/dev/null
+for n in 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do add_issue "$n"; done
+probe_session() { # $1 harness, $2 session id or "", $3 issue, rest "VAR=value": claim and check both lines
+  local want=$1 want_session=$2 n=$3; shift 3
+  probe_claim "$n" "$@"
+  local body; body=$(last_comment "$n")
+  case "$body" in *"- harness: $want"*) ok "session probe $* names $want" ;; *) bad "session probe $* names $want" "$body" ;; esac
+  if [ -n "$want_session" ]; then
+    case "$body" in *"- session: $want_session"*) ok "session probe $* carries $want_session" ;; *) bad "session probe $* carries $want_session" "$body" ;; esac
+  else
+    case "$body" in *"- session:"*) bad "session probe $* omits the session line" "$body" ;; *) ok "session probe $* omits the session line" ;; esac
+  fi
+}
+probe_session pi-roam roam-sess 7 "PI_ROAM=1" "PI_ROAM_SESSION_ID=roam-sess"
+probe_session claude-code claude-sess 8 "CLAUDECODE=1" "CLAUDE_CODE_SESSION_ID=claude-sess"
+probe_session codex codex-sess 9 "CODEX_SESSION_ID=codex-sess"
+probe_session qwen-code qwen-sess 10 "QWEN_CODE_CLI=1" "QWEN_CODE_SESSION_ID=qwen-sess"
+probe_session goose goose-sess 11 "AGENT=goose" "AGENT_SESSION_ID=goose-sess"
+probe_session copilot-cli copilot-sess 12 "COPILOT_CLI=1" "COPILOT_AGENT_SESSION_ID=copilot-sess"
+probe_session pi pi-sess 13 "PI_CODING_AGENT=1" "PI_SESSION_ID=pi-sess"
+probe_session opencode opencode-sess 14 "OPENCODE=1" "OPENCODE_SESSION_ID=opencode-sess"
+probe_session claude-code own-sess 15 "CLAUDECODE=1" "CLAUDE_CODE_SESSION_ID=own-sess" "PI_SESSION_ID=pi-fallback"
+probe_session codex own-codex 16 "CODEX_SESSION_ID=own-codex" "PI_SESSION_ID=pi-fallback"
+probe_session unknown pi-wins 17 "PI_SESSION_ID=pi-wins" "OPENCODE_SESSION_ID=oc-loses"
+probe_session kilo-code kilo-fallback 18 "KILO_PID=77" "PI_SESSION_ID=kilo-fallback"
+probe_session kilo-code "" 19 "KILO_PID=77"
+probe_session unknown "" 20
+move_to_spec 21
+claim_clean PI_ROAM=1 KILO_PID=77 PI_ROAM_SESSION_ID=own-sess PI_SESSION_ID=pi-sess OPENCODE_SESSION_ID=oc-sess \
+  "$queue" claim --stage agent:spec --issue 21 --harness goose --session flag-sess >/dev/null 2>&1
+c=$(last_comment 21)
+case "$c" in *"- harness: goose"*) ok "the harness flag beats PI_ROAM and KILO_PID" ;; *) bad "the harness flag beats PI_ROAM and KILO_PID" "$c" ;; esac
+case "$c" in *"- session: flag-sess"*) ok "the session flag beats every session variable" ;; *) bad "the session flag beats every session variable" "$c" ;; esac
+move_to_spec 22
+claim_clean PI_ROAM=1 PI_ROAM_SESSION_ID=own-sess PI_SESSION_ID=pi-sess OPENCODE_SESSION_ID=oc-sess \
+  "$queue" claim --stage agent:spec --issue 22 --session flag-sess >/dev/null 2>&1
+c=$(last_comment 22)
+case "$c" in *"- harness: pi-roam"*) ok "the Pi Roam marker still names the harness beside a session flag" ;; *) bad "the Pi Roam marker still names the harness beside a session flag" "$c" ;; esac
+case "$c" in *"- session: flag-sess"*) ok "the session flag beats the Pi Roam session variable" ;; *) bad "the session flag beats the Pi Roam session variable" "$c" ;; esac
+
+
+echo "T154 claim_clean clears every marker and session variable"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+ambient_all() { # export every harness marker and session variable with a test value
+  export PI_ROAM=1 PI_ROAM_SESSION_ID=s1 KILO_PID=11 PI_CODING_AGENT=1 AI_AGENT=pi \
+    PI_SESSION_ID=s2 CLAUDECODE=1 CLAUDE_CODE_SESSION_ID=s3 CODEX_SESSION_ID=s4 \
+    CODEX_VERSION=9 OPENCODE=1 OPENCODE_SESSION_ID=s5 COPILOT_CLI=1 \
+    COPILOT_AGENT_SESSION_ID=s6 QWEN_CODE_CLI=1 QWEN_CODE_SESSION_ID=s7 AGENT=goose \
+    AGENT_SESSION_ID=s8 GOOSE_TERMINAL=1
+}
+clear_ambient() { # drop the variables ambient_all exports
+  unset PI_ROAM PI_ROAM_SESSION_ID KILO_PID PI_CODING_AGENT AI_AGENT PI_SESSION_ID \
+    CLAUDECODE CLAUDE_CODE_SESSION_ID CODEX_SESSION_ID CODEX_VERSION OPENCODE \
+    OPENCODE_SESSION_ID COPILOT_CLI COPILOT_AGENT_SESSION_ID QWEN_CODE_CLI \
+    QWEN_CODE_SESSION_ID AGENT AGENT_SESSION_ID GOOSE_TERMINAL
+}
+ambient_all
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+clear_ambient
+body=$(last_comment 2)
+case "$body" in *"- harness: unknown"*) ok "the all-ambient claim reads unknown" ;; *) bad "the all-ambient claim reads unknown" "$body" ;; esac
+case "$body" in *"- session:"*) bad "the all-ambient claim omits the session line" "$body" ;; *) ok "the all-ambient claim omits the session line" ;; esac
+for name in PI_ROAM PI_ROAM_SESSION_ID KILO_PID PI_CODING_AGENT AI_AGENT PI_SESSION_ID CLAUDECODE CLAUDE_CODE_SESSION_ID CODEX_SESSION_ID CODEX_VERSION OPENCODE OPENCODE_SESSION_ID COPILOT_CLI COPILOT_AGENT_SESSION_ID QWEN_CODE_CLI QWEN_CODE_SESSION_ID AGENT AGENT_SESSION_ID GOOSE_TERMINAL; do
+  export "$name=1"
+  out=$(claim_clean sh -c "printf '%s' \"\${$name}\"")
+  unset "$name"
+  check "claim_clean unsets $name" "$out" ""
+done
+probe_claim 5 "ZED_TERM=true" "TERM_PROGRAM=zed"
+body=$(last_comment 5)
+case "$body" in *"- harness: unknown"*) ok "a Zed terminal reads unknown" ;; *) bad "a Zed terminal reads unknown" "$body" ;; esac
+case "$body" in *"- session:"*) bad "a Zed terminal claim omits the session line" "$body" ;; *) ok "a Zed terminal claim omits the session line" ;; esac
+
+
+echo "T155 the docs name every harness and the session order"
+out=$("$queue" docs 2>&1)
+check "docs exits 0" "$?" "0"
+for name in pi-roam kilo-code pi claude-code codex opencode copilot-cli qwen-code goose unknown; do
+  contains "\`$name\`" "$out" "the docs name the harness $name"
+done
+contains "The session line takes the first non-empty source in this order" "$out" "the docs state the session order"
+contains "The \`--session\` flag" "$out" "the docs name the session flag first"
+contains "PI_ROAM_SESSION_ID" "$out" "the docs name the Pi Roam session variable"
+contains "KILO_PID" "$out" "the docs name the Kilo Code marker"
+contains "CODEX_VERSION" "$out" "the docs name the Codex version marker"
+contains "Zed" "$out" "the docs name the excluded Zed terminal"
+contains "work-queue docs" "$(cat "$here/../README.md")" "the README points at the docs"
+contains "marker table" "$(cat "$here/../README.md")" "the README names the marker table source"
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

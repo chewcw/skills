@@ -419,7 +419,20 @@ def cmd_record(args, dry):
     return 0
 
 
+def _resolve_session(own):
+    """First non-empty session source: the harness variable, then PI, then OpenCode."""
+    for name in (own, "PI_SESSION_ID", "OPENCODE_SESSION_ID"):
+        if not name:
+            continue
+        value = os.environ.get(name, "")
+        if value:
+            return value
+    return ""
+
+
 def cmd_claim(args, dry):
+    from . import cli  # local: cli imports this module at module level
+
     stage = _opt(args, "--stage")
     want = _opt(args, "--issue")
     harness = _opt(args, "--harness")
@@ -434,11 +447,9 @@ def cmd_claim(args, dry):
     if not me:
         errors.envfail("cannot determine the logged-in account")
     if not harness:
-        from . import cli  # local: cli imports this module at module level
-
         harness = cli.detect_harness()
     if not session:
-        session = os.environ.get("PI_SESSION_ID") or os.environ.get("OPENCODE_SESSION_ID") or ""
+        session = _resolve_session(cli.session_variable(harness))
 
     if want:
         target = want
