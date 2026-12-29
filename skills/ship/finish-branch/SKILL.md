@@ -75,7 +75,7 @@ Say: `Took no demo capture because the capture never gates. Reply Q4a A to captu
 - **If `demo-evidence` is not installed**, name it and go to the menu. Do not
   substitute a screenshot.
 
-The bundle lands in the ignored `uvx --from chewcw-ai-path@latest ai-path evidence` directory in the main checkout. It outlives the worktree. `ship` attaches a bundle that matches this branch and head commit.
+The bundle lands in the ignored `uvx --from chewcw-ai-path@latest ai-path evidence` directory in the main checkout. It outlives the worktree. This step writes no git. `ship` attaches a bundle that matches this branch and head commit.
 ## Step 4b: Merge strategy
 
 The table decides before Step 4 passes `merge_strategy` to chain start.
@@ -127,6 +127,8 @@ Present the printed block as the message. On a reply, run:
 `A` or `B` prints `merge_strategy: <value>`. Record it for the final summary. `C` deletes state, prints nothing. Detached `B`.
 
 Bad letter exits 1, state stays. Ask, naming valid letters. A second bad reply or silence runs `skill-msg chain next` for the map default.
+
+Silence takes the keep strategy.
 
 Failed chain command stops the run with a report naming the state path. No fallback prose exists. Every dev-tool call runs through `uvx --from <dist>@latest <cmd>`. A failed uvx run stops the run with a report. Missing map or unreadable state stops the run. Report the path. A stopped chain leaves state. Name it in the report.
 
@@ -210,7 +212,7 @@ If this branch belongs to a work-queue issue (a non-zero `issue:` in the plan in
   the item is parked on the PR. Once that PR merges, close it with
   `uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done --pr <n>`.
 
-`executing-plans` closes items. This section backs up work outside that flow. Never write labels. `work-queue` is the only writer. Its rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
+`executing-plans` closes items. This section backs up work outside that flow. Never write labels. `work-queue` is the only writer.
 
 Run it with uvx. Try `uvx --from chewcw-work-queue@latest work-queue --version`. Include that version in your report:
 
