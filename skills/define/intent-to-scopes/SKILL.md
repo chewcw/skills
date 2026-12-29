@@ -18,7 +18,7 @@ Vague non-boundary replies take guesses. The repo answers facts. With no live us
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-**Announce at start:** "I'm using the intent-to-scopes skill. Intake first, then a fit verdict, then slices with boundaries and agent:spec tickets."
+**Announce at start:** "I'm using the intent-to-scopes skill: intake, fit verdict, then bounded slices as agent:spec tickets."
 When re-entered for a changed intent: "I'm using the intent-to-scopes Phase D triage. I will not rewrite specs with code behind them."
 
 This is the rung above `grill-to-spec`. It settles the product, then names the pieces. It does not write a spec.
@@ -44,67 +44,67 @@ One artefact per rung.
 
 ## Step 1 — Intake, name the source shape
 
-One line names shape and origin: `SOURCE: <shape> — <path, URL, or issue number>`.
+Name the source shape and origin in one line: `SOURCE: <shape> — <path, URL, or issue number>`.
 `FIT VERDICT:` never appears here.
-Shapes: an epic, an idea, an intent, a requirement, a feature, a doc, a plan, or a casual ask.
-Facts first: repo, doc, tracker. Never ask what you can find.
-Class: vague or settled. Settled: doc, spec, intent, or plan already names outcome and boundary.
-A live user can also call it settled.
-A vague input gets the Phase A interview in order.
+Shapes include an epic, idea, intent, requirement, feature, doc, plan, or casual ask.
+Find facts first in the repo, doc, and tracker. Never ask what you can find.
+Classify the input as vague or settled. A doc, spec, intent, or plan that already names the outcome and boundary is settled.
+Live users can also call it settled.
+Vague inputs get the Phase A interview in order.
 A settled doc input skips the interview.
-Settled input: gap questions on missing boundary facts only.
-No live user: settled gaps become fog. Vague run stops. Report missing answers.
+Settled inputs get gap questions about missing boundary facts only.
+With no live user, a settled run records gaps as fog. A vague run stops and reports missing answers.
 
 ## Step 2 — Fit verdict, three counts
 
-First output that can route out. No slice before it.
-Vague run: after Phase A intent yes. Settled run: after intake.
-Exact line: `FIT VERDICT: <source> — outcomes <n>, size <n> tasks or <n> decision clusters, bounded <n> pieces`.
-Three counts required. No count means failed verdict.
-One: independent demoable outcomes. Oversize needs two or more.
-Two: size past one plan. Oversize needs rough task count past 12, or more than one spec-level decision cluster.
-Three: pieces bounded today. Oversize needs two or more.
-Count fails: route out in one line. Create no ticket. Stop.
-One outcome: `grill-to-spec`. Ready spec: `writing-plans`. System concept across releases: `project-roadmap`.
-An already split epic or sealed plan: adopt as it stands. Keep children, edges. Create no duplicates.
+The fit verdict comes first and can route the run out. Cut no slice before it.
+Vague runs give it after the Phase A intent yes. Settled runs give it after intake.
+The exact line is: `FIT VERDICT: <source> — outcomes <n>, size <n> tasks or <n> decision clusters, bounded <n> pieces`.
+The verdict line cites all three counts. A verdict with no count fails.
+Count one counts independent demoable outcomes. Oversize needs at least two.
+Count two is size past one plan. Oversize needs a task count past 12, or more than one spec-level decision cluster.
+Count three is the pieces bounded today. Oversize needs at least two.
+A failed count routes out in one line: no ticket, stop.
+One outcome goes to `grill-to-spec`. Ready spec goes to `writing-plans`. System concept across releases goes to `project-roadmap`.
+An already split epic or sealed plan is adopted as it stands. Keep its children and edges. Create no duplicates.
 
 ## When to use
 
-- A previous `grill-to-spec` run came out too big and needs splitting. Start at Phase B in that case.
-- Epic input.
-- Idea input.
-- Intent input.
-- Requirement input.
-- Feature input.
-- Doc input.
-- Plan input.
-- Casual ask.
-- The source changed and the pieces below it may now be stale. That is the re-verdict in Phase D.
+- A previous `grill-to-spec` run came out too big. Start at Phase B then.
+- Epic that needs slicing.
+- Product-level idea with no agreed shape.
+- The user wants the intent written before any feature work.
+- Requirement bigger than one feature.
+- Feature too big for one spec.
+- Doc naming bigger work.
+- Plan needing bounded pieces.
+- Casual ask about what to build first.
+- The source changed and its pieces may be stale. That is the Phase D re-verdict.
 
 **When NOT to use** — say the route in one line, then stop. Do not run it.
 
 - Already one feature with a scope → `grill-to-spec`.
 - Scope agreed and one slice picked → `grill-to-spec`.
-- A plan or code is wanted → `writing-plans` if a spec exists, else `grill-to-spec`. Building now is not an option this skill offers.
+- A plan or code is wanted → `writing-plans` if a spec exists, else `grill-to-spec`.
 - Ready spec → `writing-plans`.
-- System concept across releases → `project-roadmap`.
+- System concept → `project-roadmap`.
 - No live user. Phase A asks one question at a time and Phase B one message per round. Stop and report the missing answers. Do not invent intent.
 
 ## Rules that override everything
 
 0. **This skill never writes code, a spec, or a plan. It never runs the skill that does.** Its only writes are the intent file, stored with `uvx --from chewcw-ai-path@latest ai-path put intent`, and the tracker writes in Phase C. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
 
-1. **Intake and the fit verdict come before any slice is cut.** A vague run also needs an intent yes first. A settled run needs no intent yes.
-2. **One editable copy, one frozen archive.** On an intent-sourced run, one editable copy holds the intent. On a doc-sourced run, the parent issue is the split record. It links the source path or URL in its body index. The file is the copy people edit. The epic issue holds no intent text in its body, only an index. Every revision is posted to the epic thread as its own comment, full text, and never edited again. Each copy has one writer and one lifetime, so neither can drift from the other.
+1. **Intake and fit verdict precede any slice.** Only vague runs need an intent yes first.
+2. **One editable copy, one frozen archive.** On an intent-sourced run, one editable copy holds the intent file people edit. On a doc-sourced run, the parent issue is the split record and links the source path or URL in its body index. The epic issue holds only an index, never intent text. Every revision is posted to the epic thread as a full-text comment, never edited again. Each copy has one writer and lifetime, so neither drifts.
 3. **Every slice carries a boundary.** Outcome plus an explicit "does not do". A slice with no "does not do" hands the next rung a scope fight.
 4. **3–7 slices. Coarse.** Not 27. What you cannot phrase goes in the intent file's **Fog** section and graduates later. A ticket list goes stale faster than it gets done.
 5. **Fog is not a ticket, and out-of-scope is not fog.** Ticket when you can state the question sharply today. Fog when you can see the area but not the shape. Out of scope when the intent rules it out.
 6. **Slices are capability, not layer or phase.** "Search by tag", not "the database work", not "phase 1".
 7. **Facts are yours. Decisions are theirs.** Read the repo, the docs, the tracker. Never ask what you can find. Never decide what is the user's call.
-8. **Gates are explicit.** Gate A binds a vague run only. No publishing before a slice-set yes. Default: no, so a missing answer holds the gate.
-9. **The intent has a revision. Every artifact records it.** Spec and plan files carry an intent: pointer only when an intent file exists. A direction change bumps the number. A reworded sentence does not. Stale is a comparison, never a feeling.
+8. **Explicit gates.** Gate A binds only vague runs. No publishing before a slice-set yes. Missing answers hold gates by default.
+9. **The intent has a revision. Every artifact records it.** Spec and plan files carry an intent: pointer only when one exists. A direction change bumps the number. A reworded sentence does not. Stale is a comparison, never a feeling.
 10. **One idea per line, air between blocks.** Nothing you write to the user is one dense line. Each field gets its line and each block a blank line before it. A line needing a comma to carry three things is three lines. A block that reads as a wall gets skimmed. Skimmed answers are guessed answers.
-11. **The intent file is conditional.** Write the intent file only for a vague input with no source doc.
+11. **Conditional intent file.** Write it only for a vague input with no source doc.
 
 ## Asking So the User Can Decide
 
@@ -122,7 +122,7 @@ A question that needs two screens is two questions, or a decision you should hav
 
 ## Phase A — Intent, one question at a time
 
-**Step 0. Load what is settled.** Read the source named in Step 1 first. Then read the repo, docs, `AGENTS.md` / `CLAUDE.md`, and open issues. If an intent file covers this idea, say so and ask whether to revise it or start a second one. Two intents for one product is usually a mistake.
+**Step 0. Load what is settled.** Read Step 1's source, then the repo, docs, `AGENTS.md` / `CLAUDE.md`, and open issues. If an intent file covers this idea, say so and ask whether to revise it or start a second one. Two intents for one product is usually a mistake.
 
 Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in the intent and slice names. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` and continue. Do not write the glossary.
 
@@ -130,11 +130,11 @@ If that intent file has `triage: open` in its frontmatter, stop. A revision land
 
 Then inspect the archive. Compare the newest revision comment on the epic with the file's `revision:` frontmatter. Equal: say nothing. File higher: revisions were bumped and never posted. Post the file as one comment for its current revision, and say in one line which numbers have no copy. Never edit or backfill an older comment: a renumbered archive is worse than a gap.
 
-With no intent file, skip this step and continue.
+With no intent file, skip this step.
 
 **Step 1. Hypothesize with a number, before asking anything.**
 
-The fit line comes first. The fit test may have said SCOPE, FEATURE, or TASK. The user may not have answered the fit question. Do not open with a hypothesis, because there is nothing to settle at intent level. Route, or ask the fit question, and stop.
+A settled run may already hold its fit verdict from intake. A vague run waits for its verdict until after the intent yes. Do not open with a hypothesis, because there is nothing to settle at intent level. Route, or ask the fit question, and stop.
 
 ```
 HYPOTHESIS: <your best read of the product, two sentences>
@@ -569,8 +569,8 @@ One comment, no new label. Any later agent reads it in ten seconds and knows wha
 
 ## Verification
 
-- [ ] Intake named the source shape and origin before any write
-- [ ] The fit verdict line cited all three counts before any slice was cut
+- [ ] Intake named shape and origin before any write
+- [ ] The fit verdict cited three counts before slicing
 - [ ] A vague run opened Phase A with a hypothesis line and a confidence number
 - [ ] A vague run asked one question at a time, each with a guess
 - [ ] Every question carried what its answer depends on, written for someone who has never seen the repo, and fit on one screen
