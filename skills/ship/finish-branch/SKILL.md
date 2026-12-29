@@ -212,7 +212,7 @@ If this branch belongs to a work-queue issue (a non-zero `issue:` in the plan in
   the item is parked on the PR. Once that PR merges, close it with
   `uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done --pr <n>`.
 
-`executing-plans` closes items. This section backs up work outside that flow. Never write labels. `work-queue` is the only writer. Its rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
+`executing-plans` closes items. This section backs up work outside that flow. Never write labels. `work-queue` is the only writer.
 
 Run it with uvx. Try `uvx --from chewcw-work-queue@latest work-queue --version`. Include that version in your report:
 
@@ -264,7 +264,7 @@ delete it:
 python3 <skill-directory>/scripts/cleanup_worktree.py --keep-worktree "$WORKTREE_PATH"
 ```
 
-Read the exit code first. Exit 0 means swept, deleted, or left to the host. Exit 4 means uncommitted branch content and stops the run. Exit 5 means a conflict outside the ai dirs and stops the run. Report the script's `copied`, `identical`, `conflict`, `blocked`, `removed`, and `branch` lines.
+Read the exit code first. Exit 0 means swept, deleted, or left to the host. Exit 4 means uncommitted branch content and stops the run. Exit 5 means a conflict outside the ai dirs and stops the run. Exit 8 means uncleared artefacts and stops the run. Report the script's `copied`, `identical`, `conflict`, `blocked`, `uncleared`, `removed`, and `branch` lines.
 
 A conflict inside the ai dirs never stops the run. The main copy stays untouched. The branch version goes to the cleanup script's incoming dir under the resolved ai root. Report where it is in one line.
 

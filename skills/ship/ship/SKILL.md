@@ -16,7 +16,7 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The work is verified and reviewed. This skill makes it legible outside session.
+The work is verified and reviewed.
 
 ## Preconditions
 
@@ -30,7 +30,7 @@ Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or deploy
 
 **If human asks for release, that is `release` skill. Say which release skill you are switching to. Do steps by hand from this file's stop rule.
 
-**Running the tools.** Every command runs in uvx. `uvx --from chewcw-artefact@latest artefact …`.
+Every command runs in uvx. `uvx --from chewcw-artefact@latest artefact …`.
 
 ## 1. PR Description
 
@@ -209,7 +209,7 @@ Say one line: "Merge reported. Run `branch-cleanup` for workspace cleanup." Stop
 python3 <skill-directory>/scripts/cleanup_worktree.py --delete-branch "$WORKTREE_PATH"
 ```
 
-Read the exit code first: 0 means swept, deleted, or left to the host. Exit 4 means uncommitted branch content. Exit 5 means a conflict outside the ai dirs. Copy its `copied`, `identical`, `conflict`, and `blocked` lines into the reply. Do not claim agent state lives in main checkout unless those lines show it copied or identical.
+Read the exit code first: 0 means swept, deleted, or left to the host. Exit 4 means uncommitted branch content. Exit 5 means a conflict outside the ai dirs. Exit 8 means uncleared artefacts and stops the run. Copy its `copied`, `identical`, `conflict`, `blocked`, and `uncleared` lines into the reply. Do not claim agent state lives in main checkout unless those lines show it copied or identical.
 
 ## Common Rationalizations
 

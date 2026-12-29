@@ -410,6 +410,7 @@ cp "$here/../skills/ship/ship/scripts/verify_release.py" "$tmp/skills/ship/ship/
 cp "$here/../skills/ship/ship/scripts/test_verify_release.py" "$tmp/skills/ship/ship/scripts/test_verify_release.py"
 printf '%s\n' 'Hand cleanup to branch-cleanup.' >> "$tmp/skills/ship/ship/SKILL.md"
 printf '%s\n' '**If branch-cleanup is not installed**, run `scripts/cleanup_worktree.py` with `--delete-branch`.' >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' 'Exit 8 means uncleared artefacts and stops the run.' 'Copy its `uncleared` lines into the reply.' >> "$tmp/skills/ship/ship/SKILL.md"
 printf '%s\n' 'After a merge is reported: `branch-cleanup`.' >> "$tmp/skills/ship/ship/SKILL.md"
 mkdir -p "$tmp/skills/ship/ship/scripts"
 cp "$here/../skills/ship/ship/scripts/cleanup_worktree.py" "$tmp/skills/ship/ship/scripts/cleanup_worktree.py"
@@ -429,6 +430,7 @@ printf '%s\n' 'Run `git diff --shortstat <base-branch>..<feature-branch>`.' >> "
 printf '%s\n' 'Say: "Branch size: <files> files, <lines> changed lines."' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 printf '%s\n' 'Hand cleanup to the `branch-cleanup` skill.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 printf '%s\n' '**If branch-cleanup is not installed**, run `scripts/cleanup_worktree.py` with `--keep-worktree` or `--delete-branch`.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
+printf '%s\n' 'Exit 8 means uncleared artefacts and stops the run.' 'Report the `uncleared` line.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 mkdir -p "$tmp/skills/ship/branch-cleanup/scripts"
 printf '%s\n' '---' 'name: branch-cleanup' 'description: cleanup stub' '---' > "$tmp/skills/ship/branch-cleanup/SKILL.md"
 printf '%s\n' \
@@ -436,6 +438,7 @@ printf '%s\n' \
   '`--delete-branch`' '`--keep-worktree`' '`--branch`' \
   '`uncommitted branch content`' '`conflict outside the ai dirs`' \
   '`git worktree remove`' '`deleted (squashed as`' '`deleted (same tree as`' \
+  '`8 | uncleared artefacts`' '`uncleared`' \
   >> "$tmp/skills/ship/branch-cleanup/SKILL.md"
 mkdir -p "$tmp/skills/ship/finish-branch/scripts"
 cp "$here/../skills/ship/branch-cleanup/scripts/cleanup_worktree.py" "$tmp/skills/ship/finish-branch/scripts/cleanup_worktree.py"
@@ -504,6 +507,27 @@ check_contains "failure reports a lost contract token" "$out" "behaviour contrac
 restore
 
 run_gate; check "restored tree passes again" "$code" "0"
+
+# Branch-cleanup loses its exit 8 row.
+grep -v "8 | uncleared artefacts" "$pristine/skills/ship/branch-cleanup/SKILL.md" \
+  > "$tmp/skills/ship/branch-cleanup/SKILL.md"
+run_gate; check "missing branch-cleanup exit 8 contract fails the gate" "$code" "1"
+check_contains "failure names the lost exit 8 contract" "$out" "8 | uncleared artefacts"
+restore
+
+# Ship loses its exit 8 sentence.
+grep -v "Exit 8 means uncleared artefacts" "$pristine/skills/ship/ship/SKILL.md" \
+  > "$tmp/skills/ship/ship/SKILL.md"
+run_gate; check "missing ship exit 8 contract fails the gate" "$code" "1"
+check_contains "failure names the lost ship exit 8 token" "$out" "Exit 8 means uncleared artefacts"
+restore
+
+# Finish-branch loses its exit 8 sentence.
+grep -v "Exit 8 means uncleared artefacts" "$pristine/skills/ship/finish-branch/SKILL.md" \
+  > "$tmp/skills/ship/finish-branch/SKILL.md"
+run_gate; check "missing finish-branch exit 8 contract fails the gate" "$code" "1"
+check_contains "failure names the lost finish-branch exit 8 token" "$out" "Exit 8 means uncleared artefacts"
+restore
 
 # Hole 6: the plan-facts step disappears from executing-plans.
 grep -v "Plan facts" "$pristine/skills/build/executing-plans/SKILL.md" \
