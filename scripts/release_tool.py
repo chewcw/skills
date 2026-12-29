@@ -196,12 +196,19 @@ def main(argv=None):
         highest_tag = f"{row[0]}-v{format_version(highest)}" if highest is not None else "none"
         print(f"tree version {format_version(tree)} is ahead of candidate {tag} (highest origin tag: {highest_tag})", file=sys.stderr)
         return 2
+    init_written = False
     try:
         saved_init = init_path.read_bytes()
         saved_test = tst_path.read_bytes()
         init_path.write_text(init_new)
+        init_written = True
         tst_path.write_text(test_new)
     except OSError as e:
+        if init_written:
+            try:
+                init_path.write_bytes(saved_init)
+            except OSError as restore_e:
+                print(str(restore_e), file=sys.stderr)
         print(str(e), file=sys.stderr)
         return 2
     r = subprocess.run(["bash", f"dev-tools/{row[0]}/tests/test.sh"], cwd=str(repo))
