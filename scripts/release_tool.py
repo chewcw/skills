@@ -182,7 +182,23 @@ def main(argv=None):
     if not args.execute:
         print_plan(row, args.bump, highest, candidate, False)
         return 0
+    status = subprocess.run(
+        ["git", "-C", str(repo), "status", "--porcelain"],
+        capture_output=True, text=True,
+    )
+    if status.returncode != 0:
+        print(status.stderr.strip() or "git status failed", file=sys.stderr)
+        return 2
+    if status.stdout.strip():
+        print("dirty tree: refusing to execute with uncommitted changes", file=sys.stderr)
+        return 2
+    if tree > candidate:
+        highest_tag = f"{row[0]}-v{format_version(highest)}" if highest is not None else "none"
+        print(f"tree version {format_version(tree)} is ahead of candidate {tag} (highest origin tag: {highest_tag})", file=sys.stderr)
+        return 2
     try:
+        saved_init = init_path.read_bytes()
+        saved_test = tst_path.read_bytes()
         init_path.write_text(init_new)
         tst_path.write_text(test_new)
     except OSError as e:
@@ -190,6 +206,11 @@ def main(argv=None):
         return 2
     r = subprocess.run(["bash", f"dev-tools/{row[0]}/tests/test.sh"], cwd=str(repo))
     if r.returncode != 0:
+        try:
+            init_path.write_bytes(saved_init)
+            tst_path.write_bytes(saved_test)
+        except OSError as e:
+            print(str(e), file=sys.stderr)
         print(f"tool tests failed: bash dev-tools/{row[0]}/tests/test.sh", file=sys.stderr)
         return 3
     try:

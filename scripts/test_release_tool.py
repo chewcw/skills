@@ -108,6 +108,18 @@ def main():
         except Exception:
             accepts = False
         check("origin candidate guard refuses existing and accepts absent", refuses and accepts, f"refuses={refuses} accepts={accepts}")
+        failing, _ = base_repo(tmp, "testfail", passing=False)
+        fhead = head(failing)
+        r = run_tool(failing, "ai-path", "--bump", "patch", "--execute")
+        check("a test failure exits 3 and restores both files", r.returncode == 3 and init_text(failing) == '__version__ = "1.2.3"\n' and '"1.2.3"' in test_text(failing), r.stdout + r.stderr)
+        check("a test failure makes no commit and no tag", head(failing) == fhead and not origin_has(failing, "ai-path-v1.2.4") and git(failing, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "")
+        ahead, _ = base_repo(tmp, "ahead", version="1.2.9")
+        r = run_tool(ahead, "ai-path", "--bump", "patch", "--execute")
+        check("a tree version ahead of the computed next fails loud", r.returncode == 2 and init_text(ahead) == '__version__ = "1.2.9"\n' and not origin_has(ahead, "ai-path-v1.2.4"), r.stdout + r.stderr)
+        dirty, _ = base_repo(tmp, "dirty")
+        (Path(dirty) / "dirty.txt").write_text("x\n")
+        r = run_tool(dirty, "ai-path", "--bump", "patch", "--execute")
+        check("a dirty tree refuses execute with no writes", r.returncode == 2 and init_text(dirty) == '__version__ = "1.2.3"\n', r.stdout + r.stderr)
     print(f"{CHECKS[0] - len(FAILURES)} checks passed, {len(FAILURES)} failed")
     return 1 if FAILURES else 0
 if __name__ == "__main__":
