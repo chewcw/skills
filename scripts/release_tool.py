@@ -259,7 +259,10 @@ def restore_pair(init_path, tst_path, saved_init, saved_test):
 
 
 def run_step(repo, *args):
-    r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    try:
+        r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    except OSError as e:
+        raise RuntimeError(f"git {' '.join(args)} failed: {e}") from e
     if r.returncode != 0:
         raise RuntimeError(r.stderr.strip() or f"git {' '.join(args)} failed")
     return r.stdout.strip()
@@ -374,10 +377,6 @@ def main(argv=None):
         return 2
     if status.stdout.strip():
         print("dirty tree: refusing to execute with uncommitted changes", file=sys.stderr)
-        return 2
-    if tree > candidate:
-        highest_tag = f"{row[0]}-v{format_version(highest)}" if highest is not None else "none"
-        print(f"tree version {format_version(tree)} is ahead of candidate {tag} (highest origin tag: {highest_tag})", file=sys.stderr)
         return 2
     written = False
     saved_init = None
