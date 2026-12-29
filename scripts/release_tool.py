@@ -127,11 +127,11 @@ def gh_bin():
     return os.environ.get("RELEASE_TOOL_GH_BIN") or "gh"
 
 
-def workflow_run_value(row):
+def workflow_run_value(row, repo=None):
     try:
         r = subprocess.run(
             [gh_bin(), "run", "list", "--workflow", row[3], "--limit", "1", "--json", "status,conclusion"],
-            capture_output=True, text=True, timeout=30,
+            capture_output=True, text=True, timeout=30, cwd=str(repo) if repo is not None else None,
         )
         if r.returncode != 0:
             return "unknown"
@@ -178,16 +178,16 @@ def status_lines(repo, row, names=None):
         f"next-minor: {prefix}{format_version(bump_version(base, 'minor'))}",
         f"next-major: {prefix}{format_version(bump_version(base, 'major'))}",
         f"workflow: {row[3]}",
-        f"workflow-run: {workflow_run_value(row)}",
+        f"workflow-run: {workflow_run_value(row, repo)}",
         f"pypi-latest: {pypi_latest_value(row[2])}",
     ]
 
 
-def resolve_issue_commit(issue):
+def resolve_issue_commit(issue, repo=None):
     try:
         r = subprocess.run(
             [gh_bin(), "issue", "view", str(issue), "--json", "closedByPullRequestsReferences"],
-            capture_output=True, text=True, timeout=30,
+            capture_output=True, text=True, timeout=30, cwd=str(repo) if repo is not None else None,
         )
         if r.returncode != 0:
             return None, "gh-resolution-failed"
@@ -205,7 +205,7 @@ def resolve_issue_commit(issue):
         number = first["number"]
         r2 = subprocess.run(
             [gh_bin(), "pr", "view", str(number), "--json", "mergeCommit"],
-            capture_output=True, text=True, timeout=30,
+            capture_output=True, text=True, timeout=30, cwd=str(repo) if repo is not None else None,
         )
         if r2.returncode != 0:
             return None, "gh-resolution-failed"
@@ -287,7 +287,7 @@ def main(argv=None):
             parser.error("--bump cannot be used with --for-issue")
         if args.execute:
             parser.error("--execute cannot be used with --for-issue")
-        sha, reason = resolve_issue_commit(args.for_issue)
+        sha, reason = resolve_issue_commit(args.for_issue, repo)
         if sha is None:
             print(f"issue: {args.for_issue}")
             print(f"UNKNOWN {reason}")

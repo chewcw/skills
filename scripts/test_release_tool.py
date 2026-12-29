@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "release_tool.py"
 CHECKS = [0]
 FAILURES = []
+STUB_ENV = {}
 def check(name, ok, detail=""):
     CHECKS[0] += 1
     if ok:
@@ -64,7 +65,7 @@ def base_repo(root, label, version="1.2.3", passing=True):
     must(work, "push", "-q", "origin", "ai-path-v1.2.3")
     return work, sha
 def run_tool(work, *args, env=None):
-    full = {**os.environ, **env} if env else None
+    full = {**os.environ, **STUB_ENV, **(env or {})}
     return subprocess.run([sys.executable, str(SCRIPT), "--repo", str(work), *args],
                           capture_output=True, text=True, env=full)
 def origin_has(work, tag):
@@ -80,7 +81,7 @@ def fake_gh(root):
     script.write_text(
         "#!/usr/bin/env bash\n"
         "case \"$1\" in\n"
-        "  run) echo '[{\"status\":\"completed\",\"conclusion\":\"success\"}]' ;;\n"
+        "  run) echo '[{\"status\":\"queued\"}]' ;;\n"
         "  issue) if [ \"$FAKE_GH_MODE\" = fail ]; then exit 1; fi\n"
         "         if [ \"$FAKE_GH_MODE\" = nopr ]; then echo '{\"closedByPullRequestsReferences\":[]}'; exit 0; fi\n"
         "         echo '{\"closedByPullRequestsReferences\":[{\"number\":363}]}' ;;\n"
@@ -122,6 +123,11 @@ def issue_repo(root, label, bundled=False):
     return work, b
 def main():
     with tempfile.TemporaryDirectory(prefix="release-tool-") as tmp:
+        gh = fake_gh(tmp)
+        pypi = Path(tmp) / "pypi.json"
+        pypi.write_text('{"info": {"version": "1.2.3"}}')
+        STUB_ENV.update({"RELEASE_TOOL_GH_BIN": gh, "RELEASE_TOOL_PYPI_INDEX_URL": "file://" + str(pypi)})
+        env = dict(STUB_ENV)
         work, _ = base_repo(tmp, "dry")
         before = head(work)
         r = run_tool(work, "ai-path", "--bump", "patch")
@@ -133,7 +139,7 @@ def main():
         must(work, "tag", "-d", "ai-path-v9.9.9")
         r = run_tool(work, "ai-path", "--bump", "patch", "--execute")
         files = sorted(must(work, "show", "--name-only", "--format=", "HEAD").splitlines())
-        check("execute updates both files and commits only them", r.returncode == 0 and "v1.2.4" in must(work, "log", "-1", "--format=%s") and init_text(work) == '__version__ = "1.2.4"\n' and '"1.2.4"' in test_text(work) and '"1.2.3"' not in test_text(work) and files == ["dev-tools/ai-path/ai_path/__init__.py", "dev-tools/ai-path/tests/test.sh"], r.stdout + r.stderr)
+        check("execute updates both files and commits only them", r.returncode == 0 and "v1.2.4" in must(work, "log", "-1", "--format=%s") and init_text(work) == '__version__ = "1.2.4"\n' and '"1.2.4"' in test_text(work) and '"1.2.3"' not in test_text(work) and files == ["dev-tools/ai-path/ai_path/__init__.py", "dev-tools/ai-path/tests/test.sh"] and "workflow-run: queued" in r.stdout and "pypi-latest: 1.2.3" in r.stdout, r.stdout + r.stderr)
         check("execute tags and pushes the tag", r.returncode == 0 and origin_has(work, "ai-path-v1.2.4") and "mode: execute" in r.stdout, r.stdout + r.stderr)
         local, _ = base_repo(tmp, "localcand")
         must(local, "tag", "ai-path-v1.2.4")
@@ -185,13 +191,9 @@ def main():
         r = run_tool(partial, "ai-path", "--bump", "patch", "--execute")
         partial_test.chmod(0o644)
         check("a partial write restores the first file and exits 2", r.returncode == 2 and partial_init.read_bytes() == partial_init_before and head(partial) == partial_head and not origin_has(partial, "ai-path-v1.2.4") and git(partial, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "", r.stdout + r.stderr)
-        gh = fake_gh(tmp)
-        pypi = Path(tmp) / "pypi.json"
-        pypi.write_text('{"info": {"version": "1.2.3"}}')
-        env = {"RELEASE_TOOL_GH_BIN": gh, "RELEASE_TOOL_PYPI_INDEX_URL": "file://" + str(pypi)}
         swork, _ = base_repo(tmp, "status")
         r = run_tool(swork, "ai-path", "--status", env=env)
-        block = ["tool: ai-path", "version: 1.2.3", "highest-origin-tag: ai-path-v1.2.3", "next-patch: ai-path-v1.2.4", "next-minor: ai-path-v1.3.0", "next-major: ai-path-v2.0.0", "workflow: release-ai-path.yml", "workflow-run: completed/success", "pypi-latest: 1.2.3"]
+        block = ["tool: ai-path", "version: 1.2.3", "highest-origin-tag: ai-path-v1.2.3", "next-patch: ai-path-v1.2.4", "next-minor: ai-path-v1.3.0", "next-major: ai-path-v2.0.0", "workflow: release-ai-path.yml", "workflow-run: queued", "pypi-latest: 1.2.3"]
         check("status prints the settled block", r.returncode == 0 and all(line in r.stdout.splitlines() for line in block), r.stdout + r.stderr)
         notags = new_work(tmp, "notags")
         layout(notags)
