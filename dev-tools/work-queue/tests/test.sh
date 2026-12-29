@@ -4680,5 +4680,41 @@ PY
 "$queue" init >/dev/null 2>&1
 check "init repairs label colours" "$(jq -r '.labels[] | select(.name == "kind:bug") | .color' "$FAKEGH_STATE")" "D73A4A"
 
+echo "T155 a queue move swaps labels in one combined edit"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+rm -f "$tmp/gh.log"
+FAKEGH_LOG="$tmp/gh.log" "$queue" move --issue 2 --to human:triage --reason probe >/dev/null 2>&1
+check "queue move exits 0" "$?" "0"
+check "one combined label edit lands" "$(grep -E -c '^issue edit 2 .*--add-label' "$tmp/gh.log")" "1"
+check "the edit adds the target" "$(grep -c -- '--add-label human:triage' "$tmp/gh.log")" "1"
+check "the edit removes the old rung" "$(grep -c -- '--remove-label agent:spec' "$tmp/gh.log")" "1"
+has "human:triage" "$(labels_of_issue 2)" "target label landed"
+hasnt "agent:spec" "$(labels_of_issue 2)" "old rung label left"
+
+echo "T156 a failed first edit retries and lands"
+newrepo; seed; "$queue" init >/dev/null
+rm -f "$tmp/gh.log"
+out=$(FAKEGH_LOG="$tmp/gh.log" FAKEGH_EDIT_FAIL_TIMES=1 "$queue" move --issue 2 --to agent:spec 2>&1)
+check "retried move exits 0" "$?" "0"
+check "two label edits ran" "$(grep -E -c '^issue edit 2 .*--add-label' "$tmp/gh.log")" "2"
+has "agent:spec" "$(labels_of_issue 2)" "target label landed after retry"
+
+echo "T157 a stale read-back polls through"
+newrepo; seed; "$queue" init >/dev/null
+rm -f "$tmp/gh.log"
+out=$(FAKEGH_LOG="$tmp/gh.log" FAKEGH_STALE_LABEL_READS=2 "$queue" move --issue 2 --to agent:spec 2>&1)
+check "polled move exits 0" "$?" "0"
+check "one label edit ran" "$(grep -E -c '^issue edit 2 .*--add-label' "$tmp/gh.log")" "1"
+has "agent:spec" "$(labels_of_issue 2)" "target label landed"
+
+echo "T158 a permanent edit failure prints the gh error"
+newrepo; seed; "$queue" init >/dev/null
+out=$(FAKEGH_EDIT_FAIL=1 "$queue" move --issue 2 --to agent:spec 2>&1)
+check "failed move exits 3" "$?" "3"
+contains "gh exit 4" "$out" "failure names the gh exit code"
+contains "fake gh: forced edit failure" "$out" "failure prints the gh error text"
+contains "did not land" "$out" "failure names the labels"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
