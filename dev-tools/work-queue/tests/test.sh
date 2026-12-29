@@ -4535,5 +4535,46 @@ probe_marker "PI_ROAM=1" pi-roam 15 "AI_AGENT=pi"
 probe_marker "KILO_PID=4242" kilo-code 16 "OPENCODE=1"
 
 
+echo "T153 the session line follows the harness then the fallbacks"
+newrepo; seed; "$queue" init >/dev/null
+for n in 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do add_issue "$n"; done
+probe_session() { # $1 harness, $2 session id or "", $3 issue, rest "VAR=value": claim and check both lines
+  local want=$1 want_session=$2 n=$3; shift 3
+  probe_claim "$n" "$@"
+  local body; body=$(last_comment "$n")
+  case "$body" in *"- harness: $want"*) ok "session probe $* names $want" ;; *) bad "session probe $* names $want" "$body" ;; esac
+  if [ -n "$want_session" ]; then
+    case "$body" in *"- session: $want_session"*) ok "session probe $* carries $want_session" ;; *) bad "session probe $* carries $want_session" "$body" ;; esac
+  else
+    case "$body" in *"- session:"*) bad "session probe $* omits the session line" "$body" ;; *) ok "session probe $* omits the session line" ;; esac
+  fi
+}
+probe_session pi-roam roam-sess 7 "PI_ROAM=1" "PI_ROAM_SESSION_ID=roam-sess"
+probe_session claude-code claude-sess 8 "CLAUDECODE=1" "CLAUDE_CODE_SESSION_ID=claude-sess"
+probe_session codex codex-sess 9 "CODEX_SESSION_ID=codex-sess"
+probe_session qwen-code qwen-sess 10 "QWEN_CODE_CLI=1" "QWEN_CODE_SESSION_ID=qwen-sess"
+probe_session goose goose-sess 11 "AGENT=goose" "AGENT_SESSION_ID=goose-sess"
+probe_session copilot-cli copilot-sess 12 "COPILOT_CLI=1" "COPILOT_AGENT_SESSION_ID=copilot-sess"
+probe_session pi pi-sess 13 "PI_CODING_AGENT=1" "PI_SESSION_ID=pi-sess"
+probe_session opencode opencode-sess 14 "OPENCODE=1" "OPENCODE_SESSION_ID=opencode-sess"
+probe_session claude-code own-sess 15 "CLAUDECODE=1" "CLAUDE_CODE_SESSION_ID=own-sess" "PI_SESSION_ID=pi-fallback"
+probe_session codex own-codex 16 "CODEX_SESSION_ID=own-codex" "PI_SESSION_ID=pi-fallback"
+probe_session unknown pi-wins 17 "PI_SESSION_ID=pi-wins" "OPENCODE_SESSION_ID=oc-loses"
+probe_session kilo-code kilo-fallback 18 "KILO_PID=77" "PI_SESSION_ID=kilo-fallback"
+probe_session kilo-code "" 19 "KILO_PID=77"
+probe_session unknown "" 20
+move_to_spec 21
+claim_clean PI_ROAM=1 KILO_PID=77 PI_ROAM_SESSION_ID=own-sess PI_SESSION_ID=pi-sess OPENCODE_SESSION_ID=oc-sess \
+  "$queue" claim --stage agent:spec --issue 21 --harness goose --session flag-sess >/dev/null 2>&1
+c=$(last_comment 21)
+case "$c" in *"- harness: goose"*) ok "the harness flag beats PI_ROAM and KILO_PID" ;; *) bad "the harness flag beats PI_ROAM and KILO_PID" "$c" ;; esac
+case "$c" in *"- session: flag-sess"*) ok "the session flag beats every session variable" ;; *) bad "the session flag beats every session variable" "$c" ;; esac
+move_to_spec 22
+claim_clean PI_ROAM=1 PI_ROAM_SESSION_ID=own-sess PI_SESSION_ID=pi-sess OPENCODE_SESSION_ID=oc-sess \
+  "$queue" claim --stage agent:spec --issue 22 --session flag-sess >/dev/null 2>&1
+c=$(last_comment 22)
+case "$c" in *"- harness: pi-roam"*) ok "the Pi Roam marker still names the harness beside a session flag" ;; *) bad "the Pi Roam marker still names the harness beside a session flag" "$c" ;; esac
+case "$c" in *"- session: flag-sess"*) ok "the session flag beats the Pi Roam session variable" ;; *) bad "the session flag beats the Pi Roam session variable" "$c" ;; esac
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
