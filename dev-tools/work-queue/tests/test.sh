@@ -4638,5 +4638,22 @@ contains "CODEX_VERSION" "$out" "the docs name the Codex version marker"
 contains "Zed" "$out" "the docs name the excluded Zed terminal"
 contains "work-queue docs" "$(cat "$here/../README.md")" "the README points at the docs"
 contains "marker table" "$(cat "$here/../README.md")" "the README names the marker table source"
+echo "T153 project edit_labels syncs the board once"
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .project = {"items": {"2": {"item_id": "PVTI_2", "status": "Agent: Plan", "estimate": 3, "release": "2026-01-15", "assignees": []}}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+proj() { QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 FAKEGH_SCOPES="repo,project" "$@"; }
+out=$(proj env PYTHONPATH="$here/.." python3 -c '
+from work_queue.project import GitHubProjectTracker
+t = GitHubProjectTracker()
+t.preflight()
+t.edit_labels(2, ["agent:spec"], ["agent:plan"], False)
+print("labels:", " ".join(t.get_issue(2)["labels"]))
+' 2>&1)
+check "project edit_labels exits 0" "$?" "0"
+has "agent:spec" "$(labels_of_issue 2)" "combined add landed"
+hasnt "agent:plan" "$(labels_of_issue 2)" "combined remove landed"
+check "board status follows the swap" "$(jq -r '.project.items["2"].status' "$FAKEGH_STATE")" "Agent: Spec"
+check "one board status write landed" "$(jq '[.project.mutations[] | select(.operation == "setStatus")] | length' "$FAKEGH_STATE")" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
