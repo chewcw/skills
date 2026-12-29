@@ -10,6 +10,9 @@ success without adding the comment. FAKEGH_DROP_DEPS makes an edge write report
 success and store nothing. FAKEGH_DROP_SUBISSUES makes a sub-issue write report
 success without adding the child. FAKEGH_NO_REPO makes `repo view` fail, which is how we
 test the no-tracker exit. FAKEGH_FAIL_LABEL names one label whose create exits 4 with a 403 message; FAKEGH_FAIL_LABEL_TIMES is how many attempts fail first (default 1).
+FAKEGH_EDIT_FAIL makes every label edit exit 4. FAKEGH_EDIT_FAIL_TIMES makes the first N label edits exit 124.
+FAKEGH_STALE_LABEL_READS serves pre-edit labels for the first N issue views after a label edit.
+FAKEGH_SLEEP_ONCE makes the first label list call sleep that many seconds.
 FAKEGH_FAIL_READS names one failing read: `parent` fails the parent read, `sub-issues` fails the child-list read, and `dependencies` fails the linked-blocker read.
 FAKEGH_FAIL_PROJECT fails the two board mutations (addProjectV2ItemById and updateProjectV2ItemFieldValue) while board reads still answer, the write/sync outage the repair tests use.
 FAKEGH_NO_DATA makes every GraphQL reply lack the data key, which is how we test the backend read-failure path.
@@ -26,6 +29,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 STATE = os.environ["FAKEGH_STATE"]
 DROP = set(filter(None, os.environ.get("FAKEGH_DROP_LABELS", "").split(",")))
@@ -82,7 +86,7 @@ def opts(args, flag):
     out_ = []
     for i, a in enumerate(args):
         if a == flag and i + 1 < len(args):
-            out_.append(args[i + 1])
+            out_.extend(part for part in args[i + 1].split(",") if part)
     return out_
 
 
@@ -384,6 +388,11 @@ def main():
     if a[:2] == ["label", "list"]:
         if "label-list" in FAILS:
             fail("fake gh: forced read failure (label-list)")
+        sleep_once = float(os.environ.get("FAKEGH_SLEEP_ONCE") or 0)
+        if sleep_once and not d.get("_slept_label_list"):
+            d["_slept_label_list"] = True
+            save(d)
+            time.sleep(sleep_once)
         items = [{"name": l["name"]} for l in d["labels"]]
         limit = opt(a, "--limit")
         out(items[: int(limit)] if limit else items, jq_of(a))
@@ -411,6 +420,13 @@ def main():
             if not i:
                 fail("GraphQL: Could not resolve to an Issue with the number of %s." % a[2])
             item = issue_json(i)
+            stale = d.get("_stale_labels", {}).get(str(i["number"]))
+            if stale and stale["left"] > 0:
+                item["labels"] = [{"name": name} for name in stale["labels"]]
+                stale["left"] -= 1
+                if stale["left"] == 0:
+                    d["_stale_labels"].pop(str(i["number"]))
+                save(d)
             json_fields = opt(a, "--json")
             if json_fields:
                 keys = [k.strip() for k in json_fields.split(",") if k.strip()]
@@ -446,6 +462,20 @@ def main():
             i = find(d, a[2])
             if not i:
                 fail("GraphQL: Could not resolve to an Issue with the number of %s." % a[2])
+            if opts(a, "--add-label") or opts(a, "--remove-label"):
+                failures = d.get("_edit_failures", 0)
+                fail_times = int(os.environ.get("FAKEGH_EDIT_FAIL_TIMES") or 0)
+                if os.environ.get("FAKEGH_EDIT_FAIL"):
+                    d["_edit_failures"] = failures + 1
+                    save(d)
+                    fail("fake gh: forced edit failure", 4)
+                if failures < fail_times:
+                    d["_edit_failures"] = failures + 1
+                    save(d)
+                    fail("fake gh: forced edit timeout", 124)
+                stale = int(os.environ.get("FAKEGH_STALE_LABEL_READS") or 0)
+                if stale:
+                    d.setdefault("_stale_labels", {})[str(i["number"])] = {"labels": list(i["labels"]), "left": stale}
             for name in opts(a, "--add-label"):
                 if name not in [l["name"] for l in d["labels"]]:
                     fail("could not add label: '%s' not found" % name)
