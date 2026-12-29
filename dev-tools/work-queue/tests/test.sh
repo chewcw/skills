@@ -4766,5 +4766,27 @@ if [ "$total" -le 9 ]; then ok "total gh calls stay single figure ($total)"; els
 check "assignees cleared from the snapshot" "$(field 2 assignees)" ""
 has "agent:spec" "$(labels_of_issue 2)" "target label landed"
 
+echo "T162 move prints phase timings under a budget"
+newrepo; seed; "$queue" init >/dev/null
+out=$("$queue" move --issue 2 --to agent:spec 2>&1)
+check "timed move exits 0" "$?" "0"
+contains "move phase gates:" "$out" "gates timing printed"
+contains "move phase labels:" "$out" "labels timing printed"
+contains "move phase assignees:" "$out" "assignees timing printed"
+contains "move total:" "$out" "total timing printed"
+
+newrepo; seed; "$queue" init >/dev/null
+jq '.issues[1].assignees = ["someone"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$(WORK_QUEUE_MOVE_BUDGET_SECONDS=0 "$queue" move --issue 2 --to agent:spec 2>&1)
+check "over-budget move exits 3" "$?" "3"
+contains "budget exceeded" "$out" "stop names the budget"
+contains "move phase gates:" "$out" "timings print before the stop"
+hasnt "agent:spec" "$(labels_of_issue 2)" "no label landed after the stop"
+check "assignee untouched after the stop" "$(field 2 assignees)" "someone"
+
+out=$(WORK_QUEUE_MOVE_BUDGET_SECONDS=abc "$queue" move --issue 2 --to agent:spec 2>&1)
+check "bad budget exits 1" "$?" "1"
+contains "WORK_QUEUE_MOVE_BUDGET_SECONDS" "$out" "refusal names the variable"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

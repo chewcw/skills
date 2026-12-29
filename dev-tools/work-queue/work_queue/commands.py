@@ -687,6 +687,30 @@ def _normalize_spec_for_sync(text: str, n: int) -> str:
     return body
 
 
+def _move_budget():
+    raw = (os.environ.get("WORK_QUEUE_MOVE_BUDGET_SECONDS") or "").strip()
+    if not raw:
+        return 120.0
+    try:
+        return float(raw)
+    except ValueError:
+        errors.die("WORK_QUEUE_MOVE_BUDGET_SECONDS must be a number of seconds")
+
+
+def _move_timing_lines(timings):
+    for name, seconds in timings:
+        print(f"move phase {name}: {seconds:.2f}s", file=sys.stderr)
+
+
+def _move_budget_check(started, budget, timings, next_phase):
+    elapsed = time.monotonic() - started
+    if elapsed > budget:
+        _move_timing_lines(timings)
+        errors.drift(
+            f"move budget exceeded: {elapsed:.2f}s over {budget:g}s before phase '{next_phase}'"
+        )
+
+
 def cmd_move(args, dry):
     n = _opt(args, "--issue")
     to = _opt(args, "--to")
@@ -701,6 +725,10 @@ def cmd_move(args, dry):
     if not labels.is_vocab(to):
         errors.die(f"'{to}' is not in the vocabulary (see: work-queue init --help)")
     tracker.get().preflight()
+    started = time.monotonic()
+    budget = _move_budget()
+    timings = []
+    phase_start = started
 
     snapshot = tracker.get().get_issue(n)
     if snapshot is None:
@@ -724,17 +752,32 @@ def cmd_move(args, dry):
         if not reason:
             errors.die(f"--reason is required to move to {to}")
 
+    now = time.monotonic()
+    timings.append(("gates", now - phase_start))
+    phase_start = now
+    _move_budget_check(started, budget, timings, "labels")
+
     if labels.is_queue(to):
         labels.apply_queue_label(n, to, dry, known_labels=snapshot["labels"])
+        now = time.monotonic()
+        timings.append(("labels", now - phase_start))
+        phase_start = now
+        _move_budget_check(started, budget, timings, "assignees")
         labels.clear_assignees(n, dry, assignees=snapshot["assignees"])
         if reason:
             tracker.get().post_comment(n, f"Moved to {to}: {reason}", dry)
+        now = time.monotonic()
+        timings.append(("assignees", now - phase_start))
     else:
         labels.ensure_labels(dry)
         labels.add_label(n, to, dry)
+        now = time.monotonic()
+        timings.append(("labels", now - phase_start))
         print(f"#{n} → {to}")
     if to == "agent:plan" and spec and not dry:
         _ensure_close_out(spec, int(n))
+    _move_timing_lines(timings)
+    print(f"move total: {time.monotonic() - started:.2f}s", file=sys.stderr)
     return 0
 
 
