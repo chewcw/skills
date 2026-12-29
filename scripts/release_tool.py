@@ -2,9 +2,12 @@
 """Release one dev-tool by hand steps. Dry-run is the default."""
 from __future__ import annotations
 import argparse
+import json
+import os
 import re
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 TOOLS = [
@@ -120,6 +123,108 @@ def rewritten_test(old_text, tree, candidate):
     return "".join(out)
 
 
+def gh_bin():
+    return os.environ.get("RELEASE_TOOL_GH_BIN") or "gh"
+
+
+def workflow_run_value(row):
+    try:
+        r = subprocess.run(
+            [gh_bin(), "run", "list", "--workflow", row[3], "--limit", "1", "--json", "status,conclusion"],
+            capture_output=True, text=True, timeout=30,
+        )
+        if r.returncode != 0:
+            return "unknown"
+        data = json.loads(r.stdout)
+        if not isinstance(data, list) or not data or not isinstance(data[0], dict):
+            return "unknown"
+        status = data[0].get("status")
+        if not status or not isinstance(status, str):
+            return "unknown"
+        conclusion = data[0].get("conclusion")
+        if conclusion:
+            return f"{status}/{conclusion}"
+        return status
+    except Exception:
+        return "unknown"
+
+
+def pypi_latest_value(dist):
+    try:
+        template = os.environ.get("RELEASE_TOOL_PYPI_INDEX_URL") or "https://pypi.org/pypi/{dist}/json"
+        url = template.replace("{dist}", dist)
+        with urllib.request.urlopen(url, timeout=30) as resp:
+            data = json.loads(resp.read())
+        version = data["info"]["version"]
+        if not version or not isinstance(version, str):
+            return "unknown"
+        return version
+    except Exception:
+        return "unknown"
+
+
+def status_lines(repo, row, names=None):
+    if names is None:
+        names = origin_tag_names(repo)
+    prefix = f"{row[0]}-v"
+    highest = highest_origin(names, prefix)
+    base = highest if highest is not None else (0, 0, 0)
+    tree = read_tree_version(repo, row)
+    return [
+        f"tool: {row[0]}",
+        f"version: {format_version(tree)}",
+        f"highest-origin-tag: {prefix + format_version(highest) if highest is not None else 'none'}",
+        f"next-patch: {prefix}{format_version(bump_version(base, 'patch'))}",
+        f"next-minor: {prefix}{format_version(bump_version(base, 'minor'))}",
+        f"next-major: {prefix}{format_version(bump_version(base, 'major'))}",
+        f"workflow: {row[3]}",
+        f"workflow-run: {workflow_run_value(row)}",
+        f"pypi-latest: {pypi_latest_value(row[2])}",
+    ]
+
+
+def resolve_issue_commit(issue):
+    try:
+        r = subprocess.run(
+            [gh_bin(), "issue", "view", str(issue), "--json", "closedByPullRequestsReferences"],
+            capture_output=True, text=True, timeout=30,
+        )
+        if r.returncode != 0:
+            return None, "gh-resolution-failed"
+        data = json.loads(r.stdout)
+        if not isinstance(data, dict):
+            return None, "gh-resolution-failed"
+        refs = data.get("closedByPullRequestsReferences")
+        if not isinstance(refs, list):
+            return None, "gh-resolution-failed"
+        if not refs:
+            return None, "no-commit-for-issue"
+        first = refs[0]
+        if not isinstance(first, dict) or first.get("number") is None:
+            return None, "gh-resolution-failed"
+        number = first["number"]
+        r2 = subprocess.run(
+            [gh_bin(), "pr", "view", str(number), "--json", "mergeCommit"],
+            capture_output=True, text=True, timeout=30,
+        )
+        if r2.returncode != 0:
+            return None, "gh-resolution-failed"
+        data2 = json.loads(r2.stdout)
+        if not isinstance(data2, dict):
+            return None, "gh-resolution-failed"
+        merge = data2.get("mergeCommit")
+        if merge is None:
+            return None, "no-commit-for-issue"
+        if not isinstance(merge, dict):
+            return None, "gh-resolution-failed"
+        oid = merge.get("oid")
+        if not oid:
+            return None, "no-commit-for-issue"
+        return oid, ""
+    except Exception:
+        return None, "gh-resolution-failed"
+
+
 def print_plan(row, bump, highest, candidate, execute):
     prefix = f"{row[0]}-v"
     cand_s = format_version(candidate)
@@ -151,12 +256,71 @@ def run_step(repo, *args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="release_tool.py")
-    parser.add_argument("tool", choices=[r[0] for r in TOOLS])
-    parser.add_argument("--bump", required=True, choices=["patch", "minor", "major"])
+    parser.add_argument("tool", nargs="?", choices=[r[0] for r in TOOLS])
+    parser.add_argument("--bump", choices=["patch", "minor", "major"])
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--status", action="store_true")
+    parser.add_argument("--for-issue", dest="for_issue", default=None)
     parser.add_argument("--repo", default=str(Path(__file__).resolve().parent.parent))
     args = parser.parse_args(argv)
     repo = Path(args.repo)
+    if args.status and args.for_issue is not None:
+        parser.error("--status and --for-issue cannot be used together")
+    if args.status:
+        if args.bump:
+            parser.error("--bump cannot be used with --status")
+        if args.execute:
+            parser.error("--execute cannot be used with --status")
+        rows = [r for r in TOOLS if r[0] == args.tool] if args.tool else list(TOOLS)
+        try:
+            names = origin_tag_names(repo)
+            blocks = [status_lines(repo, r, names) for r in rows]
+        except (RuntimeError, ValueError, OSError) as e:
+            print(str(e), file=sys.stderr)
+            return 2
+        print("\n\n".join("\n".join(block) for block in blocks))
+        return 0
+    if args.for_issue is not None:
+        if args.tool is not None:
+            parser.error("--for-issue does not take a tool")
+        if args.bump:
+            parser.error("--bump cannot be used with --for-issue")
+        if args.execute:
+            parser.error("--execute cannot be used with --for-issue")
+        sha, reason = resolve_issue_commit(args.for_issue)
+        if sha is None:
+            print(f"issue: {args.for_issue}")
+            print(f"UNKNOWN {reason}")
+            return 0
+        checker = repo / "skills/ship/ship/scripts/verify_release.py"
+        if not checker.is_file():
+            print(f"checker not found: {checker}", file=sys.stderr)
+            return 2
+        tool_lines = []
+        for r in TOOLS:
+            cr = subprocess.run(
+                [sys.executable, str(checker), "--repo", str(repo), "--commit", sha,
+                 "--tag-prefix", f"{r[0]}-v",
+                 "--version-file-pattern", f"dev-tools/{r[0]}/*/__init__.py"],
+                capture_output=True, text=True,
+            )
+            if cr.returncode != 0:
+                print(cr.stderr.strip() or cr.stdout.strip() or "checker failed", file=sys.stderr)
+                return 2
+            lines_out = cr.stdout.splitlines()
+            if not lines_out:
+                print("checker produced no output", file=sys.stderr)
+                return 2
+            tool_lines.append(f"{r[0]}: {lines_out[0]}")
+        print(f"issue: {args.for_issue}")
+        print(f"commit: {sha}")
+        for line in tool_lines:
+            print(line)
+        return 0
+    if args.tool is None:
+        parser.error("tool is required in release mode")
+    if not args.bump:
+        parser.error("--bump is required in release mode")
     row = next(r for r in TOOLS if r[0] == args.tool)
     try:
         names = origin_tag_names(repo)
@@ -237,6 +401,21 @@ def main(argv=None):
         print(str(e), file=sys.stderr)
         return 2
     print_plan(row, args.bump, highest, candidate, True)
+    try:
+        snapshot = status_lines(repo, row)
+    except Exception:
+        snapshot = [
+            f"tool: {row[0]}",
+            "version: unknown",
+            "highest-origin-tag: unknown",
+            "next-patch: unknown",
+            "next-minor: unknown",
+            "next-major: unknown",
+            f"workflow: {row[3]}",
+            "workflow-run: unknown",
+            "pypi-latest: unknown",
+        ]
+    print("\n".join(snapshot))
     return 0
 
 

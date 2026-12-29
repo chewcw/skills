@@ -2,7 +2,9 @@
 """Behaviour tests for release_tool.py. Run: python3 scripts/test_release_tool.py"""
 from __future__ import annotations
 import importlib.util
+import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -73,6 +75,51 @@ def init_text(work):
     return (Path(work) / "dev-tools/ai-path/ai_path/__init__.py").read_text()
 def test_text(work):
     return (Path(work) / "dev-tools/ai-path/tests/test.sh").read_text()
+def fake_gh(root):
+    script = Path(root) / "fake-gh.sh"
+    script.write_text(
+        "#!/usr/bin/env bash\n"
+        "case \"$1\" in\n"
+        "  run) echo '[{\"status\":\"completed\",\"conclusion\":\"success\"}]' ;;\n"
+        "  issue) if [ \"$FAKE_GH_MODE\" = fail ]; then exit 1; fi\n"
+        "         if [ \"$FAKE_GH_MODE\" = nopr ]; then echo '{\"closedByPullRequestsReferences\":[]}'; exit 0; fi\n"
+        "         echo '{\"closedByPullRequestsReferences\":[{\"number\":363}]}' ;;\n"
+        "  pr) printf '{\"mergeCommit\":{\"oid\":\"%s\"}}\\n' \"$FAKE_GH_SHA\" ;;\n"
+        "esac\n")
+    script.chmod(0o755)
+    return str(script)
+def issue_repo(root, label, bundled=False):
+    work = new_work(root, label)
+    layout(work, "1.2.2")
+    src = HERE.parent / "skills/ship/ship/scripts/verify_release.py"
+    dst = Path(work) / "skills/ship/ship/scripts/verify_release.py"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(src, dst)
+    commit(work, {}, "base")
+    must(work, "push", "-q", "origin", "main")
+    must(work, "tag", "ai-path-v1.2.2")
+    must(work, "push", "-q", "origin", "ai-path-v1.2.2")
+    a = commit(work, {"work-a.txt": "a\n"}, "slice a work")
+    if bundled:
+        commit(work, {"work-b.txt": "b\n"}, "slice b work")
+        layout(work, "1.2.3")
+        commit(work, {}, "release both")
+        must(work, "tag", "ai-path-v1.2.3")
+        must(work, "push", "-q", "origin", "main")
+        must(work, "push", "-q", "origin", "ai-path-v1.2.3")
+        return work, a
+    layout(work, "1.2.3")
+    commit(work, {}, "release a")
+    must(work, "tag", "ai-path-v1.2.3")
+    must(work, "push", "-q", "origin", "main")
+    must(work, "push", "-q", "origin", "ai-path-v1.2.3")
+    b = commit(work, {"work-b.txt": "b\n"}, "slice b work")
+    layout(work, "1.2.4")
+    commit(work, {}, "release b")
+    must(work, "tag", "ai-path-v1.2.4")
+    must(work, "push", "-q", "origin", "main")
+    must(work, "push", "-q", "origin", "ai-path-v1.2.4")
+    return work, b
 def main():
     with tempfile.TemporaryDirectory(prefix="release-tool-") as tmp:
         work, _ = base_repo(tmp, "dry")
@@ -138,6 +185,30 @@ def main():
         r = run_tool(partial, "ai-path", "--bump", "patch", "--execute")
         partial_test.chmod(0o644)
         check("a partial write restores the first file and exits 2", r.returncode == 2 and partial_init.read_bytes() == partial_init_before and head(partial) == partial_head and not origin_has(partial, "ai-path-v1.2.4") and git(partial, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "", r.stdout + r.stderr)
+        gh = fake_gh(tmp)
+        pypi = Path(tmp) / "pypi.json"
+        pypi.write_text('{"info": {"version": "1.2.3"}}')
+        env = {"RELEASE_TOOL_GH_BIN": gh, "RELEASE_TOOL_PYPI_INDEX_URL": "file://" + str(pypi)}
+        swork, _ = base_repo(tmp, "status")
+        r = run_tool(swork, "ai-path", "--status", env=env)
+        block = ["tool: ai-path", "version: 1.2.3", "highest-origin-tag: ai-path-v1.2.3", "next-patch: ai-path-v1.2.4", "next-minor: ai-path-v1.3.0", "next-major: ai-path-v2.0.0", "workflow: release-ai-path.yml", "workflow-run: completed/success", "pypi-latest: 1.2.3"]
+        check("status prints the settled block", r.returncode == 0 and all(line in r.stdout.splitlines() for line in block), r.stdout + r.stderr)
+        notags = new_work(tmp, "notags")
+        layout(notags)
+        commit(notags, {}, "base")
+        must(notags, "push", "-q", "origin", "main")
+        r = run_tool(notags, "ai-path", "--status", env=env)
+        check("status with no origin tags prints none and zero-based next values", r.returncode == 0 and "highest-origin-tag: none" in r.stdout and "next-patch: ai-path-v0.0.1" in r.stdout, r.stdout + r.stderr)
+        ded, dsha = issue_repo(tmp, "dedicated")
+        r = run_tool(ded, "--for-issue", "251", env={**env, "FAKE_GH_MODE": "ok", "FAKE_GH_SHA": dsha})
+        check("for-issue answers dedicated on the sibling-shaped fixture", r.returncode == 0 and f"commit: {dsha}" in r.stdout and "ai-path: DEDICATED ai-path-v1.2.4 1.2.4" in r.stdout and "work-queue: UNKNOWN no-matching-origin-tag" in r.stdout, r.stdout + r.stderr)
+        bun, bsha = issue_repo(tmp, "bundled", bundled=True)
+        r = run_tool(bun, "--for-issue", "251", env={**env, "FAKE_GH_MODE": "ok", "FAKE_GH_SHA": bsha})
+        check("for-issue answers bundled for two work commits", r.returncode == 0 and "ai-path: BUNDLED ai-path-v1.2.3 1.2.3" in r.stdout, r.stdout + r.stderr)
+        r = run_tool(ded, "--for-issue", "251", env={**env, "FAKE_GH_MODE": "fail", "FAKE_GH_SHA": dsha})
+        check("for-issue prints gh-resolution-failed when gh fails", r.returncode == 0 and "UNKNOWN gh-resolution-failed" in r.stdout, r.stdout + r.stderr)
+        r = run_tool(ded, "--for-issue", "251", env={**env, "FAKE_GH_MODE": "nopr", "FAKE_GH_SHA": dsha})
+        check("for-issue prints no-commit-for-issue with no closing pull request", r.returncode == 0 and "UNKNOWN no-commit-for-issue" in r.stdout, r.stdout + r.stderr)
     print(f"{CHECKS[0] - len(FAILURES)} checks passed, {len(FAILURES)} failed")
     return 1 if FAILURES else 0
 if __name__ == "__main__":
