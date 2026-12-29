@@ -112,9 +112,11 @@ See that folder for the current workflow list.
 
 ## Release a version
 
-1. Bump `__version__` in `dev-tools/<tool>/<module>/__init__.py`.
-2. Move the version assertions in that tool's `tests/test.sh`.
-3. Tag `<tool>-v<version>` and push the tag.
+Run `python3 scripts/release_tool.py <tool> --bump patch` for a dry run.
+It prints the next number from origin tags only and changes nothing.
+Add `--execute` to update `__version__` and the `--version` test assertion, run the tool tests, commit, tag, and push the tag.
+Use `python3 scripts/release_tool.py --status` for every tool status.
+Use `python3 scripts/release_tool.py --for-issue <N>` for a per-issue release verdict.
 
 No skill changes. Skills install `@latest` and name no version, so a release never touches them.
 
