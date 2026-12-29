@@ -46,7 +46,7 @@ later change:
 **When NOT to use:**
 
 - You are about to build the work yourself in this session. Use `writing-plans`, which writes an execution plan with tasks.
-- The input is too big for one spec and no fit verdict exists. Use `intent-to-scopes` first.
+- The input is too big for one spec with no fit verdict. Use `intent-to-scopes` first.
 - You are asked what the work will cost, how long it will take, or who should do it. Sizing belongs to the people who do the work. This skill produces the technical scope they size from. A number written would be yours, not theirs.
 - One file, fix, no handoff.
 
