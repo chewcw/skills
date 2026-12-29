@@ -702,14 +702,18 @@ def cmd_move(args, dry):
         errors.die(f"'{to}' is not in the vocabulary (see: work-queue init --help)")
     tracker.get().preflight()
 
+    snapshot = tracker.get().get_issue(n)
+    if snapshot is None:
+        errors.envfail(f"could not read #{n}")
+
     # One precondition for every rung, separate from the evidence each rung demands.
     if to.startswith("agent:"):
-        gates.gate_answered(n)
-        gates.gate_kind(n)
-        gates.gate_priority(n)
+        gates.gate_answered(n, issue=snapshot)
+        gates.gate_kind(n, issue=snapshot)
+        gates.gate_priority(n, issue=snapshot)
 
     if to == "agent:spec":
-        gates.gate_scope(n)
+        gates.gate_scope(n, issue=snapshot)
         gates.gate_unblocked(n)
     elif to == "agent:plan":
         gates.gate_spec(spec, n, outside_reason)
@@ -721,8 +725,8 @@ def cmd_move(args, dry):
             errors.die(f"--reason is required to move to {to}")
 
     if labels.is_queue(to):
-        labels.apply_queue_label(n, to, dry)
-        labels.clear_assignees(n, dry)
+        labels.apply_queue_label(n, to, dry, known_labels=snapshot["labels"])
+        labels.clear_assignees(n, dry, assignees=snapshot["assignees"])
         if reason:
             tracker.get().post_comment(n, f"Moved to {to}: {reason}", dry)
     else:
