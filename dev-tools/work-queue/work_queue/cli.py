@@ -96,7 +96,7 @@ def cmd_init(args, dry):
     if present is None:
         errors.envfail("could not read the repo labels")
     configured = labels.extra_labels()
-    labels.ensure_labels(dry)
+    labels.ensure_labels(dry, repair=True)
     print("vocabulary ready: " + " ".join(labels.vocab_names()) + " ")
     ensured = set(labels.vocab_names()) | {name for name, _color, _desc in labels.STATE_VOCAB}
     for name in configured:
