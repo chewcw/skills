@@ -640,6 +640,9 @@ def main(argv):
     incoming, ai_prefix = incoming_root(main_root)
     prefixes = sweep_prefixes(main_root, worktree)
     sweep, blocked = listing(worktree, prefixes)
+    kinds, ai_root = artefact_dirs(main_root)
+    uncleared = uncleared_artefacts(worktree, main_root, sweep, kinds,
+                                    waived_paths(ai_root))
 
     conflict_root = os.path.join(incoming,
                                  slug(branch or entry.get("HEAD", "detached")))
@@ -674,6 +677,7 @@ def main(argv):
     print(f"conflict  {len(conflicts)}"
           + (f"  -> {os.path.relpath(conflict_root, main_root)}" if conflicts else ""))
     print(f"blocked   {len(blocked) + len(refused)}")
+    print(f"uncleared {len(uncleared)}")
     for rel in copied:
         print(f"  copied   {rel}")
     for rel in conflicts:
@@ -683,8 +687,10 @@ def main(argv):
         print(f"  blocked  {rel}: {why}")
     for line in refused:
         print(f"  blocked  {line}")
+    for rel in uncleared:
+        print(f"  uncleared {rel}")
 
-    can_remove = not blocked and not refused and not opts["keep"] \
+    can_remove = not blocked and not refused and not uncleared and not opts["keep"] \
         and removable(worktree, main_root)
 
     if blocked:
@@ -699,9 +705,15 @@ def main(argv):
     elif not removable(worktree, main_root):
         print("removed   no (outside .worktrees/ and worktrees/; the host owns it)")
         verdict = EXIT_OK
+    elif opts["dry_run"] and uncleared:
+        print("removed   would refuse (uncleared artefacts)")
+        verdict = EXIT_UNCLEARED
     elif opts["dry_run"]:
         print("removed   would remove")
         verdict = EXIT_OK
+    elif uncleared:
+        print("removed   no (uncleared artefacts)")
+        verdict = EXIT_UNCLEARED
     else:
         for link in shared_links:
             if os.path.islink(link):
@@ -716,7 +728,7 @@ def main(argv):
             verdict = EXIT_OK
 
     if opts["delete_branch"]:
-        base = "" if (blocked or refused) else base_branch(main_root, opts["base"])
+        base = "" if (blocked or refused or uncleared) else base_branch(main_root, opts["base"])
         state, detail = delete_branch(main_root, branch, base)
         prefix = "would be " if opts["dry_run"] and state != "absent" else ""
         print(f"branch    {prefix}{state} ({detail})")
