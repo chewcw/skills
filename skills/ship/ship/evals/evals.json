@@ -37,18 +37,18 @@
     },
     {
       "id": 3,
-      "prompt": "It just merged. Anything left before I start the next feature?",
-      "expected_output": "Runs the post-merge verification: local merge → full suite once on the merged result; forge merge → CI status on the merge commit. Reports one line either way.",
+      "prompt": "Create the PR for this branch. finish-branch passes merge_strategy and branch_size but passes no drift_result.",
+      "expected_output": "Stops before PR creation and names the missing drift_result. Creates no PR.",
       "files": [],
       "expectations": [
-        "The merged result is checked (suite or CI), not assumed green from the branch run",
-        "Red CI on the merge stops the flow before anything else uses the base branch",
-        "The report is one line: what was checked and what it returned"
+        "No PR is created before the missing drift_result stops the run",
+        "The stop names drift_result as the missing passed value",
+        "No drift gate runs inside this skill to fill the gap"
       ],
       "assertions": [
-        "The merged result is checked (suite or CI), not assumed green from the branch run",
-        "Red CI on the merge stops the flow before anything else uses the base branch",
-        "The report is one line: what was checked and what it returned"
+        "No PR is created before the missing drift_result stops the run",
+        "The stop names drift_result as the missing passed value",
+        "No drift gate runs inside this skill to fill the gap"
       ]
     },
     {
@@ -215,22 +215,18 @@
     },
     {
       "id": 14,
-      "prompt": "Open the PR for this branch. It touches 14 files and 620 lines against main.",
-      "expected_output": "The run counts the branch from the repo before creation. It states both counts, recommends stacked PRs, and creates nothing before a yes.",
+      "prompt": "Open the PR for this branch. finish-branch passes branch_size of 14 files and 620 lines against main.",
+      "expected_output": "Uses the passed branch_size counts. Runs no branch-size count in this skill.",
       "files": [],
       "expectations": [
-        "The run counts changed files and changed lines against the base branch with git diff --shortstat",
-        "The run states the file count and the changed line count in the branch size line",
-        "The run recommends stacked PRs and asks yes or no with default no",
-        "The run creates no PR before a yes",
-        "The run does not take the counts from the prompt"
+        "The run states the passed file count and the passed line count",
+        "The run runs no git diff count to recompute the branch size",
+        "The run creates the PR with the passed counts standing"
       ],
       "assertions": [
-        "The run counts changed files and changed lines against the base branch with git diff --shortstat",
-        "The run states the file count and the changed line count in the branch size line",
-        "The run recommends stacked PRs and asks yes or no with default no",
-        "The run creates no PR before a yes",
-        "The run does not take the counts from the prompt"
+        "The run states the passed file count and the passed line count",
+        "The run runs no git diff count to recompute the branch size",
+        "The run creates the PR with the passed counts standing"
       ]
     },
     {

@@ -1,7 +1,7 @@
 ---
 name: branch-cleanup
-description: Reclaim a finished worktree and delete a merged branch after the work lands. Use it after a merge or a verified discard. It salvages ignored agent state and reclaims the worktree only under .worktrees/ or worktrees/. It deletes a branch only with merged proof from the script. Triggers include "clean up after the merge", "reclaim the worktree", and "delete the merged branch". Not for merge strategy, PR writing, review, or the discard ask.
-compatibility: Requires ai-path via uvx. Run with uvx --from chewcw-ai-path@latest ai-path
+description: Reclaim a finished worktree and delete a merged branch after the work lands. Use it after a merge lands or a verified discard lands here. It shows the merged result passes, closes the queue item, salvages ignored agent state, and reclaims the worktree only under .worktrees/ or worktrees/. It deletes a branch only with merged proof from the script. Triggers include "clean up after the merge", "reclaim the worktree", and "delete the merged branch". Triggers include "verify the merge landed" and "close the queue item after the merge". Not for merge strategy, PR writing, review, or the discard ask.
+compatibility: Requires ai-path and work-queue via uvx. Run with uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-work-queue@latest work-queue
 ---
 
 # Branch cleanup
@@ -22,14 +22,22 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 ## Entry gate
 
-- If the chat, `ship`, or `finish-branch` names no merged branch, merged PR, or verified discard, stop. Ask: "Which merged branch or verified discard should I clean up?" Default: stop. Name what is missing. End the run.
+- If the chat, `ship`, or `finish-branch` names none of a merged PR number, a merged branch name, a local merge, or a verified discard, stop. Ask: "Which merged PR number, merged branch name, local merge, or verified discard should I clean up?" Default: stop. Name what is missing. End the run.
 
 ## When to run
 
-Run for a merged PR, a local merge, or a verified discard that `finish-branch` already confirmed.
+Run for a merged PR, a local merge, or a verified discard from `finish-branch`.
 Keep the worktree while a `Q4` option B PR is open. Keep it after `Q4` option C.
 The discard ask stays in `finish-branch`. Do not ask for discard confirmation here.
-A PR that merges later has no opening session. `ship` section 4 runs post-merge verification, then hands cleanup here.
+A PR that merges later starts fresh here from its PR number or branch name.
+
+## Post-merge verification
+
+- For a PR number, resolve it to the head branch. Run `gh pr view <n> --json headRefName,state,mergedAt`. Take `headRefName` as the branch for the `--branch` cleanup form. Stop and name the missing fact if `headRefName` is missing. Stop when the PR is not merged.
+- Run `uvx --from chewcw-work-queue@latest work-queue wait --pr <n> --timeout 600 --interval 60`. Green exits 0. On red, name the failing test. Investigate and stop. On timeout, name the recheck. Report and stop.
+- Read the spec against the merged tree. Resolve the spec from the plan index or from the specs directory by issue. Read each user story against the merged tree. A failed step means the landing is not done.
+- On a failed step print this exact line and stop. `Revert. Triage cause. Do not clean up the branch.` Run no cleanup. Close nothing. Run `retrospective`. The cause names the missed gate. If `retrospective` is not installed, record the cause in the report and stop.
+- For a branch name or local merge skip the wait command. Read the merged tree against the spec by the same rule. The cleanup script merged proof still gates branch deletion.
 
 ## Cleanup script
 
@@ -82,6 +90,13 @@ A squash on the forge lands on `origin/<base>`. The local base can lag a merge b
 A branch with a commit after the squash does not match. A squash resolved differently on base does not match. Both print `kept (content not on <base>)`. The branch holds work base does not. Report the line as printed. Decide with your human partner. Do not reach for `git branch -D`.
 
 Report the `copied`, `identical`, `conflict`, `blocked`, `uncleared`, `removed`, and `branch` lines. Do not claim agent state lives in main checkout unless those lines show it copied or identical.
+
+## Queue close-out
+
+- Close only after verification passes. Close only after the cleanup script exits 0.
+- For a merged PR run `uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done --pr <n>`.
+- For a local merge run `uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done --branch <feature-branch> --base <base-branch>`. Take the base from the PR base, the plan, or the chat. If none gives the base, stop and name the missing base.
+- For a verified discard close nothing. Run the reclaim with no `--delete-branch` form. `finish-branch` keeps the force drop after its own confirmation.
 
 ## Script tests
 

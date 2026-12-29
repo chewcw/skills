@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Produce the shipping artifacts for finished work. These are the PR description from the commit range, the changelog entry, and the release notes. Verify the merge landed green. Hand cleanup to branch-cleanup. Use it when a PR is about to be created (finish-branch option 2). Use it when the user says "open the PR", "write the release notes", or "ship it". Use it when someone asks for a changelog entry or the changelog for a feature, or after a merge to verify. It owns the changelog, the PR description, and the release notes. The tag, publish, and deploy belong to release.
+description: Produce the shipping artifacts for finished work. These are the PR description from the commit range, the changelog entry, and the release notes. Use it when a PR is about to be created (finish-branch option 2). Use it when the user says "open the PR", "write the release notes", or "ship it". Use it when someone asks for a changelog entry or the changelog for a feature. It owns the changelog, the PR description, and the release notes. The tag, publish, and deploy belong to release.
 compatibility: Requires work-queue and ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
@@ -48,20 +48,7 @@ Render the core fields with `uvx --from chewcw-skill-msg@latest skill-msg render
 Fill the fields from repo evidence. Keep creation command unchanged.
 Append each conditional section after the rendered core when its trigger holds. Section 1b carries the evidence rules.
 
-Run the drift gate before PR creation.
-
-1. Resolve the spec file from the plan index `spec:` field. Call that index file `<plan-index-file>`. With no plan, resolve the spec file that names this issue in the specs directory.
-2. Refresh the target. Run `git fetch origin <base-branch>` when `origin` exists. The target ref is `origin/<base-branch>` after that run. Without that run, the target ref is `<base-branch>`. The `<base-branch>` is the `--base` value in the create command.
-3. Run `uvx --from chewcw-artefact@latest artefact spec drift <spec-file> --target <target-ref>`. When a plan index resolved the spec, add `--plan-index <plan-index-file>`. With no plan, omit `--plan-index`.
-4. On exit 1, stop. Do not create the PR. Leave the branch in place.
-5. On exit 0, continue. A `CLASS: unverified` result proceeds. Name the class in the PR report.
-
-With no passed `branch_size`, count the branch before creation. Run `git diff --shortstat <base-branch>..HEAD`.
-Say: "Branch size: <files> files, <lines> changed lines."
-With a passed `branch_size`, say that counts line and ask nothing.
-Above 10 files or 400 lines, run `stacked-prs` with `<base-branch>` first.
-On yes, stop here. `stacked-prs` owns the split and handoff.
-On no, create below. With no `stacked-prs` skill, say the recommendation, name the skill, and create below.
+Finish-branch passes `merge_strategy`, `branch_size`, and `drift_result`. A missing value stops this skill before PR creation. Name the missing value and stop. This skill runs no drift gate and no branch-size count.
 
 Create with:
 
@@ -183,46 +170,15 @@ git diff <base>..HEAD | grep -iE "api[_-]?key|secret|token|password" || true
 
 A hit stops the push. Delete the secret, clean history for that file, and scan.
 
-## 4. Post-Merge: verify, then pass cleanup to branch-cleanup
-
-Merge ends branch, not only the review. This section owns post-merge verification and the revert path. `branch-cleanup` owns workspace cleanup.
-
-**Read spec against main first.** Read each user story against the merged tree. A failed step means the landing is not done.
-
-    Revert. Triage cause. Do not clean up the branch.
-
-Say that line and stop. A revert with no follow-up leaves the issue closed at `done`. Run `retrospective`, because the cause names the missed gate. The reopen route under `## A revert` is printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
-
-Verify the merged result:
-
-```bash
-uvx --from chewcw-work-queue@latest work-queue wait --pr <n> --timeout 600 --interval 60
-```
-
-Green exits 0. Red names failing test. Investigate. Timeout names the recheck. Report and stop. Do not loop. Anything but a merged PR stops before the wait. Set the tool timeout above the wait timeout plus margin. Treat a killed tool call as a timeout.
-
-Say one line: "Merge reported. Run `branch-cleanup` for workspace cleanup." Stop.
-
-**If branch-cleanup is not installed**, run the vendored copy in this skill folder:
-
-```bash
-python3 <skill-directory>/scripts/cleanup_worktree.py --delete-branch "$WORKTREE_PATH"
-```
-
-Read the exit code first: 0 means swept, deleted, or left to the host. Exit 4 means uncommitted branch content. Exit 5 means a conflict outside the ai dirs. Exit 8 means uncleared artefacts and stops the run. Copy its `copied`, `identical`, `conflict`, `blocked`, and `uncleared` lines into the reply. Do not claim agent state lives in main checkout unless those lines show it copied or identical.
-
 ## Common Rationalizations
 
 | Excuse | Reality |
 |--------|---------|
 | "I remember what this feature is for" | You have session context. The PR reader does not. Write from the plan, spec, or issue. Same rule as `no-comments`. |
 | "I'll add the changelog entry later" | Later never carries the behavior language this merge taught you. Write it or not at all. |
-| "It merged, we're done" | A red merge commit poisons every branch that forks from it. Verify. |
 | "No bundle was found, so I'll offer to record one now" | This section attaches what exists and stops. The offer is `finish-branch` Step 4a, made while the branch holds the commit. |
 | "Merged means released" | Merging changes a branch. Releasing changes an environment. The `release` skill owns the second. |
-| "The branch is merged, so deleting it is safe" | Only when the merge is proved. Use the script's `--delete-branch`, not `git branch -D`. |
 
 ## Next skill
 
 - If the human asks for release: `release` - say you switch to that skill. It owns version, tag, publish, and deploy.
-- After a merge is reported: `branch-cleanup` - pass the merge result. It owns cleanup. This skill section 4 owns post-merge verification.
