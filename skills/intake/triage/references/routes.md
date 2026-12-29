@@ -22,7 +22,7 @@ Every issue opened without an `agent:` or `human:` label gets `human:triage` fro
 |---|---|---|
 | `agent:spec` | normal: a real request that needs a spec, or a draft spec that stopped before its gate | `move --issue N --to agent:spec` |
 | `agent:plan` | a **ready** spec already names this issue, e.g. an external PR against specced work | `move --issue N --to agent:plan` |
-| `intent` | too big for one spec | leave it at `human:triage`; a human runs `/skill:intent-to-scopes` with the issue as input |
+| `intent` | too big for one spec | leave it at `human:triage`; a human runs `/skill:intent-to-scopes` with the issue as the named source |
 | `human:info` | the report cannot be verified yet | `park --issue N --to human:info --reason "…"` |
 | `human:question` | the ask is a question with no answer yet | `park --issue N --to human:question --reason "…"` |
 | `agent:spec` or `agent:plan` | a landed change was reverted, and the cause picks the rung | `reopen` first, then `move --issue N --to <rung>` |

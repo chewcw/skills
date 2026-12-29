@@ -37,9 +37,9 @@ With no triage path, the local inbox capture is the default too.
 - **A human handed you a report.** That is a report, not your finding. `triage` routes it
   when it is installed. When it is not, verify the claim, then ask a person where it
   enters, because a route is a decision and this skill makes none.
-- **The idea is product-level with no boundary.** `intent-to-scopes` cuts it into slices
-  when it is installed. When it is not, the finding needs a boundary before anything else
-  can happen, so say that and stop.
+- **The input is too big for one spec.** `intent-to-scopes` names the source shape, gives a
+  fit verdict, then cuts it when it is installed. When it is not, the finding needs a boundary
+  before anything else can happen, so say that and stop.
 
 ## Rules
 
