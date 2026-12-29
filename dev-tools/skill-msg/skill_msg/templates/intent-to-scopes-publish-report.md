@@ -2,7 +2,8 @@
 description: Print the intent publish report.
 values:
   slug:
-    description: Intent slug
+    description: Full intent file line, or none for a doc-sourced run
+    optional: true
   epic_number:
     description: Epic issue number
   epic_title:
@@ -15,11 +16,22 @@ values:
   partial:
     description: Partial failure note
     optional: true
+  source:
+    description: Input source shape and origin
+  fit:
+    description: Fit verdict line with the three counts
 ---
 
-## Intent published
+## Split published
+
+**Source**  
+{{source}}
+
+**Fit verdict**  
+{{fit}}
+
 **Intent file**  
-`intent/{{slug}}.md` (read it with `ai-path get intent --name {{slug}}.md`)
+{{slug}}
 
 **Epic**  
 #{{epic_number}} — {{epic_title}}
@@ -28,7 +40,7 @@ values:
 - {{slices}}
 
 **Pick up next**  
-`grill-to-spec` on {{next_slice}}, after loading the intent file.
+`grill-to-spec` on {{next_slice}}.
 
 **Partial?**  
 {{partial}}

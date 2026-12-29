@@ -595,9 +595,16 @@ BLOCK
 )
 check "verdict renders standard shape" "$out" "$want"
 
-run render intent-to-scopes-publish-report --value slug=intent-x --value epic_number=9 --value epic_title=Payments --value slices='#10 Auth' --value next_slice=Auth --value partial='none'
+run render intent-to-scopes-publish-report --value source='doc .ai/reqs/payments.md' --value fit='FIT VERDICT: doc — outcomes 2, size 14 tasks, bounded 3 pieces' --value slug='`intent/intent-x.md` (read it with `ai-path get intent --name intent-x.md`)' --value epic_number=9 --value epic_title=Payments --value slices='#10 Auth' --value next_slice=Auth --value partial='none'
 want=$(cat <<'BLOCK'
-## Intent published
+## Split published
+
+**Source**  
+doc .ai/reqs/payments.md
+
+**Fit verdict**  
+FIT VERDICT: doc — outcomes 2, size 14 tasks, bounded 3 pieces
+
 **Intent file**  
 `intent/intent-x.md` (read it with `ai-path get intent --name intent-x.md`)
 
@@ -608,13 +615,16 @@ want=$(cat <<'BLOCK'
 - #10 Auth
 
 **Pick up next**  
-`grill-to-spec` on Auth, after loading the intent file.
+`grill-to-spec` on Auth.
 
 **Partial?**  
 none
 BLOCK
 )
 check "intent publish report renders standard shape" "$out" "$want"
+
+run render intent-to-scopes-publish-report --value fit='FIT VERDICT: doc — outcomes 2, size 14 tasks, bounded 3 pieces' --value epic_number=9 --value epic_title=Payments --value slices='#10 Auth' --value next_slice=Auth --value partial='none'
+contains "publish report refusal names source" "$err" "missing required value: source"
 
 run render triage-brief --value category=bug --value priority=normal --value route=agent:spec --value why='confirmed crash' --value issue_title='Crash on save' --value body_sketch='Outcome and boundary.'
 want=$(cat <<'BLOCK'
