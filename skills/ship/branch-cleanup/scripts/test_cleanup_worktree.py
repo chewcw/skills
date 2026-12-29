@@ -104,6 +104,13 @@ def write(path: Path, text: str):
     path.write_text(text)
 
 
+def write_sealed_plan(base: Path, name: str, body: str) -> str:
+    index = "---\nissue: 366\nspec: branch-cleanup-artefact-guard@2\n---\n" + body
+    write(base / ".ai" / "plans" / name / "00-index.md", index)
+    write(base / ".ai" / "plans" / name / "SEAL.sha256", "seal\n")
+    return index
+
+
 failures = []
 checks = [0]
 
@@ -140,13 +147,13 @@ def repo_case(fn):
 @repo_case
 def copies_ignored_state_and_removes_the_worktree(root, repo):
     wt = add_worktree(repo)
-    write(wt / ".ai" / "plans" / "x" / "00-index.md", "plan\n")
+    text = write_sealed_plan(wt, "x", "plan\n")
     result = run(str(wt), cwd=repo)
     check("exit 0", result.returncode == 0, result.stdout + result.stderr)
     check("plan copied to the main checkout",
-          (repo / ".ai" / "plans" / "x" / "00-index.md").read_text() == "plan\n")
+          (repo / ".ai" / "plans" / "x" / "00-index.md").read_text() == text)
     check("worktree removed", not wt.exists())
-    check("reported one copy", "copied    1" in result.stdout, result.stdout)
+    check("reported two copies", "copied    2" in result.stdout, result.stdout)
 
 
 @repo_case
@@ -176,14 +183,14 @@ def an_identical_file_is_counted_and_skipped(root, repo):
 def a_differing_file_lands_in_the_conflict_directory(root, repo):
     wt = add_worktree(repo)
     write(repo / ".ai" / "plans" / "x" / "00-index.md", "old\n")
-    write(wt / ".ai" / "plans" / "x" / "00-index.md", "new\n")
+    text = write_sealed_plan(wt, "x", "new\n")
     result = run(str(wt), cwd=repo)
     check("exit 0", result.returncode == 0, result.stdout + result.stderr)
     check("main copy still says old",
           (repo / ".ai" / "plans" / "x" / "00-index.md").read_text() == "old\n")
     incoming = repo / ".ai" / "_incoming" / "feat-a" / ".ai" / "plans" / "x" / "00-index.md"
     check("branch copy filed under _incoming",
-          incoming.exists() and incoming.read_text() == "new\n", str(incoming))
+          incoming.exists() and incoming.read_text() == text, str(incoming))
     check("conflict reported", "conflict .ai/plans/x/00-index.md" in result.stdout,
           result.stdout)
 
@@ -211,6 +218,8 @@ def a_tracked_modification_blocks_the_removal(root, repo):
     check("agent state still copied",
           (repo / ".ai" / "plans" / "x" / "00-index.md").exists())
     check("blocked file named", "src/a.js" in result.stdout, result.stdout)
+    check("uncleared plan named beside the block",
+          "uncleared .ai/plans/x/00-index.md" in result.stdout, result.stdout)
 
 
 @repo_case
@@ -226,7 +235,7 @@ def untracked_branch_content_blocks_the_removal(root, repo):
 @repo_case
 def the_branch_form_resolves_the_worktree(root, repo):
     wt = add_worktree(repo, "feat/x")
-    write(wt / ".ai" / "plans" / "y" / "00-index.md", "p\n")
+    write_sealed_plan(wt, "y", "p\n")
     result = run("--branch", "feat/x", cwd=repo)
     check("exit 0", result.returncode == 0, result.stdout + result.stderr)
     check("removed the worktree the branch names", not wt.exists())
@@ -242,7 +251,7 @@ def an_unknown_branch_is_an_error(root, repo):
 @repo_case
 def a_dry_run_writes_nothing(root, repo):
     wt = add_worktree(repo)
-    write(wt / ".ai" / "plans" / "x" / "00-index.md", "plan\n")
+    write_sealed_plan(wt, "x", "plan\n")
     result = run("--dry-run", str(wt), cwd=repo)
     check("exit 0", result.returncode == 0, result.stdout + result.stderr)
     check("worktree kept", wt.exists())
@@ -270,6 +279,62 @@ def a_second_run_copies_nothing(root, repo):
     check("nothing copied the second time",
           "copied    0" in again.stdout and "identical 1" in again.stdout,
           again.stdout)
+
+
+@repo_case
+def a_unique_spec_refuses_removal(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "specs" / "2026-01-01-x-design.md", "draft\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 8", result.returncode == 8, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+    check("uncleared count reported", "uncleared 1" in result.stdout, result.stdout)
+    check("uncleared path named",
+          "uncleared .ai/specs/2026-01-01-x-design.md" in result.stdout, result.stdout)
+    check("removal refused", "removed   no (uncleared artefacts)" in result.stdout,
+          result.stdout)
+    check("spec still salvaged to the main checkout",
+          (repo / ".ai" / "specs" / "2026-01-01-x-design.md").read_text() == "draft\n")
+
+
+@repo_case
+def the_run_after_a_refusal_clears_as_identical(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "specs" / "2026-01-01-x-design.md", "draft\n")
+    first = run(str(wt), cwd=repo)
+    check("first run exits 8", first.returncode == 8, first.stdout + first.stderr)
+    again = run(str(wt), cwd=repo)
+    check("second run exits 0", again.returncode == 0, again.stdout + again.stderr)
+    check("worktree removed on the second run", not wt.exists())
+
+
+@repo_case
+def a_published_spec_clears_the_guard(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "specs" / "2026-01-01-x-design.md",
+          "---\ntopic: x\nissue: 366\nspec_in: comment\n---\nbody\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("worktree removed", not wt.exists())
+
+
+@repo_case
+def a_spec_without_spec_in_refuses(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "specs" / "2026-01-01-x-design.md",
+          "---\ntopic: x\nissue: 366\n---\nbody\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 8", result.returncode == 8, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+
+
+@repo_case
+def a_unique_evidence_file_refuses(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "evidence" / "run.txt", "evidence\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 8", result.returncode == 8, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
 
 
 @repo_case
