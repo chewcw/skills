@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Behaviour tests for release_tool.py. Run: python3 scripts/test_release_tool.py"""
 from __future__ import annotations
+import importlib.util
 import os
 import subprocess
 import sys
@@ -93,6 +94,20 @@ def main():
         check("a local-only candidate tag never blocks execute", r.returncode == 0 and origin_has(local, "ai-path-v1.2.4"), r.stdout + r.stderr)
         r = run_tool(work, "nope", "--bump", "patch")
         check("an unknown tool exits 2 and lists valid names", r.returncode == 2 and "ai-path" in (r.stdout + r.stderr), r.stdout + r.stderr)
+        spec = importlib.util.spec_from_file_location("release_tool", SCRIPT)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        try:
+            mod.ensure_candidate_not_on_origin("ai-path-v1.2.4", ["ai-path-v1.2.3", "ai-path-v1.2.4"])
+            refuses = False
+        except Exception:
+            refuses = True
+        try:
+            mod.ensure_candidate_not_on_origin("ai-path-v1.2.4", ["ai-path-v1.2.3"])
+            accepts = True
+        except Exception:
+            accepts = False
+        check("origin candidate guard refuses existing and accepts absent", refuses and accepts, f"refuses={refuses} accepts={accepts}")
     print(f"{CHECKS[0] - len(FAILURES)} checks passed, {len(FAILURES)} failed")
     return 1 if FAILURES else 0
 if __name__ == "__main__":

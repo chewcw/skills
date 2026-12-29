@@ -76,6 +76,11 @@ def highest_origin(names, prefix):
     return best
 
 
+def ensure_candidate_not_on_origin(candidate_tag, origin_names):
+    if candidate_tag in origin_names:
+        raise ValueError(f"candidate tag already exists on origin: {candidate_tag}")
+
+
 def version_file(repo, row):
     return Path(repo) / "dev-tools" / row[0] / row[1] / "__init__.py"
 
@@ -168,10 +173,15 @@ def main(argv=None):
     except (RuntimeError, ValueError, OSError) as e:
         print(str(e), file=sys.stderr)
         return 2
+    tag = f"{row[0]}-v{format_version(candidate)}"
+    try:
+        ensure_candidate_not_on_origin(tag, names)
+    except ValueError as e:
+        print(str(e), file=sys.stderr)
+        return 2
     if not args.execute:
         print_plan(row, args.bump, highest, candidate, False)
         return 0
-    tag = f"{row[0]}-v{format_version(candidate)}"
     try:
         init_path.write_text(init_new)
         tst_path.write_text(test_new)
@@ -189,7 +199,12 @@ def main(argv=None):
         if existing:
             run_step(repo, "tag", "-d", tag)
         run_step(repo, "tag", tag)
-        run_step(repo, "push", "origin", tag)
+        commit_hash = run_step(repo, "rev-parse", "HEAD")
+        try:
+            run_step(repo, "push", "origin", tag)
+        except RuntimeError as e:
+            print(f"push failed for tag {tag} at commit {commit_hash}: {e}", file=sys.stderr)
+            return 2
     except RuntimeError as e:
         print(str(e), file=sys.stderr)
         return 2
