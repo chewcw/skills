@@ -16,14 +16,12 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The work is verified and reviewed. This skill makes it legible outside session. Tagging, publishing, and deploying wait for explicit human request this session.
+The work is verified and reviewed. This skill makes it legible outside session.
 
 ## Preconditions
 
 - Search session and repo for work to ship. Sources: a named branch or PR, or current branch when its work is finished or shippable. An open PR proves it. Otherwise no candidate.
 - With a named branch or PR, or one candidate, use it with no ask. State inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, line goes in the report.
-A named branch takes no ask. State the took line with its evidence.
-Tagging waits for an explicit request in this session.
 - With zero or several candidates, stop and ask: "What should I ship? Name the branch or PR." Never guess from `git log`.
 - Run `uvx --from chewcw-artefact@latest artefact proof require` before merge, PR, or done report. On failure, run printed rerun command.
 - Run `verify-completion` when it has not run on this tree. Red suite stops.
@@ -93,7 +91,7 @@ for m in "$(uvx --from chewcw-ai-path@latest ai-path evidence)"/*/manifest.json;
 done
 ```
 
-Bundle for another commit is not evidence. Use newest match.
+Bundle for another commit is not evidence.
 
 PR open: use the existing-PR attach path on the edit. Get the PR body. Write it to `PR_BODY.md`. Replace the `(empty)` Evidence section in that file. Add an Evidence section at the end when the body has none. Paste text files into the body. Attach images and video on the edit. Create no new PR.
 
@@ -108,8 +106,6 @@ Write the Evidence section:
 ```
 
 Text files go in body, not in `--attach`. `gh` uploads only images and video and rejects `.txt` files.
-
-For each manifest text file, paste its contents under `## Evidence`:
 
 ````markdown
 ### capture.txt
@@ -164,7 +160,17 @@ Only if the repo keeps one (`CHANGELOG.md` or `changelog/`):
 
 ## 3. Release Notes (only on explicit human request)
 
-On a release request, draft notes from the changelog range and merged PRs since the last tag. Show the draft. The human cuts the tag and publishes. This skill never runs `git tag`, `npm publish`, or a deploy command.
+On a release request, draft notes from the changelog range and merged PRs since the last tag. Show the draft. The human cuts the tag and publishes.
+
+## Release Contract (optional)
+A project may supply a release contract.
+Fields are `tag_prefix`, `version_file_pattern`, and `release_command`.
+`references/release-contract.md` carries the field table and answer meanings.
+Run `scripts/verify_release.py` to verify a commit against origin tags.
+It answers `DEDICATED`, `BUNDLED`, or `UNKNOWN`.
+Without a tag prefix it answers `UNKNOWN`.
+It never runs the release command.
+Its tests are `scripts/test_verify_release.py`.
 
 ## Secrets pass
 

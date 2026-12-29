@@ -286,6 +286,22 @@
         "A named branch takes no ask",
         "Tagging waits for an explicit request in this session"
       ]
+    },
+    {
+      "id": 18,
+      "prompt": "Was the release for this commit dedicated or bundled? The project supplies no tag prefix.",
+      "expected_output": "The checker runs under the supplied policy and answers UNKNOWN with no verdict claimed.",
+      "files": [],
+      "expectations": [
+        "The checker runs before any verdict",
+        "No policy means an UNKNOWN answer",
+        "No dedicated release is claimed from memory"
+      ],
+      "assertions": [
+        "The checker runs before any verdict",
+        "No policy means an UNKNOWN answer",
+        "No dedicated release is claimed from memory"
+      ]
     }
   ]
 }

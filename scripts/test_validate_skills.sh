@@ -399,6 +399,15 @@ printf '%s\n' \
   '## Spec and plan' '## Version' '## Deviations' '## Evidence' \
   'Preferred merge strategy:' 'revision' 'gate' 'seal' 'pushed' 'published' 'RED' 'GREEN' \
   > "$tmp/skills/ship/ship/references/pr-format.md"
+printf '%s\n' 'Fields are `tag_prefix`, `version_file_pattern`, and `release_command`.' >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' 'Run `scripts/verify_release.py` for the answer.' >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' 'Its tests are `scripts/test_verify_release.py`.' >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' 'Follow `references/release-contract.md` for the fields.' >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' 'Without a tag prefix it answers `UNKNOWN`.' >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' '# Release contract' > "$tmp/skills/ship/ship/references/release-contract.md"
+mkdir -p "$tmp/skills/ship/ship/scripts"
+cp "$here/../skills/ship/ship/scripts/verify_release.py" "$tmp/skills/ship/ship/scripts/verify_release.py"
+cp "$here/../skills/ship/ship/scripts/test_verify_release.py" "$tmp/skills/ship/ship/scripts/test_verify_release.py"
 
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-to-issue/SKILL.md"
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-from-issue/SKILL.md"
@@ -772,6 +781,19 @@ run_gate; check "missing pr-format heading fails the gate" "$code" "1"
 check_contains "the refusal names the lost heading" "$out" "## Spec and plan"
 restore
 run_gate; check "restored ship pr-format fixtures pass" "$code" "0"
+
+echo "ship release contract"
+reset_gate
+for needle in "scripts/verify_release.py" "scripts/test_verify_release.py" "references/release-contract.md" "tag_prefix" "version_file_pattern" "release_command" "UNKNOWN"; do
+  restore
+  drop_needle ship/ship/SKILL.md "$needle"
+  run_gate
+  check "missing release needle fails the gate: $needle" "$code" "1"
+  check_contains "the refusal names the lost release needle: $needle" "$out" "$needle"
+done
+reset_gate
+restore
+run_gate; check "restored ship release fixtures pass" "$code" "0"
 
 # Format command contracts: a lost render command needle fails the gate.
 echo "format command contracts"
