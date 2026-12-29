@@ -71,6 +71,11 @@ def bundled_fixture(root):
         ("a", {"work-a.txt": "a\n"}, "slice a work", None),
         ("b", {"work-b.txt": "b\n"}, "slice b work", None),
         ("r", {"VERSION": "1.1.0\n"}, "release both slices", "rel-v1.1.0")])
+def local_only_fixture(root):
+    work = new_work(root, "localonly")
+    sha = commit(work, {"VERSION": "1.0.0\n"}, "base")
+    must(work, "tag", "rel-v1.0.0")
+    return work, sha
 def main():
     with tempfile.TemporaryDirectory(prefix="verify-release-") as tmp:
         work, shas = dedicated_fixture(tmp)
@@ -82,6 +87,21 @@ def main():
         bwork, bshas = bundled_fixture(tmp)
         r = run_checker(bwork, "--commit", bshas["a"], "--tag-prefix", "rel-v")
         check("two work commits answer bundled", r.returncode == 0 and first_line(r) == "BUNDLED rel-v1.1.0 1.1.0" and "range-commits: 2" in r.stdout, r.stdout + r.stderr)
+        r = run_checker(work, "--commit", shas["rb"], "--tag-prefix", "rel-v")
+        check("the release commit answers dedicated", r.returncode == 0 and first_line(r) == "DEDICATED rel-v1.2.0 1.2.0", r.stdout + r.stderr)
+        must(work, "tag", "rel-v9.9.9", shas["b"])
+        r = run_checker(work, "--commit", shas["b"], "--tag-prefix", "rel-v")
+        check("a local-only tag never wins", r.returncode == 0 and first_line(r) == "DEDICATED rel-v1.2.0 1.2.0" and "9.9.9" not in r.stdout, r.stdout + r.stderr)
+        r = run_checker(work, "--commit", shas["b"])
+        check("no policy answers unknown", r.returncode == 0 and first_line(r) == "UNKNOWN no-project-policy", r.stdout + r.stderr)
+        r = run_checker(work, "--commit", shas["b"], "--tag-prefix", "other-v")
+        check("a wrong prefix answers unknown", r.returncode == 0 and first_line(r) == "UNKNOWN no-matching-origin-tag", r.stdout + r.stderr)
+        unreleased = commit(work, {"work-c.txt": "c\n"}, "unreleased work")
+        r = run_checker(work, "--commit", unreleased, "--tag-prefix", "rel-v")
+        check("unreleased work answers unknown", r.returncode == 0 and first_line(r) == "UNKNOWN no-matching-origin-tag", r.stdout + r.stderr)
+        lwork, lsha = local_only_fixture(tmp)
+        r = run_checker(lwork, "--commit", lsha, "--tag-prefix", "rel-v")
+        check("a local-only tag alone answers unknown", r.returncode == 0 and first_line(r) == "UNKNOWN no-matching-origin-tag", r.stdout + r.stderr)
     print(f"{CHECKS[0] - len(FAILURES)} checks passed, {len(FAILURES)} failed")
     return 1 if FAILURES else 0
 if __name__ == "__main__":
