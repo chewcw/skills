@@ -7,6 +7,7 @@ read-back checks possible: a write that silently missed is reported, not assumed
 from . import artefacts, errors, tracker
 
 import os
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -268,18 +269,64 @@ def claim_age_hours(started):
     return (now - when).total_seconds() / 3600.0
 
 
-def apply_queue_label(n, target, dry):
+def _swap_poll(n, add, remove):
+    """The landed labels, or None after 5 reads, 1 second apart."""
+    for attempt in range(5):
+        issue = tracker.get().get_issue(n)
+        if issue is not None:
+            landed = issue["labels"]
+            if set(add) <= set(landed) and not (set(remove) & set(landed)):
+                return landed
+        if attempt < 4:
+            time.sleep(1)
+    return None
+
+
+def swap_labels(n, add, remove, dry, known_labels=None):
+    """One combined edit, a polled read-back, and one retry.
+
+    `known_labels` is the pre-write label list when the caller holds one.
+    It trims the edit to labels that still need to move.
+    """
+    if known_labels is not None:
+        add = [name for name in add if name not in known_labels]
+        remove = [name for name in remove if name in known_labels]
+    if not add and not remove:
+        return
+    if dry:
+        tracker.get().edit_labels(n, add, remove, True)
+        return
+    result = tracker.get().edit_labels(n, add, remove, False)
+    if _swap_poll(n, add, remove) is not None:
+        return
+    result = tracker.get().edit_labels(n, add, remove, False)
+    if _swap_poll(n, add, remove) is not None:
+        return
+    actual = labels_of(n) or "unreadable"
+    code = result.returncode if result is not None else "none"
+    text = ""
+    if result is not None:
+        lines = (result.stderr or "").strip().splitlines()
+        text = lines[0] if lines else "gh printed nothing on stderr"
+    errors.drift(
+        f"labels on #{n} did not land: want +" + ",".join(add)
+        + " -" + ",".join(remove) + f", got {actual}; gh exit {code}: {text}"
+    )
+
+
+def apply_queue_label(n, target, dry, known_labels=None):
     ensure_labels(dry)
-    add_label(n, target, dry)
+    if known_labels is None:
+        issue = tracker.get().get_issue(n)
+        if issue is None:
+            errors.drift(f"could not read back the labels of #{n}")
+        known_labels = issue["labels"]
+    remove = [
+        name for name in vocab_names()
+        if is_queue(name) and name != target and name in known_labels
+    ]
+    swap_labels(n, [target], remove, dry, known_labels=known_labels)
     if dry:
         print(f"#{n} → {target} (dry run)")
         return
-    current = labels_of(n)
-    if current is None:
-        errors.drift(f"could not read back the labels of #{n}")
-    for name in vocab_names():
-        if not is_queue(name) or name == target:
-            continue
-        if has_label(current, name):
-            remove_label(n, name, dry)
     print(f"#{n} → {target}")
