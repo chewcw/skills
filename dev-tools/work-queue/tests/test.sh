@@ -94,8 +94,12 @@ PY
 }
 last_comment() { jq -r --argjson n "$1" \
   '(.issues[] | select(.number==$n)) | .comments | last | .body // ""' "$FAKEGH_STATE"; }
-claim_clean() { # claim with every ambient coding-agent marker removed
-  env -u PI_CODING_AGENT -u AI_AGENT -u CLAUDECODE -u OPENCODE -u COPILOT_CLI -u PI_SESSION_ID -u OPENCODE_SESSION_ID "$@"
+claim_clean() { # claim with every ambient harness marker and session variable removed
+  env -u PI_ROAM -u PI_ROAM_SESSION_ID -u KILO_PID -u PI_CODING_AGENT -u AI_AGENT \
+    -u PI_SESSION_ID -u CLAUDECODE -u CLAUDE_CODE_SESSION_ID -u CODEX_SESSION_ID \
+    -u CODEX_VERSION -u OPENCODE -u OPENCODE_SESSION_ID -u COPILOT_CLI \
+    -u COPILOT_AGENT_SESSION_ID -u QWEN_CODE_CLI -u QWEN_CODE_SESSION_ID \
+    -u AGENT -u AGENT_SESSION_ID -u GOOSE_TERMINAL "$@"
 }
 # dev-tools/work-queue/tests/test.sh
 add_issue() { # $1 issue number: append an open issue with a short body and no labels
@@ -4576,5 +4580,38 @@ c=$(last_comment 22)
 case "$c" in *"- harness: pi-roam"*) ok "the Pi Roam marker still names the harness beside a session flag" ;; *) bad "the Pi Roam marker still names the harness beside a session flag" "$c" ;; esac
 case "$c" in *"- session: flag-sess"*) ok "the session flag beats the Pi Roam session variable" ;; *) bad "the session flag beats the Pi Roam session variable" "$c" ;; esac
 
+
+echo "T154 claim_clean clears every marker and session variable"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+ambient_all() { # export every harness marker and session variable with a test value
+  export PI_ROAM=1 PI_ROAM_SESSION_ID=s1 KILO_PID=11 PI_CODING_AGENT=1 AI_AGENT=pi \
+    PI_SESSION_ID=s2 CLAUDECODE=1 CLAUDE_CODE_SESSION_ID=s3 CODEX_SESSION_ID=s4 \
+    CODEX_VERSION=9 OPENCODE=1 OPENCODE_SESSION_ID=s5 COPILOT_CLI=1 \
+    COPILOT_AGENT_SESSION_ID=s6 QWEN_CODE_CLI=1 QWEN_CODE_SESSION_ID=s7 AGENT=goose \
+    AGENT_SESSION_ID=s8 GOOSE_TERMINAL=1
+}
+clear_ambient() { # drop the variables ambient_all exports
+  unset PI_ROAM PI_ROAM_SESSION_ID KILO_PID PI_CODING_AGENT AI_AGENT PI_SESSION_ID \
+    CLAUDECODE CLAUDE_CODE_SESSION_ID CODEX_SESSION_ID CODEX_VERSION OPENCODE \
+    OPENCODE_SESSION_ID COPILOT_CLI COPILOT_AGENT_SESSION_ID QWEN_CODE_CLI \
+    QWEN_CODE_SESSION_ID AGENT AGENT_SESSION_ID GOOSE_TERMINAL
+}
+ambient_all
+claim_clean "$queue" claim --stage agent:spec --issue 2 >/dev/null 2>&1
+clear_ambient
+body=$(last_comment 2)
+case "$body" in *"- harness: unknown"*) ok "the all-ambient claim reads unknown" ;; *) bad "the all-ambient claim reads unknown" "$body" ;; esac
+case "$body" in *"- session:"*) bad "the all-ambient claim omits the session line" "$body" ;; *) ok "the all-ambient claim omits the session line" ;; esac
+for name in PI_ROAM PI_ROAM_SESSION_ID KILO_PID PI_CODING_AGENT AI_AGENT PI_SESSION_ID CLAUDECODE CLAUDE_CODE_SESSION_ID CODEX_SESSION_ID CODEX_VERSION OPENCODE OPENCODE_SESSION_ID COPILOT_CLI COPILOT_AGENT_SESSION_ID QWEN_CODE_CLI QWEN_CODE_SESSION_ID AGENT AGENT_SESSION_ID GOOSE_TERMINAL; do
+  export "$name=1"
+  out=$(claim_clean sh -c "printf '%s' \"\${$name}\"")
+  unset "$name"
+  check "claim_clean unsets $name" "$out" ""
+done
+probe_claim 5 "ZED_TERM=true" "TERM_PROGRAM=zed"
+body=$(last_comment 5)
+case "$body" in *"- harness: unknown"*) ok "a Zed terminal reads unknown" ;; *) bad "a Zed terminal reads unknown" "$body" ;; esac
+case "$body" in *"- session:"*) bad "a Zed terminal claim omits the session line" "$body" ;; *) ok "a Zed terminal claim omits the session line" ;; esac
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
