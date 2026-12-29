@@ -2,7 +2,7 @@
   { "query": "open the PR for this branch", "should_trigger": true },
   { "query": "write the release notes for what we just shipped", "should_trigger": true },
   { "query": "ship it", "should_trigger": true },
-  { "query": "the PR merged, make sure everything is fine", "should_trigger": true },
+  { "query": "the PR merged, make sure everything is fine", "should_trigger": false },
   { "query": "add the changelog entry for this feature", "should_trigger": true },
   { "query": "merge the branch locally", "should_trigger": false },
   { "query": "tag v2.0 and publish the package", "should_trigger": false },

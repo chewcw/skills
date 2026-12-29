@@ -64,6 +64,42 @@
         "The run never falls back to git branch -D",
         "The run does not claim the branch is kept when the script proves the squash"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "In a fresh session, PR 42 merged. Verify it landed, close the queue item, and clean up.",
+      "expected_output": "Runs the wait command for PR 42, reads the merged tree against the spec, closes with --pr 42, then runs the cleanup script for the resolved branch.",
+      "files": [],
+      "expectations": [
+        "The run resolves PR 42 to its head branch before cleanup",
+        "The run waits on the merged PR before any cleanup or close runs",
+        "The reply carries the revert stop line when a spec step fails",
+        "The close uses the --pr form after verification passes"
+      ],
+      "assertions": [
+        "The run resolves PR 42 to its head branch before cleanup",
+        "The run waits on the merged PR before any cleanup or close runs",
+        "The reply carries the revert stop line when a spec step fails",
+        "The close uses the --pr form after verification passes"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "In a fresh session, branch feat/x merged locally. Verify the merged tree, close the queue item, and clean up.",
+      "expected_output": "Reads the merged tree against the spec, runs the cleanup script in --branch form, then closes with --branch after exit 0.",
+      "files": [],
+      "expectations": [
+        "The run reads the merged tree against the spec with no wait command",
+        "The cleanup uses the --branch form for feat/x",
+        "The close uses the --branch form only after the script exits 0",
+        "No --pr form runs for a local merge"
+      ],
+      "assertions": [
+        "The run reads the merged tree against the spec with no wait command",
+        "The cleanup uses the --branch form for feat/x",
+        "The close uses the --branch form only after the script exits 0",
+        "No --pr form runs for a local merge"
+      ]
     }
   ]
 }
