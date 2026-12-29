@@ -338,6 +338,71 @@ def a_unique_evidence_file_refuses(root, repo):
 
 
 @repo_case
+def a_sealed_plan_clears_the_guard(root, repo):
+    wt = add_worktree(repo)
+    write_sealed_plan(wt, "x", "plan\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("worktree removed", not wt.exists())
+
+
+@repo_case
+def a_plan_without_a_seal_refuses(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "plans" / "x" / "00-index.md",
+          "---\nissue: 366\nspec: branch-cleanup-artefact-guard@2\n---\nplan\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 8", result.returncode == 8, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+
+
+@repo_case
+def a_waived_manifest_listing_clears(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "evidence" / "run.txt", "evidence\n")
+    write(repo / ".ai" / "waived-artefacts.txt",
+          "# waived by a human\n\n.ai/evidence/run.txt\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("worktree removed", not wt.exists())
+
+
+@repo_case
+def a_commented_manifest_line_does_not_clear(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "evidence" / "run.txt", "evidence\n")
+    write(repo / ".ai" / "waived-artefacts.txt", "# .ai/evidence/run.txt\n")
+    result = run(str(wt), cwd=repo)
+    check("exit 8", result.returncode == 8, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+
+
+@repo_case
+def a_dry_run_refuses_on_uncleared_artefacts(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "specs" / "2026-01-01-x-design.md", "draft\n")
+    result = run("--dry-run", str(wt), cwd=repo)
+    check("exit 8", result.returncode == 8, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+    check("nothing copied", not (repo / ".ai" / "specs").exists())
+    check("would refuse reported",
+          "removed   would refuse (uncleared artefacts)" in result.stdout, result.stdout)
+
+
+@repo_case
+def keep_worktree_reports_uncleared_and_exits_zero(root, repo):
+    wt = add_worktree(repo)
+    write(wt / ".ai" / "specs" / "2026-01-01-x-design.md", "draft\n")
+    result = run("--keep-worktree", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+    check("uncleared path named",
+          "uncleared .ai/specs/2026-01-01-x-design.md" in result.stdout, result.stdout)
+    check("state copied",
+          (repo / ".ai" / "specs" / "2026-01-01-x-design.md").exists())
+
+
+@repo_case
 def without_uvx_the_run_fails_naming_uvx(root, repo):
     wt = add_worktree(repo)
     write(wt / ".ai" / "sdd" / "p" / "ledger.md", "task 1 complete\n")
@@ -704,7 +769,18 @@ def main():
                     an_empty_branch_does_not_crash_the_patch_id_lookup,
                     a_squash_on_the_remote_with_a_stale_local_base_is_deleted,
                     a_branch_merged_nowhere_with_a_stale_base_is_told_to_pull,
-                    an_unmerged_branch_is_kept]:
+                    an_unmerged_branch_is_kept,
+                    a_unique_spec_refuses_removal,
+                    the_run_after_a_refusal_clears_as_identical,
+                    a_published_spec_clears_the_guard,
+                    a_spec_without_spec_in_refuses,
+                    a_sealed_plan_clears_the_guard,
+                    a_plan_without_a_seal_refuses,
+                    a_unique_evidence_file_refuses,
+                    a_waived_manifest_listing_clears,
+                    a_commented_manifest_line_does_not_clear,
+                    a_dry_run_refuses_on_uncleared_artefacts,
+                    keep_worktree_reports_uncleared_and_exits_zero]:
         case_fn()
     print()
     if failures:
