@@ -1,6 +1,6 @@
 ---
 name: finish-branch
-description: Use this skill when a feature branch holds finished work and you must decide what happens to it next. The choices are merge it into main, push it and open a PR, keep the branch, or get rid of it. Then tidy up the branch or worktree. Triggers include "the feature is done", "merge it into main", "get rid of it", "it didn't pan out", and "clean up after yourself". Not for writing a commit message, a PR description, or release notes. Not for reviewing a diff.
+description: Use this skill when a feature branch holds finished work and you must decide what happens to it next. The choices are merge it into main, push it and open a PR, keep the branch, or get rid of it. Triggers include "the feature is done", "merge it into main", "get rid of it", and "it didn't pan out". Not for writing a commit message, a PR description, or release notes. Not for reviewing a diff. Not for cleanup after a merge.
 compatibility: Requires work-queue and ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
@@ -18,7 +18,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 ## Overview
 
-**Core principle:** Verify tests → Detect environment → Present options → Execute choice → Clean up.
+**Core principle:** Verify tests → Detect environment → Present options → Execute choice.
 
 **Announce at start:** "I'm using the finish-branch skill to complete this work."
 
@@ -40,17 +40,16 @@ Run the suite with `uvx --from chewcw-artefact@latest artefact proof run -- <tes
 GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
 GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
 # Capture inside the workspace. Step 5 changes directory.
-# Cleanup (Step 6) needs this value.
 WORKTREE_PATH=$(git rev-parse --show-toplevel)
 ```
 
-Determines the menu and cleanup:
+Determines the menu:
 
-| State | Menu | Cleanup |
-|-------|------|---------|
-| `GIT_DIR == GIT_COMMON` (normal repo) | Standard 3 options | No worktree to clean up |
-| `GIT_DIR != GIT_COMMON`, named branch | Standard 3 options | Provenance-based (see Step 6) |
-| `GIT_DIR != GIT_COMMON`, detached HEAD | Reduced 2 options (no merge) | Externally managed — leave in place |
+| State | Menu |
+|-------|------|
+| `GIT_DIR == GIT_COMMON` (normal repo) | Standard 3 options |
+| `GIT_DIR != GIT_COMMON`, named branch | Standard 3 options |
+| `GIT_DIR != GIT_COMMON`, detached HEAD | Reduced 2 options (no merge) |
 
 ## Step 3: Determine Base Branch
 
@@ -101,10 +100,10 @@ If the forge does not allow it, stop and report that strategy refusal.
 
 **Say what follows the merge:**
 
-| Strategy | Cleanup after the merge |
+| Strategy | What the merge proves |
 |---|---|
-| Merge commit, rebase, fast-forward | the branch is an ancestor of base. `--delete-branch` deletes it |
-| Squash | an identical patch on base proves the work landed. `--delete-branch` deletes it |
+| Merge commit, rebase, fast-forward | the branch is an ancestor of base |
+| Squash | an identical patch on base proves the work landed |
 | Squash with conflicts resolved differently on base, or the branch gained a commit after the squash | content differs. A human decides |
 
 ## Step 4: Present Options
@@ -151,6 +150,7 @@ Run the drift gate before merge, push, or PR step.
 3. Run `uvx --from chewcw-artefact@latest artefact spec drift <spec-file> --target <target-ref>`. When a plan index resolved the spec, add `--plan-index <plan-index-file>`. With no plan, omit `--plan-index`.
 4. On exit 1, stop. The report is the output. Do not merge. Do not push. Do not create a PR. Leave the branch and the worktree.
 5. On exit 0, continue. A `CLASS: unverified` result proceeds. Name the class in the step report.
+6. Record the class and output as `drift_result` for `ship`.
 
 ### `Q4` option A: Merge Locally
 
@@ -173,7 +173,7 @@ Apply `merge_strategy`. Run one row.
 If tests fail on the merged result, stop. Leave the worktree and branch. Investigate. Nothing is pushed. The merge is local and recoverable.
 
 Once the result is green, report `Merge strategy: <merge_strategy>.`
-Run Step 6.
+Report the merge result and hand cleanup to the `branch-cleanup` skill.
 
 ### Push and Create PR (`Q4` option B, or `Q4` option A on a detached HEAD)
 
@@ -190,7 +190,7 @@ git push -u origin <feature-branch>
 
 Hand PR creation to the `ship` skill, sections 1 and 1b. It builds the body from repo evidence.
 
-Pass `merge_strategy` and `branch_size` to `ship`.
+Pass `merge_strategy`, `branch_size`, and `drift_result` to `ship`.
 Report `Merge strategy: <merge_strategy>.` in the report line.
 It attaches images and video with `gh pr create --attach`. That flag uploads the file and rewrites the body ref to the permanent URL.
 
@@ -199,26 +199,6 @@ If `ship` is not installed, build the body by hand. Use `--attach` for images an
 Run `gh pr create --help` and `gh --version` before trusting memory. Report the URL to your human partner.
 
 Keep the worktree — your human partner iterates on PR feedback.
-
-## Close the Queue Loop
-
-If this branch belongs to a work-queue issue (a non-zero `issue:` in the plan index, or a claim this session), act. The queue label must not outlive the branch:
-
-- **Merged locally (`Q4` option A):** the item leaves the queue —
-  `uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done --branch <feature-branch> --base <base-branch>`.
-- **PR created or branch kept (`Q4` option B or C, or `Q4` option A or B on a
-  detached HEAD):** the item stays at
-  `agent:build` until the PR merges. Leave the label. Say in one line
-  the item is parked on the PR. Once that PR merges, close it with
-  `uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done --pr <n>`.
-
-`executing-plans` closes items. This section backs up work outside that flow. Never write labels. `work-queue` is the only writer.
-
-Run it with uvx. Try `uvx --from chewcw-work-queue@latest work-queue --version`. Include that version in your report:
-
-    uvx --from chewcw-work-queue@latest work-queue docs
-
-Labels, gates, and drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 ### If your human partner asks to discard the work
 
@@ -233,47 +213,11 @@ MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-tople
 cd "$MAIN_ROOT"
 ```
 
-Clean up the worktree with Step 6, leaving the branch out of it. Then drop the branch with force. The work goes away, so no merge proof exists.
+Hand the worktree reclaim to the `branch-cleanup` skill for this verified discard, with no merged-proof branch delete. Then force-delete the branch. The work goes away, so no merge proof exists.
 
 ```bash
 git branch -D <feature-branch>
 ```
-
-## Step 6: Cleanup Workspace
-
-**Runs for `Q4` option A, a verified discard, and a merged PR.**
-Keep the worktree while a `Q4` option B PR (option A on a detached HEAD) is open. Keep it after `Q4` option C (option B on a detached HEAD).
-
-Hand cleanup to the `branch-cleanup` skill and pass the merge result. It owns the script, the exit codes, the merged-branch proofs, and the host-owned rule.
-
-**If branch-cleanup is not installed**, run the vendored copy in this skill folder.
-
-**If `GIT_DIR == GIT_COMMON`:** Normal repo, no worktree to clean up. Skip to the
-retrospective hook.
-
-**If `WORKTREE_PATH` is under `.worktrees/` or `worktrees/`:**
-
-```bash
-python3 <skill-directory>/scripts/cleanup_worktree.py --delete-branch "$WORKTREE_PATH"
-```
-
-**Otherwise:** the host environment owns this workspace. Salvage, let the host
-delete it:
-
-```bash
-python3 <skill-directory>/scripts/cleanup_worktree.py --keep-worktree "$WORKTREE_PATH"
-```
-
-Read the exit code first. Exit 0 means swept, deleted, or left to the host. Exit 4 means uncommitted branch content and stops the run. Exit 5 means a conflict outside the ai dirs and stops the run. Exit 8 means uncleared artefacts and stops the run. Report the script's `copied`, `identical`, `conflict`, `blocked`, `uncleared`, `removed`, and `branch` lines.
-
-A conflict inside the ai dirs never stops the run. The main copy stays untouched. The branch version goes to the cleanup script's incoming dir under the resolved ai root. Report where it is in one line.
-
-**A PR that merges later:** its opening session is gone. `ship` section 4 runs verification, and `branch-cleanup` owns cleanup. If `ship` does not run, this Step 6 hands cleanup to `branch-cleanup`.
-
-| File | Role |
-|------|------|
-| `scripts/cleanup_worktree.py` | fallback copy of the cleanup script |
-| `scripts/test_cleanup_worktree.py` | its behaviour tests against throwaway repositories |
 
 ## Retrospective hook
 
@@ -281,17 +225,17 @@ Once per branch, after the merge or PR choice. Run the retrospective skill. It s
 
 ## Report
 
-After cleanup and the retrospective hook, render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-summary`. Pass `(empty)` for a field that does not apply. Omit `retrospective_path` and `retrospective_proposal` when there is no retrospective.
+Run `uvx --from chewcw-work-queue@latest work-queue --version` first. Include that version in your report. After the landing choice and the retrospective hook, render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-summary`. Pass `(empty)` for a field that does not apply. Omit `retrospective_path` and `retrospective_proposal` when there is no retrospective.
 
 ## Quick Reference
 
-| Choice | Merge | Push | Keep Worktree | Cleanup Branch |
-|--------|-------|------|---------------|----------------|
-| Q4 option A. Merge locally | yes (strategy per Step 4b) | - | - | yes |
-| Q4 option B. Create PR | on the forge | yes | yes | - |
-| Q4 option B merges later | on the forge | - | - | yes (squash included) |
-| Q4 option C. Keep as-is | - | - | yes | - |
-| Discard (explicit request only) | - | - | - | yes (force) |
+| Choice | Merge | Push | Keep Worktree |
+|--------|-------|------|---------------|
+| Q4 option A. Merge locally | yes (strategy per Step 4b) | - | - |
+| Q4 option B. Create PR | on the forge | yes | yes |
+| Q4 option B merges later | on the forge | - | - |
+| Q4 option C. Keep as-is | - | - | yes |
+| Discard (explicit request only) | - | - | - |
 
 On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4` option B.
 
@@ -302,7 +246,6 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 | "Tests passed earlier this session" | Run the suite on the tree you are about to integrate. A green run proves the tree it ran on. |
 | "'Yeah, get rid of it' counts as confirmation" | Only the typed word `discard` authorizes deletion. |
 | "The PR is up, so the worktree is clutter now" | PR feedback gets fixed in that worktree. It stays until the work lands. |
-| "`git worktree remove` is one command, the script is another" | The command deletes ignored state silently. Plans, ledgers, and study notes go with it. The script copies them. It refuses on uncommitted work. |
 | "This other worktree looks stale — I'll clean it too" | Clean up only worktrees under `.worktrees/` or `worktrees/`. Everything else belongs to the host. |
 | "The merged-result failure is probably flaky" | A failing merged result stops everything. Branch and worktree stay put while you investigate. |
 | "The base branch is main" | Verify the fork point. Take a base only when one candidate survives. |
@@ -316,4 +259,4 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 
 - On a `Q4a A` reply, before the PR opens: `demo-evidence` - pass the current branch and head commit.
 - If the human chooses a pull request: `ship` - hand it PR creation, sections 1 and 1b, with the branch name.
-- After a merge, when `ship` runs: `ship` section 4 owns post-merge verification. `branch-cleanup` owns cleanup. If `ship` does not run, step 6 of this skill hands cleanup to `branch-cleanup`.
+- After a merge: pass the merge result to `branch-cleanup`. It owns post-merge verification, queue close-out, and cleanup.
