@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Behaviour tests for verify_release.py. Run: python3 scripts/test_verify_release.py"""
 from __future__ import annotations
+import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -102,6 +104,56 @@ def main():
         lwork, lsha = local_only_fixture(tmp)
         r = run_checker(lwork, "--commit", lsha, "--tag-prefix", "rel-v")
         check("a local-only tag alone answers unknown", r.returncode == 0 and first_line(r) == "UNKNOWN no-matching-origin-tag", r.stdout + r.stderr)
+    def expect(name, first, work, *args, code=0):
+        r = run_checker(work, *args)
+        check(name, r.returncode == code and (first is None or first_line(r) == first), r.stdout + r.stderr)
+        return r
+    with tempfile.TemporaryDirectory(prefix="verify-release-policy-") as tmp:
+        work, shas = dedicated_fixture(tmp)
+        expect("a matching version pattern answers dedicated", "DEDICATED rel-v1.2.0 1.2.0", work, "--commit", shas["b"], "--tag-prefix", "rel-v", "--version-file-pattern", "VERSION")
+        expect("a wrong version pattern answers unknown", "UNKNOWN version-file-mismatch", work, "--commit", shas["b"], "--tag-prefix", "rel-v", "--version-file-pattern", "OTHER")
+        policy_path = work / "policy.json"
+        policy_path.write_text(json.dumps({"tag_prefix": "rel-v", "version_file_pattern": "VERSION", "release_command": "make release"}))
+        r = expect("a policy file answers dedicated", "DEDICATED rel-v1.2.0 1.2.0", work, "--commit", shas["b"], "--policy", str(policy_path))
+        check("the policy answer carries the release command", "release-command: make release" in r.stdout, r.stdout)
+        expect("a command-line field overrides the policy", "UNKNOWN no-matching-origin-tag", work, "--commit", shas["b"], "--policy", str(policy_path), "--tag-prefix", "other-v")
+        target = Path(tmp) / "PWNED"
+        expect("the release command never runs", "DEDICATED rel-v1.2.0 1.2.0", work, "--commit", shas["b"], "--tag-prefix", "rel-v", "--release-command", f"touch {target}")
+        check("the release command touched nothing", not target.exists())
+        bad_policy = work / "bad-policy.json"
+        bad_policy.write_text("{nope")
+        expect("an invalid policy file exits 2", None, work, "--commit", shas["b"], "--policy", str(bad_policy), code=2)
+        expect("a non-repo path exits 2", None, Path(tmp), "--tag-prefix", "rel-v", code=2)
+        expect("an unknown commit exits 2", None, work, "--commit", "0" * 40, "--tag-prefix", "rel-v", code=2)
+        vwork = new_work(tmp, "versiononly")
+        commit(vwork, {"VERSION": "1.0.0\n"}, "base")
+        must(vwork, "tag", "rel-v1.0.0")
+        push_tag(vwork, "rel-v1.0.0")
+        wsha = commit(vwork, {"work.txt": "w\n"}, "slice work")
+        commit(vwork, {"VERSION": "1.1.0\n"}, "bump version")
+        commit(vwork, {"README.md": "x\n"}, "marker")
+        must(vwork, "tag", "rel-v1.1.0")
+        push_tag(vwork, "rel-v1.1.0")
+        expect("a version-only commit never counts as work", "DEDICATED rel-v1.1.0 1.1.0", vwork, "--commit", wsha, "--tag-prefix", "rel-v", "--version-file-pattern", "VERSION")
+        expect("without a pattern the bump commit counts", "BUNDLED rel-v1.1.0 1.1.0", vwork, "--commit", wsha, "--tag-prefix", "rel-v")
+        awork, ashas = bundled_fixture(tmp)
+        csha = commit(awork, {"work-c.txt": "c\n"}, "slice c work")
+        commit(awork, {"VERSION": "1.2.0\n"}, "release slice c")
+        must(awork, "tag", "-a", "rel-v1.2.0", "-m", "release slice c")
+        push_tag(awork, "rel-v1.2.0")
+        expect("an annotated origin tag answers dedicated", "DEDICATED rel-v1.2.0 1.2.0", awork, "--commit", csha, "--tag-prefix", "rel-v")
+        nwork = Path(tmp) / "noorigin"
+        nwork.mkdir()
+        must(nwork, "init", "-q", "-b", "main")
+        must(nwork, "config", "user.email", "t@example.invalid")
+        must(nwork, "config", "user.name", "Tester")
+        nsha = commit(nwork, {"VERSION": "1.0.0\n"}, "base")
+        expect("a repo with no origin answers unknown", "UNKNOWN no-origin", nwork, "--commit", nsha, "--tag-prefix", "rel-v")
+        solo = Path(tmp) / "solo"
+        solo.mkdir()
+        shutil.copy(SCRIPT, solo / "verify_release.py")
+        r = subprocess.run([sys.executable, str(solo / "verify_release.py"), "--repo", str(work), "--commit", shas["b"], "--tag-prefix", "rel-v"], capture_output=True, text=True)
+        check("a solo copy of the checker answers dedicated", r.returncode == 0 and first_line(r) == "DEDICATED rel-v1.2.0 1.2.0", r.stdout + r.stderr)
     print(f"{CHECKS[0] - len(FAILURES)} checks passed, {len(FAILURES)} failed")
     return 1 if FAILURES else 0
 if __name__ == "__main__":

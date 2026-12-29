@@ -7,9 +7,12 @@ Exit 0 when an answer printed. Exit 2 when the checker cannot run.
 from __future__ import annotations
 
 import argparse
+import fnmatch
+import json
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 
 def _git(repo, *args):
@@ -93,6 +96,41 @@ def _pick(candidates):
     return max(tied, key=lambda item: (item[1], item[2]["tag"]))
 
 
+def load_policy(path):
+    try:
+        data = json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        data = None
+    keys = ("tag_prefix", "version_file_pattern", "release_command")
+    if not isinstance(data, dict) or any(k in data and not isinstance(data[k], str) for k in keys):
+        print(f"error: invalid policy file: {path}", file=sys.stderr)
+        return None
+    return data
+
+
+def matches(path, pattern):
+    return fnmatch.fnmatch(path, pattern) or fnmatch.fnmatch(path, "*/" + pattern) or fnmatch.fnmatch(Path(path).name, pattern)
+
+
+def version_at(repo, commit_sha, pattern):
+    r = _git(repo, "ls-tree", "-r", "--name-only", commit_sha)
+    hits = sorted(p for p in r.stdout.splitlines() if matches(p, pattern)) if r.returncode == 0 else []
+    if not hits:
+        return None
+    shown = _git(repo, "show", f"{commit_sha}:{hits[0]}")
+    found = re.search(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?|\d+\.\d+", shown.stdout) if shown.returncode == 0 else None
+    return found.group(0) if found else None
+
+
+def changed_files(repo, commit_sha):
+    parents = _git(repo, "rev-list", "--parents", "-n", "1", commit_sha).stdout.split()
+    if len(parents) < 2:
+        r = _git(repo, "ls-tree", "-r", "--name-only", commit_sha)
+    else:
+        r = _git(repo, "diff", "--name-only", parents[1], commit_sha)
+    return r.stdout.splitlines() if r.returncode == 0 else []
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", default=".")
@@ -100,7 +138,18 @@ def main(argv=None):
     parser.add_argument("--tag-prefix", default=None)
     parser.add_argument("--version-file-pattern", default=None)
     parser.add_argument("--release-command", default=None)
+    parser.add_argument("--policy", default=None)
     args = parser.parse_args(argv)
+
+    policy = {}
+    if args.policy:
+        loaded = load_policy(args.policy)
+        if loaded is None:
+            return 2
+        policy = loaded
+    tag_prefix = args.tag_prefix if args.tag_prefix is not None else policy.get("tag_prefix")
+    pattern = args.version_file_pattern if args.version_file_pattern is not None else policy.get("version_file_pattern")
+    release_command = args.release_command if args.release_command is not None else policy.get("release_command")
 
     if _git(args.repo, "rev-parse", "--git-dir").returncode != 0:
         print(f"error: not a git repository: {args.repo}", file=sys.stderr)
@@ -110,13 +159,13 @@ def main(argv=None):
         print(f"error: unknown commit: {args.commit}", file=sys.stderr)
         return 2
     commit_sha = resolved.stdout.strip()
-    release_text = args.release_command or "none"
+    release_text = release_command or "none"
 
-    if not args.tag_prefix:
+    if not tag_prefix:
         return print_unknown("no-project-policy", commit_sha, release_text)
 
     try:
-        found = origin_tags(args.repo, args.tag_prefix)
+        found = origin_tags(args.repo, tag_prefix)
         if found is None:
             return print_unknown("no-origin", commit_sha, release_text)
         kept = [
@@ -132,6 +181,8 @@ def main(argv=None):
         if not candidates:
             return print_unknown("no-matching-origin-tag", commit_sha, release_text)
         _, _, candidate = _pick(candidates)
+        if pattern and version_at(args.repo, candidate["sha"], pattern) != candidate["version"]:
+            return print_unknown("version-file-mismatch", commit_sha, release_text)
 
         previous = []
         for entry in kept:
@@ -162,7 +213,16 @@ def main(argv=None):
         sha for sha in listing.stdout.split()
         if sha != candidate["sha"]
     ]
-    range_commits = len(range_shas)
+    counted = []
+    for sha in range_shas:
+        if sha == candidate["sha"]:
+            continue
+        if pattern:
+            files = changed_files(args.repo, sha)
+            if files and all(matches(p, pattern) for p in files):
+                continue
+        counted.append(sha)
+    range_commits = len(counted)
 
     if range_commits == 0:
         return print_unknown(
