@@ -97,6 +97,22 @@ last_comment() { jq -r --argjson n "$1" \
 claim_clean() { # claim with every ambient coding-agent marker removed
   env -u PI_CODING_AGENT -u AI_AGENT -u CLAUDECODE -u OPENCODE -u COPILOT_CLI -u PI_SESSION_ID -u OPENCODE_SESSION_ID "$@"
 }
+# dev-tools/work-queue/tests/test.sh
+add_issue() { # $1 issue number: append an open issue with a short body and no labels
+  jq --argjson n "$1" '.issues += [{"number": $n, "state": "OPEN", "title": "probe \($n)", "body": "x\n", "labels": [], "assignees": [], "comments": []}]' "$FAKEGH_STATE" > "$tmp/add.edit" && cp "$tmp/add.edit" "$FAKEGH_STATE"
+}
+move_to_spec() { # $1 issue: give it a triage marker, a kind, a priority, and the spec rung
+  local n=$1
+  marker_on "$n" '<!-- triage: probe -->'
+  "$queue" kind --issue "$n" --to kind:task >/dev/null 2>&1
+  "$queue" priority --issue "$n" --to priority:normal >/dev/null 2>&1
+  "$queue" move --issue "$n" --to agent:spec >/dev/null 2>&1
+}
+probe_claim() { # $1 issue, rest "VAR=value" assignments: claim the issue with those variables set
+  local n=$1; shift
+  move_to_spec "$n"
+  claim_clean "$@" "$queue" claim --stage agent:spec --issue "$n" >/dev/null 2>&1
+}
 revise_fixture() {
   newrepo
   seed
@@ -240,15 +256,12 @@ case "$c" in *"- session:"*) bad "no session source omits the line" "$c" ;; *) o
 case "$c" in *"- started: 2"*) ok "started keeps the UTC stamp" ;; *) bad "started keeps the UTC stamp" "$c" ;; esac
 case "$c" in *"
 - host: "*) ok "host keeps the short hostname" ;; *) bad "host keeps the short hostname" "$c" ;; esac
-probe_marker() { # $1 "VAR=value", $2 expected harness name, $3 issue number
-  marker_on "$3" '<!-- triage: probe -->'
-  "$queue" kind --issue "$3" --to kind:task >/dev/null 2>&1
-  "$queue" priority --issue "$3" --to priority:normal >/dev/null 2>&1
-  "$queue" move --issue "$3" --to agent:spec >/dev/null 2>&1
-  claim_clean "$1" "$queue" claim --stage agent:spec --issue "$3" >/dev/null 2>&1
+probe_marker() { # $1 "VAR=value", $2 expected harness name, $3 issue number, rest more "VAR=value"
+  local vars=("$1" "${@:4}")
+  probe_claim "$3" "${vars[@]}"
   case "$(last_comment "$3")" in
-    *"- harness: $2"*) ok "marker $1 reads as $2" ;;
-    *) bad "marker $1 reads as $2" "$(last_comment "$3")" ;;
+    *"- harness: $2"*) ok "marker ${vars[*]} reads as $2" ;;
+    *) bad "marker ${vars[*]} reads as $2" "$(last_comment "$3")" ;;
   esac
 }
 probe_marker "PI_CODING_AGENT=1" pi 1
@@ -4505,6 +4518,21 @@ contains "is the old container kind" "$ref" "the docs name the old kind as old"
 contains "work-queue kind --issue" "$ref" "the docs name the human retag path"
 case "$ref" in *"--label kind:intent"*) bad "the docs teach no new parent with the old kind" "$ref" ;; *) ok "the docs teach no new parent with the old kind" ;; esac
 case "$ref" in *'epic `kind:intent`'*) bad "the docs name no epic with the old kind" "$ref" ;; *) ok "the docs name no epic with the old kind" ;; esac
+
+
+echo "T152 harness markers follow one ordered table"
+newrepo; seed; "$queue" init >/dev/null
+for n in 7 8 9 10 11 12 13 14 15 16; do add_issue "$n"; done
+probe_marker "PI_ROAM=1" pi-roam 7
+probe_marker "KILO_PID=4242" kilo-code 8
+probe_marker "CODEX_SESSION_ID=codex-sess-a" codex 9
+probe_marker "CODEX_VERSION=present" codex 10
+probe_marker "QWEN_CODE_CLI=1" qwen-code 11
+probe_marker "AGENT=goose" goose 12
+probe_marker "GOOSE_TERMINAL=1" goose 13
+probe_marker "PI_ROAM=1" pi-roam 14 "PI_CODING_AGENT=1"
+probe_marker "PI_ROAM=1" pi-roam 15 "AI_AGENT=pi"
+probe_marker "KILO_PID=4242" kilo-code 16 "OPENCODE=1"
 
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"

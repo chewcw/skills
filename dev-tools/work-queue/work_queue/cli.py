@@ -3,19 +3,37 @@ import sys
 
 from . import __version__, errors, labels, tracker
 from . import commands, verify
+# First matching row wins.
+HARNESS_MARKERS = (
+    ("pi-roam", (("PI_ROAM", None),), "PI_ROAM_SESSION_ID"),
+    ("kilo-code", (("KILO_PID", None),), ""),
+    ("pi", (("PI_CODING_AGENT", None), ("AI_AGENT", "pi")), "PI_SESSION_ID"),
+    ("claude-code", (("CLAUDECODE", None),), "CLAUDE_CODE_SESSION_ID"),
+    ("codex", (("CODEX_SESSION_ID", None), ("CODEX_VERSION", None)), "CODEX_SESSION_ID"),
+    ("opencode", (("OPENCODE", None),), "OPENCODE_SESSION_ID"),
+    ("copilot-cli", (("COPILOT_CLI", None),), "COPILOT_AGENT_SESSION_ID"),
+    ("qwen-code", (("QWEN_CODE_CLI", None),), "QWEN_CODE_SESSION_ID"),
+    ("goose", (("AGENT", "goose"), ("GOOSE_TERMINAL", None)), "AGENT_SESSION_ID"),
+)
 
 
 def detect_harness():
-    """Coding-agent markers, first match wins."""
-    if os.environ.get("PI_CODING_AGENT") or os.environ.get("AI_AGENT") == "pi":
-        return "pi"
-    if os.environ.get("CLAUDECODE"):
-        return "claude-code"
-    if os.environ.get("OPENCODE"):
-        return "opencode"
-    if os.environ.get("COPILOT_CLI"):
-        return "copilot-cli"
+    """Harness name from the first matching marker row, or \"unknown\"."""
+    for harness, markers, _session in HARNESS_MARKERS:
+        for name, exact in markers:
+            value = os.environ.get(name, "")
+            if value and (exact is None or value == exact):
+                return harness
     return "unknown"
+
+
+def session_variable(harness):
+    """Session variable name for a harness, or \"\" when the row has none."""
+    for name, _markers, session in HARNESS_MARKERS:
+        if name == harness:
+            return session
+    return ""
+
 
 # One line each, taken from the usage block of the shell script this replaces.
 USAGE = {
