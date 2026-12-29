@@ -4524,7 +4524,7 @@ contains "work-queue kind --issue" "$ref" "the docs name the human retag path"
 case "$ref" in *"--label kind:intent"*) bad "the docs teach no new parent with the old kind" "$ref" ;; *) ok "the docs teach no new parent with the old kind" ;; esac
 case "$ref" in *'epic `kind:intent`'*) bad "the docs name no epic with the old kind" "$ref" ;; *) ok "the docs name no epic with the old kind" ;; esac
 
-echo "T152 the fake gh splits comma labels and logs calls"
+echo "T156 the fake gh splits comma labels and logs calls"
 newrepo; seed; "$queue" init >/dev/null
 rm -f "$tmp/gh.log"
 FAKEGH_LOG="$tmp/gh.log" gh issue edit 2 --add-label kind:bug,priority:low --remove-label kind:feature >/dev/null 2>&1
@@ -4639,7 +4639,7 @@ contains "CODEX_VERSION" "$out" "the docs name the Codex version marker"
 contains "Zed" "$out" "the docs name the excluded Zed terminal"
 contains "work-queue docs" "$(cat "$here/../README.md")" "the README points at the docs"
 contains "marker table" "$(cat "$here/../README.md")" "the README names the marker table source"
-echo "T153 project edit_labels syncs the board once"
+echo "T157 project edit_labels syncs the board once"
 newrepo; seed; "$queue" init >/dev/null
 jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .project = {"items": {"2": {"item_id": "PVTI_2", "status": "Agent: Plan", "estimate": 3, "release": "2026-01-15", "assignees": []}}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 proj() { QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 FAKEGH_SCOPES="repo,project" "$@"; }
@@ -4656,7 +4656,7 @@ hasnt "agent:plan" "$(labels_of_issue 2)" "combined remove landed"
 check "board status follows the swap" "$(jq -r '.project.items["2"].status' "$FAKEGH_STATE")" "Agent: Spec"
 check "one board status write landed" "$(jq '[.project.mutations[] | select(.operation == "setStatus")] | length' "$FAKEGH_STATE")" "1"
 
-echo "T154 ensure creates only missing labels on a move"
+echo "T158 ensure creates only missing labels on a move"
 newrepo; seed; "$queue" init >/dev/null
 rm -f "$tmp/gh.log"
 FAKEGH_LOG="$tmp/gh.log" "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
@@ -4680,7 +4680,7 @@ PY
 "$queue" init >/dev/null 2>&1
 check "init repairs label colours" "$(jq -r '.labels[] | select(.name == "kind:bug") | .color' "$FAKEGH_STATE")" "D73A4A"
 
-echo "T155 a queue move swaps labels in one combined edit"
+echo "T159 a queue move swaps labels in one combined edit"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
 rm -f "$tmp/gh.log"
@@ -4692,7 +4692,7 @@ check "the edit removes the old rung" "$(grep -c -- '--remove-label agent:spec' 
 has "human:triage" "$(labels_of_issue 2)" "target label landed"
 hasnt "agent:spec" "$(labels_of_issue 2)" "old rung label left"
 
-echo "T156 a failed first edit retries and lands"
+echo "T160 a failed first edit retries and lands"
 newrepo; seed; "$queue" init >/dev/null
 rm -f "$tmp/gh.log"
 out=$(FAKEGH_LOG="$tmp/gh.log" FAKEGH_EDIT_FAIL_TIMES=1 "$queue" move --issue 2 --to agent:spec 2>&1)
@@ -4700,7 +4700,7 @@ check "retried move exits 0" "$?" "0"
 check "two label edits ran" "$(grep -E -c '^issue edit 2 .*--add-label' "$tmp/gh.log")" "2"
 has "agent:spec" "$(labels_of_issue 2)" "target label landed after retry"
 
-echo "T157 a stale read-back polls through"
+echo "T161 a stale read-back polls through"
 newrepo; seed; "$queue" init >/dev/null
 rm -f "$tmp/gh.log"
 out=$(FAKEGH_LOG="$tmp/gh.log" FAKEGH_STALE_LABEL_READS=2 "$queue" move --issue 2 --to agent:spec 2>&1)
@@ -4708,7 +4708,7 @@ check "polled move exits 0" "$?" "0"
 check "one label edit ran" "$(grep -E -c '^issue edit 2 .*--add-label' "$tmp/gh.log")" "1"
 has "agent:spec" "$(labels_of_issue 2)" "target label landed"
 
-echo "T158 a permanent edit failure prints the gh error"
+echo "T162 a permanent edit failure prints the gh error"
 newrepo; seed; "$queue" init >/dev/null
 out=$(FAKEGH_EDIT_FAIL=1 "$queue" move --issue 2 --to agent:spec 2>&1)
 check "failed move exits 3" "$?" "3"
@@ -4716,7 +4716,7 @@ contains "gh exit 4" "$out" "failure names the gh exit code"
 contains "fake gh: forced edit failure" "$out" "failure prints the gh error text"
 contains "did not land" "$out" "failure names the labels"
 
-echo "T159 kind and priority swap in one combined edit"
+echo "T163 kind and priority swap in one combined edit"
 newrepo; seed; "$queue" init >/dev/null
 rm -f "$tmp/gh.log"
 FAKEGH_LOG="$tmp/gh.log" "$queue" kind --issue 2 --to kind:bug >/dev/null 2>&1
@@ -4733,7 +4733,7 @@ check "priority edit adds the new value" "$(grep -c -- '--add-label priority:hig
 check "priority edit removes the old value" "$(grep -c -- '--remove-label priority:normal' "$tmp/gh.log")" "1"
 check "one priority label stands" "$(jq -r '[.issues[] | select(.number == 2) | .labels[] | select(startswith("priority:"))] | join(" ")' "$FAKEGH_STATE")" "priority:high"
 
-echo "T160 close swaps labels in one combined edit"
+echo "T164 close swaps labels in one combined edit"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
 rm -f "$tmp/gh.log"
@@ -4754,7 +4754,7 @@ check "one close edit lands" "$(grep -E -c '^issue edit 5 .*--remove-label' "$tm
 check "close edit removes the queue label" "$(grep -c -- '--remove-label agent:spec' "$tmp/gh.log")" "1"
 hasnt "deferred" "$(labels_of_issue 5)" "no deferred label on a plain close"
 
-echo "T161 a move reads the issue once before writes"
+echo "T165 a move reads the issue once before writes"
 newrepo; seed; "$queue" init >/dev/null
 jq '.issues[1].assignees = ["someone"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 rm -f "$tmp/gh.log"
@@ -4766,7 +4766,7 @@ if [ "$total" -le 9 ]; then ok "total gh calls stay single figure ($total)"; els
 check "assignees cleared from the snapshot" "$(field 2 assignees)" ""
 has "agent:spec" "$(labels_of_issue 2)" "target label landed"
 
-echo "T162 move prints phase timings under a budget"
+echo "T166 move prints phase timings under a budget"
 newrepo; seed; "$queue" init >/dev/null
 out=$("$queue" move --issue 2 --to agent:spec 2>&1)
 check "timed move exits 0" "$?" "0"
@@ -4796,7 +4796,7 @@ out=$(WORK_QUEUE_MOVE_BUDGET_SECONDS=-1 "$queue" move --issue 2 --to agent:spec 
 check "negative budget exits 1" "$?" "1"
 contains "WORK_QUEUE_MOVE_BUDGET_SECONDS" "$out" "negative refusal names the variable"
 
-echo "T163 docs name the combined swap and the move budget"
+echo "T167 docs name the combined swap and the move budget"
 ref=$("$queue" docs)
 contains "WORK_QUEUE_MOVE_BUDGET_SECONDS" "$ref" "docs name the budget variable"
 contains "One edit per swap" "$ref" "docs name the combined swap"
