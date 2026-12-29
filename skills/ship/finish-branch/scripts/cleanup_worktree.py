@@ -34,7 +34,8 @@ sweep, so no state is lost silently.
 
 Exit codes: 0 done, 1 usage, 2 no such worktree, 3 unsafe target,
 4 uncommitted branch content, 5 conflict outside the ai dirs, 6 a git command failed,
-7 uvx is missing or an ai-path call through uvx failed.
+7 uvx is missing or an ai-path call through uvx failed. 8 uncleared
+artefacts are present, so removal is refused.
 Non-zero always means the worktree is still on disk.
 """
 
@@ -66,6 +67,7 @@ EXIT_BLOCKED = 4
 EXIT_CONFLICT = 5
 EXIT_GIT = 6
 EXIT_UVX = 7
+EXIT_UNCLEARED = 8
 
 USAGE = __doc__.split("Exit codes:")[0].strip()
 
@@ -279,6 +281,121 @@ def same(src, dst):
     if os.path.getsize(src) != os.path.getsize(dst):
         return False
     return filecmp.cmp(src, dst, shallow=False)
+
+
+ARTEFACT_KINDS = (("QUEUE_SPECS_DIR", ".ai/specs"),
+                  ("QUEUE_PLANS_DIR", ".ai/plans"),
+                  ("AI_EVIDENCE_DIR", ".ai/evidence"))
+
+
+def artefact_dirs(main):
+    """-> ([(env key, repo-relative dir)], ai root) for the guarded kinds.
+
+    One `env` call reads the three kind dirs. A kind with no env answer
+    falls back to its `.ai` dir. A kind served outside the main checkout
+    stays out of the guard, as the sweep already skips it.
+    """
+    values = {}
+    for line in _ai_path(main, "env").splitlines():
+        key, sep, value = line.partition("=")
+        if sep:
+            values[key.strip()] = value.strip()
+    kinds, specs_rel = [], ".ai/specs"
+    for key, fallback in ARTEFACT_KINDS:
+        raw = values.get(key) or fallback
+        rel = inside_main(main, raw) if os.path.isabs(raw) else raw
+        rel = rel.replace(os.sep, "/").rstrip("/")
+        if not rel or rel == "." or rel.startswith("../"):
+            continue
+        kinds.append((key, rel))
+        if key == "QUEUE_SPECS_DIR":
+            specs_rel = rel
+    parent = os.path.dirname(specs_rel)
+    ai_root = os.path.join(main, parent) if parent else os.path.join(main, ".ai")
+    return kinds, ai_root
+
+
+def frontmatter_fields(text):
+    """The first `---` block as {key: value}. Other lines give no fields."""
+    fields = {}
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return fields
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        key, sep, value = line.partition(":")
+        if sep:
+            fields[key.strip()] = value.strip()
+    return fields
+
+
+def issue_is_named(fields):
+    return fields.get("issue", "") not in ("", "0", "none")
+
+
+def read_fields(path):
+    try:
+        with open(path, encoding="utf-8", errors="ignore") as handle:
+            return frontmatter_fields(handle.read())
+    except OSError:
+        return {}
+
+
+def spec_published(src):
+    fields = read_fields(src)
+    return issue_is_named(fields) and bool(fields.get("spec_in"))
+
+
+def plan_published(src):
+    # A sealed plan cleared every rung gate that checks publication.
+    plan_dir = os.path.dirname(src)
+    if not os.path.isfile(os.path.join(plan_dir, "SEAL.sha256")):
+        return False
+    fields = read_fields(os.path.join(plan_dir, "00-index.md"))
+    return issue_is_named(fields) and bool(fields.get("spec"))
+
+
+def waived_paths(ai_root):
+    waived = set()
+    try:
+        with open(os.path.join(ai_root, "waived-artefacts.txt"),
+                  encoding="utf-8", errors="ignore") as handle:
+            lines = handle.read().splitlines()
+    except OSError:
+        return waived
+    for line in lines:
+        entry = line.strip()
+        if entry and not entry.startswith("#"):
+            waived.add(entry)
+    return waived
+
+
+def uncleared_artefacts(worktree, main, sweep, kinds, waived):
+    """Guarded files with no clearance route, judged before the sweep copies.
+
+    A file identical in the main store clears. A copy this run makes does
+    not, because the caller runs this check before any copy lands.
+    """
+    out = []
+    for rel in sweep:
+        kind = None
+        for key, prefix in kinds:
+            if rel == prefix or rel.startswith(prefix + "/"):
+                kind = key
+                break
+        if kind is None or rel in waived:
+            continue
+        src = os.path.join(worktree, rel)
+        dst = os.path.join(main, rel)
+        if os.path.lexists(dst) and same(src, dst):
+            continue
+        if kind == "QUEUE_SPECS_DIR" and spec_published(src):
+            continue
+        if kind == "QUEUE_PLANS_DIR" and plan_published(src):
+            continue
+        out.append(rel)
+    return out
 
 
 def place(src, dst, worktree, main, dry):
@@ -523,6 +640,9 @@ def main(argv):
     incoming, ai_prefix = incoming_root(main_root)
     prefixes = sweep_prefixes(main_root, worktree)
     sweep, blocked = listing(worktree, prefixes)
+    kinds, ai_root = artefact_dirs(main_root)
+    uncleared = uncleared_artefacts(worktree, main_root, sweep, kinds,
+                                    waived_paths(ai_root))
 
     conflict_root = os.path.join(incoming,
                                  slug(branch or entry.get("HEAD", "detached")))
@@ -557,6 +677,7 @@ def main(argv):
     print(f"conflict  {len(conflicts)}"
           + (f"  -> {os.path.relpath(conflict_root, main_root)}" if conflicts else ""))
     print(f"blocked   {len(blocked) + len(refused)}")
+    print(f"uncleared {len(uncleared)}")
     for rel in copied:
         print(f"  copied   {rel}")
     for rel in conflicts:
@@ -566,8 +687,10 @@ def main(argv):
         print(f"  blocked  {rel}: {why}")
     for line in refused:
         print(f"  blocked  {line}")
+    for rel in uncleared:
+        print(f"  uncleared {rel}")
 
-    can_remove = not blocked and not refused and not opts["keep"] \
+    can_remove = not blocked and not refused and not uncleared and not opts["keep"] \
         and removable(worktree, main_root)
 
     if blocked:
@@ -582,9 +705,15 @@ def main(argv):
     elif not removable(worktree, main_root):
         print("removed   no (outside .worktrees/ and worktrees/; the host owns it)")
         verdict = EXIT_OK
+    elif opts["dry_run"] and uncleared:
+        print("removed   would refuse (uncleared artefacts)")
+        verdict = EXIT_UNCLEARED
     elif opts["dry_run"]:
         print("removed   would remove")
         verdict = EXIT_OK
+    elif uncleared:
+        print("removed   no (uncleared artefacts)")
+        verdict = EXIT_UNCLEARED
     else:
         for link in shared_links:
             if os.path.islink(link):
@@ -599,7 +728,7 @@ def main(argv):
             verdict = EXIT_OK
 
     if opts["delete_branch"]:
-        base = "" if (blocked or refused) else base_branch(main_root, opts["base"])
+        base = "" if (blocked or refused or uncleared) else base_branch(main_root, opts["base"])
         state, detail = delete_branch(main_root, branch, base)
         prefix = "would be " if opts["dry_run"] and state != "absent" else ""
         print(f"branch    {prefix}{state} ({detail})")
