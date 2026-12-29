@@ -54,7 +54,8 @@ python3 <skill-directory>/scripts/cleanup_worktree.py --keep-worktree "$WORKTREE
 Add `--dry-run` to report the result with no change. Omit `--delete-branch` to keep the branch.
 
 The script copies ignored agent state to the main checkout. The sweep covers the ai dirs and `.study/`.
-It refuses when the worktree holds uncommitted branch content. It deletes the worktree only under `.worktrees/` or `worktrees/`.
+It refuses when the worktree holds uncommitted branch content. It refuses removal with exit 8 while a spec, plan, or evidence file clears none of the three routes.
+It deletes the worktree only under `.worktrees/` or `worktrees/`.
 Never run `git worktree remove`. The command deletes ignored state silently.
 The host owns any other workspace. Salvage it, let the host delete it.
 Never delete a worktree outside `.worktrees/` or `worktrees/`.
@@ -68,6 +69,7 @@ Read the exit code first.
 | 0 | swept, deleted, or left to the host | report how many files moved |
 | 4 | uncommitted branch content | stop. The worktree stays. Show the blocked paths |
 | 5 | a conflict outside the ai dirs | stop. The worktree stays. A human picks a version |
+| 8 | uncleared artefacts in the worktree | stop. The worktree and branch stay. Publish, waive, or copy each listed path. Re-run. |
 
 Exit 0 with `--keep-worktree` means the salvage ran. If the platform has a workspace-exit tool, use it.
 
@@ -79,7 +81,7 @@ A squash on the forge lands on `origin/<base>`. The local base can lag a merge b
 
 A branch with a commit after the squash does not match. A squash resolved differently on base does not match. Both print `kept (content not on <base>)`. The branch holds work base does not. Report the line as printed. Decide with your human partner. Do not reach for `git branch -D`.
 
-Report the `copied`, `identical`, `conflict`, `blocked`, `removed`, and `branch` lines. Do not claim agent state lives in main checkout unless those lines show it copied or identical.
+Report the `copied`, `identical`, `conflict`, `blocked`, `uncleared`, `removed`, and `branch` lines. Do not claim agent state lives in main checkout unless those lines show it copied or identical.
 
 ## Script tests
 

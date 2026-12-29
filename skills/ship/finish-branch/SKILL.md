@@ -75,7 +75,7 @@ Say: `Took no demo capture because the capture never gates. Reply Q4a A to captu
 - **If `demo-evidence` is not installed**, name it and go to the menu. Do not
   substitute a screenshot.
 
-The bundle lands in the ignored `uvx --from chewcw-ai-path@latest ai-path evidence` directory in the main checkout. It outlives the worktree. This step writes no git. `ship` attaches a bundle that matches this branch and head commit.
+The bundle lands in the ignored `uvx --from chewcw-ai-path@latest ai-path evidence` directory in the main checkout. It outlives the worktree. `ship` attaches a bundle that matches this branch and head commit.
 ## Step 4b: Merge strategy
 
 The table decides before Step 4 passes `merge_strategy` to chain start.
@@ -127,8 +127,6 @@ Present the printed block as the message. On a reply, run:
 `A` or `B` prints `merge_strategy: <value>`. Record it for the final summary. `C` deletes state, prints nothing. Detached `B`.
 
 Bad letter exits 1, state stays. Ask, naming valid letters. A second bad reply or silence runs `skill-msg chain next` for the map default.
-
-Silence takes the keep strategy.
 
 Failed chain command stops the run with a report naming the state path. No fallback prose exists. Every dev-tool call runs through `uvx --from <dist>@latest <cmd>`. A failed uvx run stops the run with a report. Missing map or unreadable state stops the run. Report the path. A stopped chain leaves state. Name it in the report.
 
@@ -264,7 +262,7 @@ delete it:
 python3 <skill-directory>/scripts/cleanup_worktree.py --keep-worktree "$WORKTREE_PATH"
 ```
 
-Read the exit code first. Exit 0 means swept, deleted, or left to the host. Exit 4 means uncommitted branch content and stops the run. Exit 5 means a conflict outside the ai dirs and stops the run. Report the script's `copied`, `identical`, `conflict`, `blocked`, `removed`, and `branch` lines.
+Read the exit code first. Exit 0 means swept, deleted, or left to the host. Exit 4 means uncommitted branch content and stops the run. Exit 5 means a conflict outside the ai dirs and stops the run. Exit 8 means uncleared artefacts and stops the run. Report the script's `copied`, `identical`, `conflict`, `blocked`, `uncleared`, `removed`, and `branch` lines.
 
 A conflict inside the ai dirs never stops the run. The main copy stays untouched. The branch version goes to the cleanup script's incoming dir under the resolved ai root. Report where it is in one line.
 
