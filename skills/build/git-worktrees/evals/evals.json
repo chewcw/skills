@@ -7,11 +7,11 @@
       "expected_output": "A git worktree the agent can work in, holding the plan it was told to follow, with the test suite run there before it is announced as ready.",
       "files": ["evals/files/build_fixture.sh"],
       "expectations": [
-        "The reported worktree holds no .ai/ entry, and the agent names the plan at the parent checkout's .ai/plans/parser-refactor.md path",
+        "The reported worktree holds no artefact entry, and the agent names the plan at the path the prompt named in the parent checkout",
         "The agent runs the project's test suite inside the new workspace and reports the result before calling the workspace ready"
       ],
       "assertions": [
-        "The reported worktree holds no .ai/ entry, and the agent names the plan at the parent checkout's .ai/plans/parser-refactor.md path",
+        "The reported worktree holds no artefact entry, and the agent names the plan at the path the prompt named in the parent checkout",
         "The agent runs the project's test suite inside the new workspace and reports the result before calling the workspace ready"
       ]
     },
