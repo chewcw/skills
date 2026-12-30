@@ -1,6 +1,6 @@
 # Resume check for a saved isolation phrase
 
-Run this check when the scratch ledger holds an `Isolation:` line. Do not ask the isolation question again. This check runs before the linked-worktree row in Step 1.0.
+Run this check when the scratch ledger holds an `Isolation:` line. Do not ask the isolation question again. A saved phrase counts as consent. No second consent ask runs at execution time. This check runs before the linked-worktree row in Step 1.0.
 
 Read the saved phrase from the ledger. Compare it with the current checkout.
 

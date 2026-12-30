@@ -6,7 +6,7 @@ compatibility: Requires work-queue and ai-path and artefact and skill-msg via uv
 
 # Executing Plans
 
-Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A rendered block is chat text to print.
+Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A rendered block is chat text to print.
 
 ## Defaults
 
@@ -22,12 +22,12 @@ Load plan index and one task file at a time. Choose workspace. Execute all tasks
 
 **Announce at start:** "I'm using executing-plans skill to implement this plan."
 
-Read glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in reports. If glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write glossary here.
+Read glossary once with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in reports. If glossary skill is not installed, read `docs/glossary/GLOSSARY.md` and continue. Do not write glossary here.
 
 ## Entry gate
 
 - Search session and repo first for plan dir (`00-index.md`) or issue number at `agent:build`. Read session aim, claim output, or single plan dir naming issue.
-- With an input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report. State it for the plan pick too.
+- With an input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
 - With zero or several candidates, stop and ask: "Which plan should I run? Give me plan dir or the issue number." Do not move on until you get it. Do not pick one.
 
 ## Claim first
@@ -35,21 +35,21 @@ Read glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get g
 Queue is `work-queue` command. `claim` prints artefact you are about to work from, and
 `next:` names skill to run after this one. Never apply a label by hand.
 
-Run it with uvx first — no local install needed. Verify it with
+Run it with uvx. Verify it with
 `uvx --from chewcw-work-queue@latest work-queue --version`:
 
     uvx --from chewcw-work-queue@latest work-queue docs
 
 The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
-The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.
+`agent:plan` means a spec exists. `agent:build` means the plan is sealed.
 `claim` exits 0 when the artefact is missing, so read its `artefact:` line. That line,
 not the label, says whether work can start. A finding outside the plan is captured and
 parked, never fixed in this branch.
 
 ### Plan facts
 
-Plan states facts about repo. Another branch can spend number or delete file before Task 1. Re-read them. `subagent-driven-development` runs this step.
+Plan states repo facts. Another branch can spend a number or delete a file before Task 1. `subagent-driven-development` runs this step.
 
 Four questions, one command each. Compare every answer with what plan states.
 
@@ -65,16 +65,16 @@ git ls-tree -r --name-only HEAD && git grep -n '<symbol>'
 - Merge state: `base` not ancestor of branch is stale.
 - Files and symbols: path and symbol task names must resolve at HEAD.
 
-Plan states bump kind, not a number. Two cases need this step. Older plan states a number. A release task resolves its number at run time. Re-read tag list before the cut.
+Plan states bump kind, not a number. Older plan states a number. A release task resolves its number then. Re-read tag list before the cut.
 
 A mismatch splits two ways.
 
 - Mechanical: renamed file or moved path. Amend task brief. Record one ledger line
   that names command and its output.
 - Semantic: symbol or interface plan assumes is gone. Stop and report. That
-  amendment is a design change, so it belongs to a plan revision.
+  is a design change for a plan revision.
 
-A spent number is neither. Stop and report it, so the release task can resolve a new one.
+A spent number is neither. Report it for the release task to resolve.
 Never retag, delete a tag, or republish. Do not reuse a spent number.
 
 If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), claim it before touching code:
@@ -83,13 +83,13 @@ If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), cla
 uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
 ```
 
-Exit 1 means another runner holds it. Stop. `claim` prints the plan directory. If that directory disagrees with the plan you were handed, stop and ask. Two plans for one issue is drift. `uvx --from chewcw-work-queue@latest work-queue verify` will report it.
+Exit 1 means another runner holds it. Stop. `claim` prints the plan directory. If that directory disagrees with the plan you were handed, stop and ask. Two plans for one issue is drift.
 
 After the claim, make sure the plan matches the code.
 
 - Read `spec:` and `base:` from `00-index.md`.
 - Run the `spec-revalidate` skill against the spec `spec:` names.
-- Post the entry the drift result names. Drift owns the exact chronicle call per class.
+- Post the entry the drift result names, with its exact chronicle call.
 - Stop when the report needs an answer from the user.
 
 No fields means older plan. Warn once, carry on.
@@ -123,16 +123,15 @@ uvx --from chewcw-work-queue@latest work-queue create --title "<what>" --body-fi
 uvx --from chewcw-work-queue@latest work-queue park --issue <N> --to human:triage --reason "found outside the plan"
 ```
 
-`kind:bug` when something is wrong, `kind:feature` when the finding names a wanted change.
-The title says what you saw. The label says what it is.
+`kind:bug` for a wrong thing, `kind:feature` for a wanted change.
 
-The body says what you saw, where, why it is not fixed. Do not write `## Outcome` or `## Boundary`. Those headings make an issue look scoped.
+The body says what you saw, where, why it is not fixed. Do not write `## Outcome` or `## Boundary`.
 
 If subagents are available, use subagent-driven-development instead.
 
 ## When the plan is gone
 
-A missing plan directory, or a `SEAL.sha256` that fails, is not a build failure. The item belongs one rung lower.
+A missing plan directory, or a `SEAL.sha256` that fails, belongs one rung lower.
 
 1. Run `uvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:plan --spec <the spec from the claim> --reason "plan lost: <what is missing>"`.
 2. Hand off to `writing-plans`. It writes a fresh plan and seals it.
@@ -158,14 +157,16 @@ Do **not** ask when any of these hold:
 | Workspace owned by the harness | herdr worktree, supplied throwaway checkout, or environment-managed workspace | Proceed. Report the workspace |
 | Preference already declared | your instructions this session named a mode ("use a worktree", "just make a branch", "skip worktrees") | Honor it verbatim. Do not re-ask |
 | Isolation answered at the writing-plans handoff | Scratch `progress.md` holds an `Isolation:` line | Run `references/isolation-resume.md` first. Then proceed in that mode per Step 1.3. Report it. Do not ask except the Step 1.3 protected-branch fallback |
-| Non-interactive session | CI, `claude -p`, scheduled run, or no human to answer | Take the default: **option 2, new branch in place**. Report mode and why |
-| Clean tree off a protected branch | git status empty and branch not main, master, or develop | Take option 2, a new branch in place. Report the mode and why |
+| Non-interactive session | CI, `claude -p`, scheduled run, or no human to answer | Take the default: **option 1, a worktree**. Report mode and why |
+| Clean tree off a protected branch | git status empty and branch not main, master, or develop | Take option 1, a worktree. Report the mode and why |
 
 Run that saved-phrase step before the generic linked-worktree row. A mismatch stops the run.
 
-State the took line: `Took <pick> because <evidence>. Reply <other option> to change it.` Dirty tree and protected branch keep the ask. Everything else asks.
+State the took line: `Took <pick> because <evidence>. Reply <other option> to change it.` For the rows above, it names option 1, a worktree.
 
-A dirty tree asks before any workspace choice. A protected branch with uncommitted work asks the same way. Silence stops on these cases instead of taking a default.
+A live human still gets the ask on a dirty tree or a protected branch. Everything else asks.
+
+A run with no human takes a worktree on both. Dirty files stay in the main checkout. Never stash or move them.
 
 #### Step 1.1: Detect Current State
 
@@ -191,9 +192,9 @@ A submodule is a repo checkout for this skill's purposes — you still ask.
 Render this block in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation`, passing `root`, `branch`, `branch_name`, and `state`. Do not add, drop, merge, or reword an option. If unclear, ask once more about the answer. Do not repeat the whole block.
 A saved handoff answer never reaches this step. The Step 1.0 row above sends that run to Step 1.3.
 
-Get every slot from Step 1.1. Never ask the human for a slot. Say it with the ask: silence on a dirty tree stops, it does not consent.
+Get every slot from Step 1.1. Never ask the human for a slot. Say it with the ask. Live silence on a dirty tree stops and does not consent.
 
-Default: option 2, a new branch in place.
+Default: option 1, a worktree.
 
 Slot rules:
 
@@ -248,14 +249,14 @@ feature name.
 
 #### Step 1.3: Act on the Answer
 
-Saved phrase starting `worktree` maps to option 1. Saved phrase starting `new branch` maps to option 2. Saved phrase starting `none` maps to option 3. Saved phrase starting `harness`: proceed in place, report the workspace, create nothing. When saved phrase maps to option 3 on current branch `main`, `master`, or `develop`, do not proceed in place. Fall back to Step 1.2 so protected consent line renders and choice 3 stays omitted.
+Saved phrase starting `worktree` maps to option 1. Saved phrase starting `new branch` maps to option 2. Saved phrase starting `none` maps to option 3. Saved phrase starting `harness`: proceed in place, report the workspace, create nothing. When it maps to option 3 on `main`, `master`, or `develop`, do not proceed in place. With no human present, fall back to a worktree and create no branch in place. A live session falls back to Step 1.2, where choice 3 stays omitted.
 
-**Option 1 — worktree.** git-worktrees owns placement. Not found: `.worktrees/<branch-name>`. Found, in order:
+**Option 1 — worktree.** [default] git-worktrees owns placement. Not found: `.worktrees/<branch-name>`. Found, in order:
 
 1. Prefer **native worktree**: `EnterWorktree`, `WorktreeCreate`, `/worktree` command, `--worktree` flag, herdr workspace/worktree feature. They own placement, branching, cleanup.
 2. No native tool: fallback `git worktree add`. Skill covers selection, `git check-ignore`, installs, baseline tests.
 
-**Option 2 — new branch in place.** [default]
+**Option 2 — new branch in place.**
 
 ```bash
 git checkout -b <branch-name>
@@ -289,7 +290,7 @@ skip condition applied.
 
 1. Read the plan directory (`$(uvx --from chewcw-ai-path@latest ai-path plans)/<plan-name>`): start with `00-index.md`
 2. Review critically — identify any questions or concerns about the plan
-3. If concerns: Raise them with your human partner before starting
+3. If concerns and a human is present, raise them before starting. With no human present, record each non-critical concern in the scratch ledger and report, then proceed. Critical gaps still stop the run.
 4. If no concerns: Run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`. Fix failed files as printed, create todos, and proceed
 
 ### Step 3: Execute Tasks
@@ -357,7 +358,8 @@ After finish, run one retrospective per plan. The finish skill calls it.
 | In a submodule | Treat as a normal repo. Ask |
 | Harness-provided workspace | Skip the ask (Step 1.0) |
 | Preference declared in instructions | Honor it. Do not ask again |
-| Non-interactive session | Option 2, new branch in place |
+| Non-interactive session | Option 1, a worktree |
+| Dirty tree with no human | Option 1, a worktree |
 | Branch name needed | `<type>/<feature-name>` per Step 1.2.1 |
 | Name already exists | Append `-2`, `-3`. Never reuse a branch |
 | Native worktree tool exists | Use it. Never run `git worktree add` around it |
@@ -369,12 +371,12 @@ After finish, run one retrospective per plan. The finish skill calls it.
 
 | Excuse | Reality |
 |---|---|
-| "The user said 'go ahead', that's consent to work here" | "Go ahead" answers the task, not the isolation question. Ask Step 1.2 once. Only an explicit "work on `<branch>` anyway" authorizes option 3. |
-| "A worktree is obviously safer, I'll just make one" | Isolation is your human partner's call, not a safety detail. Present all three options and wait. |
-| "The tree is dirty, I'll stash and make a worktree" | Stashing loses the human partner's uncommitted work if anything goes wrong. Report the count and let them choose. |
-| "They already answered this an hour ago" | A stated preference in instructions is a skip (Step 1.0). An answer to a past question in chat is not — re-ask. |
+| "The user said 'go ahead', that's consent to work here" | "Go ahead" answers the task, not the isolation question. Ask Step 1.2 once when no skip row holds. Only an explicit "work on `<branch>` anyway" authorizes option 3. |
+| "A worktree is obviously safer, I'll just make one" | Isolation is your human partner's call. Present all three options and wait for a live human. |
+| "The tree is dirty, I'll stash and make a worktree" | Never stash or move dirty files. A live human chooses. No human present takes a worktree. |
+| "They already answered this an hour ago" | A saved answer counts as consent. Do not ask again. |
 | "We're on a detached HEAD, so I must use a worktree" | Detached HEAD is just another state. Options 2 and 3 both work. The finish skill already narrows the menu. |
-| "I'll pick a worktree and mention it in passing at the end" | Isolation is settled before code is written, by question. Announcing it afterwards is not a choice. |
+| "I'll pick a worktree and mention it in passing at the end" | Isolation is settled before code is written, by question or took line. Announcing it afterwards is not a choice. |
 | "This is a one-file fix, the question is overkill" | The friction is the point. Two extra seconds buys a workspace every later step can assume. |
 
 ## Remember
