@@ -6,27 +6,25 @@ compatibility: Requires work-queue and ai-path and artefact via uvx. Run with uv
 
 # Writing Plans
 
-Announce: "I'm using the writing-plans skill to create the implementation plan."
-
 ## Defaults
 
-One `[default]` per question. Silence or no human takes it. Say pick and why.
+One `[default]` per question. Silence takes it. Say pick and why.
 Gates default to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 ## Entry gate
 
-- Spec path from `ai-path specs` or the claim. Missing named path stops the run. Guess none, search none. Outside that dir: offer a copy, copy only on agreement.
+- Spec path from `ai-path specs` or the claim. Missing path stops the run. Guess none, search none. Outside that dir: offer a copy, copy only on agreement.
 - Claim `agent:plan` first if an issue exists.
 - Run `spec-revalidate` first. Missing: follow `spec-drift.md` here.
 - Contested or multi-module shape: `architect` first. Missing: sketch two shapes inline.
-- Run `test-plan` before tasks. Missing: answer its three questions in the header. Say so once.
+- Run `test-plan` before tasks. Missing: answer its three questions in the header once.
 
-Glossary: `ai-path get glossary --name GLOSSARY.md`, else `docs/glossary/GLOSSARY.md`.
+`ai-path get glossary --name GLOSSARY.md`, else `docs/glossary/GLOSSARY.md`.
 
 ## Plan shape
 
-`artefact plan create --name <feature-name>` via uvx. Use dir and index: `00-index.md`, one per task, `SEAL.sha256` last.
+`artefact plan create --name <feature-name>` via uvx. Dir: `00-index.md`, one per task, `SEAL.sha256` last.
 Split separate subsystems. Over about twelve tasks signals a split.
 Status lives in `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`, never in this plan directory. Never write execution state into the plan directory.
 Root: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
@@ -43,12 +41,12 @@ Index opens with its 30-second summary.
 ## Task contract
 
 Index plus this file only.
-A new reader finishes each task in one pass.
-Steps: failing test, run for the named failure, minimal code, run to pass, commit. Commit precedes review.
+A new reader finishes each task in one pass, under 2 minutes.
+Steps: failing test, run for named failure, minimal code, run to pass, commit. Commit precedes review.
 Interfaces: Consumes and Produces with exact signatures, copied here. No pointer to another task file.
 Shared helper or value shape change: list consuming, display-only, and call sites as path and line, refreshed from disk. Producer keeps shape.
 One home per code piece. Later change: diff. Later use: interface text only. Existing code: never pasted, path and symbol only.
-No placeholders. No plan or spec identifier in shipped code, titles, or log lines.
+No placeholders or plan and spec identifiers in shipped code, titles, or log lines.
 Comments follow `no-comments`. Missing skill: delete unless the comment records a limit code cannot display.
 
 ## Task size
@@ -59,8 +57,8 @@ Warn past about 200 lines (`full`) or 150 (`tests-full`): split or state a reaso
 ## Checks
 
 Map each spec requirement to a task.
-Run cited read-only commands. Actual output must match expected. Fix and rerun on mismatch. Seal after a clean rerun only.
-Commits are `Later-class:` with a basis line, never run at plan time.
+Run cited read-only commands. Actual must match expected. Fix and rerun on mismatch. Seal after a clean rerun only.
+Commits: `Later-class:` only, never run at plan time.
 Scratch issues: print the resolved repo before the first write and each created issue number before later use. End with `gh issue delete --yes`, never `gh issue close`. Say no test can reach the behaviour.
 Run `artefact plan check <dir>`, then `artefact plan seal <dir>`.
 Say: "Review the files. I check them from disk before executing."
@@ -73,6 +71,6 @@ Artefact gone: `work-queue recover-spec --issue <n> --write` first. Continue onl
 
 ## Attended path
 
-Human present: load `references/review-page.md`. No human: no page, no question, no ask here. The execution skill owns that ask.
+Human present: load `references/review-page.md`. No human: no page or question. The execution skill owns that ask.
 Subagent-Driven unless small, safe, and checkpoint-free.
 `Took <pick> because <evidence>. Reply <other option> to change it.` Pass the index path onward.
