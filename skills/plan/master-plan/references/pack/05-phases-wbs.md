@@ -27,7 +27,7 @@ Deliverable nouns. Three to five levels. Children sum to the parent.
 
 ## WBS dictionary
 
-`Spec` is the column that turns the dictionary into a delegation sheet: it says where the design for this package lives, so a receiver reads two sections instead of seven documents.
+`Spec` is the column that turns the dictionary into a delegation sheet: it says where the design for this package lives, so a builder reads two sections instead of seven documents.
 
 | WP | Title | Traces | Owner | Depends on | Phase | Acceptance | Spec | Consumes | Produces |
 |---|---|---|---|---|---|---|---|---|---|
