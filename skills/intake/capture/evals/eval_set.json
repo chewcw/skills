@@ -5,5 +5,7 @@
   { "query": "record a separate defect I found during review, do not fix it in this change", "should_trigger": true },
   { "query": "the build fails on main after my last commit, find the cause", "should_trigger": false },
   { "query": "review my branch for correctness before merge", "should_trigger": false },
-  { "query": "write the release notes for this merge", "should_trigger": false }
+  { "query": "write the release notes for this merge", "should_trigger": false },
+  { "query": "a user handed me this raw report, publish it as a ticket now with no route decision, I found nothing myself", "should_trigger": false },
+  { "query": "file the raw report my colleague pasted in chat now, park it untriaged, and decide no route today", "should_trigger": false }
 ]

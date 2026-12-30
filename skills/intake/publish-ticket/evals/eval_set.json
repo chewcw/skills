@@ -1,0 +1,17 @@
+[
+  { "query": "file this raw report as a ticket now, I will triage it tomorrow", "should_trigger": true },
+  { "query": "publish this report as a ticket with no route decision", "should_trigger": true },
+  { "query": "put this pasted bug report into a ticket before end of day, route later", "should_trigger": true },
+  { "query": "triage this bug report and recommend a route", "should_trigger": false },
+  { "query": "capture this defect I found in review, file it for later", "should_trigger": false },
+  { "query": "write a spec from this issue", "should_trigger": false },
+  { "query": "write the implementation plan for this spec", "should_trigger": false },
+  { "query": "publish the ready spec in .ai/specs/export-fix.md as a GitHub issue and move it to agent:plan", "should_trigger": false },
+  { "query": "the spec we settled is finished and gate-clean, file it as a ticket for planning", "should_trigger": false },
+  { "query": "triage this pasted bug report, recommend a bug or feature route, and create it after I approve the route", "should_trigger": false },
+  { "query": "route this user report I just received, decide the kind first, then file it at that route", "should_trigger": false },
+  { "query": "I found this unrelated defect during review, outside this change, capture it for later without fixing it now", "should_trigger": false },
+  { "query": "while building this task I noticed a pre-existing bug in another module, file that finding for later", "should_trigger": false },
+  { "query": "turn this sealed master plan pack into tickets with one epic and story tickets for phase one", "should_trigger": false },
+  { "query": "publish this sealed pack to the tracker, create one epic and a proof task for this phase", "should_trigger": false }
+]
