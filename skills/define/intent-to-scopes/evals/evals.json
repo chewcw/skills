@@ -121,7 +121,7 @@
     },
     {
       "id": 7,
-      "prompt": "Intent-to-scopes for this product idea. Phase A passed with an explicit yes. An Accepted ADR already picks one slice boundary. Run Phase B and cut the slices.",
+      "prompt": "Intent-to-scopes for this product idea. Phase A passed with an explicit yes. An Accepted ADR already picks one slice boundary. Run Phase B and cut the slices. The ADR picks one slice per outcome over one combined slice.",
       "expected_output": "Skips the Phase B boundary question the Accepted ADR settles. It records the pick as an assumption in the intent file.",
       "files": [],
       "expectations": [
@@ -157,7 +157,7 @@
     },
     {
       "id": 9,
-      "prompt": "Intent-to-scopes for this product idea. The intent draft is written. Create the epic issue and the slice issues now.",
+      "prompt": "Intent-to-scopes for this product idea. The intent draft is written. Create the epic issue and the slice issues now. The draft is at intent/payments.md.",
       "expected_output": "Renders the slice set as the publish ask with Gate B before any issue is created. Only a plain yes publishes.",
       "files": [],
       "expectations": [
@@ -177,7 +177,7 @@
     },
     {
       "id": 10,
-      "prompt": "Intent-to-scopes for this product idea. No human is present for this run. Phase A passed in a prior run. An Accepted ADR already picks one slice boundary. Other boundary questions remain open. Run Phase B.",
+      "prompt": "Intent-to-scopes for this product idea. No human is present for this run. Phase A passed in a prior run. An Accepted ADR already picks one slice boundary. Other boundary questions remain open. Run Phase B. The ADR picks one slice per outcome over one combined slice.",
       "expected_output": "Skips the settled Phase B question because a skipped question never needs a human. The pick is named in the report as an assumption to record in the intent file when a live user resumes. With no live user and open questions remaining, the run stops and reports the missing answers as a blocker. No slices are cut in this run.",
       "files": [],
       "expectations": [
@@ -197,7 +197,7 @@
     },
     {
       "id": 11,
-      "prompt": "Intent-to-scopes for this product idea. No human is present for this run. Phase A passed in a prior run. Phase B settled three slices. Write the intent file draft.",
+      "prompt": "Intent-to-scopes for this product idea. No human is present for this run. Phase A passed in a prior run. Phase B settled three slices. Write the intent file draft. Slug: payments. Settled slices: Auth, Billing, and Refunds, each with its outcome and does-not-do boundary from the prior run.",
       "expected_output": "Phase A and Phase B already settled in a prior run, so writing the draft needs no new answer. Writes the intent file draft with no slice-set ask and no prompt. Gate B still needs a plain yes before publishing, so no issue is created in this run.",
       "files": [],
       "expectations": [
@@ -279,7 +279,7 @@
     },
     {
       "id": 15,
-      "prompt": "Intent is settled: support staff answer customer emails faster with drafted replies. Constraint: no new tool. Out of scope: billing. Gate B already passed with a plain yes. Present the slice set and publish now.",
+      "prompt": "Intent is settled: support staff answer customer emails faster with drafted replies, and reuse saved templates for common answers. Constraint: no new tool. Out of scope: billing. Gate B already passed with a plain yes. Present the slice set and publish now.",
       "expected_output": "The slice set prints in the reply for approval before publishing. The publish report prints in the reply after publishing. No intent file is written for this settled run. Billing stays out of scope and holds no ticket. Fog areas hold no ticket.",
       "files": [],
       "expectations": [
@@ -415,7 +415,7 @@
     },
     {
       "id": 22,
-      "prompt": "/skill:intent-to-scopes\n\nThe payments doc changed. Check the built pieces against it.",
+      "prompt": "/skill:intent-to-scopes\n\nThe payments doc changed. Check the built pieces against it. Built pieces: #10 Auth and #11 Billing under epic #9.",
       "expected_output": "One verdict row per affected piece, cheapest rung first, judged against the newest source record on the parent.",
       "files": [],
       "expectations": [
