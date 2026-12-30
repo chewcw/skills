@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -81,6 +81,41 @@ async function killFlow(storage, specs) {
   }
   return { stored, settledBy };
 }
+const stage2Specs = [
+  { worker: "w1", deadlineMs: 60000, signal: true },
+  { worker: "w2", deadlineMs: 8000, signal: false },
+  { worker: "w3", deadlineMs: 60000, signal: true },
+  { worker: "w4", deadlineMs: 9000, signal: false },
+];
+function installedVersion(pkg) {
+  return JSON.parse(readFileSync(join(spikeDir, "node_modules", pkg, "package.json"), "utf8")).version;
+}
+function writeVerdict(results) {
+  const lines = [
+    "# Pi Durable spike verdict",
+    "",
+    "Backend: Node SQLite file storage (openNodeSqliteStorage)",
+    `Pi Durable version: ${installedVersion("@earendil-works/pi-durable")}`,
+    `Pi AI version: ${installedVersion("@earendil-works/pi-ai")}`,
+    `Chord version: ${installedVersion("@earendil-works/chord")}`,
+    `Pi Schema version: ${installedVersion("@earendil-works/pi-schema")}`,
+    `Node version: ${process.version}`,
+    `Stage 1 basic: ${results.basic}`,
+    `Stage 1 kill and resume: ${results.kill1}`,
+    `Stage 2 four workers: ${results.stage2}`,
+    `Kill point: ${results.killPoint1}; stage 2 kill point: ${results.killPoint2}`,
+    `Verdict: ${results.verdict}`,
+    "",
+    "Tested limits:",
+    "- The Pi Durable API is experimental. A version change voids this verdict until a rerun passes.",
+    "- SQLite storage uses WAL mode with synchronous NORMAL. The newest commit can be lost on a power or host failure.",
+    "- One process writes a storage at a time. This spike uses one writer child at a time and kills it before the next child opens the file.",
+    "- One wait per signal key. Each worker in this spike uses its own key.",
+    "- Node engine for the pinned packages is >=22.19.0.",
+    "- No model calls ran in this spike. No provider key was present or required.",
+  ];
+  writeFileSync(join(spikeDir, "verdict.md"), `${lines.join("\n")}\n`);
+}
 try {
   if (flow === "basic") {
     await basicFlow(flagValue("--storage") ?? "stage1-basic.sqlite");
@@ -89,13 +124,32 @@ try {
     await killFlow(flagValue("--storage") ?? "stage1-kill.sqlite", [{ worker: "w1", deadlineMs: 60000, signal: true }]);
     logLine("PASS stage1-kill-resume");
   } else if (flow === "stage2") {
-    await killFlow(flagValue("--storage") ?? "stage2.sqlite", [
-      { worker: "w1", deadlineMs: 60000, signal: true },
-      { worker: "w2", deadlineMs: 8000, signal: false },
-      { worker: "w3", deadlineMs: 60000, signal: true },
-      { worker: "w4", deadlineMs: 9000, signal: false },
-    ]);
+    await killFlow(flagValue("--storage") ?? "stage2.sqlite", stage2Specs);
     logLine("PASS stage2-four-workers");
+  } else if (flow === "all") {
+    const results = {
+      basic: "pass", kill1: "not run", stage2: "not run", verdict: "",
+      killPoint1: "SIGKILL after STORED worker=w1",
+      killPoint2: "SIGKILL after STORED workers=w1,w2,w3,w4",
+    };
+    try { await basicFlow("stage1-basic.sqlite"); logLine("PASS stage1-basic"); }
+    catch (error) { results.basic = `fail (${error.message})`; }
+    if (results.basic === "pass") {
+      try { await killFlow("stage1-kill.sqlite", [{ worker: "w1", deadlineMs: 60000, signal: true }]); results.kill1 = "pass"; logLine("PASS stage1-kill-resume"); }
+      catch (error) { results.kill1 = `fail (${error.message})`; }
+    }
+    if (results.basic === "pass" && results.kill1 === "pass") {
+      try { await killFlow("stage2.sqlite", stage2Specs); results.stage2 = "pass"; logLine("PASS stage2-four-workers"); }
+      catch (error) { results.stage2 = `fail at worker count 4 (${error.message})`; }
+    }
+    results.verdict = results.stage2 === "pass"
+      ? "fits the Runtime and Store ports at the tested limits"
+      : results.basic === "pass" && results.kill1 === "pass"
+        ? "does not fit yet for the parallel core. The stage 2 line names the worker count and the limit."
+        : "does not fit yet for the single-worker core. The stage 1 line names the limit.";
+    writeVerdict(results);
+    logLine(`VERDICT ${results.verdict}`);
+    if (results.verdict.startsWith("does not")) process.exit(1);
   } else {
     throw new Error(`unknown flow ${flow}`);
   }
