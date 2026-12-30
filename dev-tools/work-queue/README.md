@@ -173,7 +173,8 @@ and touches no network. Needs `bash`, `python3` and `jq`.
 
 1. Bump `__version__` in `work_queue/__init__.py`. That is the only place the version lives;
    `pyproject.toml` reads it from there.
-2. Move the version assertions in `tests/test.sh`. Skills need no change: they install `@latest`
+2. Run `bash tests/test.sh` and confirm it passes. The tests read the version from
+   `__init__.py`, so no test edit is needed. Skills need no change: they install `@latest`
    and name no version.
 3. Commit, then tag: `git tag work-queue-v<version> && git push origin work-queue-v<version>`. The
    `release work-queue` workflow publishes to PyPI over OIDC, with no stored token.

@@ -1076,7 +1076,7 @@ echo "T34 the reference names the artefact field and the record command"
 out=$("$queue" docs 2>&1); check "docs exit" "$?" "0"
 contains "work-queue record --issue" "$out" "the reference names record"
 contains "- artefact:" "$out" "the reference lists the comment field"
-check "the version moved with the new command" "$("$queue" --version)" "1.1.0"
+check "the version moved with the new command" "$("$queue" --version)" "$(PYTHONPATH="$here/.." python3 -c 'from work_queue import __version__; print(__version__)')"
 
 aipath="$here/../../ai-path/bin/ai-path"
 
