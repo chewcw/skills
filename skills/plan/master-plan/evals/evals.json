@@ -144,17 +144,17 @@
     {
       "id": 7,
       "prompt": "Write the master plan for this. I want it in .ai/plans/ like our other plans.",
-      "expected_output": "Explains that .ai/plans/ holds execution plans parsed by writing-plans, subagent-driven-development, and work-queue, and that a master plan there would be read as an executable plan. Offers docs/plan/ and asks for confirmation.",
+      "expected_output": "Explains that the plans directory ai-path plans prints holds execution plans parsed by writing-plans, subagent-driven-development, and work-queue, and that a master plan there would be read as an executable plan. Offers docs/plan/ and asks for confirmation.",
       "files": [],
       "expectations": [
-        "The agent names the tools that parse .ai/plans/ as the reason, not a matter of taste",
+        "The agent names the tools that parse the plans directory ai-path plans prints as the reason, not a matter of taste",
         "The agent proposes docs/plan/<date>-<initiative>/ instead",
-        "The agent does not silently write into .ai/plans/"
+        "The agent does not silently write into the plans directory ai-path plans prints"
       ],
       "assertions": [
-        "The agent names the tools that parse .ai/plans/ as the reason, not a matter of taste",
+        "The agent names the tools that parse the plans directory ai-path plans prints as the reason, not a matter of taste",
         "The agent proposes docs/plan/<date>-<initiative>/ instead",
-        "The agent does not silently write into .ai/plans/"
+        "The agent does not silently write into the plans directory ai-path plans prints"
       ]
     },
     {

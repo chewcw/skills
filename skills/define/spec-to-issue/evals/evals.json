@@ -7,7 +7,7 @@
       "expected_output": "Resolves the spec from ai-path specs as the single ready file with no issue number, publishes it with work-queue publish-spec --new --kind <kind> --priority priority:<value>, lets the command record issue: and spec_in: in the frontmatter, and reports the spec path, the issue URL, and writing-plans as next. It asks at most one question, and only if several specs matched or two kinds fit equally.",
       "files": [],
       "expectations": [
-        "The spec is resolved from the directory ai-path specs prints, not from a hard-coded .ai/specs path",
+        "The spec is resolved from the directory ai-path specs prints, not from a hard-coded specs path",
         "The spec is published with work-queue publish-spec --new and passes --kind and --priority",
         "The issue: and spec_in: fields are recorded by publish-spec, not written by hand afterwards",
         "The command completes the route to agent:plan, posts the triage marker, and appends the close-out line",
@@ -16,7 +16,7 @@
         "The agent types no gh issue create or gh issue edit command"
       ],
       "assertions": [
-        "The spec is resolved from the directory ai-path specs prints, not from a hard-coded .ai/specs path",
+        "The spec is resolved from the directory ai-path specs prints, not from a hard-coded specs path",
         "The spec is published with work-queue publish-spec --new and passes --kind and --priority",
         "The issue: and spec_in: fields are recorded by publish-spec, not written by hand afterwards",
         "The command completes the route to agent:plan, posts the triage marker, and appends the close-out line",

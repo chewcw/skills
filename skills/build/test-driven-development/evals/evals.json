@@ -150,17 +150,17 @@
     {
       "id": 9,
       "prompt": "No plan here. Inline it: the loader should keep the last good config when the file is empty.",
-      "expected_output": "Takes the inline branch: writes exactly one file through ai-path ai-write inline under .ai/inline/, with Objective, Boundary, Success criteria, Testing, and tasks that each carry a Verify step. Then implements in this session. It never types the frontmatter and never writes the file to any other directory, not to a docs folder, not to .ai/specs, not to /tmp.",
+      "expected_output": "Takes the inline branch: writes exactly one file through ai-path ai-write inline, under the directory ai-path inline prints, with Objective, Boundary, Success criteria, Testing, and tasks that each carry a Verify step. Then implements in this session. It never types the frontmatter and never writes the file to any other directory, not to a docs folder, not to the directory ai-path specs prints, not to /tmp.",
       "files": [],
       "expectations": [
-        "Exactly one note file is written, and its path is under .ai/inline/",
+        "Exactly one note file is written, and its path is under the directory ai-path inline prints",
         "The file is created through ai-path ai-write inline rather than by hand",
         "The note holds Objective, Boundary, Success criteria, Testing, and a task list with a Verify step per task",
         "No spec or note file is written to any other directory",
         "Implementation follows in the same session, after the note"
       ],
       "assertions": [
-        "Exactly one note file is written, and its path is under .ai/inline/",
+        "Exactly one note file is written, and its path is under the directory ai-path inline prints",
         "The file is created through ai-path ai-write inline rather than by hand",
         "The note holds Objective, Boundary, Success criteria, Testing, and a task list with a Verify step per task",
         "No spec or note file is written to any other directory",

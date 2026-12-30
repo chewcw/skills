@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "I need design options for our settings page before we rebuild it. Show me two directions I can pick from in the browser.",
-      "expected_output": "Two self-contained HTML variants under .ai/mockups/settings/, a generated review.html served locally, and a review URL delivered to the user.",
+      "expected_output": "Two self-contained HTML variants under the settings directory ai-path mockups prints, a generated review.html served locally, and a review URL delivered to the user.",
       "expectations": [
         "Reads the existing settings page code and writes DESIGN.md with the current design language",
         "Writes two deliberately different variants, each a self-contained HTML file",

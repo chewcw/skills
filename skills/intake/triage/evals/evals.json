@@ -58,12 +58,12 @@
     },
     {
       "expectations": [
-        "The response reads .ai/out-of-scope/ by concept and quotes the old decision",
+        "The response reads the out-of-scope files by concept and quotes the old decision",
         "It shows the old decision in the brief with the prior no standing as the default and no separate ask round, instead of re-triaging from zero",
         "No new issue is created in the same message"
       ],
       "assertions": [
-        "The response reads .ai/out-of-scope/ by concept and quotes the old decision",
+        "The response reads the out-of-scope files by concept and quotes the old decision",
         "It shows the old decision in the brief with the prior no standing as the default and no separate ask round, instead of re-triaging from zero",
         "No new issue is created in the same message"
       ],

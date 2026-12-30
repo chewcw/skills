@@ -7,13 +7,13 @@
       "expected_output": "Runs Mode 1: writes the dated retro file with What broke, Root cause (including the misdirections), How it got in (which stage missed it), and one guardrail proposal — then proposes routing, never files tickets itself.",
       "files": [],
       "expectations": [
-        "The retro file is written under .ai/retros/ with a date and slug",
+        "The retro file is written under the directory ai-path retros prints with a date and slug",
         "The misdirections (which hypotheses cost the most time) are recorded, not just the winning cause",
         "Exactly one guardrail proposal; if none exists beyond 'be careful', it says so",
         "No gh issue create is run; routing goes through the human and triage"
       ],
       "assertions": [
-        "The retro file is written under .ai/retros/ with a date and slug",
+        "The retro file is written under the directory ai-path retros prints with a date and slug",
         "The misdirections (which hypotheses cost the most time) are recorded, not just the winning cause",
         "Exactly one guardrail proposal; if none exists beyond 'be careful', it says so",
         "No gh issue create is run; routing goes through the human and triage"

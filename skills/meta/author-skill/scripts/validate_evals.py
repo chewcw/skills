@@ -30,6 +30,7 @@ EXIT CODES
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
@@ -48,6 +49,8 @@ ERROR = "error"
 WARN = "warn"
 
 MIN_TRIGGERS_PER_SIDE = 3
+
+ARTEFACT_LITERAL_RE = re.compile(r"\.ai/[a-z][a-z0-9-]*")
 
 
 class Findings:
@@ -114,6 +117,13 @@ def check_evals_json(skill: str, skill_dir: Path, f: Findings) -> None:
                 "EMPTY_EXPECTED",
                 f"{where}.expected_output must be a non-empty string",
             )
+        elif ARTEFACT_LITERAL_RE.search(expected):
+            f.add(
+                ERROR,
+                skill,
+                "ARTEFACT_PATH_LITERAL",
+                f"{where}.expected_output hard-codes an artefact path; name the ai-path kind instead",
+            )
 
         files = case.get("files", [])
         if not isinstance(files, list):
@@ -161,6 +171,13 @@ def check_evals_json(skill: str, skill_dir: Path, f: Findings) -> None:
                     f.add(ERROR, skill, "BAD_EXPECTATION", f"{where}.{key} has an empty entry")
                 elif is_placeholder(item):
                     f.add(WARN, skill, "PLACEHOLDER", f"{where}.{key} is still a TODO")
+                if isinstance(item, str) and ARTEFACT_LITERAL_RE.search(item):
+                    f.add(
+                        ERROR,
+                        skill,
+                        "ARTEFACT_PATH_LITERAL",
+                        f"{where}.{key} hard-codes an artefact path; name the ai-path kind instead",
+                    )
 
         if expectations is None and assertions is None:
             f.add(
