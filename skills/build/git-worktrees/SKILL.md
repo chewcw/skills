@@ -14,7 +14,10 @@ Every question names one default.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why.
 A gate that decides whether work proceeds defaults to no.
-Silence never gives consent to create a worktree.
+Silence in a live session never gives consent.
+A no-human run takes the worktree.
+A saved isolation choice counts as consent.
+A declared preference counts as consent.
 A declared workspace preference takes no ask.
 An available native worktree tool proceeds with a took line.
 A failed baseline stops with the failure reported.
@@ -50,10 +53,20 @@ Report in reply with `uvx --from chewcw-skill-msg@latest skill-msg render git-wo
 
 **If `GIT_DIR == GIT_COMMON` (or in submodule):** You are in repo checkout.
 
+Before any consent ask, check the caller's saved `Isolation:` phrase.
+A saved worktree phrase proceeds at that path.
+A saved in-place phrase honors that mode.
+Neither form asks again.
+With no human present, take the worktree.
+Native tools come first.
+The git fallback comes second.
+
 Has user indicated their worktree preference in your instructions? If not, ask for consent before creating worktree:
 
 > "Would you like me to set up isolated worktree? It protects your current branch from changes."
 
+Keep that live ask for a present human with no saved choice.
+Keep it also with no declared preference.
 Honor any declared preference without asking. Say so in one line: `Took declared workspace preference because instructions declare it and it wins over filesystem state. Reply <other workspace> to change it.` It wins over filesystem state. If user declines consent, work in place skip to Step 2.
 
 ## Step 1: Create Isolated Workspace
@@ -62,6 +75,8 @@ Honor any declared preference without asking. Say so in one line: `Took declared
 
 ### 1a. Native Worktree Tools (preferred)
 
+Step 0 consent covers a saved isolation choice.
+It also covers a declared preference or the no-human default.
 User has asked for isolated workspace (Step 0 consent). Do you have way to create worktree? It might be a tool with a name like `EnterWorktree`, `WorktreeCreate`, a `/worktree` command, or a `--worktree` flag. If you do, use it and skip to Step 2. State: `Took native worktree because <evidence>. Reply git fallback to change it.`
 
 Native tools handle directory placement, branch creation, cleanup. Using `git worktree add` when you have native tool creates phantom state your harness can't see or manage.
@@ -210,6 +225,8 @@ Ready to implement <feature-name>
 | Neither exists | Check instruction file, then default `.worktrees/` |
 | Directory not ignored | Add to .gitignore + commit |
 | ai dirs missing in new worktree | Expected. Nothing is linked. Use the absolute path `ai-path` prints |
+| No-human run, no saved choice | Take the worktree. No consent ask |
+| Saved isolation choice | Counts as consent. Proceed in that mode. No ask |
 | Permission error on create | Sandbox fallback, work in place |
 | Tests fail during baseline | Report failures + ask |
 | No package.json/Cargo.toml | Skip dependency install |
