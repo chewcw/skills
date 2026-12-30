@@ -215,6 +215,13 @@ The executor tracks real status in the scratch dir's `progress.md` (see Index te
 
 This is the same failure as an unresolvable comment, and it is worse. The executor copies the identifier into shipped code. The identifier outlives the plan.
 
+- A step that creates scratch issues on a real repo prints the resolved repo before the first write.
+- It prints each created issue number before a later write uses that number.
+- The step ends with `gh issue delete --yes` for each scratch issue.
+- It never ends with `gh issue close` for a scratch issue.
+- A real-repo probe stays allowed where no test can reach the behaviour.
+- Name that reason in the step.
+
 ## No Placeholders
 
 These are plan failures:

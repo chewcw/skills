@@ -90,6 +90,11 @@ cat > "$tmp/skills/plan/writing-plans/references/plan-details.md" <<'MD'
 
 Pass `isolation_block` to the render.
 That save starts execution.
+prints the resolved repo before the first write
+each created issue number
+gh issue delete --yes
+never ends with
+no test can reach the behaviour
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/SKILL.md" <<'MD'
@@ -552,6 +557,13 @@ grep -v "no new confirmation ask" "$pristine/skills/plan/writing-plans/SKILL.md"
   > "$tmp/skills/plan/writing-plans/SKILL.md"
 run_gate; check "missing proceed contract fails the gate" "$code" "1"
 check_contains "failure names the lost proceed contract" "$out" "no new confirmation ask"
+restore
+
+# Hole 5d: writing-plans loses its scratch-probe delete rule.
+grep -v "gh issue delete --yes" "$pristine/skills/plan/writing-plans/references/plan-details.md" \
+  > "$tmp/skills/plan/writing-plans/references/plan-details.md"
+run_gate; check "missing scratch-probe delete contract fails the gate" "$code" "1"
+check_contains "failure names the lost scratch-probe token" "$out" "gh issue delete --yes"
 restore
 
 # Hole 5c: subagent-driven-development loses its saved-line contract.
