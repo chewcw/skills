@@ -363,15 +363,15 @@ uvx --from chewcw-work-queue@latest work-queue create --title '<name>' --body-fi
 # archive revision 1 in the epic thread
 uvx --from chewcw-work-queue@latest work-queue comment --issue <epic> --body-file /tmp/revision-1.md
 
-# second pass after parent links land, one link line per edge
 uvx --from chewcw-work-queue@latest work-queue create --title '<name>' --body-file /tmp/slice-<name>.md \
   --kind kind:feature --priority priority:<value>
 uvx --from chewcw-work-queue@latest work-queue move --issue <N> --to agent:spec
 
 # link each slice to the epic
 uvx --from chewcw-work-queue@latest work-queue link --issue <slice> --parent <epic>
+# second pass after parent links land, one link line per edge
 uvx --from chewcw-work-queue@latest work-queue link --issue <blocked> --blocked-by <blocker>
-uvx --from chewcw-work-queue@latest work-queue edit-body --issue <blocked> --body-file /tmp/slice-<blocked>.md
+uvx --from chewcw-work-queue@latest work-queue edit-body --issue <blocked> --body-file /tmp/slice-<name>.md
 
 # index the slices
 test -s /tmp/epic.md || { echo "epic file is empty, stop"; exit 1; }
