@@ -40,7 +40,10 @@ Read file `00` for status and version. Read file `05` for phases and work packag
 
 ## Dry run
 
-Build one table before any tracker write. Give the table these columns: phase, work package, title, proposed kind, proposed priority, dependencies, traces, and action. Action values are create, adopt, move, and park. Tracker writes need a plain yes on that table. Silence writes nothing. A run with no human present prints the table and stops.
+Build one table before any tracker write. Give the table these columns: phase, work package, title, proposed kind, proposed priority, dependencies, fit, traces, and action. Action values are create, adopt, move, and park. Tracker writes need a plain yes on that table. Silence writes nothing. A run with no human present prints the table and stops.
+The table carries a fit column. One fit verdict applies per work package.
+Read the fit rules in `references/mapping-rules.md`.
+A fit fail sets the action to park.
 
 ## Publish
 
@@ -55,8 +58,8 @@ Create every ticket first. Link tickets only after every issue number exists.
 6. Link each story as a child of the epic with the parent flag on `uvx --from chewcw-work-queue@latest work-queue link`. Use `--issue <story> --parent <epic>`.
 7. Link each story as blocked by each dependency story and by each blocking question ticket. Use `--issue <story> --blocked-by <other>`.
 8. Link the proof task as blocked by every story in the phase.
-9. Move each story to `agent:spec` with `work-queue move` when every dependency has a ticket. Park each other story at `human:triage` with the waiting reason.
-10. Rewrite the epic body with `work-queue edit-body`. The new body lists published tickets and pending work packages.
+9. Park each story with a fit fail at `human:triage`. Use the fit park reason from `references/mapping-rules.md`. Move each remaining story to `agent:spec` with `work-queue move` when every dependency has a ticket. Park each other remaining story at `human:triage` with the waiting reason.
+10. Rewrite the epic body with `work-queue edit-body`. The new body lists published tickets and pending work packages. The open questions section lists each oversize story with its park reason.
 
 ## Modes
 
@@ -89,6 +92,7 @@ The report lists these items:
 - Created and adopted story numbers per work package.
 - Proof numbers per phase.
 - Parked numbers.
+- Fit failures with park reasons.
 - Moved count.
 - Pending phases.
 - Tool versions from `work-queue --version` and `ai-path --version`.
