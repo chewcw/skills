@@ -62,7 +62,32 @@ test("missing default stops only that run while a second run continues", async (
   runtime.pushEnvelope(one.worker.address, decision(null));
   runtime.pushEnvelope(two.worker.address, decision("Keep going with the current approach."));
   await core.settle();
-  assert.deepEqual(runtime.sends.map((s) => s.text), ["Answer for one.", "Keep going with the current approach."]);
+  assert.deepEqual(runtime.sends.map((s) => s.text).sort(), ["Answer for one.", "Keep going with the current approach."]);
+});
+
+test("safe default on a second run is not blocked by a first run waiting for the human", async () => {
+  const runtime = new FakeRuntime();
+  let release;
+  const human = {
+    questions: [],
+    ask(question) {
+      this.questions.push(question);
+      return new Promise((resolve) => { release = resolve; });
+    },
+  };
+  const core = makeCore(runtime, human);
+  const tick = () => new Promise((r) => setTimeout(r, 20));
+  const one = await core.submit({ kind: "task", issue: null, text: "one", skill: null, ledgerExecution: null });
+  const two = await core.submit({ kind: "task", issue: null, text: "two", skill: null, ledgerExecution: null });
+  runtime.pushEnvelope(one.worker.address, decision(null));
+  await tick();
+  runtime.pushEnvelope(two.worker.address, decision("Keep going with the current approach."));
+  await tick();
+  assert.deepEqual(runtime.sends, [{ address: two.worker.address, text: "Keep going with the current approach." }]);
+  assert.equal(core.getRun(one.id).status, "stopped");
+  release("Answer for one.");
+  await core.settle();
+  assert.deepEqual(runtime.sends.map((s) => s.text), ["Keep going with the current approach.", "Answer for one."]);
 });
 
 test("blocked envelope stops the run and asks once", async () => {

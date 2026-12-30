@@ -106,7 +106,7 @@ async function positive() {
   const result = await runScenario(scenario, {
     lines: ["issue 400", "task fix the flaky test"],
     isComplete: ({ stdout, tempDir }) =>
-      stdout.includes("done: label unchanged (agent:plan)") && doneCount(tempDir) >= 3,
+      stdout.includes("done: issue closed, terminal") && doneCount(tempDir) >= 3,
   });
   const { runs, questions, hcLog, tempDir } = result;
   const issueRun = runs.find((run) => run.kind === "issue" && run.issue === 400);
@@ -116,7 +116,7 @@ async function positive() {
   const workerCount = issueRun.workerHistory.length + (issueRun.worker ? 1 : 0);
   if (workerCount !== 2) fail(scenario, `issue run holds ${workerCount} worker records, expected 2 (history ${issueRun.workerHistory.length}, current ${issueRun.worker ? 1 : 0})`);
   if (issueRun.workerHistory[0]?.address === issueRun.worker?.address) fail(scenario, `issue run workers share address ${issueRun.worker?.address}`);
-  if (issueRun.status !== "awaiting-human") fail(scenario, `issue run status ${issueRun.status}, expected awaiting-human`);
+  if (issueRun.status !== "terminal") fail(scenario, `issue run status ${issueRun.status}, expected terminal`);
   if (taskRun.status !== "terminal") fail(scenario, `task run status ${taskRun.status}, expected terminal`);
   const defaultQuestions = questions.filter((q) => q.source === "default");
   if (defaultQuestions.length !== 1) fail(scenario, `expected one default question, found ${defaultQuestions.length}`);

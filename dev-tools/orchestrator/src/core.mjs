@@ -106,12 +106,35 @@ export function createCore(options) {
   }
 
   async function handleQuestion(record, envelope) {
+    const blocked = envelope.kind === "blocked";
+    const defaultText = blocked ? null : (envelope.defaultText ?? null);
+    const classified = blocked ? { action: "stop" } : classifyDefault(defaultText);
+    if (classified.action === "send") {
+      await handleSafeDefault(record, envelope, classified.text);
+      return;
+    }
     const run = questionChain.then(() => handleQuestionNow(record, envelope));
     questionChain = run.then(
       () => {},
       () => {},
     );
     return run;
+  }
+
+  async function handleSafeDefault(record, envelope, text) {
+    const n = (questionCounts.get(record.id) ?? 0) + 1;
+    questionCounts.set(record.id, n);
+    await store.appendQuestion({
+      id: `${record.id}-q${n}`,
+      runId: record.id,
+      kind: envelope.kind,
+      question: envelope.decision,
+      defaultText: envelope.defaultText ?? null,
+      source: "default",
+      answer: text,
+    });
+    await runtime.send(record.worker.address, text);
+    log(`${record.id} send default: ${text}`);
   }
 
   async function handleQuestionNow(record, envelope) {
@@ -131,18 +154,13 @@ export function createCore(options) {
       source: null,
       answer: null,
     };
-    const classified = blocked ? { action: "stop" } : classifyDefault(defaultText);
-    if (classified.action === "send") {
-      await store.appendQuestion({ ...base, source: "default", answer: classified.text });
-      await runtime.send(record.worker.address, classified.text);
-      return;
-    }
     record.status = "stopped";
     await save(record);
     await store.appendQuestion(base);
     const answer = await humanChannel.ask(questionText);
     await store.appendQuestion({ ...base, source: "human", answer });
     await runtime.send(record.worker.address, answer);
+    log(`${record.id} send human answer: ${answer}`);
     record.status = "running";
     await save(record);
   }
@@ -150,6 +168,7 @@ export function createCore(options) {
   async function handleDone(record) {
     const read = await labelReader.labelsForIssue(record.issue);
     if (read.closed || record.label === "agent:build") {
+      log(`${record.id} done: ${read.closed ? "issue closed, terminal" : "agent:build finished, terminal"}`);
       record.status = "terminal";
       await save(record);
       await pump();
@@ -165,10 +184,12 @@ export function createCore(options) {
       await markAwaitingHuman(record, `${record.id} done: label unchanged (${newLabel})`);
       return;
     }
-    if (skillForLabel(newLabel, ledgerExecutions.get(record.id) ?? null) === null) {
+    const freshSkill = skillForLabel(newLabel, ledgerExecutions.get(record.id) ?? null);
+    if (freshSkill === null) {
       await markAwaitingHuman(record, `${record.id} done: no skill for label ${newLabel}`);
       return;
     }
+    log(`${record.id} done: label ${record.label} -> ${newLabel}, starting fresh worker (${freshSkill})`);
     record.label = newLabel;
     await startRun(record);
   }
@@ -217,6 +238,7 @@ export function createCore(options) {
           await markAwaitingHuman(record, `${id} parse failed: ${parsed.error}`);
           return false;
         }
+        log(`${id} envelope: ${parsed.envelope.kind}`);
         return handleEnvelope(record, parsed.envelope);
       })();
       processing.add(task);
@@ -259,6 +281,7 @@ export function createCore(options) {
     runs.set(record.id, record);
     ledgerExecutions.set(record.id, job.ledgerExecution ?? null);
     await store.createRun(clone(record));
+    log(job.kind === "issue" ? `${record.id} submitted: issue ${record.issue} (${label})` : `${record.id} submitted: task`);
     await pump();
     return clone(runs.get(record.id));
   }

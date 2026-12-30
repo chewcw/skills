@@ -51,7 +51,7 @@ test("progress logs one line and sends nothing", async () => {
   runtime.pushEnvelope(run.worker.address, ["To: t0", "Subject: s", "Kind: progress", "", "Halfway.", "", "Next step: continue", "Detail: ", "END-OF-ENVELOPE"].join("\n"));
   await core.settle();
   assert.equal(runtime.sends.length, 0);
-  assert.equal(logs.filter((l) => l.includes("progress")).length, 1);
+  assert.equal(logs.filter((l) => l.includes("progress:")).length, 1);
   assert.equal(core.getRun(run.id).status, "running");
 });
 test("free task done ends the run, sends nothing, and frees the slot", async () => {

@@ -14,12 +14,14 @@ count += 1;
 writeFileSync(counterFile, String(count));
 
 let label;
+let state = "OPEN";
 if (existsSync(join(demoDir, "neg"))) {
   label = "agent:spec";
 } else if (count === 1) {
   label = "agent:spec";
 } else {
   label = "agent:plan";
+  if (count >= 3) state = "CLOSED";
 }
 
-process.stdout.write(JSON.stringify({ labels: [{ name: label }], state: "OPEN" }) + "\n");
+process.stdout.write(JSON.stringify({ labels: [{ name: label }], state }) + "\n");
