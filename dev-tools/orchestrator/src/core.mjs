@@ -1,5 +1,6 @@
 import { parseEnvelope, takeEnvelope } from "./envelope.mjs";
 import { buildTaskText } from "./task-text.mjs";
+import { classifyDefault } from "./policy.mjs";
 
 const LIVE = new Set(["running", "stopped"]);
 
@@ -8,6 +9,7 @@ export function createCore(options) {
     runtime,
     store,
     labelReader,
+    humanChannel,
     log,
     cap = 4,
     model,
@@ -20,6 +22,8 @@ export function createCore(options) {
   const runs = new Map();
   const starts = new Set();
   const processing = new Set();
+  const questionCounts = new Map();
+  let questionChain = Promise.resolve();
   let nextSeq = 0;
 
   const clone = (record) => structuredClone(record);
@@ -98,7 +102,53 @@ export function createCore(options) {
     await pump();
   }
 
+  async function handleQuestion(record, envelope) {
+    const run = questionChain.then(() => handleQuestionNow(record, envelope));
+    questionChain = run.then(
+      () => {},
+      () => {},
+    );
+    return run;
+  }
+
+  async function handleQuestionNow(record, envelope) {
+    const blocked = envelope.kind === "blocked";
+    const questionText = blocked
+      ? `Blocker: ${envelope.blocker}\nNeeded: ${envelope.needed}`
+      : envelope.decision;
+    const defaultText = blocked ? null : (envelope.defaultText ?? null);
+    const n = (questionCounts.get(record.id) ?? 0) + 1;
+    questionCounts.set(record.id, n);
+    const base = {
+      id: `${record.id}-q${n}`,
+      runId: record.id,
+      kind: envelope.kind,
+      question: questionText,
+      defaultText,
+      source: null,
+      answer: null,
+    };
+    const classified = blocked ? { action: "stop" } : classifyDefault(defaultText);
+    if (classified.action === "send") {
+      await store.appendQuestion({ ...base, source: "default", answer: classified.text });
+      await runtime.send(record.worker.address, classified.text);
+      return;
+    }
+    record.status = "stopped";
+    await save(record);
+    await store.appendQuestion(base);
+    const answer = await humanChannel.ask(questionText);
+    await store.appendQuestion({ ...base, source: "human", answer });
+    await runtime.send(record.worker.address, answer);
+    record.status = "running";
+    await save(record);
+  }
+
   async function handleEnvelope(record, envelope) {
+    if (envelope.kind === "decision-required" || envelope.kind === "blocked") {
+      await handleQuestion(record, envelope);
+      return true;
+    }
     if (envelope.kind === "progress") {
       log(`${record.id} progress: ${envelope.progress}`);
       return true;

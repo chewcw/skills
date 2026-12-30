@@ -55,6 +55,12 @@ export class MemoryStore {
     this.questions.set(question.id, structuredClone(question));
   }
 
+  listQuestions() {
+    return [...this.questions.values()]
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .map((question) => structuredClone(question));
+  }
+
   async getRun(id) {
     const record = this.runs.get(id);
     return record ? structuredClone(record) : null;
