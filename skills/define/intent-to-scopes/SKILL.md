@@ -63,7 +63,7 @@ Count three is the pieces bounded today. Oversize needs at least two.
 A failed count routes out in one line: no ticket, stop.
 One outcome goes to `grill-to-spec`. Ready spec goes to `writing-plans`. System concept across releases goes to `project-roadmap`.
 An already split epic or sealed plan is adopted as it stands. Keep its children and edges. Create no duplicates.
-A named tool is a plan decision, not an intent decision.
+When a named tool forces the route, say `A named tool is a plan decision, not an intent decision.` in the route line.
 
 ## When to use
 
@@ -115,7 +115,7 @@ A question with room for it carries these, as blocks:
 - **Your guess, and the alternative.**
 - **A recommendation.**
 
-A question needing two screens is two questions, or a decision you should have made and told them about. Phase A is short. Phase B is long.
+A question needing two screens is two questions, or a decision you should have made and told them about.
 
 ## Phase A — Intent, one question at a time
 
@@ -438,8 +438,6 @@ Never archive a file with an `open` or `routed` entry.
 | Clarification | same product, sharper words | edit in place. No revision bump, no triage, nothing below moves |
 | Direction change | a non-negotiable, a refusal, the success measure, or the destination moved | bump `revision`, add a Revisions row, run triage |
 | Replacement | you would rewrite more than half of **What it is** or **Success** | new intent at `intent/<slug>-v2.md`. Old artifacts close as superseded. Do not graft onto the old file |
-
-Most edits are clarifications.
 
 ### 2. Revision row, bump, then archive
 
