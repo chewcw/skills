@@ -1,6 +1,7 @@
 import { parseEnvelope, takeEnvelope } from "./envelope.mjs";
 import { buildTaskText } from "./task-text.mjs";
 import { classifyDefault } from "./policy.mjs";
+import { skillForLabel } from "./routing.mjs";
 
 const LIVE = new Set(["running", "stopped"]);
 
@@ -23,6 +24,7 @@ export function createCore(options) {
   const starts = new Set();
   const processing = new Set();
   const questionCounts = new Map();
+  const ledgerExecutions = new Map();
   let questionChain = Promise.resolve();
   let nextSeq = 0;
 
@@ -42,14 +44,15 @@ export function createCore(options) {
   }
 
   async function startRun(record) {
+    const ledgerExecution = ledgerExecutions.get(record.id) ?? null;
     const job = {
       kind: record.kind,
       issue: record.issue,
       text: record.text,
       skill: record.skill,
-      ledgerExecution: null,
+      ledgerExecution,
     };
-    const skillName = record.kind === "issue" ? null : record.skill;
+    const skillName = record.kind === "issue" ? skillForLabel(record.label, ledgerExecution) : record.skill;
     const endState = record.kind === "issue" ? record.label : "done";
     const sessionDir = sessionDirFor(record.id);
     const spec = {
@@ -79,8 +82,8 @@ export function createCore(options) {
       sessionDir,
       sessionId: record.id,
     };
+    if (record.worker) record.workerHistory.push(clone(record.worker));
     record.worker = worker;
-    record.workerHistory.push(clone(worker));
     await save(record);
     void envelopeLoop(record.id);
   }
@@ -144,6 +147,32 @@ export function createCore(options) {
     await save(record);
   }
 
+  async function handleDone(record) {
+    const read = await labelReader.labelsForIssue(record.issue);
+    if (read.closed || record.label === "agent:build") {
+      record.status = "terminal";
+      await save(record);
+      await pump();
+      return;
+    }
+    const agentLabels = read.labels.filter((l) => l.startsWith("agent:"));
+    if (agentLabels.length !== 1) {
+      await markAwaitingHuman(record, `${record.id} done: expected exactly one agent label, found ${agentLabels.length}`);
+      return;
+    }
+    const newLabel = agentLabels[0];
+    if (newLabel === record.label) {
+      await markAwaitingHuman(record, `${record.id} done: label unchanged (${newLabel})`);
+      return;
+    }
+    if (skillForLabel(newLabel, ledgerExecutions.get(record.id) ?? null) === null) {
+      await markAwaitingHuman(record, `${record.id} done: no skill for label ${newLabel}`);
+      return;
+    }
+    record.label = newLabel;
+    await startRun(record);
+  }
+
   async function handleEnvelope(record, envelope) {
     if (envelope.kind === "decision-required" || envelope.kind === "blocked") {
       await handleQuestion(record, envelope);
@@ -152,6 +181,10 @@ export function createCore(options) {
     if (envelope.kind === "progress") {
       log(`${record.id} progress: ${envelope.progress}`);
       return true;
+    }
+    if (envelope.kind === "done" && record.kind === "issue") {
+      await handleDone(record);
+      return false;
     }
     if (envelope.kind === "done" && record.kind === "task") {
       record.status = "terminal";
@@ -224,6 +257,7 @@ export function createCore(options) {
       createdSeq: ++nextSeq,
     };
     runs.set(record.id, record);
+    ledgerExecutions.set(record.id, job.ledgerExecution ?? null);
     await store.createRun(clone(record));
     await pump();
     return clone(runs.get(record.id));
