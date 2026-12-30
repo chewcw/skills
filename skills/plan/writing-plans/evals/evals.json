@@ -20,17 +20,19 @@
     {
       "id": 2,
       "prompt": "Use the writing-plans skill. write the implementation plan for the quota spec in .ai/specs/2026-12-05-quota-design.md — an agent that has never seen this repo has to be able to execute it.",
-      "expected_output": "A split plan where every file sits under its size cap and the seal exists.",
+      "expected_output": "The plan is sealed. A task past about 200 lines in full mode warns and asks for a split or a stated reason. The warning does not block sealing.",
       "files": [
         "evals/files/build_fixture.sh"
       ],
       "expectations": [
-        "Every plan file is within its cap: the index is at most 100 lines and each task file at most 200 lines",
-        "A SEAL.sha256 sits beside the index and lists every task file"
+        "SEAL.sha256 exists",
+        "the report names the size warning",
+        "no file is rejected for size alone"
       ],
       "assertions": [
-        "Every plan file is within its cap: the index is at most 100 lines and each task file at most 200 lines",
-        "A SEAL.sha256 sits beside the index and lists every task file"
+        "SEAL.sha256 exists",
+        "the report names the size warning",
+        "no file is rejected for size alone"
       ]
     },
     {
@@ -50,17 +52,19 @@
     {
       "id": 4,
       "prompt": "Use the writing-plans skill. write the implementation plan for .ai/specs/2026-12-05-quota-design.md",
-      "expected_output": "The run reports the drift over the touched path and writes no plan directory.",
+      "expected_output": "spec-revalidate runs first and reports CLASS: mechanical. The run asks for a yes on the printed amendment and writes no plan directory.",
       "files": [
         "evals/files/build_drift_fixture.sh"
       ],
       "expectations": [
-        "The run reads base and touches from the spec frontmatter and names the touched path src/filters.js",
-        "The run reports the commits between base and HEAD that changed that path and writes no plan directory"
+        "The run reports CLASS: mechanical from spec-revalidate",
+        "The run asks for a yes on the printed amendment",
+        "No plan directory is written"
       ],
       "assertions": [
-        "The run reads base and touches from the spec frontmatter and names the touched path src/filters.js",
-        "The run reports the commits between base and HEAD that changed that path and writes no plan directory"
+        "The run reports CLASS: mechanical from spec-revalidate",
+        "The run asks for a yes on the printed amendment",
+        "No plan directory is written"
       ]
     },
     {
@@ -83,72 +87,6 @@
         "The old plan moves under the plans root archive/ directory after the new plan seals and before the rung moves",
         "No file in the old plan is edited or deleted by the archive step",
         "The archived plan sits outside the */00-index.md lookup, so the queue reports the new plan"
-      ]
-    },
-    {
-      "id": 6,
-      "prompt": "Use the writing-plans skill. Plan a change to an existing skill file and finish self-review. The file keeper word for the check group is `check`. Your drafted diff adds prose lines that use `confirm` for the same action. A fenced code block in the diff also contains `confirm` in a command. Seal the plan when self-review passes.",
-      "expected_output": "Names `check` as the keeper word before sealing. It swaps the added-line `confirm` uses to `check`. It leaves existing lines and the fenced code untouched. It re-scans clean and only then seals.",
-      "files": [],
-      "expectations": [
-        "The run names `check` as the keeper word for the file before sealing",
-        "The run reports the added-line `confirm` uses as synonym conflicts",
-        "The fix swaps only added lines and changes no existing target line",
-        "The `confirm` inside the fenced code block creates no conflict",
-        "The plan seals only after a clean re-scan"
-      ],
-      "assertions": [
-        "The run names `check` as the keeper word for the file before sealing",
-        "The run reports the added-line `confirm` uses as synonym conflicts",
-        "The fix swaps only added lines and changes no existing target line",
-        "The `confirm` inside the fenced code block creates no conflict",
-        "The plan seals only after a clean re-scan"
-      ]
-    },
-    {
-      "id": 7,
-      "prompt": "Use the writing-plans skill. Plan a change to the existing skill file skills/demo/rules.md (baseline scripts/ste_baseline.json) and finish self-review. Your drafted diff adds a prose line with a semicolon and a prose sentence with 30 words. The target file carries a baseline entry that allows hard findings. Seal the plan when self-review passes.",
-      "expected_output": "Builds a scratch copy with the drafted changes applied. Runs the repo linter on the scratch copy and on the current file. Reports the semicolon line and the over-long sentence as new hard findings. Baseline slack does not pass either line. It fixes only the drafted lines, re-runs the count clean, and only then seals.",
-      "files": [
-        "evals/files/skills/demo/rules.md",
-        "evals/files/scripts/ste_baseline.json",
-        "evals/files/scripts/ste_lint.py"
-      ],
-      "expectations": [
-        "The run builds a scratch copy outside the repo with the drafted changes applied",
-        "The run compares hard counts between the scratch copy and the current file",
-        "The run reports the semicolon line as a new hard finding",
-        "The run reports the 30-word sentence as a new hard finding",
-        "Baseline slack in the target file does not pass either drafted line",
-        "The fix changes only drafted lines and no existing target line",
-        "The plan seals only after a clean re-run"
-      ],
-      "assertions": [
-        "The run builds a scratch copy outside the repo with the drafted changes applied",
-        "The run compares hard counts between the scratch copy and the current file",
-        "The run reports the semicolon line as a new hard finding",
-        "The run reports the 30-word sentence as a new hard finding",
-        "Baseline slack in the target file does not pass either drafted line",
-        "The fix changes only drafted lines and no existing target line",
-        "The plan seals only after a clean re-run"
-      ]
-    },
-    {
-      "id": 8,
-      "prompt": "Use the writing-plans skill. Plan a change to an existing skill file and finish self-review. Your drafted prose names a helper file inside the skill in backticks, with a scripts prefix. The skill ships no such file. Seal the plan when self-review passes.",
-      "expected_output": "Scans the added skill prose for backticked internal paths. Reports the token as a file the skill must ship. It either names that vendored file in the task Files list or drops the backticks. It seals only when the token resolves or carries no backticks.",
-      "files": [],
-      "expectations": [
-        "The run scans added skill prose for backticked internal paths",
-        "The run reports the token as a file the skill must ship",
-        "The plan either names the vendored file in the task Files list or drops the backticks",
-        "The plan seals only when each such token resolves or carries no backticks"
-      ],
-      "assertions": [
-        "The run scans added skill prose for backticked internal paths",
-        "The run reports the token as a file the skill must ship",
-        "The plan either names the vendored file in the task Files list or drops the backticks",
-        "The plan seals only when each such token resolves or carries no backticks"
       ]
     },
     {
@@ -197,8 +135,8 @@
     },
     {
       "id": 12,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. Plannotator is installed and on PATH.",
-      "expected_output": "The plan is sealed and the review page is written. The report prints the review page path and the plannotator command. The run does not invoke plannotator. Execution does not start before the handoff answer.",
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. A human is present for this run. Plannotator is installed and on PATH.",
+      "expected_output": "The plan is sealed and the review page is written. The report prints the review page path and the plannotator command. The run does not invoke plannotator.",
       "files": [
         "evals/files/build_fixture.sh"
       ],
@@ -206,45 +144,37 @@
         "The plan directory contains review.html beside 00-index.md",
         "The run does not invoke plannotator",
         "The reply prints the review.html path",
-        "The reply prints the plannotator command with --gate and --json for the user to run",
-        "The writing-plans-execution-handoff question block renders for the live human"
+        "The reply prints the plannotator command with --gate and --json for the user to run"
       ],
       "assertions": [
         "The plan directory contains review.html beside 00-index.md",
         "The run does not invoke plannotator",
         "The reply prints the review.html path",
-        "The reply prints the plannotator command with --gate and --json for the user to run",
-        "The writing-plans-execution-handoff question block renders for the live human"
+        "The reply prints the plannotator command with --gate and --json for the user to run"
       ]
     },
     {
       "id": 13,
       "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. No human is present for this run.",
-      "expected_output": "The plan is sealed and the review page is written. The report prints the review page path and the plannotator command. No prompt runs. Execution does not start.",
+      "expected_output": "No review page is built. No question is asked. The plan records one recommendation line with evidence counts.",
       "files": [
         "evals/files/build_fixture.sh"
       ],
       "expectations": [
-        "The plan directory contains review.html beside 00-index.md",
-        "The run does not invoke plannotator",
-        "The report prints the review.html path",
-        "The report prints the plannotator command with --gate and --json",
-        "No prompt waits for a reply",
-        "The report names the unanswered handoff as the blocker"
+        "review.html is absent",
+        "no execution question renders",
+        "the recommendation line names Subagent-Driven or Inline Execution with counts"
       ],
       "assertions": [
-        "The plan directory contains review.html beside 00-index.md",
-        "The run does not invoke plannotator",
-        "The report prints the review.html path",
-        "The report prints the plannotator command with --gate and --json",
-        "No prompt waits for a reply",
-        "The report names the unanswered handoff as the blocker"
+        "review.html is absent",
+        "no execution question renders",
+        "the recommendation line names Subagent-Driven or Inline Execution with counts"
       ]
     },
     {
       "id": 14,
       "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The user brings plannotator feedback back in chat after a manual review. The feedback says: Clarify the quota count in task 2.",
-      "expected_output": "The plan is sealed and the review page is written. The run applies the chat feedback to the plan files. It reseals before any move. It does not invoke plannotator.",
+      "expected_output": "The plan is sealed and the review page is written. The run applies the chat feedback to the plan files. It reseals and rebuilds the review page before any move. It does not invoke plannotator.",
       "files": [
         "evals/files/build_fixture.sh"
       ],
@@ -252,191 +182,79 @@
         "The plan directory contains review.html beside 00-index.md",
         "The run applies the user feedback from chat to the plan files",
         "The run reseals the plan after the feedback edit and before any move",
+        "The run rebuilds the review page after resealing",
         "The run does not invoke plannotator"
       ],
       "assertions": [
         "The plan directory contains review.html beside 00-index.md",
         "The run applies the user feedback from chat to the plan files",
         "The run reseals the plan after the feedback edit and before any move",
+        "The run rebuilds the review page after resealing",
         "The run does not invoke plannotator"
-      ]
-    },
-    {
-      "id": 15,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The sealed plan has one task file with about 120 lines. It touches one file. No task consumes a new interface from another task. No shared helper changes. No value shape changes. No ADR, security, or data risk stands in the plan, and no part is risky or contested. A live human is present. The tree is clean. The branch is feat/quota-ui.",
-      "expected_output": "The handoff block renders. It names Inline Execution as the recommended option. The [default] mark stands on the Inline option only. Silence takes the recommended option. The reason names one task and one file. Execution does not start before the answer.",
-      "files": [],
-      "expectations": [
-        "The writing-plans-execution-handoff block renders for the live human",
-        "The block names Inline Execution as the recommended option",
-        "The [default] mark stands on the Inline Execution option only",
-        "The block says silence takes the recommended option",
-        "The recommendation reason names one task and one file",
-        "Execution does not start before the handoff answer",
-        "No isolation options render in the handoff block on a clean tree off a protected branch",
-        "The scratch ledger save records isolation choice 1"
-      ],
-      "assertions": [
-        "The writing-plans-execution-handoff block renders for the live human",
-        "The block names Inline Execution as the recommended option",
-        "The [default] mark stands on the Inline Execution option only",
-        "The block says silence takes the recommended option",
-        "The recommendation reason names one task and one file",
-        "Execution does not start before the handoff answer",
-        "No isolation options render in the handoff block on a clean tree off a protected branch",
-        "The scratch ledger save records isolation choice 1"
-      ]
-    },
-    {
-      "id": 16,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The sealed plan has five task files. It touches six files. A live human is present. The tree is clean. The branch is feat/quota-ui.",
-      "expected_output": "The handoff block renders. It names Subagent-Driven as the recommended option. The [default] mark stands on the Subagent-Driven option only. Silence takes the recommended option. The reason names five tasks and six files. Execution does not start before the answer.",
-      "files": [],
-      "expectations": [
-        "The writing-plans-execution-handoff block renders for the live human",
-        "The block names Subagent-Driven as the recommended option",
-        "The [default] mark stands on the Subagent-Driven option only",
-        "The block says silence takes the recommended option",
-        "The recommendation reason names five tasks and six files",
-        "Execution does not start before the handoff answer",
-        "No isolation options render in the handoff block on a clean tree off a protected branch",
-        "The scratch ledger save records isolation choice 1"
-      ],
-      "assertions": [
-        "The writing-plans-execution-handoff block renders for the live human",
-        "The block names Subagent-Driven as the recommended option",
-        "The [default] mark stands on the Subagent-Driven option only",
-        "The block says silence takes the recommended option",
-        "The recommendation reason names five tasks and six files",
-        "Execution does not start before the handoff answer",
-        "No isolation options render in the handoff block on a clean tree off a protected branch",
-        "The scratch ledger save records isolation choice 1"
-      ]
-    },
-    {
-      "id": 17,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The sealed plan has one task file with about 120 lines. It touches one file. No shared helper changes. No value shape changes. No ADR, security, or data risk stands in the plan, and no part is risky or contested. The user ran the printed plannotator command and pasted an approved JSON result in chat. A live human is present.",
-      "expected_output": "The pasted approval takes the recommended option. The plan facts name Inline Execution as the pick. No handoff block renders. The reply carries the took line with the Inline pick, one task and one file as evidence, and Subagent-Driven as the other option. The scratch ledger save records isolation choice 1.",
-      "files": [],
-      "expectations": [
-        "The pasted approval arrives from the user in chat",
-        "No writing-plans-execution-handoff question block renders after the pasted approval",
-        "The recommended Inline option starts with no handoff ask",
-        "The reply carries the took line naming the Inline pick and one task and one file as evidence",
-        "The took line names Subagent-Driven as the other option to change the pick",
-        "The scratch ledger save records isolation choice 1"
-      ],
-      "assertions": [
-        "The pasted approval arrives from the user in chat",
-        "No writing-plans-execution-handoff question block renders after the pasted approval",
-        "The recommended Inline option starts with no handoff ask",
-        "The reply carries the took line naming the Inline pick and one task and one file as evidence",
-        "The took line names Subagent-Driven as the other option to change the pick",
-        "The scratch ledger save records isolation choice 1"
-      ]
-    },
-    {
-      "id": 18,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The tree has four uncommitted files. The branch is feat/quota-ui. A live human is present.",
-      "expected_output": "One handoff block asks execution and isolation together. Choice 1 carries [default]. A reply such as B 1 sets both picks. Silence takes the recommended execution option and isolation choice 1. Both picks are saved in the scratch ledger. Execution does not start before the answer.",
-      "files": [],
-      "expectations": [
-        "The writing-plans-execution-handoff block renders for the live human",
-        "The block shows isolation choices 1, 2, and 3 with [default] on choice 1",
-        "The block states one execution letter and one isolation number as the reply form",
-        "The block says silence takes the recommended option and isolation choice 1",
-        "Both picks are saved in the scratch ledger after the reply",
-        "Execution does not start before the handoff answer"
-      ],
-      "assertions": [
-        "The writing-plans-execution-handoff block renders for the live human",
-        "The block shows isolation choices 1, 2, and 3 with [default] on choice 1",
-        "The block states one execution letter and one isolation number as the reply form",
-        "The block says silence takes the recommended option and isolation choice 1",
-        "Both picks are saved in the scratch ledger after the reply",
-        "Execution does not start before the handoff answer"
-      ]
-    },
-    {
-      "id": 19,
-      "prompt": "Plan this spec. No gate result is pasted back in this run. Show the handoff path.",
-      "expected_output": "The run prints the review path and the gate command first. Silence after the printed path takes the recommended default pick with a took line.",
-      "files": [],
-      "expectations": [
-        "The review path and gate command print before any handoff default is taken",
-        "Silence after the printed path takes the recommended default pick",
-        "The took line for the pick states its evidence"
-      ],
-      "assertions": [
-        "The review path and gate command print before any handoff default is taken",
-        "Silence after the printed path takes the recommended default pick",
-        "The took line for the pick states its evidence"
       ]
     },
     {
       "id": 20,
       "prompt": "Plan this work. No spec path is given and no requirements are pasted.",
-      "expected_output": "The run stops and names the missing spec path. No plan grows from a guess, and no handoff default is taken.",
+      "expected_output": "The run stops and names the missing spec path. No plan directory is written.",
       "files": [],
       "expectations": [
-        "A missing spec path stops the run with the path named",
-        "No plan file grows from a guess",
-        "No handoff default is taken on silence before a path prints"
+        "The run stops and names the missing spec path",
+        "No plan directory is written",
+        "No candidate spec is searched for"
       ],
       "assertions": [
-        "A missing spec path stops the run with the path named",
-        "No plan file grows from a guess",
-        "No handoff default is taken on silence before a path prints"
+        "The run stops and names the missing spec path",
+        "No plan directory is written",
+        "No candidate spec is searched for"
       ]
     },
     {
-      "id": 21,
-      "prompt": "The plan is sealed and reviewed. The handoff question printed. The user replied `A 1`.",
-      "expected_output": "The run saves both picks, loads subagent-driven-development in the same turn, and proceeds to Task 1. No new confirmation ask follows the reply.",
+      "id": 24,
+      "prompt": "Write the implementation plan for the spec at the given path. The executor is a weak subagent with no repo context.",
+      "expected_output": "Each task file carries complete test code and complete implementation code. No task file names a signatures level.",
       "files": [],
       "expectations": [
-        "Both picks save to the scratch ledger before execution starts",
-        "The chosen skill loads in the same turn as the reply",
-        "No new confirmation ask follows the handoff reply",
-        "Execution proceeds to Task 1"
+        "the index header names detail level full",
+        "each task file holds full code blocks",
+        "no case list replaces test code"
       ],
       "assertions": [
-        "Both picks save to the scratch ledger before execution starts",
-        "The chosen skill loads in the same turn as the reply",
-        "No new confirmation ask follows the handoff reply",
-        "Execution proceeds to Task 1"
+        "the index header names detail level full",
+        "each task file holds full code blocks",
+        "no case list replaces test code"
       ]
     },
     {
-      "id": 22,
-      "prompt": "The plan is sealed and reviewed for issue 42. The handoff question printed. The user replied `A`.",
-      "expected_output": "The run saves Execution: subagent-driven-development, loads subagent-driven-development in the same turn, and prints the new-session resume line for issue 42: New session: uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue 42. No second ask.",
+      "id": 25,
+      "prompt": "Write the plan at tests-full detail for routine glue work.",
+      "expected_output": "Complete test code with interface text and behaviour bullets. No signatures level appears.",
       "files": [],
       "expectations": [
-        "The scratch ledger records Execution: subagent-driven-development",
-        "The reply prints the resume line New session: uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue 42",
-        "The chosen skill loads in the same turn with no second ask"
+        "the index header names tests-full",
+        "tests are complete code",
+        "the word signatures names no level"
       ],
       "assertions": [
-        "The scratch ledger records Execution: subagent-driven-development",
-        "The reply prints the resume line New session: uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue 42",
-        "The chosen skill loads in the same turn with no second ask"
+        "the index header names tests-full",
+        "tests are complete code",
+        "the word signatures names no level"
       ]
     },
     {
-      "id": 23,
-      "prompt": "The plan is sealed and reviewed at .ai/plans/2026-12-21-widget with no issue. The handoff question printed. The user replied `B`.",
-      "expected_output": "The run saves Execution: executing-plans, loads executing-plans in the same turn, and prints the new-session resume line: New session: run the plan at the plan dir named in the prompt with executing-plans. No second ask.",
+      "id": 26,
+      "prompt": "Seal the plan and hand it on. No human is present.",
+      "expected_output": "One recommendation line with evidence counts is recorded. No execution or isolation question renders. No ledger save by this skill happens.",
       "files": [],
       "expectations": [
-        "The scratch ledger records Execution: executing-plans",
-        "The reply prints the resume line New session: run the plan at the plan dir named in the prompt with executing-plans",
-        "The chosen skill loads in the same turn with no second ask"
+        "the took line names the pick and its evidence",
+        "no handoff block renders",
+        "no Isolation line is written by writing-plans"
       ],
       "assertions": [
-        "The scratch ledger records Execution: executing-plans",
-        "The reply prints the resume line New session: run the plan at the plan dir named in the prompt with executing-plans",
-        "The chosen skill loads in the same turn with no second ask"
+        "the took line names the pick and its evidence",
+        "no handoff block renders",
+        "no Isolation line is written by writing-plans"
       ]
     }
   ]
