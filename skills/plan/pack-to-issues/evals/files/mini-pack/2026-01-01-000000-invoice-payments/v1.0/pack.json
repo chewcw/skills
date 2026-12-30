@@ -7,11 +7,11 @@
   "docs": [
     {
       "file": "00-index.md",
-      "sha256": "c9ec9d37feb2e7cc96e2f44f646dfe78693734e973ac5a8b44c20d833b48725f"
+      "sha256": "bef239d8442a9acc4519661aa38f52aa9fe06883d020e8460b1d2c2b65409ac4"
     },
     {
       "file": "01-scope-statement.md",
-      "sha256": "03590818695e629d22f58ca93e91174d7e2a465c7ca3ee2b4273996612783ee9"
+      "sha256": "5bd2f8be6dec6885402bbbeab7dc94415d3347a009eb70d08197aafaff040c49"
     },
     {
       "file": "02-requirements.md",
@@ -19,11 +19,11 @@
     },
     {
       "file": "03-architecture.md",
-      "sha256": "70e1a1c8724e3c539ce881763a58a9e1e7eb61591a3b16bcf94cd638e376a4cd"
+      "sha256": "6c8efe06f44815ffb9e093ab6b56a0d8af4eca8dda04b7fa0c84b7d57fc186c0"
     },
     {
       "file": "04-design.md",
-      "sha256": "a1b9d7f2afaa358163ea60aef6770955dcea1e6b3a5b2f2e78daff0d22e86939"
+      "sha256": "be438ad8b0f858064932b7f98d9e54c70258e9afc56483891f0e66e22d4b71a0"
     },
     {
       "file": "05-phases-wbs.md",
@@ -31,7 +31,7 @@
     },
     {
       "file": "06-delegated-and-open.md",
-      "sha256": "c7f53cf297bd75ca8fc134b64783d632191fc6c5c1367bc4aa41b00bb68fe95d"
+      "sha256": "cd38f62a263f766f493196af8369ac0a359b440874906bbd7d19a26e1c3b44be"
     }
   ],
   "requirements": [
@@ -253,7 +253,7 @@
     {
       "id": "PROOF-3",
       "exercise": "diagnose a queued charge from the dead-letter queue",
-      "passes_when": "the receiver names the charge id, the failure class, and the retry count from the log line alone",
+      "passes_when": "the builder names the charge id, the failure class, and the retry count from the log line alone",
       "owner": "receiving backend dev"
     },
     {
