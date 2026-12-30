@@ -6,25 +6,24 @@ compatibility: Requires ai-path and skill-msg via uvx. Run with uvx --from chewc
 
 # Git worktrees
 
-Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. A human-facing rendered block is chat text to print in reply.
+Message blocks use `uvx --from chewcw-skill-msg@latest skill-msg render <type>` (`render <type> --help` gives values). Run it with `uvx --from chewcw-skill-msg@latest skill-msg render <type>`. If that run fails, stop and report. Print a human-facing block in chat.
 
 ## Defaults
 
 Every question names one default.
-Silence takes it. So does a run with no human present.
-Say which default you took, and why.
+Silence takes it, as does a no-human run.
+Say which you took and why.
 A gate that decides whether work proceeds defaults to no.
-Silence in a live session never gives consent.
-A no-human run takes the worktree.
-A saved isolation choice counts as consent.
-A declared preference counts as consent.
+Live silence never gives consent.
+No-human runs take the worktree.
+Saved choice or declared preference counts as consent.
 A declared workspace preference takes no ask.
 An available native worktree tool proceeds with a took line.
 A failed baseline stops with the failure reported.
 
 ## Overview
 
-Ensure work happens in isolated workspace. Prefer your platform's native worktree tools. Fall back to manual git worktrees only when no native tool is available.
+Work in an isolated workspace. Prefer native worktree tools. Use manual git worktrees only without one.
 
 **Core principle:** Detect isolation first. Then use native tools. Then fall back to git. Never fight harness.
 
@@ -32,7 +31,7 @@ Ensure work happens in isolated workspace. Prefer your platform's native worktre
 
 ## Step 0: Detect Existing Isolation
 
-**Before creating anything, check if you are in isolated workspace.**
+**Before creating anything, check for isolation.**
 
 ```bash
 GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
@@ -40,7 +39,7 @@ GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
 BRANCH=$(git branch --show-current)
 ```
 
-**Submodule guard:** `GIT_DIR != GIT_COMMON` is true inside git submodules. Before concluding "already in a worktree," check that you are not in submodule:
+**Submodule guard:** `GIT_DIR != GIT_COMMON` holds in submodules. Before calling it a worktree, rule out a submodule:
 
 ```bash
 # If this returns a path, you're in a submodule, not a worktree — treat as normal repo
@@ -53,21 +52,17 @@ Report in reply with `uvx --from chewcw-skill-msg@latest skill-msg render git-wo
 
 **If `GIT_DIR == GIT_COMMON` (or in submodule):** You are in repo checkout.
 
-Before any consent ask, check the caller's saved `Isolation:` phrase.
-A saved worktree phrase proceeds at that path.
-A saved in-place phrase honors that mode.
-Neither form asks again.
-With no human present, take the worktree.
-Native tools come first.
-The git fallback comes second.
+Check the caller's saved `Isolation:` phrase before asking.
+Saved worktree proceeds at that path. Saved in-place honors that mode.
+Neither asks again.
+No human present? Take the worktree, native first, git second.
 
 Has user indicated their worktree preference in your instructions? If not, ask for consent before creating worktree:
 
 > "Would you like me to set up isolated worktree? It protects your current branch from changes."
 
-Keep that live ask for a present human with no saved choice.
-Keep it also with no declared preference.
-Honor any declared preference without asking. Say so in one line: `Took declared workspace preference because instructions declare it and it wins over filesystem state. Reply <other workspace> to change it.` It wins over filesystem state. If user declines consent, work in place skip to Step 2.
+Keep the live ask only with a present human and no saved choice or declared preference.
+Honor any declared preference without asking. Say so in one line: `Took declared workspace preference because instructions declare it and it wins over filesystem state. Reply <other workspace> to change it.` If user declines consent, work in place skip to Step 2.
 
 ## Step 1: Create Isolated Workspace
 
@@ -75,28 +70,26 @@ Honor any declared preference without asking. Say so in one line: `Took declared
 
 ### 1a. Native Worktree Tools (preferred)
 
-Step 0 consent covers a saved isolation choice.
-It also covers a declared preference or the no-human default.
+Step 0 consent covers saved choice, declared preference, and no-human default.
 User has asked for isolated workspace (Step 0 consent). Do you have way to create worktree? It might be a tool with a name like `EnterWorktree`, `WorktreeCreate`, a `/worktree` command, or a `--worktree` flag. If you do, use it and skip to Step 2. State: `Took native worktree because <evidence>. Reply git fallback to change it.`
 
-Native tools handle directory placement, branch creation, cleanup. Using `git worktree add` when you have native tool creates phantom state your harness can't see or manage.
+Native tools handle placement, branching, and cleanup. `git worktree add` beside one creates phantom state your harness cannot see or manage.
 
-Native tools do not create ai dirs in new worktree. That is expected. Nothing is linked. Write at absolute path `ai-path` prints. Step 1b below holds rules.
+Native tools create no ai dirs. That is expected. Nothing is linked. Write at the absolute path `ai-path` prints. Step 1b holds the rules.
 
 Only proceed Step 1b if you have no native worktree tool.
 
 ### 1b. Git Worktree Fallback
 
-**Only use this if Step 1a does not apply** — you have no native worktree tool. Create worktree using git.
+**Only if Step 1a does not apply.** You have no native tool. Create with git.
 
 #### Branch Name
 
-`BRANCH_NAME` comes from caller. `executing-plans`
-Step 1.2.1 settles it before it asks isolation question.
+`BRANCH_NAME` comes from the caller. `executing-plans`
+Step 1.2.1 settles it before asking isolation.
 
-Called standalone with no name handed to you? Apply that same rule:
-`<type>/<feature-name>`, lowercase kebab-case, `feat` unless work is a fix
-or a docs/tooling change.
+Standalone with no name? Apply the same rule:
+`<type>/<feature-name>`, lowercase kebab-case. Use `feat` unless fixing or docs/tooling.
 
 Check before creating anything:
 
@@ -109,7 +102,7 @@ git branch --list "$BRANCH_NAME"   # any output = taken; suffix -2 and retry
 
 Follow priority order. Explicit user preference always beats filesystem state.
 
-1. **Check your instructions for declared worktree directory preference.** If user has already specified one, use it without asking.
+1. **Check instructions for a declared directory preference.** Use it without asking.
 
 2. **Check for existing project-local worktree directory:**
    ```bash
@@ -122,7 +115,7 @@ Follow priority order. Explicit user preference always beats filesystem state.
 
 #### Safety Verification (project-local directories only)
 
-**MUST check that directory is ignored before creating worktree:**
+**MUST check the directory is ignored first:**
 
 ```bash
 git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/dev/null
@@ -130,7 +123,7 @@ git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/d
 
 **If NOT ignored:** Add to .gitignore, commit change, then proceed.
 
-**Why critical:** Prevents accidentally committing worktree contents to repository.
+**Why critical:** Prevents committing worktree contents accidentally.
 
 #### Create the Worktree
 
@@ -142,16 +135,16 @@ path="$LOCATION/$BRANCH_NAME"
 git worktree add "$path" -b "$BRANCH_NAME"
 ```
 
-Typed branch name nests one level: `.worktrees/feat/answer-reference-links`.
-`git worktree add` creates parent directory, and `git worktree remove`
-takes nested path. Both work. Do not flatten name to avoid nesting.
+Typed names nest one level: `.worktrees/feat/answer-reference-links`.
+`git worktree add` creates parents. `git worktree remove` takes nested paths.
+Both work. Do not flatten to avoid nesting.
 
 #### Address the parent's state by path, never by link
 
-Fresh worktree has no ai dirs, and that is deliberate. No link to them is created.
+Fresh worktrees have no ai dirs by design. No link to them is created.
 
-`ai-path` resolves plan, spec and scratch directories in the parent checkout from any working
-directory. So does `work-queue`. Print path and use it:
+`ai-path` resolves plan, spec, and scratch dirs in the parent from anywhere.
+So does `work-queue`. Print the path and use it:
 
 ```bash
 cd "$path"
@@ -159,19 +152,19 @@ uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>
 ```
 
 Rules:
-- Write briefs, reports, streams and review packages at absolute path `uvx --from chewcw-ai-path@latest ai-path sdd` prints.
-  Check that it starts with parent checkout root before you write.
+- Write briefs, reports, streams, and reviews at the absolute `uvx --from chewcw-ai-path@latest ai-path sdd` path.
+  Check it starts with the parent root before writing.
 - A tool with no `ai-path` gets that absolute path in its command. It never gets a relative ai-dir path.
-- Never create a link, copy, or junction to ai dirs inside the worktree. A link points a throwaway checkout at every plan and spec, and one `rm -rf` clears both. State written inside the worktree dies with it, so say so once and use the absolute path.
+- Never link, copy, or junction ai dirs into the worktree. A link exposes every plan and spec to one `rm -rf`. State written inside dies with it. Say so once. Use the absolute path.
 - Do NOT link `node_modules/`, `.venv/`, `__pycache__/`, or build dirs.
 - Cleanup command deletes worktree under `.worktrees/` and salvages ignored state from it.
   Nothing in parent depends on a link.
 
-**Sandbox fallback:** If `git worktree add` fails with a permission error, treat it as a sandbox denial. Tell the user that the sandbox blocked worktree creation, and that you will work in the current directory instead. Then run setup and baseline tests in place.
+**Sandbox fallback:** On a permission error from `git worktree add`, treat it as sandbox denial. Tell the user sandbox blocked creation and you will work in place. Then run setup and baseline there.
 
 ## Step 2: Project Setup
 
-Auto-detect and run appropriate setup:
+Auto-detect and run setup:
 
 ```bash
 # Node.js
@@ -217,16 +210,16 @@ Ready to implement <feature-name>
 | In a submodule | Treat as normal repo (Step 0 guard) |
 | Native worktree tool available | Use it (Step 1a) |
 | No native tool | Git worktree fallback (Step 1b) |
-| Branch name | `<type>/<feature-name>`. From the caller, or from Step 1b |
+| Branch name | `<type>/<feature-name>` from caller or Step 1b |
 | Name already exists | Append `-2` and retry. Never reuse a branch |
 | `.worktrees/` exists | Use it (check ignored) |
 | `worktrees/` exists | Use it (check ignored) |
 | Both exist | Use `.worktrees/` |
 | Neither exists | Check instruction file, then default `.worktrees/` |
 | Directory not ignored | Add to .gitignore + commit |
-| ai dirs missing in new worktree | Expected. Nothing is linked. Use the absolute path `ai-path` prints |
-| No-human run, no saved choice | Take the worktree. No consent ask |
-| Saved isolation choice | Counts as consent. Proceed in that mode. No ask |
+| ai dirs missing | Expected. Use the absolute `ai-path` path |
+| No-human run | Take the worktree. No ask |
+| Saved choice | Counts as consent. No ask |
 | Permission error on create | Sandbox fallback, work in place |
 | Tests fail during baseline | Report failures + ask |
 | No package.json/Cargo.toml | Skip dependency install |
@@ -235,8 +228,8 @@ Ready to implement <feature-name>
 
 | Excuse | Reality |
 |--------|---------|
-| "I'm obviously not in a worktree — no need to check" | Run Step 0. Harness-created isolation and submodules both fool eyeballing. The detection commands settle it. |
-| "`git worktree add` is quicker than hunting for a native tool" | A native tool (e.g. `EnterWorktree`) owns placement, branching, and cleanup. Bypassing it is the #1 mistake — it creates phantom state your harness can't see or manage. |
+| "I'm obviously not in a worktree — no need to check" | Run Step 0. Harness isolation and submodules fool eyeballing. Detection commands settle it. |
+| "`git worktree add` is quicker than hunting for a native tool" | A native tool (`EnterWorktree`) owns placement, branching, and cleanup. Bypassing it creates phantom state your harness cannot see or manage. |
 | "The worktree directory is surely ignored already" | Run `git check-ignore`. An unignored worktree directory commits the tree into the repo. |
 | "Any directory name works" | Explicit instructions beat an existing project-local directory, which beats the `.worktrees/` default. |
-| "The workspace is fresh — baseline tests can wait" | A dirty baseline makes every later failure ambiguous. Run the tests now. Proceeding past failures is your human partner's call. |
+| "The workspace is fresh — baseline tests can wait" | A dirty baseline makes later failures ambiguous. Run tests now. Proceeding past failures is your human call. |
