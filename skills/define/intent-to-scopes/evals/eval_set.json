@@ -6,5 +6,9 @@
   { "query": "Add deterministic CI test for the frontend using Playwright script", "should_trigger": false },
   { "query": "grill me on this webhook design before we spec it", "should_trigger": false },
   { "query": "fix the failing test in auth.spec.ts", "should_trigger": false },
-  { "query": "write the implementation plan from the spec in .ai/specs/", "should_trigger": false }
+  { "query": "write the implementation plan from the spec in .ai/specs/", "should_trigger": false },
+  {"query": "split this settled requirements doc into scopes", "should_trigger": true},
+  {"query": "adopt this already split epic and publish its pieces", "should_trigger": true},
+  {"query": "break this casual idea into pieces if it is too big for one spec", "should_trigger": true},
+  {"query": "write one spec for this single-outcome ticket", "should_trigger": false}
 ]

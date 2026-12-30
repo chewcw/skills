@@ -19,9 +19,19 @@ values:
     description: Number of fog areas
   out_of_scope:
     description: What the intent rules out
+  source:
+    description: Input source shape and origin
+  fit:
+    description: Fit verdict line with the three counts
 ---
 
 ## Slices, in order. Risk first, not ease.
+
+**Source**  
+{{source}}
+
+**Fit verdict**  
+{{fit}}
 
 ### 1. {{slice_1_name}}
 
@@ -48,7 +58,7 @@ nothing
 ### Kept out of the slice set
 
 **Fog**  
-{{fog_count}} areas, listed in the intent file, not ticketed yet.
+{{fog_count}} areas, listed on the parent, not ticketed yet.
 
 **Out of scope**  
 {{out_of_scope}}

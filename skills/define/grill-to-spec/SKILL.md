@@ -12,7 +12,7 @@ Message blocks use `skill-msg render <type>` (`--help` lists the values). Run it
 ## Defaults
 
 Every question names one default, marked `[default]` on one option.
-Silence takes it. So does a run with no human present.
+Silence takes it. So does a run with no human.
 Say which default you took, and why, in one line.
 Vague non-gate replies take the guess. Facts come from the repo. With no live user, report blockers and park gates.
 A gate that decides whether work proceeds defaults to no.
@@ -20,7 +20,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 **Announce at start:** "I'm using the grill-to-spec skill. Intent interview, then design frontier, then a spec file. The spec-to-issue skill files it."
 
-Three skills in one pipeline. This file is the pipeline. It overrides each source skill it contradicts.
+Three skills in one pipeline. This file overrides each source skill it contradicts.
 
 | Phase | Shape taken from | What it produces |
 |---|---|---|
@@ -48,16 +48,16 @@ The argument is a subject, not an order. A slash command does not raise the rung
 | Feature | "add X", design decisions unmade | Phase A |
 | Design, no ticket | a design conversation with no issue and no rung wanted | here, then `references/design-dialogue.md`. A design that later needs a ticket goes to `spec-to-issue`, which publishes a finished file without re-interviewing |
 | Settled in chat, no file | every decision is in this conversation, and nothing is on disk | Phase C only. Write the file from the conversation, then run the gate. No Phase A. No Phase B |
-| Intent | product-level, no boundary agreed | `intent-to-scopes` |
+| Intent | too big for one spec in any shape | `intent-to-scopes` |
 | Plan | a spec exists and no human rejects it | `writing-plans` |
 | Revise a rejected spec | a ticket names a ready spec. The human rejects it | revise entry only |
 | Task | one file, fix, no decisions left open | no interview. The entry gate applies before code (`test-driven-development`) |
 
 Three tells that the rung is wrong. Each ends the turn in your first message:
 
-- The request names its implementation ("using Playwright", "with Redis"). A tool choice is a plan decision, and a spec interview cannot settle it. It can only rubber-stamp it.
-- Nothing is undecided. The sentence carries the job and its boundary.
-- The ask is product-level: more than one feature, no boundary.
+- The request names its implementation ("using Playwright", "with Redis"). A tool choice is a plan decision. A spec interview cannot settle it. It can only rubber-stamp it.
+- Nothing is undecided. The sentence carries its job and boundary.
+- The ask is too big for one spec.
 
 ```
 FIT: <shape> — <one clause of evidence>
@@ -69,13 +69,13 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 ## When to use
 
 - A feature ask with no spec and no plan: "add X", "make Y faster", "build me Z".
-- The ask is bigger than one feature → `intent-to-scopes` first. This skill turns ONE scope ticket into a spec.
+- The ask is too big for one spec → `intent-to-scopes` first. It gives the fit verdict. This skill turns ONE scope ticket into a spec.
 - The user invokes: "grill me", "interview me", "stress-test my thinking", "are we sure?".
 - The user wants a spec that another agent will pick up from a GitHub issue.
 
 **When NOT to use** — say the route in one line, then stop. Do not run it.
 
-- The idea is product-level and no boundary is agreed → `intent-to-scopes`.
+- The input is too big for one spec in any shape → `intent-to-scopes`.
 - One file, fix, no decisions left open → do it.
 - A spec exists and no human rejects it → `writing-plans`.
 - The user wants implementation now → there is nothing to grill. Do the work or say what blocks it.
@@ -410,7 +410,7 @@ If `$asd-ste100` is available, read it first and apply Strict mode to requiremen
 
 ### Spec template
 
-The queue is `work-queue`, run through uvx.
+The queue is `work-queue`.
 
 Run with uvx first, no local install needed. Check with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and include that version in your report:

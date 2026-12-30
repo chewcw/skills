@@ -95,7 +95,7 @@ After the lesson is filed, route it. This skill never changes process docs and n
 - **Ticketed proposals**: link each ticketed proposal as a child of the retro parent when a filing run files it. The retro parent is one ticket per retro file. `triage` records its number under a file-level `parent:` key in the retro frontmatter and links later proposals to that same parent.
 - **Status**: Frontmatter carries each proposal status. `triage` sets `routed` after filing.
 The session that lands the work sets `done`. Phase D also sets `done` or reopens on its backstop check.
-- **Read path**: `intent-to-scopes` Phase D reads top level retros before re-triage.
+- **Read path**: `intent-to-scopes` reads top level retros before a source change re-verdict.
 Archived files sit in `archive/` inside the retros directory. Phase D skips them.
 
 ## Anti-Patterns
@@ -111,7 +111,7 @@ Archived files sit in `archive/` inside the retros directory. Phase D skips them
 ## See Also
 
 - `systematic-debugging` — feeds Mode 1 its root cause
-- `intent-to-scopes` — its re-triage reads retro proposals when an intent changes
+- `intent-to-scopes` — its source change re-verdict reads retro proposals
 - `triage` — the human-run router for proposed tickets
 
 ## Next skill

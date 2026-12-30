@@ -34,7 +34,7 @@ install unit is still the single skill folder.
 | `wizard` | build | Generate an interactive bash wizard that walks a human through steps only they can perform. |
 | `grill-to-spec` | define | Interview the user, then write a spec. |
 | `idea-refine` | define | Refines raw ideas into sharp, actionable concepts through structured divergent and convergent thinking. |
-| `intent-to-scopes` | define | Interview the user about a vague, product-level idea. |
+| `intent-to-scopes` | define | Take any input shape — an epic, an idea, an intent, a requirement, a feature, a doc, a plan, or a casual ask. |
 | `project-roadmap` | define | Turn a system concept into a project definition, a requirements registry, and a multi-release roadmap before any implementation planning. |
 | `spec-from-issue` | define | Write a spec from what the issue already carries, with no interview. |
 | `spec-revalidate` | define | Check whether a spec still describes the code before a plan is written or a sealed plan is claimed. |

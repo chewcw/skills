@@ -11,7 +11,7 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 
 ## Defaults
 
-Every question names one default, marked `[default]` on one option.
+Every question names one `[default]` option.
 Silence takes it. So does a run with no human.
 Say which default you took, and why, in one line.
 A gate deciding whether work proceeds defaults to no.
@@ -49,15 +49,14 @@ The routing table, the moves, the marker shape and the needs-info format live in
 
 ## Finding the script
 
-`work-queue` owns the label writer. One command, one owner: run it through uvx.
-Do not vendor a copy, because two copies of the code that owns the label
-vocabulary is the drift this repo exists to delete.
+`work-queue` owns the label writer. Run it through uvx.
+Do not vendor a copy, because two copies of the label vocabulary drift apart.
 
     uvx --from chewcw-work-queue@latest work-queue --version
 
 Do not write a label by hand.
 
-Run it with uvx first — no local install needed. Confirm with
+Run it with uvx — no local install needed. Confirm with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
 your report:
 
@@ -76,7 +75,7 @@ The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@l
 **When NOT to use:**
 
 - The issue carries a route marker. Triaging twice overwrites a settled decision.
-- The idea is product-level with no boundary. Use `intent-to-scopes`.
+- The input is too big for one spec in any shape. Use `intent-to-scopes`. It names the source shape first.
 - The scope is settled and one slice is picked. Use `grill-to-spec` or `spec-from-issue`.
 - A confirmed bug needs a root cause now, not a label. Use `systematic-debugging`.
 - No live user. Routing needs a person. Stop and report what is missing.
@@ -268,7 +267,7 @@ Use the moves in `references/routes.md`, one per route. Four things it does not 
   `agent:plan` is refused without it.
 - **A rung needs a priority too.** `move` refuses a rung with no priority. Set it first with `uvx --from chewcw-work-queue@latest work-queue priority --issue <N> --to priority:<value>`, from the brief's `Priority:` bullet.
 
-- **`intent` is not a label.** Park it: `park --issue <N> --to human:triage --reason "<why it needs slicing>"`, then ask a human to run `/skill:intent-to-scopes` with the issue as input. Do not spec it yourself.
+- **`intent` is not a label.** Park it: `park --issue <N> --to human:triage --reason "<why it needs slicing>"`, then ask a human to run `/skill:intent-to-scopes` with the issue as the named source. The skill names the source shape first. Do not spec it yourself.
 - **A marker alone renders as a blank bubble**, because GitHub hides HTML comments. Post it with two visible lines under it, always:
 
 Render the comment with `uvx --from chewcw-skill-msg@latest skill-msg render triage-marker-comment`, passing `route`, `reject` as `-`, and `why_line`.
