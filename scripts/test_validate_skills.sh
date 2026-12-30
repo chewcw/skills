@@ -90,6 +90,11 @@ cat > "$tmp/skills/plan/writing-plans/references/plan-details.md" <<'MD'
 
 Pass `isolation_block` to the render.
 That save starts execution.
+prints the resolved repo before the first write
+each created issue number
+gh issue delete --yes
+never ends with
+no test can reach the behaviour
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/SKILL.md" <<'MD'

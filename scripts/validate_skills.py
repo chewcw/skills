@@ -482,6 +482,11 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "references/plan-details.md": [
             "isolation_block",
             "That save starts execution",
+            "prints the resolved repo before the first write",
+            "each created issue number",
+            "gh issue delete --yes",
+            "never ends with",
+            "no test can reach the behaviour",
         ],
     },
     "spec-to-issue": {
