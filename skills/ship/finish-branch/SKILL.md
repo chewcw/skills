@@ -10,11 +10,12 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 
 ## Defaults
 
-Every question names one default on one option, marked `[default]`.
+Every question names one default, marked `[default]`.
 Silence takes it, and so does a run with no human.
-Say which default you took, and why, in one line.
+Say the default taken and why in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
+Exception for this skill only: silence pushes and opens a PR.
 
 ## Overview
 
@@ -125,15 +126,16 @@ Present the printed block as the message. On a reply, run:
 
 `A` or `B` prints `merge_strategy: <value>`. Record it for the final summary. `C` deletes state, prints nothing. Detached `B`.
 
-Bad letter exits 1, state stays. Ask, naming valid letters. A second bad reply or silence runs `skill-msg chain next` for the map default.
+Bad letter exits 1. Ask, naming letters. A second bad reply or silence runs `skill-msg chain next` for the default.
 
-Silence takes the keep strategy.
+Silence takes choice B on a normal repo.
+Silence takes choice A on a detached HEAD.
 
-Failed chain command stops the run with a report naming the state path. No fallback prose exists. Every dev-tool call runs through `uvx --from <dist>@latest <cmd>`. A failed uvx run stops the run with a report. Missing map or unreadable state stops the run. Report the path. A stopped chain leaves state. Name it in the report.
+A failed chain command stops the run naming the state path. No fallback prose exists. Every dev-tool call runs through `uvx --from <dist>@latest <cmd>`. A failed uvx run stops the run with a report. Missing map or unreadable state stops the run. Report the path. A stopped chain leaves state. Name it in the report.
 
-Discard only when your human partner asks for it. See "If your human partner asks to discard the work" below.
+Discard only when your human partner asks for it. See "If your human partner asks to discard the work".
 
-Default: the keep option, C on a normal repo and B on a detached HEAD. Silence takes it.
+The default is the push and PR choice in both maps.
 
 ## Step 5: Execute Choice
 
@@ -179,24 +181,26 @@ Report the merge result and hand cleanup to the `branch-cleanup` skill. If branc
 
 Before the push, count the branch. Run `git diff --shortstat <base-branch>..<feature-branch>`.
 Say: "Branch size: <files> files, <lines> changed lines."
+Silence takes no split.
+The single PR path continues below.
 Above 10 files or 400 lines, run `stacked-prs` with `<base-branch>` first.
-On yes, stop here. `stacked-prs` owns the split and each `ship` handoff.
-On no, push below. With no `stacked-prs` skill, say the recommendation, name the skill, and push below.
+`stacked-prs` owns the split and `ship` handoff on yes.
+On no, push below. With no `stacked-prs` skill, say the recommendation and name the skill.
 
 ```bash
 git push -u origin <feature-branch>
 # git push origin HEAD:refs/heads/<new-branch>
 ```
 
-Hand PR creation to the `ship` skill, sections 1 and 1b. It builds the body from repo evidence.
+Hand PR creation to `ship` sections 1 and 1b. It builds the body from repo evidence.
 
 Pass `merge_strategy`, `branch_size`, and `drift_result` to `ship`.
 Report `Merge strategy: <merge_strategy>.` in the report line.
-It attaches images and video with `gh pr create --attach`. That flag uploads the file and rewrites the body ref to the permanent URL.
+It attaches images and video with `gh pr create --attach`, which uploads the file and rewrites the body ref to the permanent URL.
 
-If `ship` is not installed, build the body by hand. Use `--attach` for images and video only. Paste text file contents into the body. Never paste a local file path as evidence. Add the Merge section ship section 1 defines.
+If `ship` is not installed, build the body by hand. Use `--attach` for images and video only. Paste file contents into the body. Never paste a local file path as evidence. Add the Merge section ship section 1 defines.
 
-Run `gh pr create --help` and `gh --version` before trusting memory. Report the URL to your human partner.
+Run `gh pr create --help` and `gh --version` first. Report the URL.
 
 Keep the worktree — your human partner iterates on PR feedback.
 

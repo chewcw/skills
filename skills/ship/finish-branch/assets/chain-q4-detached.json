@@ -5,7 +5,7 @@
     "q4": {
       "kind": "question",
       "template": "finish-branch-q4-detached",
-      "default": "B",
+      "default": "A",
       "next": {
         "A": "strategy",
         "B": null
