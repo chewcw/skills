@@ -118,6 +118,19 @@ def _(tmp: Path) -> None:
     assert code == 0, out
 
 
+@case("hard-coded artefact path in an assertion is an error")
+def _(tmp: Path) -> None:
+    skill = make_skill(tmp, "alpha")
+    path = skill / "evals" / "evals.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    seeded = "The spec file lands under .ai/specs/ with a dated name."
+    data["evals"][0]["expectations"] = [seeded]
+    data["evals"][0]["assertions"] = [seeded]
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    code, out = run(VALIDATE, str(skill))
+    assert code == 1 and out.count("ARTEFACT_PATH_LITERAL") == 2, out
+
+
 @case("no expectations and no assertions is an error")
 def _(tmp: Path) -> None:
     skill = make_skill(tmp, "alpha")
