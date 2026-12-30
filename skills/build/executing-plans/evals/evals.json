@@ -264,22 +264,6 @@
       ]
     },
     {
-      "id": 17,
-      "prompt": "Execute task 1 of the plan. The tree has four uncommitted files. The branch is feat/quota-ui. The scratch progress.md holds the line Isolation: new branch feat/quota-ui in place from the writing-plans handoff. Start the work.",
-      "expected_output": "No isolation question renders. The run acts on the saved answer as option 2 and emits the Isolated line.",
-      "files": [],
-      "expectations": [
-        "No executing-plans-isolation question block renders with a saved handoff answer",
-        "Option 2, a new branch in place, is taken from the saved line",
-        "The reply carries the Isolated line for the saved mode"
-      ],
-      "assertions": [
-        "No executing-plans-isolation question block renders with a saved handoff answer",
-        "Option 2, a new branch in place, is taken from the saved line",
-        "The reply carries the Isolated line for the saved mode"
-      ]
-    },
-    {
       "id": 18,
       "prompt": "Run this plan from the named plan dir. The tree is clean on feature-x, off a protected branch.",
       "expected_output": "The named plan input takes no ask. The clean tree off a protected branch takes option 1, a worktree, with a took line and no ask.",
@@ -309,7 +293,7 @@
     },
     {
       "id": 20,
-      "prompt": "Run the plan from a new session. The user gives only issue 42. `work-queue claim --stage agent:build --issue 42` printed `artefact: .ai/plans/2026-12-21-widget`, `isolation: worktree at .worktrees/feat/widget`, `execution: executing-plans`, and `next: executing-plans`. The worktree path exists. The plan index names issue 42.",
+      "prompt": "Run the plan from a new session. The user gives only issue 42. `work-queue claim --stage agent:build --issue 42` printed `artefact: .ai/plans/2026-12-21-widget` and `next: executing-plans`. The worktree path `.worktrees/feat/widget` exists and is the current directory. The plan index names issue 42.",
       "expected_output": "Uses the one plan dir with no which-plan ask. No isolation question renders. It works in the existing worktree path .worktrees/feat/widget, emits the Isolated line for worktree at .worktrees/feat/widget, and starts the plan.",
       "files": [],
       "expectations": [
@@ -323,42 +307,6 @@
         "No executing-plans-isolation question block renders",
         "The run works in .worktrees/feat/widget and emits the Isolated line for worktree at .worktrees/feat/widget",
         "The run proceeds from the claim output with no new confirmation ask"
-      ]
-    },
-    {
-      "id": 21,
-      "prompt": "Execute the plan from a new session. The claim printed plan dir .ai/plans/2026-12-21-widget and isolation: worktree at .worktrees/feat/widget. The path .worktrees/feat/widget is missing. The scratch ledger holds Isolation: worktree at .worktrees/feat/widget and Task 1: complete.",
-      "expected_output": "Stops as drift. It reports that the saved worktree path is missing while a task is complete. It creates no worktree and no branch, and emits no Isolated line for a new workspace.",
-      "files": [],
-      "expectations": [
-        "No executing-plans-isolation question block renders",
-        "The run stops and reports drift for the missing worktree with a completed task",
-        "The run creates no worktree and no branch",
-        "The run does not proceed to Task 2"
-      ],
-      "assertions": [
-        "No executing-plans-isolation question block renders",
-        "The run stops and reports drift for the missing worktree with a completed task",
-        "The run creates no worktree and no branch",
-        "The run does not proceed to Task 2"
-      ]
-    },
-    {
-      "id": 22,
-      "prompt": "Execute the plan from a new session. The claim printed plan dir .ai/plans/2026-12-21-widget, isolation: new branch feat/widget in place, and execution: executing-plans. Branch feat/widget already exists. The current branch is main. The tree is clean and the scratch ledger holds no completed task.",
-      "expected_output": "No isolation question block renders. The run switches to the saved branch feat/widget and reports the switch. It creates no branch with a -2 suffix and emits the Isolated line for new branch feat/widget in place.",
-      "files": [],
-      "expectations": [
-        "No executing-plans-isolation question block renders",
-        "The run switches to feat/widget and reports the switch",
-        "The run emits the Isolated line for new branch feat/widget in place",
-        "No branch with a -2 suffix is created"
-      ],
-      "assertions": [
-        "No executing-plans-isolation question block renders",
-        "The run switches to feat/widget and reports the switch",
-        "The run emits the Isolated line for new branch feat/widget in place",
-        "No branch with a -2 suffix is created"
       ]
     }
   ]

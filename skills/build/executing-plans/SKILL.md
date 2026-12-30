@@ -157,11 +157,8 @@ Do **not** ask when any of these hold:
 | Already in a linked worktree | `GIT_DIR != GIT_COMMON` (Step 1.1), and not a submodule | Proceed. Report which worktree |
 | Workspace owned by the harness | herdr worktree, supplied throwaway checkout, or environment-managed workspace | Proceed. Report the workspace |
 | Preference already declared | your instructions this session named a mode ("use a worktree", "just make a branch", "skip worktrees") | Honor it verbatim. Do not re-ask |
-| Isolation answered at the writing-plans handoff | Scratch `progress.md` holds an `Isolation:` line | Run `references/isolation-resume.md` first. Then proceed in that mode per Step 1.3. Report it. Do not ask except the Step 1.3 protected-branch fallback |
 | Non-interactive session | CI, `claude -p`, scheduled run, or no human to answer | Take the default: **option 1, a worktree**. Report mode and why |
 | Clean tree off a protected branch | git status empty and branch not main, master, or develop | Take option 1, a worktree. Report the mode and why |
-
-Run that saved-phrase step before the generic linked-worktree row. A mismatch stops the run.
 
 State the took line: `Took <pick> because <evidence>. Reply <other option> to change it.` The two default rows name option 1, a worktree.
 
@@ -191,7 +188,6 @@ A submodule is a repo checkout for this skill's purposes — you still ask.
 #### Step 1.2: Ask
 
 Render this block in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolation`, passing `root`, `branch`, `branch_name`, and `state`. Do not add, drop, merge, or reword an option. If unclear, ask once more about the answer. Do not repeat the whole block.
-A saved handoff answer never reaches this step. The Step 1.0 row above sends that run to Step 1.3.
 
 Get every slot from Step 1.1. Never ask the human for a slot. A live human on a dirty tree or a protected branch gets the ask and waits.
 
@@ -250,8 +246,6 @@ feature name.
 
 #### Step 1.3: Act on the Answer
 
-Saved phrase starting `worktree` maps to option 1. Saved phrase starting `new branch` maps to option 2. Saved phrase starting `none` maps to option 3. Saved phrase starting `harness`: proceed in place, report the workspace, create nothing. When it maps to option 3 on `main`, `master`, or `develop`, do not proceed in place. No human: fall back to a worktree. Live: fall back to Step 1.2.
-
 **Option 1 — worktree.** [default] git-worktrees owns placement. Not found: `.worktrees/<branch-name>`. Found, in order:
 
 1. Prefer **native worktree**: `EnterWorktree`, `WorktreeCreate`, `/worktree` command, `--worktree` flag, herdr workspace/worktree feature. They own placement, branching, cleanup.
@@ -284,7 +278,7 @@ Render the isolation line in the reply with `uvx --from chewcw-skill-msg@latest 
 The main checkout holds every plan and every spec.
 Never delete or move it. Clear scratch only under `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)`.
 
-Skip this line only for Step 1.0 cases other than saved phrases. A saved phrase acted on in Step 1.3 always requires it. Then say which
+Skip this line only for Step 1.0 cases. Then say which
 skip condition applied.
 
 ### Step 2: Load and Review Plan
@@ -375,7 +369,6 @@ After finish, run one retrospective per plan. The finish skill calls it.
 | "The user said 'go ahead', that's consent to work here" | "Go ahead" answers the task, not the isolation question. Ask Step 1.2 once if no skip holds. Only an explicit "work on `<branch>` anyway" authorizes option 3. |
 | "A worktree is obviously safer, I'll just make one" | Isolation is your human partner's call. Present all three options and wait. |
 | "The tree is dirty, I'll stash and make a worktree" | Never stash dirty files. A live human chooses. No human takes a worktree. |
-| "They already answered this an hour ago" | A saved answer counts as consent. Do not ask again. |
 | "We're on a detached HEAD, so I must use a worktree" | Detached HEAD is just another state. Options 2 and 3 both work. The finish skill already narrows the menu. |
 | "I'll pick a worktree and mention it in passing at the end" | Isolation is settled before code is written, by question. Announcing it afterwards is not a choice. |
 | "This is a one-file fix, the question is overkill" | The friction is the point. Two extra seconds buys a workspace every later step can assume. |
