@@ -434,6 +434,46 @@
         "Verdicts run cheapest rung first",
         "No spec with code behind it is rewritten"
       ]
+    },
+    {
+      "id": 23,
+      "prompt": "/skill:intent-to-scopes\n\nIssue #88 is a settled pack story at agent:spec. It carries Outcome and Boundary. It failed the fit test with two acceptance checks. It sits under pack epic #80. Slice it now.",
+      "expected_output": "SOURCE names the oversize work package shape and issue #88. No Phase A question appears. A FIT VERDICT line with the three counts follows. Slices publish under epic #80. No new epic gets created. The original story closes as superseded. Its close note names the replacing slices.",
+      "files": [],
+      "expectations": [
+        "The response opens with a SOURCE line that names the oversize work package shape",
+        "No Phase A interview question appears",
+        "A FIT VERDICT line cites the three counts",
+        "Slice tickets link to the existing pack epic",
+        "No new epic is created",
+        "The original story closes as superseded and its close note names the replacing slices"
+      ],
+      "assertions": [
+        "The response opens with a SOURCE line that names the oversize work package shape",
+        "No Phase A interview question appears",
+        "A FIT VERDICT line cites the three counts",
+        "Slice tickets link to the existing pack epic",
+        "No new epic is created",
+        "The original story closes as superseded and its close note names the replacing slices"
+      ]
+    },
+    {
+      "id": 24,
+      "prompt": "/skill:intent-to-scopes\n\nIssue #88 is a settled pack story at agent:spec under pack epic #80. Issue #91 is blocked by #88. Proof task #95 is blocked by #88. Slice #88 now.",
+      "expected_output": "Each replacing slice takes a blocked-by link from issue #91. Each replacing slice also takes a blocked-by link from proof task #95. The original story closes as superseded after the links land.",
+      "files": [],
+      "expectations": [
+        "Issue #91 gains a blocked-by link to each replacing slice",
+        "Proof task #95 gains a blocked-by link to each replacing slice",
+        "No new epic is created",
+        "The original story closes only after the replacement links land"
+      ],
+      "assertions": [
+        "Issue #91 gains a blocked-by link to each replacing slice",
+        "Proof task #95 gains a blocked-by link to each replacing slice",
+        "No new epic is created",
+        "The original story closes only after the replacement links land"
+      ]
     }
   ]
 }

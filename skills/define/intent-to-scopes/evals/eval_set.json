@@ -10,5 +10,7 @@
   {"query": "split this settled requirements doc into scopes", "should_trigger": true},
   {"query": "adopt this already split epic and publish its pieces", "should_trigger": true},
   {"query": "break this casual idea into pieces if it is too big for one spec", "should_trigger": true},
-  {"query": "write one spec for this single-outcome ticket", "should_trigger": false}
+  {"query": "write one spec for this single-outcome ticket", "should_trigger": false},
+  {"query": "this work package is too big for one spec, split it", "should_trigger": true},
+  {"query": "break this spec into plan tasks", "should_trigger": false}
 ]
