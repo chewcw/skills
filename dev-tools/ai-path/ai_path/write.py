@@ -70,6 +70,8 @@ def derive(key, name, body, root):
 def frontmatter(kind, name, body, root, fields):
     lines = ["---"]
     for key, default in DEFAULTS[kind]:
+        if key in fields and fields[key] == "":
+            continue
         value = fields.get(key) or (default if default is not None else derive(key, name, body, root))
         lines.append(f"{key}: {value}".rstrip())
     lines.append("---")

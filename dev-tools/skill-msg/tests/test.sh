@@ -12,6 +12,8 @@ ok() { pass=$((pass + 1)); printf '  ok   %s\n' "$1"; }
 bad() { fail=$((fail + 1)); printf '  FAIL %s — %s\n' "$1" "${2:-}"; }
 check() { [ "$2" = "$3" ] && ok "$1" || bad "$1" "expected [$3] got [$2]"; }
 contains() { case "$2" in *"$3"*) ok "$1" ;; *) bad "$1" "no '$3' in: $2" ;; esac; }
+contains "publish report slices description shows blocked clause" "$(cat "$tpl/intent-to-scopes-publish-report.md")" "blocked by #"
+contains "publish report slices description shows unblocked clause" "$(cat "$tpl/intent-to-scopes-publish-report.md")" "blocked by nothing"
 out="" err="" code=0
 run() { out=$("$sm" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
 
@@ -40,7 +42,7 @@ values:
 TPL
 
 run --version
-check "version prints" "$out" "3.0.0"
+check "version prints" "$out" "4.0.0"
 want="$out"
 out=$(PYTHONPATH="$here/.." python3 -m skill_msg --version 2>"$tmp/err"); code=$?
 check "module version exits 0" "$code" "0"
@@ -202,8 +204,8 @@ BLOCK
 check "finish-branch-summary renders exact block" "$out" "$want"
 
 shipped=$(ls "$tpl"/*.md | grep -v '/zz-' | wc -l)
-check "inventory has 44 templates" "$shipped" "44"
-names="executing-plans-isolation executing-plans-isolation-protected finish-branch-q4 finish-branch-q4-detached test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report spec-from-issue-park-question orchestration-progress orchestration-decision-required orchestration-blocked orchestration-done"
+check "inventory has 45 templates" "$shipped" "45"
+names="executing-plans-isolation executing-plans-isolation-protected finish-branch-q4 finish-branch-q4-detached test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report spec-from-issue-park-question orchestration-progress orchestration-decision-required orchestration-blocked orchestration-done publish-ticket-issue-body"
 run render --help
 for name in $names; do contains "render help lists $name" "$out" "$name"; done
 for path in "$tpl"/*.md; do case "$(basename "$path")" in zz-*) continue ;; esac
@@ -517,7 +519,7 @@ BLOCK
 )
 check "verdict renders standard shape" "$out" "$want"
 
-run render intent-to-scopes-publish-report --value source='doc .ai/reqs/payments.md' --value fit='FIT VERDICT: doc — outcomes 2, size 14 tasks, bounded 3 pieces' --value slug='`intent/intent-x.md` (read it with `ai-path get intent --name intent-x.md`)' --value epic_number=9 --value epic_title=Payments --value slices='#10 Auth' --value next_slice=Auth --value partial='none'
+run render intent-to-scopes-publish-report --value source='doc .ai/reqs/payments.md' --value fit='FIT VERDICT: doc — outcomes 2, size 14 tasks, bounded 3 pieces' --value slug='`intent/intent-x.md` (read it with `ai-path get intent --name intent-x.md`)' --value epic_number=9 --value epic_title=Payments --value slices='#11 Checkout, blocked by #10 Auth' --value next_slice=Auth --value partial='none'
 want=$(cat <<'BLOCK'
 ## Split published
 
@@ -534,7 +536,7 @@ FIT VERDICT: doc — outcomes 2, size 14 tasks, bounded 3 pieces
 #9 — Payments
 
 **Slices**  
-- #10 Auth
+- #11 Checkout, blocked by #10 Auth
 
 **Pick up next**  
 `grill-to-spec` on Auth.
@@ -672,6 +674,25 @@ contains "blank refusal names outcome" "$err" "empty value: outcome"
 run render orchestration-done --value recipient=o --value subject=s --value outcome=x --value evidence=e --value detail=d --value status=done
 check "done envelope with unknown value exits 1" "$code" "1"
 contains "unknown value refusal lists valid fields" "$err" "valid values"
+
+run render publish-ticket-issue-body --value report='The tray icon stays grey after I enable the group.' --value source='Handed over in chat by a human.'
+want=$(cat <<'BLOCK'
+## What
+The tray icon stays grey after I enable the group.
+
+## Source
+Handed over in chat by a human.
+BLOCK
+)
+check "publish-ticket issue body renders exact sections" "$out" "$want"
+
+run render publish-ticket-issue-body --value source='Handed over in chat.'
+check "publish-ticket body without report exits 1" "$code" "1"
+contains "publish-ticket body refusal names report" "$err" "missing required value: report"
+
+run render publish-ticket-issue-body --value report='Something broke.'
+check "publish-ticket body without source exits 1" "$code" "1"
+contains "publish-ticket body refusal names source" "$err" "missing required value: source"
 
 # --- chain commands ---
 chain_map() {

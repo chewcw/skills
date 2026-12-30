@@ -16,7 +16,7 @@ Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 Vague non-boundary replies take guesses. The repo answers facts. With no live user, vague runs stop and report missing answers. Invent no intent.
 A gate that decides whether work proceeds defaults to no.
-A default never publishes, deletes, tags, merges, or rewrites shared history.
+A default never publishes, removes, tags, merges, or rewrites shared history.
 
 **Announce at start:** "I'm using the intent-to-scopes skill: intake, fit verdict, then bounded slices as agent:spec tickets."
 When re-entered for a changed intent: "I'm using the intent-to-scopes Phase D triage. I will not rewrite specs with code behind them."
@@ -279,18 +279,29 @@ Write no implementation code and no spec. Phase C resumes the draft.
 
 1. On an intent-sourced run, **resume the draft intent file** from Step 6. Update it in place with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Never a second copy. A doc-sourced run renders only the intent-epic and slice shapes. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). The file carries an `updated` field and Hard limits. Each slice states Why this slice exists. Keep it under about 150 lines. A revision bump passes `--force`.
 2. **Write the epic body** as an index only. See the issue contract.
-3. Create one parent with `kind:epic` and no queue label. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Add the blocking edges in a second pass, because issues need numbers before they can reference each other.
+3. Create one parent with `kind:epic` and no queue label. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Add the blocking edges in a second pass after every slice issue exists.
+Run the pass after the parent links land and before the publish report.
+For each edge from Phase B, link the blocked slice to its blocker.
+Then rewrite the slice body file with the real issue numbers.
+The Depends on section names each blocker by number and name.
+Then write that body back to the blocked slice issue.
+A slice with no blocker keeps no Depends on section.
+Remove the placeholder Depends on section from its body file before create.
+A failed link or a failed body write sets the partial line.
+The partial line names the missing edge.
+The report does not claim the split is complete.
 4. **Report** in this shape, one item per line:
 
 Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-publish-report`. Pass source and fit on every run. Pass slug as a full intent-file line on an intent-sourced run. Pass slug as none — doc-sourced run when no intent file exists. Pass epic_number, epic_title, slices once per slice, next_slice, and partial when the split was written but a child issue failed.
+Each slice line ends with a blocked-by clause.
+A blocked line names the blocker issue number and name.
+An unblocked line ends with `blocked by nothing`.
 
 If `$asd-ste100` is available, apply Strict mode to the intent constraints and refusals. Preserve facts, conditions, values, paths, and commands.
 
-Omit **Depends on** when nothing blocks the slice.
-
 ### Revision comment template
 
-This section binds only when an intent file exists. One comment per revision, posted on the epic, never edited after that. The number stays in the first line because that line is how a reader resolves `@ revision 3`.
+This section binds only when an intent file exists. One comment per revision, posted on the epic, never edited after that.
 
 ````markdown
 ## Intent revision <N> — <YYYY-MM-DD>
@@ -300,28 +311,28 @@ Why: <the Revisions row's "What changed" cell, copied verbatim>
 <the whole intent file, verbatim, frontmatter included>
 ````
 
-Post it from a file, not a heredoc, so the body is the file:
+Post it from a file, not a heredoc:
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue comment --issue <epic> --body-file /tmp/revision-<N>.md
 ```
 
-A snapshot, never a diff. A diff-only comment cannot be read alone. Find one with `grep -n '^## Intent revision'` over the thread.
+A snapshot, never a diff. Find one with `grep -n '^## Intent revision'` over the thread.
 
 A doc-sourced run posts each published split as one comment on the parent. That comment is the source record on the parent for later re-verdicts. Never edit a posted split comment.
 
 ### The issue contract
 
-Four artifacts, four jobs. On an intent-sourced run, the file is the source of truth. On a doc-sourced run, the parent issue is the record. Artifacts record the parent split comment. The tracker is the work queue and the archive.
+On an intent-sourced run, the file is the source of truth. On a doc-sourced run, the parent issue is the record.
 
 | Artifact | Holds | Never holds |
 |---|---|---|
-| `intent/<slug>.md` (intent-sourced only) | the whole intent, as the working copy | ticket status |
+| `intent/<slug>.md` (intent-sourced only) | the whole intent | ticket status |
 | Epic issue (`kind:epic`) | pointer, slice index, revision comments | a copy of the intent in its body |
 | Epic revision comment | one revision, frozen at posting | any later edit |
 | Slice issues (`agent:spec`) | outcome, boundary, edges | a spec, or a restatement of intent |
 
-Do not paste the intent into the epic body. Publish rewrites that body. The revision comments are the archive. Nothing rewrites one.
+Do not paste the intent into the epic body.
 
 **Every artifact records its source record.** An intent-sourced artifact records the intent revision. A doc-sourced artifact records the parent split comment.
 
@@ -332,7 +343,7 @@ plan index     frontmatter         intent: <slug>@3
 doc-sourced ticket  ## Source record  parent split comment
 ```
 
-Nothing else carries a revision. Keep no copies and no versions folder. Git holds history only where ai-path dirs are committed. Elsewhere epic revision comments are the only archive.
+Nothing else carries a revision. Keep no copies and no versions folder.
 
 | Field | Epic | Slice |
 |---|---|---|
@@ -341,26 +352,28 @@ Nothing else carries a revision. Keep no copies and no versions folder. Git hold
 | Body | index: source link or file link, fog count, slice index | slice template |
 | Thread | one comment per revision, newest last | claim and verdict comments only |
 
-Commands. Link each slice as a child of the epic with the parent flag on `uvx --from chewcw-work-queue@latest work-queue link`. The command writes and reads back the edge. After links land, the epic body keeps no slice list. With no tracker, it keeps the plain-text list.
+Commands. Link each slice as a child of the epic with the parent flag on `uvx --from chewcw-work-queue@latest work-queue link`. After links land, the epic body keeps no slice list. With no tracker, it keeps the plain-text list.
 
 ```bash
 uvx --from chewcw-work-queue@latest work-queue init          # creates kind:epic and the queue labels
 
-# epic: a container, not a queue item, so no queue label
+# epic: no queue label
 uvx --from chewcw-work-queue@latest work-queue create --title '<name>' --body-file /tmp/epic.md --label kind:epic
 
-# archive revision 1 in the epic thread; one comment per revision, never edited
+# archive revision 1 in the epic thread
 uvx --from chewcw-work-queue@latest work-queue comment --issue <epic> --body-file /tmp/revision-1.md
 
-# one per slice, then edit in the "Depends on" lines once numbers exist
 uvx --from chewcw-work-queue@latest work-queue create --title '<name>' --body-file /tmp/slice-<name>.md \
   --kind kind:feature --priority priority:<value>
 uvx --from chewcw-work-queue@latest work-queue move --issue <N> --to agent:spec
 
-# link each slice to the epic before the body rewrite
+# link each slice to the epic
 uvx --from chewcw-work-queue@latest work-queue link --issue <slice> --parent <epic>
+# second pass after parent links land, one link line per edge
+uvx --from chewcw-work-queue@latest work-queue link --issue <blocked> --blocked-by <blocker>
+uvx --from chewcw-work-queue@latest work-queue edit-body --issue <blocked> --body-file /tmp/slice-<name>.md
 
-# index the slices onto the epic and into the intent file
+# index the slices
 test -s /tmp/epic.md || { echo "epic file is empty, stop"; exit 1; }
 uvx --from chewcw-work-queue@latest work-queue edit-body --issue <epic> --body-file /tmp/epic.md
 ```
@@ -369,12 +382,11 @@ Link every slice first. Exit 3 means the slice sits under another parent. Fill S
 
 A slice is usually `kind:feature`. Use `kind:task` for upkeep. Use `kind:bug` only for a defect the intent named.
 
-Priority follows the order the intent fixed. First slice gets `priority:high`. Later slices get `priority:normal`. Anything marked possibly later gets `priority:low`. Save `priority:urgent` for work that stops everything. An intent cut rarely contains it.
+Priority follows the order the intent fixed. First slice gets `priority:high`. Later slices get `priority:normal`. Anything marked possibly later gets `priority:low`. Save `priority:urgent` for work that stops everything.
 
-This is a transcription, not a decision. Phase A settled it.
 Write priority on the same `create` call as kind. The next command moves to `agent:spec`. The move refuses a slice with no priority.
 
-The `move` to `agent:spec` is the gate. It refuses a ticket without `## Outcome` and `## Boundary`. It applies the label, deletes other queue labels, and reads it back. Never add the label any other way. A missed label leaves the slice invisible for days.
+The `move` to `agent:spec` is the gate. It refuses a ticket without `## Outcome` and `## Boundary`. It applies the label, removes other queue labels, and reads it back. Never add the label any other way.
 
 On an intent-sourced run, write the epic number into the intent frontmatter. A partial publish is fine when the split was written but an issue failed. Set `epic: 0`, say so in one line, and continue.
 
@@ -385,12 +397,12 @@ On an intent-sourced run, write the epic number into the intent frontmatter. A p
 Tell the user, and put it in the epic body:
 
 ```bash
-# an agent with no context asks what to spec next; blocked slices are hidden
+# blocked slices are hidden
 uvx --from chewcw-work-queue@latest work-queue list --stage agent:spec
 uvx --from chewcw-work-queue@latest work-queue claim --stage agent:spec
 ```
 
-`claim` prints the ticket and takes it, so two runs cannot both spec the same slice. Read the linked intent file first when one exists. A doc-sourced run reads the source link on the parent instead:
+`claim` prints the ticket and takes it. Read the linked intent file first when one exists. A doc-sourced run reads the source link on the parent instead:
 
 ```bash
 uvx --from chewcw-ai-path@latest ai-path get intent --name <slug>.md
@@ -398,7 +410,7 @@ uvx --from chewcw-ai-path@latest ai-path get intent --name <slug>.md
 
 One slice per spec run. The rung above moves it with `uvx --from chewcw-work-queue@latest work-queue move --to agent:plan`. This skill never touches a ticket after handing it off.
 
-**Picking a slice:** the frontier is whatever `list` prints. A slice with an open dependency is hidden, not discouraged. Parallel runs share no context. They can answer one intent question two ways. When that risk matters, take one slice at a time.
+**Picking a slice:** the frontier is whatever `list` prints. A slice with an open dependency is hidden, not discouraged. Parallel runs can answer one intent question two ways. When that risk matters, take one slice at a time.
 
 ### Handing off
 
@@ -538,7 +550,7 @@ Never rewrite a spec with code behind it. Shifted takes one action: note diverge
 
 - **Source changed?** Re-run the verdict per piece, cheapest rung first.
 - **A slice turned out too big?** Split it in two with boundary discipline. Do not raise its size for the spec rung to cope.
-- **A slice turned out wrong?** Close it with a one-line reason. Scope reasons go to **Out of scope**. Mistakes get deleted.
+- **A slice turned out wrong?** Close it with a one-line reason. Scope reasons go to **Out of scope**. Mistakes get removed.
 - **An intent question reopened in a slice session?** That is a bug in the intent, not in the slice. Fix the file, then continue.
 - **Fog graduated?** Move it to a ticket or **Out of scope**. Never both.
 
@@ -595,7 +607,7 @@ Never rewrite a spec with code behind it. Shifted takes one action: note diverge
 - [ ] An intent-sourced run posted one comment per revision. A doc-sourced run posted one split comment on the parent
 - [ ] On an intent-sourced run, the newest revision comment matches the file's `revision:` frontmatter
 - [ ] Every slice ticket carries outcome and boundary. Intent-sourced tickets link the intent file. Doc-sourced tickets carry the source record on the parent
-- [ ] Blocking edges are written with issue numbers
+- [ ] Blocking edges are written with issue numbers in the link, the Depends on line, and the report clause
 - [ ] Every slice ticket carries one `kind:` label, set before its move to `agent:spec`
 - [ ] Every slice ticket carries one `priority:` label, written on its `create` call
 - [ ] Every ticket is at `agent:spec`, and the epic carries `kind:epic` with no queue label

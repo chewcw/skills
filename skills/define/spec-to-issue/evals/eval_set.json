@@ -46,5 +46,13 @@
  {
   "query": "we settled the spec in this chat, file it as a ticket",
   "should_trigger": true
+ },
+ {
+  "query": "file this raw user report as a ticket now, there is no spec behind it, route it later",
+  "should_trigger": false
+ },
+ {
+  "query": "publish this pasted bug report with reporter words only, park it at human:triage untriaged",
+  "should_trigger": false
  }
 ]

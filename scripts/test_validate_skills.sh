@@ -410,6 +410,7 @@ printf '%s\n' 'include that version in your report' >> "$tmp/skills/review/secur
 printf '%s\n' 'Scan added comments' 'undisposed hit blocks' >> "$tmp/skills/review/verify-completion/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/define/grill-to-spec/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'work-queue link --issue <blocked> --blocked-by <blocker>' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Intake names the source. You name the source shape first.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Print FIT VERDICT: with the counts.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'The verdict line cites all three counts.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
@@ -997,6 +998,11 @@ restore
 drop_needle define/intent-to-scopes/SKILL.md "as a child of the epic"
 run_gate; check "a lost epic link needle exits 1" "$code" "1"
 check_contains "the refusal names the define skill" "$out" "intent-to-scopes/SKILL.md"
+reset_gate
+restore
+drop_needle define/intent-to-scopes/SKILL.md "work-queue link --issue <blocked> --blocked-by <blocker>"
+run_gate; check "a lost blocked-by link needle exits 1" "$code" "1"
+check_contains "the refusal names the define skill blocked-by needle" "$out" "intent-to-scopes/SKILL.md"
 reset_gate
 restore
 drop_needle plan/pack-to-issues/SKILL.md "as a child of the epic"

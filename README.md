@@ -40,6 +40,7 @@ install unit is still the single skill folder.
 | `spec-revalidate` | define | Check whether a spec still describes the code before a plan is written or a sealed plan is claimed. |
 | `spec-to-issue` | define | Turn a spec into a GitHub issue and move it to agent:plan. |
 | `capture` | intake | File a finding you are not going to fix now. |
+| `publish-ticket` | intake | Publish a raw human report as a ticket and stop. |
 | `triage` | intake | Triage inbound work you did not create. |
 | `documentation-and-adrs` | knowledge | Records decisions and documentation. |
 | `glossary` | knowledge | Reads and maintains the project glossary as one file of project terms, definitions and avoided synonyms. |

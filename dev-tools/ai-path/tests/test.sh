@@ -59,7 +59,7 @@ contains "not a git repository" "$err" "outside a repo names the reason"
 
 repo
 run --version
-check "version prints" "$out" "0.13.0"
+check "version prints" "$out" "0.14.0"
 want="$out"
 out=$(PYTHONPATH="$here/.." python3 -m ai_path --version 2>"$tmp/err"); code=$?
 check "module version exits 0" "$code" "0"
@@ -213,6 +213,17 @@ contains "status: local-only" "$(cat "$inbox")" "inbox writes status: local-only
 contains "captured: $today" "$(cat "$inbox")" "inbox writes today"
 contains "title: Missing label" "$(cat "$inbox")" "inbox takes the title from the heading"
 contains "kind: bug" "$(cat "$inbox")" "--field overrides a default"
+
+repo
+run_stdin '# Kind free
+
+It broke.
+' ai-write inbox --name 2026-12-06-kind-free.md --field kind=
+inbox_free=$(pwd -P)/.ai/inbox/2026-12-06-kind-free.md
+check "an explicit empty kind writes no kind line" "$(grep -c '^kind:' "$inbox_free" || true)" "0"
+contains "status: local-only" "$(cat "$inbox_free")" "empty kind keeps status: local-only"
+contains "captured: $today" "$(cat "$inbox_free")" "empty kind keeps captured today"
+contains "title: Kind free" "$(cat "$inbox_free")" "empty kind keeps the title"
 
 repo
 run_stdin 'An intent.' ai-write intent --name billing.md
@@ -561,7 +572,7 @@ check "put writes a kind with no frontmatter contract" "$code" "0"
 
 readme=$(cat "$here/../README.md" 2>/dev/null)
 [ -f "$here/../pyproject.toml" ] && ok "pyproject exists" || bad "pyproject exists"
-check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.13.0"
+check "the version is one place" "$(PYTHONPATH="$here/.." python3 -c 'from ai_path import __version__; print(__version__)')" "0.14.0"
 for word in docs env ai-write "--version" glossary; do
   contains "$word" "$readme" "the README names $word"
 done

@@ -22,5 +22,13 @@
   {
     "query": "Review this branch before merge.",
     "should_trigger": false
+  },
+  {
+    "query": "file this single raw bug report as one ticket now and stop, make no route decision",
+    "should_trigger": false
+  },
+  {
+    "query": "publish this pasted user report as a lone ticket, there is no pack, park it at human:triage",
+    "should_trigger": false
   }
 ]
