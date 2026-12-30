@@ -230,7 +230,7 @@ Dev tool bump kinds.
   - The skill text resolves alone in a temp directory.
   - Every referenced file exists with its exact name.
   - Deleted files stay unreferenced in the skill and its callers.
-  - No review.html, plannotator, or review-page reference stays in the skill.
+  - No review.html generation step or plannotator mention stays in SKILL.md, references, or scripts.
   - Evals 12 and 14 assert absence and chat feedback reseal with no page rebuild.
   - The detail levels left are full default and tests-full exception.
   - The budget gate passes on the new body.
