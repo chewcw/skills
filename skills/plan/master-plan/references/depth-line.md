@@ -1,6 +1,6 @@
 # The depth line: pin or delegate
 
-A handoff pack fails in two directions. Too thin and the receiving team invents the missing half. Too thick and the pack is doing their design. Then it goes stale the day they start, and their agent argues with the document instead of reading the code.
+A handoff pack fails in two directions. Too thin and the builder invents the missing half. Too thick and the pack is doing the builder's design. Then it goes stale the day the builder starts, and the builder agent argues with the document instead of reading the code.
 
 The line: **pin what is expensive to reverse, delegate what is cheap.**
 
@@ -26,7 +26,7 @@ Pin it if either answer is yes. Delegate if both are no. When the two disagree, 
 | Vendor and licence choices | A contract binds both sides, and swapping later is a renegotiation |
 | Anything the requester has already promised a customer | The promise is the constraint |
 
-A pinned item is a **row with a source**. Requirement id, document and section, person and date, or an assumption id. A pinned item with no source is not pinned. It is an `A#`, and it says so in `01 § Assumptions`. The receiving team can then see exactly what the plan guessed.
+A pinned item is a **row with a source**. Requirement id, document and section, person and date, or an assumption id. A pinned item with no source is not pinned. It is an `A#`, and it says so in `01 § Assumptions`. The builder can then see exactly what the plan guessed.
 
 ## Delegate
 
@@ -63,12 +63,12 @@ Each delegated row in `06` names who decides and by which phase. "TBD by them" i
 **A feature on a not-yet-chosen stack.**
 - Pin: nothing technical. Every technical pin is an assumption about a stack nobody picked.
 - Delegate: the stack itself, with a `D#` naming who chooses and by when.
-- Nobody can size the work from this pack yet, and the pack says so. The choice is a `D#` in `06`, and the receiving team sizes their own stack. An estimate written here would be a guess in a number's clothing.
+- Nobody can size the work from this pack yet, and the pack says so. The choice is a `D#` in `06`, and the builder sizes the work from the pack. An estimate written here would be a guess in a number's clothing.
 
 ## Failure modes
 
-- **Pin everything.** The pack becomes a specification the receiving team must follow literally, so their agent implements your guesses instead of their design. Delivery gets slower and every surprise becomes your defect.
-- **Delegate everything.** Only the boundary is pinned, so two receivers build incompatible things from the same words and neither reading is wrong.
+- **Pin everything.** The pack becomes a specification the builder must follow literally, so the builder agent implements your guesses instead of the builder's design. Delivery gets slower and every surprise becomes your defect.
+- **Delegate everything.** Only the boundary is pinned, so two builders build incompatible things from the same words and neither reading is wrong.
 - **Pin without a source.** The worst case. Reads as settled, is a guess, and shifts the risk to you when it turns out false.
 - **Delegate a commercial decision.** "The vendor will be chosen by the implementer" sounds like delegation. It is actually a scope hole, because the vendor changes what must be built and who is bound by the contract.
 
