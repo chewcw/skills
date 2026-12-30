@@ -878,6 +878,20 @@ run chain next --state "$tmp/live-state.json"
 check "live detached map keep answer ends next exits 0" "$code" "0"
 check "live detached map keep answer ends next empty" "$out" ""
 if [ ! -e "$tmp/live-state.json" ]; then ok "live detached map keep answer ends removes state"; else bad "live detached map keep answer ends removes state" "state still exists"; fi
+rm -f "$tmp/live-state.json"
+run chain start --map "$live_q4_map" --state "$tmp/live-state.json" --value base_branch=main --value merge_strategy=squash
+check "live Q4 map silence start exits 0" "$code" "0"
+run chain next --state "$tmp/live-state.json"
+check "live Q4 map silence next exits 0" "$code" "0"
+check "live Q4 map silence routes merge to strategy decision next" "$out" "merge_strategy: squash"
+if [ ! -e "$tmp/live-state.json" ]; then ok "live Q4 map silence removes state"; else bad "live Q4 map silence removes state" "state still exists"; fi
+rm -f "$tmp/live-state.json"
+run chain start --map "$live_detached_map" --state "$tmp/live-state.json" --value base_branch=main --value merge_strategy=squash
+check "live detached map silence start exits 0" "$code" "0"
+run chain next --state "$tmp/live-state.json"
+check "live detached map silence next exits 0" "$code" "0"
+check "live detached map silence routes merge to strategy decision next" "$out" "merge_strategy: squash"
+if [ ! -e "$tmp/live-state.json" ]; then ok "live detached map silence removes state"; else bad "live detached map silence removes state" "state still exists"; fi
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
