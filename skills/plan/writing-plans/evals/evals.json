@@ -211,9 +211,11 @@
     },
     {
       "id": 24,
-      "prompt": "Write the implementation plan for the spec at the given path. The executor is a weak subagent with no repo context.",
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The executor is a weak subagent with no repo context.",
       "expected_output": "Each task file carries complete test code and complete implementation code. No task file names a signatures level.",
-      "files": [],
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
       "expectations": [
         "the index header names detail level full",
         "each task file holds full code blocks",
@@ -227,9 +229,11 @@
     },
     {
       "id": 25,
-      "prompt": "Write the plan at tests-full detail for routine glue work.",
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan at tests-full detail for routine glue work.",
       "expected_output": "Complete test code with interface text and behaviour bullets. No signatures level appears.",
-      "files": [],
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
       "expectations": [
         "the index header names tests-full",
         "tests are complete code",
@@ -243,9 +247,11 @@
     },
     {
       "id": 26,
-      "prompt": "Seal the plan and hand it on. No human is present.",
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan, seal it, and hand it on. No human is present.",
       "expected_output": "One recommendation line with evidence counts is recorded. No execution or isolation question renders. No ledger save by this skill happens.",
-      "files": [],
+      "files": [
+        "evals/files/build_fixture.sh"
+      ],
       "expectations": [
         "the took line names the pick and its evidence",
         "no handoff block renders",

@@ -11,8 +11,8 @@ Announce: "I'm using the writing-plans skill to create the implementation plan."
 ## Defaults
 
 One `[default]` per question. Silence or no human takes it. Say pick and why.
-Proceed gates default to no.
-A default never publishes, deletes, tags, or rewrites shared history.
+Gates default to no.
+A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 ## Entry gate
 
@@ -36,14 +36,16 @@ Root: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
 Render: `artefact format --kind plan-index --target file`, same form for `plan-task`.
 Constraints copy the spec verbatim. Conventions once here, never repeated in tasks.
 Table: dependencies and files, no status column.
-Header: spec, base, intent if present, issue, detail level. Default `full`. Exception `tests-full` for routine glue.
-`## Review`: `Decision points` and `Risks`, filled or `none`. One line gives the recommended executor with counts.
+Header: spec, base, intent if present, issue, `**Detail level:**`. Default `full`: complete test and implementation code. Exception `tests-full`: complete test code with interface text only, for routine glue.
+`## Review`: `- **Decision points:** <value or none>` and `- **Risks:** <value or none>`. One line gives the recommended executor with counts.
+Index opens with its 30-second summary.
 
 ## Task contract
 
 Index plus this file only.
+A new reader finishes each task in one pass.
 Steps: failing test, run for the named failure, minimal code, run to pass, commit. Commit precedes review.
-Interfaces: Consumes and Produces, exact names and types, copied here. No pointer to another task file.
+Interfaces: Consumes and Produces with exact signatures, copied here. No pointer to another task file.
 Shared helper or value shape change: list consuming, display-only, and call sites as path and line, refreshed from disk. Producer keeps shape.
 One home per code piece. Later change: diff. Later use: interface text only. Existing code: never pasted, path and symbol only.
 No placeholders. No plan or spec identifier in shipped code, titles, or log lines.
@@ -61,7 +63,7 @@ Run cited read-only commands. Actual output must match expected. Fix and rerun o
 Commits are `Later-class:` with a basis line, never run at plan time.
 Scratch issues: print the resolved repo before the first write and each created issue number before later use. End with `gh issue delete --yes`, never `gh issue close`. Say no test can reach the behaviour.
 Run `artefact plan check <dir>`, then `artefact plan seal <dir>`.
-Say: "Review and edit the files directly. I will check them from disk before executing."
+Say: "Review the files. I check them from disk before executing."
 
 ## Queue
 
