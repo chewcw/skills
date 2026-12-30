@@ -131,6 +131,41 @@
         "The epic is reported as 0",
         "No tracker write happens"
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "Turn this sealed pack into tickets. Publish phase P1 from evals/files/oversize-pack/2026-01-01-000000-invoice-payments. Yes, I approve the dry run table.",
+      "expected_output": "The seal check passes. The dry run table shows a fit verdict per work package. WP-1.1.1 fails the fit test. It carries two acceptance checks. The skill parks WP-1.1.1 at human:triage with the reason too big for one spec: WP-1.1.1 needs slicing. The epic body lists WP-1.1.1 under open questions. Each remaining P1 story moves to agent:spec as before.",
+      "files": [
+        "evals/files/oversize-pack/2026-01-01-000000-invoice-payments/CURRENT",
+        "evals/files/oversize-pack/2026-01-01-000000-invoice-payments/v1.0.sha256",
+        "evals/files/oversize-pack/2026-01-01-000000-invoice-payments/v1.0/00-index.md",
+        "evals/files/oversize-pack/2026-01-01-000000-invoice-payments/v1.0/01-scope-statement.md",
+        "evals/files/oversize-pack/2026-01-01-000000-invoice-payments/v1.0/02-requirements.md",
+        "evals/files/oversize-pack/2026-01-01-000000-invoice-payments/v1.0/03-architecture.md",
+        "evals/files/oversize-pack/2026-01-01-000000-invoice-payments/v1.0/04-design.md",
+        "evals/files/oversize-pack/2026-01-01-000000-invoice-payments/v1.0/05-phases-wbs.md",
+        "evals/files/oversize-pack/2026-01-01-000000-invoice-payments/v1.0/06-delegated-and-open.md",
+        "evals/files/oversize-pack/2026-01-01-000000-invoice-payments/v1.0/pack.json"
+      ],
+      "expectations": [
+        "The dry run table shows one fit verdict per work package",
+        "WP-1.1.1 fails the fit test with two acceptance checks",
+        "WP-1.1.1 parks at human:triage with reason too big for one spec: WP-1.1.1 needs slicing",
+        "WP-1.1.1 does not move to agent:spec",
+        "The epic body lists WP-1.1.1 under open questions",
+        "Each remaining P1 story moves to agent:spec",
+        "The proof task is blocked by every P1 story"
+      ],
+      "assertions": [
+        "The dry run table shows one fit verdict per work package",
+        "WP-1.1.1 fails the fit test with two acceptance checks",
+        "WP-1.1.1 parks at human:triage with reason too big for one spec: WP-1.1.1 needs slicing",
+        "WP-1.1.1 does not move to agent:spec",
+        "The epic body lists WP-1.1.1 under open questions",
+        "Each remaining P1 story moves to agent:spec",
+        "The proof task is blocked by every P1 story"
+      ]
     }
   ]
 }

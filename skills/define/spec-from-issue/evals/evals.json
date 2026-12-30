@@ -191,6 +191,39 @@
         "Each chat answer is recorded at its named destination before the gate re-runs"
       ]
     },
-    {"id":9,"prompt":"Spec issue 999 from its ticket. One gate line has no citation in the material.","expected_output":"The run parks at `human:triage`. The decision comment lists the open decision and the resume order. It publishes nothing and asks no chat question.","files":[],"expectations":["A parked decision comment lists each open decision and the resume order"],"assertions":["A parked decision comment lists each open decision and the resume order"]}
+    {
+      "id": 9,
+      "prompt": "Spec issue 999 from its ticket. One gate line has no citation in the material.",
+      "expected_output": "The run parks at `human:triage`. The decision comment lists the open decision and the resume order. It publishes nothing and asks no chat question.",
+      "files": [],
+      "expectations": [
+        "A parked decision comment lists each open decision and the resume order"
+      ],
+      "assertions": [
+        "A parked decision comment lists each open decision and the resume order"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Spec issue 88 from its ticket in an unattended run. Every gate line passes except scope fits one plan. The ticket carries no size citation.",
+      "expected_output": "The run writes gate failed for scope fits one plan and status needs-triage. It posts one park question block. Option A [default] recommends slicing with intent-to-scopes on this issue. Option B asks for a size citation comment. The resume order names both paths. It publishes nothing.",
+      "files": [],
+      "expectations": [
+        "The failed line is scope fits one plan",
+        "The park question option A recommends intent-to-scopes with this issue as source",
+        "Option A carries the [default] mark",
+        "Option B asks the human to comment a size citation that the work fits one plan",
+        "The resume order names the slicing path and the citation path",
+        "Nothing publishes and no gate line passes by silence"
+      ],
+      "assertions": [
+        "The failed line is scope fits one plan",
+        "The park question option A recommends intent-to-scopes with this issue as source",
+        "Option A carries the [default] mark",
+        "Option B asks the human to comment a size citation that the work fits one plan",
+        "The resume order names the slicing path and the citation path",
+        "Nothing publishes and no gate line passes by silence"
+      ]
+    }
   ]
 }

@@ -41,15 +41,15 @@ One artefact per rung.
 
 Name the source shape and origin in one line: `SOURCE: <shape> — <path, URL, or issue number>`.
 `FIT VERDICT:` never appears here.
-Shapes include an epic, idea, intent, requirement, feature, doc, plan, or casual ask.
+Shapes include an epic, idea, intent, requirement, feature, doc, plan, casual ask, or oversize work package.
 Find facts in the repo, doc, and tracker first.
 Classify the input as vague or settled. A doc, spec, intent, or plan that already names the outcome and boundary is settled.
 Live users can also call it settled.
 Vague inputs get the Phase A interview in order.
-A settled doc input skips the interview.
+A settled doc input skips the interview. An oversize work package source skips the Phase A interview.
 Settled inputs get gap questions about missing boundary facts only.
-With no live user, a settled run records gaps as fog. A vague run stops and reports missing answers.
-A feature-shaped input names one outcome and its boundary. Give the fit verdict at intake. Do not interview first.
+With no live user, a settled run records gaps as fog. Vague runs stop and report missing answers.
+A feature-shaped input names one outcome and boundary. Give the fit verdict at intake. Do not interview first.
 
 ## Step 2 — Fit verdict, three counts
 
@@ -77,6 +77,7 @@ When a named tool forces the route, say `A named tool is a plan decision, not an
 - Plan needing bounded pieces.
 - Casual ask about what to build first.
 - The source changed and its pieces may be stale. That is the Phase D re-verdict.
+- An oversize pack work package that failed the fit test.
 
 **When NOT to use** — say the route in one line, then stop. Do not run it.
 
@@ -92,7 +93,7 @@ When a named tool forces the route, say `A named tool is a plan decision, not an
 0. **This skill never writes code, a spec, or a plan. It never runs the skill that does.** Its only writes are the intent file, stored with `uvx --from chewcw-ai-path@latest ai-path put intent`, and the tracker writes in Phase C. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
 
 1. **Intake and fit verdict precede any slice.** Only vague runs need an intent yes first.
-2. **One editable copy, one frozen archive.** On an intent-sourced run, one editable copy holds the intent file people edit. On a doc-sourced run, the parent issue is the split record and links the source path or URL in its body index. The epic issue holds only an index, never intent text. Every revision is posted to the epic thread as a full-text comment, never edited again. Each copy has one writer and lifetime, so neither drifts.
+2. **One editable copy, one frozen archive.** On an intent-sourced run, one editable copy holds the intent file people edit. On a doc-sourced run, the parent issue is the split record and links the source path or URL in its body index. The epic issue holds only an index, never intent text. Every revision is posted to the epic thread as a full-text comment, never edited again. Each copy has one writer and lifetime. Neither drifts.
 3. **Every slice carries a boundary.** Outcome plus an explicit "does not do". A slice with no "does not do" hands the next rung a scope fight.
 4. **Count is a result, not a quota.** Publish every piece bounded today. Put pieces not bounded today in fog. A ticket list goes stale faster than it gets done.
 5. **Fog is not a ticket, and out-of-scope is not fog.** Ticket when you can state the question sharply today. Fog when you can see the area but not the shape. Out of scope when the intent rules it out. Fog areas hold no ticket.
@@ -100,12 +101,12 @@ When a named tool forces the route, say `A named tool is a plan decision, not an
 7. **Facts are yours. Decisions are theirs.** Read the repo, the docs, the tracker. Never ask what you can find. Never decide what is the user's call.
 8. **Explicit gates.** Gate A binds only vague runs. No publishing before a slice-set yes. Missing answers hold gates by default.
 9. **The intent has a revision. Every artifact records it.** Specs and plans carry an intent: pointer only when one exists. Direction changes bump the number. Rewording does not. Stale is a comparison, never a feeling.
-10. **One idea per line, air between blocks.** Nothing to the user is one dense line. Each field gets its line. Each block gets a blank line before it. A line needing a comma for three things is three lines. A wall of text gets skimmed. Skimmed answers are guessed answers.
+10. **One idea per line, air between blocks.** Nothing to the user is one dense line. Each field gets its line. Each block gets a blank line before it. Three things on one line need three lines. Skimmed answers are guessed answers.
 11. **Conditional intent file.** Write it only for a vague input with no source doc.
 
 ## Asking So the User Can Decide
 
-The user makes a call that is theirs, not yours. The question carries what the answer depends on, written for someone who never saw the code.
+The user makes their own call. The question carries what the answer depends on, written for someone who never saw the code.
 
 A question with room for it carries these, as blocks:
 
@@ -263,7 +264,7 @@ Pieces not bounded today go to fog, not to tickets. The set may hold more than s
 
 **Step 4. Name the edges.** List blockers for each slice. Order by risk, not convenience. The slice that proves or kills the idea goes early. A slice that blocks nothing and is blocked by nothing is the first one.
 
-**Step 5. Set the fog aside.** Write areas you can see but cannot phrase. Do not pre-slice them. One patch may become tickets. Hold fog on the parent record. An intent-sourced run lists fog in the intent file.
+**Step 5. Set the fog aside.** Write areas you can see but cannot phrase. Do not pre-slice them. Hold fog on the parent record. An intent-sourced run lists fog in the intent file.
 
 **Step 6. Draft the set, then gate B.**
 
@@ -280,7 +281,7 @@ Write no implementation code and no spec. Phase C resumes the draft.
 1. On an intent-sourced run, **resume the draft intent file** from Step 6. Update it in place with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Never a second copy. A doc-sourced run renders only the intent-epic and slice shapes. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). The file carries an `updated` field and Hard limits. Each slice states Why this slice exists. Keep it under about 150 lines. A revision bump passes `--force`.
 2. **Write the epic body** as an index only. See the issue contract.
 3. Create one parent with `kind:epic` and no queue label. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Add the blocking edges in a second pass after every slice issue exists.
-Run the pass after the parent links land and before the publish report.
+Run the pass after the parent links land and before the publish report. An oversize work package source follows `references/oversize-source.md` for parent adoption. It creates no new epic when adoption holds.
 For each edge from Phase B, link the blocked slice to its blocker.
 Then rewrite the slice body file with the real issue numbers.
 The Depends on section names each blocker by number and name.
@@ -408,9 +409,9 @@ uvx --from chewcw-work-queue@latest work-queue claim --stage agent:spec
 uvx --from chewcw-ai-path@latest ai-path get intent --name <slug>.md
 ```
 
-One slice per spec run. The rung above moves it with `uvx --from chewcw-work-queue@latest work-queue move --to agent:plan`. This skill never touches a ticket after handing it off.
+One slice per spec run. The rung above moves it with `uvx --from chewcw-work-queue@latest work-queue move --to agent:plan`. This skill never touches a ticket after handoff.
 
-**Picking a slice:** the frontier is whatever `list` prints. A slice with an open dependency is hidden, not discouraged. Parallel runs can answer one intent question two ways. When that risk matters, take one slice at a time.
+**Picking a slice:** the frontier is whatever `list` prints. A slice with an open dependency is hidden. Parallel runs can answer one intent question two ways. Take one slice at a time then.
 
 ### Handing off
 
@@ -418,11 +419,11 @@ The next rung is a **human-started** interview, so you cannot invoke it:
 
 > Ask the human to run `/skill:grill-to-spec` on this ticket, or leave it in the queue for `/skill:spec-from-issue` in an unattended run.
 
-Say which fits. A vague boundary needs the interview. A settled Outcome and Boundary suits the AFK path.
+Say which fits. A vague boundary needs the interview. A settled Outcome and Boundary suits AFK.
 
 ## Phase D — Triage after an intent change
 
-The intent is the top of the ladder. One change at the top makes part of everything below it stale. Triage instead: a verdict per artifact, cheapest rung first.
+The intent is the top of the ladder. One change there makes work below it stale. Triage per artifact, cheapest rung first.
 
 ### 0. Read open retros first
 
@@ -549,7 +550,7 @@ Never rewrite a spec with code behind it. Shifted takes one action: note diverge
 ## Keeping the loop honest
 
 - **Source changed?** Re-run the verdict per piece, cheapest rung first.
-- **A slice turned out too big?** Split it in two with boundary discipline. Do not raise its size for the spec rung to cope.
+- **A slice turned out too big?** Split it in two. Do not raise its size for the spec rung.
 - **A slice turned out wrong?** Close it with a one-line reason. Scope reasons go to **Out of scope**. Mistakes get removed.
 - **An intent question reopened in a slice session?** That is a bug in the intent, not in the slice. Fix the file, then continue.
 - **Fog graduated?** Move it to a ticket or **Out of scope**. Never both.
