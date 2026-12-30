@@ -436,6 +436,10 @@ printf '%s\n' 'Create one parent with `kind:epic` and no queue label.' >> "$tmp/
 printf '%s\n' 'Give one verdict per piece, cheapest rung first.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Verdict against the source record on the parent.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Ticket only the pieces bounded today.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'Give the fit verdict at intake first.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'A named tool is a plan decision here.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'Delegation is not an answer today.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'The report carries this took line now.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Include that version in your report' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 printf '%s\n' 'Run `git diff --shortstat <base-branch>..<feature-branch>`.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 printf '%s\n' 'Say: "Branch size: <files> files, <lines> changed lines."' >> "$tmp/skills/ship/finish-branch/SKILL.md"
@@ -938,6 +942,24 @@ done
 reset_gate
 restore
 run_gate; check "restored split fixtures pass" "$code" "0"
+
+echo "intent-to-scopes live failure contracts"
+reset_gate
+for pair in \
+  "define/intent-to-scopes/SKILL.md|fit verdict at intake" \
+  "define/intent-to-scopes/SKILL.md|named tool is a plan decision" \
+  "define/intent-to-scopes/SKILL.md|Delegation is not an answer" \
+  "define/intent-to-scopes/SKILL.md|report carries this took line"; do
+  file=${pair%%|*}; needle=${pair#*|}
+  restore
+  drop_needle "$file" "$needle"
+  run_gate
+  check "missing live failure needle fails the gate: $needle" "$code" "1"
+  check_contains "failure names the lost live failure needle: $needle" "$out" "$needle"
+done
+reset_gate
+restore
+run_gate; check "restored live failure fixtures pass" "$code" "0"
 
 # Format command contracts: a lost render command needle fails the gate.
 echo "format command contracts"

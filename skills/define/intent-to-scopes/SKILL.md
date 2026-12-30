@@ -21,7 +21,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 **Announce at start:** "I'm using the intent-to-scopes skill: intake, fit verdict, then bounded slices as agent:spec tickets."
 When re-entered for a changed intent: "I'm using the intent-to-scopes Phase D triage. I will not rewrite specs with code behind them."
 
-This is the rung above `grill-to-spec`. It settles the product, then names the pieces. It does not write a spec.
+This is the rung above `grill-to-spec`. It settles the product, then names the pieces.
 
 ```
 idea
@@ -33,12 +33,7 @@ idea
 
 Labels, gates and the pickup loop: `uvx --from chewcw-work-queue@latest work-queue docs`. This skill never writes a label. It calls `work-queue`.
 
-Run it with uvx — no local install needed. Then run
-`uvx --from chewcw-work-queue@latest work-queue --version`, and include that version in your report:
-
-    uvx --from chewcw-work-queue@latest work-queue docs
-
-The drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
+Run `uvx --from chewcw-work-queue@latest work-queue --version`, and include that version in your report.
 
 One artefact per rung.
 
@@ -47,13 +42,14 @@ One artefact per rung.
 Name the source shape and origin in one line: `SOURCE: <shape> — <path, URL, or issue number>`.
 `FIT VERDICT:` never appears here.
 Shapes include an epic, idea, intent, requirement, feature, doc, plan, or casual ask.
-Find facts first in the repo, doc, and tracker. Never ask what you can find.
+Find facts in the repo, doc, and tracker first.
 Classify the input as vague or settled. A doc, spec, intent, or plan that already names the outcome and boundary is settled.
 Live users can also call it settled.
 Vague inputs get the Phase A interview in order.
 A settled doc input skips the interview.
 Settled inputs get gap questions about missing boundary facts only.
 With no live user, a settled run records gaps as fog. A vague run stops and reports missing answers.
+A feature-shaped input names one outcome and its boundary. Give the fit verdict at intake. Do not interview first.
 
 ## Step 2 — Fit verdict, three counts
 
@@ -67,6 +63,7 @@ Count three is the pieces bounded today. Oversize needs at least two.
 A failed count routes out in one line: no ticket, stop.
 One outcome goes to `grill-to-spec`. Ready spec goes to `writing-plans`. System concept across releases goes to `project-roadmap`.
 An already split epic or sealed plan is adopted as it stands. Keep its children and edges. Create no duplicates.
+A named tool is a plan decision, not an intent decision.
 
 ## When to use
 
@@ -118,7 +115,7 @@ A question with room for it carries these, as blocks:
 - **Your guess, and the alternative.**
 - **A recommendation.**
 
-A question needing two screens is two questions, or a decision you should have made and told them about. Phase A uses the short form. Phase B uses the long form.
+A question needing two screens is two questions, or a decision you should have made and told them about. Phase A is short. Phase B is long.
 
 ## Phase A — Intent, one question at a time
 
@@ -162,6 +159,7 @@ Q: <one question, in plain words>
 ```
 
 When the answer is one of a few known choices, list them instead of guessing: each with what it gets them and what it costs.
+Delegation is not an answer. Offer two concrete options with costs. Ask which one.
 
 Questions worth asking, in rough order:
 
@@ -269,7 +267,7 @@ Pieces not bounded today go to fog, not to tickets. The set may hold more than s
 
 **Step 6. Draft the set, then gate B.**
 
-On an intent-sourced run, write the intent file draft with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md` before Gate B, without the slice-set ask. A doc-sourced run writes no intent file. A doc-sourced run holds the slice set and source link as the draft on the parent record. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, report it.
+On an intent-sourced run, write the intent file draft with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md` before Gate B, without the slice-set ask. A doc-sourced run writes no intent file. A doc-sourced run holds the slice set and source link as the draft on the parent record. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, the report carries this took line for the draft write.
 
 Render the slice set in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-slice-set`. Pass source and fit on every run. Gate B is the publish ask.
 
@@ -308,7 +306,7 @@ Post it from a file, not a heredoc, so the body is the file:
 uvx --from chewcw-work-queue@latest work-queue comment --issue <epic> --body-file /tmp/revision-<N>.md
 ```
 
-A snapshot, never a diff. A diff-only comment cannot be read alone. That is the archive point. Find one with `grep -n '^## Intent revision'` over the thread.
+A snapshot, never a diff. A diff-only comment cannot be read alone. Find one with `grep -n '^## Intent revision'` over the thread.
 
 A doc-sourced run posts each published split as one comment on the parent. That comment is the source record on the parent for later re-verdicts. Never edit a posted split comment.
 
@@ -334,7 +332,7 @@ plan index     frontmatter         intent: <slug>@3
 doc-sourced ticket  ## Source record  parent split comment
 ```
 
-Nothing else carries a revision. Keep no copies and no versions folder. Git holds history only where ai-path dirs are committed. Elsewhere epic revision comments are the only archive. An unposted revision exists nowhere.
+Nothing else carries a revision. Keep no copies and no versions folder. Git holds history only where ai-path dirs are committed. Elsewhere epic revision comments are the only archive.
 
 | Field | Epic | Slice |
 |---|---|---|

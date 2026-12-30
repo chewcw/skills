@@ -657,6 +657,10 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "one verdict per piece",
             "source record on the parent",
             "bounded today",
+            "fit verdict at intake",
+            "named tool is a plan decision",
+            "Delegation is not an answer",
+            "report carries this took line",
         ],
     },
     "triage": {
