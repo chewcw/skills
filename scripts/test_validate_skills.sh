@@ -559,6 +559,13 @@ run_gate; check "missing proceed contract fails the gate" "$code" "1"
 check_contains "failure names the lost proceed contract" "$out" "no new confirmation ask"
 restore
 
+# Hole 5d: writing-plans loses its scratch-probe delete rule.
+grep -v "gh issue delete --yes" "$pristine/skills/plan/writing-plans/references/plan-details.md" \
+  > "$tmp/skills/plan/writing-plans/references/plan-details.md"
+run_gate; check "missing scratch-probe delete contract fails the gate" "$code" "1"
+check_contains "failure names the lost scratch-probe token" "$out" "gh issue delete --yes"
+restore
+
 # Hole 5c: subagent-driven-development loses its saved-line contract.
 grep -v "no which-plan ask" "$pristine/skills/build/subagent-driven-development/SKILL.md" \
   > "$tmp/skills/build/subagent-driven-development/SKILL.md"
