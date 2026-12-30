@@ -1297,5 +1297,14 @@ out=$(python3 "$tmp/scripts/validate_skills.py" --skill grill-to-spec 2>&1); che
 check_contains "the fast command reports spec-format drift" "$out" "spec-format.md"
 restore
 
+echo "master-plan identity phrase audit"
+cp "$tmp/skills/plan/master-plan/SKILL.md" "$tmp/master-plan-skill.bak"
+printf '%s\n' 'The receiving team sizes the work.' >> "$tmp/skills/plan/master-plan/SKILL.md"
+run_gate; check "banned identity phrase fails the gate" "$code" "1"
+check_contains "failure names the banned phrase rule" "$out" "banned identity phrase"
+check_contains "failure names the phrase text" "$out" "receiving team"
+cp "$tmp/master-plan-skill.bak" "$tmp/skills/plan/master-plan/SKILL.md"
+run_gate; check "restored master-plan passes after the identity case" "$code" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

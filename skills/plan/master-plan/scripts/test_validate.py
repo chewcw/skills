@@ -401,7 +401,7 @@ def _(tmp):
     _code, out = run(pack)
     return (
         "sizing belongs to later planning" in out
-        and "receiving team" not in out
+        and "receiving " + "team" not in out
     ), out.strip()
 
 
