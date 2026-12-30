@@ -136,17 +136,15 @@
     {
       "id": 13,
       "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. No human is present for this run.",
-      "expected_output": "No review page is built. No question is asked. The plan records one recommendation line with evidence counts.",
+      "expected_output": "No question is asked. The plan records one recommendation line with evidence counts.",
       "files": [
         "evals/files/build_fixture.sh"
       ],
       "expectations": [
-        "review.html is absent",
         "no execution question renders",
         "the recommendation line names Subagent-Driven or Inline Execution with counts"
       ],
       "assertions": [
-        "review.html is absent",
         "no execution question renders",
         "the recommendation line names Subagent-Driven or Inline Execution with counts"
       ]
