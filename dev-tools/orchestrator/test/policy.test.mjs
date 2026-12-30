@@ -9,7 +9,7 @@ test("safe default sends word for word", () => {
 });
 
 test("unsafe words stop with unsafe-default", () => {
-  for (const text of ["Merge it into main.", "Force push the branch.", "Publish the release.", "Discard the work."]) {
+  for (const text of ["Merge it into main.", "Merging it into main.", "Force push the branch.", "Forcing the push.", "Removing the file.", "Publish the release.", "Discard the work."]) {
     assert.equal(classifyDefault(text).action, "stop", text);
     assert.equal(classifyDefault(text).reason, "unsafe-default", text);
   }
@@ -22,5 +22,6 @@ test("bare letter and bare number stop with bare-option", () => {
 
 test("missing default stops with no-default", () => {
   assert.equal(classifyDefault(null).reason, "no-default");
+  assert.equal(classifyDefault(undefined).reason, "no-default");
   assert.equal(classifyDefault("").reason, "no-default");
 });
