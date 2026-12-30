@@ -261,17 +261,17 @@ Every candidate has to pass all five:
 
 Pieces not bounded today go to fog, not to tickets. The set may hold more than seven pieces when every piece passes all five boxes.
 
-**Step 4. Name the edges.** List the blockers for each slice. Order by risk, not convenience. The slice that proves or kills the idea goes early. A slice that blocks nothing and is blocked by nothing is the first one.
+**Step 4. Name the edges.** List blockers for each slice. Order by risk, not convenience. The slice that proves or kills the idea goes early. A slice that blocks nothing and is blocked by nothing is the first one.
 
-**Step 5. Set the fog aside.** Write areas you can see but cannot phrase yet. Do not pre-slice them. One patch may become tickets. Hold fog on the parent record. An intent-sourced run also lists fog in the intent file.
+**Step 5. Set the fog aside.** Write areas you can see but cannot phrase. Do not pre-slice them. One patch may become tickets. Hold fog on the parent record. An intent-sourced run lists fog in the intent file.
 
 **Step 6. Draft the set, then gate B.**
 
-On an intent-sourced run, write the intent file draft with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md` before Gate B, without the slice-set ask. A doc-sourced run writes no intent file. A doc-sourced run holds the slice set and source link as the draft on the parent record. State: `Took <pick> because <evidence>. Reply <other option> to change it.` The presenting reply carries this took line first. The report carries this took line.
+On an intent-sourced run, write the intent file draft with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md` before Gate B, without slice-set ask. A doc-sourced run writes no intent file. A doc-sourced run holds the slice set and source link as the draft on the parent record. State it first: `Took draft before slice-set ask because Step 6 writes the draft before Gate B. Reply slice-set ask first to change it.` The report carries this took line.
 
 Render the slice set in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-slice-set`. Pass source and fit on every run. Gate B is the publish ask.
 
-**Gate B.** Only a plain yes passes. On an add, rename, or split request, update the draft, re-test all five boxes, and re-present the set.
+**Gate B.** Only a plain yes passes. On an add, rename, or split request, update the draft, re-test five boxes, and re-present the set.
 
 ## Phase C — Publish
 
