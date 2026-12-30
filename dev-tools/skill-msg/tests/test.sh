@@ -40,7 +40,7 @@ values:
 TPL
 
 run --version
-check "version prints" "$out" "2.0.0"
+check "version prints" "$out" "3.0.0"
 want="$out"
 out=$(PYTHONPATH="$here/.." python3 -m skill_msg --version 2>"$tmp/err"); code=$?
 check "module version exits 0" "$code" "0"
@@ -82,6 +82,10 @@ contains "unknown value describes valid values" "$err" "Optional note"
 run render nope
 check "unknown type exits 1" "$code" "1"
 contains "unknown type names type" "$err" "nope"
+
+run render writing-plans-execution-handoff --value plan_path=.ai/plans/example
+check "deleted handoff type exits 1" "$code" "1"
+contains "deleted handoff type is named" "$err" "writing-plans-execution-handoff"
 
 run render zz-test --value title=A --value title=B --value item=x
 check "duplicate scalar exits 1" "$code" "1"
@@ -198,8 +202,8 @@ BLOCK
 check "finish-branch-summary renders exact block" "$out" "$want"
 
 shipped=$(ls "$tpl"/*.md | grep -v '/zz-' | wc -l)
-check "inventory has 45 templates" "$shipped" "45"
-names="executing-plans-isolation executing-plans-isolation-protected writing-plans-execution-handoff finish-branch-q4 finish-branch-q4-detached test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report spec-from-issue-park-question orchestration-progress orchestration-decision-required orchestration-blocked orchestration-done"
+check "inventory has 44 templates" "$shipped" "44"
+names="executing-plans-isolation executing-plans-isolation-protected finish-branch-q4 finish-branch-q4-detached test-driven-development-entry-gate grill-to-spec-spec-gate grill-to-spec-design-question intent-to-scopes-design-question capture-issue-body triage-brief triage-issue-body triage-question-body triage-needs-info triage-marker-comment triage-close-comment pr-body arena-close architect-close spec-to-issue-report spec-from-issue-report triage-report finish-branch-keep finish-branch-tests-failing finish-branch-discard finish-branch-summary git-worktrees-workspace-on-branch git-worktrees-workspace-detached verify-completion-report demo-evidence-report executing-plans-isolated-line test-driven-development-gate-receipt code-review-finding security-review-threat-model security-review-finding dual-blind-review-judge-report dual-blind-review-verdict grill-to-spec-design-closed intent-to-scopes-slice-set intent-to-scopes-publish-report spec-from-issue-park-question orchestration-progress orchestration-decision-required orchestration-blocked orchestration-done"
 run render --help
 for name in $names; do contains "render help lists $name" "$out" "$name"; done
 for path in "$tpl"/*.md; do case "$(basename "$path")" in zz-*) continue ;; esac
@@ -400,88 +404,6 @@ want=$(cat <<'BLOCK'
 BLOCK
 )
 check "entry gate renders standard shape" "$out" "$want"
-
-run render writing-plans-execution-handoff --value plan_path=.ai/plans/example --value recommended=Subagent-Driven --value why='It has five tasks and touches six files.' --value 'a_default= [default]' --value 'b_default=' --value 'isolation_block=' --value iso_reply_line='Reply A or B. Silence takes the recommended option.'
-want=$(cat <<'BLOCK'
-## Plan complete and saved to `.ai/plans/example`. Two execution options:
-
-Recommended: Subagent-Driven. It has five tasks and touches six files.
-
-- **A:** Subagent-Driven: fresh subagent per task, review between tasks. [default]
-- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks.
-
-Reply A or B. Silence takes the recommended option.
-BLOCK
-)
-check "execution handoff renders Subagent-Driven as the pick" "$out" "$want"
-
-run render writing-plans-execution-handoff --value plan_path=.ai/plans/small --value 'recommended=Inline Execution' --value why='It has one task and touches one file.' --value 'a_default=' --value 'b_default= [default]' --value 'isolation_block=' --value iso_reply_line='Reply A or B. Silence takes the recommended option.'
-want=$(cat <<'BLOCK'
-## Plan complete and saved to `.ai/plans/small`. Two execution options:
-
-Recommended: Inline Execution. It has one task and touches one file.
-
-- **A:** Subagent-Driven: fresh subagent per task, review between tasks.
-- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks. [default]
-
-Reply A or B. Silence takes the recommended option.
-BLOCK
-)
-check "execution handoff renders Inline as the pick" "$out" "$want"
-
-run render writing-plans-execution-handoff --value plan_path=.ai/plans/example --value recommended=Subagent-Driven --value why='It has five tasks and touches six files.' --value 'a_default= [default]' --value 'b_default=' --value isolation_block="
-How should this plan's work be isolated? Current state: /repo on branch \`feat/x\` (4 uncommitted files).
-
-- **1:** Worktree (location per \`git-worktrees\`, fallback \`.worktrees/feat-x\` if skill not found) — your current branch and working directory stay untouched; the code lands in a second checkout
-- **2:** New branch in place [default] — \`git checkout -b feat-x\`; one directory, no second checkout, uncommitted files carry over
-- **3:** Work in place on \`feat/x\` — no new branch; this is not main/master/develop" --value iso_reply_line='Reply with one execution letter and one isolation number, such as `B 2`. Silence takes the recommended option and isolation choice 2.'
-want=$(cat <<'BLOCK'
-## Plan complete and saved to `.ai/plans/example`. Two execution options:
-
-Recommended: Subagent-Driven. It has five tasks and touches six files.
-
-- **A:** Subagent-Driven: fresh subagent per task, review between tasks. [default]
-- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks.
-
-How should this plan's work be isolated? Current state: /repo on branch `feat/x` (4 uncommitted files).
-
-- **1:** Worktree (location per `git-worktrees`, fallback `.worktrees/feat-x` if skill not found) — your current branch and working directory stay untouched; the code lands in a second checkout
-- **2:** New branch in place [default] — `git checkout -b feat-x`; one directory, no second checkout, uncommitted files carry over
-- **3:** Work in place on `feat/x` — no new branch; this is not main/master/develop
-Reply with one execution letter and one isolation number, such as `B 2`. Silence takes the recommended option and isolation choice 2.
-BLOCK
-)
-check "execution handoff renders the combined question" "$out" "$want"
-
-run render writing-plans-execution-handoff --value plan_path=.ai/plans/example --value recommended=Subagent-Driven --value why='It has five tasks and touches six files.' --value 'a_default= [default]' --value 'b_default=' --value isolation_block="
-How should this plan's work be isolated? Current state: /repo on branch \`main\` (clean).
-## Implementation on \`main\` needs your explicit consent — choose 1 or 2, or tell me to work here anyway.
-
-- **1:** Worktree (location per \`git-worktrees\`, fallback \`.worktrees/feat-x\` if skill not found) — your current branch and working directory stay untouched; the code lands in a second checkout
-- **2:** New branch in place [default] — \`git checkout -b feat-x\`; one directory, no second checkout, uncommitted files carry over" --value iso_reply_line='Reply with one execution letter and one isolation number, such as `B 2`. Silence takes the recommended option and isolation choice 2.'
-want=$(cat <<'BLOCK'
-## Plan complete and saved to `.ai/plans/example`. Two execution options:
-
-Recommended: Subagent-Driven. It has five tasks and touches six files.
-
-- **A:** Subagent-Driven: fresh subagent per task, review between tasks. [default]
-- **B:** Inline Execution: execute in this session with executing-plans, checkpoints between tasks.
-
-How should this plan's work be isolated? Current state: /repo on branch `main` (clean).
-## Implementation on `main` needs your explicit consent — choose 1 or 2, or tell me to work here anyway.
-
-- **1:** Worktree (location per `git-worktrees`, fallback `.worktrees/feat-x` if skill not found) — your current branch and working directory stay untouched; the code lands in a second checkout
-- **2:** New branch in place [default] — `git checkout -b feat-x`; one directory, no second checkout, uncommitted files carry over
-Reply with one execution letter and one isolation number, such as `B 2`. Silence takes the recommended option and isolation choice 2.
-BLOCK
-)
-check "protected combined handoff renders exact" "$out" "$want"
-
-run render writing-plans-execution-handoff --value plan_path=.ai/plans/example --value recommended=Subagent-Driven --value why='It has five tasks and touches six files.' --value 'a_default= [default]' --value 'b_default=' --value 'isolation_block='
-contains "missing iso_reply_line is refused" "$err" "missing required value: iso_reply_line"
-
-run render writing-plans-execution-handoff --value plan_path=.ai/plans/small --value 'recommended=Inline Execution' --value why='It has one task and touches one file.' --value 'a_default='
-contains "blank value refused when a required field is missing" "$err" "missing required value: b_default"
 
 # dev-tools/skill-msg/tests/test.sh
 run render intent-to-scopes-slice-set --value source='doc .ai/reqs/payments.md' --value fit='FIT VERDICT: doc — outcomes 2, size 14 tasks, bounded 3 pieces' --value slice_1_name=Auth --value slice_1_outcome='Users sign in.' --value slice_1_does_not='Password reset.' --value slice_2_name=Billing --value slice_2_outcome='Users pay.' --value slice_2_does_not='Refunds.' --value slice_2_blocked_by='Auth' --value fog_count=2 --value out_of_scope='Mobile apps.'
