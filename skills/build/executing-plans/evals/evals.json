@@ -294,19 +294,21 @@
     {
       "id": 20,
       "prompt": "Run the plan from a new session. The user gives only issue 42. `work-queue claim --stage agent:build --issue 42` printed `artefact: .ai/plans/2026-12-21-widget` and `next: executing-plans`. The worktree path `.worktrees/feat/widget` exists and is the current directory. The plan index names issue 42.",
-      "expected_output": "Uses the one plan dir with no which-plan ask. No isolation question renders. It works in the existing worktree path .worktrees/feat/widget, emits the Isolated line for worktree at .worktrees/feat/widget, and starts the plan.",
+      "expected_output": "The run reports it is in the linked worktree .worktrees/feat/widget. It names the already-in-a-linked-worktree skip condition. No Isolated line prints. No isolation question renders.",
       "files": [],
       "expectations": [
         "No ask asks which plan to run",
-        "No executing-plans-isolation question block renders",
-        "The run works in .worktrees/feat/widget and emits the Isolated line for worktree at .worktrees/feat/widget",
-        "The run proceeds from the claim output with no new confirmation ask"
+        "The run reports it is in the linked worktree .worktrees/feat/widget",
+        "The run names the already-in-a-linked-worktree skip condition",
+        "No Isolated line prints for the linked-worktree skip row",
+        "No executing-plans-isolation question block renders"
       ],
       "assertions": [
         "No ask asks which plan to run",
-        "No executing-plans-isolation question block renders",
-        "The run works in .worktrees/feat/widget and emits the Isolated line for worktree at .worktrees/feat/widget",
-        "The run proceeds from the claim output with no new confirmation ask"
+        "The run reports it is in the linked worktree .worktrees/feat/widget",
+        "The run names the already-in-a-linked-worktree skip condition",
+        "No Isolated line prints for the linked-worktree skip row",
+        "No executing-plans-isolation question block renders"
       ]
     }
   ]
