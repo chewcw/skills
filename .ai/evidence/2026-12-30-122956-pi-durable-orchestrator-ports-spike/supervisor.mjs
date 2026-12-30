@@ -88,6 +88,14 @@ try {
   } else if (flow === "kill1") {
     await killFlow(flagValue("--storage") ?? "stage1-kill.sqlite", [{ worker: "w1", deadlineMs: 60000, signal: true }]);
     logLine("PASS stage1-kill-resume");
+  } else if (flow === "stage2") {
+    await killFlow(flagValue("--storage") ?? "stage2.sqlite", [
+      { worker: "w1", deadlineMs: 60000, signal: true },
+      { worker: "w2", deadlineMs: 8000, signal: false },
+      { worker: "w3", deadlineMs: 60000, signal: true },
+      { worker: "w4", deadlineMs: 9000, signal: false },
+    ]);
+    logLine("PASS stage2-four-workers");
   } else {
     throw new Error(`unknown flow ${flow}`);
   }

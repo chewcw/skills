@@ -1,29 +1,37 @@
 {"ev":"STORED","worker":"w1","question":"Question for w1?","key":"answer-w1","signal":true,"taskId":9,"conversationId":2,"entryId":8}
 {"ev":"STORED","worker":"w2","question":"Question for w2?","key":"answer-w2","signal":false,"taskId":17,"conversationId":10,"entryId":16}
+{"ev":"STORED","worker":"w3","question":"Question for w3?","key":"answer-w3","signal":true,"taskId":25,"conversationId":18,"entryId":24}
+{"ev":"STORED","worker":"w4","question":"Question for w4?","key":"answer-w4","signal":false,"taskId":33,"conversationId":26,"entryId":32}
+{"ev":"READY","workers":["w1","w2","w3","w4"]}
+KILLPOINT after STORED workers=w1,w2,w3,w4
+{"ev":"RESUMED","worker":"w1","taskId":9,"conversationId":2,"question":"Question for w1?","status":"pending"}
 {"ev":"SIGNAL","worker":"w1","result":"delivered"}
-{"ev":"SETTLED","worker":"w1","taskId":9,"conversationId":2,"question":"Question for w1?","wake":"signal","answer":"Answer for w1"}
-{"ev":"SETTLED","worker":"w2","taskId":17,"conversationId":10,"question":"Question for w2?","wake":"expired","answer":null}
-CHECK worker=w1 field=wake ok
-CHECK worker=w1 field=answer ok
-CHECK worker=w2 field=wake ok
-CHECK worker=w2 field=answer ok
-PASS stage1-basic
-{"ev":"STORED","worker":"w1","question":"Question for w1?","key":"answer-w1","signal":true,"taskId":9,"conversationId":2,"entryId":8}
-{"ev":"READY","workers":["w1"]}
-KILLPOINT after STORED workers=w1
-{"ev":"RESUMED","worker":"w1","taskId":9,"conversationId":2,"question":"Question for w1?","status":"sleeping"}
-{"ev":"SIGNAL","worker":"w1","result":"delivered"}
+{"ev":"RESUMED","worker":"w2","taskId":17,"conversationId":10,"question":"Question for w2?","status":"running"}
+{"ev":"RESUMED","worker":"w3","taskId":25,"conversationId":18,"question":"Question for w3?","status":"sleeping"}
+{"ev":"SIGNAL","worker":"w3","result":"delivered"}
+{"ev":"RESUMED","worker":"w4","taskId":33,"conversationId":26,"question":"Question for w4?","status":"sleeping"}
 {"ev":"SETTLED","worker":"w1","taskId":9,"conversationId":2,"wake":"signal","answer":"Answer for w1"}
+{"ev":"SETTLED","worker":"w2","taskId":17,"conversationId":10,"wake":"expired","answer":null}
+{"ev":"SETTLED","worker":"w3","taskId":25,"conversationId":18,"wake":"signal","answer":"Answer for w3"}
+{"ev":"SETTLED","worker":"w4","taskId":33,"conversationId":26,"wake":"expired","answer":null}
 CHECK worker=w1 field=taskId ok
 CHECK worker=w1 field=conversationId ok
 CHECK worker=w1 field=question ok
 CHECK worker=w1 field=wake ok
 CHECK worker=w1 field=answer ok
-PASS stage1-kill-resume
-{"ev":"STORED","worker":"w1","question":"Question for w1?","key":"answer-w1","signal":true,"taskId":9,"conversationId":2,"entryId":8}
-{"ev":"READY","workers":["w1"]}
-KILLPOINT after STORED workers=w1
-{"ev":"RESUMED","worker":"w1","taskId":9,"conversationId":2,"question":"Question for w1?","status":"pending"}
-{"ev":"SIGNAL","worker":"w1","result":"delivered"}
-{"ev":"SETTLED","worker":"w1","taskId":9,"conversationId":2,"wake":"signal","answer":"Answer for w1"}
-MISMATCH worker=w1 field=taskId expected=1000008 actual=9
+CHECK worker=w2 field=taskId ok
+CHECK worker=w2 field=conversationId ok
+CHECK worker=w2 field=question ok
+CHECK worker=w2 field=wake ok
+CHECK worker=w2 field=answer ok
+CHECK worker=w3 field=taskId ok
+CHECK worker=w3 field=conversationId ok
+CHECK worker=w3 field=question ok
+CHECK worker=w3 field=wake ok
+CHECK worker=w3 field=answer ok
+CHECK worker=w4 field=taskId ok
+CHECK worker=w4 field=conversationId ok
+CHECK worker=w4 field=question ok
+CHECK worker=w4 field=wake ok
+CHECK worker=w4 field=answer ok
+PASS stage2-four-workers
