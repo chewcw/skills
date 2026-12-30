@@ -76,25 +76,14 @@ description: writes plans
 Status lives in `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`.
 Record status there, never in this plan directory.
 Never write execution state into the plan directory.
-Plan commands: `uvx --from chewcw-artefact@latest artefact plan create`, `uvx --from chewcw-artefact@latest artefact plan check`, `uvx --from chewcw-artefact@latest artefact plan seal`, `uvx --from chewcw-artefact@latest artefact plan verify`, `uvx --from chewcw-artefact@latest artefact plan archive`.
-Render with `uvx --from chewcw-artefact@latest artefact format --kind plan-index --target file` and `uvx --from chewcw-artefact@latest artefact format --kind plan-task --target file`.
+Plan commands: `artefact plan create`, `artefact plan check`, `artefact plan seal`.
+Scratch issues: print the resolved repo before the first write and each created issue number before later use.
+End with `gh issue delete --yes`, never `gh issue close`. Say no test can reach the behaviour.
+Chronicle `plan-sealed` before the move to `agent:build`.
+Render with `artefact format --kind plan-index --target file`, same form for `plan-task`.
 Fallback sections in order: Global Constraints, Conventions, Tasks. Fields: issue, stage.
 Fallback task blocks: **Depends on:**, **Files:**, **Interfaces:**, **Non-goals:**.
 Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
-The reply holds one execution letter and one isolation number.
-Load the chosen execution skill in the same turn. Proceed with no new confirmation ask.
-MD
-
-cat > "$tmp/skills/plan/writing-plans/references/plan-details.md" <<'MD'
-# Plan details
-
-Pass `isolation_block` to the render.
-That save starts execution.
-prints the resolved repo before the first write
-each created issue number
-gh issue delete --yes
-never ends with
-no test can reach the behaviour
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/SKILL.md" <<'MD'
@@ -107,7 +96,7 @@ description: runs plans with subagents
 
     uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>
 
-A saved `Execution:` line is the named input. Take it with no which-plan ask.
+A handoff in this session is the named input. Take it with no which-plan ask.
 A named dispatch replaces only the part the user named.
 Check the ledger at `<scratch-dir>/progress.md`.
 Line 3: `Claim: #<n> at agent:build, artefact: <path>`.
@@ -161,7 +150,6 @@ Record one ledger line for the read. Never retag a spent number.
 Record status in `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`. Never create `progress.md` in the plan directory.
 A worktree's `.ai/` is a symlink to the main checkout's. Never delete or move it.
 If missing, or no reviewer can be dispatched, self-review the diff.
-| Isolation answered at the writing-plans handoff | Scratch holds an `Isolation:` line | Proceed in that mode. |
 Use `uvx --from chewcw-artefact@latest artefact plan progress` for every ledger write. Run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>` before Task 1.
 MD
 printf '%s\n' \
@@ -345,7 +333,7 @@ printf 'uvx --from chewcw-artefact@latest artefact review freeze\n' >> "$tmp/ski
 printf 'uvx --from chewcw-artefact@latest artefact review freeze\nuvx --from chewcw-artefact@latest artefact review check-ledger\n' >> "$tmp/skills/review/dual-blind-review/SKILL.md"
 printf '# Entry gate\n' > "$tmp/skills/build/test-driven-development/references/entry-gate.md"
 printf '# Routes\ndecision comment\nuvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec\n' > "$tmp/skills/intake/triage/references/routes.md"
-add_msg plan/architect architect-close; add_msg plan/arena arena-close; add_msg plan/writing-plans writing-plans-execution-handoff
+add_msg plan/architect architect-close; add_msg plan/arena arena-close
 add_msg build/executing-plans executing-plans-isolation executing-plans-isolation-protected executing-plans-isolated-line; add_msg build/git-worktrees git-worktrees-workspace-on-branch git-worktrees-workspace-detached
 add_msg build/test-driven-development test-driven-development-entry-gate test-driven-development-gate-receipt; add_msg define/grill-to-spec grill-to-spec-design-question grill-to-spec-spec-gate grill-to-spec-design-closed
 add_msg define/intent-to-scopes intent-to-scopes-design-question intent-to-scopes-slice-set intent-to-scopes-publish-report; add_msg define/spec-from-issue spec-from-issue-report spec-from-issue-park-question; add_msg define/spec-to-issue spec-to-issue-report
@@ -552,16 +540,9 @@ run_gate; check "missing dispatch-shape contract fails the gate" "$code" "1"
 check_contains "failure names the lost dispatch-shape contract" "$out" "same dispatch shape"
 restore
 
-# Hole 5b: writing-plans loses its proceed-after-handoff contract.
-grep -v "no new confirmation ask" "$pristine/skills/plan/writing-plans/SKILL.md" \
-  > "$tmp/skills/plan/writing-plans/SKILL.md"
-run_gate; check "missing proceed contract fails the gate" "$code" "1"
-check_contains "failure names the lost proceed contract" "$out" "no new confirmation ask"
-restore
-
 # Hole 5d: writing-plans loses its scratch-probe delete rule.
-grep -v "gh issue delete --yes" "$pristine/skills/plan/writing-plans/references/plan-details.md" \
-  > "$tmp/skills/plan/writing-plans/references/plan-details.md"
+grep -v "gh issue delete --yes" "$pristine/skills/plan/writing-plans/SKILL.md" \
+  > "$tmp/skills/plan/writing-plans/SKILL.md"
 run_gate; check "missing scratch-probe delete contract fails the gate" "$code" "1"
 check_contains "failure names the lost scratch-probe token" "$out" "gh issue delete --yes"
 restore
@@ -717,22 +698,6 @@ check_contains "the refusal names executing-plans" "$out" "executing-plans/SKILL
 check_contains "the refusal names the fallback token" "$out" "no reviewer can be dispatched"
 reset_gate
 restore
-drop_needle plan/writing-plans/SKILL.md "one execution letter and one isolation number"
-run_gate; check "a lost combined reply needle exits 1" "$code" "1"
-check_contains "the refusal names writing-plans" "$out" "writing-plans/SKILL.md"
-check_contains "the refusal names the combined token" "$out" "one execution letter and one isolation number"
-reset_gate
-restore
-drop_needle plan/writing-plans/references/plan-details.md "isolation_block"
-run_gate; check "a lost isolation block needle exits 1" "$code" "1"
-check_contains "the refusal names plan-details" "$out" "plan-details.md"
-check_contains "the refusal names the isolation block token" "$out" "isolation_block"
-reset_gate
-restore
-drop_needle build/executing-plans/SKILL.md "Isolation answered at the writing-plans handoff"
-run_gate; check "a lost saved-answer needle exits 1" "$code" "1"
-check_contains "the refusal names executing-plans" "$out" "executing-plans/SKILL.md"
-check_contains "the refusal names the saved token" "$out" "Isolation answered at the writing-plans handoff"
 
 # The commit-proof guard: dropping either git proof token must fail the gate.
 echo "commit proof guard"
@@ -1099,7 +1064,6 @@ NOPY
 echo "message contract guard"
 for pair in \
   "plan/architect/SKILL.md|architect-close" "plan/arena/SKILL.md|arena-close" \
-  "plan/writing-plans/SKILL.md|writing-plans-execution-handoff" \
   "build/executing-plans/SKILL.md|executing-plans-isolation" "build/executing-plans/SKILL.md|executing-plans-isolation-protected" "build/executing-plans/SKILL.md|executing-plans-isolated-line" \
   "build/git-worktrees/SKILL.md|git-worktrees-workspace-on-branch" "build/git-worktrees/SKILL.md|git-worktrees-workspace-detached" \
   "build/test-driven-development/SKILL.md|test-driven-development-entry-gate" "build/test-driven-development/SKILL.md|test-driven-development-gate-receipt" "build/test-driven-development/references/entry-gate.md|test-driven-development-entry-gate" "build/test-driven-development/references/entry-gate.md|test-driven-development-gate-receipt" \
@@ -1125,10 +1089,6 @@ for pair in \
   check "missing message call fails: $file $tpl" "$code" "1"
   check_contains "failure names lost call: $tpl" "$out" "$needle"
 done
-restore
-drop_needle plan/writing-plans/SKILL.md "If that run fails, stop and report"
-run_gate; check "missing failure sentence fails the gate" "$code" "1"
-check_contains "failure names failure sentence" "$out" "failure sentence"
 restore
 printf 'skill-msg question --id Q4a\n' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 run_gate; check "removed question command fails the gate" "$code" "1"
@@ -1240,8 +1200,8 @@ description: writes plans
 Status lives in `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`.
 Record status there, never in this plan directory.
 Never write execution state into the plan directory.
-Plan commands: `uvx --from chewcw-artefact@latest artefact plan create`, `uvx --from chewcw-artefact@latest artefact plan check`, `uvx --from chewcw-artefact@latest artefact plan seal`, `uvx --from chewcw-artefact@latest artefact plan verify`, `uvx --from chewcw-artefact@latest artefact plan archive`.
-Render with `uvx --from chewcw-artefact@latest artefact format --kind plan-index --target file` and `uvx --from chewcw-artefact@latest artefact format --kind plan-task --target file`.
+Plan commands: `artefact plan create`, `artefact plan check`, `artefact plan seal`.
+Render with `artefact format --kind plan-index --target file`, same form for `plan-task`.
 Fallback sections in order: Global Constraints, Conventions. Fields: issue, stage.
 Fallback task blocks: **Depends on:**, **Files:**, **Interfaces:**, **Non-goals:**.
 Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.

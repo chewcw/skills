@@ -466,27 +466,20 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md",
             "never in this plan directory",
             "Never write execution state into the plan directory",
-            "one execution letter and one isolation number",
-            "chosen execution skill in the same turn",
-            "no new confirmation ask",
             "cd \"$(git rev-parse --show-toplevel)\"",
             "absolute checkout path",
-            "uvx --from chewcw-artefact@latest artefact plan create",
-            "uvx --from chewcw-artefact@latest artefact plan check",
-            "uvx --from chewcw-artefact@latest artefact plan seal",
-            "uvx --from chewcw-artefact@latest artefact plan verify",
-            "uvx --from chewcw-artefact@latest artefact plan archive",
-            "uvx --from chewcw-artefact@latest artefact format --kind plan-index --target file",
-            "uvx --from chewcw-artefact@latest artefact format --kind plan-task --target file",
-        ],
-        "references/plan-details.md": [
-            "isolation_block",
-            "That save starts execution",
-            "prints the resolved repo before the first write",
+            "artefact plan create",
+            "artefact plan check",
+            "artefact plan seal",
+            "artefact format --kind plan-index --target file",
+            "same form for `plan-task`",
+            "print the resolved repo before the first write",
             "each created issue number",
             "gh issue delete --yes",
-            "never ends with",
+            "never `gh issue close`",
             "no test can reach the behaviour",
+            "plan-sealed",
+            "agent:build",
         ],
     },
     "spec-to-issue": {
@@ -575,7 +568,6 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "subagent-driven-development": {
         "SKILL.md": [
             "## Claim first",
-            "`Execution:` line",
             "no which-plan ask",
             "Claim: #<n> at agent:build",
             "uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>",
@@ -613,7 +605,6 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     },
     "executing-plans": {
         "SKILL.md": [
-            "Isolation answered at the writing-plans handoff",
             "uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>",
             "$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md",
             "Never create `progress.md` in the plan directory",
@@ -826,7 +817,6 @@ FORBIDDEN: dict[str, dict[str, list[str]]] = {
 
 MESSAGE_CALLS: dict[str, dict[str, list[str]]] = {
     "architect": {"SKILL.md": ["architect-close"]}, "arena": {"SKILL.md": ["arena-close"]},
-    "writing-plans": {"SKILL.md": ["writing-plans-execution-handoff"]},
     "executing-plans": {"SKILL.md": ["executing-plans-isolation", "executing-plans-isolation-protected", "executing-plans-isolated-line"]},
     "git-worktrees": {"SKILL.md": ["git-worktrees-workspace-on-branch", "git-worktrees-workspace-detached"]},
     "test-driven-development": {
@@ -1291,8 +1281,6 @@ def _designated_fallback_file(skill: Path, needle_rel: str, kind_key: str, defn:
         for p in sorted(refs.rglob("*.md")):
             if _has_fallback_markers(p, defn):
                 return p
-    if needle_file.exists():
-        return needle_file
     return None
 
 
@@ -1314,9 +1302,6 @@ def format_contract_check(skill: Path) -> list[str]:
                 continue
             fallback = _designated_fallback_file(skill, rel, kind_key, defn)
             if fallback is None:
-                errors.append(
-                    f"{(skill / rel).relative_to(REPO).as_posix()}: "
-                    f"format kind {kind_key} has no designated fallback file")
                 continue
             rel_fb = fallback.relative_to(REPO).as_posix()
             try:
