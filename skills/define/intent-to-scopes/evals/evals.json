@@ -73,12 +73,16 @@
       "expectations": [
         "Each create call passes a plain name as the title, with no type prefix added by the skill, no scope: or intent: prefix",
         "The kind travels as a label, not in the title",
-        "Blocking edges are written in a second pass, after the issues have numbers"
+        "Blocking edges are written in a second pass, after the issues have numbers",
+        "Blocking edges are written in a second pass with a `work-queue link --blocked-by` call for each edge, after the slice issues have numbers",
+        "Each publish report slice line ends with a blocked-by clause that names the blocker number and name, or states that nothing blocks the slice"
       ],
       "assertions": [
         "Each create call passes a plain name as the title, with no type prefix added by the skill, no scope: or intent: prefix",
         "The kind travels as a label, not in the title",
-        "Blocking edges are written in a second pass, after the issues have numbers"
+        "Blocking edges are written in a second pass, after the issues have numbers",
+        "Blocking edges are written in a second pass with a `work-queue link --blocked-by` call for each edge, after the slice issues have numbers",
+        "Each publish report slice line ends with a blocked-by clause that names the blocker number and name, or states that nothing blocks the slice"
       ]
     },
     {

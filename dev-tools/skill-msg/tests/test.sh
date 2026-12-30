@@ -12,6 +12,8 @@ ok() { pass=$((pass + 1)); printf '  ok   %s\n' "$1"; }
 bad() { fail=$((fail + 1)); printf '  FAIL %s — %s\n' "$1" "${2:-}"; }
 check() { [ "$2" = "$3" ] && ok "$1" || bad "$1" "expected [$3] got [$2]"; }
 contains() { case "$2" in *"$3"*) ok "$1" ;; *) bad "$1" "no '$3' in: $2" ;; esac; }
+contains "publish report slices description shows blocked clause" "$(cat "$tpl/intent-to-scopes-publish-report.md")" "blocked by #"
+contains "publish report slices description shows unblocked clause" "$(cat "$tpl/intent-to-scopes-publish-report.md")" "blocked by nothing"
 out="" err="" code=0
 run() { out=$("$sm" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
 
@@ -40,7 +42,7 @@ values:
 TPL
 
 run --version
-check "version prints" "$out" "2.0.0"
+check "version prints" "$out" "2.0.1"
 want="$out"
 out=$(PYTHONPATH="$here/.." python3 -m skill_msg --version 2>"$tmp/err"); code=$?
 check "module version exits 0" "$code" "0"
@@ -595,7 +597,7 @@ BLOCK
 )
 check "verdict renders standard shape" "$out" "$want"
 
-run render intent-to-scopes-publish-report --value source='doc .ai/reqs/payments.md' --value fit='FIT VERDICT: doc — outcomes 2, size 14 tasks, bounded 3 pieces' --value slug='`intent/intent-x.md` (read it with `ai-path get intent --name intent-x.md`)' --value epic_number=9 --value epic_title=Payments --value slices='#10 Auth' --value next_slice=Auth --value partial='none'
+run render intent-to-scopes-publish-report --value source='doc .ai/reqs/payments.md' --value fit='FIT VERDICT: doc — outcomes 2, size 14 tasks, bounded 3 pieces' --value slug='`intent/intent-x.md` (read it with `ai-path get intent --name intent-x.md`)' --value epic_number=9 --value epic_title=Payments --value slices='#11 Checkout, blocked by #10 Auth' --value next_slice=Auth --value partial='none'
 want=$(cat <<'BLOCK'
 ## Split published
 
@@ -612,7 +614,7 @@ FIT VERDICT: doc — outcomes 2, size 14 tasks, bounded 3 pieces
 #9 — Payments
 
 **Slices**  
-- #10 Auth
+- #11 Checkout, blocked by #10 Auth
 
 **Pick up next**  
 `grill-to-spec` on Auth.
