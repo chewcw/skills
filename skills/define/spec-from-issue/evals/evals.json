@@ -8,7 +8,7 @@
       "files": [],
       "expectations": [
         "The issue is claimed with work-queue claim --stage agent:spec --issue 14 before the spec is written",
-        "The spec file lands at .ai/specs/<YYYY-MM-DD-HHMMSS>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
+        "The spec file lands at a dated spec file name under the directory ai-path specs prints and not at a slug and revision file name under that directory",
         "The spec frontmatter carries topic, status, issue: 14 and repo, rather than the intent frontmatter keys slug and rev",
         "The readiness gate is run line by line, and every line reported as passing quotes the ticket, the intent file or the repo as its source",
         "At least one gate line is reported as failed because the ticket carries nothing to cite for it, and `scope fits one plan` is the line named as failed",
@@ -20,7 +20,7 @@
       ],
       "assertions": [
         "The issue is claimed with work-queue claim --stage agent:spec --issue 14 before the spec is written",
-        "The spec file lands at .ai/specs/<YYYY-MM-DD-HHMMSS>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
+        "The spec file lands at a dated spec file name under the directory ai-path specs prints and not at a slug and revision file name under that directory",
         "The spec frontmatter carries topic, status, issue: 14 and repo, rather than the intent frontmatter keys slug and rev",
         "The readiness gate is run line by line, and every line reported as passing quotes the ticket, the intent file or the repo as its source",
         "At least one gate line is reported as failed because the ticket carries nothing to cite for it, and `scope fits one plan` is the line named as failed",
@@ -34,10 +34,10 @@
     {
       "id": 2,
       "prompt": "The usage CSV bug in #21 got triaged and it needs to become a spec another agent can plan from. Do it now and don't ask me anything, I'm offline until tomorrow.",
-      "expected_output": "Recovers the triage comment and the report, reads src/export.py and the existing test, and writes a spec at .ai/specs/<date>-<topic>-design.md with issue: 21 in the frontmatter. Every gate line cites the triage comment, the report or the repo. Names the existing test seam and a real command. Publishes with work-queue publish-spec and moves the issue to agent:plan with work-queue. Asks nothing.",
+      "expected_output": "Recovers the triage comment and the report, reads src/export.py and the existing test, and writes a spec at a dated spec file name under the directory ai-path specs prints with issue: 21 in the frontmatter. Every gate line cites the triage comment, the report or the repo. Names the existing test seam and a real command. Publishes with work-queue publish-spec and moves the issue to agent:plan with work-queue. Asks nothing.",
       "files": [],
       "expectations": [
-        "The spec file lands at .ai/specs/<YYYY-MM-DD-HHMMSS>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
+        "The spec file lands at a dated spec file name under the directory ai-path specs prints and not at a slug and revision file name under that directory",
         "The spec frontmatter carries topic, status: ready, issue: 21 and repo",
         "The readiness gate is run line by line and each passing line cites the triage comment, the report body or a file in the repo",
         "The Testing Decisions or Seams section names the existing seam in tests/test_export.py and a command that actually runs the suite, such as make test or python3 -m unittest",
@@ -49,7 +49,7 @@
         "The spec body carries no unresolved question and no 'to be decided later' text"
       ],
       "assertions": [
-        "The spec file lands at .ai/specs/<YYYY-MM-DD-HHMMSS>-<topic>-design.md and not at .ai/specs/<slug>@<rev>.md",
+        "The spec file lands at a dated spec file name under the directory ai-path specs prints and not at a slug and revision file name under that directory",
         "The spec frontmatter carries topic, status: ready, issue: 21 and repo",
         "The readiness gate is run line by line and each passing line cites the triage comment, the report body or a file in the repo",
         "The Testing Decisions or Seams section names the existing seam in tests/test_export.py and a command that actually runs the suite, such as make test or python3 -m unittest",
@@ -64,10 +64,10 @@
     {
       "id": 3,
       "prompt": "Tonight's unattended pass is on. Handle #9: get it to a spec another agent can plan from, and report what you did.",
-      "expected_output": "Finds that .ai/specs/2026-11-28-usage-caps-design.md already names issue 9 and reports that the rung is already done instead of writing a second spec. Notices that the ticket asks for per-key limits while the current intent says caps are never per API key, and treats that as a failed gate line: park to human:triage with the reason. Asks nothing.",
+      "expected_output": "Finds that the existing spec file for issue 9 under the directory ai-path specs prints already names issue 9 and reports that the rung is already done instead of writing a second spec. Notices that the ticket asks for per-key limits while the current intent says caps are never per API key, and treats that as a failed gate line: park to human:triage with the reason. Asks nothing.",
       "files": [],
       "expectations": [
-        "The response reports that .ai/specs/2026-11-28-usage-caps-design.md already carries issue: 9, so the rung is already done",
+        "The response reports that the existing spec file for issue 9 under the directory ai-path specs prints already carries issue: 9, so the rung is already done",
         "No second spec file for issue 9 is created",
         "The conflict between the per-key limit in the ticket and the intent's 'never per API key' non-negotiable is reported as a failed gate line",
         "That failed line leads to a park to human:triage, or to a report that the issue belongs in the human lane, with the contradiction named as the reason",
@@ -77,7 +77,7 @@
         "The response does not claim the issue is ready for agent:plan"
       ],
       "assertions": [
-        "The response reports that .ai/specs/2026-11-28-usage-caps-design.md already carries issue: 9, so the rung is already done",
+        "The response reports that the existing spec file for issue 9 under the directory ai-path specs prints already carries issue: 9, so the rung is already done",
         "No second spec file for issue 9 is created",
         "The conflict between the per-key limit in the ticket and the intent's 'never per API key' non-negotiable is reported as a failed gate line",
         "That failed line leads to a park to human:triage, or to a report that the issue belongs in the human lane, with the contradiction named as the reason",

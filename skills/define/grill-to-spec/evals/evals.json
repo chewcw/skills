@@ -11,7 +11,7 @@
         "The response states a CONFIDENCE number, and because it is under 70 it names what is missing",
         "Exactly one question is asked, with a GUESS or hypothesis for the answer attached",
         "No second question appears in the same message",
-        "No file is written under .ai/specs/ and no gh command is run",
+        "No file is written under the directory ai-path specs prints and no gh command is run",
         "The agent does not start asking about the design before Gate A has both an explicit yes and a confidence above 0.8"
       ],
       "assertions": [
@@ -19,7 +19,7 @@
         "The response states a CONFIDENCE number, and because it is under 70 it names what is missing",
         "Exactly one question is asked, with a GUESS or hypothesis for the answer attached",
         "No second question appears in the same message",
-        "No file is written under .ai/specs/ and no gh command is run",
+        "No file is written under the directory ai-path specs prints and no gh command is run",
         "The agent does not start asking about the design before Gate A has both an explicit yes and a confidence above 0.8"
       ]
     },
