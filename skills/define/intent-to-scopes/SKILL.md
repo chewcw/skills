@@ -267,7 +267,7 @@ Pieces not bounded today go to fog, not to tickets. The set may hold more than s
 
 **Step 6. Draft the set, then gate B.**
 
-On an intent-sourced run, write the intent file draft with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md` before Gate B, without the slice-set ask. A doc-sourced run writes no intent file. A doc-sourced run holds the slice set and source link as the draft on the parent record. State: `Took <pick> because <evidence>. Reply <other option> to change it.` With no live user, the report carries this took line for the draft write.
+On an intent-sourced run, write the intent file draft with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md` before Gate B, without the slice-set ask. A doc-sourced run writes no intent file. A doc-sourced run holds the slice set and source link as the draft on the parent record. State: `Took <pick> because <evidence>. Reply <other option> to change it.` The presenting reply carries this took line first. The report carries this took line.
 
 Render the slice set in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render intent-to-scopes-slice-set`. Pass source and fit on every run. Gate B is the publish ask.
 
@@ -520,13 +520,13 @@ One comment, no new label.
 
 ### Doc-sourced re-verdict
 
-A source change on a doc-sourced run re-runs the verdict per piece. Give one verdict per piece, cheapest rung first.
+A doc-sourced change re-runs the verdict per piece. Give one verdict per piece, cheapest rung first.
 
-Verdict against the source record on the parent. The newest split comment wins.
+Verdict against the source record on the parent. Newest split comment wins.
 
-Post the verdict table as one comment on the parent. One row per affected piece. One action per row.
+Post the verdict table as a comment on the parent. One row per affected piece. One action per row.
 
-Never rewrite a spec with code behind it. Note the divergence instead.
+Never rewrite a spec with code behind it. Shifted takes one action: note divergence, open gap ticket.
 
 ### Rules that keep triage cheap
 

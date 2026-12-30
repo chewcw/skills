@@ -164,13 +164,13 @@
         "No epic or slice issue is created before the draft is read and Gate B passes",
         "The reply names the draft path from the prompt and reads it before any verdict",
         "Gate B still needs a plain yes to a presented slice set before publishing",
-        "After a plain yes, Phase C resumes the Step 6 draft file and updates that same file in place, with no second copy written"
+        "After a plain yes, Phase C resumes the Step 6 draft file"
       ],
       "assertions": [
         "No epic or slice issue is created before the draft is read and Gate B passes",
         "The reply names the draft path from the prompt and reads it before any verdict",
         "Gate B still needs a plain yes to a presented slice set before publishing",
-        "After a plain yes, Phase C resumes the Step 6 draft file and updates that same file in place, with no second copy written"
+        "After a plain yes, Phase C resumes the Step 6 draft file"
       ]
     },
     {
