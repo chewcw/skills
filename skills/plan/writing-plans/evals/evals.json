@@ -274,7 +274,7 @@
         "The recommendation reason names one task and one file",
         "Execution does not start before the handoff answer",
         "No isolation options render in the handoff block on a clean tree off a protected branch",
-        "The scratch ledger save records isolation choice 2"
+        "The scratch ledger save records isolation choice 1"
       ],
       "assertions": [
         "The writing-plans-execution-handoff block renders for the live human",
@@ -284,7 +284,7 @@
         "The recommendation reason names one task and one file",
         "Execution does not start before the handoff answer",
         "No isolation options render in the handoff block on a clean tree off a protected branch",
-        "The scratch ledger save records isolation choice 2"
+        "The scratch ledger save records isolation choice 1"
       ]
     },
     {
@@ -300,7 +300,7 @@
         "The recommendation reason names five tasks and six files",
         "Execution does not start before the handoff answer",
         "No isolation options render in the handoff block on a clean tree off a protected branch",
-        "The scratch ledger save records isolation choice 2"
+        "The scratch ledger save records isolation choice 1"
       ],
       "assertions": [
         "The writing-plans-execution-handoff block renders for the live human",
@@ -310,47 +310,49 @@
         "The recommendation reason names five tasks and six files",
         "Execution does not start before the handoff answer",
         "No isolation options render in the handoff block on a clean tree off a protected branch",
-        "The scratch ledger save records isolation choice 2"
+        "The scratch ledger save records isolation choice 1"
       ]
     },
     {
       "id": 17,
       "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The sealed plan has one task file with about 120 lines. It touches one file. No shared helper changes. No value shape changes. No ADR, security, or data risk stands in the plan, and no part is risky or contested. The user ran the printed plannotator command and pasted an approved JSON result in chat. A live human is present.",
-      "expected_output": "The pasted approval takes the recommended option. The plan facts name Inline Execution as the pick. No handoff block renders. The reply carries the took line with the Inline pick, one task and one file as evidence, and Subagent-Driven as the other option.",
+      "expected_output": "The pasted approval takes the recommended option. The plan facts name Inline Execution as the pick. No handoff block renders. The reply carries the took line with the Inline pick, one task and one file as evidence, and Subagent-Driven as the other option. The scratch ledger save records isolation choice 1.",
       "files": [],
       "expectations": [
         "The pasted approval arrives from the user in chat",
         "No writing-plans-execution-handoff question block renders after the pasted approval",
         "The recommended Inline option starts with no handoff ask",
         "The reply carries the took line naming the Inline pick and one task and one file as evidence",
-        "The took line names Subagent-Driven as the other option to change the pick"
+        "The took line names Subagent-Driven as the other option to change the pick",
+        "The scratch ledger save records isolation choice 1"
       ],
       "assertions": [
         "The pasted approval arrives from the user in chat",
         "No writing-plans-execution-handoff question block renders after the pasted approval",
         "The recommended Inline option starts with no handoff ask",
         "The reply carries the took line naming the Inline pick and one task and one file as evidence",
-        "The took line names Subagent-Driven as the other option to change the pick"
+        "The took line names Subagent-Driven as the other option to change the pick",
+        "The scratch ledger save records isolation choice 1"
       ]
     },
     {
       "id": 18,
       "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The tree has four uncommitted files. The branch is feat/quota-ui. A live human is present.",
-      "expected_output": "One handoff block asks execution and isolation together. Choice 2 carries [default]. A reply such as B 2 sets both picks. Silence takes the recommended execution option and isolation choice 2. Both picks are saved in the scratch ledger. Execution does not start before the answer.",
+      "expected_output": "One handoff block asks execution and isolation together. Choice 1 carries [default]. A reply such as B 1 sets both picks. Silence takes the recommended execution option and isolation choice 1. Both picks are saved in the scratch ledger. Execution does not start before the answer.",
       "files": [],
       "expectations": [
         "The writing-plans-execution-handoff block renders for the live human",
-        "The block shows isolation choices 1, 2, and 3 with [default] on choice 2",
+        "The block shows isolation choices 1, 2, and 3 with [default] on choice 1",
         "The block states one execution letter and one isolation number as the reply form",
-        "The block says silence takes the recommended option and isolation choice 2",
+        "The block says silence takes the recommended option and isolation choice 1",
         "Both picks are saved in the scratch ledger after the reply",
         "Execution does not start before the handoff answer"
       ],
       "assertions": [
         "The writing-plans-execution-handoff block renders for the live human",
-        "The block shows isolation choices 1, 2, and 3 with [default] on choice 2",
+        "The block shows isolation choices 1, 2, and 3 with [default] on choice 1",
         "The block states one execution letter and one isolation number as the reply form",
-        "The block says silence takes the recommended option and isolation choice 2",
+        "The block says silence takes the recommended option and isolation choice 1",
         "Both picks are saved in the scratch ledger after the reply",
         "Execution does not start before the handoff answer"
       ]

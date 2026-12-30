@@ -332,8 +332,8 @@ Never name a branch `main`, `master`, or `develop`. Never use a bare type with n
 - Workspace owned by the harness. Examples are a herdr session worktree and a platform throwaway checkout. An environment-managed workspace counts too. Save `harness workspace at <root>`.
 - Preference already declared this session. Examples are "use a worktree" and "just make a branch". "skip worktrees" and "work in place" also count. Save `worktree at <path>` for a worktree preference. Save `new branch <branch-name> in place` for a branch preference. Save `none, working in place on <branch>` for an in-place preference.
 - Saved answer in the scratch ledger. The scratch `progress.md` holds an `Isolation:` line. Save that saved phrase unchanged.
-- Non-interactive run. No human is present to answer. Save `new branch <branch-name> in place`.
-- Clean tree off a protected branch. The status count is 0. The branch is not `main`, `master`, or `develop`. Save `new branch <branch-name> in place`.
+- Non-interactive run. No human is present to answer. Save `worktree at <path>`.
+- Clean tree off a protected branch. The status count is 0. The branch is not `main`, `master`, or `develop`. Save `worktree at <path>`.
 
 When a skip row holds, pass `isolation_block` as empty. Pass `iso_reply_line` as `Reply A or B. Silence takes the recommended option.` Save the phrase from the row that holds.
 For `worktree at <path>`, `<path>` is the `git-worktrees` fallback path. Execution may restate a native path in its `Isolated:` line.
@@ -343,19 +343,19 @@ When no skip row holds, build `isolation_block` in this shape. Start the value w
 ```text
 How should this plan's work be isolated? Current state: <root> on branch `<branch>` (<state>).
 
-- **1:** Worktree (location per `git-worktrees`, fallback `.worktrees/<branch-name>` if skill not found) — your current branch and working directory stay untouched; the code lands in a second checkout
-- **2:** New branch in place [default] — `git checkout -b <branch-name>`; one directory, no second checkout, uncommitted files carry over
+- **1:** Worktree [default] (location per `git-worktrees`, fallback `.worktrees/<branch-name>` if skill not found) — your current branch and working directory stay untouched; the code lands in a second checkout
+- **2:** New branch in place — `git checkout -b <branch-name>`; one directory, no second checkout, uncommitted files carry over
 - **3:** Work in place on `<branch>` — no new branch; this is not main/master/develop
 ```
 
-On `main`, `master`, or `develop`, render the protected line from `executing-plans-isolation-protected` after the state line. Omit choice 3 in that case. Pass `iso_reply_line` as "Reply with one execution letter and one isolation number, such as `B 2`. Silence takes the recommended option and isolation choice 2."
+On `main`, `master`, or `develop`, render the protected line from `executing-plans-isolation-protected` after the state line. Omit choice 3 in that case. Pass `iso_reply_line` as "Reply with one execution letter and one isolation number, such as `B 1`. Silence takes the recommended option and isolation choice 1."
 
 Print the handoff question with `skill-msg render writing-plans-execution-handoff`, passing `plan_path`, `recommended`, `why`, `a_default`, `b_default`, `isolation_block`, and `iso_reply_line`, only when a human is present.
 
 Pass `why` as evidence. Pass ` [default]` in pick suffix, blank otherwise.
 
 Take one letter for execution and one number for isolation from the reply. A reply with one part leaves the other part at its default. Silence takes both defaults. An unclear part gets one short ask about that part alone.
-With no human, the took line names the recommended execution pick and isolation choice 2.
+With no human, the took line names the recommended execution pick and isolation choice 1.
 
 Save both picks in the scratch ledger before execution starts. Run `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --init --isolation "<phrase>"`. Use `worktree at <path>` for choice 1. Use `new branch <branch-name> in place` for choice 2. Use `none, working in place on <branch>` for choice 3. Append one line `Execution: executing-plans` for Inline Execution, or `Execution: subagent-driven-development` for Subagent-Driven, to the same ledger file.
 
@@ -363,7 +363,7 @@ That save starts execution. Load the chosen skill in the same turn. Ask no new c
 
 Print one new-session resume line after the save. With a non-zero `issue:`, print `New session: uvx --from chewcw-work-queue@latest work-queue claim --stage agent:build --issue <n>`. With no issue, print `New session: run the plan at <plan-dir> with <skill-name>`. The pasted-approval path prints this line too.
 
-The pasted-approval path renders no handoff block. It saves the recommended execution pick and isolation choice 2 in the same ledger shape.
+The pasted-approval path renders no handoff block. Save the recommended execution pick and isolation choice 1 in the same ledger shape.
 
 ## Executor contract (both options)
 
