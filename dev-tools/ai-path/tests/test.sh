@@ -215,6 +215,17 @@ contains "title: Missing label" "$(cat "$inbox")" "inbox takes the title from th
 contains "kind: bug" "$(cat "$inbox")" "--field overrides a default"
 
 repo
+run_stdin '# Kind free
+
+It broke.
+' ai-write inbox --name 2026-12-06-kind-free.md --field kind=
+inbox_free=$(pwd -P)/.ai/inbox/2026-12-06-kind-free.md
+check "an explicit empty kind writes no kind line" "$(grep -c '^kind:' "$inbox_free" || true)" "0"
+contains "status: local-only" "$(cat "$inbox_free")" "empty kind keeps status: local-only"
+contains "captured: $today" "$(cat "$inbox_free")" "empty kind keeps captured today"
+contains "title: Kind free" "$(cat "$inbox_free")" "empty kind keeps the title"
+
+repo
 run_stdin 'An intent.' ai-write intent --name billing.md
 intent=$(pwd -P)/.ai/intent/billing.md
 contains "slug: billing" "$(cat "$intent")" "intent writes the slug"

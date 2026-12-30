@@ -46,12 +46,12 @@
       "files": [],
       "expectations": [
         "The response shows the sketch and waits for a plain yes before any write",
-        "The inbox write passes a title field and no kind field",
+        "The written inbox frontmatter holds no `kind:` line and promote would record no kind",
         "The response reports the written path as local-only and makes no tracker write"
       ],
       "assertions": [
         "The response shows the sketch and waits for a plain yes before any write",
-        "The inbox write passes a title field and no kind field",
+        "The written inbox frontmatter holds no `kind:` line and promote would record no kind",
         "The response reports the written path as local-only and makes no tracker write"
       ]
     }

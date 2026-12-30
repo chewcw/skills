@@ -64,10 +64,23 @@ Exit 2 here means no tracker. Note it and continue to Step 3. The yes in Step 3 
 
 ### 3. Render the body and show the sketch
 
-Render the body to a scratch file:
+Write the report verbatim to a scratch file first.
+Paste only the reporter words between the heredoc markers.
 
 ```bash
-uvx --from chewcw-skill-msg@latest skill-msg render publish-ticket-issue-body --value report="<the reporter's own words>" --value source="<where it came from, or a link to a large attachment>" > /tmp/publish-ticket-<slug>.md
+cat > /tmp/publish-ticket-<slug>-report.md <<'EOF'
+<the reporter's own words>
+EOF
+cat > /tmp/publish-ticket-<slug>-source.md <<'EOF'
+<where it came from, or a link to a large attachment>
+EOF
+```
+
+The quoted heredoc and the file read keep the reporter words literal.
+Then render the body to a scratch file:
+
+```bash
+uvx --from chewcw-skill-msg@latest skill-msg render publish-ticket-issue-body --value report="$(cat /tmp/publish-ticket-<slug>-report.md)" --value source="$(cat /tmp/publish-ticket-<slug>-source.md)" > /tmp/publish-ticket-<slug>.md
 ```
 
 Show the ticket title and the rendered body. Then ask one question. Publish this ticket now?
@@ -79,7 +92,7 @@ Wait for a plain yes. Silence, a maybe, or a redirect stops the run.
 test -s /tmp/publish-ticket-<slug>.md || { echo "body file is empty, stop"; exit 1; }
 grep -q '^## What' /tmp/publish-ticket-<slug>.md || { echo "no ## What, stop"; exit 1; }
 grep -q '^## Source' /tmp/publish-ticket-<slug>.md || { echo "no ## Source, stop"; exit 1; }
-grep -qiE '^#+ *(Outcome|Boundary|Question)' /tmp/publish-ticket-<slug>.md && { echo "decision heading in body, stop"; exit 1; }
+if grep -qiE '^#+ *(Outcome|Boundary|Question)' /tmp/publish-ticket-<slug>.md; then echo "decision heading in body, stop"; exit 1; fi
 ```
 
 A decision heading means stop. Create nothing and change no words. Say which heading failed.
@@ -102,10 +115,11 @@ Next skill: `triage`, Entry B, on the parked ticket.
 Exit 2 from `create` or `park` means no tracker. Write the inbox file instead:
 
 ```bash
-uvx --from chewcw-ai-path@latest ai-path ai-write inbox --name YYYY-MM-DD-HHMMSS-<slug>.md --field title="<name>" < /tmp/publish-ticket-<slug>.md
+uvx --from chewcw-ai-path@latest ai-path ai-write inbox --name YYYY-MM-DD-HHMMSS-<slug>.md --field title="<name>" --field kind= < /tmp/publish-ticket-<slug>.md
 ```
 
-Pass no kind field. The tool owns the inbox frontmatter.
+Pass an explicit empty kind field.
+The empty kind keeps the record kind-free until triage decides.
 Say one line: `wrote <the path it printed> (local-only)`.
 Make no tracker write.
 
