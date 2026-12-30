@@ -25,7 +25,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 ## Plan shape
 
 `artefact plan create --name <feature-name>` via uvx. Dir: `00-index.md`, one per task, `SEAL.sha256` last.
-Split separate subsystems. Over about twelve tasks signals a split.
+Split subsystems. Over about twelve tasks signals a split.
 Status lives in `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`, never in this plan directory. Never write execution state into the plan directory.
 Root: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
 
@@ -35,7 +35,7 @@ Render: `artefact format --kind plan-index --target file`, same form for `plan-t
 Constraints copy the spec verbatim. Conventions once here, never repeated in tasks.
 Table: dependencies and files, no status column.
 Header: spec, base, intent if present, issue, `**Detail level:**`. Default `full`: complete test and implementation code. Exception `tests-full`: complete test code with interface text only, for routine glue.
-`## Review`: `- **Decision points:** <value or none>` and `- **Risks:** <value or none>`. One line gives the recommended executor with counts.
+`## Review`: `- **Decision points:** <value or none>` and `- **Risks:** <value or none>`. One line: recommended executor with counts.
 Index opens with its 30-second summary.
 
 ## Task contract
@@ -57,8 +57,8 @@ Warn past about 200 lines (`full`) or 150 (`tests-full`): split or state a reaso
 ## Checks
 
 Map each spec requirement to a task.
-Run cited read-only commands. Actual must match expected. Fix and rerun on mismatch. Seal after a clean rerun only.
-Commits: `Later-class:` only, never run at plan time.
+Run cited read-only commands. Actual must match expected. Fix and rerun on mismatch. Seal after clean rerun only.
+Commits: `Later-class:` with a basis line, never run at plan time.
 Scratch issues: print the resolved repo before the first write and each created issue number before later use. End with `gh issue delete --yes`, never `gh issue close`. Say no test can reach the behaviour.
 Run `artefact plan check <dir>`, then `artefact plan seal <dir>`.
 Say: "Review the files. I check them from disk before executing."
