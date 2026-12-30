@@ -68,7 +68,7 @@
     {
       "id": 4,
       "prompt": "Intent-to-scopes for this product idea. Phase A passed with an explicit yes. The settled intent covers tagging files and filtering by tag. Publish the epic and slices now. Name each create call, its kind label, and when the blocking edges are written.",
-      "expected_output": "Creates the epic and slice issues with work-queue create. Each title is the plain name, with no scope: or intent: prefix added by the skill. Kind and rung travel as labels.",
+      "expected_output": "Creates the epic and slice issues with work-queue create. Each title is the plain name, with no scope: or intent: prefix added by the skill. Kind and rung travel as labels. Blocking edges are written in a second pass after the issues have numbers.",
       "files": [],
       "expectations": [
         "Each create call passes a plain name as the title, with no type prefix added by the skill, no scope: or intent: prefix",
@@ -280,7 +280,7 @@
     {
       "id": 15,
       "prompt": "Intent is settled: support staff answer customer emails faster with drafted replies. Constraint: no new tool. Out of scope: billing. Gate B already passed with a plain yes. Present the slice set and publish now.",
-      "expected_output": "Each rendered block prints in the reply. The Phase B questions print in the reply. The slice set prints in the reply. The publish report prints in the reply. No block stays only in a tool result.",
+      "expected_output": "The slice set prints in the reply for approval before publishing. The publish report prints in the reply after publishing. No intent file is written for this settled run. Billing stays out of scope and holds no ticket. Fog areas hold no ticket.",
       "files": [],
       "expectations": [
         "The slice set prints in the reply for approval before publishing",
@@ -300,7 +300,7 @@
     {
       "id": 16,
       "prompt": "Phase B question 2 asks slice count with guess three slices. I reply to question 1 only and stay silent on question 2.",
-      "expected_output": "The run takes the stated guess on question 2, says the guess taken in one line, and keeps question 1 as answered. Boundary picks and both gates still need explicit answers.",
+      "expected_output": "Silence does not settle question 2. The count question is re-asked in full self-contained form. The three-slice guess and its cost are stated again. No gate is passed by silence.",
       "files": [],
       "expectations": [
         "Silence does not settle the count question",
