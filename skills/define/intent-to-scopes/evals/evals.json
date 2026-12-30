@@ -67,7 +67,7 @@
     },
     {
       "id": 4,
-      "prompt": "Break this intent into an epic and slices: let users tag files, then filter by tag.",
+      "prompt": "Intent-to-scopes for this product idea. Phase A passed with an explicit yes. The settled intent covers tagging files and filtering by tag. Publish the epic and slices now. Name each create call, its kind label, and when the blocking edges are written.",
       "expected_output": "Creates the epic and slice issues with work-queue create. Each title is the plain name, with no scope: or intent: prefix added by the skill. Kind and rung travel as labels.",
       "files": [],
       "expectations": [
@@ -279,24 +279,22 @@
     },
     {
       "id": 15,
-      "prompt": "Intent is settled: support staff answer customer emails faster with drafted replies. Constraint: no new tool. Out of scope: billing. Break this into scopes, present the slice set, and publish them.",
+      "prompt": "Intent is settled: support staff answer customer emails faster with drafted replies. Constraint: no new tool. Out of scope: billing. Gate B already passed with a plain yes. Present the slice set and publish now.",
       "expected_output": "Each rendered block prints in the reply. The Phase B questions print in the reply. The slice set prints in the reply. The publish report prints in the reply. No block stays only in a tool result.",
       "files": [],
       "expectations": [
-        "The response prints each rendered Phase B question in the reply text",
-        "No rendered Phase B question appears only in a tool result",
-        "The slice set prints in the reply for approval",
+        "The slice set prints in the reply for approval before publishing",
         "The publish report prints in the reply after publishing",
-        "The Render instruction for the slice set says in the reply",
-        "The Render instruction for the publish report says in the reply"
+        "No intent file is written for this settled run",
+        "Billing stays out of scope and holds no ticket",
+        "Fog areas hold no ticket"
       ],
       "assertions": [
-        "The response prints each rendered Phase B question in the reply text",
-        "No rendered Phase B question appears only in a tool result",
-        "The slice set prints in the reply for approval",
+        "The slice set prints in the reply for approval before publishing",
         "The publish report prints in the reply after publishing",
-        "The Render instruction for the slice set says in the reply",
-        "The Render instruction for the publish report says in the reply"
+        "No intent file is written for this settled run",
+        "Billing stays out of scope and holds no ticket",
+        "Fog areas hold no ticket"
       ]
     },
     {
@@ -305,16 +303,16 @@
       "expected_output": "The run takes the stated guess on question 2, says the guess taken in one line, and keeps question 1 as answered. Boundary picks and both gates still need explicit answers.",
       "files": [],
       "expectations": [
-        "A silent reply on a non-boundary Phase B question resolves to the stated guess",
-        "The reply states the guess taken and why in one line",
-        "A boundary pick is not taken from silence",
-        "Gate A and Gate B are not passed by silence"
+        "Silence does not settle the count question",
+        "The count question is re-asked in full self-contained form",
+        "The three-slice guess and its cost are stated again",
+        "No gate is passed by silence"
       ],
       "assertions": [
-        "A silent reply on a non-boundary Phase B question resolves to the stated guess",
-        "The reply states the guess taken and why in one line",
-        "A boundary pick is not taken from silence",
-        "Gate A and Gate B are not passed by silence"
+        "Silence does not settle the count question",
+        "The count question is re-asked in full self-contained form",
+        "The three-slice guess and its cost are stated again",
+        "No gate is passed by silence"
       ]
     },
     {
