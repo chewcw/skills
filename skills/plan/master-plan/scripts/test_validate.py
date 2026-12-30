@@ -1247,6 +1247,7 @@ def _(tmp):
 @check("--emit writes pack.json and nothing else")
 def _(tmp):
     pack = fresh(tmp)
+    (pack / "pack.json").unlink(missing_ok=True)
     before = set(p.name for p in pack.iterdir())
     code, out = run(pack, "--emit")
     after = set(p.name for p in pack.iterdir())

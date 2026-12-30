@@ -56,9 +56,9 @@ and none of them is the production step.
 
 | ID | Exercise | Passes when | Owner |
 |---|---|---|---|
-| PROOF-1 | build the service from a clean checkout | the documented command produces the staging image with no uncommitted file | receiving backend dev |
-| PROOF-2 | deploy a harmless change to staging through the flag | the running revision shows the change, and the flag turns it back off | receiving backend dev |
-| PROOF-3 | diagnose a queued charge from the dead-letter queue | the builder names the charge id, the failure class, and the retry count from the log line alone | receiving backend dev |
-| PROOF-4 | run the backfill twice against the staging copy | the second run changes no row and the reconciliation total matches the first | receiving backend dev |
-| PROOF-5 | rotate the partner oauth secret | readers keep working and no request fails on a stale token | receiving backend dev |
-| PROOF-6 | answer one partner question from the pack alone | the answer cites a section of `02` or `04`, and no one had to ask the requester | receiving support owner |
+| PROOF-1 | build the service from a clean checkout | the documented command produces the staging image with no uncommitted file | builder backend dev |
+| PROOF-2 | deploy a harmless change to staging through the flag | the running revision shows the change, and the flag turns it back off | builder backend dev |
+| PROOF-3 | diagnose a queued charge from the dead-letter queue | the builder names the charge id, the failure class, and the retry count from the log line alone | builder backend dev |
+| PROOF-4 | run the backfill twice against the staging copy | the second run changes no row and the reconciliation total matches the first | builder backend dev |
+| PROOF-5 | rotate the partner oauth secret | readers keep working and no request fails on a stale token | builder backend dev |
+| PROOF-6 | answer one partner question from the pack alone | the answer cites a section of `02` or `04`, and no one had to ask the requester | builder support owner |

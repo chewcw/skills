@@ -31,7 +31,7 @@
     },
     {
       "file": "06-delegated-and-open.md",
-      "sha256": "cd38f62a263f766f493196af8369ac0a359b440874906bbd7d19a26e1c3b44be"
+      "sha256": "9cdd13397e6393f9f81dc1ee59e877225fc61a536274f86f2f703d6ec5066a79"
     }
   ],
   "requirements": [
@@ -242,37 +242,37 @@
       "id": "PROOF-1",
       "exercise": "build the service from a clean checkout",
       "passes_when": "the documented command produces the staging image with no uncommitted file",
-      "owner": "receiving backend dev"
+      "owner": "builder backend dev"
     },
     {
       "id": "PROOF-2",
       "exercise": "deploy a harmless change to staging through the flag",
       "passes_when": "the running revision shows the change, and the flag turns it back off",
-      "owner": "receiving backend dev"
+      "owner": "builder backend dev"
     },
     {
       "id": "PROOF-3",
       "exercise": "diagnose a queued charge from the dead-letter queue",
       "passes_when": "the builder names the charge id, the failure class, and the retry count from the log line alone",
-      "owner": "receiving backend dev"
+      "owner": "builder backend dev"
     },
     {
       "id": "PROOF-4",
       "exercise": "run the backfill twice against the staging copy",
       "passes_when": "the second run changes no row and the reconciliation total matches the first",
-      "owner": "receiving backend dev"
+      "owner": "builder backend dev"
     },
     {
       "id": "PROOF-5",
       "exercise": "rotate the partner oauth secret",
       "passes_when": "readers keep working and no request fails on a stale token",
-      "owner": "receiving backend dev"
+      "owner": "builder backend dev"
     },
     {
       "id": "PROOF-6",
       "exercise": "answer one partner question from the pack alone",
       "passes_when": "the answer cites a section of `02` or `04`, and no one had to ask the requester",
-      "owner": "receiving support owner"
+      "owner": "builder support owner"
     }
   ]
 }
