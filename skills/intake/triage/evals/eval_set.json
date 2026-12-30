@@ -6,5 +6,7 @@
   { "query": "write a spec from this issue", "should_trigger": false },
   { "query": "write the implementation plan for this spec", "should_trigger": false },
   { "query": "review my branch before merge", "should_trigger": false },
-  { "query": "publish this spec as a GitHub issue", "should_trigger": false }
+  { "query": "publish this spec as a GitHub issue", "should_trigger": false },
+  { "query": "file this raw report from a user as a ticket now with no route decision, I will triage it tomorrow", "should_trigger": false },
+  { "query": "publish this pasted bug report as-is, create the ticket and park it untriaged, decide no kind today", "should_trigger": false }
 ]
