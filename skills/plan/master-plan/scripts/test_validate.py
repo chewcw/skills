@@ -394,6 +394,17 @@ def _(pack):
     return pack
 
 
+@check("the estimate finding puts sizing in later planning")
+def _(tmp):
+    pack = fresh(tmp)
+    estimate_defect(pack)
+    _code, out = run(pack)
+    return (
+        "sizing belongs to later planning" in out
+        and "receiving team" not in out
+    ), out.strip()
+
+
 @case("capacity in a limit is not an estimate", {}, 0)
 def _(pack):
     edit(pack, "04-design.md", "| page size | 100 default, 500 max | R1 |",
