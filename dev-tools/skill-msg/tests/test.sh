@@ -216,10 +216,10 @@ want=$(cat <<'BLOCK'
 Implementation complete. What would you like to do?
 
 - **A:** Merge back to main locally
-- **B:** Push and create a Pull Request
-- **C:** Keep the branch as-is (I'll handle it later) [default]
+- **B:** Push and create a Pull Request [default]
+- **C:** Keep the branch as-is (I'll handle it later)
 
-Reply with the question id and a letter, for example `Q4 C`. Silence takes the default.
+Reply with the question id and a letter, for example `Q4 B`. Silence takes the default.
 BLOCK
 )
 check "finish-branch-q4 renders standard shape" "$out" "$want"
@@ -230,10 +230,10 @@ want=$(cat <<'BLOCK'
 
 Implementation complete. You're on a detached HEAD (externally managed workspace).
 
-- **A:** Push as new branch and create a Pull Request
-- **B:** Keep as-is (I'll handle it later) [default]
+- **A:** Push as new branch and create a Pull Request [default]
+- **B:** Keep as-is (I'll handle it later)
 
-Reply with the question id and a letter, for example `Q4 B`. Silence takes the default.
+Reply with the question id and a letter, for example `Q4 A`. Silence takes the default.
 BLOCK
 )
 check "finish-branch-q4-detached renders standard shape" "$out" "$want"
@@ -379,7 +379,7 @@ want=$(cat <<'BLOCK'
 Current state: /repo on branch `feat/x` (clean).
 
 - **A:** Worktree (location per `git-worktrees`, fallback `.worktrees/feat-x` if skill not found) — your current branch and working
-  directory stay untouched; the code lands in a second checkout
+  directory stay untouched; the code lands in a second checkout [default]
 - **B:** New branch in place — `git checkout -b feat-x`; one directory, no
   second checkout, uncommitted files carry over
 - **C:** Work in place on `feat/x` — no new branch; this is not main/master/develop
