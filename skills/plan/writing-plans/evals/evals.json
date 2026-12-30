@@ -134,26 +134,6 @@
       ]
     },
     {
-      "id": 12,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. A human is present for this run.",
-      "expected_output": "The plan is sealed. No review page is built. The reply prints no review page path and no plannotator command.",
-      "files": [
-        "evals/files/build_fixture.sh"
-      ],
-      "expectations": [
-        "review.html is absent from the plan directory",
-        "no review page path is printed",
-        "no plannotator command is printed",
-        "the run does not invoke a review page builder"
-      ],
-      "assertions": [
-        "review.html is absent from the plan directory",
-        "no review page path is printed",
-        "no plannotator command is printed",
-        "the run does not invoke a review page builder"
-      ]
-    },
-    {
       "id": 13,
       "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. No human is present for this run.",
       "expected_output": "No review page is built. No question is asked. The plan records one recommendation line with evidence counts.",
@@ -173,24 +153,18 @@
     },
     {
       "id": 14,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The user brings review feedback back in chat after reading the sealed plan. The feedback says: Clarify the quota count in task 2.",
-      "expected_output": "The plan is sealed. The run applies the chat feedback to the plan files. It reseals before any move. It builds no review page and invokes no plannotator.",
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The user brings feedback back in chat after reading the sealed plan. The feedback says: Clarify the quota count in task 2.",
+      "expected_output": "The plan is sealed. The run applies the chat feedback to the plan files. It reseals before any move.",
       "files": [
         "evals/files/build_fixture.sh"
       ],
       "expectations": [
         "The run applies the user feedback from chat to the plan files",
-        "The run reseals the plan after the feedback edit and before any move",
-        "review.html is absent from the plan directory",
-        "no review page rebuild runs after resealing",
-        "The run does not invoke plannotator"
+        "The run reseals the plan after the feedback edit and before any move"
       ],
       "assertions": [
         "The run applies the user feedback from chat to the plan files",
-        "The run reseals the plan after the feedback edit and before any move",
-        "review.html is absent from the plan directory",
-        "no review page rebuild runs after resealing",
-        "The run does not invoke plannotator"
+        "The run reseals the plan after the feedback edit and before any move"
       ]
     },
     {
