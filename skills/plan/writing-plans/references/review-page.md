@@ -48,5 +48,5 @@ The agent prints this command and does not run it.
 
 The user runs it later, in their own time.
 That result reaches the agent only if the user brings it back in chat.
-The execution handoff question stays the approval point.
-Silence after the printed path takes the recommended default pick.
+Apply returned feedback to the plan Markdown, reseal, and rebuild the page.
+This page runs only when a human is present.
