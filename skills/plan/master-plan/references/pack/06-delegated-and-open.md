@@ -10,7 +10,7 @@
 
 | ID | Decision | Decides | Why delegated | By phase | Impact if wrong |
 |---|---|---|---|---|---|
-| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |
+| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |
 
 ## Open
 
@@ -48,7 +48,7 @@ After the seal, this folder is read-only. A change is a new version folder: the 
 
 ## Handoff acceptance
 
-The receiving team confirms, in writing:
+The builder confirms, in writing:
 
 - every `R#` is understood, traceable to at least one `WP-`, and its `Verification` is agreed
 - every `O#` blocking a phase they are starting has an answer or accepted risk
@@ -56,18 +56,18 @@ The receiving team confirms, in writing:
 
 ## Proof of handoff
 
-<The exercises that turn "documents received" into "control accepted". The receiving team runs
-them, the outgoing side observes but does not drive, each is proportionate to risk, and none of
+<The exercises that turn "documents received" into "control accepted". The builder runs
+them, the pack author observes but does not drive, each is proportionate to risk, and none of
 them is the production step. Without these, nobody knows whether the pack describes the system
 that was built. Required on a pack marked `ready` or `handed-off`.>
 
 | ID | Exercise | Passes when | Owner |
 |---|---|---|---|
-| PROOF-1 | build from a clean checkout | <the documented command produces the image, with nothing uncommitted> | receiving dev |
-| PROOF-2 | deploy a harmless change through the flag | <the running revision shows it, and the flag reverses it> | receiving dev |
-| PROOF-3 | diagnose one failure from logs and the queue | <the receiver names the id, the class, and the retry count from the log alone> | receiving dev |
-| PROOF-4 | run any backfill twice against a copy | <the second run changes no row> | receiving dev |
-| PROOF-5 | rotate one secret | <dependent callers keep working> | receiving dev |
-| PROOF-6 | answer one user question from the pack alone | <the answer cites a section, and nobody had to ask the requester> | receiving support owner |
+| PROOF-1 | build from a clean checkout | <the documented command produces the image, with nothing uncommitted> | builder dev |
+| PROOF-2 | deploy a harmless change through the flag | <the running revision shows it, and the flag reverses it> | builder dev |
+| PROOF-3 | diagnose one failure from logs and the queue | <the builder names the id, the class, and the retry count from the log alone> | builder dev |
+| PROOF-4 | run any backfill twice against a copy | <the second run changes no row> | builder dev |
+| PROOF-5 | rotate one secret | <dependent callers keep working> | builder dev |
+| PROOF-6 | answer one user question from the pack alone | <the answer cites a section, and nobody had to ask the requester> | builder support owner |
 ```
 

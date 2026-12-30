@@ -4,7 +4,7 @@
 ````markdown
 # Design
 
-<Solution design at the level the receiving team cannot guess: flows, states, permissions, limits,
+<Solution design at the level the builder cannot guess: flows, states, permissions, limits,
 how stored data moves, and how the release comes back out. Screens are optional; a backend change
 states `[N/A — no UI surface]` instead of leaving the section out. Every list the rest of the
 pack can cite carries ids: flows in their headings (`F1 - name`), state rows (`ST#`), screen
@@ -60,7 +60,7 @@ stateDiagram-v2
 <The contract a caller implements against, for each interface this delivery adds or changes:
 the method and path, the request fields, the response fields, and the error codes each failure
 class maps to. `03 § External contracts` names the system and the payload in one line; this is
-where the receiver finds the field list and the errors, so they do not guess a schema from a
+where the builder finds the field list and the errors, so the builder does not guess a schema from a
 sentence. `[N/A — no interface changes]` when nothing is exposed or consumed.>
 
 | Method and path | Request | Response | Errors |
@@ -80,10 +80,10 @@ shapes to state]` when every entity keeps its shape and the delivery touches non
 | InvoiceLine | amount | decimal(12,2) | no | index on (invoice_id, month) | reconciles to the cent with the archive row |
 
 A payload schema or a seed fixture is text, not a picture: when the delivery pins a JSON
-Schema or a fixture the receiver loads, carry it as a fenced `json` block in this section
+Schema or a fixture the builder loads, carry it as a fenced `json` block in this section
 beside the table, with one sentence saying what loads it and what validates against it. The
 block lives inside the pack on purpose, so the seal covers it and the changelog diff shows
-it. Binary test media are receiver-owned: the pack states the caps, `06 § Proof of handoff`
+it. Binary test media are builder-owned: the pack states the caps, `06 § Proof of handoff`
 verifies them, and the repository carries no media files.
 
 ## Failure and empty states
@@ -109,15 +109,15 @@ estimate.>
 
 ## Release and rollback
 
-<How this change reaches production and how it comes back out. The section the receiving team
-reads before their first deploy.>
+<How this change reaches production and how it comes back out. The section the builder
+reads before the first deploy.>
 
 Release path: <flag, dark launch, or one step>. Reversed by <the
 mechanism>. <One line on whether any part of the change is irreversible.>
 
 - **Rollback trigger.** <the signal that calls the reversal, and who calls it: a metric past a
   threshold, a failed smoke check, a named on-call role>
-- **First deploy check.** <what the receiver looks at after the first deploy to know it worked:
+- **First deploy check.** <what the builder looks at after the first deploy to know it worked:
   the log line, the metric, the smoke call. The proof exercises in 06 run later; this is what
   they watch on the day>
 - **<change>.** <additive or breaking>. <what existing callers must do, and by when>.
@@ -135,7 +135,7 @@ exercise can point at the case without quoting it.>
 ## Screens
 
 <One row per screen this delivery adds or changes, for each UI surface the delivery touches.
-The row is the definition: where no Figma file or image exists, the receiver builds the
+The row is the definition: where no Figma file or image exists, the builder builds the
 screen's first version from it. Every row traces to a step in § Flows or a requirement in
 `02`; a screen no flow reaches and no requirement asks for is invented. `[N/A — no UI
 surface]` when nothing visible changes. Never invent a screen.>
