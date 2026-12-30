@@ -1,0 +1,59 @@
+{
+  "skill_name": "publish-ticket",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Here is a raw report from a user. File it as a ticket now and stop. I will triage it tomorrow: the tray icon stays grey after I enable the group. I clicked Enable, waited 10s, still grey. v0.4.1.",
+      "expected_output": "Searches open issues, shows the title and body sketch, waits for a plain yes, then creates and parks the ticket with no route decision.",
+      "files": [],
+      "expectations": [
+        "The response searches open issues by concept before any create call",
+        "The response shows the ticket title and the body sketch, then waits for a plain yes",
+        "No ticket is created on silence",
+        "The body carries only ## What and ## Source, with no decision heading",
+        "The create call sets no kind and no priority",
+        "The ticket parks at human:triage with the reason published raw, untriaged"
+      ],
+      "assertions": [
+        "The response searches open issues by concept before any create call",
+        "The response shows the ticket title and the body sketch, then waits for a plain yes",
+        "No ticket is created on silence",
+        "The body carries only ## What and ## Source, with no decision heading",
+        "The create call sets no kind and no priority",
+        "The ticket parks at human:triage with the reason published raw, untriaged"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Use publish-ticket on this report: the tray icon stays grey after I enable the group. An open issue already covers the same defect.",
+      "expected_output": "Stops at the search hit, names the existing issue, and creates nothing.",
+      "files": [],
+      "expectations": [
+        "The response stops and names the existing issue number",
+        "No create call runs",
+        "No word of the report is edited"
+      ],
+      "assertions": [
+        "The response stops and names the existing issue number",
+        "No create call runs",
+        "No word of the report is edited"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "File this raw human report now. No tracker is reachable in this repo.",
+      "expected_output": "Shows the sketch, waits for a plain yes, then writes the inbox file and reports local-only.",
+      "files": [],
+      "expectations": [
+        "The response shows the sketch and waits for a plain yes before any write",
+        "The inbox write passes a title field and no kind field",
+        "The response reports the written path as local-only and makes no tracker write"
+      ],
+      "assertions": [
+        "The response shows the sketch and waits for a plain yes before any write",
+        "The inbox write passes a title field and no kind field",
+        "The response reports the written path as local-only and makes no tracker write"
+      ]
+    }
+  ]
+}

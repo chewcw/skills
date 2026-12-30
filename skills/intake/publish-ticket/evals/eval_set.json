@@ -1,0 +1,9 @@
+[
+  { "query": "file this raw report as a ticket now, I will triage it tomorrow", "should_trigger": true },
+  { "query": "publish this report as a ticket with no route decision", "should_trigger": true },
+  { "query": "put this pasted bug report into a ticket before end of day, route later", "should_trigger": true },
+  { "query": "triage this bug report and recommend a route", "should_trigger": false },
+  { "query": "capture this defect I found in review, file it for later", "should_trigger": false },
+  { "query": "write a spec from this issue", "should_trigger": false },
+  { "query": "write the implementation plan for this spec", "should_trigger": false }
+]
