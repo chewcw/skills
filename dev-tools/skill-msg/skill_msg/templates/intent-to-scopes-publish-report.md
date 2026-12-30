@@ -9,7 +9,7 @@ values:
   epic_title:
     description: Epic title
   slices:
-    description: One slice line such as #12 Name
+    description: One slice line such as #12 Name, blocked by #10 Auth. An unblocked slice line ends with blocked by nothing.
     list: true
   next_slice:
     description: Next slice name
