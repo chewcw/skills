@@ -1024,8 +1024,8 @@ def _(pack):
 @case("ready pack that delegates nothing", {"NO_DELEGATED": 1})
 def _(pack):
     edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |\n"
-         "| D2 | test strategy, fixtures, and coverage floor | receiving QA lead | their quality bar and their CI | P1 | contained in one phase |",
+         "| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |\n"
+         "| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase |",
          "| — | — | — | — | — | — |")
     unattach(pack, "D1")
     return pack
@@ -1035,8 +1035,8 @@ def _(pack):
 def _(pack):
     edit(pack, "00-index.md", "status: ready", "status: handed-off")
     edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |\n"
-         "| D2 | test strategy, fixtures, and coverage floor | receiving QA lead | their quality bar and their CI | P1 | contained in one phase |",
+         "| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |\n"
+         "| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase |",
          "| — | — | — | — | — | — |")
     unattach(pack, "D1")
     return pack
@@ -1046,8 +1046,8 @@ def _(pack):
 def _(pack):
     edit(pack, "00-index.md", "status: ready", "status: draft")
     edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |\n"
-         "| D2 | test strategy, fixtures, and coverage floor | receiving QA lead | their quality bar and their CI | P1 | contained in one phase |",
+         "| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |\n"
+         "| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase |",
          "| — | — | — | — | — | — |")
     unattach(pack, "D1")
     return pack

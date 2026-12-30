@@ -4,8 +4,8 @@
 
 | ID | Decision | Decides | Why delegated | By phase | Impact if wrong |
 |---|---|---|---|---|---|
-| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |
-| D2 | test strategy, fixtures, and coverage floor | receiving QA lead | their quality bar and their CI | P1 | contained in one phase |
+| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |
+| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase |
 
 ## Open
 

@@ -7,7 +7,7 @@
   "docs": [
     {
       "file": "00-index.md",
-      "sha256": "bef239d8442a9acc4519661aa38f52aa9fe06883d020e8460b1d2c2b65409ac4"
+      "sha256": "540ca53ed579c30e6637d12e3ad77449f9fb6ed2fe7e45ec935646701f2a802b"
     },
     {
       "file": "01-scope-statement.md",
@@ -27,11 +27,11 @@
     },
     {
       "file": "05-phases-wbs.md",
-      "sha256": "3be905249e490d54df070d3bd1044532ce43f6897f39b48fba8267def52ee48d"
+      "sha256": "0556ca4ea2a07026b0cc799839e777a77635fd22287d220c3ec24627e9bf4ca2"
     },
     {
       "file": "06-delegated-and-open.md",
-      "sha256": "9cdd13397e6393f9f81dc1ee59e877225fc61a536274f86f2f703d6ec5066a79"
+      "sha256": "b909116c8568396b838b716ba7ba0ae4c9d2d6bbdcb29c5982ec210220b20ba0"
     }
   ],
   "requirements": [

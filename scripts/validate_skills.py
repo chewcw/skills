@@ -886,12 +886,13 @@ def identity_phrase_check(skill: Path) -> list[str]:
             continue
         rel = path.relative_to(REPO).as_posix()
         text = path.read_text(encoding="utf-8", errors="ignore").lower()
-        for line_no, line in enumerate(text.splitlines(), 1):
-            for phrase in BANNED_IDENTITY_PHRASES:
-                if phrase in line:
-                    errors.append(
-                        f"{rel}:{line_no}: banned identity phrase `{phrase}`; "
-                        f"master-plan runs from the planning need alone")
+        for phrase in BANNED_IDENTITY_PHRASES:
+            pattern = r"\s+".join(re.escape(word) for word in phrase.split())
+            for match in re.finditer(pattern, text):
+                line_no = text.count("\n", 0, match.start()) + 1
+                errors.append(
+                    f"{rel}:{line_no}: banned identity phrase `{phrase}`; "
+                    f"master-plan runs from the planning need alone")
     return errors
 
 
