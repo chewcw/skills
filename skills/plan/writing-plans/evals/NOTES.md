@@ -133,6 +133,7 @@ Passed: 1, 2, 3, 4, 5, 9, 11.
 ## Slim rewrite (#406)
 
 - Kept cases 1, 3, 5, 9 and 11 cover the split plan, the two-subsystem split, archive-before-move, spec recovery and the run-before-seal check.
-- Rewritten cases 2, 4, 12, 13, 14 and 20 cover the size warning, drift by delegate, the attended page, the no-human recommendation, attended feedback and the missing-spec stop.
+- Rewritten cases 2, 4, 12, 13, 14 and 20 cover the size warning, drift by delegate, the absent review page, the no-human recommendation, chat feedback with no rebuild and the missing-spec stop.
+- Revision 2 cut (#406): cases 12 and 14 assert no review.html and no plannotator command. Case 14 still asserts chat feedback applied and resealed.
 - Deleted cases 6, 7, 8, 15, 16, 17, 18, 19, 21, 22 and 23 covered repo-only checks, the repo path scan, the handoff question, saved picks and resume lines.
 - New cases 24, 25 and 26 cover the full default, the tests-full exception and the recommendation-only path.

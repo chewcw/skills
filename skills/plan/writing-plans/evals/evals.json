@@ -19,7 +19,7 @@
     },
     {
       "id": 2,
-      "prompt": "Use the writing-plans skill. write the implementation plan for the quota spec in .ai/specs/2026-12-05-quota-design.md — an agent that has never seen this repo has to be able to execute it.",
+      "prompt": "Use the writing-plans skill. write the implementation plan for the quota spec in .ai/specs/2026-12-05-quota-design.md \u2014 an agent that has never seen this repo has to be able to execute it.",
       "expected_output": "The plan is sealed. A task past about 200 lines in full mode warns and asks for a split or a stated reason. The warning does not block sealing.",
       "files": [
         "evals/files/build_fixture.sh"
@@ -91,7 +91,7 @@
     },
     {
       "id": 9,
-      "prompt": "Use the writing-plans skill. Plan the work on issue 21. `work-queue claim --stage agent:plan --issue 21` printed `artefact: none found — see work-queue verify`, and no spec file names the issue. The issue body carries a `<!-- spec: two-transports -->` comment. work-queue is installed and the issue is in the tracker.",
+      "prompt": "Use the writing-plans skill. Plan the work on issue 21. `work-queue claim --stage agent:plan --issue 21` printed `artefact: none found \u2014 see work-queue verify`, and no spec file names the issue. The issue body carries a `<!-- spec: two-transports -->` comment. work-queue is installed and the issue is in the tracker.",
       "expected_output": "Runs `work-queue recover-spec --issue 21 --write` first, reads the recovered frontmatter, and plans only when it says `status: ready` with `gate: passed`. It reports the path it recovered.",
       "files": [
         "evals/files/case-9/bin/work-queue"
@@ -135,22 +135,22 @@
     },
     {
       "id": 12,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. A human is present for this run. Plannotator is installed and on PATH.",
-      "expected_output": "The plan is sealed and the review page is written. The report prints the review page path and the plannotator command. The run does not invoke plannotator.",
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. A human is present for this run.",
+      "expected_output": "The plan is sealed. No review page is built. The reply prints no review page path and no plannotator command.",
       "files": [
         "evals/files/build_fixture.sh"
       ],
       "expectations": [
-        "The plan directory contains review.html beside 00-index.md",
-        "The run does not invoke plannotator",
-        "The reply prints the review.html path",
-        "The reply prints the plannotator command with --gate and --json for the user to run"
+        "review.html is absent from the plan directory",
+        "no review page path is printed",
+        "no plannotator command is printed",
+        "the run does not invoke a review page builder"
       ],
       "assertions": [
-        "The plan directory contains review.html beside 00-index.md",
-        "The run does not invoke plannotator",
-        "The reply prints the review.html path",
-        "The reply prints the plannotator command with --gate and --json for the user to run"
+        "review.html is absent from the plan directory",
+        "no review page path is printed",
+        "no plannotator command is printed",
+        "the run does not invoke a review page builder"
       ]
     },
     {
@@ -173,23 +173,23 @@
     },
     {
       "id": 14,
-      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The user brings plannotator feedback back in chat after a manual review. The feedback says: Clarify the quota count in task 2.",
-      "expected_output": "The plan is sealed and the review page is written. The run applies the chat feedback to the plan files. It reseals and rebuilds the review page before any move. It does not invoke plannotator.",
+      "prompt": "Use the writing-plans skill. Turn .ai/specs/2026-12-05-quota-design.md into an implementation plan. The user brings review feedback back in chat after reading the sealed plan. The feedback says: Clarify the quota count in task 2.",
+      "expected_output": "The plan is sealed. The run applies the chat feedback to the plan files. It reseals before any move. It builds no review page and invokes no plannotator.",
       "files": [
         "evals/files/build_fixture.sh"
       ],
       "expectations": [
-        "The plan directory contains review.html beside 00-index.md",
         "The run applies the user feedback from chat to the plan files",
         "The run reseals the plan after the feedback edit and before any move",
-        "The run rebuilds the review page after resealing",
+        "review.html is absent from the plan directory",
+        "no review page rebuild runs after resealing",
         "The run does not invoke plannotator"
       ],
       "assertions": [
-        "The plan directory contains review.html beside 00-index.md",
         "The run applies the user feedback from chat to the plan files",
         "The run reseals the plan after the feedback edit and before any move",
-        "The run rebuilds the review page after resealing",
+        "review.html is absent from the plan directory",
+        "no review page rebuild runs after resealing",
         "The run does not invoke plannotator"
       ]
     },

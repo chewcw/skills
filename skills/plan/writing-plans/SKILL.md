@@ -71,6 +71,7 @@ Artefact gone: `work-queue recover-spec --issue <n> --write` first. Continue onl
 
 ## Attended path
 
-Human present: load `references/review-page.md`. No human: no page or question. The execution skill owns that ask.
+No review page in any run. The sealed Markdown plan is the review surface.
+No human: no question. The execution skill owns that ask.
 Subagent-Driven unless small, safe, and checkpoint-free.
 `Took <pick> because <evidence>. Reply <other option> to change it.` Pass the index path onward.
