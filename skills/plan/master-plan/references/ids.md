@@ -1,6 +1,6 @@
 # IDs and traceability
 
-Every statement a receiving team might act on gets an ID. IDs are the reason a pack can be checked instead of trusted.
+Every statement a builder might act on gets an ID. IDs are the reason a pack can be checked instead of trusted.
 
 ## The set
 
@@ -10,7 +10,7 @@ Every statement a receiving team might act on gets an ID. IDs are the reason a p
 | `WP-n.n.n` | `05-phases-wbs.md` | a work package, the leaf of the WBS | traces, owner, depends on, phase, acceptance, spec |
 | `A#` | `01-scope-statement.md` | an assumption the plan rests on | statement, if wrong, lands in |
 | `O#` | `06-delegated-and-open.md` | an unanswered question | owner, needed by, blocks |
-| `D#` | `06-delegated-and-open.md` | a decision handed to the receiving team | decides, why, by phase, impact |
+| `D#` | `06-delegated-and-open.md` | a decision handed to the builder | decides, why, by phase, impact |
 | `P#` | `05-phases-wbs.md` | a phase | outcome, exit criteria, includes |
 | `F#` | `04-design.md` | a flow, in its `§ Flows` heading | name |
 | `ST#` | `04-design.md` | a state row in `§ States` | entered when, exits to |
@@ -73,7 +73,7 @@ namespace that owns it.
 Eight checks the validator runs, which are the whole reason for the ID discipline.
 The last five only apply inside a version folder, because they need history.
 
-1. **Coverage** — every `R#` appears in at least one work package's traces, unless its priority is `W`. A `W` requirement is one this delivery will not build, so it is exempt. Anything else uncovered is scope the receiving team will not plan for.
+1. **Coverage** — every `R#` appears in at least one work package's traces, unless its priority is `W`. A `W` requirement is one this delivery will not build, so it is exempt. Anything else uncovered is scope the builder will not plan for.
 2. **No orphans** — every `WP-` traces to an `R#`, or declares `[ENABLER]`. An orphan is work nobody asked for.
 3. **No invented fact** — every pinned decision cites a source. What cannot be cited is an `A#`, visible in `01 § Assumptions` with what breaks if it is wrong.
 4. **No vanished id** — every `R#` in an earlier sealed version still exists (`REQ_DROPPED`). Prose may be rewritten. The number may not be deleted or handed to a different requirement.

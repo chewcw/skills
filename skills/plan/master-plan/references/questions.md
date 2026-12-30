@@ -4,7 +4,7 @@ Five facts cannot be inferred from any artifact. Everything else is read from th
 
 **Cap: twelve questions for the whole run, all phases.** Question thirteen does not get asked, it becomes an `A#` with the impact written down. The cap is what stops a master plan from turning into a form the human abandons halfway.
 
-**There is no question about effort.** Not a delivery date, not a budget, not a headcount, not "how long did something like this take". Those answers belong to the people who will do the work. Asking for them would put a number in the pack that the person who owns it did not produce. When the requester volunteers one, do not record it in the pack. Say plainly that sizing is the receiving team's, and put the technical facts they need in `01`, `03`, `04`, and `05` instead. If they insist on a boundary date, that is a scope conversation. Narrow the scope, not the number.
+**There is no question about effort.** Not a delivery date, not a budget, not a headcount, not "how long did something like this take". Those answers belong to the people who will do the work. Asking for them would put a number in the pack that the person who owns it did not produce. When the requester volunteers one, do not record it in the pack. Say plainly that sizing belongs to later planning, and put the technical facts the builder needs in `01`, `03`, `04`, and `05` instead. If they insist on a boundary date, that is a scope conversation. Narrow the scope, not the number.
 
 **Order matters.** Boundary first, because a change of boundary invalidates every later answer. Constraints next, because a fixed platform or contract removes options before the design exists. Gates before phasing, because a review that rejects the shape moves the phases. Authority last, because it is the only answer that decides whether the pack can be sealed at all.
 
@@ -34,7 +34,7 @@ Vague reply (`ok`, `yes`, `sure`) resolves to the default. Name the resolution i
 ```
 Q1 — What must not be in this first delivery?
 
-Why I am asking: this line decides the work packages and what the receiving team is
+Why I am asking: this line decides the work packages and what the builder is
 entitled to refuse later. An empty out-of-scope list reads as "everything is possible".
 
 My guess: <the 1-3 things the artifacts suggest they will expect, named>
@@ -67,7 +67,7 @@ My guess: <constraints already visible in the material: an existing store, a sig
       integration shape and its failure modes.
 - C) A compliance standard applies (PCI, GDPR, a sector rule) — Cost: some designs are off the
       table, and a review can reject the shape after it is built.
-- D) Nothing is fixed — Cost: the receiving team chooses everything, and the pack pins no
+- D) Nothing is fixed — Cost: the builder chooses everything, and the pack pins no
       technical fact.
 
 Default: <the reading that matches the artifacts>.
@@ -98,7 +98,7 @@ Default: <A unless the material names a regulated or payment surface>.
 ```
 
 Each gate goes into `01 § Constraints` as a hard row — `Compliance` when a standard or auditor imposes
-it, `Vendor / licence` when procurement does — and the part of the design it can reject is named in `03`. How long a review takes is not asked: the receiving team plans its own delivery.
+it, `Vendor / licence` when procurement does — and the part of the design it can reject is named in `03`. How long a review takes is not asked: the builder plans its own delivery.
 
 ## Q4 — Phasing
 
@@ -129,7 +129,7 @@ Phases are ordering, not dates. The pack states no calendar.
 ```
 Q5 — Who accepts delivery, and who can approve a change after it is sealed?
 
-Why I am asking: the receiving team needs one name for each. Without a change authority, the seal becomes
+Why I am asking: the builder needs one name for each. Without a change authority, the seal becomes
 a suggestion and every addition arrives as unplanned work.
 
 My guess: <the name on the requirement, or "not stated">
