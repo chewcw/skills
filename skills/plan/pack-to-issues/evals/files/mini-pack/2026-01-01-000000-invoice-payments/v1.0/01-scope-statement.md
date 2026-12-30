@@ -39,7 +39,7 @@ it falls as partners move over.
 ## Constraints
 
 Technical and contractual limits on the solution. A delivery date, a budget, or a team
-headcount is not one: the receiving team plans its own delivery.
+headcount is not one: the builder plans its own delivery.
 
 | Kind | Value | Hard or soft |
 |---|---|---|
