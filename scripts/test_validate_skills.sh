@@ -21,7 +21,7 @@ check_contains() {
 }
 
 mkdir -p "$tmp/scripts" \
-  "$tmp/skills/plan/writing-plans/references" \
+  "$tmp/skills/plan/writing-plans" \
   "$tmp/skills/build/subagent-driven-development" \
   "$tmp/skills/build/executing-plans" \
   "$tmp/skills/build/git-worktrees" \
@@ -1090,6 +1090,10 @@ for pair in \
   check_contains "failure names lost call: $tpl" "$out" "$needle"
 done
 restore
+drop_needle plan/architect/SKILL.md "If that run fails, stop and report"
+run_gate; check "missing failure sentence fails the gate" "$code" "1"
+check_contains "failure names failure sentence" "$out" "failure sentence"
+restore
 printf 'skill-msg question --id Q4a\n' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 run_gate; check "removed question command fails the gate" "$code" "1"
 check_contains "failure names removed question" "$out" "skill-msg question"
@@ -1208,6 +1212,11 @@ Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout p
 MD
 run_gate; check "a mutated fallback heading exits 1" "$code" "1"
 check_contains "the refusal names the missing heading" "$out" "fallback missing heading"
+restore
+# skip case: format needle present but no fallback prose is skipped by design.
+grep -v "Fallback" "$pristine/skills/plan/writing-plans/SKILL.md" \
+  > "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "a format kind with no fallback prose is skipped" "$code" "0"
 restore
 
 # full template fence: spec-format.md contains a fenced template with 4+ kind headings

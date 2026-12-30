@@ -1285,7 +1285,13 @@ def _designated_fallback_file(skill: Path, needle_rel: str, kind_key: str, defn:
 
 
 def format_contract_check(skill: Path) -> list[str]:
-    """Fail when a format fallback drifts or a full template returns."""
+    """Fail when a format fallback drifts or a full template returns.
+
+    A format kind whose skill carries no fallback-marked file is
+    skipped by design. The slim machine-contract skills carry the
+    format needle without fallback prose. Fallback-present files are
+    still checked. The mutated-fallback fixture still fails.
+    """
     if FORMAT_KINDS is None:
         return []
     specs = CONTRACTS.get(skill.name, {})
@@ -1302,6 +1308,7 @@ def format_contract_check(skill: Path) -> list[str]:
                 continue
             fallback = _designated_fallback_file(skill, rel, kind_key, defn)
             if fallback is None:
+                # No fallback-marked file, so this kind is skipped by design.
                 continue
             rel_fb = fallback.relative_to(REPO).as_posix()
             try:
