@@ -10,7 +10,7 @@ values:
 Implementation complete. What would you like to do?
 
 - **A:** Merge back to {{base_branch}} locally
-- **B:** Push and create a Pull Request
-- **C:** Keep the branch as-is (I'll handle it later) [default]
+- **B:** Push and create a Pull Request [default]
+- **C:** Keep the branch as-is (I'll handle it later)
 
-Reply with the question id and a letter, for example `Q4 C`. Silence takes the default.
+Reply with the question id and a letter, for example `Q4 B`. Silence takes the default.
