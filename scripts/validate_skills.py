@@ -634,6 +634,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "intent-to-scopes": {
         "SKILL.md": [
             "as a child of the epic",
+            "work-queue link --issue <blocked> --blocked-by <blocker>",
             "Tracked as sub-issues of this epic",
             "include that version in your report",
             "uvx --from chewcw-artefact@latest artefact format --kind intent --target file",
