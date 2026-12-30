@@ -33,7 +33,7 @@ What a reader owns before they hand anything on. Anything not listed here is dec
 
 | # | Decision or acceptance | Who owns it | Default if unanswered | Where |
 |---|---|---|---|---|
-| 1 | how long the work takes is the receiver's judgement, not ours | receiving implementer | the pack carries no number and they size it | 05 |
+| 1 | how long the work takes is the builder's judgement, not ours | builder | the pack carries no number and the builder sizes it | 05 |
 | 2 | module and file layout | receiving architect | their house rule | D1 |
 | 3 | provider supports idempotent keys | requester | local dedupe table, retry policy is rewritten | A1 |
 
