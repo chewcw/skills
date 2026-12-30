@@ -4,7 +4,7 @@ The gate is mechanical. Meaning is the human's job. Presence and consistency are
 
 The pack is a technical handoff. It states what must exist, how it is checked, and where the
 design lives. It never states how long the work takes, what it costs, or who is available:
-those are the receiving team's to decide, and a number in the pack reads as if it were agreed.
+sizing belongs to later planning, and a number in the pack reads as if it were agreed.
 `ESTIMATE_IN_PACK` is the code that enforces that line.
 
 ## Running the gate
@@ -55,7 +55,7 @@ and a token claimed twice in the seven documents is `DUPLICATE_ID`.
 | `REQ_DROPPED` | an `R#` in an earlier sealed version is absent here | restore the row, mark it `W`, write the reason in `Source` |
 | `W_NO_REASON` | an `R#` became `W` and its `Source` cell did not change | say why it is not being built |
 | `ORPHAN_WP` | a `WP-` traces to nothing and is not `[ENABLER]` | delete it, or find the requirement it serves |
-| `ESTIMATE_IN_PACK` | the pack carries an effort: a dev-day, man-day, or story-point figure, a sizing or effort column, or a section promising one | delete it. The receiving team sizes the work, and the pack gives them scope, acceptance checks, and spec sections instead |
+| `ESTIMATE_IN_PACK` | the pack carries an effort: a dev-day, man-day, or story-point figure, a sizing or effort column, or a section promising one | delete it. The pack holds scope, design, and technical facts. Sizing belongs to later planning |
 | `WP_MISSING_FIELD` | an empty cell in the dictionary | fill it, or make it an `O#` and accept the finding is not cleared until answered |
 | `WP_NO_PHASE` | `Phase` is not a `P#` in the phase table | add the phase or fix the cell |
 | `WP_BAD_DEP` | `Depends on` names an unknown `WP-` | fix the id |
@@ -67,18 +67,18 @@ and a token claimed twice in the seven documents is `DUPLICATE_ID`.
 | `OPEN_NO_OWNER` | an `O#` has no owner or no `Needed by` | name both |
 | `PIN_NO_SOURCE` | a pinned decision row has no source | cite `R#`, document section, person and date, or make it `A#` |
 | `EMPTY_OUT_OF_SCOPE` | `01 § Out of scope` has no rows | name what is excluded, or state "nothing excluded" and why |
-| `NO_DELEGATED` | zero `D#` rows on a pack marked `ready` | a pack that delegates nothing is doing the receiving team's job |
+| `NO_DELEGATED` | zero `D#` rows on a pack marked `ready` | a pack that delegates nothing is doing the builder's job |
 | `RISK_MISSING_FIELD` | a `06 § Risks` row has no trigger, no mitigation, or no phase | fill the three. A risk with no mitigation is a worry, and belongs in `O#` |
 | `RISK_NO_PHASE` | a risk's mitigation lands in a phase the phase table does not hold | fix it, or write `—` when the mitigation is not phase-bound |
-| `NO_PROOF` | `06 § Proof of handoff` holds no exercise on a pack marked `ready` or `handed-off` | name the exercises the receiver runs before they accept |
-| `PROOF_NO_EVIDENCE` | a proof row names no pass condition | say what the receiver shows when it passes |
+| `NO_PROOF` | `06 § Proof of handoff` holds no exercise on a pack marked `ready` or `handed-off` | name the exercises the builder runs before they accept |
+| `PROOF_NO_EVIDENCE` | a proof row names no pass condition | say what the builder shows when it passes |
 | `TBD_WITHOUT_OPEN` | `TBD` or `TODO` appears in a document with no `O#` referencing it | convert it to an `O#` |
 | `SEAL_STALE` | a sealed document changed | someone edited a sealed folder. Open the next version |
 | `SEAL_MISMATCH` | a seal attests documents that are not in this version | a seal was copied from another version. Delete it and seal this one |
 | `FROZEN` | an edit was attempted on a sealed pack | copy to the next version folder and seal that |
 | `VERSION_NO_DIFF` | this version is byte-identical to its sealed predecessor | you copied instead of changing something. Delete the folder or make the change |
 | `CHANGELOG_DANGLING` | a `CHANGELOG*.md` cites an id that resolves in no document of this version | fix the citation, or restore the id |
-| `NO_DECISIONS` | `00 § Decisions` has no rows on a pack marked `ready` | name what the receiver decides or accepts, with a default and a pointer |
+| `NO_DECISIONS` | `00 § Decisions` has no rows on a pack marked `ready` | name what the builder decides or accepts, with a default and a pointer |
 | `INDEX_DANGLING` | `00-index.md` names an `R#`, `A#`, `O#`, `D#`, `P#`, or `WP-` that resolves in no document of this version | point at an id that exists, or create it |
 | `WP_NO_SPEC` | the dictionary has no `Spec` column, or a package names no design section | point the package at the `04` or `03` section that specifies it |
 | `SHAPE_MISSING` | `03 § Data` marks an entity `new`, and `04 § Data shapes` is absent or never names it | shape the entity: field, type, null, unique or indexed, and the note that saves a wrong guess |
@@ -119,14 +119,14 @@ not a label: the participants are what a reader has to be able to resolve.
 `ESTIMATE_IN_PACK` catches an effort in days, weeks, or points, a sizing column, and a section
 whose heading promises one. It does not catch a capacity number, and must not: `2.1M rows`,
 `50 rps`, `400 ms p95`, a 90-day window, and a retention period are design inputs. They are what
-the receiving team sizes from. A pack that deletes them to look safe has destroyed the receiver's
-only basis for a number.
+the builder sizes from. A pack that deletes them to look safe has destroyed the builder's only
+basis for a number.
 
-## Two things the receiver reconstructs when they are missing
+## Two things the builder reconstructs when they are missing
 
 `01 § Current state` and `03 § Known limitations` are the only two sections that describe what
 exists rather than what will exist. Both are three bullets to write while the author still knows,
-and both cost the receiver a reconstruction they cannot do from the code alone: which current
+and both cost the builder a reconstruction they cannot do from the code alone: which current
 behaviour must survive, and what was already broken before they arrived.
 
 Neither is mechanical beyond presence. `BASELINE_MISSING` and `LIMITATION_MISSING` check that the
@@ -175,7 +175,7 @@ and a changelog entry. The validator exits 0, the read-back left <n> gaps, all c
 questions remain, none blocking a phase-1 work package. The change since v1.0 touches <ids>.
 
 - A) seal and hand over — Cost: changes become a new version plus a changelog entry.
-- B) keep it draft — Cost: the receiving team works from a moving document that can still change
+- B) keep it draft — Cost: the builder works from a moving document that can still change
       under them.
 
 Default: A.
@@ -219,7 +219,7 @@ After the seal, the version folder is read-only:
 
 Default: no seal. A missing answer leaves the new version unsealed.
 
-Every version folder stays. Deleting a superseded version destroys the only record of what was delivered. The whole point is that the receiving team can check that record without your git history.
+Every version folder stays. Deleting a superseded version destroys the only record of what was delivered. The whole point is that the builder can check that record without your git history.
 
 If the validator reports `SEAL_STALE` on a version, someone edited it. Open the next version. Never re-seal the edit.
 
@@ -253,7 +253,7 @@ Keep the passes beside the pack checks in one script and one run, so the gate st
 command and a half-done update still fails it. A separate `validate_repo.py` is how a second
 truth starts.
 
-## What the receiving team can check alone
+## What the builder can check alone
 
 They need no access to your git history, your tracker, or you:
 

@@ -42,7 +42,7 @@ It is the only place to find a shared definition without opening another file.
 
 ## Where things live
 
-List the landmarks a receiver's first session needs.
+List the landmarks a builder's first session needs.
 Include the repository, tracker, dashboards or logs, and staging URL.
 The seven documents describe the system.
 This section says where to find it.
@@ -75,11 +75,11 @@ Report counts for requirements, work packages, assumptions, open questions, and 
 
 ## Start here
 
-Give one sentence that tells the receiving team what to do first.
+Give one sentence that tells the builder what to do first.
 
 ## What you owe back
 
-State what the receiving side owes before and during the build.
+State what the builder owes before and during the build.
 Name their own sizing, their spec, and the proof-of-handoff exercises in 06.
 Ask for written confirmation of any disputed item in 06 § Handoff acceptance.
-A receiver who owes nothing answers nothing.
+A builder who owes nothing answers nothing.

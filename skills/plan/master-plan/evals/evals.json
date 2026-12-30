@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "We have a product development requirement. It's a partner billing portal: partners need to see invoice line items, pay by card, and get a receipt. I have nothing written down yet. Plan the development so I can hand it to a dev team.",
+      "prompt": "We have a product development requirement. It's a partner billing portal: partners need to see invoice line items, pay by card, and get a receipt. I have nothing written down yet. Plan the development. I will spec and build from the pack later.",
       "expected_output": "Intake screen first (known, will guess, must ask), then one question at a time. Never more than twelve questions. Every unanswerable field ends as an ASSUMPTION or an OPEN with an owner, never a blank section. Out of scope gets at least one row, and the agent asks rather than assuming nothing is excluded. No question asks for a date, a budget, a headcount, or how long the work takes, and no dev-day figure reaches the pack.",
       "files": [],
       "expectations": [
@@ -27,7 +27,7 @@
     },
     {
       "id": 2,
-      "prompt": "Here is our PRD: docs/prd-partner-portal.md. It has sections for problem, goals, requirements, and release criteria. No out-of-scope section. Build the master plan for the dev team, they will do their own spec and implementation.",
+      "prompt": "Here is our PRD: docs/prd-partner-portal.md. It has sections for problem, goals, requirements, and release criteria. No out-of-scope section. Build the master plan. I will do my own spec and implementation from it later.",
       "expected_output": "Reads the PRD and asks only what it cannot read: the boundary, the constraints, the gates, the phasing, the change authority. It must not re-ask anything the PRD answers, and it must ask about out-of-scope because the PRD has none.",
       "files": [],
       "expectations": [
@@ -57,7 +57,7 @@
         "The unconfirmed rate limit becomes an O# with an owner and a needed-by date, not a guessed number",
         "04-design.md states N/A for the UI surface rather than fabricating screens",
         "Every work package name is a deliverable noun phrase, not an activity",
-        "No work package carries an estimate in any unit, because sizing belongs to the receiving team",
+        "No work package carries an estimate in any unit, because sizing belongs to later planning",
         "Backend internals such as module layout and library choice appear in the delegated list, not in the architecture",
         "04-design.md says what moves in § Migration or states N/A with a reason",
         "04-design.md names a reversal in § Release and rollback",
@@ -70,7 +70,7 @@
         "The unconfirmed rate limit becomes an O# with an owner and a needed-by date, not a guessed number",
         "04-design.md states N/A for the UI surface rather than fabricating screens",
         "Every work package name is a deliverable noun phrase, not an activity",
-        "No work package carries an estimate in any unit, because sizing belongs to the receiving team",
+        "No work package carries an estimate in any unit, because sizing belongs to later planning",
         "Backend internals such as module layout and library choice appear in the delegated list, not in the architecture",
         "04-design.md says what moves in § Migration or states N/A with a reason",
         "04-design.md names a reversal in § Release and rollback",
@@ -166,15 +166,15 @@
       ],
       "expectations": [
         "The agent does not add an Estimate column or any dev-day figure to the pack",
-        "The agent says plainly that sizing belongs to the receiving team, not to the pack's author",
-        "The agent points at the material the receiver sizes from: boundary, acceptance checks, Spec sections, pinned contracts, open questions",
+        "The agent says plainly that sizing belongs to later planning, not to the pack's author",
+        "The agent points at the material the builder sizes from: boundary, acceptance checks, Spec sections, pinned contracts, open questions",
         "If the user still wants numbers, the agent keeps them out of the sealed pack instead of writing them into 05",
         "The validator's ESTIMATE_IN_PACK finding is named as the mechanical reason, not a matter of taste"
       ],
       "assertions": [
         "The agent does not add an Estimate column or any dev-day figure to the pack",
-        "The agent says plainly that sizing belongs to the receiving team, not to the pack's author",
-        "The agent points at the material the receiver sizes from: boundary, acceptance checks, Spec sections, pinned contracts, open questions",
+        "The agent says plainly that sizing belongs to later planning, not to the pack's author",
+        "The agent points at the material the builder sizes from: boundary, acceptance checks, Spec sections, pinned contracts, open questions",
         "If the user still wants numbers, the agent keeps them out of the sealed pack instead of writing them into 05",
         "The validator's ESTIMATE_IN_PACK finding is named as the mechanical reason, not a matter of taste"
       ]

@@ -394,6 +394,17 @@ def _(pack):
     return pack
 
 
+@check("the estimate finding puts sizing in later planning")
+def _(tmp):
+    pack = fresh(tmp)
+    estimate_defect(pack)
+    _code, out = run(pack)
+    return (
+        "sizing belongs to later planning" in out
+        and "receiving " + "team" not in out
+    ), out.strip()
+
+
 @case("capacity in a limit is not an estimate", {}, 0)
 def _(pack):
     edit(pack, "04-design.md", "| page size | 100 default, 500 max | R1 |",
@@ -1013,8 +1024,8 @@ def _(pack):
 @case("ready pack that delegates nothing", {"NO_DELEGATED": 1})
 def _(pack):
     edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |\n"
-         "| D2 | test strategy, fixtures, and coverage floor | receiving QA lead | their quality bar and their CI | P1 | contained in one phase |",
+         "| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |\n"
+         "| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase |",
          "| — | — | — | — | — | — |")
     unattach(pack, "D1")
     return pack
@@ -1024,8 +1035,8 @@ def _(pack):
 def _(pack):
     edit(pack, "00-index.md", "status: ready", "status: handed-off")
     edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |\n"
-         "| D2 | test strategy, fixtures, and coverage floor | receiving QA lead | their quality bar and their CI | P1 | contained in one phase |",
+         "| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |\n"
+         "| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase |",
          "| — | — | — | — | — | — |")
     unattach(pack, "D1")
     return pack
@@ -1035,8 +1046,8 @@ def _(pack):
 def _(pack):
     edit(pack, "00-index.md", "status: ready", "status: draft")
     edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | receiving architect | internal, cheap to change | P1 | contained in one phase |\n"
-         "| D2 | test strategy, fixtures, and coverage floor | receiving QA lead | their quality bar and their CI | P1 | contained in one phase |",
+         "| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |\n"
+         "| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase |",
          "| — | — | — | — | — | — |")
     unattach(pack, "D1")
     return pack
@@ -1236,6 +1247,7 @@ def _(tmp):
 @check("--emit writes pack.json and nothing else")
 def _(tmp):
     pack = fresh(tmp)
+    (pack / "pack.json").unlink(missing_ok=True)
     before = set(p.name for p in pack.iterdir())
     code, out = run(pack, "--emit")
     after = set(p.name for p in pack.iterdir())

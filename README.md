@@ -52,7 +52,7 @@ install unit is still the single skill folder.
 | `architect` | plan | architect this. |
 | `architecture-fitness` | plan | Formalize selected architectural constraints into executable fitness definitions, run stored definitions for evidence, and manage their lifecycle. |
 | `arena` | plan | Arena this: run the same task several ways and graft the best parts. |
-| `master-plan` | plan | Turn one requirement into a handoff pack another team and their agent can build from without interviewing you. |
+| `master-plan` | plan | Turn one requirement into a sealed handoff pack a builder can spec, plan, and build from without the earlier conversation. |
 | `pack-to-issues` | plan | Turn one sealed master plan pack into tracked queue work. |
 | `writing-plans` | plan | Use when you have a spec or requirements for a multi-step task, before touching code. |
 | `code-review` | review | Everyday code review loop. |

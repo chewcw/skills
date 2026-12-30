@@ -862,6 +862,40 @@ MESSAGE_NOTE = (
 )
 
 
+BANNED_IDENTITY_PHRASES = [
+    "receiving team",
+    "another team and their agent",
+    "dev team",
+    "partner team",
+    "contractor",
+    "without interviewing you",
+    "build the work yourself",
+]
+AUDIT_SUFFIXES = {".md", ".py", ".sh", ".json", ".html", ".js", ".cjs", ".ts"}
+
+
+def identity_phrase_check(skill: Path) -> list[str]:
+    """Fail when master-plan names a builder by team identity."""
+    if skill.name != "master-plan":
+        return []
+    errors: list[str] = []
+    for path in sorted(skill.rglob("*")):
+        if not path.is_file() or path.suffix not in AUDIT_SUFFIXES:
+            continue
+        if "__pycache__" in path.parts:
+            continue
+        rel = path.relative_to(REPO).as_posix()
+        text = path.read_text(encoding="utf-8", errors="ignore").lower()
+        for phrase in BANNED_IDENTITY_PHRASES:
+            pattern = r"\s+".join(re.escape(word) for word in phrase.split())
+            for match in re.finditer(pattern, text):
+                line_no = text.count("\n", 0, match.start()) + 1
+                errors.append(
+                    f"{rel}:{line_no}: banned identity phrase `{phrase}`; "
+                    f"master-plan runs from the planning need alone")
+    return errors
+
+
 def message_check(skill: Path) -> list[str]:
     """Fail when a template call, failure sentence, or removed command drifts."""
     errors: list[str] = []
@@ -1369,6 +1403,7 @@ def main(argv: list[str]) -> int:
         errs = check_skill(skill)
         errs += frontmatter_check(skill)
         errs += contract_check(skill)
+        errs += identity_phrase_check(skill)
         errs += format_contract_check(skill)
         errs += message_check(skill)
         errs += ste_check(skill)

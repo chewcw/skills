@@ -15,12 +15,12 @@ number nobody reads is a wish with a digit in it.>
 ## Current state
 
 <What is true today, before the change. Three bullets, and no more: this is not a history of the
-problem, it is the baseline the receiver would otherwise have to reconstruct. A receiver replacing
-a flow needs to know which current behaviours must survive, or they rebuild the wrong half.>
+problem, it is the baseline the builder would otherwise have to reconstruct. A builder replacing
+a flow needs to know which current behaviours must survive, or the builder rebuilds the wrong half.>
 
 - **Who uses it now.** <the people, and how many of them there are>
 - **What exists now.** <the systems and the manual steps that make the outcome work today>
-- **What must keep working.** <the behaviour a receiver may not break, even where it is unloved>
+- **What must keep working.** <the behaviour a builder may not break, even where it is unloved>
 
 ## In scope
 - <Deliverable noun phrase. One per line.>

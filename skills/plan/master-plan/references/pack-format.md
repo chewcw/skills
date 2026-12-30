@@ -4,14 +4,14 @@ Seven documents, one generated file (`pack.json`), one seal per approved version
 under `references/pack/`. Keep them exactly.
 
 **No sizing anywhere in the pack, and capacity is not sizing.** No estimate column, no dev-day
-total, no duration, no schedule, no budget, no headcount. The receiving team sizes the work. The
-pack gives them the scope, the acceptance checks, and the design sections they size it from. The
+total, no duration, no schedule, no budget, no headcount. The builder sizes the work. The pack
+gives the builder the scope, the acceptance checks, and the design sections to size it from. The
 validator reports `ESTIMATE_IN_PACK` on a sizing column, a sizing heading, or an effort written
 in days, weeks, or points, so this is checked rather than trusted.
 
 Capacity is a design input and stays: `2.1M rows`, `50 rps`, `400 ms p95`, a 90-day window, a
-retention period. Those are what the receiving team sizes from, so deleting them to stay clear
-of `ESTIMATE_IN_PACK` costs the receiver the one number they need.
+retention period. Those are what the builder sizes from, so deleting them to stay clear of
+`ESTIMATE_IN_PACK` costs the builder the one number needed.
 
 **Every list the pack cites from elsewhere carries ids.** `R#`, `WP-`, `P#`, `A#`, `O#`, `D#`,
 and `PROOF-` as before, and in `04` the flow headings (`F#`), state rows (`ST#`), screen rows

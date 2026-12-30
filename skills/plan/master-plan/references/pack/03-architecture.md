@@ -164,11 +164,11 @@ in 04.>
 ## Known limitations
 
 <What is already broken or unsupported in the area this delivery changes. `§ Risks` looks forward;
-this looks back. A defect the receiver inherits silently becomes their defect, and it surfaces in
+this looks back. A defect the builder inherits silently becomes their defect, and it surfaces in
 their first release with their name on it. `[N/A — nothing in this area is degraded]` is a valid
 body.>
 
-- **<the defect or unsupported path>.** <what it does, and what a receiver should not assume works>
+- **<the defect or unsupported path>.** <what it does, and what a builder should not assume works>
 - **<the debt>.** <where it is, and whether this delivery is expected to touch it>
 
 ## Delegated

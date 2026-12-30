@@ -31,8 +31,8 @@
 | WP-1.2.2 | Webhook receiver | R4 | backend dev | WP-1.2.1 | P1 | signature verified, replay rejected | 04 §States | the charge call, the Acme Pay webhook signature | the verified receipt event |
 | WP-2.1.1 | Partner receipt notification | [ENABLER] for WP-1.2.2 | backend dev | WP-1.2.2 | P2 | one receipt email per successful charge | 04 §Screens | the verified receipt event, the partner id on the invoice | one receipt email per charge |
 
-There is no estimate column and never one. How long a package takes is the receiving
-team's judgement; the scope, the acceptance check, and the `Spec` column are what they
+There is no estimate column and never one. How long a package takes is the builder's
+judgement; the scope, the acceptance check, and the `Spec` column are what they
 have to go on.
 
 ## Sequence

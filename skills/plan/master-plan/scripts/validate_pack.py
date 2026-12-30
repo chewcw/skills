@@ -72,7 +72,7 @@ STATE_RE = re.compile(r"^ST[1-9]\d*$")
 SCREEN_RE = re.compile(r"^SC[1-9]\d*$")
 EDGE_RE = re.compile(r"^E[1-9]\d*$")
 VERSION_RE = re.compile(r"^v(\d+)\.(\d+)$")
-# Sizing is the receiver's job, not the pack's. A column or a heading that asks for an
+# Sizing belongs to later planning, not the pack's. A column or a heading that asks for an
 # estimate, or prose that supplies one in days, weeks, or points, turns a technical
 # handoff into a project-management plan the author cannot defend. Names only: `cost`
 # and `budget` are left alone because a commercial reason is a legitimate out-of-scope
@@ -260,7 +260,7 @@ class IdRegistry:
     Everywhere else an id appears it is a citation, so this is the only place a malformed
     id or a repeated one can be found. Both are reported rather than skipped or overwritten:
     a row that leaves the registry unnoticed takes every check on it with it, and a row that
-    overwrites its twin hands the receiver a number that points at different text in each
+    overwrites its twin hands the builder a number that points at different text in each
     document.
     """
 
@@ -577,7 +577,7 @@ def check_pictures(doc, lines):
 
     Rows-to-picture catches a block drawn from memory. Picture-to-prose is what keeps the text
     authoritative: a box, a participant, or a state the prose never names is a fact the reader
-    of the text does not have, and the text is what the receiving agent reads.
+    of the text does not have, and the text is what the builder agent reads.
     """
     findings = []
     for lineno, lang, body in fenced(lines):
@@ -630,7 +630,7 @@ def parse_risks(lines):
 
 
 def parse_proofs(lines):
-    """`06 § Proof of handoff` rows: the exercises the receiver runs before they accept."""
+    """`06 § Proof of handoff` rows: the exercises the builder runs before they accept."""
     findings = []
     registry = IdRegistry(findings, "06-delegated-and-open.md", PROOF_RE, "PROOF-", "PROOF-1")
     out = []
@@ -761,7 +761,7 @@ def check(pack_dir):
                     findings.append(Finding(
                         name, i, "ESTIMATE_IN_PACK",
                         "this section promises a size or an effort; the pack carries "
-                        "none, the receiving team sizes the work"))
+                        "none, sizing belongs to later planning"))
                 continue
             if text.startswith("|") and any(
                     SIZING_HEADER.search(c.strip())
@@ -769,12 +769,12 @@ def check(pack_dir):
                 findings.append(Finding(
                     name, i, "ESTIMATE_IN_PACK",
                     "this table has a size or effort column; drop it — the pack states "
-                    "scope, not effort"))
+                    "scope, not effort, and sizing belongs to later planning"))
             elif SIZING_TEXT.search(text):
                 findings.append(Finding(
                     name, i, "ESTIMATE_IN_PACK",
-                    "this states an effort in days or points; delete it — sizing is the "
-                    "receiving team's, not the pack's"))
+                    "this states an effort in days or points; delete it — sizing belongs to "
+                    "later planning, not the pack's"))
 
     for rid, r in reqs.items():
         if not r["acceptance"] or not r["source"] or r["priority"] not in PRIORITIES:
@@ -989,7 +989,7 @@ def check(pack_dir):
             if not w["spec"]:
                 findings.append(Finding(
                     "05-phases-wbs.md", w["line"], "WP_NO_SPEC",
-                    f"{wid} names no `Spec` section; a receiver who cannot find the design "
+                    f"{wid} names no `Spec` section; a builder who cannot find the design "
                     "invents it"))
 
     for wid, w in wps.items():
@@ -1077,7 +1077,7 @@ def check(pack_dir):
     if not delegated and status in {"ready", "handed-off"}:
         findings.append(Finding(
             "06-delegated-and-open.md", 0, "NO_DELEGATED",
-            f"status is {status} but nothing is delegated; the pack is doing the receiver's design"))
+            f"status is {status} but nothing is delegated; the pack is doing the builder's design"))
 
     for name, lines in texts.items():
         for i, line in enumerate(lines, 1):
@@ -1102,7 +1102,7 @@ def check(pack_dir):
                     "diff is a mistake or an empty gesture"))
 
     # Id stability. An id is allocated once: nothing that an earlier sealed version
-    # handed the receiving team may vanish, and a requirement that becomes W must
+    # handed the builder may vanish, and a requirement that becomes W must
     # write why. Prose may change, so text is never compared.
     live = dict(reqs)
     live.update({r["id"]: r for r in nfr})
@@ -1169,8 +1169,8 @@ def check(pack_dir):
             "name what lost and what it would have cost, or state that every technical choice "
             "here is a constraint from 01"))
 
-    # A design that moves an existing entity without saying how is the defect a receiving team
-    # cannot recover from: they meet it in production, on the data.
+    # A design that moves an existing entity without saying how is the defect a builder
+    # cannot recover from: the builder meets it in production, on the data.
     eidx, ebody = section(texts["03-architecture.md"], r"^\s*#+\s*data")
     eoff = (eidx + 1) if eidx is not None else 0
     existing, new_entities = [], []
@@ -1209,7 +1209,7 @@ def check(pack_dir):
                     findings.append(Finding(
                         "04-design.md", shidx + 1, "SHAPE_MISSING",
                         f"`{ent}` is marked new in 03 § Data and `Data shapes` never names it; "
-                        "the receiver cannot implement a schema from a name alone"))
+                        "the builder cannot implement a schema from a name alone"))
     if midx is not None:
         mtext = plain("\n".join(mbody))
         if "[n/a" not in mtext and not re.search(r"cutover|cut over|go/no-go", mtext, re.I):
@@ -1252,21 +1252,21 @@ def check(pack_dir):
             "`Release and rollback` says how the change is reversed but not what calls the "
             "reversal; name the signal and who calls it"))
 
-    # A baseline and a limitation list are the two things a receiver reconstructs from memory
+    # A baseline and a limitation list are the two things a builder reconstructs from memory
     # when the pack omits them, and both are cheap to write while the author still knows.
     sidx0, sbody0 = section(texts["01-scope-statement.md"], r"^\s*#+\s*current state")
     if sidx0 is None:
         findings.append(Finding(
             "01-scope-statement.md", 0, "BASELINE_MISSING",
-            "`Current state` is absent; a receiver cannot tell which behaviour that exists today "
-            "must survive, so they rebuild the wrong half"))
+            "`Current state` is absent; a builder cannot tell which behaviour that exists today "
+            "must survive, so the builder rebuilds the wrong half"))
 
     lidx, _lbody = section(texts["03-architecture.md"], r"^\s*#+\s*known limitations")
     if texts["03-architecture.md"] and lidx is None:
         findings.append(Finding(
             "03-architecture.md", 0, "LIMITATION_MISSING",
-            "`Known limitations` is absent; a defect the receiver inherits silently becomes their "
-            "defect, or write `[N/A — nothing in this area is degraded]`"))
+            "`Known limitations` is absent; a defect the builder inherits silently becomes the "
+            "builder's defect, or write `[N/A — nothing in this area is degraded]`"))
 
     # A delivery nobody measures fails in a caller's log. Silence about metrics reads the same
     # as never considering them, and a `[N/A - reason]` line is one bullet to write.
@@ -1314,11 +1314,11 @@ def check(pack_dir):
         if not p["exercise"] or not p["passes"]:
             findings.append(Finding(
                 "06-delegated-and-open.md", p["line"], "PROOF_NO_EVIDENCE",
-                f"{p['id']} names no pass condition; say what the receiver shows when it passes"))
+                f"{p['id']} names no pass condition; say what the builder shows when it passes"))
     if not proofs and status in {"ready", "handed-off"}:
         findings.append(Finding(
             "06-delegated-and-open.md", (pidx or 0) + 1, "NO_PROOF",
-            f"status is {status} and `Proof of handoff` holds no exercise; a receiver who never "
+            f"status is {status} and `Proof of handoff` holds no exercise; a builder who never "
             "built, deployed, or rolled back does not know what they received"))
 
     aidx, abody = section(texts["01-scope-statement.md"], r"^\s*#+\s*assumptions")
@@ -1328,7 +1328,7 @@ def check(pack_dir):
     assumptions = {key for _where, key, _row, _idx in arows}
 
     # One id, one meaning across the whole pack. Each registry guards its own table, but two
-    # registries claiming one token would hand the receiver a number that points at different
+    # registries claiming one token would hand the builder a number that points at different
     # text in two documents. The map is the pack-wide guarantee the convention relies on.
     allocations = {}
 

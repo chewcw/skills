@@ -14,7 +14,7 @@ One file at the root, rewritten at each version transition so it always describe
 |---|---|---|---|
 | R99 | added — audit log export, 90-day window | compliance request 2026-12-09 | new contract row in 03, new package WP-3.1 |
 | R4 | withdrawn — webhook deferred | partner dropped webhooks from the contract | WP-1.2.2 removed, P2 exits on receipts only |
-| WP-2.1.1 | withdrawn — served R4 | no R4, no receiver | P2 narrows to WP-2.1.2 |
+| WP-2.1.1 | withdrawn — served R4 | no R4, no builder | P2 narrows to WP-2.1.2 |
 | WP-3.1 | split into WP-3.1.1, WP-3.1.2 | two deliverables in one package | 03 §Data gains an export row |
 
 **Phases affected:** P2 gains WP-3.1.1. **Files touched:** 00, 02, 03, 05.
