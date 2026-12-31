@@ -104,3 +104,58 @@ test("a new run stores recovery fields and an answered default is stored unsent 
   assert.equal(history[0].sent, false);
   assert.equal(history[1].sent, true);
 });
+test("pending human question is stored unanswered before the answer is delivered", async () => {
+  const runtime = new FakeRuntime();
+  const store = new MemoryStore();
+  const history = [];
+  const append = store.appendQuestion.bind(store);
+  store.appendQuestion = async (question) => {
+    history.push(structuredClone(question));
+    await append(question);
+  };
+  let release;
+  let pendingSnapshot = null;
+  const humanChannel = {
+    questions: [],
+    ask(question) {
+      this.questions.push(question);
+      pendingSnapshot = store.listQuestions();
+      return new Promise((resolve) => { release = resolve; });
+    },
+  };
+  let seq = 0;
+  const core = createCore({
+    runtime, store,
+    labelReader: new FakeLabelReader({}),
+    humanChannel,
+    log: () => {}, model: "test/model", parentAddress: "t0",
+    createId: () => "run-" + (++seq),
+    sessionDirFor: (runId) => "/tmp/sessions/" + runId,
+  });
+  const run = await core.submit({ kind: "task", issue: null, text: "work", skill: null, ledgerExecution: null });
+  await core.settle();
+  runtime.pushEnvelope(run.worker.address, ["To: t0", "Subject: s", "Kind: decision-required", "", "Which way?", "", "Options:", "- A: one", "- B: two", "", "Detail: ", "END-OF-ENVELOPE"].join("\n"));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(humanChannel.questions, ["Which way?"]);
+  assert.equal(pendingSnapshot.length, 1);
+  assert.equal(pendingSnapshot[0].source, null);
+  assert.equal(pendingSnapshot[0].answer, null);
+  assert.equal(pendingSnapshot[0].sent, false);
+  assert.equal(history.length, 1);
+  assert.equal(history[0].source, null);
+  assert.equal(history[0].answer, null);
+  assert.equal(history[0].sent, false);
+  release("This way.");
+  await core.settle();
+  assert.equal(history.length, 3);
+  assert.equal(history[1].source, "human");
+  assert.equal(history[1].answer, "This way.");
+  assert.equal(history[1].sent, false);
+  assert.equal(history[2].source, "human");
+  assert.equal(history[2].answer, "This way.");
+  assert.equal(history[2].sent, true);
+  const stored = store.listQuestions();
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].source, "human");
+  assert.equal(stored[0].sent, true);
+});

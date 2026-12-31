@@ -172,6 +172,7 @@ export function createCore(options) {
     };
     record.status = "stopped";
     await save(record);
+    await store.appendQuestion(clone(base));
     const answer = await humanChannel.ask(questionText);
     await sendAnswer(record, base, answer, "human");
   }
