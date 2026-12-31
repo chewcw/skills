@@ -5,6 +5,12 @@ import { skillForLabel } from "./routing.mjs";
 
 const LIVE = new Set(["running", "stopped"]);
 
+function factKey(fact) {
+  const state = fact && typeof fact.state === "string" ? fact.state : "";
+  const turn = fact && Number.isFinite(fact.turn) ? fact.turn : "";
+  return `${fact && fact.live ? "live" : "gone"}|${state}|${turn}`;
+}
+
 function suffixOf(id, marker) {
   const match = new RegExp(`${marker}(\\d+)$`).exec(id);
   return match ? Number(match[1]) : 0;
@@ -23,12 +29,22 @@ export function createCore(options) {
     parentAddress,
     createId,
     sessionDirFor,
+    probeIntervalMs = 180000,
+    now = () => Date.now(),
+    setTimer = (fn, ms) => {
+      const handle = setTimeout(fn, ms);
+      if (typeof handle.unref === "function") handle.unref();
+      return handle;
+    },
+    clearTimer = (handle) => clearTimeout(handle),
   } = options;
 
   const runs = new Map();
   const starts = new Set();
   const processing = new Set();
   const questionCounts = new Map();
+  const probeCounts = new Map();
+  const timers = new Map();
   let questionChain = Promise.resolve();
   let nextSeq = 0;
 
@@ -45,6 +61,44 @@ export function createCore(options) {
     const done = () => starts.delete(promise);
     promise.then(done, done);
     return promise;
+  }
+
+  function clearProbeTimer(id) {
+    const handle = timers.get(id);
+    if (handle !== undefined) { clearTimer(handle); timers.delete(id); }
+  }
+  function scheduleProbe(id, delay = probeIntervalMs) {
+    clearProbeTimer(id);
+    if (!(probeIntervalMs > 0) || delay <= 0) return;
+    let handle;
+    handle = setTimer(() => {
+      if (timers.get(id) === handle) timers.delete(id);
+      trackTask(runProbe(id));
+    }, delay);
+    timers.set(id, handle);
+  }
+  async function runProbe(id) {
+    const record = runs.get(id);
+    if (!record || record.status !== "running" || !record.worker) return;
+    const fact = await runtime.workerFacts(record.worker.address);
+    const current = runs.get(id);
+    if (!current || current.status !== "running" || !current.worker) return;
+    const key = factKey(fact);
+    const before = { probeFact: current.probeFact ?? null, lastFactAt: current.lastFactAt ?? null, possiblyStuck: current.possiblyStuck === true };
+    let changed;
+    if (before.probeFact === null) {
+      changed = true; current.probeFact = key; current.lastFactAt = now(); current.possiblyStuck = false;
+    } else if (key === before.probeFact) {
+      changed = false; current.possiblyStuck = true;
+    } else {
+      changed = true; current.probeFact = key; current.lastFactAt = now(); current.possiblyStuck = false;
+    }
+    if (current.possiblyStuck && !before.possiblyStuck) log(`${id} possibly stuck: ${current.worker.address}`);
+    const n = (probeCounts.get(id) ?? 0) + 1;
+    probeCounts.set(id, n);
+    await store.appendProbe({ id: `${id}-p${n}`, runId: id, workerAddress: current.worker.address, fact: key, changed, possiblyStuck: current.possiblyStuck, at: now() });
+    if (before.probeFact !== current.probeFact || before.lastFactAt !== current.lastFactAt || before.possiblyStuck !== current.possiblyStuck) await save(current);
+    if (current.status === "running") scheduleProbe(id);
   }
 
   function trackTask(promise) {
@@ -69,6 +123,7 @@ export function createCore(options) {
     record.cursor = 0;
     record.probeFact = null;
     record.possiblyStuck = false;
+    record.lastFactAt = now();
     let started;
     try {
       started = await trackStart(runtime.startWorker(spec));
@@ -85,6 +140,7 @@ export function createCore(options) {
     }
     record.worker = worker;
     await save(record);
+    scheduleProbe(record.id);
     if (!startOptions.deferLoop) void envelopeLoop(record.id);
   }
 
@@ -101,6 +157,7 @@ export function createCore(options) {
   async function markAwaitingHuman(record, line) {
     log(line);
     record.status = "awaiting-human";
+    clearProbeTimer(record.id);
     await save(record);
     await pump();
   }
@@ -138,7 +195,9 @@ export function createCore(options) {
     log(`${record.id} send ${source} answer: ${answer}`);
     if (record.status === "stopped") {
       record.status = "running";
+      record.lastFactAt = now();
       await save(record);
+      scheduleProbe(record.id);
     }
   }
 
@@ -172,6 +231,7 @@ export function createCore(options) {
       sent: false,
     };
     record.status = "stopped";
+    clearProbeTimer(record.id);
     await save(record);
     await store.appendQuestion(clone(base));
     const answer = await humanChannel.ask(questionText);
@@ -183,6 +243,7 @@ export function createCore(options) {
     if (read.closed || record.label === "agent:build") {
       log(`${record.id} done: ${read.closed ? "issue closed, terminal" : "agent:build finished, terminal"}`);
       record.status = "terminal";
+      clearProbeTimer(record.id);
       await save(record);
       await pump();
       return;
@@ -222,6 +283,7 @@ export function createCore(options) {
     }
     if (envelope.kind === "done" && record.kind === "task") {
       record.status = "terminal";
+      clearProbeTimer(record.id);
       await save(record);
       await pump();
       return false;
