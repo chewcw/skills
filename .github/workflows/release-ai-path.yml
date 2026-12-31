@@ -15,6 +15,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      - name: check release tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          default_branch=$(git ls-remote --symref origin HEAD | awk '/^ref:/ {sub("refs/heads/", "", $2); print $2; exit}')
+          git fetch --quiet origin "+refs/heads/$default_branch:refs/remotes/origin/$default_branch"
+          git show "refs/remotes/origin/$default_branch:skills/ship/release/scripts/check_release_tag.py" > "$RUNNER_TEMP/check_release_tag.py"
+          python3 "$RUNNER_TEMP/check_release_tag.py" --repo . --tag-prefix ai-path-v --version-file-pattern dev-tools/ai-path/ai_path/__init__.py --check-tag "$TAG"
       - name: build
         working-directory: dev-tools
         run: uv build --package chewcw-ai-path --out-dir dist

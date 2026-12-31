@@ -11,11 +11,11 @@ import urllib.request
 from pathlib import Path
 
 TOOLS = [
-    ("ai-path", "ai_path", "chewcw-ai-path", "release-ai-path.yml"),
-    ("artefact", "artefact", "chewcw-artefact", "release-artefact.yml"),
-    ("skill-msg", "skill_msg", "chewcw-skill-msg", "release-skill-msg.yml"),
-    ("ste-lint", "ste_lint", "chewcw-ste-lint", "release-ste-lint.yml"),
-    ("work-queue", "work_queue", "chewcw-work-queue", "release-work-queue.yml"),
+    ("ai-path", "ai_path", "chewcw-ai-path", "release-ai-path.yml", "dev-tools/ai-path/ai_path/__init__.py"),
+    ("artefact", "artefact", "chewcw-artefact", "release-artefact.yml", "dev-tools/artefact/artefact/__init__.py"),
+    ("skill-msg", "skill_msg", "chewcw-skill-msg", "release-skill-msg.yml", "dev-tools/skill-msg/skill_msg/__init__.py"),
+    ("ste-lint", "ste_lint", "chewcw-ste-lint", "release-ste-lint.yml", "dev-tools/ste-lint/ste_lint/__init__.py"),
+    ("work-queue", "work_queue", "chewcw-work-queue", "release-work-queue.yml", "dev-tools/work-queue/work_queue/__init__.py"),
 ]
 VERSION_RE = re.compile(r"^__version__\s*=\s*\"([^\"]+)\"", re.MULTILINE)
 STRICT_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
@@ -79,13 +79,66 @@ def highest_origin(names, prefix):
     return best
 
 
+def remote_default_branch(repo):
+    r = subprocess.run(
+        ["git", "-C", str(repo), "ls-remote", "--symref", "origin", "HEAD"],
+        capture_output=True, text=True,
+    )
+    if r.returncode != 0:
+        return None
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[0] == "ref:" and parts[1].startswith("refs/heads/"):
+            return parts[1][len("refs/heads/"):]
+    return None
+
+
+def remote_tag_commit(repo, tag):
+    r = subprocess.run(
+        ["git", "-C", str(repo), "ls-remote", "origin", f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}"],
+        capture_output=True, text=True,
+    )
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip() or "git ls-remote failed")
+    direct = ""
+    peeled = ""
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        if parts[1].endswith("^{}"):
+            peeled = parts[0]
+        elif parts[1] == f"refs/tags/{tag}":
+            direct = parts[0]
+    return peeled or direct
+
+
 def ensure_candidate_not_on_origin(candidate_tag, origin_names):
     if candidate_tag in origin_names:
         raise ValueError(f"candidate tag already exists on origin: {candidate_tag}")
 
 
 def version_file(repo, row):
-    return Path(repo) / "dev-tools" / row[0] / row[1] / "__init__.py"
+    return Path(repo) / row[4]
+
+
+def checker_path(repo):
+    return Path(repo) / "skills/ship/release/scripts/check_release_tag.py"
+def run_checker(repo, row, mode_args):
+    checker = checker_path(repo)
+    if not checker.is_file():
+        print(f"checker not found: {checker}", file=sys.stderr)
+        return 2
+    r = subprocess.run(
+        [sys.executable, str(checker), "--repo", str(repo), "--tag-prefix", f"{row[0]}-v",
+         "--version-file-pattern", row[4], *mode_args],
+        capture_output=True, text=True,
+    )
+    if r.returncode != 0:
+        print((r.stderr or r.stdout).strip(), file=sys.stderr)
+        return 2
+    print(r.stdout.strip())
+    return 0
 
 
 def test_file(repo, row):
@@ -97,7 +150,7 @@ def read_tree_version(repo, row):
     matches = VERSION_RE.findall(text)
     if len(matches) != 1:
         raise ValueError(
-            f"expected one __version__ line in dev-tools/{row[0]}/{row[1]}/__init__.py, found {len(matches)}"
+            f"expected one __version__ line in {row[4]}, found {len(matches)}"
         )
     return parse_version(matches[0])
 
@@ -238,7 +291,7 @@ def print_plan(row, bump, highest, candidate, execute):
         f"version-to: {cand_s}",
         f"tag: {tag}",
         "files:",
-        f"  dev-tools/{row[0]}/{row[1]}/__init__.py",
+        f"  {row[4]}",
         f"  dev-tools/{row[0]}/tests/test.sh",
         f"tests: bash dev-tools/{row[0]}/tests/test.sh",
         f"commit: release({row[0]}): v{cand_s}",
@@ -275,6 +328,7 @@ def main(argv=None):
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--for-issue", dest="for_issue", default=None)
+    parser.add_argument("--preflight", action="store_true")
     parser.add_argument("--repo", default=str(Path(__file__).resolve().parent.parent))
     args = parser.parse_args(argv)
     repo = Path(args.repo)
@@ -285,6 +339,8 @@ def main(argv=None):
             parser.error("--bump cannot be used with --status")
         if args.execute:
             parser.error("--execute cannot be used with --status")
+        if args.preflight:
+            parser.error("--preflight cannot be used with --status")
         rows = [r for r in TOOLS if r[0] == args.tool] if args.tool else list(TOOLS)
         try:
             names = origin_tag_names(repo)
@@ -301,6 +357,8 @@ def main(argv=None):
             parser.error("--bump cannot be used with --for-issue")
         if args.execute:
             parser.error("--execute cannot be used with --for-issue")
+        if args.preflight:
+            parser.error("--preflight cannot be used with --for-issue")
         sha, reason = resolve_issue_commit(args.for_issue, repo)
         if sha is None:
             print(f"issue: {args.for_issue}")
@@ -335,7 +393,13 @@ def main(argv=None):
         parser.error("tool is required in release mode")
     if not args.bump:
         parser.error("--bump is required in release mode")
+    if args.preflight and args.execute:
+        parser.error("--preflight cannot be used with --execute")
     row = next(r for r in TOOLS if r[0] == args.tool)
+    if run_checker(repo, row, ["--preflight", "--bump", args.bump]) != 0:
+        return 2
+    if args.preflight:
+        return 0
     try:
         names = origin_tag_names(repo)
         highest = highest_origin(names, f"{row[0]}-v")
@@ -378,6 +442,18 @@ def main(argv=None):
     if status.stdout.strip():
         print("dirty tree: refusing to execute with uncommitted changes", file=sys.stderr)
         return 2
+    try:
+        current_branch = run_step(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    except RuntimeError as e:
+        print(str(e), file=sys.stderr)
+        return 2
+    default_branch = remote_default_branch(repo)
+    if default_branch is None:
+        print("cannot discover remote default branch", file=sys.stderr)
+        return 2
+    if current_branch != default_branch:
+        print(f"refusing to execute: HEAD is on {current_branch}, not remote default branch {default_branch}", file=sys.stderr)
+        return 2
     written = False
     saved_init = None
     saved_test = None
@@ -405,15 +481,20 @@ def main(argv=None):
     try:
         run_step(repo, "add", str(init_path.relative_to(repo)), str(tst_path.relative_to(repo)))
         run_step(repo, "commit", "-q", "-m", f"release({row[0]}): v{format_version(candidate)}")
-        existing = run_step(repo, "tag", "--list", tag)
-        if existing:
-            run_step(repo, "tag", "-d", tag)
+        branch = run_step(repo, "rev-parse", "--abbrev-ref", "HEAD")
+        if branch == "HEAD":
+            raise RuntimeError("detached HEAD: refusing to push a release branch")
+        run_step(repo, "push", "origin", branch)
         run_step(repo, "tag", tag)
         commit_hash = run_step(repo, "rev-parse", "HEAD")
         try:
             run_step(repo, "push", "origin", tag)
         except RuntimeError as e:
             print(f"push failed for tag {tag} at commit {commit_hash}: {e}", file=sys.stderr)
+            return 2
+        remote_sha = remote_tag_commit(repo, tag)
+        if remote_sha != commit_hash:
+            print(f"remote tag {tag} points at {remote_sha or 'nothing'}, expected {commit_hash}", file=sys.stderr)
             return 2
     except RuntimeError as e:
         print(str(e), file=sys.stderr)

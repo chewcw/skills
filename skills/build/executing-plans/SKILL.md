@@ -35,7 +35,7 @@ Read glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get g
 Queue is `work-queue` command. `claim` prints artefact you are about to work from, and
 `next:` names skill to run after this one. Never apply a label by hand.
 
-Run it with uvx first — no local install needed. Verify it with
+Run it with uvx first. Check it with
 `uvx --from chewcw-work-queue@latest work-queue --version`:
 
     uvx --from chewcw-work-queue@latest work-queue docs
@@ -49,9 +49,9 @@ parked, never fixed in this branch.
 
 ### Plan facts
 
-Plan states facts about repo. Another branch can spend number or delete file before Task 1. Re-read them. `subagent-driven-development` runs this step.
+Plan states facts about repo. Another branch can spend number or delete file before Task 1. Re-read them.
 
-Four questions, one command each. Compare every answer with what plan states.
+Four questions, one command each. Compare answers with plan.
 
 ```bash
 git ls-remote --tags origin
@@ -65,7 +65,7 @@ git ls-tree -r --name-only HEAD && git grep -n '<symbol>'
 - Merge state: `base` not ancestor of branch is stale.
 - Files and symbols: path and symbol task names must resolve at HEAD.
 
-Plan states bump kind, not a number. Two cases need this step. Older plan states a number. A release task resolves its number at run time. Re-read tag list before the cut.
+Plan states bump kind, not a number. A release task resolves its number at run time. Re-read the tag list before the cut.
 
 A mismatch splits two ways.
 
@@ -74,8 +74,13 @@ A mismatch splits two ways.
 - Semantic: symbol or interface plan assumes is gone. Stop and report. That
   amendment is a design change, so it belongs to a plan revision.
 
-A spent number is neither. Stop and report it, so the release task can resolve a new one.
-Never retag, delete a tag, or republish. Do not reuse a spent number.
+A spent number is neither. Stop and report it. Never retag, delete a tag, or republish. Do not reuse a spent number.
+
+A release task repeats the remote checks at cut time.
+Executing-plans runs that recheck in its own session.
+With the `release` skill installed, run that skill checker.
+Without that skill, repeat the same remote reads by hand.
+Stop on a spent number or an unlanded commit.
 
 If the plan belongs to an issue (its `00-index.md` has a non-zero `issue:`), claim it before touching code:
 
@@ -104,7 +109,7 @@ git grep -n '<symbol>' -- <path>
 
 Stop on non-empty log until user answers. After classifying drift, post entry naming class=clean with HEAD base when ancestor passes and touched-path log empty.
 
-The ledger is `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`. Write every ledger entry with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir>`. Never create `progress.md` in the plan directory. That directory is the sealed artefact.
+The ledger is `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`. Write every ledger entry with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir>`. Never create `progress.md` in the plan directory.
 
 When every task is done and work is merged or handed off, close the loop:
 
@@ -124,7 +129,7 @@ uvx --from chewcw-work-queue@latest work-queue park --issue <N> --to human:triag
 ```
 
 `kind:bug` when something is wrong, `kind:feature` when the finding names a wanted change.
-The title says what you saw. The label says what it is.
+The title says what you saw. The label says its kind.
 
 The body says what you saw, where, why it is not fixed. Do not write `## Outcome` or `## Boundary`. Those headings make an issue look scoped.
 
@@ -177,7 +182,7 @@ ROOT=$(git rev-parse --show-toplevel)
 ```
 
 `GIT_DIR != GIT_COMMON` is true inside a **submodule**. Before treating
-that as a worktree, verify:
+that as a worktree, check:
 
 ```bash
 git rev-parse --show-superproject-working-tree 2>/dev/null   # any output = submodule, not a worktree
@@ -230,7 +235,7 @@ Put that work under `chore`.
 Worktree placement: `git-worktrees` is the single source of truth. Not found: fallback `.worktrees/<branch-name>`. So
 `feat/answer-reference-links` lives at `.worktrees/feat/answer-reference-links`.
 
-Verify the name before you present it:
+Check the name before you present it:
 
 ```bash
 BRANCH="feat/answer-reference-links"
@@ -257,21 +262,20 @@ feature name.
 git checkout -b <branch-name>
 ```
 
-Uncommitted changes follow you onto the new branch. Report them so nothing
-surprises your human partner at finish time.
+Uncommitted changes follow you onto the new branch. Report them at finish time.
 
 **Option 3 — work in place.** Create nothing. Report the branch you are on and
 that no isolation was added.
 
 Run Steps 2 and 3 of git-worktrees — **Project
 Setup** and **Prove a Clean Baseline** — regardless of which option was chosen.
-Install dependencies and run the project's test suite to verify a clean
+Install dependencies and run the project's test suite to check a clean
 baseline. A dirty baseline makes every later failure ambiguous. If tests fail,
 report the failures and ask whether to proceed.
 
 #### Step 1.4: Restate the Choice
 
-State the decision in the transcript:
+State the decision:
 
 Render the isolation line in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, `none, working in place on <branch>`, or `harness workspace at <root>`. For a worktree, use `git-worktrees` or `.worktrees/<branch-name>`.
 
@@ -300,11 +304,11 @@ For each task:
 
 The plan index Decisions line may name an Accepted ADR. A conflict with that ADR stops the task. A missing ADR file stops the task. Escalate both cases to the human. Edit no ADR file.
 
-### Step 4: Verify and Review
+### Step 4: Check and Review
 
 Before the finish step, two gates run on the branch:
 
-1. **Verification:** Use the `verify-completion` skill (if not installed, run the full suite and re-verify every Deliverable with the same evidence block). It runs
+1. **Verification:** Use the `verify-completion` skill (if not installed, run the full suite and re-check every Deliverable with the same evidence block). It runs
    the full suite on the current tree, re-verifies every plan Deliverable and
    Acceptance statement against a passing test, and reports the evidence
    block. A red suite or an unmatched criterion stops — fix or stop, no
@@ -322,8 +326,8 @@ gates, at whatever scale fits.
 
 After all tasks complete and verified:
 - Announce: "I'm using the finish-branch skill to complete this work."
-- **REQUIRED SUB-SKILL:** Use finish-branch (if not installed, verify tests, present the merge/PR options, and clean up)
-- Follow that skill to verify tests, present options, execute choice
+- **REQUIRED SUB-SKILL:** Use finish-branch (if not installed, check tests, present the merge/PR options, and clean up)
+- Follow that skill to check tests, present options, execute choice
 
 After finish, run one retrospective per plan. The finish skill calls it.
 

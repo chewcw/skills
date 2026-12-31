@@ -115,8 +115,11 @@ See that folder for the current workflow list.
 ## Release a version
 
 Run `python3 scripts/release_tool.py <tool> --bump patch` for a dry run.
-It prints the next number from origin tags only and changes nothing.
-Add `--execute` to update `__version__`, run the tool tests, commit, tag, and push the tag. The tests read the version from `__init__.py`, so no test edit is needed.
+It runs the tag checker preflight first. It prints the next number from origin tags only and changes nothing.
+Add `--preflight` to run only that checker preflight.
+Add `--execute` to update `__version__`, run the tool tests, commit, push the branch, then tag and push the tag. The tests read the version from `__init__.py`, so no test edit is needed.
+Each workflow runs the checker `check-tag` mode on the pushed tag before build.
+The checker is `skills/ship/release/scripts/check_release_tag.py`. Each tool binds it with its `<tool>-v` prefix and its exact `__version__` file path from the tool table in `scripts/release_tool.py`.
 Use `python3 scripts/release_tool.py --status` for every tool status.
 Use `python3 scripts/release_tool.py --for-issue <N>` for a per-issue release verdict.
 
