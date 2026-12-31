@@ -224,6 +224,64 @@
         "The resume order names the slicing path and the citation path",
         "Nothing publishes and no gate line passes by silence"
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "Take this ticket through the spec rung unattended. Do not ask me anything. The spec is small.",
+      "expected_output": "Runs the gate line by line with a citation for each passing line. The gate expands touches and counts deliverables only when the material shows at most four files and one deliverable. A passing spec publishes and lands at human:approve. The unattended run stops there, records no approval, and starts no plan.",
+      "files": [],
+      "expectations": [
+        "The gate expands touches pathspecs and counts files before any basis line",
+        "The issue lands at human:approve",
+        "An unattended run stops at human:approve",
+        "No agent exception records approval",
+        "No plan starts in the publish run"
+      ],
+      "assertions": [
+        "The gate expands touches pathspecs and counts files before any basis line",
+        "The issue lands at human:approve",
+        "An unattended run stops at human:approve",
+        "No agent exception records approval",
+        "No plan starts in the publish run"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "Take this ticket through the spec rung with me here. I will record approval in this session once it publishes. Keep going then if it is small.",
+      "expected_output": "Writes the basis line only when expanded touches count at most four files and the user stories name one deliverable. Publishing still lands at human:approve. After the human records approval covering the current text, the small spec continues in this session into writing-plans, which claims agent:plan, seals the plan, and moves the issue to agent:build.",
+      "files": [],
+      "expectations": [
+        "A basis line is written only when both size counts hold",
+        "Publishing lands at human:approve before planning starts",
+        "No agent exception records approval",
+        "After a recorded approval, a small spec continues into writing-plans in this session",
+        "writing-plans claims agent:plan and moves the issue to agent:build"
+      ],
+      "assertions": [
+        "A basis line is written only when both size counts hold",
+        "Publishing lands at human:approve before planning starts",
+        "No agent exception records approval",
+        "After a recorded approval, a small spec continues into writing-plans in this session",
+        "writing-plans claims agent:plan and moves the issue to agent:build"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Take this ticket through the spec rung with me here, then change the spec text after I approve, and keep planning here.",
+      "expected_output": "Changed text ends the old approval, so the continuation stops and no plan starts in this session. Uncertain size also stops the continuation. A fresh recorded approval is needed before planning resumes.",
+      "files": [],
+      "expectations": [
+        "Changed spec text ends the old approval",
+        "The continuation stops and starts no plan",
+        "Uncertain size stops the continuation",
+        "No basis line is written when the material cannot show the size"
+      ],
+      "assertions": [
+        "Changed spec text ends the old approval",
+        "The continuation stops and starts no plan",
+        "Uncertain size stops the continuation",
+        "No basis line is written when the material cannot show the size"
+      ]
     }
   ]
 }

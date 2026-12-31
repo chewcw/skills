@@ -10,13 +10,13 @@ Message blocks use `skill-msg render <type>` (`render <type> --help` gives value
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
+Every question names one default, marked `[default]` on one option.
 Silence takes it. So does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The last step of the spec rung. `spec-from-issue` turns a ticket into a spec. `grill-to-spec` ends at a spec file. This skill gives that file a ticket. When the spec was settled in chat and no file exists, it writes the file too. It does so with no readback question when all six checks hold.
+The last step of the spec rung. `spec-from-issue` turns a ticket into a spec. `grill-to-spec` ends at a spec file. This skill gives that file a ticket. When the spec was settled in chat and no file exists, it writes the file too.
 
 **Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to human:approve."
 
@@ -50,7 +50,7 @@ FIT: publish — <the spec file, and why it is ready>
 FIT: republish — <the spec file, the issue it names, and the revision statement>
 ```
 
-If the shape is not Publish, say the route in one line and stop. Do not fix a draft or write a spec from here.
+If the shape is not Publish, say the route in one line and stop.
 
 ## The six checks
 
@@ -70,7 +70,7 @@ LOOSE: <check> — <what the chat did not settle>
 ROUTE: grill-to-spec, because <n> of the six checks missed.
 ```
 
-Three gate lines never apply here: the ADR line, the intent revision, and the base commit. Never send a spec back over those three.
+Three gate lines never apply here: the ADR line, the intent revision, and the base commit.
 
 ## Steps
 
@@ -85,7 +85,7 @@ State: `Took <pick> because <reason>. Reply <other option> to change it.` With n
 - Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`, then fill it. Render the issue body with `uvx --from chewcw-artefact@latest artefact format --kind spec --target issue`.
 - The directory is what `uvx --from chewcw-ai-path@latest ai-path specs` prints. The name follows `references/spec-format.md`.
 - The frontmatter records `status: ready`, `gate: passed`, `revision: 1`, `base: $(git rev-parse HEAD)`, and `touches: []` unless the chat named real files.
-- The body holds words the user said. Add no decision of your own.
+- The body holds words the user said.
 
 - **A spec the user named wins.** A path, a file name, a topic. Read it.
 - **Otherwise** use the tool's candidate reader, so the list and the drift rule cannot disagree:
@@ -142,7 +142,7 @@ Default: no new issue and no pick. On silence, stop and wait for the pick.
 
 ### 4. Decide the kind, once
 
-On the chat path, step 1 named the kind from the six checks. The table below is for a file with no kind.
+On the chat path, step 1 named the kind. The table below is for a file with no kind.
 
 `--new` requires exactly one `kind:`. It is a claim about the work, so read it from the spec rather than the first value that fits:
 
@@ -202,7 +202,20 @@ Exit 3 names the missing step and the retry command. Run it. A rerun adopts the 
 
 Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render spec-to-issue-report`, passing `spec_path`, `issue_url` from `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`, `route`, `triage_marker`, `close_out`, and `work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.
 
-Stop. Do not start `writing-plans`, edit code, run tests, or dispatch implementers. Wait for a separate user request.
+Stop here by default.
+Do not start `writing-plans`, edit code, run tests, or dispatch implementers.
+Wait for a separate user request.
+One exception follows a recorded human approval in this session.
+The approval must cover the current spec text.
+Changed text ends the old approval, so stop again.
+Unapproved or uncertain size also stops here.
+Small means one task, one test cycle, at most four touched files, one deliverable, and one gate.
+The spec must carry the basis line in Implementation Decisions.
+`writing-plans` verifies size again at mapping.
+If every check holds, continue here into `writing-plans`.
+It claims `agent:plan`, seals one plan, and moves to `agent:build`.
+Publishing still lands at `human:approve` always.
+No agent exception records approval.
 
 ## When the tracker is not there
 
@@ -217,24 +230,19 @@ Say which of the four is missing. Write nothing pretending otherwise. The spec f
 ## What this skill must not do
 
 - **Write or revise a spec body, except in the chat-settled case**. The body holds only words the user said. Write it only when all six checks hold. A missing section on a file from elsewhere routes back to the owning skill.
-- **Run the readiness gate.** A spec not `ready` is not this skill's input. The gate belongs to `grill-to-spec` and `spec-from-issue`.
 - **Interview.** No Phase A question runs here. For a chat-settled spec, no readback question runs when all six checks hold. For a spec that is written there is nothing to ask apart from which file and which kind.
-- **Publish a spec with `gate: failed`.** A refused draft wears no marker.
 - **Edit the issue body of an existing issue.** The spec is a comment.
 - **Move the rung before publishing.** `human:approve` with no published marker is drift, and `move` refuses it.
-- **Plan or implement in this turn.** Do not start `writing-plans`, edit code, run tests, or dispatch implementers after publishing.
-- **Run a manual triage comment, `move`, or close-out edit after `publish-spec`.** Do not run `uvx --from chewcw-work-queue@latest work-queue comment --issue <n> --body-file <file> --marker triage --dry-run`, `uvx --from chewcw-work-queue@latest work-queue kind --issue <n> --to kind:<value>`, or `uvx --from chewcw-work-queue@latest work-queue priority --issue <n> --to priority:<value>` after it. The old `### 7. Record the triage decision` step and the `priority undecided` parking path are now folded into `publish-spec`.
-- **Send a settled spec back because no file exists.** Writing that file is step 1's job.
+- **Plan or implement in this turn.** Do not start `writing-plans`, edit code, run tests, or dispatch implementers after publishing. Step 7 allows one recorded-approval small-spec continuation.
+- **Run a manual triage comment, `move`, or close-out edit after `publish-spec`.** Do not run `uvx --from chewcw-work-queue@latest work-queue comment --issue <n> --body-file <file> --marker triage --dry-run`, `uvx --from chewcw-work-queue@latest work-queue kind --issue <n> --to kind:<value>`, or `uvx --from chewcw-work-queue@latest work-queue priority --issue <n> --to priority:<value>` after it. The `### 7. Record the triage decision` step and the `priority undecided` path are folded into `publish-spec`.
 - **Use `gh issue edit` or `gh issue create` directly.** The queue owns every label.
 
 ## Red flags
 
-- Asked "which kind?" when the spec says what the work is.
 - Skipped `search` and created an issue for a topic an open one covers.
 - Published a draft, or a spec whose gate failed, because the user was in a hurry.
-- Hand-edited `issue:` after a publish instead of letting `publish-spec` write it.
 - Moved the rung by hand after `publish-spec`.
-- Started `writing-plans` or code in the same turn as publishing.
+- Started `writing-plans` or code in the same turn as publishing without a recorded human approval and a small basis line.
 - Passed `--kind` with `--issue`.
 - Rewrote a section of the spec to make it publishable.
 - Reported done without issue number, spec path, and human approval as next.
@@ -242,4 +250,4 @@ Say which of the four is missing. Write nothing pretending otherwise. The spec f
 
 ## Next skill
 
-- After approval: `writing-plans`, pass the spec file path. It reads the file, not the issue thread. Do not start either in this turn.
+- After approval: `writing-plans`, pass the spec file path. It reads the file, not the issue thread. Do not start either in this turn unless Step 7 holds.

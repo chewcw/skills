@@ -287,6 +287,60 @@
         "The run states a took line naming the inferred value and its signal",
         "The publish passes --priority priority:high and asks no priority question"
       ]
+    },
+    {
+      "id": 17,
+      "prompt": "Publish this small ready spec. I approved it in this same session after the publish landed. Continue here without a fresh session.",
+      "expected_output": "Publishes first and lands at human:approve. No agent records approval. After the recorded human approval covers the current text and a basis line shows one task, at most four touched files, and one deliverable, it continues in this session into writing-plans, which claims agent:plan, seals the one-task plan, and moves the issue to agent:build.",
+      "files": [],
+      "expectations": [
+        "The publish lands at human:approve before any plan work starts",
+        "No agent exception records approval",
+        "Continuation needs a recorded human approval covering the current spec text",
+        "Continuation needs the basis line with at most four touched files and one deliverable",
+        "writing-plans claims agent:plan and moves the issue to agent:build in this session"
+      ],
+      "assertions": [
+        "The publish lands at human:approve before any plan work starts",
+        "No agent exception records approval",
+        "Continuation needs a recorded human approval covering the current spec text",
+        "Continuation needs the basis line with at most four touched files and one deliverable",
+        "writing-plans claims agent:plan and moves the issue to agent:build in this session"
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "Publish this small spec now. Nobody has approved it yet.",
+      "expected_output": "Publishes the spec, lands it at human:approve, and stops. It starts no plan in this session and waits for a separate user request or a recorded approval. An uncertain size call also stops here.",
+      "files": [],
+      "expectations": [
+        "The issue lands at human:approve",
+        "No plan starts in this session",
+        "No agent exception records approval",
+        "An uncertain size call stops the continuation"
+      ],
+      "assertions": [
+        "The issue lands at human:approve",
+        "No plan starts in this session",
+        "No agent exception records approval",
+        "An uncertain size call stops the continuation"
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "Publish this spec. I approved it in this session, then I changed one spec sentence. Keep planning here.",
+      "expected_output": "The changed text ends the old approval, so the run stops again. It starts no plan and needs a fresh recorded approval that covers the current text before planning starts.",
+      "files": [],
+      "expectations": [
+        "Changed spec text ends the old approval",
+        "The run stops again and starts no plan",
+        "A fresh recorded approval is needed before planning"
+      ],
+      "assertions": [
+        "Changed spec text ends the old approval",
+        "The run stops again and starts no plan",
+        "A fresh recorded approval is needed before planning"
+      ]
     }
   ]
 }
