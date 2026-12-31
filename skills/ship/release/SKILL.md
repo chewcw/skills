@@ -28,15 +28,13 @@ Default is stop. A release needs the request in this session.
 
 ## The order that does not change
 
-The sequence is fixed because each step is hard to undo and easy to verify.
-
 ```
 1. Preconditions    the tree is what you think it is
 2. Rollback plan    written before anything changes
 3. Version + tag    the artefact gets a name
 4. Publish          the artefact leaves the machine
 5. Deploy           the artefact reaches an environment
-6. Verify           the environment says it is healthy
+6. Check            the environment says it is healthy
 7. Record           what shipped, where, and how to undo it
 ```
 
@@ -57,8 +55,7 @@ Stop on the first failure. Do not proceed on a warning.
   is the last place a Critical finding is cheap to catch.
 - **The target environment is named.** "Staging" and "production" differ.
   Never infer it from the branch name.
-- **You are on the right commit.** `git rev-parse HEAD` and the tag's target
-  agree before the push, not after.
+- **You are on the right commit.** The tag target must equal HEAD before the push.
 
 ## 2. Rollback plan, written first
 
@@ -80,9 +77,9 @@ deploy. "Roll-forward only" written after the fact is not a plan.
 
 ## 3. Version and tag
 
-Take the version scheme from the repo, never invent one. Look for, in order: a
-`version` field, a `VERSION` file, an existing tag series (`git tag -l | sort -V |
-tail`), a `CHANGELOG.md` heading.
+Take the version scheme from the repo. Never invent one.
+Version numbers come from remote tags only. Never read the local tag list for a number.
+The scheme may declare its version in a file. It may also derive its version from the tag.
 
 Pick patch, minor, or major by what changed, and say which and why in one line:
 
@@ -90,21 +87,22 @@ Pick patch, minor, or major by what changed, and say which and why in one line:
 - **minor** — a new command, flag, option, or behaviour callers can rely on
 - **major** — a break: a dropped or renamed public name, a changed default
 
-Example: renaming a skill whose callers work is a **minor**. Removing a
-command would be a **major**.
-
-Then, and only then:
+Run the checker in `scripts/check_release_tag.py` before you cut.
+Preflight runs at once before the tag. Check-tag runs on the pushed tag before publish.
 
 ```bash
-git tag -a <name> -m "<summary>"
-git rev-parse --short <name>^{commit}   # must equal HEAD
+python3 scripts/check_release_tag.py --repo . --tag-prefix <prefix> --version-file-pattern <pattern> --preflight --bump <kind>
+python3 scripts/check_release_tag.py --repo . --tag-prefix <prefix> --version-file-pattern <pattern> --check-tag <tag>
+python3 scripts/check_release_tag.py --repo . --tag-prefix <prefix> --derived-version --check-tag <tag>
 ```
 
-**Tag after the version is written in one place, not before.** A tag on a commit
-whose version field says something else ships an artefact that lies.
-
-Push the tag only when the publish step needs it. A pushed tag in a repo with a
-release workflow is itself a deploy.
+Bind the project with one tag prefix and one version binding.
+A tag is cut only from a commit already on the remote default branch.
+Push the tag once. Read it back from the remote.
+Never move a pushed tag. Never delete one. Never force-push one.
+If the checker skill is not installed, repeat the same remote reads by hand.
+The checker tests live in `scripts/test_check_release_tag.py` beside it.
+Run them with `python3 scripts/test_check_release_tag.py`.
 
 ## 4. Publish
 
@@ -114,8 +112,6 @@ The artefact, to its registry. Bothered only if the project has one.
 - Dry-run where supported, and read the dry-run output, not just the exit code.
 - One artefact per release. Two publishes of the same version is a re-tag, and
   most registries refuse it — so the version was wrong at step 3.
-
-A publish is not rollbackable on most registries. That is why step 2 came first.
 
 ## 5. Deploy and roll out
 
@@ -133,7 +129,7 @@ with no window is unwatched.
 Watch the metric this release could move, not a dashboard.
 `references/rollout-gates.md` has window lengths and abort conditions.
 
-## 6. Verify the live thing
+## 6. Check the live thing
 
 - The deployed version reports the version you tagged. Ask the artefact, not the
   pipeline.
@@ -154,7 +150,7 @@ Requires `uvx --from chewcw-artefact@latest artefact`.
 
 Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind release-notes --target file`. Fill it. Its headings are Rollback plan, What shipped, Observation window, and Surprises. The rollback table comes from Step 2 in the skeleton. Store the filled file where this step stores it today.
 
-The file carries version, tag, target environment, and commit. What shipped, one line per user-visible change. The rollback plan from Step 2, verbatim. The observation window and what the metrics did. Anything that surprised you.
+The file carries version, tag, target environment, and commit. What shipped, one line per user-visible change. The rollback plan from Step 2, verbatim. The observation window and what the metrics did.
 
 The file opens with version, tag, environment, and commit lines.
 
@@ -190,7 +186,6 @@ Before reporting the release done:
 - [ ] The target environment was named by a human, not inferred.
 - [ ] The rollback plan has all three answers, or "roll-forward only" is stated
       with the forward fix and a verified backup.
-- [ ] The version was written in one place before the tag.
 - [ ] The tag's target commit equals the verified commit.
 - [ ] The dry-run or registry output was read, not just the exit code.
 - [ ] Every rollout stage had its observation window, and the metric was read.
