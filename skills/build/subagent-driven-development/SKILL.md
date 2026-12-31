@@ -8,13 +8,13 @@ compatibility: Requires work-queue and ai-path and artefact via uvx. Run with uv
 
 ## Defaults
 
-Each question names one `[default]`. Silence takes it. State choice and why in one line. Gates default to no. Defaults never publish, delete, tag, merge, or rewrite shared history. Close issues only after landing evidence passes.
+Each question names one `[default]`. Silence takes it. Gates default to no. Defaults never publish, delete, tag, merge, or rewrite shared history. Close issues only after landing evidence passes.
 
-Run one task at time. Use fresh implementer and different reviewer per task. End with one whole-branch review.
+Run one task at a time with a fresh implementer and a different reviewer.
 
 Narrate one line between tool calls. Do not pause for approval. Stop only for unresolved BLOCKED, blocking ambiguity, or completed work. Never ask "Should I continue" or write progress summaries.
 
-Read project glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Name its path in implementer brief so tasks use preferred terms. If glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write glossary here.
+Read project glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. If glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write glossary here.
 
 ## Entry gate
 
@@ -61,7 +61,7 @@ Moved to references/task-loop.md.
 
 Moved to references/task-loop.md. Requires `executing-plans` Steps 1.0 through 1.4 verbatim.
 
-Gate: do not run `scripts/sdd-workspace`, check ledger, read the plan, scan, or run `task-brief` until `Isolated:` exists. Only `issue:` for Claim first may precede it. Never start on `main`, `master`, or `develop` without human consent.
+Gate: do not run `scripts/sdd-workspace`, check ledger, read the plan, scan, or run `task-brief` until `Isolated:` exists. Never start on `main`, `master`, or `develop` without human consent.
 
 ### Step 1: Plan scratch dir and ledger
 
@@ -69,13 +69,13 @@ Run `scripts/sdd-workspace PLAN_DIR`. Resolves through `uvx --from chewcw-ai-pat
 
 Use `<scratch-dir>/progress.md` for ledger. Never create `progress.md` in plan directory. Never read or write another plan's directory. Never add ai-path dirs to `.gitignore`.
 
-Read first line. Keep only if it names this plan. Resume at first task without `Task <N>: complete`. If last line names a fix round, resume at the next round. Leave another plan's ledger and stray `$(uvx --from chewcw-ai-path@latest ai-path sdd)/progress.md` in place.
+Read first line. Keep only if it names this plan. Resume at first task without `Task <N>: complete`. If last line names a fix round, resume at the next round.
 
 Start ledger with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir> --init --isolation "<mode>"`. Add `--claim-issue <n> --artefact <path>` for a non-zero issue. Copy claim path from output. A resumed ledger without Line 3 stops dispatch until the claim runs.
 
 Before Task 1, run `uvx --from chewcw-artefact@latest artefact plan verify <plan-dir>`. On failure, follow re-read, re-review, and re-seal steps it prints.
 
-After compaction, trust ledger and `git log`. `git clean -fdx` destroys scratch.
+After compaction, trust ledger and `git log`.
 
 Before each dispatch, snapshot: `cp -a "$(dirname "$(uvx --from chewcw-ai-path@latest ai-path plans)")" "/tmp/ai-<plan-name>"`. After report, restore missing files.
 
@@ -90,9 +90,14 @@ No default changes a governing rule mid-build.
 
 Before first dispatch, run the plan facts step from `executing-plans`. Without `executing-plans`, run `git ls-remote --tags origin` and the registry read. Record one ledger line for it with `uvx --from chewcw-artefact@latest artefact plan progress`. Amend a mechanical mismatch in the task brief. Stop on a semantic one because it needs plan revision.
 
+A release task repeats those checks at cut time, in its brief.
+Without `executing-plans`, recheck at cut time, not only before dispatch.
+With the `release` skill installed, the runner runs that skill checker.
+Without that skill, repeat the same remote reads by hand and stop on a spent number or unlanded commit.
+
 ## Model Selection
 
-Moved to references/task-loop.md. Always name model.
+Moved to references/task-loop.md.
 
 Smoke-test each model before Task 1 with same dispatch shape and a long first prompt. Use most capable model for final review. Rounds 4 and 5 use a stronger model.
 
@@ -108,7 +113,7 @@ Gate: transcript must contain `Isolated:`. A non-zero issue requires ledger Line
 
 Name project context, brief, earlier interfaces, ADR path, ambiguity resolution, `task-N-report.md`, and `task-N-stream.md`. Exact values belong only in brief. Never make implementer read whole plan.
 
-The implementer writes both files in scratch. An external runner uses same dispatch shape. It does not replace the report file or the stream file. Do not move these artifacts to `/tmp`. Implementers never create, accept, or edit an ADR. A missing or conflicting ADR blocks the controller. Never dispatch in parallel.
+The implementer writes both files in scratch. An external runner uses same dispatch shape. It does not replace the report file or the stream file. Do not move these artifacts to `/tmp`. Implementers never create, accept, or edit an ADR. A missing or conflicting ADR blocks the controller.
 
 ### 2. Handle the report
 
