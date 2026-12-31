@@ -58,7 +58,11 @@ The Revisions table columns are Rev, Date, Base, What changed. Rows stay newest 
 - **Implementation Decisions.** Modules built or modified. Interfaces changed. Architectural decisions. Schema changes. API contracts. Specific interactions. Cite each architectural decision by its ADR id when one governs it. Add one line on what the decision means for this feature. Do not copy the ADR rationale into the spec. For each dev tool this spec changes, record the bump kind: patch, minor, or major. Write one line per tool. Patch covers a fix, a message, or a doc change. Minor covers a new command, a flag, or behaviour that callers depend on. Major covers a break, such as a removed or renamed public name or a changed default. No file paths, no code snippets. Exception: a prototype snippet that pins a decision better than prose can. Inline it and trim to the decision.
 - **Seams.** Where the feature is tested, at the highest existing seam that works. New seams get one line of justification. Fewer is better.
 - **Testing Decisions.** What makes a good test here: external behaviour only, not implementation detail. Which modules get tests. The existing test that serves as prior art. Commands to run them.
-- **Out of Scope.** What this deliberately does not do.
+- **Out of Scope.** What this deliberately does not do. The section must hold content. A blank section fails spec validation. An empty bullet alone fails too.
+  - With nothing excluded, write one line. The sample wording is: `- Nothing is excluded.`
+  - A bullet may carry one tag. `never: <concept> — <reason>` marks a settled rejection. `later: <concept> — <reason>` marks wanted work deferred past this spec.
+  - A tagged bullet needs the em dash. Both sides of the dash need text. A tagged bullet with no reason fails spec validation.
+  - An untagged bullet is legal. It marks a boundary for this spec only.
 - **Further Notes.** Anything else the implementer needs. Open risks, order hints, links. When the spec was published: the issue number, and the command that moves the issue once the plan exists.
 - **Revisions.** Newest first. One row per revision bump.
 
