@@ -116,9 +116,9 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
    uvx --from chewcw-work-queue@latest work-queue publish-spec --spec "$spec" --topic <topic> --issue <n>
    ```
 
-   `publish-spec` records `issue:` and `spec_in:`, fills labels, posts the triage marker, moves to `agent:plan`, appends the close-out line, and prints the report. Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render spec-from-issue-report`, passing `spec_path`, `issue_url` from `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`, and `work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`. Next skill: `writing-plans`.
+   `publish-spec` records `issue:` and `spec_in:`, fills labels, posts the triage marker, moves to `human:approve`, appends the close-out line, and prints the report. Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render spec-from-issue-report`, passing `spec_path`, `issue_url` from `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`, and `work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`. Next: human approval, then writing-plans.
 
-   The claimed priority label sources the `agent:plan` move. A missing priority refusal predates publication. An unattended run parks at `human:triage` with reason `priority undecided`. It publishes no new agent rung issue then.
+   The claimed priority label sources the `human:approve` move. A missing priority refusal predates publication. An unattended run parks at `human:triage` with reason `priority undecided`. It publishes no new agent rung issue then.
 
 ## Re-entering a draft
 
@@ -152,10 +152,10 @@ First the human comments answers. Then move to `agent:spec`. Then run this skill
 - **Infer a gate line from plausibility.** "It is probably small enough" is not a citation.
 - **Redesign.** The scope ticket settled the boundary. The intent settled the shape. A better idea is a note in `## Further Notes`. It matters only as a new ticket.
 - **Treat a spec file's presence as proof the rung is done.** A `ready` spec that names this issue is done. Report it. A `draft` or `needs-triage` spec is a failed run. Re-enter it per *Re-entering a draft*. Never move it to `agent:plan` on its body alone.
-- **Publish a failed draft.** The `<!-- spec: -->` marker makes an issue look specced. `move --to agent:plan` looks for it. A failed draft stays local and records its failing line.
+- **Publish a failed draft.** The `<!-- spec: -->` marker makes an issue look specced. `approve-spec` looks for it. A failed draft stays local and records its failing line.
 - **Flip `status: ready` to get past a refusal.** If `move` refuses the file, the file is wrong. Fix the line, or park with it.
 - **Work the queue with no tracker.** `claim` and `move` exit 2 with no `gh` or no GitHub. Write the spec with `status: local-only`. Report the path. Say the rung stays put. Stop. See `uvx --from chewcw-work-queue@latest work-queue docs` → No tracker.
 
 ## Next skill
 
-- If the gate passes and the move succeeds: `writing-plans` - pass the spec file path.
+- If publishing succeeds: human approval first, then writing-plans. Pass the spec file path to `writing-plans` then.

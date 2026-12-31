@@ -485,7 +485,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
     "spec-to-issue": {
         "SKILL.md": [
             "### 7. Record the triage decision",
-            "<!-- triage: route=agent:plan | reject=- -->",
+            "<!-- triage: route=human:approve | reject=- -->",
             "uvx --from chewcw-work-queue@latest work-queue comment --issue <n> --body-file <file> --marker triage --dry-run",
             "uvx --from chewcw-work-queue@latest work-queue kind --issue <n> --to kind:<value>",
             "uvx --from chewcw-work-queue@latest work-queue priority --issue <n> --to priority:<value>",
