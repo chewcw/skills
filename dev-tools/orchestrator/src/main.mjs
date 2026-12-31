@@ -90,11 +90,15 @@ async function main() {
     sessionDirFor: (runId) => join(dirname(storePath), "sessions", runId),
   });
 
-  const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const readLine = {
+    [Symbol.asyncIterator]() {
+      return createInterface({ input: process.stdin, crlfDelay: Infinity })[Symbol.asyncIterator]();
+    },
+  };
   const loop = createLoop({
     core,
     humanChannel,
-    readLine: rl,
+    readLine,
     writeLine,
     plansDir: join(process.cwd(), ".ai", "plans"),
     sddDir: join(process.cwd(), ".ai", "sdd"),
