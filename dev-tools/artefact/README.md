@@ -37,7 +37,7 @@ One command, no install:
     artefact plan progress --plan DIR --report --task N
     artefact proof run [--plan DIR] [--name LABEL] -- <command>
     artefact proof run --spec FILE [--plan DIR]
-    artefact proof require [--plan DIR]
+    artefact proof require [--plan DIR] [--spec FILE]
     artefact hooks install [--force]
     artefact spec check FILE [--outside-reason TEXT]
     artefact spec drift FILE [--plan-index FILE] [--target REF]

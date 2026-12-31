@@ -56,6 +56,12 @@ def _criteria_path(plan_dir):
     return paths.sdd_dir(plan_dir.name) / "criteria.json"
 
 
+def _criteria_rerun_form(plan_target, spec):
+    if plan_target:
+        return f"artefact proof run --plan {plan_target} --spec {spec}"
+    return f"artefact proof run --spec {spec}"
+
+
 def _plan_dir_or_none(target):
     if target is None:
         return None
@@ -152,7 +158,7 @@ def run_criteria(plan: str | None, spec: str) -> int:
     return 1 if any(entry["exit_code"] != 0 for entry in results) else 0
 
 
-def require(plan: str | None) -> int:
+def _require_suite(plan: str | None) -> int:
     plan_dir = _plan_dir_or_none(plan)
     if plan_dir is None and plan is not None:
         return 1
@@ -173,13 +179,69 @@ def require(plan: str | None) -> int:
     if data.get("exit_code") != 0:
         print(f"error: proof receipt failed: command exited {data.get('exit_code')}: {receipt}; run: {rerun}", file=sys.stderr)
         return 1
-    current = fingerprint(root, exclude=(receipt,))
+    current = fingerprint(root, exclude=(receipt, _criteria_path(plan_dir)))
     recorded = data.get("fingerprint", "")
     if current != recorded:
         print(f"error: proof receipt stale: tree changed since {recorded[:12]} (now {current[:12]}): {receipt}; run: {rerun}", file=sys.stderr)
         return 1
     print(f"proof ok: {current[:12]}")
     return 0
+
+
+def _require_criteria(plan_target, spec) -> int:
+    plan_dir = _plan_dir_or_none(plan_target)
+    if plan_dir is None and plan_target is not None:
+        return 1
+    spec_path = Path(spec)
+    if not spec_path.is_file():
+        print(f"error: spec file not found: {spec}", file=sys.stderr)
+        return 1
+    receipt = _criteria_path(plan_dir)
+    rerun = _criteria_rerun_form(plan_target, spec)
+    if not receipt.exists():
+        print(f"error: criteria receipt missing: {receipt}; run: {rerun}", file=sys.stderr)
+        return 1
+    try:
+        data = json.loads(receipt.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"error: criteria receipt malformed: {receipt}: {error}; run: {rerun}", file=sys.stderr)
+        return 1
+    stored: dict[str, dict] = {}
+    for entry in data.get("criteria", []):
+        for cid in entry.get("ids", []):
+            stored[cid] = entry
+    manual_now = []
+    for item in parse_criteria(spec_path.read_text()):
+        if item["manual"]:
+            manual_now.append(item["id"])
+            continue
+        entry = stored.get(item["id"])
+        if entry is None:
+            print(f"error: criterion {item['id']} receipt missing: {receipt}; run: {rerun}", file=sys.stderr)
+            return 1
+        if entry.get("command") != item["command"]:
+            print(f"error: criterion {item['id']} mismatched: spec command changed since {receipt}; run: {rerun}", file=sys.stderr)
+            return 1
+        if entry.get("exit_code") != 0:
+            print(f"error: criterion {item['id']} failed: command exited {entry.get('exit_code')}: {receipt}; run: {rerun}", file=sys.stderr)
+            return 1
+    root = paths.repo_root()
+    current = fingerprint(root, exclude=(receipt, _receipt_path(plan_dir)))
+    if current != data.get("fingerprint", ""):
+        print(f"error: criteria receipt stale: tree changed since {data.get('fingerprint', '')[:12]} (now {current[:12]}): {receipt}; run: {rerun}", file=sys.stderr)
+        return 1
+    for cid in manual_now:
+        print(f"manual: {cid} (not machine-proven)")
+    print(f"proof ok: {current[:12]}")
+    return 0
+
+
+def require(plan: str | None, spec: str | None = None) -> int:
+    if _require_suite(plan) != 0:
+        return 1
+    if spec is None:
+        return 0
+    return _require_criteria(plan, spec)
 
 
 def _rerun_form(plan_target, command):

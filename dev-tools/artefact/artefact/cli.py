@@ -52,6 +52,7 @@ def main(argv=None):
     proof_run_p.add_argument("command", nargs=argparse.REMAINDER)
     proof_req_p = proof_sub.add_parser("require")
     proof_req_p.add_argument("--plan", default=None)
+    proof_req_p.add_argument("--spec", default=None)
     hooks_p = sub.add_parser("hooks")
     hooks_sub = hooks_p.add_subparsers(dest="action")
     hooks_sub.required = True
@@ -113,7 +114,7 @@ def main(argv=None):
                 return proof.run_criteria(args.plan, args.spec)
             return proof.run(args.plan, args.name, args.command)
         if args.group == "proof" and args.action == "require":
-            return proof.require(args.plan)
+            return proof.require(args.plan, args.spec)
         if args.group == "hooks" and args.action == "install":
             return hooks.install(args.force)
         if args.group == "spec" and args.action == "check":

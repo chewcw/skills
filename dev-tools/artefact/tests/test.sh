@@ -422,6 +422,58 @@ check "missing spec run exits 1" "$code" "1"
 contains "spec file not found" "$err" "missing spec names the file"
 
 repo; git config user.email t@example.com; git config user.name t; git commit --allow-empty -q -m init
+echo a > tracked.txt; git add tracked.txt; git commit -q -m add
+mkdir -p .ai/specs
+cat > .ai/specs/s.md <<'MD'
+---
+topic: demo
+status: ready
+gate: passed
+repo: o/r
+issue: 0
+revision: 1
+base: abc1234
+touches: []
+---
+## Success Criteria
+- SC-1: first claim. Proof: `true`
+- SC-3: manual claim. Proof: manual — checked by eye. Recorded: the issue.
+- SC-4: failing claim. Proof: `false`
+MD
+run proof run -- true
+run proof run --spec .ai/specs/s.md
+run proof require
+check "suite-only require not staled by criteria receipt" "$code" "0"
+run proof require --spec .ai/specs/s.md
+check "failed criteria require exits 1" "$code" "1"
+contains "failed" "$err" "require names failed criterion"
+contains "artefact proof run --spec .ai/specs/s.md" "$err" "require names criteria rerun"
+sed -i 's|Proof: `false`|Proof: `true`|' .ai/specs/s.md
+run proof run -- true
+run proof require --spec .ai/specs/s.md
+check "edited command require exits 1" "$code" "1"
+contains "mismatched" "$err" "require names mismatched command"
+sed -i 's|- SC-4: failing claim. Proof: `true`|- SC-4: passing claim. Proof: `true`|' .ai/specs/s.md
+run proof run --spec .ai/specs/s.md
+run proof run -- true
+run proof require --spec .ai/specs/s.md
+check "passing criteria require exits 0" "$code" "0"
+contains "SC-3" "$out" "require lists manual criterion"
+contains "not machine-proven" "$out" "require marks manual criterion"
+echo b > tracked.txt
+run proof run -- true
+run proof require --spec .ai/specs/s.md
+check "edited tree require exits 1" "$code" "1"
+contains "stale" "$err" "require names stale receipt"
+contains "criteria receipt stale" "$err" "require names criteria stale receipt"
+git checkout -- tracked.txt
+run proof run -- true
+rm -f .ai/sdd/_proof/criteria.json
+run proof require --spec .ai/specs/s.md
+check "missing criteria require exits 1" "$code" "1"
+contains "missing" "$err" "require names missing criteria receipt"
+
+repo; git config user.email t@example.com; git config user.name t; git commit --allow-empty -q -m init
 export PATH="$here/../bin:$PATH"
 run hooks install
 check "hooks install exits 0" "$code" "0"
