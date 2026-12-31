@@ -232,13 +232,16 @@ export function createCore(options) {
   async function envelopeLoop(id) {
     while (true) {
       const record = runs.get(id);
-      let raw;
+      let read;
       try {
-        raw = await runtime.waitForEnvelope(record.worker.address);
+        read = await runtime.waitForEnvelope(record.worker.address, record.cursor ?? 0);
       } catch (err) {
         await markAwaitingHuman(record, `${id} wait failed: ${err.message}`);
         return;
       }
+      record.cursor = read.cursor;
+      await save(record);
+      const raw = read.raw;
       const task = (async () => {
         const took = takeEnvelope(raw);
         if (!took) {

@@ -159,3 +159,14 @@ test("pending human question is stored unanswered before the answer is delivered
   assert.equal(stored[0].source, "human");
   assert.equal(stored[0].sent, true);
 });
+test("a progress envelope advances the stored cursor", async () => {
+  const runtime = new FakeRuntime();
+  const store = new MemoryStore();
+  const { core } = makeCore({ runtime, store });
+  const run = await core.submit({ kind: "task", issue: null, text: "work", skill: null, ledgerExecution: null });
+  await core.settle();
+  runtime.pushEnvelope(run.worker.address, ["To: t0", "Subject: s", "Kind: progress", "", "Halfway.", "", "Next step: continue", "Detail: ", "END-OF-ENVELOPE"].join("\n"));
+  await core.settle();
+  assert.equal(core.getRun(run.id).cursor > 0, true);
+  assert.equal((await store.getRun(run.id)).cursor, core.getRun(run.id).cursor);
+});
