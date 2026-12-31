@@ -78,3 +78,46 @@ test("an unchanged probe sets possibly stuck and a changed fact clears it", asyn
     ["run-1-p1", true, false], ["run-1-p2", false, true], ["run-1-p3", true, false],
   ]);
 });
+
+const progressBlock = ["To: t0", "Subject: s", "Kind: progress", "", "Halfway.", "", "Next step: continue", "Detail: ", "END-OF-ENVELOPE"].join("\n");
+
+test("a fresh progress envelope clears possibly stuck and resets the probe interval", async () => {
+  const clock = makeClock();
+  const { core, runtime, store } = makeCore(clock);
+  const run = await core.submit({ kind: "task", issue: null, text: "work", skill: null, ledgerExecution: null });
+  await core.settle();
+  runtime.setFacts(run.worker.address, factA);
+  runtime.setFacts(run.worker.address, factA);
+  clock.advance(1000);
+  await core.settle();
+  clock.advance(1000);
+  await core.settle();
+  assert.equal(core.getRun(run.id).possiblyStuck, true);
+  clock.advance(500);
+  runtime.pushEnvelope(run.worker.address, progressBlock);
+  await core.settle();
+  const fresh = core.getRun(run.id);
+  assert.deepEqual([fresh.possiblyStuck, fresh.probeFact, fresh.lastFactAt], [false, null, 2500]);
+  clock.advance(500);
+  await core.settle();
+  assert.equal(store.listProbes().length, 2);
+  clock.advance(500);
+  await core.settle();
+  assert.equal(store.listProbes().length, 3);
+});
+
+test("probe ids continue from stored probes after reconcile", async () => {
+  const clock = makeClock();
+  const store = new MemoryStore();
+  const worker = { runId: "run-r", machine: "local", address: "t1", folder: "/repo", sessionDir: "/tmp/s", sessionId: "run-r" };
+  await store.createRun({ id: "run-r", kind: "task", issue: null, text: "work", skill: null, label: null, status: "running", worker, workerHistory: [], createdSeq: 1, ledgerExecution: null, cursor: 0, lastFactAt: 0, probeFact: null, possiblyStuck: false });
+  await store.appendProbe({ id: "run-r-p4", runId: "run-r", workerAddress: "t1", fact: "gone||", changed: true, possiblyStuck: false, at: 0 });
+  const runtime = new FakeRuntime();
+  const { core } = makeCore(clock, { store, runtime });
+  await core.reconcile();
+  await core.settle();
+  runtime.setFacts("t1", factA);
+  clock.advance(1000);
+  await core.settle();
+  assert.equal(store.listProbes().at(-1).id, "run-r-p5");
+});

@@ -268,6 +268,13 @@ export function createCore(options) {
     await startRun(record);
   }
 
+  function markFresh(record) {
+    record.lastFactAt = now();
+    record.possiblyStuck = false;
+    record.probeFact = null;
+    if (record.status === "running") scheduleProbe(record.id);
+  }
+
   async function handleEnvelope(record, envelope) {
     if (envelope.kind === "decision-required" || envelope.kind === "blocked") {
       await handleQuestion(record, envelope);
@@ -275,6 +282,7 @@ export function createCore(options) {
     }
     if (envelope.kind === "progress") {
       log(`${record.id} progress: ${envelope.progress}`);
+      await save(record);
       return true;
     }
     if (envelope.kind === "done" && record.kind === "issue") {
@@ -304,6 +312,7 @@ export function createCore(options) {
       return false;
     }
     log(`${record.id} envelope: ${parsed.envelope.kind}`);
+    markFresh(record);
     return handleEnvelope(record, parsed.envelope);
   }
 
@@ -353,6 +362,7 @@ export function createCore(options) {
   async function reconcile() {
     const storedRuns = await store.listRuns();
     const storedQuestions = await store.listQuestions();
+    const storedProbes = await store.listProbes();
     runs.clear();
     nextSeq = 0;
     for (const stored of storedRuns) {
@@ -377,6 +387,11 @@ export function createCore(options) {
       if (!questionsByRun.has(question.runId)) questionsByRun.set(question.runId, []);
       questionsByRun.get(question.runId).push(question);
     }
+    probeCounts.clear();
+    for (const stored of storedProbes) {
+      const prev = probeCounts.get(stored.runId) ?? 0;
+      probeCounts.set(stored.runId, Math.max(prev, suffixOf(stored.id, "-p")));
+    }
     const ordered = [...runs.values()].sort((a, b) => a.createdSeq - b.createdSeq);
     for (const record of ordered) {
       if (record.status === "terminal" || record.status === "awaiting-human") {
@@ -392,6 +407,7 @@ export function createCore(options) {
         : { live: false, state: null, turn: null };
       if (record.worker && facts.live) {
         log(`${record.id} recovered: ${record.status} reattached ${record.worker.address}`);
+        if (record.status === "running") scheduleProbe(record.id);
       } else if (record.worker) {
         await resumeRun(record);
         log(`${record.id} recovered: ${record.status} resumed ${record.worker?.address ?? "none"}`);
