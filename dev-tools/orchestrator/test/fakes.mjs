@@ -72,8 +72,7 @@ export class FakeRuntime {
 
 export class MemoryStore {
   constructor() {
-    this.runs = new Map();
-    this.questions = new Map();
+    this.runs = new Map(); this.questions = new Map(); this.probes = new Map();
   }
 
   async createRun(record) {
@@ -92,6 +91,20 @@ export class MemoryStore {
     return [...this.questions.values()]
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .map((question) => structuredClone(question));
+  }
+
+  async appendProbe(probe) {
+    this.probes.set(probe.id, structuredClone(probe));
+  }
+
+  listProbes() {
+    const order = (a, b) => {
+      if (a.runId !== b.runId) return a.runId < b.runId ? -1 : 1;
+      const an = Number(/-p(\d+)$/.exec(a.id)?.[1] ?? 0);
+      const bn = Number(/-p(\d+)$/.exec(b.id)?.[1] ?? 0);
+      return an - bn;
+    };
+    return [...this.probes.values()].sort(order).map((probe) => structuredClone(probe));
   }
 
   async getRun(id) {
