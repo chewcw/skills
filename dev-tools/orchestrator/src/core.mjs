@@ -85,7 +85,7 @@ export function createCore(options) {
     }
     record.worker = worker;
     await save(record);
-    void envelopeLoop(record.id);
+    if (!startOptions.deferLoop) void envelopeLoop(record.id);
   }
 
   async function pump() {
@@ -230,6 +230,21 @@ export function createCore(options) {
     return true;
   }
 
+  async function handleRaw(record, raw) {
+    const took = takeEnvelope(raw);
+    if (!took) {
+      await markAwaitingHuman(record, `${record.id} parse failed: missing END-OF-ENVELOPE`);
+      return false;
+    }
+    const parsed = parseEnvelope(took.block);
+    if (!parsed.ok) {
+      await markAwaitingHuman(record, `${record.id} parse failed: ${parsed.error}`);
+      return false;
+    }
+    log(`${record.id} envelope: ${parsed.envelope.kind}`);
+    return handleEnvelope(record, parsed.envelope);
+  }
+
   async function envelopeLoop(id) {
     while (true) {
       const record = runs.get(id);
@@ -243,29 +258,16 @@ export function createCore(options) {
       record.cursor = read.cursor;
       await save(record);
       const raw = read.raw;
-      const task = (async () => {
-        const took = takeEnvelope(raw);
-        if (!took) {
-          await markAwaitingHuman(record, `${id} parse failed: missing END-OF-ENVELOPE`);
-          return false;
-        }
-        const parsed = parseEnvelope(took.block);
-        if (!parsed.ok) {
-          await markAwaitingHuman(record, `${id} parse failed: ${parsed.error}`);
-          return false;
-        }
-        log(`${id} envelope: ${parsed.envelope.kind}`);
-        return handleEnvelope(record, parsed.envelope);
-      })();
+      const task = handleRaw(record, raw);
       processing.add(task);
+      const done = () => processing.delete(task);
+      task.then(done, done);
       let cont;
       try {
         cont = await task;
       } catch (err) {
         await markAwaitingHuman(record, `${id} envelope failed: ${err.message}`);
         return;
-      } finally {
-        processing.delete(task);
       }
       if (!cont) return;
     }
@@ -283,7 +285,7 @@ export function createCore(options) {
 
   async function resumeRun(record) {
     const folder = record.worker ? record.worker.folder : null;
-    await startRun(record, { folder });
+    await startRun(record, { folder, deferLoop: true });
   }
 
   async function reconcile() {
@@ -346,6 +348,18 @@ export function createCore(options) {
           .sort((a, b) => suffixOf(a.id, "-q") - suffixOf(b.id, "-q"))
           .at(-1);
         if (pending) reaskQuestion(record, pending);
+      }
+      if (record.worker && (record.status === "running" || record.status === "stopped")) {
+        const read = await runtime.unreadEnvelope(record.worker.address, record.cursor ?? 0);
+        if (read) {
+          record.cursor = read.cursor;
+          await save(record);
+          const unreadTask = handleRaw(record, read.raw).catch((err) =>
+            markAwaitingHuman(record, `${record.id} envelope failed: ${err.message}`),
+          );
+          trackTask(unreadTask);
+        }
+        void envelopeLoop(record.id);
       }
     }
     await pump();

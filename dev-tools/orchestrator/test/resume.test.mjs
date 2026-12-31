@@ -74,3 +74,18 @@ test("a resumed task run starts with its stored text and skill", async () => {
   assert.match(runtime.starts[0].taskText, /^Task: fix the flaky test$/m);
   assert.match(runtime.starts[0].taskText, /^Expected end state: done$/m);
 });
+
+test("an unread reply after the stored cursor is handled on reconcile with no new output", async () => {
+  const store = new MemoryStore();
+  const worker = { runId: "run-r", machine: "local", address: "t2", folder: "/repo", sessionDir: "/tmp/s", sessionId: "run-r" };
+  await store.createRun(runRecord("run-r", { worker, cursor: 0 }));
+  const runtime = new FakeRuntime();
+  runtime.pushEnvelope("t2", ["To: t0", "Subject: s", "Kind: progress", "", "Halfway.", "", "Next step: continue", "Detail: ", "END-OF-ENVELOPE"].join("\n"));
+  const { core, logs } = makeCore({ store, runtime });
+  await core.reconcile();
+  await core.settle();
+  assert.equal(core.getRun("run-r").cursor > 0, true);
+  assert.equal(runtime.log.filter((entry) => entry === "unreadEnvelope:t2").length, 1);
+  assert.equal(logs.some((line) => line.includes("progress: Halfway.")), true);
+  assert.equal(runtime.sends.length, 0);
+});
