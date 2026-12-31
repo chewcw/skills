@@ -419,7 +419,9 @@ def cmd_reconcile(args, dry):
             print(message)
             labels.apply_queue_label(issue, "human:triage", dry)
             continue
-        if int(issue) in at_plan and commands.approval_state(path, int(issue))[0]:
+        if commands.approval_state(path, int(issue))[0]:
+            if int(issue) not in at_plan:
+                labels.apply_queue_label(issue, "agent:plan", dry)
             continue
         if int(issue) in at_approve:
             continue

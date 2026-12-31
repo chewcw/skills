@@ -4946,6 +4946,11 @@ rm .ai/specs/driftone.md
 "$queue" reconcile >/dev/null 2>&1
 has "agent:plan" "$(labels_of_issue 2)" "reconcile keeps an approved plan rung after spec loss"
 check "reconcile recovered the spec file" "$(ls .ai/specs/*.md | wc -l | tr -d ' ')" "1"
+jq '.issues[1].labels = ["agent:spec","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+no_approval_comments=$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | contains("no valid human approval"))] | length' "$FAKEGH_STATE")
+"$queue" reconcile >/dev/null 2>&1
+has "agent:plan" "$(labels_of_issue 2)" "reconcile routes an approved spec at agent:spec to agent:plan"
+check "reconcile posts no no-approval comment for an approved spec" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | contains("no valid human approval"))] | length' "$FAKEGH_STATE")" "$no_approval_comments"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
