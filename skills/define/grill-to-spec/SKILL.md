@@ -1,6 +1,6 @@
 ---
 name: grill-to-spec
-description: Interview the user, then write a spec. It grills in two phases. The first phase settles the intent, one question at a time. The second runs a design frontier in rounds. It turns the settled understanding into a dated design file in the specs directory, and stops there. The `spec-to-issue` skill files that file and moves the issue to `agent:plan`. Use it when the user says "grill me", "interview me", "stress-test this", or "spec this out", "brainstorming". Use it also when the user gives a vague feature ask with no plan yet.
+description: Interview the user, then write a spec. It grills in two phases. The first phase settles the intent, one question at a time. The second runs a design frontier in rounds. It turns the settled understanding into a dated design file in the specs directory, and stops there. The `spec-to-issue` skill files that file and moves the issue to `human:approve`. Use it when the user says "grill me", "interview me", "stress-test this", or "spec this out", "brainstorming". Use it also when the user gives a vague feature ask with no plan yet.
 disable-model-invocation: true
 compatibility: Requires work-queue and ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
@@ -395,7 +395,7 @@ Write no implementation code in this phase.
 
    In transcribed mode, one missing line that only the user can answer gets one question. Then run the gate again. Two or more missing lines mean the conversation did not settle the spec. Write the draft with `gate: failed` and route to the full path.
 
-7. **Stop at the file.** This skill does not publish. It runs no `publish-spec` and no move to `agent:plan`. The file is the deliverable, and `spec-to-issue` files it.
+7. **Stop at the file.** This skill does not publish. It runs no `publish-spec` and no move to `human:approve`. The file is the deliverable, and `spec-to-issue` files it.
 
    One move is allowed, and only on the miss path. When the run started from a ticket and a gate line missed, park the ticket so the claim is released:
 
@@ -442,13 +442,13 @@ A spec still being questioned in the last round is an output. A green label on o
 
 ### Publishing
 
-Not this skill's step. `spec-to-issue` runs the search, picks the shape, sets the kind, publishes, and moves the rung to `agent:plan`. Its `SKILL.md` holds that contract.
+Not this skill's step. `spec-to-issue` runs the search, picks the shape, sets the kind, publishes, and moves the rung to `human:approve`. Its `SKILL.md` holds that contract.
 
 This skill's job ends when the file says `status: ready` and `gate: passed`. A file that stops is a finished spec waiting for its ticket. It is not drift.
 
 ### Handoff
 
-The next step is `spec-to-issue`, on the file written. That skill publishes the file and moves the rung. After it, `writing-plans` reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `uvx --from chewcw-ai-path@latest ai-path plans`.
+The next step is `spec-to-issue`, on the file written. That skill publishes the file and moves the rung to `human:approve`. After it, `writing-plans` reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `uvx --from chewcw-ai-path@latest ai-path plans`.
 
 The `## Further Notes` close-out command runs `move --to agent:build` with the sealed plan. Whichever skill publishes writes it. A spec this skill wrote gets it from `spec-to-issue`. Drift is detected centrally by `uvx --from chewcw-work-queue@latest work-queue verify`, not by a per-skill scan.
 

@@ -47,9 +47,9 @@ for a truly small project, but it is presented and approved.
      reports it as an unpublished spec forever.
    - **A ticket wanted.** Hand the confirmed design to `spec-to-issue`, which
      publishes it, records the number in the file, and moves the issue to
-     `agent:plan`. If that skill is not installed, run
+     `human:approve`. If that skill is not installed, run
      `uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --new --kind <kind> --priority priority:<value>`.
-     The command publishes, records the issue number, posts the triage marker, moves the issue to `agent:plan`, and appends the close-out line.
+     The command publishes, records the issue number, posts the triage marker, moves the issue to `human:approve`, and appends the close-out line.
 
 ## Assessing scope first
 
