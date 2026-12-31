@@ -579,6 +579,42 @@ check "a duplicate writes no file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" 
 "$queue" close --issue 6 --reason wontfix --concept dry-run-only --note "x" --dry-run >/dev/null 2>&1
 check "a dry run writes no file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "1"
 
+echo "record-out-of-scope writes never lines"
+newrepo; seed; "$queue" init >/dev/null
+cat > .ai/specs/route-test.md <<'EOF'
+---
+topic: route-test
+issue: 419
+---
+
+## Out of Scope
+
+- never: Widget caching — cache stampedes users
+- later: Widget caching — a ttl flag comes later
+- some boundary for this spec only
+EOF
+out=$("$queue" record-out-of-scope --spec .ai/specs/route-test.md --dry-run 2>&1); check "writer dry run exits 0" "$?" "0"
+check "writer dry run writes no file" "$(ls .ai/out-of-scope 2>/dev/null | wc -l | tr -d ' ')" "0"
+"$queue" record-out-of-scope --spec .ai/specs/route-test.md >/dev/null 2>&1; check "writer exits 0" "$?" "0"
+check "writer makes one concept file" "$(ls .ai/out-of-scope | tr '\n' ' ')" "widget-caching.md "
+contains "Rejected on" "$(cat .ai/out-of-scope/widget-caching.md)" "the file matches the rejection shape"
+contains "- #419:" "$(cat .ai/out-of-scope/widget-caching.md)" "the entry cites the spec issue"
+contains "cache stampedes users" "$(cat .ai/out-of-scope/widget-caching.md)" "the reason is recorded"
+check "one entry only" "$(grep -c '^- #' .ai/out-of-scope/widget-caching.md)" "1"
+"$queue" record-out-of-scope --spec .ai/specs/route-test.md >/dev/null 2>&1; check "writer repeat exits 0" "$?" "0"
+check "repeat writes no duplicate" "$(grep -c '^- #' .ai/out-of-scope/widget-caching.md)" "1"
+printf '%s\n' '---' 'topic: route-test-two' 'issue: 420' '---' '' '## Out of Scope' '' '- never: Widget Caching — a second reason' > .ai/specs/route-test-two.md
+"$queue" record-out-of-scope --spec .ai/specs/route-test-two.md >/dev/null 2>&1; check "second spec exits 0" "$?" "0"
+check "two specs share one file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "1"
+check "two entries in the shared file" "$(grep -c '^- #' .ai/out-of-scope/widget-caching.md)" "2"
+printf '%s\n' '---' 'topic: route-test-bad' 'issue: 421' '---' '' '## Out of Scope' '' '- never: Broken Concept' > .ai/specs/route-test-bad.md
+out=$("$queue" record-out-of-scope --spec .ai/specs/route-test-bad.md 2>&1); check "malformed never exits 1" "$?" "1"
+contains "malformed never:" "$out" "the refusal names the malformed bullet"
+check "malformed never writes no file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "1"
+printf '%s\n' '---' 'topic: route-test-none' 'issue: none' '---' '' '## Out of Scope' '' '- never: Orphan Concept — no ticket owns it' > .ai/specs/route-test-none.md
+"$queue" record-out-of-scope --spec .ai/specs/route-test-none.md >/dev/null 2>&1; check "issue none spec exits 0" "$?" "0"
+contains "- route-test-none.md:" "$(cat .ai/out-of-scope/orphan-concept.md)" "issue none cites the file name"
+
 echo "T19 deferred leaves a label that the icebox lists"
 newrepo; seed; "$queue" init >/dev/null
 "$queue" close --issue 4 --reason deferred --note "after the transports land" >/dev/null 2>&1
