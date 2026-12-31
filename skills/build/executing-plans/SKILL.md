@@ -35,7 +35,7 @@ Read glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get g
 Queue is `work-queue` command. `claim` prints artefact you are about to work from, and
 `next:` names skill to run after this one. Never apply a label by hand.
 
-Run it with uvx first — no local install needed. Check it with
+Run it with uvx first. Check it with
 `uvx --from chewcw-work-queue@latest work-queue --version`:
 
     uvx --from chewcw-work-queue@latest work-queue docs
@@ -51,7 +51,7 @@ parked, never fixed in this branch.
 
 Plan states facts about repo. Another branch can spend number or delete file before Task 1. Re-read them.
 
-Four questions, one command each. Compare every answer with what plan states.
+Four questions, one command each. Compare answers with plan.
 
 ```bash
 git ls-remote --tags origin
@@ -74,7 +74,7 @@ A mismatch splits two ways.
 - Semantic: symbol or interface plan assumes is gone. Stop and report. That
   amendment is a design change, so it belongs to a plan revision.
 
-A spent number is neither. Stop and report it. Never retag or republish. Do not reuse a spent number.
+A spent number is neither. Stop and report it. Never retag, delete a tag, or republish. Do not reuse a spent number.
 
 A release task repeats the remote checks at cut time.
 Executing-plans runs that recheck in its own session.
@@ -111,6 +111,8 @@ Stop on non-empty log until user answers. After classifying drift, post entry na
 
 The ledger is `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`. Write every ledger entry with `uvx --from chewcw-artefact@latest artefact plan progress --plan <plan-dir>`. Never create `progress.md` in the plan directory.
 
+When every task is done and work is merged or handed off, close the loop:
+
 ```bash
 uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done
 ```
@@ -127,7 +129,7 @@ uvx --from chewcw-work-queue@latest work-queue park --issue <N> --to human:triag
 ```
 
 `kind:bug` when something is wrong, `kind:feature` when the finding names a wanted change.
-The title says what you saw. The label says what it is.
+The title says what you saw. The label says its kind.
 
 The body says what you saw, where, why it is not fixed. Do not write `## Outcome` or `## Boundary`. Those headings make an issue look scoped.
 
@@ -260,8 +262,7 @@ feature name.
 git checkout -b <branch-name>
 ```
 
-Uncommitted changes follow you onto the new branch. Report them so nothing
-surprises your human partner at finish time.
+Uncommitted changes follow you onto the new branch. Report them at finish time.
 
 **Option 3 — work in place.** Create nothing. Report the branch you are on and
 that no isolation was added.
@@ -274,7 +275,7 @@ report the failures and ask whether to proceed.
 
 #### Step 1.4: Restate the Choice
 
-State the decision in the transcript:
+State the decision:
 
 Render the isolation line in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render executing-plans-isolated-line`, passing `isolation` as one of `worktree at <path>`, `new branch <branch-name> in place`, `none, working in place on <branch>`, or `harness workspace at <root>`. For a worktree, use `git-worktrees` or `.worktrees/<branch-name>`.
 

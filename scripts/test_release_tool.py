@@ -185,6 +185,10 @@ def main():
             mod.print_plan(fake_row, "patch", (1, 2, 3), (1, 2, 4), False)
         plan_out = buf.getvalue()
         check("version file path comes only from the table row", vf_ok and "custom/pkg/__init__.py" in version_err and "  custom/pkg/__init__.py\n" in plan_out and "dev-tools/ai-path/other_pkg/__init__.py" not in version_err + plan_out, f"vf_ok={vf_ok} err={version_err} plan={plan_out}")
+        ann, _ = base_repo(tmp, "ann")
+        must(ann, "tag", "-a", "ai-path-v9.9.9", "-m", "release")
+        must(ann, "push", "-q", "origin", "ai-path-v9.9.9")
+        check("remote tag readback peels an annotated tag to its commit", mod.remote_tag_commit(ann, "ai-path-v9.9.9") == head(ann), git(ann, "ls-remote", "origin", "refs/tags/ai-path-v9.9.9").stdout + head(ann))
         failing, _ = base_repo(tmp, "testfail", passing=False)
         fhead = head(failing)
         fin_before = (Path(failing) / "dev-tools/ai-path/ai_path/__init__.py").read_bytes()
@@ -267,6 +271,12 @@ def main():
         must(other, "add", "-A"); must(other, "commit", "-q", "-m", "other work"); must(other, "push", "-q", "origin", "main")
         r = run_tool(pushee, "ai-path", "--bump", "patch", "--execute")
         check("a refused branch push exits 2 with no tag created or pushed", r.returncode == 2 and git(pushee, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "" and not origin_has(pushee, "ai-path-v1.2.4"), r.stdout + r.stderr)
+        must(pushee, "checkout", "-q", "-b", "feature-x")
+        feat_init = init_text(pushee)
+        feat_head = head(pushee)
+        r = run_tool(pushee, "ai-path", "--bump", "patch", "--execute")
+        check("execute on a non-default branch refuses before any write", r.returncode == 2 and "not remote default branch main" in r.stderr and init_text(pushee) == feat_init and head(pushee) == feat_head and git(pushee, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "" and not origin_has(pushee, "ai-path-v1.2.4"), r.stdout + r.stderr)
+        must(pushee, "checkout", "-q", "main")
         wf_root = HERE.parent / ".github" / "workflows"
         bindings = {
             "ai-path": ("ai-path-v", "dev-tools/ai-path/ai_path/__init__.py"),
@@ -277,8 +287,11 @@ def main():
         }
         for tool_name, (prefix, pattern) in bindings.items():
             wf_text = (wf_root / f"release-{tool_name}.yml").read_text()
-            needle = f"check_release_tag.py --repo . --tag-prefix {prefix} --version-file-pattern {pattern} --check-tag"
-            check(f"{tool_name} workflow runs check-tag before build", needle in wf_text and wf_text.index(needle) < wf_text.index("- name: build"), wf_text)
+            needle = f'check_release_tag.py" --repo . --tag-prefix {prefix} --version-file-pattern {pattern} --check-tag' 
+            build_pos = wf_text.find("- name: build")
+            check(f"{tool_name} workflow runs check-tag before build", needle in wf_text and build_pos >= 0 and wf_text.index(needle) < build_pos, wf_text)
+            check(f"{tool_name} workflow passes the tag through env quoted", "TAG: ${{ github.ref_name }}" in wf_text and '--check-tag "$TAG"' in wf_text and "--check-tag ${{ github.ref_name }}" not in wf_text, wf_text)
+            check(f"{tool_name} workflow runs the checker from the default branch tree", 'git show "refs/remotes/origin/$default_branch:skills/ship/release/scripts/check_release_tag.py"' in wf_text and "python3 skills/ship/release/scripts/check_release_tag.py" not in wf_text, wf_text)
         gate_text = (wf_root / "gate.yml").read_text()
         check("gate runs the checker tests", "python3 skills/ship/release/scripts/test_check_release_tag.py" in gate_text, gate_text)
         check("gate runs the release tool tests", "python3 scripts/test_release_tool.py" in gate_text, gate_text)

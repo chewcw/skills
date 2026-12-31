@@ -16,7 +16,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - name: check release tag
-        run: python3 skills/ship/release/scripts/check_release_tag.py --repo . --tag-prefix skill-msg-v --version-file-pattern dev-tools/skill-msg/skill_msg/__init__.py --check-tag ${{ github.ref_name }}
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          default_branch=$(git ls-remote --symref origin HEAD | awk '/^ref:/ {sub("refs/heads/", "", $2); print $2; exit}')
+          git fetch --quiet origin "+refs/heads/$default_branch:refs/remotes/origin/$default_branch"
+          git show "refs/remotes/origin/$default_branch:skills/ship/release/scripts/check_release_tag.py" > "$RUNNER_TEMP/check_release_tag.py"
+          python3 "$RUNNER_TEMP/check_release_tag.py" --repo . --tag-prefix skill-msg-v --version-file-pattern dev-tools/skill-msg/skill_msg/__init__.py --check-tag "$TAG"
       - name: build
         working-directory: dev-tools
         run: uv build --package chewcw-skill-msg --out-dir dist

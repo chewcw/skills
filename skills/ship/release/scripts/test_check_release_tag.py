@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Behaviour tests for check_release_tag.py. Run: python3 test_check_release_tag.py"""
 from __future__ import annotations
-import subprocess, sys, tempfile
+import os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CHECKER = HERE / "check_release_tag.py"
@@ -65,10 +65,22 @@ def main():
         w = make(tmp, "localweird"); must(w, "tag", "tool-vnext"); r = pre(w)
         check("non-numeric local tag still counts as local-only", r.returncode == 1 and "leg=local-only-tag" in r.stderr, r.stdout + r.stderr)
         w = make(tmp, "missing"); r = run(w, "--tag-prefix", "tool-v", "--version-file-pattern", "nope.toml", "--preflight", "--bump", "patch")
-        check("missing version source fails its leg", r.returncode == 1 and "leg=version-source" in r.stderr, r.stdout + r.stderr)
+        check("missing version source fails its leg", r.returncode == 1 and "leg=version-source" in r.stderr and "subject=tool-v1.2.3" in r.stderr, r.stdout + r.stderr)
         w = make(tmp, "ambig", kind="manifest"); p = Path(w) / "sub/pyproject.toml"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text('version = "1.2.3"\n'); commit_all(w, "nested"); must(w, "push", "-q", "origin", "main")
         r = pre(w, "manifest")
-        check("ambiguous version source fails its leg", r.returncode == 1 and "leg=version-source" in r.stderr, r.stdout + r.stderr)
+        check("ambiguous version source fails its leg", r.returncode == 1 and "leg=version-source" in r.stderr and "subject=tool-v1.2.3" in r.stderr and "pyproject.toml" in r.stderr, r.stdout + r.stderr)
+        w = make(tmp, "dbfail")
+        must(Path(tmp) / "dbfail-origin.git", "symbolic-ref", "HEAD", "refs/heads/absent")
+        r = pre(w)
+        check("undiscoverable default branch fails its leg", r.returncode == 1 and "leg=default-branch" in r.stderr, r.stdout + r.stderr)
+        w = make(tmp, "taglistfail")
+        shim = Path(tmp) / "gitshim"; shim.mkdir()
+        real_git = shutil.which("git")
+        (shim / "git").write_text(f"#!/usr/bin/env python3\nimport subprocess, sys\nargs = sys.argv[1:]\nif args[-2:] == ['tag', '--list']:\n    print('shim tag list failure', file=sys.stderr); sys.exit(3)\nsys.exit(subprocess.run([{real_git!r}] + args).returncode)\n")
+        (shim / "git").chmod(0o755)
+        env = {**os.environ, "PATH": str(shim) + os.pathsep + os.environ["PATH"]}
+        r = subprocess.run([sys.executable, str(CHECKER), "--repo", str(w), "--tag-prefix", "tool-v", "--version-file-pattern", PATTERNS["python"], "--preflight", "--bump", "patch"], capture_output=True, text=True, env=env)
+        check("a failed local tag listing fails the local-only leg", r.returncode == 1 and "leg=local-only-tag" in r.stderr, r.stdout + r.stderr)
         w = make(tmp, "args")
         r = run(w, "--tag-prefix", "tool-v", "--derived-version", "--version-file-pattern", "VERSION", "--preflight", "--bump", "patch")
         check("two version bindings exit 2", r.returncode == 2, r.stdout + r.stderr)

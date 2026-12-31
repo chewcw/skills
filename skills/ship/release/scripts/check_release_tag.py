@@ -39,13 +39,13 @@ def fetch_branch(repo, branch, prefix):
     ref = gout(repo, "rev-parse", f"refs/remotes/origin/{branch}")
     if not ref: raise Fail("default-branch", branch, "missing after fetch")
     return ref
-def version_at(repo, ref, pattern):
+def version_at(repo, ref, pattern, subject):
     r = git(repo, "ls-tree", "-r", "--name-only", ref)
     if r.returncode: raise Fail("version-source", pattern, "ls-tree failed")
     hits = [p for p in r.stdout.splitlines() if fnmatch.fnmatch(p, pattern) or fnmatch.fnmatch(p, "*/" + pattern)]
-    if len(hits) != 1: raise Fail("version-source", pattern, f"matched {len(hits)} files at {ref}")
+    if len(hits) != 1: raise Fail("version-source", subject, f"pattern {pattern} matched {len(hits)} files at {ref}")
     s = git(repo, "show", f"{ref}:{hits[0]}"); m = TRE.search(s.stdout) if s.returncode == 0 else None
-    if not m: raise Fail("version-source", hits[0], "no dotted version token")
+    if not m: raise Fail("version-source", subject, f"no dotted version token in {hits[0]}")
     return pv(m.group(0))
 def highest(names, prefix):
     best = None
@@ -58,9 +58,11 @@ def preflight(a):
     names = remote_tags(a.repo, a.tag_prefix); top = highest(names, a.tag_prefix)
     if a.derived_version: print(f"skip leg=version-equality binding={a.tag_prefix} reason=derived-version")
     elif top is not None:
-        d = version_at(a.repo, ref, a.version_file_pattern)
+        d = version_at(a.repo, ref, a.version_file_pattern, a.tag_prefix + fv(top))
         if d != top: raise Fail("version-equality", a.tag_prefix + fv(top), f"declared {fv(d)} at origin/{branch} != highest remote {fv(top)}")
-    extra = sorted(t for t in (gout(a.repo, "tag", "--list") or "").splitlines() if t.startswith(a.tag_prefix) and t not in names)
+    lt = git(a.repo, "tag", "--list")
+    if lt.returncode: raise Fail("local-only-tag", a.tag_prefix, lt.stderr.strip() or "tag --list failed")
+    extra = sorted(t for t in lt.stdout.splitlines() if t.startswith(a.tag_prefix) and t not in names)
     if extra: raise Fail("local-only-tag", extra[0], f"local-only tag {extra[0]} absent from remote")
     cand = a.tag_prefix + fv(bump(top or (0, 0, 0), a.bump))
     if cand in names: raise Fail("candidate-exists", cand, f"candidate {cand} already on remote")
@@ -76,7 +78,7 @@ def check_tag(a):
     if ver is None: raise Fail("tag-version", tag, f"tag suffix after {a.tag_prefix} is not a dotted version")
     if a.derived_version: print(f"skip leg=version-match binding={a.tag_prefix} reason=derived-version")
     else:
-        d = version_at(a.repo, commit, a.version_file_pattern)
+        d = version_at(a.repo, commit, a.version_file_pattern, tag)
         if d != ver: raise Fail("version-match", tag, f"declared {fv(d)} at tagged commit != tag {fv(ver)}")
     if git(a.repo, "merge-base", "--is-ancestor", commit, ref).returncode: raise Fail("ancestry", tag, f"tagged commit {commit} not ancestor of origin/{branch}")
     print(f"OK check-tag binding={a.tag_prefix} tag={tag} commit={commit} branch={branch}"); return 0

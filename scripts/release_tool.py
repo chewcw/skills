@@ -79,6 +79,40 @@ def highest_origin(names, prefix):
     return best
 
 
+def remote_default_branch(repo):
+    r = subprocess.run(
+        ["git", "-C", str(repo), "ls-remote", "--symref", "origin", "HEAD"],
+        capture_output=True, text=True,
+    )
+    if r.returncode != 0:
+        return None
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[0] == "ref:" and parts[1].startswith("refs/heads/"):
+            return parts[1][len("refs/heads/"):]
+    return None
+
+
+def remote_tag_commit(repo, tag):
+    r = subprocess.run(
+        ["git", "-C", str(repo), "ls-remote", "origin", f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}"],
+        capture_output=True, text=True,
+    )
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip() or "git ls-remote failed")
+    direct = ""
+    peeled = ""
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        if parts[1].endswith("^{}"):
+            peeled = parts[0]
+        elif parts[1] == f"refs/tags/{tag}":
+            direct = parts[0]
+    return peeled or direct
+
+
 def ensure_candidate_not_on_origin(candidate_tag, origin_names):
     if candidate_tag in origin_names:
         raise ValueError(f"candidate tag already exists on origin: {candidate_tag}")
@@ -408,6 +442,18 @@ def main(argv=None):
     if status.stdout.strip():
         print("dirty tree: refusing to execute with uncommitted changes", file=sys.stderr)
         return 2
+    try:
+        current_branch = run_step(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    except RuntimeError as e:
+        print(str(e), file=sys.stderr)
+        return 2
+    default_branch = remote_default_branch(repo)
+    if default_branch is None:
+        print("cannot discover remote default branch", file=sys.stderr)
+        return 2
+    if current_branch != default_branch:
+        print(f"refusing to execute: HEAD is on {current_branch}, not remote default branch {default_branch}", file=sys.stderr)
+        return 2
     written = False
     saved_init = None
     saved_test = None
@@ -446,8 +492,7 @@ def main(argv=None):
         except RuntimeError as e:
             print(f"push failed for tag {tag} at commit {commit_hash}: {e}", file=sys.stderr)
             return 2
-        remote = run_step(repo, "ls-remote", "origin", f"refs/tags/{tag}").split()
-        remote_sha = remote[0] if remote else ""
+        remote_sha = remote_tag_commit(repo, tag)
         if remote_sha != commit_hash:
             print(f"remote tag {tag} points at {remote_sha or 'nothing'}, expected {commit_hash}", file=sys.stderr)
             return 2
