@@ -152,12 +152,12 @@ def findings():
             continue
         if int(issue) not in open_numbers:
             continue
-        if int(issue) not in at_plan:
+        if int(issue) not in at_plan and int(issue) not in at_build:
             continue
         if not gates.gate_passed(path):
             continue
         if not commands.approval_state(path, int(issue))[0]:
-            out.append(("V19", issue, f"spec {path} is ready at agent:plan with no valid approval"))
+            out.append(("V19", issue, f"spec {path} is ready at agent:plan or agent:build with no valid approval"))
 
     for issue, path, status in artefacts.spec_index():
         if status != "ready":

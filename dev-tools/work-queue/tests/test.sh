@@ -376,7 +376,9 @@ work_of agent:plan 5 plan
 mkdir -p .ai/plans/2026-01-01-build3
 printf -- '---\nissue: 3\n---\n\n# plan\n' > .ai/plans/2026-01-01-build3/00-index.md
 (cd .ai/plans/2026-01-01-build3 && sha256sum 00-index.md > SEAL.sha256)
+printf -- '---\ntopic: blocked-slice\nstatus: ready\ngate: passed\nissue: 3\n---\n\n## Problem Statement\nx\n' > .ai/specs/blocked-slice.md
 marker_on 3 '<!-- spec: blocked-slice -->'
+approval_on 3 .ai/specs/blocked-slice.md
 work_of agent:build 3 build
 work_of human:triage 4 triage
 work_of human:info 6 info
@@ -413,6 +415,7 @@ mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
 marker_on 2 '<!-- spec: t -->'
+approval_on 2 .ai/specs/t.md
 "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
 check "move to agent:build" "$?" "0"
 out=$("$queue" verify 2>&1)
@@ -993,6 +996,7 @@ newrepo; seed; "$queue" init >/dev/null
 "$queue" kind --issue 2 --to kind:feature >/dev/null 2>&1
 printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/t.md
 marker_on 2 '<!-- spec: t -->'
+approval_on 2 .ai/specs/t.md
 "$queue" move --issue 2 --to agent:plan --spec .ai/specs/t.md >/dev/null 2>&1
 mkdir -p .ai/plans/2026-02-02-y
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-02-02-y/00-index.md
@@ -1046,7 +1050,9 @@ newrepo; seed; "$queue" init >/dev/null
 mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 5\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+printf -- '---\ntopic: built\nstatus: ready\ngate: passed\nissue: 5\n---\n\n## Problem Statement\nx\n' > .ai/specs/built.md
 marker_on 5 '<!-- spec: built -->'
+approval_on 5 .ai/specs/built.md
 jq '(.issues[] | select(.number==5) | .labels) += ["agent:build"]' \
   "$FAKEGH_STATE" > "$FAKEGH_STATE.tmp" && mv "$FAKEGH_STATE.tmp" "$FAKEGH_STATE"
 claim_clean "$queue" claim --stage agent:build --issue 5 >/dev/null 2>&1
@@ -3318,7 +3324,9 @@ printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .project = {"items": {"2": {"item_id": "PVTI_2", "status": "Agent: Plan", "estimate": 3, "release": "2026-01-15", "assignees": []}}}' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 proj() { QUEUE_TRACKER=github-project QUEUE_PROJECT_OWNER=example-org QUEUE_PROJECT_NUMBER=7 FAKEGH_SCOPES="repo,project" "$@"; }
 board_field() { jq -r --argjson n "$1" --arg f "$2" '.project.items[$n | tostring] | .[$f] // empty | tostring' "$FAKEGH_STATE"; }
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
 marker_on 2 '<!-- spec: two-transports -->'
+approval_on 2 .ai/specs/two.md
 proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
 check "project move exits 0" "$?" "0"
 check "board status follows the move" "$(board_field 2 status)" "Agent: Build"
@@ -3326,6 +3334,7 @@ check "estimate stays untouched" "$(board_field 2 estimate)" "3"
 proj "$queue" claim --stage agent:build --issue 2 >/dev/null 2>&1
 check "project claim exits 0" "$?" "0"
 check "board assignee follows the claim" "$(board_field 2 assignees)" '["chew-test"]'
+rm .ai/specs/two.md
 before=$(jq -c .project "$FAKEGH_STATE")
 proj "$queue" move --issue 2 --to agent:spec --dry-run >/dev/null 2>&1
 check "dry move exits 0" "$?" "0"
@@ -3372,7 +3381,9 @@ jq '.project = {"id": "PVT_real_99", "items": {}}' "$FAKEGH_STATE" > "$tmp/state
 mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
 marker_on 2 '<!-- spec: two-transports -->'
+approval_on 2 .ai/specs/two.md
 proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md >/dev/null 2>&1
 check "project move exits 0" "$?" "0"
 check "addItem used the real project id" "$(jq -r '.project.mutations[0].projectId' "$FAKEGH_STATE")" "PVT_real_99"
@@ -3406,7 +3417,9 @@ newrepo; seed; "$queue" init >/dev/null
 mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
 marker_on 2 '<!-- spec: two-transports -->'
+approval_on 2 .ai/specs/two.md
 out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-x/00-index.md 2>&1)
 check "agent:build repair exits 3" "$?" "3"
 contains "work-queue move --issue 2 --to agent:build --plan " "$out" "agent:build repair carries the plan index"
@@ -3420,7 +3433,9 @@ newrepo; seed; "$queue" init >/dev/null
 mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
 marker_on 2 '<!-- spec: two-transports -->'
+approval_on 2 .ai/specs/two.md
 jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" claim --stage agent:build --issue 2 2>&1)
 check "claim repair exits 3" "$?" "3"
@@ -3435,7 +3450,9 @@ newrepo; seed; "$queue" init >/dev/null
 mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
 marker_on 2 '<!-- spec: two-transports -->'
+approval_on 2 .ai/specs/two.md
 jq '.project = {"id": "PVT_1", "items": {}, "fields": [{"id": "PVTF_status", "name": "Status", "options": [{"id": "opt_build", "name": "Agent: Build"}]}]} | .issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 out=$(proj "$queue" claim --stage agent:build --issue 2 2>&1)
 check "missing Assignees field claim exits 0" "$?" "0"
@@ -3511,6 +3528,7 @@ printf -- '---\ntopic: t\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Probl
 printf -- '---\nissue: 2\n---\n\n# plan\n' > docs/plans/x/INDEX.md
 (cd docs/plans/x && sha256sum INDEX.md > SEAL.txt)
 marker_on 2 '<!-- spec: t -->'
+approval_on 2 docs/specs/t.md
 export QUEUE_SPECS_DIR=docs/specs QUEUE_PLANS_DIR=docs/plans QUEUE_PLAN_INDEX=INDEX.md QUEUE_SEAL_FILE=SEAL.txt
 proj "$queue" move --issue 2 --to agent:plan --spec docs/specs/t.md >/dev/null 2>&1
 out=$(FAKEGH_FAIL_PROJECT=1 proj "$queue" move --issue 2 --to agent:build --plan docs/plans/x/INDEX.md 2>&1)
@@ -3564,7 +3582,9 @@ jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKE
 mkdir -p .ai/plans/2026-01-01-x
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
 (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
 marker_on 2 '<!-- spec: two-transports -->'
+approval_on 2 .ai/specs/two.md
 check "no board item exists before the claim" "$(jq '.project.items | length' "$FAKEGH_STATE" 2>/dev/null || echo 0)" "0"
 rm -f "$tmp/gh.log"
 out=$(FAKEGH_LOG="$tmp/gh.log" proj "$queue" claim --stage agent:build --issue 2 2>&1)
@@ -3900,7 +3920,9 @@ build_claim_fixture() {
   mkdir -p .ai/plans/2026-01-01-x
   printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-x/00-index.md
   (cd .ai/plans/2026-01-01-x && sha256sum 00-index.md > SEAL.sha256)
+  printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
   marker_on 2 '<!-- spec: two-transports -->'
+  approval_on 2 .ai/specs/two.md
   jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 }
 
@@ -4336,6 +4358,8 @@ marker_on 2 '<!-- spec: two-transports -->
 
 ## Problem Statement
 x'
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/two.md
+approval_on 2 .ai/specs/two.md
 out=$(claim_clean "$queue" claim --stage agent:build --issue 2 2>&1); check "claim with marker and seal exits 0" "$?" "0"
 printf '# changed\n' >> .ai/plans/2026-01-01-b/00-index.md
 out=$(claim_clean "$queue" claim --stage agent:build --issue 2 2>&1); check "claim with a broken seal exits 1" "$?" "1"
@@ -4360,6 +4384,7 @@ out=$("$queue" publish-spec --spec .ai/specs/repeat.md --new --kind kind:feature
 contains "already names issue 20" "$out" "the refusal names the owning issue"
 printf -- '---\ntopic: twox\nstatus: ready\ngate: passed\nissue: 2\n---\n\n## Problem Statement\nx\n' > .ai/specs/twox.md
 out=$("$queue" publish-spec --spec .ai/specs/twox.md --issue 2 2>&1); check "issue publish exits 0" "$?" "0"
+"$queue" approve-spec --issue 2 --spec .ai/specs/twox.md >/dev/null 2>&1
 mkdir -p .ai/plans/2026-01-01-b
 printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-b/00-index.md
 (cd .ai/plans/2026-01-01-b && sha256sum 00-index.md > SEAL.sha256)
@@ -4990,6 +5015,27 @@ no_approval_comments=$(jq -r '.issues[] | select(.number==2) | [.comments[] | se
 "$queue" reconcile >/dev/null 2>&1
 has "agent:plan" "$(labels_of_issue 2)" "reconcile routes an approved spec at agent:spec to agent:plan"
 check "reconcile posts no no-approval comment for an approved spec" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | contains("no valid human approval"))] | length' "$FAKEGH_STATE")" "$no_approval_comments"
+
+echo "build gates require current approval"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: appr\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nx\n' > .ai/specs/appr.md
+"$queue" publish-spec --spec .ai/specs/appr.md --issue 2 >/dev/null 2>&1
+mkdir -p .ai/plans/2026-01-01-buildgate
+printf -- '---\nissue: 2\n---\n\n# plan\n' > .ai/plans/2026-01-01-buildgate/00-index.md
+(cd .ai/plans/2026-01-01-buildgate && sha256sum 00-index.md > SEAL.sha256)
+out=$("$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-buildgate/00-index.md 2>&1); check "build move without approval exits 1" "$?" "1"
+contains "human:approve" "$out" "build refusal names the recovery rung"
+has "human:approve" "$(labels_of_issue 2)" "refused build move changed nothing"
+out=$("$queue" claim --stage agent:build --issue 2 2>&1); check "build claim without approval exits 1" "$?" "1"
+"$queue" approve-spec --issue 2 --spec .ai/specs/appr.md >/dev/null 2>&1; check "approve exits 0" "$?" "0"
+out=$("$queue" move --issue 2 --to agent:build --plan .ai/plans/2026-01-01-buildgate/00-index.md 2>&1); check "build move after approval exits 0" "$?" "0"
+has "agent:build" "$(labels_of_issue 2)" "approved build move lands"
+out=$(claim_clean "$queue" claim --stage agent:build --issue 2 2>&1); check "build claim after approval exits 0" "$?" "0"
+"$queue" release --issue 2 --reason "test stale approval" >/dev/null 2>&1
+printf -- '---\ntopic: appr\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/appr.md
+"$queue" sync-spec --spec .ai/specs/appr.md >/dev/null 2>&1
+out=$("$queue" claim --stage agent:build --issue 2 2>&1); check "stale approval claim exits 1" "$?" "1"
+out=$("$queue" verify 2>&1); contains "V19 #2" "$out" "verify reports V19 at the build rung"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

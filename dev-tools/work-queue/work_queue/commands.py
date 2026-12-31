@@ -488,6 +488,7 @@ def cmd_claim(args, dry):
                 + ", ".join(plans)
             )
         gates.gate_build_claim(target, plans[0] if plans else "")
+        _gate_build_approval(target)
         _build_ledger_facts(plans[0] if plans else "")
 
     rung = stage.split(":", 1)[1]
@@ -761,6 +762,7 @@ def cmd_move(args, dry):
         gate_approval(spec, n)
     elif to == "agent:build":
         gates.gate_plan(plan, n)
+        _gate_build_approval(n)
     elif to.startswith("human:"):
         if not reason:
             errors.die(f"--reason is required to move to {to}")
@@ -1684,6 +1686,19 @@ def approval_state(path, n):
     if _is_bot_login(by):
         return False, f"approval marker by={by} is a bot login"
     return True, f"approved by {by} at rev={rev} sha256:{sha}"
+
+
+def _gate_build_approval(n):
+    path = artefacts.spec_path_for(n)
+    if not path:
+        errors.die(f"issue #{n} has no spec file; recover the spec first: work-queue recover-spec --issue {n}")
+    ok, detail = approval_state(path, n)
+    if not ok:
+        errors.die(
+            f"{detail}; move the issue to human:approve first: "
+            f"work-queue move --issue {n} --to human:approve --reason \"approval needed\", "
+            f"then run: work-queue approve-spec --issue {n} --spec {path}"
+        )
 
 
 def gate_approval(path, n):
