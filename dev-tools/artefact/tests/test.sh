@@ -376,6 +376,52 @@ check "missing receipt exits 1" "$code" "1"
 contains "missing" "$err" "missing receipt reason"; contains "artefact proof run" "$err" "missing rerun form"
 
 repo; git config user.email t@example.com; git config user.name t; git commit --allow-empty -q -m init
+echo a > tracked.txt; git add tracked.txt; git commit -q -m add
+mkdir -p .ai/specs
+cat > .ai/specs/s.md <<'MD'
+---
+topic: demo
+status: ready
+gate: passed
+repo: o/r
+issue: 0
+revision: 1
+base: abc1234
+touches: []
+---
+## Success Criteria
+- SC-1: first claim. Proof: `true`
+- SC-2: same command claim. Proof: `true`
+- SC-3: manual claim. Proof: manual — checked by eye. Recorded: the issue.
+- SC-4: failing claim. Proof: `false`
+MD
+run proof run --spec .ai/specs/s.md
+check "criteria run with a failure exits 1" "$code" "1"
+contains "SC-1, SC-2" "$out" "run prints grouped ids"
+contains "SC-3" "$out" "run prints manual id"
+contains "not machine-proven" "$out" "run marks manual id"
+crit="$(pwd -P)/.ai/sdd/_proof/criteria.json"
+[ -f "$crit" ] && ok "criteria receipt written" || bad "criteria receipt written"
+python3 - "$crit" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+by_cmd = {c["command"]: c for c in r["criteria"]}
+assert by_cmd["true"]["ids"] == ["SC-1", "SC-2"], by_cmd
+assert by_cmd["false"]["ids"] == ["SC-4"]
+assert by_cmd["false"]["exit_code"] == 1 and by_cmd["false"]["status"] == "failed"
+assert r["manual"] == ["SC-3"]
+assert len(r["fingerprint"]) == 64
+assert "output_tail" in by_cmd["true"]
+PY
+check "criteria receipt groups identical commands" "$?" "0"
+sed -i 's|- SC-4: failing claim. Proof: `false`|- SC-4: passing claim. Proof: `true`|' .ai/specs/s.md
+run proof run --spec .ai/specs/s.md
+check "passing criteria run exits 0" "$code" "0"
+run proof run --spec .ai/specs/gone.md
+check "missing spec run exits 1" "$code" "1"
+contains "spec file not found" "$err" "missing spec names the file"
+
+repo; git config user.email t@example.com; git config user.name t; git commit --allow-empty -q -m init
 export PATH="$here/../bin:$PATH"
 run hooks install
 check "hooks install exits 0" "$code" "0"

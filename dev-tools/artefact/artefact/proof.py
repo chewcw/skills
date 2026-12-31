@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from . import paths, plan as plan_mod
+from .spec import parse_criteria
 
 
 def _git_bytes(root, args):
@@ -49,6 +50,12 @@ def _receipt_path(plan_dir):
     return paths.sdd_dir(plan_dir.name) / "proof.json"
 
 
+def _criteria_path(plan_dir):
+    if plan_dir is None:
+        return paths.sdd_dir("_proof") / "criteria.json"
+    return paths.sdd_dir(plan_dir.name) / "criteria.json"
+
+
 def _plan_dir_or_none(target):
     if target is None:
         return None
@@ -81,7 +88,7 @@ def run(plan: str | None, name: str, command: list[str]) -> int:
     receipt = _receipt_path(plan_dir)
     _refuse_inside_plan(receipt, plan_dir)
     result = subprocess.run(text, shell=True, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    fp = fingerprint(root, exclude=(receipt,))
+    fp = fingerprint(root, exclude=(receipt, _criteria_path(plan_dir)))
     data = {
         "command": text,
         "exit_code": result.returncode,
@@ -99,6 +106,50 @@ def run(plan: str | None, name: str, command: list[str]) -> int:
     print(f"- Output: {receipt}")
     print(f"- Tree: {fp[:12]}")
     return 1 if result.returncode != 0 else 0
+
+
+def run_criteria(plan: str | None, spec: str) -> int:
+    plan_dir = _plan_dir_or_none(plan)
+    if plan_dir is None and plan is not None:
+        return 1
+    spec_path = Path(spec)
+    if not spec_path.is_file():
+        print(f"error: spec file not found: {spec}", file=sys.stderr)
+        return 1
+    criteria = parse_criteria(spec_path.read_text())
+    if not criteria:
+        print(f"error: spec holds no Success Criteria bullets: {spec}", file=sys.stderr)
+        return 1
+    groups: dict[str, list[str]] = {}
+    manual: list[str] = []
+    for item in criteria:
+        if item["manual"]:
+            manual.append(item["id"])
+        elif item["command"]:
+            groups.setdefault(item["command"], []).append(item["id"])
+        else:
+            print(f"error: criterion {item['id']} has no Proof command; run: artefact spec check {spec}", file=sys.stderr)
+            return 1
+    receipt = _criteria_path(plan_dir)
+    _refuse_inside_plan(receipt, plan_dir)
+    root = paths.repo_root()
+    results = []
+    print("Verified:")
+    for command, ids in groups.items():
+        result = subprocess.run(command, shell=True, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        results.append({"command": command, "ids": ids, "exit_code": result.returncode,
+                        "status": "passed" if result.returncode == 0 else "failed",
+                        "output_tail": result.stdout.splitlines()[-40:]})
+        print(f"- {', '.join(ids)}: {command} exit {result.returncode}")
+    for cid in manual:
+        print(f"- {cid}: manual (not machine-proven)")
+    fp = fingerprint(root, exclude=(receipt, _receipt_path(plan_dir)))
+    data = {"spec": str(spec_path), "fingerprint": fp, "criteria": results, "manual": manual}
+    receipt.parent.mkdir(parents=True, exist_ok=True)
+    receipt.write_text(json.dumps(data, indent=2) + "\n")
+    print(f"- Output: {receipt}")
+    print(f"- Tree: {fp[:12]}")
+    return 1 if any(entry["exit_code"] != 0 for entry in results) else 0
 
 
 def require(plan: str | None) -> int:

@@ -47,6 +47,7 @@ def main(argv=None):
     proof_sub.required = True
     proof_run_p = proof_sub.add_parser("run")
     proof_run_p.add_argument("--plan", default=None)
+    proof_run_p.add_argument("--spec", default=None)
     proof_run_p.add_argument("--name", default="")
     proof_run_p.add_argument("command", nargs=argparse.REMAINDER)
     proof_req_p = proof_sub.add_parser("require")
@@ -108,6 +109,8 @@ def main(argv=None):
         if args.group == "plan" and args.action == "progress":
             return plan.progress(args.plan, init=args.init, isolation=args.isolation, claim_issue=args.claim_issue, artefact=args.artefact, task=args.task, status=args.status, note=args.note, report=args.report)
         if args.group == "proof" and args.action == "run":
+            if args.spec:
+                return proof.run_criteria(args.plan, args.spec)
             return proof.run(args.plan, args.name, args.command)
         if args.group == "proof" and args.action == "require":
             return proof.require(args.plan)
