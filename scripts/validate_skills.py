@@ -683,6 +683,11 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "unjustified new comment",
         ],
     },
+    "no-comments": {
+        "SKILL.md": [
+            "no subagent can be dispatched",
+        ],
+    },
     "verify-completion": {
         "SKILL.md": [
             "Scan added comments",
