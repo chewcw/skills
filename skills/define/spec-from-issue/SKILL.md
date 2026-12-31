@@ -73,9 +73,9 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
 
    Nothing usable in any of these is a V9 finding, not a prompt to invent: park it.
 
-3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands, and patterns. The template omits paths. *Seams* and *Testing Decisions* need real names. Read ADRs touching this work in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints. Ticket material can support a Proposed ADR draft through `documentation-and-adrs`. This skill cannot accept an ADR. Without that skill, write an ADR needed line. A gate line that needs an Accepted ADR fails.
+3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands, and patterns. The template omits paths. *Seams* and *Testing Decisions* need real names. Read ADRs touching this work in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints. Ticket material can support a Proposed ADR draft through `documentation-and-adrs`. This skill cannot accept an ADR. Without that skill, write an ADR needed line. A gate line that needs an Accepted ADR fails. The park reason names the ADR id or its absence.
 
-   Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in the spec. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` and continue. Do not write the glossary.
+   Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in the spec. Report any new term you name. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` and continue. Do not write the glossary.
 
 4. **Write the spec.** Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`, fill it, and write it to `/tmp/<topic>-design.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. Store the draft after the gate verdict. Run `uvx --from chewcw-artefact@latest artefact format --kind spec --write /tmp/<topic>-design.md` before the verdict.
 
@@ -93,7 +93,7 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
 
    A line with no citation is a failed line. Do not reason past it.
 
-   The gate also estimates task size for the fast path.
+   The gate estimates task size.
    Expand the `touches` pathspecs and count the files.
    The count must be at most four.
    Count deliverables in the user stories.
@@ -110,8 +110,7 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
    spec=$(uvx --from chewcw-ai-path@latest ai-path put specs --name YYYY-MM-DD-HHMMSS-<topic>-design.md < /tmp/<topic>-design.md)
    ```
 
-   `put` refuses a stored name, which a second run hits. Pass `--force`,
-   so the stored spec is the one this run built. Name it in the claim:
+   `put` refuses a stored name, which a second run hits. Pass `--force`. Name it in the claim:
 
    ```bash
    uvx --from chewcw-work-queue@latest work-queue record --issue <n> --artefact "$spec"
@@ -130,16 +129,15 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
    No agent exception records approval.
    An unattended run stops at `human:approve`.
    A human here may record approval in this same session.
-   A small approved spec may then continue into `writing-plans`.
    Small needs the Step 6 basis line in the current text.
    Changed text ends the old approval, so stop again.
    Uncertain size also stops the continuation.
 
-   The claimed priority label sources the `human:approve` move. An unattended run parks at `human:triage` with reason `priority undecided`. It publishes no new agent rung issue then.
+   The claimed priority label sources the `human:approve` move. A missing priority refusal predates publication. An unattended run parks at `human:triage` with reason `priority undecided`. It publishes no new agent rung issue then.
 
 ## Re-entering a draft
 
-The most likely input on a second run is a draft the first run left behind. A parked issue comes back, and so does an interrupted run. The file's `gate:` line is the reason it stopped, the first thing this run must answer.
+The most likely input on a second run is a draft the first run left behind. The file's `gate:` line is the reason it stopped, the first thing this run must answer.
 
 1. **The body is the previous run's best work, not a settled spec.** Read and reuse it. Treat none of it as gate evidence. Only the material is evidence.
 2. **Answer the recorded line first.** The returning triage comment must answer *that* line. If it does not, park with the same reason. A second run does not lower the line.
@@ -160,7 +158,6 @@ Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in t
 
 When the failed line is `scope fits one plan`, the park question offers a slicing route. Option A [default] runs `intent-to-scopes` with this issue as source. It slices the work into new tickets. Option B asks the human to comment a size citation that the work fits one plan. The resume order names both paths. The first path runs `intent-to-scopes` on this issue. The second path comments the size citation. Then the human moves this issue to `agent:spec` with `work-queue move` and runs this skill again. If `intent-to-scopes` is not installed, the park keeps the generic resume order below.
 
-A parked decision comment lists each open decision and the resume order.
 First the human comments answers. Then move to `agent:spec`. Then run this skill again.
 
 ## What this skill must not do
@@ -168,6 +165,7 @@ First the human comments answers. Then move to `agent:spec`. Then run this skill
 - **Ask a question.** If no material answers it, park it. Default: park unless the human picks the chat ask.
 - **Infer a gate line from plausibility.** "It is probably small enough" is not a citation.
 - **Redesign.** The scope ticket settled the boundary. The intent settled the shape. A better idea is a note in `## Further Notes`. It matters only as a new ticket.
+- **Flip `status: ready` to get past a refusal.** If `move` refuses the file, the file is wrong. Fix the line, or park with it.
 - **Work the queue with no tracker.** `claim` and `move` exit 2 with no `gh` or no GitHub. Write the spec with `status: local-only`. Report the path. Say the rung stays put. Stop. See `uvx --from chewcw-work-queue@latest work-queue docs` → No tracker.
 
 ## Next skill

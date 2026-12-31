@@ -50,7 +50,7 @@ FIT: publish — <the spec file, and why it is ready>
 FIT: republish — <the spec file, the issue it names, and the revision statement>
 ```
 
-If the shape is not Publish, say the route in one line and stop. Do not fix a draft or write a spec from here.
+If the shape is not Publish, say the route in one line and stop.
 
 ## The six checks
 
@@ -70,7 +70,7 @@ LOOSE: <check> — <what the chat did not settle>
 ROUTE: grill-to-spec, because <n> of the six checks missed.
 ```
 
-Three gate lines never apply here: the ADR line, the intent revision, and the base commit. Never send a spec back over those three.
+Three gate lines never apply here: the ADR line, the intent revision, and the base commit.
 
 ## Steps
 
@@ -79,13 +79,13 @@ Three gate lines never apply here: the ADR line, the intent revision, and the ba
 One file the user resolved, or one this skill writes from a settled chat — never a guess.
 
 **No file, and the chat settled it.** Run the six checks. Any miss prints loose and route lines, then stops. All six hold: write the file with no readback question, then go to step 2.
-State: `Took <pick> because <reason>. Reply <other option> to change it.`
+State: `Took <pick> because <reason>. Reply <other option> to change it.` With no human, put that line in the report.
 
 
 - Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`, then fill it. Render the issue body with `uvx --from chewcw-artefact@latest artefact format --kind spec --target issue`.
 - The directory is what `uvx --from chewcw-ai-path@latest ai-path specs` prints. The name follows `references/spec-format.md`.
 - The frontmatter records `status: ready`, `gate: passed`, `revision: 1`, `base: $(git rev-parse HEAD)`, and `touches: []` unless the chat named real files.
-- The body holds words the user said. Add no decision of your own.
+- The body holds words the user said.
 
 - **A spec the user named wins.** A path, a file name, a topic. Read it.
 - **Otherwise** use the tool's candidate reader, so the list and the drift rule cannot disagree:
@@ -136,13 +136,13 @@ Two outcomes:
 
 One clear search match takes no ask. State the took line with its evidence.
 
-Never create a second issue for a topic an open one already covers. When several matches are ambiguous, list them for a pick and ask.
+Never create a second issue for a topic an open one already covers. When several matches are ambiguous, list them for a pick and ask. One question beats a duplicate issue.
 
 Default: no new issue and no pick. On silence, stop and wait for the pick.
 
 ### 4. Decide the kind, once
 
-On the chat path, step 1 named the kind from the six checks. The table below is for a file with no kind.
+On the chat path, step 1 named the kind. The table below is for a file with no kind.
 
 `--new` requires exactly one `kind:`. It is a claim about the work, so read it from the spec rather than the first value that fits:
 
@@ -152,7 +152,7 @@ On the chat path, step 1 named the kind from the six checks. The table below is 
 | changing what a user sees or can do | `kind:feature` |
 | internal work with no visible behaviour change | `kind:task` |
 
-If two fit equally, ask one question with the two options and their consequence.
+If two fit equally, ask one question with the two options and their consequence. A wrong kind travels with the issue.
 
 An existing issue has its kind. Do not pass `--kind` with `--issue`.
 
@@ -196,7 +196,7 @@ uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --issu
 
 The command checks the spec and labels before a write. It publishes, records `issue:` and `spec_in:`, fills missing labels, and posts the triage marker `<!-- triage: route=human:approve | reject=- -->` when absent. It moves to `human:approve`, appends the close-out line, and checks the finished route.
 
-Exit 3 names the missing step and the retry command. A rerun adopts the open same-body issue.
+Exit 3 names the missing step and the retry command. Run it. A rerun adopts the open same-body issue, posting no duplicates.
 
 ### 7. Report and stop
 
@@ -209,7 +209,7 @@ One exception follows a recorded human approval in this session.
 The approval must cover the current spec text.
 Changed text ends the old approval, so stop again.
 Unapproved or uncertain size also stops here.
-Small means one task, at most four touched files, and one deliverable.
+Small means one task, one test cycle, at most four touched files, one deliverable, and one gate.
 The spec must carry the basis line in Implementation Decisions.
 `writing-plans` verifies size again at mapping.
 If every check holds, continue here into `writing-plans`.
@@ -234,7 +234,7 @@ Say which of the four is missing. Write nothing pretending otherwise. The spec f
 - **Edit the issue body of an existing issue.** The spec is a comment.
 - **Move the rung before publishing.** `human:approve` with no published marker is drift, and `move` refuses it.
 - **Plan or implement in this turn.** Do not start `writing-plans`, edit code, run tests, or dispatch implementers after publishing. Step 7 allows one recorded-approval small-spec continuation.
-- **Run a manual triage comment, `move`, or close-out edit after `publish-spec`.** Do not run `uvx --from chewcw-work-queue@latest work-queue comment --issue <n> --body-file <file> --marker triage --dry-run`, `uvx --from chewcw-work-queue@latest work-queue kind --issue <n> --to kind:<value>`, or `uvx --from chewcw-work-queue@latest work-queue priority --issue <n> --to priority:<value>` after it. The old `### 7. Record the triage decision` step and the `priority undecided` parking path are now folded into `publish-spec`.
+- **Run a manual triage comment, `move`, or close-out edit after `publish-spec`.** Do not run `uvx --from chewcw-work-queue@latest work-queue comment --issue <n> --body-file <file> --marker triage --dry-run`, `uvx --from chewcw-work-queue@latest work-queue kind --issue <n> --to kind:<value>`, or `uvx --from chewcw-work-queue@latest work-queue priority --issue <n> --to priority:<value>` after it. The `### 7. Record the triage decision` step and the `priority undecided` path are folded into `publish-spec`.
 - **Use `gh issue edit` or `gh issue create` directly.** The queue owns every label.
 
 ## Red flags
