@@ -23,7 +23,8 @@ The work is verified and reviewed.
 - Search session and repo for work to ship. Sources: a named branch or PR, or current branch when its work is finished or shippable. An open PR proves it. Otherwise no candidate.
 - With a named branch or PR, or one candidate, use it with no ask. State inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, line goes in the report.
 - With zero or several candidates, stop and ask: "What should I ship? Name the branch or PR." Never guess from `git log`.
-- Run `uvx --from chewcw-artefact@latest artefact proof require` before merge, PR, or done report. On failure, run printed rerun command.
+- Run `uvx --from chewcw-artefact@latest artefact proof require` before merge, PR, or done report. When the spec holds Success Criteria, run `uvx --from chewcw-artefact@latest artefact proof require --plan <plan-dir> --spec <spec-file>`.
+- A missing, failed, stale, or mismatched criteria receipt stops the PR.
 - Run `verify-completion` when it has not run on this tree. Red suite stops.
 
 Stop rule: this skill writes text. Never run `git tag`, `npm publish`, or deploy. Say draft is ready.
@@ -44,6 +45,8 @@ Write from repo evidence:
 Follow `references/pr-format.md` for the section order, field rules, and conditional sections.
 
 Render the core fields with `uvx --from chewcw-skill-msg@latest skill-msg render pr-body`, passing `what`, `why`, `closes` once per issue, `how`, `tests`, `review`, and `evidence` for matching bundle.
+
+- Fill `tests` from the criteria receipts when the spec holds Success Criteria. One line per criterion holds the SC ID, the command, and the exit code.
 
 Fill the fields from repo evidence. Keep creation command unchanged.
 Append each conditional section after the rendered core when its trigger holds. Section 1b carries the evidence rules.
