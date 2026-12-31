@@ -19,7 +19,7 @@ Read project glossary once at start with `uvx --from chewcw-ai-path@latest ai-pa
 ## Entry gate
 
 - Search session and repo first for the plan dir (`00-index.md`) or issue number at `agent:build`. Read the session aim, claim output, or the single plan dir naming the issue. Use a named input or one candidate with no ask. State: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report. With zero or several candidates, stop and ask: "Which plan should I run? Give me the plan dir or the issue number." Do not move on until answered. Do not pick one.
-- A handoff in this session or a saved `Execution:` line in the scratch ledger is the named input. Take it with no which-plan ask. Ask no new question about execution mode. Then proceed to Claim first.
+- A handoff in this session is the named input. Take it with no which-plan ask. Ask no new question about execution mode. Then proceed to Claim first.
 
 ## Claim first
 
@@ -61,7 +61,7 @@ Moved to references/task-loop.md.
 
 Moved to references/task-loop.md. Requires `executing-plans` Steps 1.0 through 1.4 verbatim.
 
-Gate: do not run `scripts/sdd-workspace`, check ledger, read the plan, scan, or run `task-brief` until `Isolated:` exists. Only `issue:` for Claim first may precede it. Reading scratch ledger `Isolation:` line is also allowed before it. Never start on `main`, `master`, or `develop` without human consent.
+Gate: do not run `scripts/sdd-workspace`, check ledger, read the plan, scan, or run `task-brief` until `Isolated:` exists. Only `issue:` for Claim first may precede it. Never start on `main`, `master`, or `develop` without human consent.
 
 ### Step 1: Plan scratch dir and ledger
 

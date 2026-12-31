@@ -29,5 +29,5 @@ Advisory findings never fail a run. Hedge and modality text stays unflagged.
 Run `bash dev-tools/ste-lint/tests/test.sh` from the repository root.
 To release, list `git tag --list 'ste-lint-v*'`, pick the next number above
 the highest tag, and stop if that tag exists. Write `__version__` in
-`ste_lint/__init__.py`, update the version assertion in the tests, commit,
+`ste_lint/__init__.py`. That line is the only place the version lives. Commit,
 then tag. The release workflow publishes to PyPI over OIDC.

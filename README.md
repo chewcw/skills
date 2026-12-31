@@ -116,7 +116,7 @@ See that folder for the current workflow list.
 
 Run `python3 scripts/release_tool.py <tool> --bump patch` for a dry run.
 It prints the next number from origin tags only and changes nothing.
-Add `--execute` to update `__version__` and the `--version` test assertion, run the tool tests, commit, tag, and push the tag.
+Add `--execute` to update `__version__`, run the tool tests, commit, tag, and push the tag. The tests read the version from `__init__.py`, so no test edit is needed.
 Use `python3 scripts/release_tool.py --status` for every tool status.
 Use `python3 scripts/release_tool.py --for-issue <N>` for a per-issue release verdict.
 

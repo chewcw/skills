@@ -103,23 +103,15 @@ and its trigger entry again. Neither file now contains id 6, and no GREEN run wa
 The installed copy was restored from `/tmp/executing-plans.bak` and matches the worktree
 `SKILL.md` (section count back to 1).
 
-## Cases added for the new-session resume change (Issue #346)
+## Saved-answer cases removed (#406)
 
-Cases 20 to 22 come from the observed failure in Issue #346. A new session started
-from an issue id and had to learn the checkout state from the saved `Isolation:` line.
-
-- Case 20 checks that an existing saved worktree path becomes the working directory with no isolation question.
-- Case 21 checks that a missing target plus a completed ledger task stops as drift and creates nothing.
-- Case 22 checks that an existing saved branch is checked out and never gets a `-2` suffix.
+Cases 17, 21, and 22 dropped with the saved-answer row. Case 20 rests on the linked-worktree skip row.
 
 ## Live model eval for the new resume cases (fixed runner)
 
 Runner: fresh pi children with a temp agent dir, `--no-skills`, and explicit `--skill` paths for
 `writing-plans` and `executing-plans`. Green and grader children used
 `command-code/reflection/beam-contributor:free`.
-
-The new output-line rule in `references/isolation-resume.md` closes the Step 1.4 miss.
-Case 22 rerun: 4/4 assertions pass.
 
 ## The lost-plan case with a fixture (id 23) — dropped at GREEN
 

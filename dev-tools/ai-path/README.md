@@ -117,7 +117,8 @@ network. Needs `bash`, `python3`, `git`.
 
 1. Bump `__version__` in `ai_path/__init__.py`. That is the only place the version lives;
    `pyproject.toml` reads it from there.
-2. Move the version assertions in `tests/test.sh`. Skills need no change: they install `@latest`
+2. Run `bash tests/test.sh` and confirm it passes. The tests read the version from
+   `__init__.py`, so no test edit is needed. Skills need no change: they install `@latest`
    and name no version.
 3. Commit, then tag that commit: `git tag ai-path-v<version> && git push origin ai-path-v<version>`.
    The `release ai-path` workflow publishes to PyPI over OIDC, with no stored token.

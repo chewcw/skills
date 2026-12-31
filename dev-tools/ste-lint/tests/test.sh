@@ -14,7 +14,7 @@ out="" err="" code=0
 run() { out=$("$sl" "$@" 2>"$tmp/err"); code=$?; err=$(cat "$tmp/err"); }
 
 run --version
-check "version prints" "$out" "0.2.0"
+check "version prints" "$out" "$(PYTHONPATH="$here/.." python3 -c 'from ste_lint import __version__; print(__version__)')"
 want="$out"
 out=$(PYTHONPATH="$here/.." python3 -m ste_lint --version 2>"$tmp/err"); code=$?
 check "module version exits 0" "$code" "0"
