@@ -56,6 +56,49 @@ test("six waiting runs with cap four start four workers and leave two waiting", 
   assert.equal(core.listRuns().filter((r) => r.status === "waiting").length, 2);
 });
 
+test("a stopped run prints its pending question once and stores the answer as sent", async () => {
+  const store = new MemoryStore();
+  const worker = { runId: "run-r", machine: "local", address: "t1", folder: "/repo", sessionDir: "/tmp/s", sessionId: "run-r" };
+  await store.createRun(runRecord("run-r", { status: "stopped", worker, cursor: 10 }));
+  await store.appendQuestion({ id: "run-r-q1", runId: "run-r", kind: "decision-required", question: "Which way?", defaultText: null, source: null, answer: null, sent: false });
+  const history = [];
+  const append = store.appendQuestion.bind(store);
+  store.appendQuestion = async (question) => {
+    history.push(structuredClone(question));
+    await append(question);
+  };
+  const human = new FakeHumanChannel(["This way."]);
+  const { core, runtime } = makeCore({ store, humanChannel: human });
+  await core.reconcile();
+  await core.settle();
+  assert.deepEqual(human.questions, ["Which way?"]);
+  assert.deepEqual(runtime.sends, [{ address: "t1", text: "This way." }]);
+  assert.equal(history.length, 2);
+  assert.equal(history[0].id, "run-r-q1");
+  assert.equal(history[0].sent, false);
+  assert.equal(history[1].sent, true);
+  assert.equal(core.getRun("run-r").status, "running");
+});
+
+test("stored unsent human and default answers are each sent once and marked sent", async () => {
+  const store = new MemoryStore();
+  const worker = (id, address) => ({ runId: id, machine: "local", address, folder: "/repo", sessionDir: "/tmp/s", sessionId: id });
+  await store.createRun(runRecord("run-h", { createdSeq: 1, status: "stopped", worker: worker("run-h", "t1") }));
+  await store.createRun(runRecord("run-d", { createdSeq: 2, status: "stopped", worker: worker("run-d", "t2") }));
+  await store.appendQuestion({ id: "run-h-q1", runId: "run-h", kind: "blocked", question: "Blocked?", defaultText: null, source: "human", answer: "Here is the fact.", sent: false });
+  await store.appendQuestion({ id: "run-d-q1", runId: "run-d", kind: "decision-required", question: "Which?", defaultText: "Keep going with the current approach.", source: "default", answer: "Keep going with the current approach.", sent: false });
+  const { core, runtime } = makeCore({ store });
+  await core.reconcile();
+  await core.settle();
+  assert.deepEqual(runtime.sends, [
+    { address: "t1", text: "Here is the fact." },
+    { address: "t2", text: "Keep going with the current approach." },
+  ]);
+  const stored = new Map(store.listQuestions().map((q) => [q.id, q]));
+  assert.equal(stored.get("run-h-q1").sent, true);
+  assert.equal(stored.get("run-d-q1").sent, true);
+});
+
 test("terminal and awaiting-human runs start no worker and ask no question", async () => {
   const store = new MemoryStore();
   await store.createRun(runRecord("run-t", { createdSeq: 1, status: "terminal" }));

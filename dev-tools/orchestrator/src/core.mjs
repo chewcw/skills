@@ -47,6 +47,13 @@ export function createCore(options) {
     return promise;
   }
 
+  function trackTask(promise) {
+    processing.add(promise);
+    const done = () => processing.delete(promise);
+    promise.then(done, done);
+    return promise;
+  }
+
   async function startRun(record) {
     const ledgerExecution = record.ledgerExecution ?? null;
     const job = {
@@ -275,6 +282,16 @@ export function createCore(options) {
     }
   }
 
+  function reaskQuestion(record, question) {
+    record.status = "stopped";
+    const task = (async () => {
+      const answer = await humanChannel.ask(question.question);
+      await sendAnswer(record, question, answer, "human");
+    })();
+    trackTask(task);
+    task.catch((err) => markAwaitingHuman(record, `${record.id} question failed: ${err.message}`));
+  }
+
   async function reconcile() {
     const storedRuns = await store.listRuns();
     const storedQuestions = await store.listQuestions();
@@ -294,10 +311,13 @@ export function createCore(options) {
       runs.set(record.id, record);
       if (record.createdSeq > nextSeq) nextSeq = record.createdSeq;
     }
-    questionCounts.clear();
+    const questionsByRun = new Map();
     for (const stored of storedQuestions) {
-      const prev = questionCounts.get(stored.runId) ?? 0;
-      questionCounts.set(stored.runId, Math.max(prev, suffixOf(stored.id, "-q")));
+      const question = { ...clone(stored), sent: stored.sent === true };
+      const prev = questionCounts.get(question.runId) ?? 0;
+      questionCounts.set(question.runId, Math.max(prev, suffixOf(question.id, "-q")));
+      if (!questionsByRun.has(question.runId)) questionsByRun.set(question.runId, []);
+      questionsByRun.get(question.runId).push(question);
     }
     const ordered = [...runs.values()].sort((a, b) => a.createdSeq - b.createdSeq);
     for (const record of ordered) {
@@ -318,6 +338,19 @@ export function createCore(options) {
         log(`${record.id} recovered: ${record.status} gone ${record.worker.address}`);
       } else {
         log(`${record.id} recovered: ${record.status} no worker`);
+      }
+      const questions = questionsByRun.get(record.id) ?? [];
+      for (const question of questions) {
+        if (question.answer != null && question.source != null && !question.sent) {
+          if (record.worker) await sendAnswer(record, question, question.answer, question.source);
+        }
+      }
+      if (record.status === "stopped") {
+        const pending = questions
+          .filter((q) => q.source == null && q.answer == null)
+          .sort((a, b) => suffixOf(a.id, "-q") - suffixOf(b.id, "-q"))
+          .at(-1);
+        if (pending) reaskQuestion(record, pending);
       }
     }
     await pump();
