@@ -4,7 +4,7 @@ The claim the label makes:
 
 > An agent with zero context can start a plan from this issue alone, without asking anyone anything.
 
-Every line must hold before the issue moves to `agent:plan`.
+Every line must hold before the issue is published for approval.
 
 - [ ] Gate A passed with an explicit yes. Not "sounds good", not "ok".
 - [ ] Nothing contradicts the linked intent: no refusal broken, no non-negotiable traded, no out-of-scope work pulled in. If the intent had to change, it changed first and the user saw it.
@@ -38,7 +38,7 @@ The AFK rule is the whole safety of the left-hand column disappearing: a citatio
 
 ## Outcomes
 
-- **All pass** → `gate: passed`, `status: ready`, `revision: 1` (or the next number after a direction change) and `base: $(git rev-parse HEAD)` in the frontmatter, written together, then publish and `move --to agent:plan`.
+- **All pass** → `gate: passed`, `status: ready`, `revision: 1` (or the next number after a direction change) and `base: $(git rev-parse HEAD)` in the frontmatter, written together, then publish it. publish-spec lands the issue at human:approve.
 - **Any miss** → `gate: failed — <line>: <what is missing>` and `status: needs-triage` in the frontmatter, then `park --to human:triage --reason "gate failed: <line>"`, and name the failing line to the user in one sentence.
 
 Post one decision comment on the issue before the move. Render one park block per open question with `skill-msg render spec-from-issue-park-question`. Build the list from the failed line and from open items the issue or draft names. Use no count shorthand in place of the list.

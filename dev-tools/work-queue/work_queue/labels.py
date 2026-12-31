@@ -16,6 +16,7 @@ VOCAB = [
     ("agent:spec", "FBCA04", "Scope settled; an agent writes the spec"),
     ("agent:plan", "1D76DB", "Spec passed the readiness gate; an agent writes the plan"),
     ("agent:build", "0E8A16", "Plan exists and is sealed; an agent implements it"),
+    ("human:approve", "6F42C1", "A human approves the ready spec before planning"),
     ("human:triage", "D93F0B", "A human decides where this enters the flow"),
     ("human:info", "BFD4F2", "Waiting on the reporter to answer"),
     ("human:question", "D4C5F9", "An open question; no answer yet, nothing to build"),

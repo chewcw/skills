@@ -49,6 +49,7 @@ def findings():
     open_numbers = _open_numbers(all_issues)
     at_plan = _at_label(all_issues, "agent:plan")
     at_build = _at_label(all_issues, "agent:build")
+    at_approve = _at_label(all_issues, "human:approve")
 
     for issue in all_issues:
         n = issue["number"]
@@ -142,9 +143,21 @@ def findings():
             continue
         if int(issue) not in open_numbers:
             continue
-        if int(issue) in at_plan or int(issue) in at_build:
+        if int(issue) in at_plan or int(issue) in at_build or int(issue) in at_approve:
             continue
-        out.append(("V5", issue, f"spec {path} is ready but the issue is at neither agent:plan nor agent:build"))
+        out.append(("V5", issue, f"spec {path} is ready but the issue is at neither human:approve, agent:plan nor agent:build"))
+
+    for issue, path, status in artefacts.spec_index():
+        if status != "ready":
+            continue
+        if int(issue) not in open_numbers:
+            continue
+        if int(issue) not in at_plan and int(issue) not in at_build:
+            continue
+        if not gates.gate_passed(path):
+            continue
+        if not commands.approval_state(path, int(issue))[0]:
+            out.append(("V19", issue, f"spec {path} is ready at agent:plan or agent:build with no valid approval"))
 
     for issue, path, status in artefacts.spec_index():
         if status != "ready":
@@ -297,6 +310,18 @@ def _repair_lost_artefact(n, label_text, dry):
         print(message)
         return "agent:plan"
 
+    if status == "ready" and not commands.approval_state(path, int(n))[0]:
+        message = (
+            f"Reconciled: the plan for #{n} is gone or does not verify, and "
+            f"{artefacts.display_artefact(path)} has no valid human approval. "
+            "Routed to human:approve."
+        )
+        tracker.get().post_comment(n, message, dry)
+        print(message)
+        if not labels.has_label(label_text, "human:approve"):
+            labels.apply_queue_label(n, "human:approve", dry)
+        return "human:approve"
+
     message = (
         f"Reconciled: the plan for #{n} is gone or does not verify. "
         f"Re-plan from {artefacts.display_artefact(path)}."
@@ -367,12 +392,14 @@ def cmd_reconcile(args, dry):
     open_numbers = set(_open_numbers(all_issues))
     at_plan = set(_at_label(all_issues, "agent:plan"))
     at_build = set(_at_label(all_issues, "agent:build"))
+    at_approve = set(_at_label(all_issues, "human:approve"))
+    label_text_by_number = {issue["number"]: " ".join(_names(issue)) for issue in all_issues}
     for issue, path, status in artefacts.spec_index():
         if status != "ready":
             continue
         if int(issue) not in open_numbers:
             continue
-        if int(issue) in at_plan or int(issue) in at_build:
+        if int(issue) in at_build:
             continue
         if not gates.gate_passed(path):
             recorded = artefacts.frontmatter_field(path, "gate")
@@ -392,8 +419,22 @@ def cmd_reconcile(args, dry):
             print(message)
             labels.apply_queue_label(issue, "human:triage", dry)
             continue
-        print(f"#{issue}: spec is ready, moving it to agent:plan")
-        labels.apply_queue_label(issue, "agent:plan", dry)
+        if commands.approval_state(path, int(issue))[0]:
+            if int(issue) not in at_plan:
+                labels.apply_queue_label(issue, "agent:plan", dry)
+            continue
+        if int(issue) in at_approve:
+            continue
+        snapshot_labels = label_text_by_number.get(int(issue), "")
+        if not labels.kind_in(snapshot_labels) or not labels.priority_in(snapshot_labels):
+            continue
+        message = (
+            f"Reconciled: #{issue} has a ready spec at {artefacts.display_artefact(path)} "
+            "with no valid human approval. Routed to human:approve."
+        )
+        tracker.get().post_comment(issue, message, dry)
+        print(message)
+        labels.apply_queue_label(issue, "human:approve", dry)
 
     for path, status in artefacts.unpublished_specs():
         if status != "ready":

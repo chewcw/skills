@@ -264,7 +264,7 @@ description: publishes a spec onto an issue
     uvx --from chewcw-work-queue@latest work-queue priority --issue <n> --to priority:<value>
     uvx --from chewcw-work-queue@latest work-queue comment --issue <n> --body-file <file> --marker triage --dry-run
 
-<!-- triage: route=agent:plan | reject=- -->
+<!-- triage: route=human:approve | reject=- -->
 
 Park the issue at human:triage when no priority value is present. Reason: priority undecided.
 - issue URL: `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`
@@ -1295,11 +1295,11 @@ run_gate; check "restored tree passes after the default cases" "$code" "0"
 echo "triage record contract"
 reset_gate
 restore
-grep -v "triage: route=agent:plan" "$pristine/skills/define/spec-to-issue/SKILL.md" \
+grep -v "triage: route=human:approve" "$pristine/skills/define/spec-to-issue/SKILL.md" \
   > "$tmp/cut"; cp "$tmp/cut" "$tmp/skills/define/spec-to-issue/SKILL.md"
 run_gate; check "a lost marker line exits 1" "$code" "1"
 check_contains "the refusal names the lost behaviour contract" "$out" "behaviour contract lost"
-check_contains "the refusal names the marker line" "$out" "triage: route=agent:plan"
+check_contains "the refusal names the marker line" "$out" "triage: route=human:approve"
 restore
 
 # The step heading: folding the step back into the move must fail the gate.
