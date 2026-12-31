@@ -15,6 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      - name: check release tag
+        run: python3 skills/ship/release/scripts/check_release_tag.py --repo . --tag-prefix ste-lint-v --version-file-pattern dev-tools/ste-lint/ste_lint/__init__.py --check-tag ${{ github.ref_name }}
       - name: build
         working-directory: dev-tools
         run: uv build --package chewcw-ste-lint --out-dir dist

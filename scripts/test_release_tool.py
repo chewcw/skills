@@ -267,6 +267,21 @@ def main():
         must(other, "add", "-A"); must(other, "commit", "-q", "-m", "other work"); must(other, "push", "-q", "origin", "main")
         r = run_tool(pushee, "ai-path", "--bump", "patch", "--execute")
         check("a refused branch push exits 2 with no tag created or pushed", r.returncode == 2 and git(pushee, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "" and not origin_has(pushee, "ai-path-v1.2.4"), r.stdout + r.stderr)
+        wf_root = HERE.parent / ".github" / "workflows"
+        bindings = {
+            "ai-path": ("ai-path-v", "dev-tools/ai-path/ai_path/__init__.py"),
+            "artefact": ("artefact-v", "dev-tools/artefact/artefact/__init__.py"),
+            "skill-msg": ("skill-msg-v", "dev-tools/skill-msg/skill_msg/__init__.py"),
+            "ste-lint": ("ste-lint-v", "dev-tools/ste-lint/ste_lint/__init__.py"),
+            "work-queue": ("work-queue-v", "dev-tools/work-queue/work_queue/__init__.py"),
+        }
+        for tool_name, (prefix, pattern) in bindings.items():
+            wf_text = (wf_root / f"release-{tool_name}.yml").read_text()
+            needle = f"check_release_tag.py --repo . --tag-prefix {prefix} --version-file-pattern {pattern} --check-tag"
+            check(f"{tool_name} workflow runs check-tag before build", needle in wf_text and wf_text.index(needle) < wf_text.index("- name: build"), wf_text)
+        gate_text = (wf_root / "gate.yml").read_text()
+        check("gate runs the checker tests", "python3 skills/ship/release/scripts/test_check_release_tag.py" in gate_text, gate_text)
+        check("gate runs the release tool tests", "python3 scripts/test_release_tool.py" in gate_text, gate_text)
     print(f"{CHECKS[0] - len(FAILURES)} checks passed, {len(FAILURES)} failed")
     return 1 if FAILURES else 0
 if __name__ == "__main__":
