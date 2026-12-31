@@ -183,6 +183,8 @@ def gate_spec_file(path, n):
         errors.die(f"no such spec file: {path}")
     if not _has_heading(path, ["Problem Statement"]):
         errors.die(f"spec has no '## Problem Statement': {path}")
+    if not _has_heading(path, ["Success Criteria"]):
+        errors.die(f"spec has no '## Success Criteria': {path}")
     topic = artefacts.frontmatter_field(path, "topic")
     status = artefacts.frontmatter_field(path, "status")
     if not topic:
