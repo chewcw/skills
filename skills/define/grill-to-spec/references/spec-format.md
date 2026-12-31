@@ -74,4 +74,4 @@ uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <specs-dir>/2
 uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <specs-dir>/2026-01-01-120000-x-design.md --topic x --new --kind kind:feature --priority priority:high --dry-run
 ```
 
-`publish-spec` records the number and the shape in the file's `issue:` and `spec_in:` fields, so there is nothing to write back by hand. It completes the route to `agent:plan`, posts the triage marker, and appends the close-out line.
+`publish-spec` records the number and the shape in the file's `issue:` and `spec_in:` fields, so there is nothing to write back by hand. It completes the route to human:approve, posts the triage marker, and appends the close-out line.
