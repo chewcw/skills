@@ -107,7 +107,7 @@ Rules:
 | From | To | Owner | The gate |
 |---|---|---|---|
 | ticket | `agent:spec` | `intent-to-scopes`, triage router | body has `## Outcome` + `## Boundary`, or a triage marker; one `kind:` label; no **ready** spec file names the issue yet (a draft may return here) |
-| `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), or `spec-to-issue` after `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
+| `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), or `spec-to-issue` after `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement` + `## Success Criteria`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
 | `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, its `issue:` matches, and a `<!-- spec: … -->` marker is on the issue |
 | `agent:build` | closed | `executing-plans` | `close --reason done` with `--pr` or `--branch` evidence |
 | `agent:plan` | `agent:spec` | `reconcile` | the recovered file is a draft |

@@ -474,6 +474,62 @@ check "missing criteria require exits 1" "$code" "1"
 contains "missing" "$err" "require names missing criteria receipt"
 
 repo; git config user.email t@example.com; git config user.name t; git commit --allow-empty -q -m init
+printf '.ai/\n' > .gitignore
+echo a > tracked.txt; git add .gitignore tracked.txt; git commit -q -m add
+mkdir -p .ai/specs
+cat > .ai/specs/s.md <<'MD'
+---
+topic: demo
+status: ready
+gate: passed
+repo: o/r
+issue: 0
+revision: 1
+base: abc1234
+touches: []
+---
+## Success Criteria
+- SC-1: first claim. Proof: `true`
+- SC-3: manual claim. Proof: manual — checked by eye. Recorded: the issue.
+MD
+run proof run -- true
+run proof run --spec .ai/specs/s.md
+check "gitignored spec baseline run exits 0" "$code" "0"
+run proof require --spec .ai/specs/s.md
+check "gitignored spec baseline require exits 0" "$code" "0"
+sed -i 's|- SC-1: first claim. Proof: `true`|- SC-1: first claim. Proof: manual — checked by eye. Recorded: the issue.|' .ai/specs/s.md
+run proof require --spec .ai/specs/s.md
+check "code criterion flipped to manual require exits 1" "$code" "1"
+contains "mismatched" "$err" "flipped criterion names mismatched"
+contains "SC-1" "$err" "flipped criterion names SC-1"
+contains "artefact proof run --spec .ai/specs/s.md" "$err" "flipped criterion names criteria rerun"
+sed -i '/^- SC-/d' .ai/specs/s.md
+run proof require --spec .ai/specs/s.md
+check "zero criteria require exits 1" "$code" "1"
+contains "missing" "$err" "zero criteria names missing"
+contains "artefact proof run --spec .ai/specs/s.md" "$err" "zero criteria names criteria rerun"
+cat > .ai/specs/s.md <<'MD'
+---
+topic: demo
+status: ready
+gate: passed
+repo: o/r
+issue: 0
+revision: 1
+base: abc1234
+touches: []
+---
+## Success Criteria
+- SC-3: manual claim. Proof: manual — checked by eye. Recorded: the issue.
+MD
+run proof run --spec .ai/specs/s.md
+check "manual-only criteria run exits 0" "$code" "0"
+run proof require --spec .ai/specs/s.md
+check "manual-only criteria require exits 0" "$code" "0"
+contains "SC-3" "$out" "manual-only require lists manual criterion"
+contains "not machine-proven" "$out" "manual-only require marks manual criterion"
+
+repo; git config user.email t@example.com; git config user.name t; git commit --allow-empty -q -m init
 export PATH="$here/../bin:$PATH"
 run hooks install
 check "hooks install exits 0" "$code" "0"
@@ -682,6 +738,10 @@ contains "SUCCESS-CRITERIA-DUP" "$out" "duplicate names SUCCESS-CRITERIA-DUP"
 repo; mkspec; rewrite_sc "- SC-1: demo claim. Proof: manual — checked by eye. Recorded: the issue."
 run spec check .ai/specs/demo.md
 check "manual Proof exits 0" "$code" "0"
+repo; mkspec; rewrite_sc "- SC-1: demo claim. Proof: manual"
+run spec check .ai/specs/demo.md
+check "empty manual Proof exits 1" "$code" "1"
+contains "SUCCESS-CRITERIA-PROOF" "$out" "empty manual names SUCCESS-CRITERIA-PROOF"
 
 # spec drift
 driftrepo() { repo

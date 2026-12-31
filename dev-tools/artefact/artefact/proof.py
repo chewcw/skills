@@ -210,9 +210,16 @@ def _require_criteria(plan_target, spec) -> int:
     for entry in data.get("criteria", []):
         for cid in entry.get("ids", []):
             stored[cid] = entry
+    parsed = parse_criteria(spec_path.read_text())
+    if not parsed:
+        print(f"error: criteria missing: spec holds no Success Criteria bullets: {spec_path}; run: {rerun}", file=sys.stderr)
+        return 1
     manual_now = []
-    for item in parse_criteria(spec_path.read_text()):
+    for item in parsed:
         if item["manual"]:
+            if item["id"] in stored:
+                print(f"error: criterion {item['id']} mismatched: spec marks it manual but receipt holds a code entry: {receipt}; run: {rerun}", file=sys.stderr)
+                return 1
             manual_now.append(item["id"])
             continue
         entry = stored.get(item["id"])
