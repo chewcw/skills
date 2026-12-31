@@ -12,5 +12,5 @@ values:
 ## Spec published
 - spec: {{spec_path}}
 - issue URL: {{issue_url}}
-- next: writing-plans
+- next: human approval with work-queue approve-spec, then writing-plans
 - work-queue: {{work_queue_version}}

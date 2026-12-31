@@ -182,6 +182,9 @@ class MemoryTracker:
     def login(self):
         return "chew-test"
 
+    def is_bot_login(self, login):
+        return bool(login) and str(login).endswith("[bot]")
+
     def pr_view(self, n):
         return self.prs.get(int(n))
 

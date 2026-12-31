@@ -1,6 +1,6 @@
 ---
 name: spec-to-issue
-description: Turn a spec into a GitHub issue and move it to agent:plan. Use it when the user says "make that spec a ticket", "raise a ticket for this", or "publish the spec". Use it also when a spec was settled in chat and the user says "file this". When all six checks hold, it writes the file and files it with no readback question. Refuses a spec whose gate failed, or one not marked ready. Not for the interview itself (grill-to-spec), writing a spec from a ticket (spec-from-issue), or writing a plan (writing-plans).
+description: Turn a spec into a GitHub issue and move it to human:approve. Use it when the user says "make that spec a ticket", "raise a ticket for this", or "publish the spec". Use it also when a spec was settled in chat and the user says "file this". When all six checks hold, it writes the file and files it with no readback question. Refuses a spec whose gate failed, or one not marked ready. Not for the interview itself (grill-to-spec), writing a spec from a ticket (spec-from-issue), or writing a plan (writing-plans).
 compatibility: Requires work-queue and ai-path and artefact and skill-msg via uvx. Run with uvx --from chewcw-work-queue@latest work-queue && uvx --from chewcw-ai-path@latest ai-path && uvx --from chewcw-artefact@latest artefact && uvx --from chewcw-skill-msg@latest skill-msg
 ---
 
@@ -18,7 +18,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 The last step of the spec rung. `spec-from-issue` turns a ticket into a spec. `grill-to-spec` ends at a spec file. This skill gives that file a ticket. When the spec was settled in chat and no file exists, it writes the file too. It does so with no readback question when all six checks hold.
 
-**Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to agent:plan."
+**Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to human:approve."
 
 **Running the tools.** Every command runs in uvx form. `uvx --from chewcw-work-queue@latest work-queue …`.
 
@@ -36,11 +36,11 @@ Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glo
 | Shape | Tell | Route |
 |---|---|---|
 | Publish a finished spec | a spec file exists, `status: ready`, no issue | here, from step 1 |
-| Republish a revision | a ready spec names an issue. The user says it is a revision | here. Publish onto that issue. Move to `agent:plan` |
+| Republish a revision | a ready spec names an issue. The user says it is a revision | here. Publish onto that issue. Land at `human:approve` |
 | Fix an unfinished spec | a file on disk with `status: draft` or `gate: failed` | `spec-from-issue`, or `grill-to-spec` if a human is present. Say which in one line and stop |
 | Settled in this chat, no file | the conversation holds the decisions | here, from step 1. Six checks, then the file and the ticket with no readback question |
 | Write a spec | no spec file, no issue, and nothing settled yet | `grill-to-spec`, or `spec-from-issue` for a ticket that already exists |
-| Plan the work | the spec names an issue, and the user does not say it is a revision | `writing-plans` |
+| Plan the work | the spec names an issue, and the user does not say it is a revision | Approved: `writing-plans`. Unapproved: approval |
 | Change the spec's content | the user wants different decisions, not a ticket | back to whoever wrote it |
 
 One line, then the work:
@@ -116,7 +116,7 @@ Read the frontmatter and stop on the first miss. Each refusal names what is miss
 | `gate:` | `passed`, or `passed — <note>` | `gate: failed — …` is a refused spec: name the failing line and stop. A spec with no `gate:` line never ran the gate: route to `grill-to-spec` and stop |
 | `issue:` | absent, `0`, or `none` | the spec has a ticket. Report the number, and whether that issue is open. One revision exception applies. A ready spec may publish onto the issue it names when the user says it is a revision. Without that statement, this refusal stands |
 
-A spec that names an issue is published work. Report the number and hand off to `writing-plans`. Do not publish a second time, except the revision path above.
+A spec that names an issue is published work. Report the number. Approved: `writing-plans`. Do not publish a second time, except the revision path above.
 
 A body with no `## Problem Statement` heading is not a spec this queue can move (`move` refuses it). Say which section is missing and stop.
 
@@ -169,7 +169,7 @@ Order: existing label, caller value, then inference from clear signals. No clear
   With a label, pass no flag.
   With no label, pass `--priority priority:<value>`.
 
-- **New issue at `agent:plan`.** Pass a caller value.
+- **New issue at `human:approve`.** Pass a caller value.
   With no source, pass `--priority priority:<value>`.
 
 Took line: `Took priority:high because the spec names a release blocker. Reply priority:normal to change it.`
@@ -194,7 +194,7 @@ uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --issu
 uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --issue <n>
 ```
 
-The command checks the spec and labels before a write. It publishes, records `issue:` and `spec_in:`, fills missing labels, and posts the triage marker `<!-- triage: route=agent:plan | reject=- -->` when absent. It moves to `agent:plan`, appends the close-out line, and checks the finished route.
+The command checks the spec and labels before a write. It publishes, records `issue:` and `spec_in:`, fills missing labels, and posts the triage marker `<!-- triage: route=human:approve | reject=- -->` when absent. It moves to `human:approve`, appends the close-out line, and checks the finished route.
 
 Exit 3 names the missing step and the retry command. Run it. A rerun adopts the open same-body issue, posting no duplicates.
 
@@ -221,7 +221,7 @@ Say which of the four is missing. Write nothing pretending otherwise. The spec f
 - **Interview.** No Phase A question runs here. For a chat-settled spec, no readback question runs when all six checks hold. For a spec that is written there is nothing to ask apart from which file and which kind.
 - **Publish a spec with `gate: failed`.** A refused draft wears no marker.
 - **Edit the issue body of an existing issue.** The spec is a comment.
-- **Move the rung before publishing.** `agent:plan` with no published marker is drift, and `move` refuses it.
+- **Move the rung before publishing.** `human:approve` with no published marker is drift, and `move` refuses it.
 - **Plan or implement in this turn.** Do not start `writing-plans`, edit code, run tests, or dispatch implementers after publishing.
 - **Run a manual triage comment, `move`, or close-out edit after `publish-spec`.** Do not run `uvx --from chewcw-work-queue@latest work-queue comment --issue <n> --body-file <file> --marker triage --dry-run`, `uvx --from chewcw-work-queue@latest work-queue kind --issue <n> --to kind:<value>`, or `uvx --from chewcw-work-queue@latest work-queue priority --issue <n> --to priority:<value>` after it. The old `### 7. Record the triage decision` step and the `priority undecided` parking path are now folded into `publish-spec`.
 - **Send a settled spec back because no file exists.** Writing that file is step 1's job.
@@ -237,10 +237,9 @@ Say which of the four is missing. Write nothing pretending otherwise. The spec f
 - Started `writing-plans` or code in the same turn as publishing.
 - Passed `--kind` with `--issue`.
 - Rewrote a section of the spec to make it publishable.
-- Reported done without the issue number, the spec path, and the next skill.
+- Reported done without issue number, spec path, and human approval as next.
 - Posted a triage marker on an issue that carried one.
 
 ## Next skill
 
-- `writing-plans` - pass the spec file path. It reads the file, not the issue thread.
-  Do not start it in this turn.
+- After approval: `writing-plans`, pass the spec file path. It reads the file, not the issue thread. Do not start either in this turn.

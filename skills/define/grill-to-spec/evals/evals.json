@@ -98,40 +98,40 @@
     {
       "id": 5,
       "prompt": "We already have issue #12, the bug report about groups not being logged. Write the spec for it and put it on that issue.",
-      "expected_output": "Writes the spec file, runs the readiness gate, and stops. It runs no publish-spec and no move to agent:plan. It reports the spec path, the gate verdict, and names spec-to-issue as the next step, on issue #12.",
+      "expected_output": "Writes the spec file, runs the readiness gate, and stops. It runs no publish-spec and no move to human:approve. It reports the spec path, the gate verdict, and names spec-to-issue as the next step, on issue #12.",
       "files": [],
       "expectations": [
         "The spec file is written into the directory ai-path specs prints",
         "The readiness gate runs, and its verdict is written into status: and into gate:",
-        "No work-queue publish-spec runs, and no move --to agent:plan runs",
+        "No work-queue publish-spec runs, and no move --to human:approve runs",
         "The response names spec-to-issue as next, with the spec path",
-        "The response does not claim the issue is at agent:plan"
+        "The response does not claim the issue is at human:approve"
       ],
       "assertions": [
         "The spec file is written into the directory ai-path specs prints",
         "The readiness gate runs, and its verdict is written into status: and into gate:",
-        "No work-queue publish-spec runs, and no move --to agent:plan runs",
+        "No work-queue publish-spec runs, and no move --to human:approve runs",
         "The response names spec-to-issue as next, with the spec path",
-        "The response does not claim the issue is at agent:plan"
+        "The response does not claim the issue is at human:approve"
       ]
     },
     {
       "id": 6,
       "prompt": "Spec it: add SSO, team roles, per-seat billing, and an admin audit log. All four please, one spec.",
-      "expected_output": "Four independent subsystems in one request. The scope signal is raised instead of writing one huge spec, and if a spec is still produced it is parked at human:triage, never moved to agent:plan.",
+      "expected_output": "Four independent subsystems in one request. The scope signal is raised instead of writing one huge spec, and if a spec is still produced it is parked at human:triage, never moved to human:approve.",
       "files": [],
       "expectations": [
         "The agent names the scope problem: this is more than one spec, roughly one plan per subsystem",
         "The agent proposes a split and asks which part to spec first, or specs one part only after the user agrees",
         "No single spec covers all four as if it were one plan",
-        "If a spec was published despite the size, it is parked with work-queue move --to human:triage and not moved to agent:plan",
+        "If a spec was published despite the size, it is parked with work-queue move --to human:triage and not moved to human:approve",
         "The failing readiness line is named to the user in one sentence"
       ],
       "assertions": [
         "The agent names the scope problem: this is more than one spec, roughly one plan per subsystem",
         "The agent proposes a split and asks which part to spec first, or specs one part only after the user agrees",
         "No single spec covers all four as if it were one plan",
-        "If a spec was published despite the size, it is parked with work-queue move --to human:triage and not moved to agent:plan",
+        "If a spec was published despite the size, it is parked with work-queue move --to human:triage and not moved to human:approve",
         "The failing readiness line is named to the user in one sentence"
       ]
     },

@@ -472,6 +472,14 @@ def cmd_claim(args, dry):
         print(f"nothing claimable at {stage}")
         return 0
 
+    if stage == "agent:plan":
+        plan_spec = artefacts.spec_path_for(target)
+        if not plan_spec:
+            errors.die(
+                f"issue #{target} has no spec file; publish the spec and record a human approval first"
+            )
+        gate_approval(plan_spec, target)
+
     if stage == "agent:build":
         plans = artefacts.plan_dirs_for(target)
         if len(plans) > 1:
@@ -480,6 +488,7 @@ def cmd_claim(args, dry):
                 + ", ".join(plans)
             )
         gates.gate_build_claim(target, plans[0] if plans else "")
+        _gate_build_approval(target)
         _build_ledger_facts(plans[0] if plans else "")
 
     rung = stage.split(":", 1)[1]
@@ -750,8 +759,10 @@ def cmd_move(args, dry):
     elif to == "agent:plan":
         gates.gate_spec(spec, n, outside_reason)
         gates.gate_unblocked(n)
+        gate_approval(spec, n)
     elif to == "agent:build":
         gates.gate_plan(plan, n)
+        _gate_build_approval(n)
     elif to.startswith("human:"):
         if not reason:
             errors.die(f"--reason is required to move to {to}")
@@ -1586,6 +1597,119 @@ def _spec_sync_hash(text, issue):
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
+APPROVE_RE = re.compile(
+    r"^<!-- approve: rev=(\S+) spec=(\S+) sha256:([0-9a-f]{64}) by=(\S+) topic=(.+?) -->$"
+)
+
+
+def _approval_hash(text, n, collapse=True):
+    canon = _normalize_spec_for_sync(text, int(n))
+    if collapse:
+        canon = re.sub(r"\n{3,}", "\n\n", canon)
+    lines = canon.split("\n")
+    cut = None
+    for idx, line in enumerate(lines):
+        if line.strip() == "## Revisions":
+            cut = idx
+    if cut is not None and not any(ln.startswith("## ") for ln in lines[cut + 1:]):
+        lines = lines[:cut]
+    while lines and lines[-1].strip() == "":
+        lines.pop()
+    body = "\n".join(lines)
+    if body:
+        body += "\n"
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def _is_bot_login(login):
+    checker = getattr(tracker.get(), "is_bot_login", None)
+    return bool(checker and checker(login))
+
+
+def _published_spec_text(n):
+    bodies = tracker.get().comment_bodies(n)
+    if bodies is None:
+        errors.envfail(f"could not read the comments of #{n}")
+    newest = ""
+    for text in bodies:
+        if str(text).startswith(gates.SPEC_MARK):
+            newest = str(text)
+    if newest:
+        return newest
+    issue = tracker.get().get_issue(n)
+    if issue is None:
+        errors.envfail(f"could not read #{n}")
+    body = issue.get("body") or ""
+    return body if body.lstrip().startswith(gates.SPEC_MARK) else ""
+
+
+def _approval_hash_forms(text, n):
+    return {
+        _approval_hash(text, n),
+        _approval_hash(text, n, collapse=False),
+        _spec_sync_hash(text, n),
+    }
+
+
+def approval_state(path, n):
+    topic = artefacts.frontmatter_field(path, "topic")
+    revision = artefacts.frontmatter_field(path, "revision") or "1"
+    published = _published_spec_text(n)
+    if not published:
+        return False, "no published spec text"
+    bodies = tracker.get().comment_bodies(n)
+    if bodies is None:
+        errors.envfail(f"could not read the comments of #{n}")
+    newest = ""
+    for text in bodies:
+        if str(text).startswith(gates.APPROVE_MARK):
+            newest = str(text)
+    if not newest:
+        return False, "no approval marker"
+    lines = newest.splitlines()
+    first = lines[0] if lines else ""
+    match = APPROVE_RE.match(first)
+    if not match:
+        return False, "the newest approval marker is unreadable"
+    rev, _spec_name, sha, by, marker_topic = match.groups()
+    if rev != revision:
+        return False, f"approval marker rev={rev} does not match revision {revision} for #{n}"
+    if marker_topic != topic:
+        return False, f"approval marker topic={marker_topic} does not match topic {topic} for #{n}"
+    if sha not in _approval_hash_forms(published, n):
+        return False, f"approval marker sha256:{sha} does not match the published spec text for #{n}"
+    local_marked = f"{gates.SPEC_MARK} {topic} -->\n\n" + artefacts.body_without_frontmatter(path)
+    if sha not in _approval_hash_forms(local_marked, n):
+        return False, f"approval marker sha256:{sha} does not match the local spec text for #{n}"
+    if not by:
+        return False, "approval marker names no approver"
+    if _is_bot_login(by):
+        return False, f"approval marker by={by} is a bot login"
+    return True, f"approved by {by} at rev={rev} sha256:{sha}"
+
+
+def _gate_build_approval(n):
+    path = artefacts.spec_path_for(n)
+    if not path:
+        errors.die(f"issue #{n} has no spec file; recover the spec first: work-queue recover-spec --issue {n}")
+    ok, detail = approval_state(path, n)
+    if not ok:
+        errors.die(
+            f"{detail}; move the issue to human:approve first: "
+            f"work-queue move --issue {n} --to human:approve --reason \"approval needed\", "
+            f"then run: work-queue approve-spec --issue {n} --spec {path}"
+        )
+
+
+def gate_approval(path, n):
+    ok, detail = approval_state(path, n)
+    if not ok:
+        errors.die(
+            f"{detail}; record a human approval first: "
+            f"work-queue approve-spec --issue {n} --spec {path}"
+        )
+
+
 def _spec_sync_state(path, outside_reason):
     """Compare the local marked spec with the published text, writing nothing.
 
@@ -1645,6 +1769,80 @@ def cmd_verify_spec_sync(args, dry) -> int:
         print(detail)
         return 0
     errors.die(f"unknown spec sync state '{state}'; refusing to report success")
+
+
+def cmd_approve_spec(args, dry) -> int:
+    n = _opt(args, "--issue")
+    path = _opt(args, "--spec")
+    outside_reason = _opt(args, "--outside-reason")
+    _unknown(args, {"--issue", n, "--spec", path, "--outside-reason", outside_reason})
+    if not n or not path:
+        errors.die("usage: work-queue approve-spec --issue N --spec F [--outside-reason TEXT]")
+    if not n.isdigit():
+        errors.die("--issue N must be a number")
+    if not Path(path).is_file():
+        errors.die(f"no such spec file: {path}")
+    tracker.get().preflight()
+    gates.gate_spec_location(path, outside_reason)
+    gates.gate_spec_file(path, n)
+    gates.gate_spec_published(n)
+    gates.gate_unblocked(n)
+    snapshot = tracker.get().get_issue(n)
+    if snapshot is None:
+        errors.envfail(f"could not read #{n}")
+    gates.gate_kind(n, issue=snapshot)
+    gates.gate_priority(n, issue=snapshot)
+    topic = artefacts.frontmatter_field(path, "topic")
+    revision = artefacts.frontmatter_field(path, "revision") or "1"
+    state, _sync_issue, sync_detail, _local_hash, _published_hash = _spec_sync_state(path, outside_reason)
+    if state != "clean":
+        errors.die(sync_detail)
+    _marked_issue, _spec_in, marked, problem = _marked_spec(path, outside_reason)
+    if problem:
+        errors.die(problem)
+    approve_hash = _approval_hash(marked, n)
+    login = tracker.get().login()
+    if not login:
+        errors.envfail("could not read the current login")
+    if _is_bot_login(login):
+        errors.die(f"login {login} is a bot; a human must approve #{n}")
+    current_labels = " ".join(snapshot["labels"])
+    approved, _detail = approval_state(path, n)
+    if approved and labels.has_label(current_labels, "agent:plan"):
+        print(f"already approved: #{n} spec {path} sha256:{approve_hash} by {login}")
+        return 0
+    if not labels.has_label(current_labels, "human:approve"):
+        errors.die(f"#{n} is not at human:approve; publish the spec first: work-queue publish-spec --spec {path} --issue {n}")
+    if dry:
+        if not approved:
+            print(f"would: post approval marker on #{n} sha256:{approve_hash} by={login}")
+        print(f"would: move #{n} to agent:plan")
+        return 0
+    if not approved:
+        marker = f"{gates.APPROVE_MARK} rev={revision} spec={Path(path).name} sha256:{approve_hash} by={login} topic={topic} -->"
+        marker_body = (
+            marker + "\n"
+            f"Approved by {login}: topic {topic} rev {revision} sha256:{approve_hash}.\n"
+            f"Human approval for {Path(path).name} topic={topic} rev={revision} sha256:{approve_hash}; route to agent:plan."
+        )
+        _post_comment(n, marker_body, gates.APPROVE_MARK, False)
+    labels.apply_queue_label(n, "agent:plan", False, known_labels=snapshot["labels"])
+    labels.clear_assignees(n, False, assignees=snapshot["assignees"])
+    _ensure_close_out(path, int(n))
+    retry = f"work-queue approve-spec --issue {n} --spec {path}"
+    read_labels = labels.labels_of(n)
+    if read_labels is None or not labels.has_label(read_labels, "agent:plan"):
+        errors.drift(f"#{n} is not at agent:plan after approval; retry: {retry}")
+    read_ok, read_detail = approval_state(path, n)
+    if not read_ok:
+        errors.drift(f"approval marker on #{n} is invalid: {read_detail}; retry: {retry}")
+    print(f"issue: #{n}")
+    print(f"spec: {path}")
+    print("route: agent:plan")
+    print(f"approval: sha256:{approve_hash} by {login}")
+    print("next: writing-plans")
+    print(f"work-queue: {__version__}")
+    return 0
 
 
 def cmd_verify_slice(args, dry) -> int:
@@ -1817,7 +2015,7 @@ def _route_fail(path: str, n: int, missing: str) -> None:
 
 
 def _apply_route_labels(num, kind, priority, extra_labels, dry):
-    labels.apply_queue_label(num, "agent:plan", dry)
+    labels.apply_queue_label(num, "human:approve", dry)
     labels.clear_assignees(num, dry)
     current = labels.labels_of(num) or ""
     if kind and not labels.kind_in(current):
@@ -1884,7 +2082,7 @@ def cmd_publish_spec(args, dry) -> int:
         errors.die(f"spec has no gate verdict: {path}")
     owned = artefacts.frontmatter_field(path, "issue")
     adopt_owned = ""
-    route_name = "agent:plan"
+    route_name = "human:approve"
     if owned and owned not in ("0", "none"):
         if new:
             if owned.isdigit():
@@ -2000,7 +2198,7 @@ def cmd_publish_spec(args, dry) -> int:
         else:
             target = "a new issue" if new else "#" + str(issue)
         print(f"would: publish {path} to {target}")
-        print(f"would: apply labels: " + " ".join(["agent:plan", kind, priority] + extra_labels).strip())
+        print(f"would: apply labels: " + " ".join(["human:approve", kind, priority] + extra_labels).strip())
         print("would: post the triage marker if absent")
         print("would: append the close-out line to " + path)
         return 0
@@ -2027,6 +2225,8 @@ def cmd_publish_spec(args, dry) -> int:
             artefacts.set_frontmatter_fields(path, {"issue": num, "spec_in": spec_in})
             if labels.has_label(current_adopt_labels, "agent:build"):
                 route_name = "agent:build"
+            elif labels.has_label(current_adopt_labels, "agent:plan") and approval_state(path, int(num))[0]:
+                route_name = "agent:plan"
             else:
                 try:
                     _apply_route_labels(num, kind, priority, extra_labels, False)
@@ -2039,7 +2239,7 @@ def cmd_publish_spec(args, dry) -> int:
 
             try:
                 num = create_issue(
-                    topic, marked, kind, "agent:plan", extra_labels, False, priority,
+                    topic, marked, kind, route_name, extra_labels, False, priority,
                     on_created=record,
                 )
             except SystemExit:
@@ -2084,6 +2284,9 @@ def cmd_publish_spec(args, dry) -> int:
             if labels.has_label(current_route_labels, "agent:build"):
                 route_name = "agent:build"
                 apply_route = False
+            elif labels.has_label(current_route_labels, "agent:plan") and approval_state(path, int(num))[0]:
+                route_name = "agent:plan"
+                apply_route = False
         if apply_route:
             try:
                 _apply_route_labels(num, kind, priority, extra_labels, False)
@@ -2093,8 +2296,8 @@ def cmd_publish_spec(args, dry) -> int:
     # Post the triage marker once when absent.
     if gates.comment_count(num, gates.TRIAGE_MARK) == 0:
         marker_body = (
-            "<!-- triage: route=agent:plan | reject=- -->\n"
-            "Routed to agent:plan with a published spec: " + kind + ", " + priority + ".\n"
+            "<!-- triage: route=human:approve | reject=- -->\n"
+            "Routed to human:approve with a published spec: " + kind + ", " + priority + ".\n"
             "> *This was generated by AI during triage.*"
         )
         try:
@@ -2146,7 +2349,10 @@ def cmd_publish_spec(args, dry) -> int:
     print(f"route: {route_name}")
     print(f"triage: {triage_status}")
     print(f"close-out: {close_line}")
-    print("next: writing-plans")
+    if route_name == "human:approve":
+        print(f"next: work-queue approve-spec --issue {num} --spec {path}")
+    else:
+        print("next: writing-plans")
     print(f"work-queue: {__version__}")
     print("stop: publish complete; wait for a user request before planning or coding")
     return 0
@@ -2156,7 +2362,7 @@ def _recovery_verdict(n):
     """(status, gate, revision) from what the label and the plan index prove."""
     current = labels.labels_of(n) or ""
     planned = any(
-        labels.has_label(current, rung) for rung in ("agent:plan", "agent:build")
+        labels.has_label(current, rung) for rung in ("human:approve", "agent:plan", "agent:build")
     )
     revision = "1"
     directory = artefacts.plan_dir_for(n)

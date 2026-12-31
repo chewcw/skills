@@ -5,7 +5,7 @@ The claim the label makes:
 
 > An agent with zero context can start a plan from this issue alone, without asking anyone anything.
 
-Every line must hold before the issue moves to `agent:plan`.
+Every line must hold before the issue is published for approval.
 
 - [ ] Gate A passed with an explicit yes. Not "sounds good", not "ok".
 - [ ] Nothing contradicts the linked intent: no refusal broken, no non-negotiable traded, no out-of-scope work pulled in. If the intent had to change, it changed first and the user saw it.
@@ -40,7 +40,7 @@ The AFK rule is the whole safety of the left-hand column disappearing: a citatio
 
 ## Outcomes
 
-- **All pass** → `gate: passed`, `status: ready`, `revision: 1` (or the next number after a direction change) and `base: $(git rev-parse HEAD)` in the frontmatter, written together. The file is ready to file, and `spec-to-issue` files it.
+- **All pass** → `gate: passed`, `status: ready`, `revision: 1` (or the next number after a direction change) and `base: $(git rev-parse HEAD)` in the frontmatter, written together. The file is ready to file, and `spec-to-issue` files it. Filing lands the issue at human:approve for a human yes.
 - **Any miss** → `gate: failed — <line>: <what is missing>` and `status: needs-triage` in the frontmatter, then name the failing line to the user in one sentence. A ticket claimed for this run is parked with `move --to human:triage --reason "gate failed: <line>"`.
 
 A spec still being questioned in the last round is a legitimate output. A green label on one is not.

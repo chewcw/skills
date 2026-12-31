@@ -306,6 +306,9 @@ class GitHubTracker:
     def login(self) -> Optional[str]:
         return get_login()
 
+    def is_bot_login(self, login: str) -> bool:
+        return bool(login) and login.endswith("[bot]")
+
     def pr_view(self, n: int) -> Optional[Dict[str, Any]]:
         raw = pr_view(n)
         if raw is None:
