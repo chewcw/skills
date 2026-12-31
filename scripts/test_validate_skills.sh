@@ -30,6 +30,7 @@ mkdir -p "$tmp/scripts" \
   "$tmp/skills/intake/capture" \
   "$tmp/skills/review/code-review" \
   "$tmp/skills/review/code-review/references" \
+  "$tmp/skills/review/no-comments" \
   "$tmp/skills/ship/retrospective" \
   "$tmp/skills/define/spec-to-issue" \
   "$tmp/skills/define/spec-to-issue/references" \
@@ -224,6 +225,15 @@ Check with `uvx --from chewcw-artefact@latest artefact review check-ledger`.
 Settle with `uvx --from chewcw-artefact@latest artefact review settle`.
 Status with `uvx --from chewcw-artefact@latest artefact review status`.
 Fix each unjustified new comment before merge.
+MD
+
+cat > "$tmp/skills/review/no-comments/SKILL.md" <<'MD'
+---
+name: no-comments
+description: deletes comments
+---
+
+If no subagent can be dispatched, run the cleanup pass yourself.
 MD
 
 cat > "$tmp/skills/ship/retrospective/SKILL.md" <<'MD'
@@ -465,7 +475,7 @@ restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "26 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "27 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -1030,6 +1040,13 @@ check_contains "the refusal names the review skill" "$out" "review/code-review/S
 check_contains "the refusal names the fallback token" "$out" "no reviewer can be dispatched"
 reset_gate
 restore
+drop_needle review/no-comments/SKILL.md "no subagent can be dispatched"
+run_gate; check "a lost no-comments fallback needle exits 1" "$code" "1"
+check_contains "the refusal names the no-comments skill" "$out" "review/no-comments/SKILL.md"
+check_contains "the refusal names the fallback token" "$out" "no subagent can be dispatched"
+reset_gate
+restore
+run_gate; check "restored tree passes after the no-comments fallback case" "$code" "0"
 drop_needle ship/retrospective/SKILL.md "child of the retro parent"
 run_gate; check "a lost retro link needle exits 1" "$code" "1"
 check_contains "the refusal names the retro skill" "$out" "ship/retrospective/SKILL.md"
