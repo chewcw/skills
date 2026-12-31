@@ -90,7 +90,7 @@ spec: <resolved specs dir>/2026-01-01-120000-x-design.md
 route: human:approve
 triage: posted
 close-out: Issue #12: once the plan is sealed, ...
-next: writing-plans
+next: work-queue approve-spec --issue <n> --spec <file>
 work-queue: <version>
 ```
 
