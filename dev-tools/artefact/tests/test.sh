@@ -376,9 +376,20 @@ out=$("$hd/pre-commit" 2>&1); code=$?; check "re-sealed plan passes pre-commit" 
 # specs path + spec check
 mkspec() { rm -rf .ai/specs; mkdir -p .ai/specs
   { printf -- '---\ntopic: demo\nstatus: ready\ngate: passed\nrepo: example/repo\nissue: 0\nrevision: 1\nbase: 1234567890abcdef1234567890abcdef12345678\ntouches: []\n---\n'
-    for h in 'Problem Statement' Solution 'User Stories' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
+    for h in 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
       printf '\n## %s\n\nbody\n' "$h"
     done; } > .ai/specs/demo.md
+    python3 - <<'PY'
+from pathlib import Path
+p = Path(".ai/specs/demo.md")
+lines = p.read_text().splitlines()
+out = []
+for line in lines:
+    out.append(line)
+    if line.strip() == "## Success Criteria":
+        out.append("- SC-1: demo claim. Proof: `true`")
+p.write_text("\n".join(out) + "\n")
+PY
 }
 repo; mkspec
 out=$(PYTHONPATH="$here/.." python3 -c 'from artefact import paths; print(paths.specs_dir())')
@@ -408,7 +419,7 @@ contains "GATE-PAIR" "$out" "ready with failed gate names GATE-PAIR"
 repo; mkspec; sed -i -e 's/^status: ready/status: draft/' -e 's/^gate: passed/gate: failed — x: y/' .ai/specs/demo.md
 run spec check .ai/specs/demo.md
 check "failed gate without needs-triage exits 1" "$code" "1"
-for h in 'Problem Statement' Solution 'User Stories' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
+for h in 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
   repo; mkspec; sed -i "s/^## $h$/heading removed/" .ai/specs/demo.md
   run spec check .ai/specs/demo.md
   check "missing section $h exits 1" "$code" "1"
@@ -481,6 +492,50 @@ contains "OUT-OF-SCOPE-TAG" "$out" "malformed later bullet names OUT-OF-SCOPE-TA
 repo; mkspec; rewrite_oos "- never: some concept — some reason"
 run spec check .ai/specs/demo.md
 check "tagged bullet with reason exits 0" "$code" "0"
+repo; mkspec
+rewrite_sc() { python3 - "$1" <<'PY'
+import sys
+from pathlib import Path
+p = Path(".ai/specs/demo.md")
+lines = p.read_text().splitlines()
+out = []
+i = 0
+while i < len(lines):
+    out.append(lines[i])
+    if lines[i].strip() == "## Success Criteria":
+        i += 1
+        while i < len(lines) and not lines[i].startswith("## "):
+            i += 1
+        if sys.argv[1]:
+            out.append(sys.argv[1])
+        continue
+    i += 1
+p.write_text("\n".join(out) + "\n")
+PY
+}
+rewrite_sc ""
+run spec check .ai/specs/demo.md
+check "blank success criteria exits 1" "$code" "1"
+contains "SUCCESS-CRITERIA-EMPTY" "$out" "blank section names SUCCESS-CRITERIA-EMPTY"
+repo; mkspec; rewrite_sc "- demo claim. Proof: \`true\`"
+run spec check .ai/specs/demo.md
+check "bullet with no SC ID exits 1" "$code" "1"
+contains "SUCCESS-CRITERIA-ID" "$out" "no ID names SUCCESS-CRITERIA-ID"
+repo; mkspec; rewrite_sc "- SC-1: demo claim."
+run spec check .ai/specs/demo.md
+check "bullet with no Proof exits 1" "$code" "1"
+contains "SUCCESS-CRITERIA-PROOF" "$out" "no Proof names SUCCESS-CRITERIA-PROOF"
+repo; mkspec; rewrite_sc "- SC-1: demo claim. Proof: true"
+run spec check .ai/specs/demo.md
+check "Proof with no backticks exits 1" "$code" "1"
+contains "SUCCESS-CRITERIA-PROOF" "$out" "bare Proof names SUCCESS-CRITERIA-PROOF"
+repo; mkspec; rewrite_sc $'- SC-1: demo claim. Proof: `true`\n- SC-1: second claim. Proof: `true`'
+run spec check .ai/specs/demo.md
+check "duplicate SC ID exits 1" "$code" "1"
+contains "SUCCESS-CRITERIA-DUP" "$out" "duplicate names SUCCESS-CRITERIA-DUP"
+repo; mkspec; rewrite_sc "- SC-1: demo claim. Proof: manual — checked by eye. Recorded: the issue."
+run spec check .ai/specs/demo.md
+check "manual Proof exits 0" "$code" "0"
 
 # spec drift
 driftrepo() { repo
