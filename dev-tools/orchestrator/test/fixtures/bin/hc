@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+import { appendFileSync, readFileSync } from "node:fs";
+
+const argv = process.argv.slice(2);
+
+if (process.env.HC_FAKE_LOG) {
+  appendFileSync(process.env.HC_FAKE_LOG, JSON.stringify({ argv }) + "\n");
+}
+
+const [command] = argv;
+
+if (command === "run" || command === "get") {
+  process.stdout.write(JSON.stringify({ address: "t9", cwd: "/repo", state: "running" }) + "\n");
+} else if (command === "read") {
+  let text = "";
+  if (process.env.HC_FAKE_READ) {
+    try {
+      text = readFileSync(process.env.HC_FAKE_READ, "utf8");
+    } catch {
+      text = "";
+    }
+  }
+  process.stdout.write(JSON.stringify({ text }) + "\n");
+} else if (command === "wait") {
+  process.stdout.write(JSON.stringify({ state: "running" }) + "\n");
+} else if (command === "send") {
+  // Print nothing and exit 0.
+}

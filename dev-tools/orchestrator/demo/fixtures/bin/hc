@@ -1,0 +1,78 @@
+#!/usr/bin/env node
+import { spawn } from "node:child_process";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const argv = process.argv.slice(2);
+const demoDir = process.env.ORCH_DEMO_DIR;
+const stateDir = join(demoDir, "state");
+const logFile = join(demoDir, "hc.log");
+mkdirSync(stateDir, { recursive: true });
+appendFileSync(logFile, JSON.stringify(argv) + "\n");
+
+const [command] = argv;
+
+function readOut(address) {
+  try {
+    return readFileSync(join(stateDir, `${address}.out`), "utf8");
+  } catch {
+    return "";
+  }
+}
+
+if (command === "get") {
+  const addressArg = argv.slice(1).find((arg) => !arg.startsWith("--"));
+  const address = addressArg ?? "demo-parent";
+  process.stdout.write(JSON.stringify({ address, cwd: process.cwd(), state: "running" }) + "\n");
+} else if (command === "run") {
+  const separator = argv.lastIndexOf("--");
+  const taskText = separator === -1 ? "" : argv.slice(separator + 1).join(" ");
+  const cwdIndex = argv.indexOf("--cwd");
+  const cwd = cwdIndex === -1 ? process.cwd() : argv[cwdIndex + 1];
+  let address = null;
+  let taskFile = null;
+  for (let n = 1; ; n++) {
+    const candidate = `worker-${n}`;
+    const candidateTask = join(stateDir, `${candidate}.task`);
+    try {
+      writeFileSync(candidateTask, taskText, { flag: "wx" });
+      address = candidate;
+      taskFile = candidateTask;
+      break;
+    } catch (err) {
+      if (err.code !== "EEXIST") throw err;
+    }
+  }
+  writeFileSync(join(stateDir, `${address}.in`), "");
+  writeFileSync(join(stateDir, `${address}.out`), "");
+  const workerPath = fileURLToPath(new URL("../../fake-worker.mjs", import.meta.url));
+  const child = spawn(process.execPath, [workerPath, join(stateDir, `${address}.out`), address, taskFile], {
+    cwd,
+    detached: true,
+    stdio: "ignore",
+  });
+  child.unref();
+  process.stdout.write(JSON.stringify({ address, cwd, state: "running" }) + "\n");
+} else if (command === "send") {
+  const [, address, text] = argv;
+  appendFileSync(join(stateDir, `${address}.in`), `${text}\n`);
+} else if (command === "read") {
+  const [, address] = argv;
+  process.stdout.write(JSON.stringify({ text: readOut(address) }) + "\n");
+} else if (command === "wait") {
+  const [, address] = argv;
+  const outputIndex = argv.indexOf("--output");
+  const wanted = outputIndex === -1 ? "" : argv[outputIndex + 1];
+  const deadline = Date.now() + 10000;
+  const timer = setInterval(() => {
+    if (readOut(address).includes(wanted) || Date.now() >= deadline) {
+      clearInterval(timer);
+      process.stdout.write(JSON.stringify({ state: "running" }) + "\n");
+    }
+  }, 25);
+} else {
+  process.stderr.write(`fake hc: unknown command ${command}\n`);
+  process.exit(1);
+}
+

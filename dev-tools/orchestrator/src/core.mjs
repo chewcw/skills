@@ -1,0 +1,310 @@
+import { parseEnvelope, takeEnvelope } from "./envelope.mjs";
+import { buildTaskText } from "./task-text.mjs";
+import { classifyDefault } from "./policy.mjs";
+import { skillForLabel } from "./routing.mjs";
+
+const LIVE = new Set(["running", "stopped"]);
+
+export function createCore(options) {
+  const {
+    runtime,
+    store,
+    labelReader,
+    humanChannel,
+    log,
+    cap = 4,
+    model,
+    thinking = "high",
+    parentAddress,
+    createId,
+    sessionDirFor,
+  } = options;
+
+  const runs = new Map();
+  const starts = new Set();
+  const processing = new Set();
+  const questionCounts = new Map();
+  const ledgerExecutions = new Map();
+  let questionChain = Promise.resolve();
+  let nextSeq = 0;
+
+  const clone = (record) => structuredClone(record);
+  const liveCount = () => [...runs.values()].filter((r) => LIVE.has(r.status)).length;
+
+  async function save(record) {
+    runs.set(record.id, record);
+    await store.saveRun(clone(record));
+  }
+
+  function trackStart(promise) {
+    starts.add(promise);
+    const done = () => starts.delete(promise);
+    promise.then(done, done);
+    return promise;
+  }
+
+  async function startRun(record) {
+    const ledgerExecution = ledgerExecutions.get(record.id) ?? null;
+    const job = {
+      kind: record.kind,
+      issue: record.issue,
+      text: record.text,
+      skill: record.skill,
+      ledgerExecution,
+    };
+    const skillName = record.kind === "issue" ? skillForLabel(record.label, ledgerExecution) : record.skill;
+    const endState = record.kind === "issue" ? record.label : "done";
+    const sessionDir = sessionDirFor(record.id);
+    const spec = {
+      taskText: buildTaskText({ job, skillName, endState }),
+      model,
+      thinking,
+      sessionId: record.id,
+      sessionDir,
+      parentAddress,
+      runLabel: record.id,
+    };
+    record.status = "running";
+    let started;
+    try {
+      started = await trackStart(runtime.startWorker(spec));
+    } catch (err) {
+      log(`${record.id} start failed: ${err.message}`);
+      record.status = "awaiting-human";
+      await save(record);
+      return;
+    }
+    const worker = {
+      runId: record.id,
+      machine: started.machine,
+      address: started.address,
+      folder: started.folder,
+      sessionDir,
+      sessionId: record.id,
+    };
+    if (record.worker) record.workerHistory.push(clone(record.worker));
+    record.worker = worker;
+    await save(record);
+    void envelopeLoop(record.id);
+  }
+
+  async function pump() {
+    while (liveCount() < cap) {
+      const waiting = [...runs.values()]
+        .filter((r) => r.status === "waiting")
+        .sort((a, b) => a.createdSeq - b.createdSeq)[0];
+      if (!waiting) return;
+      await startRun(waiting);
+    }
+  }
+
+  async function markAwaitingHuman(record, line) {
+    log(line);
+    record.status = "awaiting-human";
+    await save(record);
+    await pump();
+  }
+
+  async function handleQuestion(record, envelope) {
+    const blocked = envelope.kind === "blocked";
+    const defaultText = blocked ? null : (envelope.defaultText ?? null);
+    const classified = blocked ? { action: "stop" } : classifyDefault(defaultText);
+    if (classified.action === "send") {
+      await handleSafeDefault(record, envelope, classified.text);
+      return;
+    }
+    const run = questionChain.then(() => handleQuestionNow(record, envelope));
+    questionChain = run.then(
+      () => {},
+      () => {},
+    );
+    return run;
+  }
+
+  async function handleSafeDefault(record, envelope, text) {
+    const n = (questionCounts.get(record.id) ?? 0) + 1;
+    questionCounts.set(record.id, n);
+    await store.appendQuestion({
+      id: `${record.id}-q${n}`,
+      runId: record.id,
+      kind: envelope.kind,
+      question: envelope.decision,
+      defaultText: envelope.defaultText ?? null,
+      source: "default",
+      answer: text,
+    });
+    await runtime.send(record.worker.address, text);
+    log(`${record.id} send default: ${text}`);
+  }
+
+  async function handleQuestionNow(record, envelope) {
+    const blocked = envelope.kind === "blocked";
+    const questionText = blocked
+      ? `Blocker: ${envelope.blocker}\nNeeded: ${envelope.needed}`
+      : envelope.decision;
+    const defaultText = blocked ? null : (envelope.defaultText ?? null);
+    const n = (questionCounts.get(record.id) ?? 0) + 1;
+    questionCounts.set(record.id, n);
+    const base = {
+      id: `${record.id}-q${n}`,
+      runId: record.id,
+      kind: envelope.kind,
+      question: questionText,
+      defaultText,
+      source: null,
+      answer: null,
+    };
+    record.status = "stopped";
+    await save(record);
+    await store.appendQuestion(base);
+    const answer = await humanChannel.ask(questionText);
+    await store.appendQuestion({ ...base, source: "human", answer });
+    await runtime.send(record.worker.address, answer);
+    log(`${record.id} send human answer: ${answer}`);
+    record.status = "running";
+    await save(record);
+  }
+
+  async function handleDone(record) {
+    const read = await labelReader.labelsForIssue(record.issue);
+    if (read.closed || record.label === "agent:build") {
+      log(`${record.id} done: ${read.closed ? "issue closed, terminal" : "agent:build finished, terminal"}`);
+      record.status = "terminal";
+      await save(record);
+      await pump();
+      return;
+    }
+    const agentLabels = read.labels.filter((l) => l.startsWith("agent:"));
+    if (agentLabels.length !== 1) {
+      await markAwaitingHuman(record, `${record.id} done: expected exactly one agent label, found ${agentLabels.length}`);
+      return;
+    }
+    const newLabel = agentLabels[0];
+    if (newLabel === record.label) {
+      await markAwaitingHuman(record, `${record.id} done: label unchanged (${newLabel})`);
+      return;
+    }
+    const freshSkill = skillForLabel(newLabel, ledgerExecutions.get(record.id) ?? null);
+    if (freshSkill === null) {
+      await markAwaitingHuman(record, `${record.id} done: no skill for label ${newLabel}`);
+      return;
+    }
+    log(`${record.id} done: label ${record.label} -> ${newLabel}, starting fresh worker (${freshSkill})`);
+    record.label = newLabel;
+    await startRun(record);
+  }
+
+  async function handleEnvelope(record, envelope) {
+    if (envelope.kind === "decision-required" || envelope.kind === "blocked") {
+      await handleQuestion(record, envelope);
+      return true;
+    }
+    if (envelope.kind === "progress") {
+      log(`${record.id} progress: ${envelope.progress}`);
+      return true;
+    }
+    if (envelope.kind === "done" && record.kind === "issue") {
+      await handleDone(record);
+      return false;
+    }
+    if (envelope.kind === "done" && record.kind === "task") {
+      record.status = "terminal";
+      await save(record);
+      await pump();
+      return false;
+    }
+    log(`${record.id} ${envelope.kind}`);
+    return true;
+  }
+
+  async function envelopeLoop(id) {
+    while (true) {
+      const record = runs.get(id);
+      let raw;
+      try {
+        raw = await runtime.waitForEnvelope(record.worker.address);
+      } catch (err) {
+        await markAwaitingHuman(record, `${id} wait failed: ${err.message}`);
+        return;
+      }
+      const task = (async () => {
+        const took = takeEnvelope(raw);
+        if (!took) {
+          await markAwaitingHuman(record, `${id} parse failed: missing END-OF-ENVELOPE`);
+          return false;
+        }
+        const parsed = parseEnvelope(took.block);
+        if (!parsed.ok) {
+          await markAwaitingHuman(record, `${id} parse failed: ${parsed.error}`);
+          return false;
+        }
+        log(`${id} envelope: ${parsed.envelope.kind}`);
+        return handleEnvelope(record, parsed.envelope);
+      })();
+      processing.add(task);
+      let cont;
+      try {
+        cont = await task;
+      } catch (err) {
+        await markAwaitingHuman(record, `${id} envelope failed: ${err.message}`);
+        return;
+      } finally {
+        processing.delete(task);
+      }
+      if (!cont) return;
+    }
+  }
+
+  async function submit(job) {
+    let label = null;
+    if (job.kind === "issue") {
+      const read = await labelReader.labelsForIssue(job.issue);
+      const agentLabels = read.labels.filter((l) => l.startsWith("agent:"));
+      if (agentLabels.length !== 1) {
+        log(`refused issue ${job.issue}: expected exactly one agent label, found ${agentLabels.length}`);
+        return null;
+      }
+      label = agentLabels[0];
+    }
+    const record = {
+      id: createId(),
+      kind: job.kind,
+      issue: job.issue ?? null,
+      text: job.text ?? null,
+      skill: job.skill ?? null,
+      label,
+      status: "waiting",
+      worker: null,
+      workerHistory: [],
+      createdSeq: ++nextSeq,
+    };
+    runs.set(record.id, record);
+    ledgerExecutions.set(record.id, job.ledgerExecution ?? null);
+    await store.createRun(clone(record));
+    log(job.kind === "issue" ? `${record.id} submitted: issue ${record.issue} (${label})` : `${record.id} submitted: task`);
+    await pump();
+    return clone(runs.get(record.id));
+  }
+
+  async function settle() {
+    while (true) {
+      await new Promise((resolve) => setImmediate(resolve));
+      const pending = [...starts, ...processing];
+      if (pending.length === 0) return;
+      await Promise.allSettled(pending);
+    }
+  }
+
+  function getRun(id) {
+    const record = runs.get(id);
+    return record ? clone(record) : null;
+  }
+
+  function listRuns() {
+    return [...runs.values()]
+      .sort((a, b) => a.createdSeq - b.createdSeq)
+      .map((record) => clone(record));
+  }
+
+  return { submit, settle, getRun, listRuns };
+}

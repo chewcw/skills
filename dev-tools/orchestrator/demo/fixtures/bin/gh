@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const demoDir = process.env.ORCH_DEMO_DIR;
+const counterFile = join(demoDir, "gh-count");
+let count = 0;
+try {
+  count = Number(readFileSync(counterFile, "utf8")) || 0;
+} catch {
+  count = 0;
+}
+count += 1;
+writeFileSync(counterFile, String(count));
+
+let label;
+let state = "OPEN";
+if (existsSync(join(demoDir, "neg"))) {
+  label = "agent:spec";
+} else if (count === 1) {
+  label = "agent:spec";
+} else {
+  label = "agent:plan";
+  if (count >= 3) state = "CLOSED";
+}
+
+process.stdout.write(JSON.stringify({ labels: [{ name: label }], state }) + "\n");
