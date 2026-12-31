@@ -41,7 +41,7 @@ def fetch_branch(repo, branch, prefix):
     return ref
 def version_at(repo, ref, pattern, subject):
     r = git(repo, "ls-tree", "-r", "--name-only", ref)
-    if r.returncode: raise Fail("version-source", pattern, "ls-tree failed")
+    if r.returncode: raise Fail("version-source", subject, "ls-tree failed")
     hits = [p for p in r.stdout.splitlines() if fnmatch.fnmatch(p, pattern) or fnmatch.fnmatch(p, "*/" + pattern)]
     if len(hits) != 1: raise Fail("version-source", subject, f"pattern {pattern} matched {len(hits)} files at {ref}")
     s = git(repo, "show", f"{ref}:{hits[0]}"); m = TRE.search(s.stdout) if s.returncode == 0 else None
