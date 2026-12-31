@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Behaviour tests for release_tool.py. Run: python3 scripts/test_release_tool.py"""
 from __future__ import annotations
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -168,6 +170,21 @@ def main():
         except Exception:
             accepts = False
         check("origin candidate guard refuses existing and accepts absent", refuses and accepts, f"refuses={refuses} accepts={accepts}")
+        fake_row = ("ai-path", "other_pkg", "dist", "wf.yml", "custom/pkg/__init__.py")
+        vf_ok = mod.version_file(Path(tmp) / "repo", fake_row) == Path(tmp) / "repo" / "custom/pkg/__init__.py"
+        custom = Path(tmp) / "customrepo" / "custom/pkg/__init__.py"
+        custom.parent.mkdir(parents=True, exist_ok=True)
+        custom.write_text('__version__ = "1.2.3"\n__version__ = "1.2.4"\n')
+        try:
+            mod.read_tree_version(Path(tmp) / "customrepo", fake_row)
+            version_err = ""
+        except (ValueError, OSError) as e:
+            version_err = str(e)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            mod.print_plan(fake_row, "patch", (1, 2, 3), (1, 2, 4), False)
+        plan_out = buf.getvalue()
+        check("version file path comes only from the table row", vf_ok and "custom/pkg/__init__.py" in version_err and "  custom/pkg/__init__.py\n" in plan_out and "dev-tools/ai-path/other_pkg/__init__.py" not in version_err + plan_out, f"vf_ok={vf_ok} err={version_err} plan={plan_out}")
         failing, _ = base_repo(tmp, "testfail", passing=False)
         fhead = head(failing)
         fin_before = (Path(failing) / "dev-tools/ai-path/ai_path/__init__.py").read_bytes()

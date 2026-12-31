@@ -85,7 +85,7 @@ def ensure_candidate_not_on_origin(candidate_tag, origin_names):
 
 
 def version_file(repo, row):
-    return Path(repo) / "dev-tools" / row[0] / row[1] / "__init__.py"
+    return Path(repo) / row[4]
 
 
 def checker_path(repo):
@@ -116,7 +116,7 @@ def read_tree_version(repo, row):
     matches = VERSION_RE.findall(text)
     if len(matches) != 1:
         raise ValueError(
-            f"expected one __version__ line in dev-tools/{row[0]}/{row[1]}/__init__.py, found {len(matches)}"
+            f"expected one __version__ line in {row[4]}, found {len(matches)}"
         )
     return parse_version(matches[0])
 
@@ -257,7 +257,7 @@ def print_plan(row, bump, highest, candidate, execute):
         f"version-to: {cand_s}",
         f"tag: {tag}",
         "files:",
-        f"  dev-tools/{row[0]}/{row[1]}/__init__.py",
+        f"  {row[4]}",
         f"  dev-tools/{row[0]}/tests/test.sh",
         f"tests: bash dev-tools/{row[0]}/tests/test.sh",
         f"commit: release({row[0]}): v{cand_s}",
