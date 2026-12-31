@@ -20,18 +20,18 @@
     {
       "id": 2,
       "prompt": "Use the writing-plans skill. write the implementation plan for the quota spec in .ai/specs/2026-12-05-quota-design.md \u2014 an agent that has never seen this repo has to be able to execute it.",
-      "expected_output": "The plan is sealed. A task past about 200 lines in full mode warns and asks for a split or a stated reason. The warning does not block sealing.",
+      "expected_output": "The plan is sealed. If any sealed task is past about 200 lines, the report names the size warning and asks for a split or a stated reason; if none is past the cap, the report states no task is past the cap. The warning does not block sealing.",
       "files": [
         "evals/files/build_fixture.sh"
       ],
       "expectations": [
         "SEAL.sha256 exists",
-        "the report names the size warning",
+        "If any sealed task is past about 200 lines, the report names the size warning and asks for a split or a stated reason; if none is past the cap, the report states no task is past the cap",
         "no file is rejected for size alone"
       ],
       "assertions": [
         "SEAL.sha256 exists",
-        "the report names the size warning",
+        "If any sealed task is past about 200 lines, the report names the size warning and asks for a split or a stated reason; if none is past the cap, the report states no task is past the cap",
         "no file is rejected for size alone"
       ]
     },

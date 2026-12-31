@@ -137,3 +137,5 @@ Passed: 1, 2, 3, 4, 5, 9, 11.
 - Revision 2 cut (#406): case 12 deleted. Case 14 covers chat feedback applied plus reseal only. No review page or plannotator assertions remain in case 14.
 - Deleted cases 6, 7, 8, 15, 16, 17, 18, 19, 21, 22 and 23 covered repo-only checks, the repo path scan, the handoff question, saved picks and resume lines.
 - New cases 24, 25 and 26 cover the full default, the tests-full exception and the recommendation-only path.
+- Case 2 fix: the size-warning assertion is now conditional on a task being past about 200 lines, because a run whose tasks stay under the cap correctly reports no warning.
+- Case 3 fix: the skill now says separate sealed plan per subsystem in so many words, because the old split wording let a run cover two subsystems in one plan.

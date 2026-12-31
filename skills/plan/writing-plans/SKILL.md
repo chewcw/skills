@@ -25,7 +25,7 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 ## Plan shape
 
 `artefact plan create --name <feature-name>` via uvx. Dir: `00-index.md`, one per task, `SEAL.sha256` last.
-Split subsystems. Over about twelve tasks signals a split.
+Separate sealed plan per subsystem. Over about twelve tasks signals a split.
 Status lives in `$(uvx --from chewcw-ai-path@latest ai-path sdd --name <plan-name>)/progress.md`, never in this plan directory. Never write execution state into the plan directory.
 Root: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
 
