@@ -4811,5 +4811,38 @@ check "github backend flags a bot login only" "$out" "True False"
 out=$(PYTHONPATH="$here/..:$here" python3 -c 'from memory_tracker import MemoryTracker; t = MemoryTracker(); print(t.is_bot_login("ci[bot]"), t.is_bot_login("chew-test"))')
 check "memory backend flags a bot login only" "$out" "True False"
 
+echo "approval marker and command"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: appr\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nx\n' > .ai/specs/appr.md
+marker_on 2 '<!-- spec: appr -->
+
+## Problem Statement
+x
+'
+"$queue" move --issue 2 --to human:approve --reason "test approval" >/dev/null 2>&1
+acount() { jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- approve:"))] | length' "$FAKEGH_STATE"; }
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/appr.md --dry-run 2>&1); check "approve dry run exits 0" "$?" "0"
+check "dry run posted no marker" "$(acount)" "0"
+has "human:approve" "$(labels_of_issue 2)" "dry run moved nothing"
+out=$(FAKEGH_LOGIN='ci[bot]' "$queue" approve-spec --issue 2 --spec .ai/specs/appr.md 2>&1); check "bot login exits 1" "$?" "1"
+contains "bot" "$out" "bot refusal names the login kind"
+check "bot run posted nothing" "$(acount)" "0"
+printf -- '---\ntopic: appr\nstatus: draft\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nx\n' > .ai/specs/appr-draft.md
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/appr-draft.md 2>&1); check "draft spec exits 1" "$?" "1"
+contains "not 'ready'" "$out" "draft refusal names the status"
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/appr.md 2>&1); check "approve exits 0" "$?" "0"
+has "agent:plan" "$(labels_of_issue 2)" "approval routes to agent:plan"
+check "one approval marker" "$(acount)" "1"
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/appr.md 2>&1); check "repeat approve exits 0" "$?" "0"
+contains "already approved" "$out" "repeat approval is a no-op"
+check "still one approval marker" "$(acount)" "1"
+jq '.issues[1].blocked_by = [5]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/appr.md 2>&1); check "blocked approve exits 1" "$?" "1"
+contains "blocked" "$out" "blocked refusal names the blocker"
+jq '.issues[1].blocked_by = []' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+printf -- '---\ntopic: appr\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/appr.md
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/appr.md 2>&1); check "drifted spec exits 1" "$?" "1"
+contains "drift" "$out" "drift refusal names the drift"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

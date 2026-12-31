@@ -1538,6 +1538,109 @@ def _spec_sync_hash(text, issue):
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
+APPROVE_RE = re.compile(
+    r"^<!-- approve: rev=(\S+) spec=(\S+) sha256:([0-9a-f]{64}) by=(\S+) topic=(.+?) -->$"
+)
+
+
+def _approval_hash(text, n, collapse=True):
+    canon = _normalize_spec_for_sync(text, int(n))
+    if collapse:
+        canon = re.sub(r"\n{3,}", "\n\n", canon)
+    lines = canon.split("\n")
+    cut = None
+    for idx, line in enumerate(lines):
+        if line.strip() == "## Revisions":
+            cut = idx
+    if cut is not None and not any(ln.startswith("## ") for ln in lines[cut + 1:]):
+        lines = lines[:cut]
+    while lines and lines[-1].strip() == "":
+        lines.pop()
+    body = "\n".join(lines)
+    if body:
+        body += "\n"
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def _is_bot_login(login):
+    checker = getattr(tracker.get(), "is_bot_login", None)
+    return bool(checker and checker(login))
+
+
+def _published_spec_text(n):
+    bodies = tracker.get().comment_bodies(n)
+    if bodies is None:
+        errors.envfail(f"could not read the comments of #{n}")
+    newest = ""
+    for text in bodies:
+        if str(text).startswith(gates.SPEC_MARK):
+            newest = str(text)
+    if newest:
+        return newest
+    issue = tracker.get().get_issue(n)
+    if issue is None:
+        errors.envfail(f"could not read #{n}")
+    body = issue.get("body") or ""
+    return body if body.lstrip().startswith(gates.SPEC_MARK) else ""
+
+
+def _approval_hash_forms(text, n):
+    return {
+        _approval_hash(text, n),
+        _approval_hash(text, n, collapse=False),
+        _spec_sync_hash(text, n),
+    }
+
+
+def _local_marked_spec(path, topic):
+    return f"{gates.SPEC_MARK} {topic} -->\n\n" + artefacts.body_without_frontmatter(path)
+
+
+def approval_state(path, n):
+    topic = artefacts.frontmatter_field(path, "topic")
+    revision = artefacts.frontmatter_field(path, "revision") or "1"
+    published = _published_spec_text(n)
+    if not published:
+        return False, "no published spec text"
+    bodies = tracker.get().comment_bodies(n)
+    if bodies is None:
+        errors.envfail(f"could not read the comments of #{n}")
+    newest = ""
+    for text in bodies:
+        if str(text).startswith(gates.APPROVE_MARK):
+            newest = str(text)
+    if not newest:
+        return False, "no approval marker"
+    lines = newest.splitlines()
+    first = lines[0] if lines else ""
+    match = APPROVE_RE.match(first)
+    if not match:
+        return False, "the newest approval marker is unreadable"
+    rev, _spec_name, sha, by, marker_topic = match.groups()
+    if rev != revision:
+        return False, f"approval marker rev={rev} does not match revision {revision} for #{n}"
+    if marker_topic != topic:
+        return False, f"approval marker topic={marker_topic} does not match topic {topic} for #{n}"
+    if sha not in _approval_hash_forms(published, n):
+        return False, f"approval marker sha256:{sha} does not match the published spec text for #{n}"
+    if sha not in _approval_hash_forms(_local_marked_spec(path, topic), n):
+        return False, f"approval marker sha256:{sha} does not match the local spec text for #{n}"
+    if not by:
+        return False, "approval marker names no approver"
+    if _is_bot_login(by):
+        return False, f"approval marker by={by} is a bot login"
+    return True, f"approved by {by} at rev={rev} sha256:{sha}"
+
+
+def gate_approval(path, n):
+    ok, detail = approval_state(path, n)
+    if not ok:
+        errors.die(
+            f"{detail}; record a human approval first: "
+            f"work-queue approve-spec --issue {n} --spec {path}"
+        )
+
+
 def _spec_sync_state(path, outside_reason):
     """Compare the local marked spec with the published text, writing nothing.
 
@@ -1597,6 +1700,84 @@ def cmd_verify_spec_sync(args, dry) -> int:
         print(detail)
         return 0
     errors.die(f"unknown spec sync state '{state}'; refusing to report success")
+
+
+def cmd_approve_spec(args, dry) -> int:
+    n = _opt(args, "--issue")
+    path = _opt(args, "--spec")
+    outside_reason = _opt(args, "--outside-reason")
+    _unknown(args, {"--issue", n, "--spec", path, "--outside-reason", outside_reason})
+    if not n or not path:
+        errors.die("usage: work-queue approve-spec --issue N --spec F [--outside-reason TEXT]")
+    if not n.isdigit():
+        errors.die("--issue N must be a number")
+    if not Path(path).is_file():
+        errors.die(f"no such spec file: {path}")
+    tracker.get().preflight()
+    gates.gate_spec_location(path, outside_reason)
+    gates.gate_spec_file(path, n)
+    gates.gate_spec_published(n)
+    gates.gate_unblocked(n)
+    snapshot = tracker.get().get_issue(n)
+    if snapshot is None:
+        errors.envfail(f"could not read #{n}")
+    gates.gate_kind(n, issue=snapshot)
+    gates.gate_priority(n, issue=snapshot)
+    topic = artefacts.frontmatter_field(path, "topic")
+    revision = artefacts.frontmatter_field(path, "revision") or "1"
+    marked = _local_marked_spec(path, topic)
+    published = _published_spec_text(n)
+    if not published:
+        errors.die(f"#{n} carries no published spec text; publish the spec first: work-queue publish-spec --spec {path}")
+    state, _sync_issue, sync_detail, _local_hash, _published_hash = _spec_sync_state(path, outside_reason)
+    hashes_match = bool(_approval_hash_forms(published, n) & _approval_hash_forms(marked, n))
+    if state != "clean" and not hashes_match:
+        if state == "drift":
+            errors.die(sync_detail)
+        errors.die(f"spec drift for #{n}: local spec does not match the published text; run work-queue sync-spec --spec {path} to sync it")
+    approve_hash = _approval_hash(marked, n)
+    login = tracker.get().login()
+    if not login:
+        errors.envfail("could not read the current login")
+    if _is_bot_login(login):
+        errors.die(f"login {login} is a bot; a human must approve #{n}")
+    current_labels = " ".join(snapshot["labels"])
+    approved, _detail = approval_state(path, n)
+    if approved and labels.has_label(current_labels, "agent:plan"):
+        print(f"already approved: #{n} spec {path} sha256:{approve_hash} by {login}")
+        return 0
+    if not labels.has_label(current_labels, "human:approve"):
+        errors.die(f"#{n} is not at human:approve; publish the spec first: work-queue publish-spec --spec {path} --issue {n}")
+    if dry:
+        if not approved:
+            print(f"would: post approval marker on #{n} sha256:{approve_hash} by={login}")
+        print(f"would: move #{n} to agent:plan")
+        return 0
+    if not approved:
+        marker = f"{gates.APPROVE_MARK} rev={revision} spec={Path(path).name} sha256:{approve_hash} by={login} topic={topic} -->"
+        marker_body = (
+            marker + "\n"
+            f"Approved by {login}: topic {topic} rev {revision} sha256:{approve_hash}.\n"
+            f"Human approval for {Path(path).name} topic={topic} rev={revision} sha256:{approve_hash}; route to agent:plan."
+        )
+        _post_comment(n, marker_body, gates.APPROVE_MARK, False)
+    labels.apply_queue_label(n, "agent:plan", False, known_labels=snapshot["labels"])
+    labels.clear_assignees(n, False, assignees=snapshot["assignees"])
+    _ensure_close_out(path, int(n))
+    retry = f"work-queue approve-spec --issue {n} --spec {path}"
+    read_labels = labels.labels_of(n)
+    if read_labels is None or not labels.has_label(read_labels, "agent:plan"):
+        errors.drift(f"#{n} is not at agent:plan after approval; retry: {retry}")
+    read_ok, read_detail = approval_state(path, n)
+    if not read_ok:
+        errors.drift(f"approval marker on #{n} is invalid: {read_detail}; retry: {retry}")
+    print(f"issue: #{n}")
+    print(f"spec: {path}")
+    print("route: agent:plan")
+    print(f"approval: sha256:{approve_hash} by {login}")
+    print("next: writing-plans")
+    print(f"work-queue: {__version__}")
+    return 0
 
 
 def cmd_verify_slice(args, dry) -> int:

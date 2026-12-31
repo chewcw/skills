@@ -14,6 +14,7 @@ SPEC_MARK = "<!-- spec:"
 CHRONOLOGY_MARK = "<!-- chronology:"
 TRIAGE_MARK = "<!-- triage:"
 SPEC_REJECT_MARK = "<!-- spec-reject:"
+APPROVE_MARK = "<!-- approve:"
 
 
 def _labels(n, issue=None):
