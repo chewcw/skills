@@ -84,6 +84,7 @@ Render with `artefact format --kind plan-index --target file`, same form for `pl
 Fallback sections in order: Global Constraints, Conventions, Tasks. Fields: issue, stage.
 Fallback task blocks: **Depends on:**, **Files:**, **Interfaces:**, **Non-goals:**.
 Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
+Every exclusion lands in neither as planned work.
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/SKILL.md" <<'MD'
@@ -283,7 +284,9 @@ Render with `uvx --from chewcw-artefact@latest artefact format --kind spec --tar
 Then post the decision comment, park, and report the list and resume order. Default: park unless the human picks the chat ask.
 MD
 
-printf 'yes or change question\ndecision comment\nuvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec\nnext unused number\nSilence keeps the park\nsame park block in chat\n' > "$tmp/skills/define/spec-from-issue/references/gate.md"
+printf 'yes or change question\ndecision comment\nuvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec\nnext unused number\nSilence keeps the park\nsame park block in chat\nrecord-out-of-scope --spec <spec-file>\nthrough the `capture` skill\n' > "$tmp/skills/define/spec-from-issue/references/gate.md"
+mkdir -p "$tmp/skills/define/grill-to-spec/references"
+printf 'record-out-of-scope --spec <spec-file>\nthrough the `capture` skill\n' > "$tmp/skills/define/grill-to-spec/references/gate.md"
 
 cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
 # The spec format
@@ -402,6 +405,7 @@ cp "$here/../skills/ship/ship/scripts/verify_release.py" "$tmp/skills/ship/ship/
 cp "$here/../skills/ship/ship/scripts/test_verify_release.py" "$tmp/skills/ship/ship/scripts/test_verify_release.py"
 
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-to-issue/SKILL.md"
+printf '%s\n' 'Route with `work-queue record-out-of-scope --spec <file>` through the `capture` skill.' >> "$tmp/skills/define/spec-to-issue/SKILL.md"
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/define/spec-from-issue/SKILL.md"
 printf '%s\n' '`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`.' >> "$tmp/skills/intake/triage/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/intake/capture/SKILL.md"
@@ -1033,6 +1037,32 @@ restore
 drop_needle ship/retrospective/SKILL.md "child of the retro parent"
 run_gate; check "a lost retro link needle exits 1" "$code" "1"
 check_contains "the refusal names the retro skill" "$out" "ship/retrospective/SKILL.md"
+
+# The out-of-scope routing guard: a rewrite that drops a routing line must fail the gate.
+echo "out-of-scope routing guard"
+reset_gate
+restore
+drop_needle define/grill-to-spec/references/gate.md "record-out-of-scope --spec <spec-file>"
+run_gate; check "a lost grill gate writer needle exits 1" "$code" "1"
+check_contains "the refusal names the grill gate file" "$out" "define/grill-to-spec/references/gate.md"
+reset_gate
+restore
+drop_needle define/spec-from-issue/references/gate.md "record-out-of-scope --spec <spec-file>"
+run_gate; check "a lost spec-from-issue gate writer needle exits 1" "$code" "1"
+check_contains "the refusal names the spec-from-issue gate file" "$out" "define/spec-from-issue/references/gate.md"
+reset_gate
+restore
+drop_needle define/spec-to-issue/SKILL.md "record-out-of-scope --spec <file>"
+run_gate; check "a lost spec-to-issue routing needle exits 1" "$code" "1"
+check_contains "the refusal names the spec-to-issue skill" "$out" "define/spec-to-issue/SKILL.md"
+reset_gate
+restore
+drop_needle plan/writing-plans/SKILL.md "lands in neither as planned work"
+run_gate; check "a lost writing-plans exclusion needle exits 1" "$code" "1"
+check_contains "the refusal names the writing-plans skill" "$out" "plan/writing-plans/SKILL.md"
+reset_gate
+restore
+run_gate; check "restored tree passes after the routing cases" "$code" "0"
 
 # Architect and arena closing-command needles fail when lost.
 echo "architect and arena closing commands"
