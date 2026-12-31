@@ -42,7 +42,7 @@ Preferred merge strategy: <value>.
 - **Closes:** One `Closes #<n>` line for each issue.
 - **How:** Three to five load-bearing bullets. Do not write a file list.
 - **Merge:** One line: `Preferred merge strategy: <value>.`
-- **Tests:** Exact command and counts from the last green run. Add a `RED:` line and a `GREEN:` line when both runs exist.
+- **Tests:** Exact command and counts from the last green run. When the spec holds Success Criteria, fill Tests from the criteria receipts. One line per criterion names the SC ID and its exit code. Add a `RED:` line and a `GREEN:` line when both runs exist.
 - **Review:** The review loop and open findings, or `clean`.
 - **Evidence:** What a matching bundle verified and did not verify, plus media. Section 1b owns the bundle rules.
 

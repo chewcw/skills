@@ -118,7 +118,7 @@ Read the frontmatter and stop on the first miss. Each refusal names what is miss
 
 A spec that names an issue is published work. Report the number. Approved: `writing-plans`. Do not publish a second time, except the revision path above.
 
-A body with no `## Problem Statement` heading is not a spec this queue can move (`move` refuses it). Say which section is missing and stop.
+A body with no `## Problem Statement` heading or no `## Success Criteria` heading is not a spec this queue can move (`move` refuses it). Say which section is missing and stop.
 
 ### 3. Look for an issue covering it
 
@@ -136,7 +136,7 @@ Two outcomes:
 
 One clear search match takes no ask. State the took line with its evidence.
 
-Never create a second issue for a topic an open one already covers. When several matches are ambiguous, list them for a pick and ask. One question beats a duplicate issue.
+Never create a second issue for a topic an open one already covers. When several matches are ambiguous, list them for a pick and ask.
 
 Default: no new issue and no pick. On silence, stop and wait for the pick.
 

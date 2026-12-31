@@ -10,7 +10,8 @@ _SPEC_SEED_MAP = {"topic": "<topic>", "status": "draft", "gate": "passed",
                   "base": "<sha>", "touches": "[]"}
 _SPEC_FIELDS = [(name, _SPEC_SEED_MAP[name]) for name in _REQUIRED_FIELDS]
 _SPEC_TABLES = {"Revisions": (["Rev", "Date", "Base", "What changed"], 0, -1)}
-_SPEC_SEEDS = {"Revisions": "| Rev | Date | Base | What changed |\n| --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | <sha> | first gate |"}
+_SPEC_SEEDS = {"Revisions": "| Rev | Date | Base | What changed |\n| --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | <sha> | first gate |",
+              "Success Criteria": "- SC-1: <claim in one line>. Proof: `<exact command>`"}
 _INTENT_TABLES = {"Revisions": (["Rev", "Date", "What changed", "Why", "Affected"], 0, -1)}
 _INTENT_SEEDS = {"Revisions": "| Rev | Date | What changed | Why | Affected |\n| --- | --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | intent created | — | all slices |",
               "Slices": "Index only: one line each, link to the ticket.\n\n- [<name>](<url>): <one line>"}
@@ -40,8 +41,8 @@ KINDS = {
                         "optional_fields": ["spec", "base", "intent"],
                         "preamble": "# <Feature Name> Implementation Plan\n\n**Summary (30 seconds):** <what this builds>\n\n**Goal:** <one sentence>"},
     "plan-task:file": {"fields": [], "headings": [], "tables": {}, "seeds": {},
-                       "contains": ["**Depends on:**", "**Files:**", "**Interfaces:**", "**Non-goals:**"],
-                       "preamble": "# Task N: <component name>\n\n**Depends on:** none\n\n**Files:**\n\n**Interfaces:**\n\n**Non-goals:** <what this task must not do>"},
+                       "contains": ["**Depends on:**", "**Files:**", "**Interfaces:**", "**Acceptance:**", "**Non-goals:**"],
+                       "preamble": "# Task N: <component name>\n\n**Depends on:** none\n\n**Files:**\n\n**Interfaces:**\n\n**Acceptance:** <SC ids this task covers>\n\n**Non-goals:** <what this task must not do>"},
     "plan-issue:issue": {"fields": [],
                          "headings": ["Outcome", "Boundary", "Plan", "Depends on"],
                          "tables": {},

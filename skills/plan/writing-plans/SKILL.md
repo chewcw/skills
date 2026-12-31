@@ -44,6 +44,8 @@ Index plus this file only.
 A new reader finishes each task in one pass, under 2 minutes.
 Steps: failing test, run for named failure, minimal code, run to pass, commit. Commit precedes review.
 Interfaces: Consumes and Produces with exact signatures, copied here. No pointer to another task file.
+- Acceptance: every task carries an `**Acceptance:**` line naming the SC IDs it covers.
+- Plan check fails on an undefined citation. It also fails on a criterion no task cites.
 Shared helper or value shape change: list consuming, display-only, and call sites as path and line, refreshed from disk. Producer keeps shape.
 One home per code piece. Later change: diff. Later use: interface text only. Existing code: never pasted, path and symbol only.
 No placeholders or plan and spec identifiers in shipped code, titles, or log lines.

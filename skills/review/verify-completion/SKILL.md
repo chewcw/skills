@@ -54,7 +54,8 @@ Slow suite rule: during tasks run the files the task touched plus the nearest su
 - No test suite exists: run executable proof the change allows (the
   build, the script, the manual command from the plan). Name what was *not*
   verified.
-- Before any done claim, run `uvx --from chewcw-artefact@latest artefact proof require` (or `uvx --from chewcw-artefact@latest artefact proof require --plan <plan-dir>`). If it fails, run the rerun command it prints.
+- When the contract spec holds Success Criteria, run `uvx --from chewcw-artefact@latest artefact proof run --spec <spec-file>` on the current tree. Add `--plan <plan-dir>` when a plan dir applies.
+- Before any done claim, run `uvx --from chewcw-artefact@latest artefact proof require` (or `uvx --from chewcw-artefact@latest artefact proof require --plan <plan-dir>`). When criteria exist, add `--spec <spec-file>`. If it fails, run the rerun command it prints.
 
 ### 2. Re-read the contract
 
@@ -67,6 +68,9 @@ and verify each line against evidence:
 | "It does X" | a test name that covers X, passing |
 | "It looks like Y" / "matches Z" | the file or command output that shows it |
 | "Edge case E handled" | the test for E, passing |
+
+Evidence rows name the SC IDs. One row per verified criterion.
+Manual criteria go under Not covered. They never count as machine-proven.
 
 Any line with no evidence is a gap. Fix it or report it as not done. This is
 where "implemented everything except the acceptance criterion nobody wrote a
@@ -82,7 +86,7 @@ in one line what was and was not covered.
 
 ## The Report
 
-End every completion report with the `Verified:` lines printed by `uvx --from chewcw-artefact@latest artefact proof run`, then render the block in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render verify-completion-report`, passing `source_file`, `criteria`, and `not_covered`.
+End every completion report with the `Verified:` lines printed by `uvx --from chewcw-artefact@latest artefact proof run`, then render the block in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render verify-completion-report`, passing `source_file`, `criteria`, and `not_covered`. The `criteria` value counts machine-proven criteria only. The `not_covered` value lists manual SC IDs when any exist.
 
 No block, no "done". A report that lacks the block is unfinished work wearing
 a finished costume.

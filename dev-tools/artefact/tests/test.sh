@@ -158,6 +158,54 @@ check "placeholder token inside identifier exits 0" "$code" "0"
 mkplan; sed -i 's/tests-full/signatures/' .ai/plans/p/00-index.md; for n in $(seq 1 81); do echo "line $n"; done >> .ai/plans/p/01-one.md
 run plan check .ai/plans/p
 check "signatures cap breach exits 1" "$code" "1"; contains "TASK-CAP" "$out" "signatures cap finding"
+repo; rm -rf .ai/plans/p .ai/specs; mkdir -p .ai/plans/p .ai/specs
+cat > .ai/specs/s.md <<'MD'
+---
+topic: demo
+status: ready
+gate: passed
+repo: o/r
+issue: 0
+revision: 1
+base: abc1234
+touches: []
+---
+## Problem Statement
+x
+## Success Criteria
+- SC-1: first claim. Proof: `true`
+- SC-2: second claim. Proof: `true`
+MD
+mkplan_sc() { cat > .ai/plans/p/00-index.md <<'MD'
+---
+issue: 0
+stage: plan
+spec: .ai/specs/s.md@1
+base: abc1234
+---
+# Demo plan
+**Detail level:** full
+## Tasks
+| # | File | Deliverable | Depends on |
+|---|---|---|---|
+| 1 | 01-one.md | one | none |
+MD
+}
+mkplan_sc; printf '# Task 1: one\n\n**Acceptance:** SC-1, SC-2\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "cited criteria exit 0" "$code" "0"
+mkplan_sc; printf '# Task 1: one\n\n**Acceptance:** SC-99\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "undefined citation exits 1" "$code" "1"
+contains "CRITERIA-UNDEFINED" "$out" "undefined citation names CRITERIA-UNDEFINED"
+mkplan_sc; printf '# Task 1: one\n\n**Acceptance:** SC-1\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "uncited criterion exits 1" "$code" "1"
+contains "CRITERIA-UNCITED" "$out" "uncited criterion names CRITERIA-UNCITED"
+mkplan_sc; sed -i 's|.ai/specs/s.md|.ai/specs/gone.md|' .ai/plans/p/00-index.md; printf '# Task 1: one\n\n**Acceptance:** SC-1\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "missing spec exits 1" "$code" "1"
+contains "CRITERIA-SPEC" "$out" "missing spec names CRITERIA-SPEC"
 repo; mkdir -p .ai/plans/p
 { printf '%s\n' '---' 'issue: 0' 'stage: plan' '---' '# Plan' '**Detail level:** tests-full' '## Tasks' '| # | File | Deliverable | Depends on |' '|---|---|---|---|'; for n in $(seq -w 1 13); do echo "| $n | $n-t.md | t | none |"; printf '# T\n' > ".ai/plans/p/$n-t.md"; done; } > .ai/plans/p/00-index.md
 run plan check .ai/plans/p
@@ -328,6 +376,160 @@ check "missing receipt exits 1" "$code" "1"
 contains "missing" "$err" "missing receipt reason"; contains "artefact proof run" "$err" "missing rerun form"
 
 repo; git config user.email t@example.com; git config user.name t; git commit --allow-empty -q -m init
+echo a > tracked.txt; git add tracked.txt; git commit -q -m add
+mkdir -p .ai/specs
+cat > .ai/specs/s.md <<'MD'
+---
+topic: demo
+status: ready
+gate: passed
+repo: o/r
+issue: 0
+revision: 1
+base: abc1234
+touches: []
+---
+## Success Criteria
+- SC-1: first claim. Proof: `true`
+- SC-2: same command claim. Proof: `true`
+- SC-3: manual claim. Proof: manual — checked by eye. Recorded: the issue.
+- SC-4: failing claim. Proof: `false`
+MD
+run proof run --spec .ai/specs/s.md
+check "criteria run with a failure exits 1" "$code" "1"
+contains "SC-1, SC-2" "$out" "run prints grouped ids"
+contains "SC-3" "$out" "run prints manual id"
+contains "not machine-proven" "$out" "run marks manual id"
+crit="$(pwd -P)/.ai/sdd/_proof/criteria.json"
+[ -f "$crit" ] && ok "criteria receipt written" || bad "criteria receipt written"
+python3 - "$crit" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+by_cmd = {c["command"]: c for c in r["criteria"]}
+assert by_cmd["true"]["ids"] == ["SC-1", "SC-2"], by_cmd
+assert by_cmd["false"]["ids"] == ["SC-4"]
+assert by_cmd["false"]["exit_code"] == 1 and by_cmd["false"]["status"] == "failed"
+assert r["manual"] == ["SC-3"]
+assert len(r["fingerprint"]) == 64
+assert "output_tail" in by_cmd["true"]
+PY
+check "criteria receipt groups identical commands" "$?" "0"
+sed -i 's|- SC-4: failing claim. Proof: `false`|- SC-4: passing claim. Proof: `true`|' .ai/specs/s.md
+run proof run --spec .ai/specs/s.md
+check "passing criteria run exits 0" "$code" "0"
+run proof run --spec .ai/specs/gone.md
+check "missing spec run exits 1" "$code" "1"
+contains "spec file not found" "$err" "missing spec names the file"
+
+repo; git config user.email t@example.com; git config user.name t; git commit --allow-empty -q -m init
+echo a > tracked.txt; git add tracked.txt; git commit -q -m add
+mkdir -p .ai/specs
+cat > .ai/specs/s.md <<'MD'
+---
+topic: demo
+status: ready
+gate: passed
+repo: o/r
+issue: 0
+revision: 1
+base: abc1234
+touches: []
+---
+## Success Criteria
+- SC-1: first claim. Proof: `true`
+- SC-3: manual claim. Proof: manual — checked by eye. Recorded: the issue.
+- SC-4: failing claim. Proof: `false`
+MD
+run proof run -- true
+run proof run --spec .ai/specs/s.md
+run proof require
+check "suite-only require not staled by criteria receipt" "$code" "0"
+run proof require --spec .ai/specs/s.md
+check "failed criteria require exits 1" "$code" "1"
+contains "failed" "$err" "require names failed criterion"
+contains "artefact proof run --spec .ai/specs/s.md" "$err" "require names criteria rerun"
+sed -i 's|Proof: `false`|Proof: `true`|' .ai/specs/s.md
+run proof run -- true
+run proof require --spec .ai/specs/s.md
+check "edited command require exits 1" "$code" "1"
+contains "mismatched" "$err" "require names mismatched command"
+sed -i 's|- SC-4: failing claim. Proof: `true`|- SC-4: passing claim. Proof: `true`|' .ai/specs/s.md
+run proof run --spec .ai/specs/s.md
+run proof run -- true
+run proof require --spec .ai/specs/s.md
+check "passing criteria require exits 0" "$code" "0"
+contains "SC-3" "$out" "require lists manual criterion"
+contains "not machine-proven" "$out" "require marks manual criterion"
+echo b > tracked.txt
+run proof run -- true
+run proof require --spec .ai/specs/s.md
+check "edited tree require exits 1" "$code" "1"
+contains "stale" "$err" "require names stale receipt"
+contains "criteria receipt stale" "$err" "require names criteria stale receipt"
+git checkout -- tracked.txt
+run proof run -- true
+rm -f .ai/sdd/_proof/criteria.json
+run proof require --spec .ai/specs/s.md
+check "missing criteria require exits 1" "$code" "1"
+contains "missing" "$err" "require names missing criteria receipt"
+
+repo; git config user.email t@example.com; git config user.name t; git commit --allow-empty -q -m init
+printf '.ai/\n' > .gitignore
+echo a > tracked.txt; git add .gitignore tracked.txt; git commit -q -m add
+mkdir -p .ai/specs
+cat > .ai/specs/s.md <<'MD'
+---
+topic: demo
+status: ready
+gate: passed
+repo: o/r
+issue: 0
+revision: 1
+base: abc1234
+touches: []
+---
+## Success Criteria
+- SC-1: first claim. Proof: `true`
+- SC-3: manual claim. Proof: manual — checked by eye. Recorded: the issue.
+MD
+run proof run -- true
+run proof run --spec .ai/specs/s.md
+check "gitignored spec baseline run exits 0" "$code" "0"
+run proof require --spec .ai/specs/s.md
+check "gitignored spec baseline require exits 0" "$code" "0"
+sed -i 's|- SC-1: first claim. Proof: `true`|- SC-1: first claim. Proof: manual — checked by eye. Recorded: the issue.|' .ai/specs/s.md
+run proof require --spec .ai/specs/s.md
+check "code criterion flipped to manual require exits 1" "$code" "1"
+contains "mismatched" "$err" "flipped criterion names mismatched"
+contains "SC-1" "$err" "flipped criterion names SC-1"
+contains "artefact proof run --spec .ai/specs/s.md" "$err" "flipped criterion names criteria rerun"
+sed -i '/^- SC-/d' .ai/specs/s.md
+run proof require --spec .ai/specs/s.md
+check "zero criteria require exits 1" "$code" "1"
+contains "missing" "$err" "zero criteria names missing"
+contains "artefact proof run --spec .ai/specs/s.md" "$err" "zero criteria names criteria rerun"
+cat > .ai/specs/s.md <<'MD'
+---
+topic: demo
+status: ready
+gate: passed
+repo: o/r
+issue: 0
+revision: 1
+base: abc1234
+touches: []
+---
+## Success Criteria
+- SC-3: manual claim. Proof: manual — checked by eye. Recorded: the issue.
+MD
+run proof run --spec .ai/specs/s.md
+check "manual-only criteria run exits 0" "$code" "0"
+run proof require --spec .ai/specs/s.md
+check "manual-only criteria require exits 0" "$code" "0"
+contains "SC-3" "$out" "manual-only require lists manual criterion"
+contains "not machine-proven" "$out" "manual-only require marks manual criterion"
+
+repo; git config user.email t@example.com; git config user.name t; git commit --allow-empty -q -m init
 export PATH="$here/../bin:$PATH"
 run hooks install
 check "hooks install exits 0" "$code" "0"
@@ -376,9 +578,20 @@ out=$("$hd/pre-commit" 2>&1); code=$?; check "re-sealed plan passes pre-commit" 
 # specs path + spec check
 mkspec() { rm -rf .ai/specs; mkdir -p .ai/specs
   { printf -- '---\ntopic: demo\nstatus: ready\ngate: passed\nrepo: example/repo\nissue: 0\nrevision: 1\nbase: 1234567890abcdef1234567890abcdef12345678\ntouches: []\n---\n'
-    for h in 'Problem Statement' Solution 'User Stories' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
+    for h in 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
       printf '\n## %s\n\nbody\n' "$h"
     done; } > .ai/specs/demo.md
+    python3 - <<'PY'
+from pathlib import Path
+p = Path(".ai/specs/demo.md")
+lines = p.read_text().splitlines()
+out = []
+for line in lines:
+    out.append(line)
+    if line.strip() == "## Success Criteria":
+        out.append("- SC-1: demo claim. Proof: `true`")
+p.write_text("\n".join(out) + "\n")
+PY
 }
 repo; mkspec
 out=$(PYTHONPATH="$here/.." python3 -c 'from artefact import paths; print(paths.specs_dir())')
@@ -408,7 +621,7 @@ contains "GATE-PAIR" "$out" "ready with failed gate names GATE-PAIR"
 repo; mkspec; sed -i -e 's/^status: ready/status: draft/' -e 's/^gate: passed/gate: failed — x: y/' .ai/specs/demo.md
 run spec check .ai/specs/demo.md
 check "failed gate without needs-triage exits 1" "$code" "1"
-for h in 'Problem Statement' Solution 'User Stories' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
+for h in 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
   repo; mkspec; sed -i "s/^## $h$/heading removed/" .ai/specs/demo.md
   run spec check .ai/specs/demo.md
   check "missing section $h exits 1" "$code" "1"
@@ -481,6 +694,54 @@ contains "OUT-OF-SCOPE-TAG" "$out" "malformed later bullet names OUT-OF-SCOPE-TA
 repo; mkspec; rewrite_oos "- never: some concept — some reason"
 run spec check .ai/specs/demo.md
 check "tagged bullet with reason exits 0" "$code" "0"
+repo; mkspec
+rewrite_sc() { python3 - "$1" <<'PY'
+import sys
+from pathlib import Path
+p = Path(".ai/specs/demo.md")
+lines = p.read_text().splitlines()
+out = []
+i = 0
+while i < len(lines):
+    out.append(lines[i])
+    if lines[i].strip() == "## Success Criteria":
+        i += 1
+        while i < len(lines) and not lines[i].startswith("## "):
+            i += 1
+        if sys.argv[1]:
+            out.append(sys.argv[1])
+        continue
+    i += 1
+p.write_text("\n".join(out) + "\n")
+PY
+}
+rewrite_sc ""
+run spec check .ai/specs/demo.md
+check "blank success criteria exits 1" "$code" "1"
+contains "SUCCESS-CRITERIA-EMPTY" "$out" "blank section names SUCCESS-CRITERIA-EMPTY"
+repo; mkspec; rewrite_sc "- demo claim. Proof: \`true\`"
+run spec check .ai/specs/demo.md
+check "bullet with no SC ID exits 1" "$code" "1"
+contains "SUCCESS-CRITERIA-ID" "$out" "no ID names SUCCESS-CRITERIA-ID"
+repo; mkspec; rewrite_sc "- SC-1: demo claim."
+run spec check .ai/specs/demo.md
+check "bullet with no Proof exits 1" "$code" "1"
+contains "SUCCESS-CRITERIA-PROOF" "$out" "no Proof names SUCCESS-CRITERIA-PROOF"
+repo; mkspec; rewrite_sc "- SC-1: demo claim. Proof: true"
+run spec check .ai/specs/demo.md
+check "Proof with no backticks exits 1" "$code" "1"
+contains "SUCCESS-CRITERIA-PROOF" "$out" "bare Proof names SUCCESS-CRITERIA-PROOF"
+repo; mkspec; rewrite_sc $'- SC-1: demo claim. Proof: `true`\n- SC-1: second claim. Proof: `true`'
+run spec check .ai/specs/demo.md
+check "duplicate SC ID exits 1" "$code" "1"
+contains "SUCCESS-CRITERIA-DUP" "$out" "duplicate names SUCCESS-CRITERIA-DUP"
+repo; mkspec; rewrite_sc "- SC-1: demo claim. Proof: manual — checked by eye. Recorded: the issue."
+run spec check .ai/specs/demo.md
+check "manual Proof exits 0" "$code" "0"
+repo; mkspec; rewrite_sc "- SC-1: demo claim. Proof: manual"
+run spec check .ai/specs/demo.md
+check "empty manual Proof exits 1" "$code" "1"
+contains "SUCCESS-CRITERIA-PROOF" "$out" "empty manual names SUCCESS-CRITERIA-PROOF"
 
 # spec drift
 driftrepo() { repo

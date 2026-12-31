@@ -481,6 +481,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "plan-sealed",
             "agent:build",
             "lands in neither as planned work",
+            "**Acceptance:**",
+            "criterion no task cites",
         ],
     },
     "spec-to-issue": {
@@ -496,6 +498,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`",
             "record-out-of-scope --spec <file>",
             "through the `capture` skill",
+            "no `## Success Criteria` heading",
         ],
     },
     "git-worktrees": {
@@ -545,6 +548,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "version_file_pattern",
             "release_command",
             "UNKNOWN",
+            "proof require --plan <plan-dir> --spec <spec-file>",
         ],
         "references/pr-format.md": [
             "## What",
@@ -566,6 +570,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "published",
             "RED",
             "GREEN",
+            "One line per criterion",
         ],
     },
     "subagent-driven-development": {
@@ -695,6 +700,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "SKILL.md": [
             "Scan added comments",
             "undisposed hit blocks",
+            "proof run --spec <spec-file>",
         ],
     },
     "retrospective": {
@@ -723,6 +729,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "same park block in chat",
             "record-out-of-scope --spec <spec-file>",
             "through the `capture` skill",
+            "Every functional claim carries a Success Criteria bullet",
         ],
     },
     "spec-revalidate": {
@@ -757,6 +764,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "references/gate.md": [
             "record-out-of-scope --spec <spec-file>",
             "through the `capture` skill",
+            "Every functional claim carries a Success Criteria bullet",
         ],
     },
     "test-driven-development": {

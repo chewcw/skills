@@ -2102,6 +2102,8 @@ def cmd_publish_spec(args, dry) -> int:
         errors.die(f"spec body has no heading: {path}")
     if not gates._has_heading(path, ["Problem Statement"]):
         errors.die(f"spec has no '## Problem Statement': {path}")
+    if not gates._has_heading(path, ["Success Criteria"]):
+        errors.die(f"spec has no '## Success Criteria': {path}")
     marked = "<!-- spec: " + topic + " -->\n\n" + body
     size = len(marked.encode())
     if size > 65536:

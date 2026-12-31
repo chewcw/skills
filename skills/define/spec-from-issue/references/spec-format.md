@@ -36,7 +36,7 @@ The plan index records the pair it was planned from, so a later spec bump is a c
 ## Body
 
 The render command prints the section skeleton in order. Fill each section from the writing rules below.
-Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 The Revisions table columns are Rev, Date, Base, What changed. Rows stay newest first.
 
 ## Writing rules
@@ -55,6 +55,9 @@ The Revisions table columns are Rev, Date, Base, What changed. Rows stay newest 
 - **Problem Statement.** The problem, from the user's perspective.
 - **Solution.** The solution, from the user's perspective.
 - **User Stories.** A long numbered list. `As an <actor>, I want a <feature>, so that <benefit>.` Cover every aspect, not the three obvious ones.
+- **Success Criteria.** One bullet per functional claim. The shape is `SC-<n>: <claim in one line>. Proof: \`<exact command>\``. Hold one exact command in backticks.
+- **Success Criteria IDs.** An ID names one claim for the life of the spec. It never moves to a different claim. It is never reused after removal.
+- **Success Criteria manual form.** A non-code claim writes `Proof: manual — <what was checked>. Recorded: <where>.` Manual criteria appear under Not covered. They never count as machine-proven.
 - **Implementation Decisions.** Modules built or modified. Interfaces changed. Architectural decisions. Schema changes. API contracts. Specific interactions. Cite each architectural decision by its ADR id when one governs it. Add one line on what the decision means for this feature. Do not copy the ADR rationale into the spec. For each dev tool this spec changes, record the bump kind: patch, minor, or major. Write one line per tool. Patch covers a fix, a message, or a doc change. Minor covers a new command, a flag, or behaviour that callers depend on. Major covers a break, such as a removed or renamed public name or a changed default. No file paths, no code snippets. Exception: a prototype snippet that pins a decision better than prose can. Inline it and trim to the decision.
 - **Seams.** Where the feature is tested, at the highest existing seam that works. New seams get one line of justification. Fewer is better.
 - **Testing Decisions.** What makes a good test here: external behaviour only, not implementation detail. Which modules get tests. The existing test that serves as prior art. Commands to run them.
@@ -78,4 +81,4 @@ uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <specs-dir>/2
 uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <specs-dir>/2026-01-01-120000-x-design.md --topic x --new --kind kind:feature --priority priority:high --dry-run
 ```
 
-`publish-spec` records the number and the shape in the file's `issue:` and `spec_in:` fields, so there is nothing to write back by hand. It completes the route to human:approve, posts the triage marker, and appends the close-out line.
+`publish-spec` records the number and the shape in the file's `issue:` and `spec_in:` fields, so there is nothing to write back by hand. It completes the route to human:approve, posts the triage marker, and appends the close-out line. `publish-spec` refuses a spec with no `## Success Criteria` heading. It never runs a proof command.

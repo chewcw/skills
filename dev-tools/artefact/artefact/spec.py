@@ -6,8 +6,9 @@ from . import paths
 
 
 _REQUIRED_FIELDS = ("topic", "status", "gate", "repo", "issue", "revision", "base", "touches")
-_REQUIRED_SECTIONS = ("Problem Statement", "Solution", "User Stories", "Implementation Decisions",
-                     "Seams", "Testing Decisions", "Out of Scope", "Further Notes", "Revisions")
+_REQUIRED_SECTIONS = ("Problem Statement", "Solution", "User Stories", "Success Criteria",
+                     "Implementation Decisions", "Seams", "Testing Decisions",
+                     "Out of Scope", "Further Notes", "Revisions")
 _PLACEHOLDER_RE = re.compile(r"(?<![A-Za-z0-9_])(TBD|TODO|FIXME)(?![A-Za-z0-9_])|\?\?\?")
 
 
@@ -52,6 +53,44 @@ def parse_frontmatter(text: str) -> tuple[dict, int]:
         i += 1
     body_start = end + 2
     return data, body_start
+
+
+_CRITERION_RE = re.compile(r"^SC-([0-9]+):\s+(.+?)\s+Proof:\s+(.+?)\s*$")
+_CRITERION_ID_RE = re.compile(r"^SC-([0-9]+):\s+(.+?)\s*$")
+
+
+def parse_criteria(text: str) -> list[dict]:
+    criteria: list[dict] = []
+    in_section = False
+    for i, line in enumerate(text.splitlines(), 1):
+        if re.match(r"##\s+", line):
+            in_section = bool(re.match(r"##\s+Success Criteria\s*$", line))
+            continue
+        if not in_section:
+            continue
+        stripped = line.strip()
+        if not stripped.startswith("- "):
+            continue
+        bullet = stripped[2:].strip()
+        match = _CRITERION_RE.match(bullet)
+        if match:
+            proof = match.group(3).strip()
+            manual = proof.startswith("manual")
+            command = None
+            if not manual:
+                found = re.search(r"`([^`]+)`", proof)
+                command = found.group(1) if found else None
+            criteria.append({"id": f"SC-{match.group(1)}", "claim": match.group(2).strip(),
+                             "proof": proof, "manual": manual, "command": command, "line": i})
+        else:
+            id_match = _CRITERION_ID_RE.match(bullet)
+            if id_match:
+                criteria.append({"id": f"SC-{id_match.group(1)}", "claim": id_match.group(2).strip(),
+                                 "proof": "", "manual": False, "command": None, "line": i})
+            else:
+                criteria.append({"id": None, "claim": bullet, "proof": "", "manual": False,
+                                 "command": None, "line": i})
+    return criteria
 
 
 def _field_line(lines: list[str], name: str) -> int:
@@ -158,6 +197,30 @@ def cmd_spec_check(args) -> int:
                         findings.append(f"{display}:{j + 1}: OUT-OF-SCOPE-TAG a never: or later: bullet needs '<concept> — <reason>' with both sides filled")
             if not has_content:
                 findings.append(f"{display}:{section_start + 1}: OUT-OF-SCOPE-EMPTY the Out of Scope section holds no content; add a bullet or one nothing-excluded line")
+
+    if "Success Criteria" in headings_present:
+        section_start = None
+        for idx, line in enumerate(lines):
+            if re.match(r"##\s+Success Criteria\s*$", line):
+                section_start = idx
+                break
+        parsed = parse_criteria(text)
+        if not parsed:
+            findings.append(f"{display}:{section_start + 1}: SUCCESS-CRITERIA-EMPTY the Success Criteria section holds no bullet")
+        seen_ids: set[str] = set()
+        for item in parsed:
+            if not item["id"]:
+                findings.append(f"{display}:{item['line']}: SUCCESS-CRITERIA-ID a criterion bullet needs an SC ID")
+                continue
+            if item["id"] in seen_ids:
+                findings.append(f"{display}:{item['line']}: SUCCESS-CRITERIA-DUP duplicate criterion {item['id']}")
+            seen_ids.add(item["id"])
+            if item["manual"]:
+                rest = item["proof"][len("manual"):].strip(" —-")
+                if not rest:
+                    findings.append(f"{display}:{item['line']}: SUCCESS-CRITERIA-PROOF a manual Proof needs what was checked and where it is recorded")
+            elif not item["command"]:
+                findings.append(f"{display}:{item['line']}: SUCCESS-CRITERIA-PROOF a criterion needs a Proof field with one exact command in backticks, or the manual form")
 
     # placeholders outside fences
     fence = False

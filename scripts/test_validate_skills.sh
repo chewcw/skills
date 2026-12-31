@@ -86,6 +86,8 @@ Fallback sections in order: Global Constraints, Conventions, Tasks. Fields: issu
 Fallback task blocks: **Depends on:**, **Files:**, **Interfaces:**, **Non-goals:**.
 Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout path.
 Every exclusion lands in neither as planned work.
+Acceptance: every task carries an `**Acceptance:**` line naming the SC IDs it covers.
+Plan check fails on a criterion no task cites.
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/SKILL.md" <<'MD'
@@ -267,13 +269,14 @@ description: publishes a spec onto an issue
 Park the issue at human:triage when no priority value is present. Reason: priority undecided.
 - issue URL: `uvx --from chewcw-work-queue@latest work-queue url --issue <n>`
 Render with `uvx --from chewcw-artefact@latest artefact format --kind spec --target issue`.
+A body with no `## Success Criteria` heading is not a spec.
 MD
 
 cat > "$tmp/skills/define/spec-to-issue/references/spec-format.md" <<'MD'
 # The spec format
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
-Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 MD
 
 cat > "$tmp/skills/ship/finish-branch/SKILL.md" <<'MD'
@@ -294,15 +297,15 @@ Render with `uvx --from chewcw-artefact@latest artefact format --kind spec --tar
 Then post the decision comment, park, and report the list and resume order. Default: park unless the human picks the chat ask.
 MD
 
-printf 'yes or change question\ndecision comment\nuvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec\nnext unused number\nSilence keeps the park\nsame park block in chat\nrecord-out-of-scope --spec <spec-file>\nthrough the `capture` skill\n' > "$tmp/skills/define/spec-from-issue/references/gate.md"
+printf 'yes or change question\ndecision comment\nuvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec\nnext unused number\nSilence keeps the park\nsame park block in chat\nrecord-out-of-scope --spec <spec-file>\nthrough the `capture` skill\nEvery functional claim carries a Success Criteria bullet with a stable SC ID.\n' > "$tmp/skills/define/spec-from-issue/references/gate.md"
 mkdir -p "$tmp/skills/define/grill-to-spec/references"
-printf 'record-out-of-scope --spec <spec-file>\nthrough the `capture` skill\n' > "$tmp/skills/define/grill-to-spec/references/gate.md"
+printf 'record-out-of-scope --spec <spec-file>\nthrough the `capture` skill\nEvery functional claim carries a Success Criteria bullet with a stable SC ID.\n' > "$tmp/skills/define/grill-to-spec/references/gate.md"
 
 cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
 # The spec format
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
-Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 MD
 
 cat > "$tmp/skills/plan/architect/SKILL.md" <<'MD'
@@ -384,7 +387,7 @@ cat > "$tmp/skills/define/grill-to-spec/references/spec-format.md" <<'MD'
 # The spec format
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
-Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 MD
 
 printf '%s\n' \
@@ -403,12 +406,14 @@ printf '%s\n' \
   '## What' '## Why' '## Closes' '## How' '## Merge' '## Tests' '## Review' \
   '## Spec and plan' '## Version' '## Deviations' '## Evidence' \
   'Preferred merge strategy:' 'revision' 'gate' 'seal' 'pushed' 'published' 'RED' 'GREEN' \
+  'One line per criterion names the SC ID.' \
   > "$tmp/skills/ship/ship/references/pr-format.md"
 printf '%s\n' 'Fields are `tag_prefix`, `version_file_pattern`, and `release_command`.' >> "$tmp/skills/ship/ship/SKILL.md"
 printf '%s\n' 'Run `scripts/verify_release.py` for the answer.' >> "$tmp/skills/ship/ship/SKILL.md"
 printf '%s\n' 'Its tests are `scripts/test_verify_release.py`.' >> "$tmp/skills/ship/ship/SKILL.md"
 printf '%s\n' 'Follow `references/release-contract.md` for the fields.' >> "$tmp/skills/ship/ship/SKILL.md"
 printf '%s\n' 'Without a tag prefix it answers `UNKNOWN`.' >> "$tmp/skills/ship/ship/SKILL.md"
+printf '%s\n' 'Run `artefact proof require --plan <plan-dir> --spec <spec-file>` before merge.' >> "$tmp/skills/ship/ship/SKILL.md"
 printf '%s\n' '# Release contract' > "$tmp/skills/ship/ship/references/release-contract.md"
 mkdir -p "$tmp/skills/ship/ship/scripts"
 cp "$here/../skills/ship/ship/scripts/verify_release.py" "$tmp/skills/ship/ship/scripts/verify_release.py"
@@ -422,6 +427,7 @@ printf '%s\n' 'include that version in your report' >> "$tmp/skills/intake/captu
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/review/code-review/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/review/security-review/SKILL.md"
 printf '%s\n' 'Scan added comments' 'undisposed hit blocks' >> "$tmp/skills/review/verify-completion/SKILL.md"
+printf '%s\n' 'Run `artefact proof run --spec <spec-file>` for criteria.' >> "$tmp/skills/review/verify-completion/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/define/grill-to-spec/SKILL.md"
 printf '%s\n' 'include that version in your report' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'work-queue link --issue <blocked> --blocked-by <blocker>' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
@@ -1081,6 +1087,67 @@ reset_gate
 restore
 run_gate; check "restored tree passes after the routing cases" "$code" "0"
 
+# Success Criteria prose: a lost criteria needle must fail the gate.
+echo "success criteria contract"
+reset_gate
+restore
+drop_needle plan/writing-plans/SKILL.md "**Acceptance:**"
+run_gate; check "a lost Acceptance needle exits 1" "$code" "1"
+check_contains "the refusal names the writing-plans skill" "$out" "plan/writing-plans/SKILL.md"
+check_contains "the refusal names the Acceptance token" "$out" "**Acceptance:**"
+reset_gate
+restore
+run_gate; check "restored tree passes after the Acceptance case" "$code" "0"
+drop_needle plan/writing-plans/SKILL.md "criterion no task cites"
+run_gate; check "a lost criterion-citation needle exits 1" "$code" "1"
+check_contains "the refusal names the writing-plans skill again" "$out" "plan/writing-plans/SKILL.md"
+check_contains "the refusal names the criterion token" "$out" "criterion no task cites"
+reset_gate
+restore
+run_gate; check "restored tree passes after the criterion-citation case" "$code" "0"
+drop_needle define/spec-to-issue/SKILL.md 'no `## Success Criteria` heading'
+run_gate; check "a lost spec-to-issue heading needle exits 1" "$code" "1"
+check_contains "the refusal names the spec-to-issue skill" "$out" "define/spec-to-issue/SKILL.md"
+check_contains "the refusal names the heading token" "$out" 'no `## Success Criteria` heading'
+reset_gate
+restore
+run_gate; check "restored tree passes after the spec-to-issue heading case" "$code" "0"
+drop_needle define/grill-to-spec/references/gate.md "Every functional claim carries a Success Criteria bullet"
+run_gate; check "a lost grill gate criteria needle exits 1" "$code" "1"
+check_contains "the refusal names the grill gate file" "$out" "define/grill-to-spec/references/gate.md"
+check_contains "the refusal names the grill criteria token" "$out" "Every functional claim carries a Success Criteria bullet"
+reset_gate
+restore
+run_gate; check "restored tree passes after the grill gate case" "$code" "0"
+drop_needle define/spec-from-issue/references/gate.md "Every functional claim carries a Success Criteria bullet"
+run_gate; check "a lost spec-from-issue gate criteria needle exits 1" "$code" "1"
+check_contains "the refusal names the spec-from-issue gate file" "$out" "define/spec-from-issue/references/gate.md"
+check_contains "the refusal names the spec-from-issue criteria token" "$out" "Every functional claim carries a Success Criteria bullet"
+reset_gate
+restore
+run_gate; check "restored tree passes after the spec-from-issue gate case" "$code" "0"
+drop_needle review/verify-completion/SKILL.md "proof run --spec <spec-file>"
+run_gate; check "a lost verify-completion proof needle exits 1" "$code" "1"
+check_contains "the refusal names the verify-completion skill" "$out" "review/verify-completion/SKILL.md"
+check_contains "the refusal names the proof run token" "$out" "proof run --spec <spec-file>"
+reset_gate
+restore
+run_gate; check "restored tree passes after the verify-completion proof case" "$code" "0"
+drop_needle ship/ship/SKILL.md "proof require --plan <plan-dir> --spec <spec-file>"
+run_gate; check "a lost ship proof needle exits 1" "$code" "1"
+check_contains "the refusal names the ship skill" "$out" "ship/ship/SKILL.md"
+check_contains "the refusal names the proof require token" "$out" "proof require --plan <plan-dir> --spec <spec-file>"
+reset_gate
+restore
+run_gate; check "restored tree passes after the ship proof case" "$code" "0"
+drop_needle ship/ship/references/pr-format.md "One line per criterion"
+run_gate; check "a lost pr-format criterion needle exits 1" "$code" "1"
+check_contains "the refusal names the pr-format file" "$out" "ship/ship/references/pr-format.md"
+check_contains "the refusal names the pr-format token" "$out" "One line per criterion"
+reset_gate
+restore
+run_gate; check "restored tree passes after the pr-format case" "$code" "0"
+
 # Architect and arena closing-command needles fail when lost.
 echo "architect and arena closing commands"
 reset_gate
@@ -1277,7 +1344,7 @@ cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
 # The spec format
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
-Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 
 ```markdown
 ## Problem Statement
@@ -1318,7 +1385,7 @@ Wrong header for $s.
 ## Shared
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
-Fallback section list, in order: Problem Statement, Solution, User Stories, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Fallback section list, in order: Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 MD
 done
 run_gate; check "different top headers pass" "$code" "0"

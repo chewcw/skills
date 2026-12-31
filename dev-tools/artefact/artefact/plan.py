@@ -6,6 +6,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from . import paths
+from .spec import parse_criteria
 
 
 def create(name: str, issue: int = 0, now: str | None = None) -> int:
@@ -175,6 +176,27 @@ def findings(plan_dir: Path) -> list[str]:
     scan_placeholders(index, index_lines)
     for p in task_files:
         scan_placeholders(p, p.read_text().splitlines())
+
+    spec_ref = fm.get("spec", "")
+    if spec_ref:
+        spec_path_str = spec_ref.rsplit("@", 1)[0] if "@" in spec_ref else spec_ref
+        spec_path = Path(spec_path_str)
+        if not spec_path.is_file():
+            out.append(f"{paths.PLAN_INDEX}:0: CRITERIA-SPEC spec file not found: {spec_path_str}")
+        else:
+            defined = {item["id"] for item in parse_criteria(spec_path.read_text()) if item["id"]}
+            cited: dict[str, list[str]] = {}
+            for p in task_files:
+                for i, line in enumerate(p.read_text().splitlines(), 1):
+                    if "**Acceptance:**" in line:
+                        for cid in re.findall(r"SC-[0-9]+", line.split("**Acceptance:**", 1)[1]):
+                            cited.setdefault(cid, []).append(f"{p.name}:{i}")
+            for cid, sites in cited.items():
+                if cid not in defined:
+                    for site in sites:
+                        out.append(f"{site}: CRITERIA-UNDEFINED {cid} is not defined in {spec_path_str}")
+            for cid in sorted(defined - set(cited)):
+                out.append(f"{paths.PLAN_INDEX}:0: CRITERIA-UNCITED {cid} is cited by no task")
 
     if len(task_files) > 12:
         print(f"warning: {len(task_files)} tasks; more than 12 is a scope signal")

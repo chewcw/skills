@@ -15,6 +15,10 @@ touches: []
 
 ## User Stories
 
+## Success Criteria
+
+- SC-1: <claim in one line>. Proof: `<exact command>`
+
 ## Implementation Decisions
 
 ## Seams
