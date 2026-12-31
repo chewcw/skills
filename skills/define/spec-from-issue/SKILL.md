@@ -151,7 +151,7 @@ First the human comments answers. Then move to `agent:spec`. Then run this skill
 - **Ask a question.** If no material answers it, park it. Default: park unless the human picks the chat ask.
 - **Infer a gate line from plausibility.** "It is probably small enough" is not a citation.
 - **Redesign.** The scope ticket settled the boundary. The intent settled the shape. A better idea is a note in `## Further Notes`. It matters only as a new ticket.
-- **Treat a spec file's presence as proof the rung is done.** A `ready` spec that names this issue is done. Report it. A `draft` or `needs-triage` spec is a failed run. Re-enter it per *Re-entering a draft*. Never move it to `agent:plan` on its body alone.
+- **Treat a spec file's presence as proof the rung is done.** A `ready` spec that names this issue is done. Report it. A `draft` or `needs-triage` spec is a failed run. Re-enter it per *Re-entering a draft*. Never publish it at `human:approve` or treat it as approved on its body alone.
 - **Publish a failed draft.** The `<!-- spec: -->` marker makes an issue look specced. `approve-spec` looks for it. A failed draft stays local and records its failing line.
 - **Flip `status: ready` to get past a refusal.** If `move` refuses the file, the file is wrong. Fix the line, or park with it.
 - **Work the queue with no tracker.** `claim` and `move` exit 2 with no `gh` or no GitHub. Write the spec with `status: local-only`. Report the path. Say the rung stays put. Stop. See `uvx --from chewcw-work-queue@latest work-queue docs` → No tracker.
