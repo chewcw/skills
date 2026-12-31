@@ -5,6 +5,11 @@ import { skillForLabel } from "./routing.mjs";
 
 const LIVE = new Set(["running", "stopped"]);
 
+function suffixOf(id, marker) {
+  const match = new RegExp(`${marker}(\\d+)$`).exec(id);
+  return match ? Number(match[1]) : 0;
+}
+
 export function createCore(options) {
   const {
     runtime,
@@ -270,6 +275,54 @@ export function createCore(options) {
     }
   }
 
+  async function reconcile() {
+    const storedRuns = await store.listRuns();
+    const storedQuestions = await store.listQuestions();
+    runs.clear();
+    nextSeq = 0;
+    for (const stored of storedRuns) {
+      const record = {
+        ...clone(stored),
+        worker: stored.worker ? { ...stored.worker } : null,
+        workerHistory: Array.isArray(stored.workerHistory) ? clone(stored.workerHistory) : [],
+        ledgerExecution: stored.ledgerExecution ?? null,
+        cursor: stored.cursor ?? 0,
+        lastFactAt: stored.lastFactAt ?? null,
+        probeFact: stored.probeFact ?? null,
+        possiblyStuck: stored.possiblyStuck === true,
+      };
+      runs.set(record.id, record);
+      if (record.createdSeq > nextSeq) nextSeq = record.createdSeq;
+    }
+    questionCounts.clear();
+    for (const stored of storedQuestions) {
+      const prev = questionCounts.get(stored.runId) ?? 0;
+      questionCounts.set(stored.runId, Math.max(prev, suffixOf(stored.id, "-q")));
+    }
+    const ordered = [...runs.values()].sort((a, b) => a.createdSeq - b.createdSeq);
+    for (const record of ordered) {
+      if (record.status === "terminal" || record.status === "awaiting-human") {
+        log(`${record.id} recovered: ${record.status}`);
+        continue;
+      }
+      if (record.status === "waiting") {
+        log(`${record.id} recovered: waiting`);
+        continue;
+      }
+      const facts = record.worker
+        ? await runtime.workerFacts(record.worker.address)
+        : { live: false, state: null, turn: null };
+      if (record.worker && facts.live) {
+        log(`${record.id} recovered: ${record.status} reattached ${record.worker.address}`);
+      } else if (record.worker) {
+        log(`${record.id} recovered: ${record.status} gone ${record.worker.address}`);
+      } else {
+        log(`${record.id} recovered: ${record.status} no worker`);
+      }
+    }
+    await pump();
+  }
+
   async function submit(job) {
     let label = null;
     if (job.kind === "issue") {
@@ -325,5 +378,5 @@ export function createCore(options) {
       .map((record) => clone(record));
   }
 
-  return { submit, settle, getRun, listRuns };
+  return { submit, reconcile, settle, getRun, listRuns };
 }
