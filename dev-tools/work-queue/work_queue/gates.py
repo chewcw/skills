@@ -107,8 +107,8 @@ def gate_scope(n, projected_status="", announce=None, issue=None):
     status = projected_status or (artefacts.frontmatter_field(path, "status") if path else "")
     if status == "ready":
         if not path:
-            errors.die(f"#{n} already has a ready spec; move it to agent:plan instead")
-        errors.die(f"#{n} already has a ready spec at {path}; move it to agent:plan instead")
+            errors.die(f"#{n} already has a ready spec; publish it and record a human approval instead")
+        errors.die(f"#{n} already has a ready spec at {path}; publish it and record a human approval instead")
     if announce is None:
         announce = projected_status == ""
     if path and announce:
