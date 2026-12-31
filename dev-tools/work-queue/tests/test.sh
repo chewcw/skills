@@ -4922,5 +4922,30 @@ has "human:approve" "$(labels_of_issue 2)" "existing issue waits at human:approv
 out=$("$queue" approve-spec --issue 2 --spec .ai/specs/routetwo.md >/dev/null 2>&1); check "approve existing exits 0" "$?" "0"
 has "agent:plan" "$(labels_of_issue 2)" "existing issue routes after approval"
 
+echo "verify and reconcile approval drift"
+newrepo; seed; "$queue" init >/dev/null
+"$queue" move --issue 2 --to agent:spec >/dev/null 2>&1
+printf -- '---\ntopic: driftone\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nx\n' > .ai/specs/driftone.md
+marker_on 2 '<!-- spec: driftone -->
+
+
+## Problem Statement
+x
+'
+"$queue" reconcile >/dev/null 2>&1
+has "human:approve" "$(labels_of_issue 2)" "reconcile routes an unapproved ready spec to approval"
+check "reconcile wrote no approval marker" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- approve:"))] | length' "$FAKEGH_STATE")" "0"
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" verify 2>&1); contains "V19 #2" "$out" "verify reports a plan rung with no approval"
+"$queue" reconcile >/dev/null 2>&1
+has "human:approve" "$(labels_of_issue 2)" "reconcile routes a plan rung with no approval back"
+"$queue" move --issue 2 --to human:approve --reason "test approval" >/dev/null 2>&1
+"$queue" approve-spec --issue 2 --spec .ai/specs/driftone.md >/dev/null 2>&1; check "approve after drift exits 0" "$?" "0"
+case "$("$queue" verify 2>&1)" in *"V19 #2"*|*"V5 #2"*) bad "verify is clean after approval" ;; *) ok "verify is clean after approval" ;; esac
+rm .ai/specs/driftone.md
+"$queue" reconcile >/dev/null 2>&1
+has "agent:plan" "$(labels_of_issue 2)" "reconcile keeps an approved plan rung after spec loss"
+check "reconcile recovered the spec file" "$(ls .ai/specs/*.md | wc -l | tr -d ' ')" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
