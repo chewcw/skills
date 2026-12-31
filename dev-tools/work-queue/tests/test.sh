@@ -4813,8 +4813,9 @@ check "memory backend flags a bot login only" "$out" "True False"
 
 echo "approval marker and command"
 newrepo; seed; "$queue" init >/dev/null
-printf -- '---\ntopic: appr\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nx\n' > .ai/specs/appr.md
+printf -- '---\ntopic: appr\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nx\n' > .ai/specs/appr.md
 marker_on 2 '<!-- spec: appr -->
+
 
 ## Problem Statement
 x
@@ -4840,7 +4841,7 @@ jq '.issues[1].blocked_by = [5]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp
 out=$("$queue" approve-spec --issue 2 --spec .ai/specs/appr.md 2>&1); check "blocked approve exits 1" "$?" "1"
 contains "blocked" "$out" "blocked refusal names the blocker"
 jq '.issues[1].blocked_by = []' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
-printf -- '---\ntopic: appr\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/appr.md
+printf -- '---\ntopic: appr\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nchanged\n' > .ai/specs/appr.md
 out=$("$queue" approve-spec --issue 2 --spec .ai/specs/appr.md 2>&1); check "drifted spec exits 1" "$?" "1"
 contains "drift" "$out" "drift refusal names the drift"
 

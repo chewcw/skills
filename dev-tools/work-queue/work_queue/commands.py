@@ -1592,10 +1592,6 @@ def _approval_hash_forms(text, n):
     }
 
 
-def _local_marked_spec(path, topic):
-    return f"{gates.SPEC_MARK} {topic} -->\n\n" + artefacts.body_without_frontmatter(path)
-
-
 def approval_state(path, n):
     topic = artefacts.frontmatter_field(path, "topic")
     revision = artefacts.frontmatter_field(path, "revision") or "1"
@@ -1623,7 +1619,8 @@ def approval_state(path, n):
         return False, f"approval marker topic={marker_topic} does not match topic {topic} for #{n}"
     if sha not in _approval_hash_forms(published, n):
         return False, f"approval marker sha256:{sha} does not match the published spec text for #{n}"
-    if sha not in _approval_hash_forms(_local_marked_spec(path, topic), n):
+    local_marked = f"{gates.SPEC_MARK} {topic} -->\n\n" + artefacts.body_without_frontmatter(path)
+    if sha not in _approval_hash_forms(local_marked, n):
         return False, f"approval marker sha256:{sha} does not match the local spec text for #{n}"
     if not by:
         return False, "approval marker names no approver"
@@ -1725,16 +1722,12 @@ def cmd_approve_spec(args, dry) -> int:
     gates.gate_priority(n, issue=snapshot)
     topic = artefacts.frontmatter_field(path, "topic")
     revision = artefacts.frontmatter_field(path, "revision") or "1"
-    marked = _local_marked_spec(path, topic)
-    published = _published_spec_text(n)
-    if not published:
-        errors.die(f"#{n} carries no published spec text; publish the spec first: work-queue publish-spec --spec {path}")
     state, _sync_issue, sync_detail, _local_hash, _published_hash = _spec_sync_state(path, outside_reason)
-    hashes_match = bool(_approval_hash_forms(published, n) & _approval_hash_forms(marked, n))
-    if state != "clean" and not hashes_match:
-        if state == "drift":
-            errors.die(sync_detail)
-        errors.die(f"spec drift for #{n}: local spec does not match the published text; run work-queue sync-spec --spec {path} to sync it")
+    if state != "clean":
+        errors.die(sync_detail)
+    _marked_issue, _spec_in, marked, problem = _marked_spec(path, outside_reason)
+    if problem:
+        errors.die(problem)
     approve_hash = _approval_hash(marked, n)
     login = tracker.get().login()
     if not login:
