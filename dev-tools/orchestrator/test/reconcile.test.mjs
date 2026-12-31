@@ -190,3 +190,22 @@ test("a failed resend on an awaiting-human run does not abort reconcile of other
   assert.equal(stored.get("run-a-q1").sent, false);
   assert.equal(stored.get("run-t-q1").sent, true);
 });
+
+test("a failed resend on a stopped run does not pump waiting runs mid-reconcile", async () => {
+  const store = new MemoryStore();
+  const worker = { runId: "run-a", machine: "local", address: "old", folder: "/repo", sessionDir: "/tmp/s", sessionId: "run-a" };
+  await store.createRun(runRecord("run-a", { createdSeq: 1, status: "stopped", worker }));
+  await store.createRun(runRecord("run-b", { createdSeq: 2, status: "waiting" }));
+  await store.appendQuestion({ id: "run-a-q1", runId: "run-a", kind: "decision-required", question: "Which?", defaultText: null, source: "human", answer: "This way.", sent: false });
+  const runtime = new FakeRuntime();
+  runtime.setFacts("old", { live: true, state: "running", turn: 0 });
+  runtime.send = async () => { throw new Error("worker gone"); };
+  const { core, logs } = makeCore({ store, runtime });
+  await core.reconcile();
+  await core.settle();
+  assert.equal(logs.some((line) => line.includes("run-b recovered: waiting")), true);
+  assert.equal(logs.some((line) => line.includes("run-b recovered: running reattached")), false);
+  assert.equal(runtime.log.filter((entry) => entry.startsWith("waitForEnvelope:")).length, 1);
+  assert.equal(core.getRun("run-a").status, "awaiting-human");
+  assert.equal(core.getRun("run-b").status, "running");
+});

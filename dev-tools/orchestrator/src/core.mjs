@@ -364,10 +364,11 @@ export function createCore(options) {
       try {
         await sendAnswer(record, question, question.answer, question.source);
       } catch (err) {
-        if (record.status === "terminal" || record.status === "awaiting-human") {
-          log(`${record.id} send failed: ${err.message}`);
-        } else {
-          await markAwaitingHuman(record, `${record.id} send failed: ${err.message}`);
+        log(`${record.id} send failed: ${err.message}`);
+        if (record.status !== "terminal" && record.status !== "awaiting-human") {
+          record.status = "awaiting-human";
+          clearProbeTimer(record.id);
+          await save(record);
         }
       }
     }

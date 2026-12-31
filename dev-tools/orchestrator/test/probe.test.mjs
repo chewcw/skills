@@ -152,11 +152,17 @@ test("a fresh envelope during a probe write is not overwritten by stale probe st
   const append = store.appendProbe.bind(store);
   let release = null;
   let hold = false;
+  let enteredResolve = null;
+  let entered = Promise.resolve();
   store.appendProbe = async (probe) => {
-    if (hold) await new Promise((resolve) => { release = resolve; });
+    if (hold) {
+      hold = false;
+      enteredResolve();
+      await new Promise((resolve) => { release = resolve; });
+    }
     await append(probe);
   };
-  const { core, runtime } = makeCore(clock, { store });
+  const { core, runtime, logs } = makeCore(clock, { store });
   const run = await core.submit({ kind: "task", issue: null, text: "work", skill: null, ledgerExecution: null });
   await core.settle();
   runtime.setFacts(run.worker.address, factA);
@@ -164,10 +170,11 @@ test("a fresh envelope during a probe write is not overwritten by stale probe st
   clock.advance(1000);
   await core.settle();
   hold = true;
+  entered = new Promise((resolve) => { enteredResolve = resolve; });
   clock.advance(1000);
-  await new Promise((resolve) => setTimeout(resolve, 10));
+  await entered;
   runtime.pushEnvelope(run.worker.address, progressBlock);
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  for (let i = 0; i < 20 && !logs.some((line) => line.includes("progress: Halfway.")); i++) await Promise.resolve();
   release();
   await core.settle();
   const after = core.getRun(run.id);
