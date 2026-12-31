@@ -4803,5 +4803,13 @@ contains "One edit per swap" "$ref" "docs name the combined swap"
 contains "creates absent labels only" "$ref" "docs name the ensure rule"
 check "README names the budget variable" "$(grep -c 'WORK_QUEUE_MOVE_BUDGET_SECONDS' "$here/../README.md")" "1"
 
+echo "vocabulary and tracker bot seam"
+newrepo; seed; "$queue" init >/dev/null; check "init exit" "$?" "0"
+has "human:approve" "$(jq -r '[.labels[].name]|join(" ")' "$FAKEGH_STATE")" "init creates the approval label"
+out=$(PYTHONPATH="$here/.." python3 -c 'from work_queue.github import GitHubTracker; t = GitHubTracker(); print(t.is_bot_login("ci[bot]"), t.is_bot_login("chew-test"))')
+check "github backend flags a bot login only" "$out" "True False"
+out=$(PYTHONPATH="$here/..:$here" python3 -c 'from memory_tracker import MemoryTracker; t = MemoryTracker(); print(t.is_bot_login("ci[bot]"), t.is_bot_login("chew-test"))')
+check "memory backend flags a bot login only" "$out" "True False"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
