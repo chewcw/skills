@@ -41,6 +41,9 @@ def run(work, *a): return subprocess.run([sys.executable, str(CHECKER), "--repo"
 def pre(work, kind="python", *extra):
     binding = ("--derived-version",) if kind == "none" else ("--version-file-pattern", PATTERNS[kind])
     return run(work, "--tag-prefix", "tool-v", *binding, "--preflight", "--bump", "patch", *extra)
+def ctag(work, kind="python", tag="tool-v1.2.3", *extra):
+    binding = ("--derived-version",) if kind == "none" else ("--version-file-pattern", PATTERNS[kind])
+    return run(work, "--tag-prefix", "tool-v", *binding, "--check-tag", tag, *extra)
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         for kind in ["python", "manifest", "plain"]:
@@ -71,6 +74,26 @@ def main():
         check("two version bindings exit 2", r.returncode == 2, r.stdout + r.stderr)
         r = run(w, "--tag-prefix", "tool-v", "--derived-version", "--preflight")
         check("preflight without bump exits 2", r.returncode == 2, r.stdout + r.stderr)
+        r = ctag(make(tmp, "ct-clean"))
+        check("clean check-tag passes for a lightweight tag", r.returncode == 0 and "OK check-tag" in r.stdout and "tag=tool-v1.2.3" in r.stdout, r.stdout + r.stderr)
+        r = ctag(make(tmp, "ct-annotated", annotated=True))
+        check("clean check-tag passes for an annotated tag", r.returncode == 0 and "OK check-tag" in r.stdout, r.stdout + r.stderr)
+        for kind in ["manifest", "plain"]:
+            r = ctag(make(tmp, f"ct-{kind}", kind=kind), kind)
+            check(f"clean check-tag passes for {kind} binding", r.returncode == 0 and "OK check-tag" in r.stdout, r.stdout + r.stderr)
+        r = ctag(make(tmp, "ct-derived", kind="none"), "none")
+        check("derived check-tag skips the version leg", r.returncode == 0 and "skip leg=version-match" in r.stdout, r.stdout + r.stderr)
+        r = ctag(make(tmp, "ct-absent", push_tag=False))
+        check("absent remote tag fails the tag-remote leg", r.returncode == 1 and "leg=tag-remote" in r.stderr and "subject=tool-v1.2.3" in r.stderr, r.stdout + r.stderr)
+        r = ctag(make(tmp, "ct-badsuffix", tag="tool-vnext"), "python", "tool-vnext")
+        check("non-numeric tag suffix fails the tag-version leg", r.returncode == 1 and "leg=tag-version" in r.stderr, r.stdout + r.stderr)
+        r = ctag(make(tmp, "ct-mismatch", version="1.2.4", tag="tool-v1.2.3"))
+        check("tagged tree version mismatch fails the version-match leg", r.returncode == 1 and "leg=version-match" in r.stderr, r.stdout + r.stderr)
+        w = make(tmp, "ct-unlanded", push_tag=False); must(w, "checkout", "-q", "-b", "side"); Path(w, "side.txt").write_text("side\n"); commit_all(w, "side work"); must(w, "tag", "tool-v1.2.3"); must(w, "push", "-q", "origin", "tool-v1.2.3"); must(w, "checkout", "-q", "main")
+        r = ctag(w)
+        check("unlanded tagged commit fails the ancestry leg", r.returncode == 1 and "leg=ancestry" in r.stderr, r.stdout + r.stderr)
+        r = run(w, "--tag-prefix", "tool-v", "--derived-version", "--check-tag", "tool-v1.2.3", "--bump", "patch")
+        check("bump with check-tag exits 2", r.returncode == 2, r.stdout + r.stderr)
     print(f"{CHECKS[0] - len(FAILURES)} checks passed, {len(FAILURES)} failed")
     return 1 if FAILURES else 0
 if __name__ == "__main__": raise SystemExit(main())

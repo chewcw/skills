@@ -65,7 +65,21 @@ def preflight(a):
     cand = a.tag_prefix + fv(bump(top or (0, 0, 0), a.bump))
     if cand in names: raise Fail("candidate-exists", cand, f"candidate {cand} already on remote")
     print(f"OK preflight binding={a.tag_prefix} candidate={cand} highest={a.tag_prefix + fv(top) if top else 'none'} branch={branch}"); return 0
-def check_tag(a): raise Fail("tag-remote", a.check_tag, "tag-remote check-tag mode is not implemented")
+def check_tag(a):
+    branch = default_branch(a.repo, a.default_branch, a.tag_prefix); ref = fetch_branch(a.repo, branch, a.tag_prefix)
+    tag = a.check_tag; names = remote_tags(a.repo, a.tag_prefix)
+    if tag not in names: raise Fail("tag-remote", tag, f"tag {tag} not on remote")
+    r = git(a.repo, "fetch", "--quiet", "origin", f"refs/tags/{tag}")
+    commit = gout(a.repo, "rev-parse", "FETCH_HEAD^{commit}") if r.returncode == 0 else None
+    if not commit: raise Fail("tag-remote", tag, f"tag {tag} does not resolve to a commit")
+    ver = pv(tag[len(a.tag_prefix):]) if tag.startswith(a.tag_prefix) else None
+    if ver is None: raise Fail("tag-version", tag, f"tag suffix after {a.tag_prefix} is not a dotted version")
+    if a.derived_version: print(f"skip leg=version-match binding={a.tag_prefix} reason=derived-version")
+    else:
+        d = version_at(a.repo, commit, a.version_file_pattern)
+        if d != ver: raise Fail("version-match", tag, f"declared {fv(d)} at tagged commit != tag {fv(ver)}")
+    if git(a.repo, "merge-base", "--is-ancestor", commit, ref).returncode: raise Fail("ancestry", tag, f"tagged commit {commit} not ancestor of origin/{branch}")
+    print(f"OK check-tag binding={a.tag_prefix} tag={tag} commit={commit} branch={branch}"); return 0
 def main(argv=None):
     p = argparse.ArgumentParser(prog="check_release_tag.py")
     p.add_argument("--repo", default="."); p.add_argument("--tag-prefix", required=True)
