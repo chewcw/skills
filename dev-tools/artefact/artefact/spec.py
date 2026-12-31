@@ -133,6 +133,32 @@ def cmd_spec_check(args) -> int:
         if h not in headings_present:
             findings.append(f"{display}:1: SECTION-MISSING {h}")
 
+    # out of scope content and tags
+    if "Out of Scope" in headings_present:
+        section_start = None
+        for idx, line in enumerate(lines):
+            if re.match(r"##\s+Out of Scope\s*$", line):
+                section_start = idx
+                break
+        if section_start is not None:
+            has_content = False
+            for j in range(section_start + 1, len(lines)):
+                line = lines[j]
+                if re.match(r"##\s+", line):
+                    break
+                stripped = line.strip()
+                if not stripped or stripped == "-":
+                    continue
+                has_content = True
+                bullet = stripped[2:].strip() if stripped.startswith("- ") else ""
+                if bullet.startswith(("never:", "later:")):
+                    rest = bullet.split(":", 1)[1]
+                    concept, sep, reason = rest.partition(" — ")
+                    if not sep or not concept.strip() or not reason.strip():
+                        findings.append(f"{display}:{j + 1}: OUT-OF-SCOPE-TAG a never: or later: bullet needs '<concept> — <reason>' with both sides filled")
+            if not has_content:
+                findings.append(f"{display}:{section_start + 1}: OUT-OF-SCOPE-EMPTY the Out of Scope section holds no content; add a bullet or one nothing-excluded line")
+
     # placeholders outside fences
     fence = False
     for i, line in enumerate(lines, 1):

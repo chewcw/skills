@@ -934,20 +934,68 @@ def slug_of(title):
     return text.strip("-")
 
 
-def record_rejection(n, slug, note, dry):
+def append_rejection(citation, slug, note, dry):
     path = Path(artefacts.resolved("out-of-scope", ".ai/out-of-scope")) / f"{slug}.md"
     if dry:
         print(f"would: write {path}")
-        return
+        return path
     path.parent.mkdir(parents=True, exist_ok=True)
     today = date.today().isoformat()
     if not path.exists():
         path.write_text(
-            f"# {slug}\n\n## Decision\nRejected on {today}, from #{n}. {note}\n\n## Issues\n"
+            f"# {slug}\n\n## Decision\nRejected on {today}, from {citation}. {note}\n\n## Issues\n"
         )
     with path.open("a") as handle:
-        handle.write(f"- #{n}: {today}, {note}\n")
+        handle.write(f"- {citation}: {today}, {note}\n")
     print(f"recorded in {path}")
+    return path
+
+
+def record_rejection(n, slug, note, dry):
+    return append_rejection(f"#{n}", slug, note, dry)
+
+
+def _never_entries(text):
+    entries = []
+    in_scope = False
+    for lineno, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if re.match(r"##\s+", stripped):
+            in_scope = stripped == "## Out of Scope"
+            continue
+        if not in_scope or not stripped.startswith("- never:"):
+            continue
+        rest = stripped[len("- never:"):]
+        concept, sep, reason = rest.partition(" — ")
+        concept = concept.strip()
+        reason = reason.strip()
+        if not sep or not concept or not reason or not slug_of(concept):
+            errors.die(f"malformed never: bullet at line {lineno}: needs 'never: <concept> — <reason>' with both sides filled")
+        entries.append((concept, reason))
+    return entries
+
+
+def cmd_record_out_of_scope(args, dry):
+    spec = _opt(args, "--spec")
+    if not spec:
+        errors.die("usage: work-queue record-out-of-scope --spec F")
+    _unknown(args, {"--spec", spec})
+    path = Path(spec)
+    if not path.is_file():
+        errors.die(f"no such spec file: {spec}")
+    issue = artefacts.frontmatter_field(path, "issue")
+    citation = f"#{issue}" if issue.isdigit() and int(issue) > 0 else path.name
+    for concept, reason in _never_entries(path.read_text()):
+        slug = slug_of(concept)
+        target = Path(artefacts.resolved("out-of-scope", ".ai/out-of-scope")) / f"{slug}.md"
+        if target.is_file() and any(
+            line.startswith(f"- {citation}:") and line.rstrip().endswith(reason)
+            for line in target.read_text().splitlines()
+        ):
+            print(f"already recorded in {target}")
+            continue
+        append_rejection(citation, slug, reason, dry)
+    return 0
 
 
 def _done_evidence(n, pr, branch, base):

@@ -21,6 +21,8 @@ Every line must hold before the issue is published for approval.
 - [ ] No TBD, no "to be decided later", no placeholder in any section.
 - [ ] Scope fits one plan. More than about 12 tasks means split it, per `writing-plans`.
 - [ ] Self-review ran and its findings were fixed.
+- [ ] `uvx --from chewcw-work-queue@latest work-queue record-out-of-scope --spec <spec-file>` ran for every `never:` bullet.
+- [ ] Each `later:` bullet went through the `capture` skill, when installed. When the `capture` skill is not installed, file it with `work-queue create` and park it at `human:triage`. The captured issue number or inbox file name is back in the bullet before the gate passes.
 
 ## Two ways to run it
 

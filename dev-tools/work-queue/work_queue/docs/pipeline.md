@@ -26,7 +26,7 @@ Other artefacts live outside the queue and never move a label:
 |---|---|---|
 | retro lesson | `.ai/retros/YYYY-MM-DD-HHMMSS-<slug>.md` | `retrospective` writes, `intent-to-scopes` Phase D reads |
 | un-tracked capture, waiting for a tracker | `.ai/inbox/YYYY-MM-DD-HHMMSS-<slug>.md` | `capture` writes, `work-queue promote` drains |
-| rejected idea, one file per concept | `.ai/out-of-scope/<concept>.md` | `work-queue close --reason wontfix` writes |
+| rejected idea, one file per concept | `.ai/out-of-scope/<concept>.md` | `work-queue close --reason wontfix` and `work-queue record-out-of-scope` write |
 | shaped idea, no commitment | `.ai/ideas/<name>.md` | `idea-refine` |
 | handoff pack for another team | `docs/plan/YYYY-MM-DD-HHMMSS-<initiative>/` + `pack.json` + `SEAL.sha256` | `master-plan`, sealed and read-only. Derived tickets from a sealed pack enter the queue through `pack-to-issues`. |
 | inline spec-and-plan, no tracker | `.ai/inline/YYYY-MM-DD-HHMMSS-<slug>.md` | the entry gate in `test-driven-development` writes it; a later filed spec may absorb it |
@@ -176,6 +176,7 @@ An edge between two issues goes through it as well:
 - chronicle posts one `<!-- chronology: step=<step> issue=<n> -->` entry for a must-post step inside a claim. Steps are `revalidate` and `plan-sealed`. A held claim is required from the caller. The entry copies attribution from the claim comment. A matching entry is a no-op success. Entries append only and change no label or rung.
 - `revise-spec` records a human rejection of a ready spec. It sets `status: draft` and `gate: failed — rejected by human: <reason>`, posts one `<!-- spec-reject: topic=<topic> rev=<revision> -->` comment with the reason and the note that the previous plan no longer applies, moves the issue to `agent:spec`, and clears the assignee on that move. A retry posts no duplicate comment and leaves a new assignee in place.
 - **A retry adopts its open issue.** `publish-spec --new` reads the open issues before it creates one. An open issue whose body equals the marked spec text is adopted when it is the only match, and two or more matches exit 1. The issue number is recorded in the spec file before labels attach, and a label failure exits 3 naming the retry command. A closed issue with the same body does not block a new one.
+- `record-out-of-scope --spec F` appends every `never:` bullet from a spec Out of Scope section to its out-of-scope concept file, one file per concept. It writes no tracker state. A repeat run writes no duplicate.
 - **An edge is written and read back.** `link` resolves the other issue's id on the
   tracker, posts the edge, and reads the edge back. With `--parent`, the id is the
   child's, the post lands on the parent, and the read-back lists its children.

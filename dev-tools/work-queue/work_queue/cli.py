@@ -44,6 +44,7 @@ USAGE = {
     "release": "release --issue N | --stale --reason TEXT",
     "create": "create --title T --body-file F [--kind K] [--priority P] [--park LABEL] [--label L] [--allow-duplicate]",
     "record": "record --issue N --artefact PATH",
+    "record-out-of-scope": "record-out-of-scope --spec F",
     "comment": "comment --issue N --body-file F [--marker spec|triage]",
     "chronicle": "chronicle --issue N --step revalidate|plan-sealed --detail key=value [--detail key=value]",
     "edit-body": "edit-body --issue N --body-file F",
@@ -115,6 +116,7 @@ DISPATCH["claim"] = commands.cmd_claim
 DISPATCH["release"] = commands.cmd_release
 DISPATCH["create"] = commands.cmd_create
 DISPATCH["record"] = commands.cmd_record
+DISPATCH["record-out-of-scope"] = commands.cmd_record_out_of_scope
 DISPATCH["comment"] = commands.cmd_comment
 DISPATCH["chronicle"] = commands.cmd_chronicle
 DISPATCH["edit-body"] = commands.cmd_edit_body

@@ -176,6 +176,12 @@ Took line: `Took priority:high because the spec names a release blocker. Reply p
 
 ### 6. Publish and route
 
+Route the Out of Scope lines before you publish.
+Run `uvx --from chewcw-work-queue@latest work-queue record-out-of-scope --spec <file>` for every `never:` bullet.
+Route each `later:` bullet through the `capture` skill, when installed.
+When the `capture` skill is not installed, file it with `work-queue create` and park it at `human:triage`.
+Write the captured issue number back into the bullet before you publish.
+A no-tracker capture writes the inbox file instead. Write that file name back into the bullet instead.
 Dry run first:
 
 ```bash

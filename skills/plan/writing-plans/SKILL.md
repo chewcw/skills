@@ -57,6 +57,7 @@ Warn past about 200 lines (`full`) or 150 (`tests-full`): split or state a reaso
 ## Checks
 
 Map each spec requirement to a task.
+- Every spec exclusion lands in the plan index constraints or in a task `Non-goals` block. A `later:` line lands in neither as planned work.
 Run cited read-only commands. Actual must match expected. Fix and rerun on mismatch. Seal after clean rerun only.
 Commits: `Later-class:` with a basis line, never run at plan time.
 Scratch issues: print the resolved repo before the first write and each created issue number before later use. End with `gh issue delete --yes`, never `gh issue close`. Say no test can reach the behaviour.

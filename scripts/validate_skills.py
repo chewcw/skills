@@ -480,6 +480,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "no test can reach the behaviour",
             "plan-sealed",
             "agent:build",
+            "lands in neither as planned work",
         ],
     },
     "spec-to-issue": {
@@ -493,6 +494,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "uvx --from chewcw-work-queue@latest work-queue url --issue <n>",
             "uvx --from chewcw-artefact@latest artefact format --kind spec --target issue",
             "`work_queue_version` from `uvx --from chewcw-work-queue@latest work-queue --version`",
+            "record-out-of-scope --spec <file>",
+            "through the `capture` skill",
         ],
     },
     "git-worktrees": {
@@ -718,6 +721,8 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "next unused number",
             "Silence keeps the park",
             "same park block in chat",
+            "record-out-of-scope --spec <spec-file>",
+            "through the `capture` skill",
         ],
     },
     "spec-revalidate": {
@@ -748,6 +753,10 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
         "SKILL.md": [
             "uvx --from chewcw-artefact@latest artefact format --kind spec --target file",
             "include that version in your report",
+        ],
+        "references/gate.md": [
+            "record-out-of-scope --spec <spec-file>",
+            "through the `capture` skill",
         ],
     },
     "test-driven-development": {

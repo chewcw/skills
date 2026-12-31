@@ -48,6 +48,7 @@ transient failure is visible even when the retry succeeds.
     work-queue list --stage LABEL   open issues at that rung, frontier only
     work-queue claim --stage LABEL  take one item, print its artefact
     work-queue record --issue N --artefact PATH   name the file a claim produced
+    work-queue record-out-of-scope --spec F   append every never: bullet from a spec Out of Scope section
     work-queue create --title T --body-file F [--kind K] [--priority P] [--park LABEL] [--label L] [--allow-duplicate]
     work-queue comment --issue N --body-file F [--marker spec|triage]
     work-queue edit-body --issue N --body-file F
