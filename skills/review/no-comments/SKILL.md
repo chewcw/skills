@@ -7,7 +7,7 @@ description: |
   - you just wrote or edited code with comments
   - the user asks for "no comments" or a "strict comment pass"
 
-  Spawn a fresh sub-agent for the cleanup pass. Offer encodings for constraint comments.
+  Spawn a fresh sub-agent for the cleanup pass when you can. Run the pass yourself when you cannot. Offer encodings for constraint comments.
 
   Not for commit messages. The commit skill owns commit messages.
 ---
@@ -69,11 +69,21 @@ Trigger phrases are "no comments" and "strict comment pass".
 Scope is the files the caller names.
 With no named files, scope is the diff against `main`, plus the working tree.
 
-1. Spawn one fresh sub-agent. Give the sub-agent the scope.
+1. Spawn one fresh sub-agent when a spawn tool exists. Give the sub-agent the scope.
 2. Give the sub-agent the prompt in `references/comment-sicko.md`.
 Give the sub-agent `references/why.md` too. The prompt names the `why` skill. That file holds the vendored text for that step.
 3. The sub-agent writes no application code. The sub-agent reports only.
 4. Each flag names one touched file, one comment, and one exact symbol.
+
+If no subagent can be dispatched, run the cleanup pass yourself.
+Apply the prompt in `references/comment-sicko.md` as your own flagging checklist.
+Apply `references/why.md` for the step the prompt names.
+Write your flags first.
+Edit no code during that phase.
+Mark the pass as a self-run with no subagent dispatched.
+Name the reason no subagent was dispatched in that mark.
+Steps 5 to 11 then judge and fix the flags from either path.
+
 5. Check each flag against the exceptions above.
 6. Reject scope escapes, sub-agent code edits, and false keep claims.
 7. Trace the named symbol when a keep claim stays unclear.
@@ -104,6 +114,7 @@ Constraint comments say "do not delete", "do not change", or "talk to X first".
 
 Report these items for the cleanup pass:
 
+- Self-run mark with its reason, when no subagent was dispatched.
 - Deletion count.
 - Kept comments, with the exception for each one.
 - Restored comments, with proof for each one.
