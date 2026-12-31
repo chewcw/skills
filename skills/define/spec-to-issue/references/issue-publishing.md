@@ -87,7 +87,7 @@ The command's last line names the number and the shape it used:
 ```
 issue: <url>
 spec: <resolved specs dir>/2026-01-01-120000-x-design.md
-route: agent:plan
+route: human:approve
 triage: posted
 close-out: Issue #12: once the plan is sealed, ...
 next: writing-plans
@@ -118,8 +118,9 @@ a vendored spec or a document from another repo. Never use it to avoid moving a 
 ## Reading it back
 
 ```bash
-uvx --from chewcw-work-queue@latest work-queue list --stage agent:plan
-uvx --from chewcw-work-queue@latest work-queue claim --stage agent:plan     # prints the spec path
+uvx --from chewcw-work-queue@latest work-queue list --stage human:approve
+uvx --from chewcw-work-queue@latest work-queue approve-spec --issue 12 --spec "$(uvx --from chewcw-ai-path@latest ai-path specs)/2026-01-01-120000-x-design.md"
+uvx --from chewcw-work-queue@latest work-queue claim --stage agent:plan     # prints the spec path after approval
 uvx --from chewcw-work-queue@latest work-queue recover-spec --issue 12 --write
 ```
 
@@ -128,7 +129,7 @@ exists. `--write` puts it back in the specs directory and refuses an issue that 
 file. Use it when the file is gone and the issue is all that is left. Without `--write` the
 command prints the text and writes nothing.
 
-The recovered file carries evidence, not a guess. An issue at `agent:plan` or `agent:build`
+The recovered file carries evidence, not a guess. An issue at `human:approve`, `agent:plan` or `agent:build`
 already passed the gate, so the file says `status: ready` and `gate: passed — recovered <date>
 from tracker`. Any other rung gets `status: draft` and `gate: needs-recovery`. The `revision`
 comes from a plan index that recorded it, and `base` is the recovery commit. That base is not
