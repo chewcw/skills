@@ -89,3 +89,47 @@ test("an unread reply after the stored cursor is handled on reconcile with no ne
   assert.equal(logs.some((line) => line.includes("progress: Halfway.")), true);
   assert.equal(runtime.sends.length, 0);
 });
+
+test("a gone stopped run with a pending question resumes and reprints that question", async () => {
+  const store = new MemoryStore();
+  const oldWorker = { runId: "run-r", machine: "local", address: "old", folder: "/stored", sessionDir: "/tmp/s", sessionId: "sess-1" };
+  await store.createRun(runRecord("run-r", { kind: "task", status: "stopped", worker: oldWorker }));
+  await store.appendQuestion({ id: "run-r-q1", runId: "run-r", kind: "decision-required", question: "Which way?", defaultText: null, source: null, answer: null, sent: false });
+  const runtime = new FakeRuntime();
+  runtime.setFacts("old", { live: false, state: null, turn: null });
+  const human = new FakeHumanChannel(["This way."]);
+  const { core } = makeCore({ store, runtime, humanChannel: human });
+  await core.reconcile();
+  await core.settle();
+  assert.equal(runtime.starts.length, 1);
+  assert.deepEqual(human.questions, ["Which way?"]);
+  assert.deepEqual(runtime.sends, [{ address: "t1", text: "This way." }]);
+  assert.equal(core.getRun("run-r").status, "running");
+});
+
+test("an unread done task envelope does not start an envelope loop", async () => {
+  const store = new MemoryStore();
+  const worker = { runId: "run-r", machine: "local", address: "t2", folder: "/repo", sessionDir: "/tmp/s", sessionId: "run-r" };
+  await store.createRun(runRecord("run-r", { worker, cursor: 0 }));
+  const runtime = new FakeRuntime();
+  runtime.pushEnvelope("t2", ["To: t0", "Subject: s", "Kind: done", "", "All done.", "", "Detail: ", "END-OF-ENVELOPE"].join("\n"));
+  const { core } = makeCore({ store, runtime });
+  await core.reconcile();
+  await core.settle();
+  assert.equal(core.getRun("run-r").status, "terminal");
+  assert.equal(runtime.log.filter((entry) => entry === "waitForEnvelope:t2").length, 0);
+});
+
+test("an unread done issue envelope starts one fresh worker loop and not a duplicate", async () => {
+  const store = new MemoryStore();
+  const worker = { runId: "run-r", machine: "local", address: "t2", folder: "/repo", sessionDir: "/tmp/s", sessionId: "run-r" };
+  await store.createRun(runRecord("run-r", { kind: "issue", issue: 400, label: "agent:plan", worker, cursor: 0 }));
+  const runtime = new FakeRuntime();
+  runtime.pushEnvelope("t2", ["To: t0", "Subject: s", "Kind: done", "", "Next rung.", "", "Detail: ", "END-OF-ENVELOPE"].join("\n"));
+  const { core } = makeCore({ store, runtime, labelReader: new FakeLabelReader({ 400: [{ labels: ["agent:build"], closed: false }] }) });
+  await core.reconcile();
+  await core.settle();
+  assert.equal(runtime.starts.length, 1);
+  assert.equal(core.getRun("run-r").label, "agent:build");
+  assert.equal(runtime.log.filter((entry) => entry.startsWith("waitForEnvelope:")).length, 1);
+});

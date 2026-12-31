@@ -73,7 +73,14 @@ export function createCore(options) {
     let handle;
     handle = setTimer(() => {
       if (timers.get(id) === handle) timers.delete(id);
-      trackTask(runProbe(id));
+      const probeTask = runProbe(id).catch((err) => {
+        log(`${id} probe failed: ${err.message}`);
+      });
+      trackTask(probeTask);
+      probeTask.then(() => {
+        const current = runs.get(id);
+        if (current && current.status === "running" && current.worker && !timers.has(id)) scheduleProbe(id);
+      });
     }, delay);
     timers.set(id, handle);
   }
@@ -86,17 +93,21 @@ export function createCore(options) {
     const key = factKey(fact);
     const before = { probeFact: current.probeFact ?? null, lastFactAt: current.lastFactAt ?? null, possiblyStuck: current.possiblyStuck === true };
     let changed;
+    let nextFact = before.probeFact;
+    let nextLastFactAt = before.lastFactAt;
+    let nextStuck = before.possiblyStuck;
     if (before.probeFact === null) {
-      changed = true; current.probeFact = key; current.lastFactAt = now(); current.possiblyStuck = false;
+      changed = true; nextFact = key; nextLastFactAt = now(); nextStuck = false;
     } else if (key === before.probeFact) {
-      changed = false; current.possiblyStuck = true;
+      changed = false; nextStuck = true;
     } else {
-      changed = true; current.probeFact = key; current.lastFactAt = now(); current.possiblyStuck = false;
+      changed = true; nextFact = key; nextLastFactAt = now(); nextStuck = false;
     }
-    if (current.possiblyStuck && !before.possiblyStuck) log(`${id} possibly stuck: ${current.worker.address}`);
+    if (nextStuck && !before.possiblyStuck) log(`${id} possibly stuck: ${current.worker.address}`);
     const n = (probeCounts.get(id) ?? 0) + 1;
+    await store.appendProbe({ id: `${id}-p${n}`, runId: id, workerAddress: current.worker.address, fact: key, changed, possiblyStuck: nextStuck, at: now() });
     probeCounts.set(id, n);
-    await store.appendProbe({ id: `${id}-p${n}`, runId: id, workerAddress: current.worker.address, fact: key, changed, possiblyStuck: current.possiblyStuck, at: now() });
+    current.probeFact = nextFact; current.lastFactAt = nextLastFactAt; current.possiblyStuck = nextStuck;
     if (before.probeFact !== current.probeFact || before.lastFactAt !== current.lastFactAt || before.possiblyStuck !== current.possiblyStuck) await save(current);
     if (current.status === "running") scheduleProbe(id);
   }
@@ -232,8 +243,8 @@ export function createCore(options) {
     };
     record.status = "stopped";
     clearProbeTimer(record.id);
-    await save(record);
     await store.appendQuestion(clone(base));
+    await save(record);
     const answer = await humanChannel.ask(questionText);
     await sendAnswer(record, base, answer, "human");
   }
@@ -396,6 +407,12 @@ export function createCore(options) {
     for (const record of ordered) {
       if (record.status === "terminal" || record.status === "awaiting-human") {
         log(`${record.id} recovered: ${record.status}`);
+        const questions = questionsByRun.get(record.id) ?? [];
+        for (const question of questions) {
+          if (question.answer != null && question.source != null && !question.sent && record.worker) {
+            await sendAnswer(record, question, question.answer, question.source);
+          }
+        }
         continue;
       }
       if (record.status === "waiting") {
@@ -420,13 +437,11 @@ export function createCore(options) {
           if (record.worker) await sendAnswer(record, question, question.answer, question.source);
         }
       }
-      if (record.status === "stopped") {
-        const pending = questions
-          .filter((q) => q.source == null && q.answer == null)
-          .sort((a, b) => suffixOf(a.id, "-q") - suffixOf(b.id, "-q"))
-          .at(-1);
-        if (pending) reaskQuestion(record, pending);
-      }
+      const pending = questions
+        .filter((q) => q.source == null && q.answer == null)
+        .sort((a, b) => suffixOf(a.id, "-q") - suffixOf(b.id, "-q"))
+        .at(-1);
+      if (pending && record.status !== "awaiting-human") reaskQuestion(record, pending);
       if (record.worker && (record.status === "running" || record.status === "stopped")) {
         const read = await runtime.unreadEnvelope(record.worker.address, record.cursor ?? 0);
         if (read) {
@@ -436,8 +451,12 @@ export function createCore(options) {
             markAwaitingHuman(record, `${record.id} envelope failed: ${err.message}`),
           );
           trackTask(unreadTask);
+          unreadTask.then((cont) => {
+            if (cont && record.worker && (record.status === "running" || record.status === "stopped")) void envelopeLoop(record.id);
+          });
+        } else {
+          void envelopeLoop(record.id);
         }
-        void envelopeLoop(record.id);
       }
     }
     await pump();

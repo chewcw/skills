@@ -121,3 +121,27 @@ test("probe ids continue from stored probes after reconcile", async () => {
   await core.settle();
   assert.equal(store.listProbes().at(-1).id, "run-r-p5");
 });
+
+test("a failed probe store write logs and keeps the probe timer running", async () => {
+  const clock = makeClock();
+  const store = new MemoryStore();
+  const append = store.appendProbe.bind(store);
+  let fail = true;
+  store.appendProbe = async (probe) => {
+    if (fail) { fail = false; throw new Error("disk full"); }
+    await append(probe);
+  };
+  const { core, runtime, logs } = makeCore(clock, { store });
+  const run = await core.submit({ kind: "task", issue: null, text: "work", skill: null, ledgerExecution: null });
+  await core.settle();
+  runtime.setFacts(run.worker.address, factA);
+  clock.advance(1000);
+  await core.settle();
+  assert.equal(logs.some((line) => line.includes("probe failed: disk full")), true);
+  assert.equal(clock.pending() > 0, true);
+  clock.advance(1000);
+  await core.settle();
+  const probes = store.listProbes();
+  assert.equal(probes.length, 1);
+  assert.equal(probes[0].id, "run-1-p1");
+});

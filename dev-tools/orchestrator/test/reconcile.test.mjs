@@ -110,3 +110,61 @@ test("terminal and awaiting-human runs start no worker and ask no question", asy
   assert.equal(core.getRun("run-t").status, "terminal");
   assert.equal(logs.filter((l) => l.includes(" recovered: ")).length, 2);
 });
+
+test("stored unsent answers on awaiting-human and terminal runs are sent on reconcile", async () => {
+  const store = new MemoryStore();
+  const worker = (id, address) => ({ runId: id, machine: "local", address, folder: "/repo", sessionDir: "/tmp/s", sessionId: id });
+  await store.createRun(runRecord("run-a", { createdSeq: 1, status: "awaiting-human", worker: worker("run-a", "t1") }));
+  await store.createRun(runRecord("run-t", { createdSeq: 2, status: "terminal", worker: worker("run-t", "t2") }));
+  await store.appendQuestion({ id: "run-a-q1", runId: "run-a", kind: "decision-required", question: "Which?", defaultText: null, source: "human", answer: "This way.", sent: false });
+  await store.appendQuestion({ id: "run-t-q1", runId: "run-t", kind: "blocked", question: "Blocked?", defaultText: null, source: "default", answer: "Default.", sent: false });
+  const human = new FakeHumanChannel([]);
+  const { core, runtime } = makeCore({ store, humanChannel: human });
+  await core.reconcile();
+  await core.settle();
+  assert.deepEqual(runtime.sends, [{ address: "t1", text: "This way." }, { address: "t2", text: "Default." }]);
+  const stored = new Map(store.listQuestions().map((q) => [q.id, q]));
+  assert.equal(stored.get("run-a-q1").sent, true);
+  assert.equal(stored.get("run-t-q1").sent, true);
+  assert.equal(human.questions.length, 0);
+});
+
+test("a running run with a stored unanswered question reprints it after a crash before the status save", async () => {
+  const store = new MemoryStore();
+  const worker = { runId: "run-r", machine: "local", address: "t1", folder: "/repo", sessionDir: "/tmp/s", sessionId: "run-r" };
+  await store.createRun(runRecord("run-r", { status: "running", worker, cursor: 10 }));
+  await store.appendQuestion({ id: "run-r-q1", runId: "run-r", kind: "decision-required", question: "Which way?", defaultText: null, source: null, answer: null, sent: false });
+  const human = new FakeHumanChannel(["This way."]);
+  const { core, runtime } = makeCore({ store, humanChannel: human });
+  await core.reconcile();
+  await core.settle();
+  assert.deepEqual(human.questions, ["Which way?"]);
+  assert.deepEqual(runtime.sends, [{ address: "t1", text: "This way." }]);
+});
+
+test("a failed save of a stopped question still leaves the pending question stored", async () => {
+  const store = new MemoryStore();
+  let failed = false;
+  const saveRun = store.saveRun.bind(store);
+  store.saveRun = async (record) => {
+    if (!failed && record.status === "stopped") {
+      failed = true;
+      throw new Error("disk full");
+    }
+    await saveRun(record);
+  };
+  const runtime = new FakeRuntime();
+  const core = createCore({
+    runtime, store, labelReader: new FakeLabelReader({}),
+    humanChannel: new FakeHumanChannel([]), log: () => {},
+    model: "test/model", thinking: "high", parentAddress: "t0",
+    createId: () => "new-run", sessionDirFor: (id) => "/tmp/sessions/" + id,
+  });
+  const run = await core.submit({ kind: "task", issue: null, text: "work", skill: null, ledgerExecution: null });
+  await core.settle();
+  runtime.pushEnvelope(run.worker.address, ["To: t0", "Subject: s", "Kind: decision-required", "", "Which way?", "", "Detail: ", "END-OF-ENVELOPE"].join("\n"));
+  await core.settle();
+  const pending = store.listQuestions().filter((q) => q.source == null);
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].answer, null);
+});
