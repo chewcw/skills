@@ -2884,7 +2884,10 @@ contains "publish-spec publishes a ready spec and routes it in one command" "$re
 out=$("$queue" docs 2>&1)
 contains "publish-spec --new requires --kind and --priority" "$out" "the docs state the new flags"
 contains "Scheduled work chosen by an explicit value" "$out" "the docs stop calling normal an automatic value"
-contains "publish-spec publishes a ready spec, records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line" "$out" "the docs state the full route"
+contains "publish-spec publishes a ready spec, records issue: and spec_in:, posts the triage marker, moves to human:approve, and appends the close-out line" "$out" "the docs state the full route"
+contains "Ready spec published; a human approves it" "$out" "the docs label the approval state"
+contains "a human, through \`approve-spec\`" "$out" "the docs name the approval edge owner"
+contains "approve-spec --issue N --spec F" "$(cat "$here/../README.md")" "the README names the approval command"
 
 # dev-tools/work-queue/tests/test.sh
 spec_new() { # $1 topic, $2 path
@@ -3812,7 +3815,7 @@ check "no assignee on the blocked plan claim" "$(field 3 assignees)" ""
 echo "T122 the docs state the blocked rung rule"
 out=$("$queue" docs 2>&1)
 contains "A blocked issue cannot enter the spec or plan rung" "$out" "the reference states the rung gate"
-contains "Every edge into \`agent:spec\` or \`agent:plan\` also refuses an issue with an open blocker" "$out" "the edges section names the gate"
+contains "Every edge into \`agent:spec\`, \`human:approve\`, or \`agent:plan\` also refuses an issue with an open blocker" "$out" "the edges section names the gate"
 contains "an open linked \`blocked_by\` dependency" "$out" "the reference names linked blockers"
 
 echo "T123 reconcile does not promote a blocked ready spec onto agent:plan"

@@ -6,7 +6,7 @@ instead of restating it: duplicated label rules are how the old drift started.
 ## The chain
 
 ```
-intent  →  scope  →  spec  →  plan  →  build
+intent  →  scope  →  spec  →  approve  →  plan  →  build
 ```
 
 Five artefacts, each in a file:
@@ -16,6 +16,7 @@ Five artefacts, each in a file:
 | intent | product intent, one copy | `.ai/intent/<slug>.md` |
 | scope | a slice, on the issue | issue body: `## Outcome`, `## Boundary`, plus linked `blocked_by` edges |
 | spec | the change, in full | `.ai/specs/YYYY-MM-DD-HHMMSS-<topic>-design.md` |
+| approve | the recorded human yes | the approval marker comment on the issue |
 | plan | the run, split into tasks | `.ai/plans/YYYY-MM-DD-HHMMSS-<name>/00-index.md` + `SEAL.sha256` |
 | build | code and a PR | the repository |
 
@@ -38,6 +39,7 @@ This file owns the rules. Entry routing lives in each skill description plus Rou
 | Label | Meaning | Who acts next |
 |---|---|---|
 | `agent:spec` | Scope settled; write the spec | agent |
+| `human:approve` | Ready spec published; a human approves it | human |
 | `agent:plan` | Spec passed the readiness gate; write the plan | agent |
 | `agent:build` | Plan exists and is sealed; implement it | agent |
 | `human:triage` | A human decides where this enters | human |
@@ -73,7 +75,7 @@ Rules:
   promotes an issue with an open linked blocker.
 - **A blocked issue cannot enter the spec or plan rung.** The gate refuses an open-blocker
   issue on `move` to `agent:spec` or `agent:plan`. It also refuses on `publish-spec --issue`,
-  on `revise-spec`, and on `claim` with a named issue at either rung. A blocker is
+  on `revise-spec`, on `approve-spec`, and on `claim` with a named issue at either rung. A blocker is
   an open linked `blocked_by` dependency. Linked edges are the only dependency source.
   The refusal exits 1 and names each open blocker and the fix: wait, or close
   the blocker. A failed blocker read exits 2 and writes nothing.
@@ -98,7 +100,8 @@ Rules:
   "never", because GitHub records both as `not planned`. `work-queue icebox` lists them.
   Reaching it never requires `init`, because the close path creates the label on first
   use.
-- No `spec` label: reaching `agent:plan` already proves a spec exists.
+- **The approval rule.** `publish-spec` lands at `human:approve`. Only `approve-spec` records the human yes. An edited spec invalidates the old approval.
+- No `spec` label: reaching `human:approve` already proves a spec exists. Reaching `agent:plan` proves its approval too.
 - **Extra labels are metadata.** A repo commits `.work-queue/labels.txt` with one extra label per line. Blank lines and `#` comment lines are ignored. When that file exists, it replaces `QUEUE_EXTRA_LABELS`. `verify` accepts labels on the effective list. It still reports labels outside the list. `QUEUE_LABELS_FILE` overrides the file path.
 - **Extra labels on create.** `create --label` accepts extra labels only from the effective list. An epic takes none. An issue parked at `human:question` or `human:info` takes none. Built-in `--label` values keep their current jobs. `publish-spec --label` accepts extra labels only from the effective list. A refusal there changes no issue. `init` names each configured label that GitHub lacks. It creates no project label.
 
@@ -107,17 +110,19 @@ Rules:
 | From | To | Owner | The gate |
 |---|---|---|---|
 | ticket | `agent:spec` | `intent-to-scopes`, triage router | body has `## Outcome` + `## Boundary`, or a triage marker; one `kind:` label; no **ready** spec file names the issue yet (a draft may return here) |
-| `agent:spec` | `agent:plan` | `spec-from-issue` (AFK), or `spec-to-issue` after `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
+| `agent:spec` | `human:approve` | `spec-from-issue` (AFK), or `spec-to-issue` after `grill-to-spec` (human-started) | spec file exists, has `## Problem Statement`, frontmatter `topic` + `status: ready`, `gate:` is not `failed`, and a `<!-- spec: … -->` marker comment is on the issue |
+| `human:approve` | `agent:plan` | a human, through `approve-spec` | sync-clean; the newest approval marker matches topic, revision and hash; the login is not a bot; and no open blocker |
 | `agent:plan` | `agent:build` | `writing-plans` | `--plan` is `<dir>/00-index.md`, the file exists, `SEAL.sha256` verifies, its `issue:` matches, and a `<!-- spec: … -->` marker is on the issue |
 | `agent:build` | closed | `executing-plans` | `close --reason done` with `--pr` or `--branch` evidence |
 | `agent:plan` | `agent:spec` | `reconcile` | the recovered file is a draft |
 | `agent:build` | `agent:plan` | `reconcile`, or `executing-plans` and `subagent-driven-development` | the plan directory is gone, or `SEAL.sha256` does not verify |
+| `agent:plan` | `human:approve` | `reconcile` | the newest approval marker is missing, stale, or from a bot login |
 | any | `human:triage` | any | a non-empty `--reason` |
 | any | `human:question` | any | a non-empty `--reason`; reached through `park` or `create --park` |
 | `human:question` | `agent:spec`, `agent:plan` | triage router | the body holds `## Outcome` + `## Boundary`, written from the answer, plus one `kind:` label; the label alone is not an answer |
-| `human:triage` | `agent:spec`, `agent:plan` | triage router | a `<!-- triage: … -->` marker comment on the issue |
+| `human:triage` | `agent:spec`, `human:approve`, `agent:plan` | triage router | a `<!-- triage: … -->` marker comment on the issue; a move to `agent:plan` also needs a valid approval marker |
 
-Every edge into `agent:spec` or `agent:plan` also refuses an issue with an open blocker.
+Every edge into `agent:spec`, `human:approve`, or `agent:plan` also refuses an issue with an open blocker.
 
 A `done` close on an item with a plan is gated. The caller names the landing proof: `--pr <n>` for a merged pull request, or `--branch <name> [--base <name>]` for a branch provably on the base (merged, rebased, or squashed with an exact patch match). Without proof the close exits 1 and changes nothing on the tracker. Closes with reason `wontfix`, `dup`, or `deferred` are not gated.
 
@@ -134,7 +139,7 @@ open and the run names it. All reads happen before the first write, so a failed
 read exits 2 and writes nothing. A dry run applies both rules, prints the same
 close lines, and writes nothing.
 
-`agent:build` is unreachable without a sealed plan and a published spec marker. That is the requirement "an implementation plan must exist for each spec", expressed as a check rather than a promise.
+`agent:build` needs a sealed plan, a published spec marker and a valid approval marker. That is the requirement "an implementation plan must exist for each spec", expressed as a check rather than a promise.
 
 ## Tracker writes
 
@@ -163,7 +168,8 @@ An edge between two issues goes through it as well:
   `recover-spec --issue N --write` writes the newest spec back into the specs directory. It
   refuses when that issue already has a spec file, so one issue keeps one recovered file.
 - **Where the spec lives.** `publish-spec` posts or places the marked spec and completes the route in the same command. `--new` puts the spec in the issue body and `--issue` posts it as a comment. `move --to agent:plan` accepts either form.
-- publish-spec publishes a ready spec, records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line.
+- publish-spec publishes a ready spec, records issue: and spec_in:, posts the triage marker, moves to human:approve, and appends the close-out line.
+- approve-spec records the approval marker on the issue and moves it to agent:plan. `move` and `claim` at `agent:plan` refuse without a valid approval marker.
 - sync-spec rewrites the issue body from a body-published spec file. For a comment-published spec it posts one new marked comment when the newest marked comment differs. It changes no label or rung. A matching shape is a no-op success.
 - verify-spec-sync --spec F [--outside-reason TEXT] hashes the local spec against the published text. It prints both SHA-256 hashes and exits 0 only when they match. It exits 1 on drift, on an unpublished spec, and on a missing marker. It writes nothing. A drift refusal names sync-spec as the fix.
 - verify-slice --issue N --spec F --plan <dir>/00-index.md --branch B [--base REF] [--outside-reason TEXT] aggregates slice acceptance. It runs marker, seal, bump, sync-clean, and slice-commits predicates. It prints one pass or fail line per predicate and exits 0 only when all five pass. It writes nothing. An unreadable tracker read exits 2.
@@ -241,8 +247,8 @@ Rules:
 | A question with no answer yet ("is X feasible?") | human | `park --to human:question --reason …`, no kind and no spec. Answer arrives → write `## Outcome` + `## Boundary` into the body, `kind --issue N --to kind:feature`, then `move --to agent:spec`; answered "no" → `close --reason wontfix` |
 | An idea you had | human | `/skill:intent-to-scopes` → epic `kind:epic` + tickets `agent:spec` |
 | A finding outside the current task | agent | `/skill:capture` → issue parked at `human:triage`, nothing is decided. Without that skill: `gh issue create`, then `kind --issue N --to kind:bug`, then `park --to human:triage`, same shape |
-| Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK), or `/skill:grill-to-spec` then `/skill:spec-to-issue` (human-started), then `move --to agent:plan --spec F` |
-| A finished spec with no issue | agent | `/skill:spec-to-issue` publishes it with work-queue publish-spec. The command records issue: and spec_in:, posts the triage marker, moves to agent:plan, and appends the close-out line |
+| Spec rung | agent, or human + agent | `/skill:spec-from-issue` (AFK), or `/skill:grill-to-spec` then `/skill:spec-to-issue` (human-started), then `approve-spec --issue N --spec F` by a human |
+| A finished spec with no issue | agent | `/skill:spec-to-issue` publishes it with work-queue publish-spec. The command records issue: and spec_in:, posts the triage marker, moves to human:approve, and appends the close-out line |
 | A human rejects a ready spec | human | `revise-spec --issue N --spec PATH --reason TEXT` sets the draft and rejection gate line, posts the reason, and moves to `agent:spec` |
 | Plan rung | agent | `/skill:writing-plans` → `move --to agent:build --plan F` |
 | Build rung | agent | `/skill:executing-plans` → `close --reason done` with `--pr` or `--branch` evidence |
