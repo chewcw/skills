@@ -136,7 +136,7 @@ Two outcomes:
 
 One clear search match takes no ask. State the took line with its evidence.
 
-Never create a second issue for a topic an open one already covers. When several matches are ambiguous, list them for a pick and ask. One question beats a duplicate issue.
+Never create a second issue for a topic an open one already covers. When several matches are ambiguous, list them for a pick and ask.
 
 Default: no new issue and no pick. On silence, stop and wait for the pick.
 
