@@ -38,7 +38,7 @@ install unit is still the single skill folder.
 | `project-roadmap` | define | Turn a system concept into a project definition, a requirements registry, and a multi-release roadmap before any implementation planning. |
 | `spec-from-issue` | define | Write a spec from what the issue already carries, with no interview. |
 | `spec-revalidate` | define | Check whether a spec still describes the code before a plan is written or a sealed plan is claimed. |
-| `spec-to-issue` | define | Turn a spec into a GitHub issue and move it to agent:plan. |
+| `spec-to-issue` | define | Turn a spec into a GitHub issue and move it to human:approve. |
 | `capture` | intake | File a finding you are not going to fix now. |
 | `publish-ticket` | intake | Publish a raw human report as a ticket and stop. |
 | `triage` | intake | Triage inbound work you did not create. |

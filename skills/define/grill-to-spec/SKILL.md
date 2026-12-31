@@ -448,7 +448,7 @@ This skill's job ends when the file says `status: ready` and `gate: passed`. A f
 
 ### Handoff
 
-The next step is `spec-to-issue`, on the file written. That skill publishes the file and moves the rung to `human:approve`. After approval, `writing-plans` reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `uvx --from chewcw-ai-path@latest ai-path plans`.
+The next step is `spec-to-issue`, on the file written. That skill publishes and moves the rung to `human:approve`. After approval, `writing-plans` reads the spec file and writes `YYYY-MM-DD-HHMMSS-<feature-name>/` under `uvx --from chewcw-ai-path@latest ai-path plans`.
 
 The `## Further Notes` close-out command runs `move --to agent:build` with the sealed plan. Whichever skill publishes writes it. A spec this skill wrote gets it from `spec-to-issue`. Drift is detected centrally by `uvx --from chewcw-work-queue@latest work-queue verify`, not by a per-skill scan.
 

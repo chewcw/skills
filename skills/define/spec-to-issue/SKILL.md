@@ -40,7 +40,7 @@ Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glo
 | Fix an unfinished spec | a file on disk with `status: draft` or `gate: failed` | `spec-from-issue`, or `grill-to-spec` if a human is present. Say which in one line and stop |
 | Settled in this chat, no file | the conversation holds the decisions | here, from step 1. Six checks, then the file and the ticket with no readback question |
 | Write a spec | no spec file, no issue, and nothing settled yet | `grill-to-spec`, or `spec-from-issue` for a ticket that already exists |
-| Plan the work | the spec names an issue, and the user does not say it is a revision | Approved: `writing-plans`. Unapproved: human approval first |
+| Plan the work | the spec names an issue, and the user does not say it is a revision | Approved: `writing-plans`. Unapproved: approval |
 | Change the spec's content | the user wants different decisions, not a ticket | back to whoever wrote it |
 
 One line, then the work:
@@ -231,9 +231,9 @@ Say which of the four is missing. Write nothing pretending otherwise. The spec f
 - Started `writing-plans` or code in the same turn as publishing.
 - Passed `--kind` with `--issue`.
 - Rewrote a section of the spec to make it publishable.
-- Reported done without the issue number, the spec path, and human approval as the next step.
+- Reported done without issue number, spec path, and human approval as next.
 - Posted a triage marker on an issue that carried one.
 
 ## Next skill
 
-- After human approval: `writing-plans`, pass the spec file path. It reads the file, not the issue thread. Do not start either in this turn.
+- After approval: `writing-plans`, pass the spec file path. It reads the file, not the issue thread. Do not start either in this turn.

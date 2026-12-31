@@ -21,5 +21,5 @@ values:
 - route: {{route}}
 - triage marker: {{triage_marker}}
 - close-out: {{close_out}}
-- next: writing-plans
+- next: human approval with work-queue approve-spec, then writing-plans
 - work-queue: {{work_queue_version}}

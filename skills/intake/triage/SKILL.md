@@ -160,7 +160,7 @@ Hard rules:
   deletes the other queue labels, and reads back.
 - **Exactly one queue label per open issue.** A repo with no queue labels is fresh: run `uvx --from chewcw-work-queue@latest work-queue init` once, then continue.
 - **`agent:spec`, `agent:plan` and `agent:build` each need evidence**: a scope, a published spec
-  with `status: ready`, approved, a verified seal. `move` refuses without it and names the gap.
+  `status: ready`, approved, a verified seal. `move` refuses without it and names the gap.
 - **An issue at `agent:*` carries one `kind:` label.** `human:triage` may carry none until a human
   decides what the work is.
 - **Exit 1 is a gate refusal** — say which criterion failed. **Exit 2 means no tracker** —

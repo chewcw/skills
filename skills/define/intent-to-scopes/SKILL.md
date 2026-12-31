@@ -28,7 +28,7 @@ idea
   ├── intent.md            ← this skill        epic issue: kind:epic
   ├── scope ticket         ← this skill        agent:spec
   ├── spec                 ← spec-from-issue, or grill-to-spec then spec-to-issue   human:approve
-  ├── approve              ← approve-spec   agent:plan
+  ├── approve-spec   agent:plan
   └── plan                 ← writing-plans      agent:build
 ```
 
@@ -410,7 +410,7 @@ uvx --from chewcw-work-queue@latest work-queue claim --stage agent:spec
 uvx --from chewcw-ai-path@latest ai-path get intent --name <slug>.md
 ```
 
-One slice per spec run. Publishing lands it at `human:approve`. Then a human runs `approve-spec`, and it moves to `agent:plan`. This skill never touches a ticket after handoff.
+One slice per spec run. Publishing lands it at `human:approve`. `approve-spec` moves it to `agent:plan`. This skill never touches a ticket after handoff.
 
 **Picking a slice:** the frontier is whatever `list` prints. A slice with an open dependency is hidden. Parallel runs can answer one intent question two ways. Take one slice at a time then.
 
