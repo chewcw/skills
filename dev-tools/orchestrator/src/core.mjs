@@ -103,10 +103,13 @@ export function createCore(options) {
     } else {
       changed = true; nextFact = key; nextLastFactAt = now(); nextStuck = false;
     }
-    if (nextStuck && !before.possiblyStuck) log(`${id} possibly stuck: ${current.worker.address}`);
     const n = (probeCounts.get(id) ?? 0) + 1;
     await store.appendProbe({ id: `${id}-p${n}`, runId: id, workerAddress: current.worker.address, fact: key, changed, possiblyStuck: nextStuck, at: now() });
     probeCounts.set(id, n);
+    const after = runs.get(id);
+    const unchanged = after && after.probeFact === before.probeFact && (after.lastFactAt ?? null) === before.lastFactAt && (after.possiblyStuck === before.possiblyStuck);
+    if (!unchanged) return;
+    if (nextStuck && !before.possiblyStuck) log(`${id} possibly stuck: ${current.worker.address}`);
     current.probeFact = nextFact; current.lastFactAt = nextLastFactAt; current.possiblyStuck = nextStuck;
     if (before.probeFact !== current.probeFact || before.lastFactAt !== current.lastFactAt || before.possiblyStuck !== current.possiblyStuck) await save(current);
     if (current.status === "running") scheduleProbe(id);
@@ -355,6 +358,21 @@ export function createCore(options) {
     }
   }
 
+  async function replayUnsent(record, questions) {
+    for (const question of questions) {
+      if (question.answer == null || question.source == null || question.sent || !record.worker) continue;
+      try {
+        await sendAnswer(record, question, question.answer, question.source);
+      } catch (err) {
+        if (record.status === "terminal" || record.status === "awaiting-human") {
+          log(`${record.id} send failed: ${err.message}`);
+        } else {
+          await markAwaitingHuman(record, `${record.id} send failed: ${err.message}`);
+        }
+      }
+    }
+  }
+
   function reaskQuestion(record, question) {
     record.status = "stopped";
     const task = (async () => {
@@ -407,12 +425,7 @@ export function createCore(options) {
     for (const record of ordered) {
       if (record.status === "terminal" || record.status === "awaiting-human") {
         log(`${record.id} recovered: ${record.status}`);
-        const questions = questionsByRun.get(record.id) ?? [];
-        for (const question of questions) {
-          if (question.answer != null && question.source != null && !question.sent && record.worker) {
-            await sendAnswer(record, question, question.answer, question.source);
-          }
-        }
+        await replayUnsent(record, questionsByRun.get(record.id) ?? []);
         continue;
       }
       if (record.status === "waiting") {
@@ -432,11 +445,7 @@ export function createCore(options) {
         log(`${record.id} recovered: ${record.status} no worker`);
       }
       const questions = questionsByRun.get(record.id) ?? [];
-      for (const question of questions) {
-        if (question.answer != null && question.source != null && !question.sent) {
-          if (record.worker) await sendAnswer(record, question, question.answer, question.source);
-        }
-      }
+      await replayUnsent(record, questions);
       const pending = questions
         .filter((q) => q.source == null && q.answer == null)
         .sort((a, b) => suffixOf(a.id, "-q") - suffixOf(b.id, "-q"))

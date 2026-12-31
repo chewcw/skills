@@ -168,3 +168,25 @@ test("a failed save of a stopped question still leaves the pending question stor
   assert.equal(pending.length, 1);
   assert.equal(pending[0].answer, null);
 });
+
+test("a failed resend on an awaiting-human run does not abort reconcile of other runs", async () => {
+  const store = new MemoryStore();
+  const worker = (id, address) => ({ runId: id, machine: "local", address, folder: "/repo", sessionDir: "/tmp/s", sessionId: id });
+  await store.createRun(runRecord("run-a", { createdSeq: 1, status: "awaiting-human", worker: worker("run-a", "t1") }));
+  await store.createRun(runRecord("run-t", { createdSeq: 2, status: "terminal", worker: worker("run-t", "t2") }));
+  await store.appendQuestion({ id: "run-a-q1", runId: "run-a", kind: "decision-required", question: "Which?", defaultText: null, source: "human", answer: "This way.", sent: false });
+  await store.appendQuestion({ id: "run-t-q1", runId: "run-t", kind: "blocked", question: "Blocked?", defaultText: null, source: "default", answer: "Default.", sent: false });
+  const runtime = new FakeRuntime();
+  runtime.send = async (address, text) => {
+    if (address === "t1") throw new Error("worker gone");
+    runtime.sends.push({ address, text });
+  };
+  const { core, logs } = makeCore({ store, runtime });
+  await core.reconcile();
+  await core.settle();
+  assert.deepEqual(runtime.sends, [{ address: "t2", text: "Default." }]);
+  assert.equal(logs.some((line) => line.includes("run-a send failed: worker gone")), true);
+  const stored = new Map(store.listQuestions().map((q) => [q.id, q]));
+  assert.equal(stored.get("run-a-q1").sent, false);
+  assert.equal(stored.get("run-t-q1").sent, true);
+});

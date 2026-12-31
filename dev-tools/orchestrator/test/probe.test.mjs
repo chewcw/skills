@@ -145,3 +145,31 @@ test("a failed probe store write logs and keeps the probe timer running", async 
   assert.equal(probes.length, 1);
   assert.equal(probes[0].id, "run-1-p1");
 });
+
+test("a fresh envelope during a probe write is not overwritten by stale probe state", async () => {
+  const clock = makeClock();
+  const store = new MemoryStore();
+  const append = store.appendProbe.bind(store);
+  let release = null;
+  let hold = false;
+  store.appendProbe = async (probe) => {
+    if (hold) await new Promise((resolve) => { release = resolve; });
+    await append(probe);
+  };
+  const { core, runtime } = makeCore(clock, { store });
+  const run = await core.submit({ kind: "task", issue: null, text: "work", skill: null, ledgerExecution: null });
+  await core.settle();
+  runtime.setFacts(run.worker.address, factA);
+  runtime.setFacts(run.worker.address, factA);
+  clock.advance(1000);
+  await core.settle();
+  hold = true;
+  clock.advance(1000);
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  runtime.pushEnvelope(run.worker.address, progressBlock);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  release();
+  await core.settle();
+  const after = core.getRun(run.id);
+  assert.deepEqual([after.possiblyStuck, after.probeFact, after.lastFactAt], [false, null, 2000]);
+});
