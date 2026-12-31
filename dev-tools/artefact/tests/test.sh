@@ -158,6 +158,54 @@ check "placeholder token inside identifier exits 0" "$code" "0"
 mkplan; sed -i 's/tests-full/signatures/' .ai/plans/p/00-index.md; for n in $(seq 1 81); do echo "line $n"; done >> .ai/plans/p/01-one.md
 run plan check .ai/plans/p
 check "signatures cap breach exits 1" "$code" "1"; contains "TASK-CAP" "$out" "signatures cap finding"
+repo; rm -rf .ai/plans/p .ai/specs; mkdir -p .ai/plans/p .ai/specs
+cat > .ai/specs/s.md <<'MD'
+---
+topic: demo
+status: ready
+gate: passed
+repo: o/r
+issue: 0
+revision: 1
+base: abc1234
+touches: []
+---
+## Problem Statement
+x
+## Success Criteria
+- SC-1: first claim. Proof: `true`
+- SC-2: second claim. Proof: `true`
+MD
+mkplan_sc() { cat > .ai/plans/p/00-index.md <<'MD'
+---
+issue: 0
+stage: plan
+spec: .ai/specs/s.md@1
+base: abc1234
+---
+# Demo plan
+**Detail level:** full
+## Tasks
+| # | File | Deliverable | Depends on |
+|---|---|---|---|
+| 1 | 01-one.md | one | none |
+MD
+}
+mkplan_sc; printf '# Task 1: one\n\n**Acceptance:** SC-1, SC-2\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "cited criteria exit 0" "$code" "0"
+mkplan_sc; printf '# Task 1: one\n\n**Acceptance:** SC-99\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "undefined citation exits 1" "$code" "1"
+contains "CRITERIA-UNDEFINED" "$out" "undefined citation names CRITERIA-UNDEFINED"
+mkplan_sc; printf '# Task 1: one\n\n**Acceptance:** SC-1\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "uncited criterion exits 1" "$code" "1"
+contains "CRITERIA-UNCITED" "$out" "uncited criterion names CRITERIA-UNCITED"
+mkplan_sc; sed -i 's|.ai/specs/s.md|.ai/specs/gone.md|' .ai/plans/p/00-index.md; printf '# Task 1: one\n\n**Acceptance:** SC-1\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "missing spec exits 1" "$code" "1"
+contains "CRITERIA-SPEC" "$out" "missing spec names CRITERIA-SPEC"
 repo; mkdir -p .ai/plans/p
 { printf '%s\n' '---' 'issue: 0' 'stage: plan' '---' '# Plan' '**Detail level:** tests-full' '## Tasks' '| # | File | Deliverable | Depends on |' '|---|---|---|---|'; for n in $(seq -w 1 13); do echo "| $n | $n-t.md | t | none |"; printf '# T\n' > ".ai/plans/p/$n-t.md"; done; } > .ai/plans/p/00-index.md
 run plan check .ai/plans/p

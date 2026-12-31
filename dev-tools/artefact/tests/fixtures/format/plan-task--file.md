@@ -6,4 +6,6 @@
 
 **Interfaces:**
 
+**Acceptance:** <SC ids this task covers>
+
 **Non-goals:** <what this task must not do>
