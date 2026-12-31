@@ -435,6 +435,52 @@ repo; mkspec; sed -i 's/^status: ready/status: bogus/' .ai/specs/demo.md
 before=$(sha256sum .ai/specs/demo.md | cut -d' ' -f1)
 run spec check .ai/specs/demo.md
 check "spec check does not edit the spec" "$(sha256sum .ai/specs/demo.md | cut -d' ' -f1)" "$before"
+repo; mkspec
+rewrite_oos() { python3 - "$1" <<'PY'
+import sys
+from pathlib import Path
+p = Path(".ai/specs/demo.md")
+lines = p.read_text().splitlines()
+out = []
+i = 0
+while i < len(lines):
+    out.append(lines[i])
+    if lines[i].strip() == "## Out of Scope":
+        i += 1
+        while i < len(lines) and not lines[i].startswith("## "):
+            i += 1
+        if sys.argv[1]:
+            out.append(sys.argv[1])
+        continue
+    i += 1
+p.write_text("\n".join(out) + "\n")
+PY
+}
+rewrite_oos ""
+run spec check .ai/specs/demo.md
+check "blank out of scope exits 1" "$code" "1"
+contains "OUT-OF-SCOPE-EMPTY" "$out" "blank section names OUT-OF-SCOPE-EMPTY"
+repo; mkspec; rewrite_oos "- "
+run spec check .ai/specs/demo.md
+check "empty bullet alone exits 1" "$code" "1"
+contains "OUT-OF-SCOPE-EMPTY" "$out" "empty bullet names OUT-OF-SCOPE-EMPTY"
+repo; mkspec; rewrite_oos "- Nothing is excluded."
+run spec check .ai/specs/demo.md
+check "nothing-excluded line exits 0" "$code" "0"
+repo; mkspec; rewrite_oos "- some boundary"
+run spec check .ai/specs/demo.md
+check "untagged bullet exits 0" "$code" "0"
+repo; mkspec; rewrite_oos "- never: some concept"
+run spec check .ai/specs/demo.md
+check "never bullet with no reason exits 1" "$code" "1"
+contains "OUT-OF-SCOPE-TAG" "$out" "malformed never bullet names OUT-OF-SCOPE-TAG"
+repo; mkspec; rewrite_oos "- later: some concept —"
+run spec check .ai/specs/demo.md
+check "later bullet with empty reason exits 1" "$code" "1"
+contains "OUT-OF-SCOPE-TAG" "$out" "malformed later bullet names OUT-OF-SCOPE-TAG"
+repo; mkspec; rewrite_oos "- never: some concept — some reason"
+run spec check .ai/specs/demo.md
+check "tagged bullet with reason exits 0" "$code" "0"
 
 # spec drift
 driftrepo() { repo

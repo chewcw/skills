@@ -21,7 +21,7 @@ KINDS = {
     "intent": (".ai/intent", "intent-to-scopes", "grill-to-spec, spec-from-issue"),
     "retros": (".ai/retros", "retrospective", "intent-to-scopes"),
     "releases": (".ai/releases", "release", "the human"),
-    "out-of-scope": (".ai/out-of-scope", "work-queue close", "triage"),
+    "out-of-scope": (".ai/out-of-scope", "work-queue close, work-queue record-out-of-scope", "triage"),
     "mockups": (".ai/mockups", "design-mockups", "the human"),
     "brainstorm": (".ai/brainstorm", "grill-to-spec, architect", "grill-to-spec"),
     "candidate-constraints": (".ai/candidate-constraints", "architect", "architecture-fitness"),
