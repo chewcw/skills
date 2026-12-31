@@ -54,28 +54,21 @@ export function createCore(options) {
     return promise;
   }
 
-  async function startRun(record) {
+  async function startRun(record, startOptions = {}) {
+    const resumed = Boolean(startOptions.folder);
     const ledgerExecution = record.ledgerExecution ?? null;
-    const job = {
-      kind: record.kind,
-      issue: record.issue,
-      text: record.text,
-      skill: record.skill,
-      ledgerExecution,
-    };
+    const job = { kind: record.kind, issue: record.issue, text: record.text, skill: record.skill, ledgerExecution };
     const skillName = record.kind === "issue" ? skillForLabel(record.label, ledgerExecution) : record.skill;
     const endState = record.kind === "issue" ? record.label : "done";
-    const sessionDir = sessionDirFor(record.id);
-    const spec = {
-      taskText: buildTaskText({ job, skillName, endState }),
-      model,
-      thinking,
-      sessionId: record.id,
-      sessionDir,
-      parentAddress,
-      runLabel: record.id,
-    };
+    const previous = record.worker;
+    const sessionDir = resumed && previous ? previous.sessionDir : sessionDirFor(record.id);
+    const sessionId = resumed && previous ? previous.sessionId : record.id;
+    const spec = { taskText: buildTaskText({ job, skillName, endState }), model, thinking, sessionId, sessionDir, parentAddress, runLabel: record.id };
+    if (resumed) spec.folder = startOptions.folder;
     record.status = "running";
+    record.cursor = 0;
+    record.probeFact = null;
+    record.possiblyStuck = false;
     let started;
     try {
       started = await trackStart(runtime.startWorker(spec));
@@ -85,15 +78,11 @@ export function createCore(options) {
       await save(record);
       return;
     }
-    const worker = {
-      runId: record.id,
-      machine: started.machine,
-      address: started.address,
-      folder: started.folder,
-      sessionDir,
-      sessionId: record.id,
-    };
-    if (record.worker) record.workerHistory.push(clone(record.worker));
+    const worker = { runId: record.id, machine: started.machine, address: started.address, folder: started.folder, sessionDir, sessionId };
+    if (previous) {
+      record.workerHistory = record.workerHistory ?? [];
+      record.workerHistory.push(clone(previous));
+    }
     record.worker = worker;
     await save(record);
     void envelopeLoop(record.id);
@@ -292,6 +281,11 @@ export function createCore(options) {
     task.catch((err) => markAwaitingHuman(record, `${record.id} question failed: ${err.message}`));
   }
 
+  async function resumeRun(record) {
+    const folder = record.worker ? record.worker.folder : null;
+    await startRun(record, { folder });
+  }
+
   async function reconcile() {
     const storedRuns = await store.listRuns();
     const storedQuestions = await store.listQuestions();
@@ -335,7 +329,8 @@ export function createCore(options) {
       if (record.worker && facts.live) {
         log(`${record.id} recovered: ${record.status} reattached ${record.worker.address}`);
       } else if (record.worker) {
-        log(`${record.id} recovered: ${record.status} gone ${record.worker.address}`);
+        await resumeRun(record);
+        log(`${record.id} recovered: ${record.status} resumed ${record.worker?.address ?? "none"}`);
       } else {
         log(`${record.id} recovered: ${record.status} no worker`);
       }
