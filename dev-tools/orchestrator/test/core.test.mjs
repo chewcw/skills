@@ -73,3 +73,34 @@ test("issue job with zero or two agent labels is refused with no run", async () 
   assert.equal(core.listRuns().length, 0);
   assert.equal(logs.filter((l) => l.includes("refused")).length, 2);
 });
+test("a new run stores recovery fields and an answered default is stored unsent then sent", async () => {
+  const runtime = new FakeRuntime();
+  const store = new MemoryStore();
+  const history = [];
+  const append = store.appendQuestion.bind(store);
+  store.appendQuestion = async (question) => {
+    history.push(structuredClone(question));
+    await append(question);
+  };
+  let seq = 0;
+  const core = createCore({
+    runtime, store,
+    labelReader: new FakeLabelReader({ 400: [{ labels: ["agent:spec"], closed: false }] }),
+    humanChannel: new FakeHumanChannel([]),
+    log: () => {}, model: "test/model", parentAddress: "t0",
+    createId: () => "run-" + (++seq),
+    sessionDirFor: (runId) => "/tmp/sessions/" + runId,
+  });
+  const run = await core.submit({ kind: "task", issue: null, text: "work", skill: null, ledgerExecution: null });
+  await core.settle();
+  assert.equal(run.ledgerExecution, null);
+  assert.equal(run.cursor, 0);
+  assert.equal(Object.hasOwn(run, "lastFactAt"), true);
+  assert.equal(run.probeFact, null);
+  assert.equal(run.possiblyStuck, false);
+  runtime.pushEnvelope(run.worker.address, ["To: t0", "Subject: s", "Kind: decision-required", "", "Which way?", "", "Default: Keep going with the current approach.", "Detail: ", "END-OF-ENVELOPE"].join("\n"));
+  await core.settle();
+  assert.equal(history.length, 2);
+  assert.equal(history[0].sent, false);
+  assert.equal(history[1].sent, true);
+});

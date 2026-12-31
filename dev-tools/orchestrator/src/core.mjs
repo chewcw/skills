@@ -24,7 +24,6 @@ export function createCore(options) {
   const starts = new Set();
   const processing = new Set();
   const questionCounts = new Map();
-  const ledgerExecutions = new Map();
   let questionChain = Promise.resolve();
   let nextSeq = 0;
 
@@ -44,7 +43,7 @@ export function createCore(options) {
   }
 
   async function startRun(record) {
-    const ledgerExecution = ledgerExecutions.get(record.id) ?? null;
+    const ledgerExecution = record.ledgerExecution ?? null;
     const job = {
       kind: record.kind,
       issue: record.issue,
@@ -121,20 +120,36 @@ export function createCore(options) {
     return run;
   }
 
+  async function sendAnswer(record, question, answer, source) {
+    const stored = {
+      id: question.id,
+      runId: question.runId ?? record.id,
+      kind: question.kind,
+      question: question.question,
+      defaultText: question.defaultText ?? null,
+      source,
+      answer,
+      sent: false,
+    };
+    await store.appendQuestion(clone(stored));
+    await runtime.send(record.worker.address, answer);
+    await store.appendQuestion({ ...clone(stored), sent: true });
+    log(`${record.id} send ${source} answer: ${answer}`);
+    if (record.status === "stopped") {
+      record.status = "running";
+      await save(record);
+    }
+  }
+
   async function handleSafeDefault(record, envelope, text) {
     const n = (questionCounts.get(record.id) ?? 0) + 1;
     questionCounts.set(record.id, n);
-    await store.appendQuestion({
-      id: `${record.id}-q${n}`,
-      runId: record.id,
-      kind: envelope.kind,
-      question: envelope.decision,
-      defaultText: envelope.defaultText ?? null,
-      source: "default",
-      answer: text,
-    });
-    await runtime.send(record.worker.address, text);
-    log(`${record.id} send default: ${text}`);
+    const question = {
+      id: `${record.id}-q${n}`, runId: record.id, kind: envelope.kind,
+      question: envelope.decision, defaultText: envelope.defaultText ?? null,
+      source: "default", answer: text, sent: false,
+    };
+    await sendAnswer(record, question, text, "default");
   }
 
   async function handleQuestionNow(record, envelope) {
@@ -153,16 +168,12 @@ export function createCore(options) {
       defaultText,
       source: null,
       answer: null,
+      sent: false,
     };
     record.status = "stopped";
     await save(record);
-    await store.appendQuestion(base);
     const answer = await humanChannel.ask(questionText);
-    await store.appendQuestion({ ...base, source: "human", answer });
-    await runtime.send(record.worker.address, answer);
-    log(`${record.id} send human answer: ${answer}`);
-    record.status = "running";
-    await save(record);
+    await sendAnswer(record, base, answer, "human");
   }
 
   async function handleDone(record) {
@@ -184,7 +195,7 @@ export function createCore(options) {
       await markAwaitingHuman(record, `${record.id} done: label unchanged (${newLabel})`);
       return;
     }
-    const freshSkill = skillForLabel(newLabel, ledgerExecutions.get(record.id) ?? null);
+    const freshSkill = skillForLabel(newLabel, record.ledgerExecution ?? null);
     if (freshSkill === null) {
       await markAwaitingHuman(record, `${record.id} done: no skill for label ${newLabel}`);
       return;
@@ -277,9 +288,13 @@ export function createCore(options) {
       worker: null,
       workerHistory: [],
       createdSeq: ++nextSeq,
+      ledgerExecution: job.ledgerExecution ?? null,
+      cursor: 0,
+      lastFactAt: null,
+      probeFact: null,
+      possiblyStuck: false,
     };
     runs.set(record.id, record);
-    ledgerExecutions.set(record.id, job.ledgerExecution ?? null);
     await store.createRun(clone(record));
     log(job.kind === "issue" ? `${record.id} submitted: issue ${record.issue} (${label})` : `${record.id} submitted: task`);
     await pump();
