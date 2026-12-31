@@ -56,6 +56,10 @@ def layout(work, version="1.2.3", passing=True):
     test = Path(work) / "dev-tools/ai-path/tests/test.sh"
     test.parent.mkdir(parents=True, exist_ok=True)
     test.write_text("\n".join(body) + "\n")
+    checker_src = HERE.parent / "skills/ship/release/scripts/check_release_tag.py"
+    checker_dst = Path(work) / "skills/ship/release/scripts/check_release_tag.py"
+    checker_dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(checker_src, checker_dst)
 def base_repo(root, label, version="1.2.3", passing=True):
     work = new_work(root, label)
     layout(work, version, passing)
@@ -135,7 +139,7 @@ def main():
         check("dry-run changes nothing", init_text(work) == '__version__ = "1.2.3"\n' and head(work) == before and not origin_has(work, "ai-path-v1.2.4") and git(work, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "")
         must(work, "tag", "ai-path-v9.9.9")
         r = run_tool(work, "ai-path", "--bump", "patch")
-        check("a local-only tag never sets the next number", r.returncode == 0 and "to: ai-path-v1.2.4" in r.stdout and "9.9.9" not in r.stdout, r.stdout + r.stderr)
+        check("a local-only tag refuses the dry run before its plan", r.returncode == 2 and "leg=local-only-tag" in (r.stdout + r.stderr) and "to: ai-path-v1.2.4" not in (r.stdout + r.stderr), r.stdout + r.stderr)
         must(work, "tag", "-d", "ai-path-v9.9.9")
         r = run_tool(work, "ai-path", "--bump", "patch", "--execute")
         files = sorted(must(work, "show", "--name-only", "--format=", "HEAD").splitlines())
@@ -146,7 +150,8 @@ def main():
         local, _ = base_repo(tmp, "localcand")
         must(local, "tag", "ai-path-v1.2.4")
         r = run_tool(local, "ai-path", "--bump", "patch", "--execute")
-        check("a local-only candidate tag never blocks execute", r.returncode == 0 and origin_has(local, "ai-path-v1.2.4"), r.stdout + r.stderr)
+        check("a local-only candidate tag refuses execute before any write", r.returncode == 2 and "leg=local-only-tag" in (r.stdout + r.stderr) and init_text(local) == '__version__ = "1.2.3"\n' and not origin_has(local, "ai-path-v1.2.4"), r.stdout + r.stderr)
+        check("the refused execute leaves the local candidate tag in place", git(local, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "ai-path-v1.2.4" and not origin_has(local, "ai-path-v1.2.4"), r.stdout + r.stderr)
         r = run_tool(work, "nope", "--bump", "patch")
         check("an unknown tool exits 2 and lists valid names", r.returncode == 2 and "ai-path" in (r.stdout + r.stderr), r.stdout + r.stderr)
         spec = importlib.util.spec_from_file_location("release_tool", SCRIPT)
@@ -177,10 +182,10 @@ def main():
         ahead_test_before = (Path(ahead) / "dev-tools/ai-path/tests/test.sh").read_bytes()
         r = run_tool(ahead, "ai-path", "--bump", "patch", "--execute")
         aout = r.stdout + r.stderr
-        check("a tree version ahead of the computed next fails loud", r.returncode == 2 and "1.2.9" in aout and "ai-path-v1.2.4" in aout and "ai-path-v1.2.3" in aout and init_text(ahead) == '__version__ = "1.2.9"\n' and (Path(ahead) / "dev-tools/ai-path/tests/test.sh").read_bytes() == ahead_test_before and head(ahead) == ahead_head and not origin_has(ahead, "ai-path-v1.2.4") and git(ahead, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "", aout)
+        check("a tree version ahead of the computed next fails loud", r.returncode == 2 and "1.2.9" in aout and "leg=version-equality" in aout and "ai-path-v1.2.3" in aout and init_text(ahead) == '__version__ = "1.2.9"\n' and (Path(ahead) / "dev-tools/ai-path/tests/test.sh").read_bytes() == ahead_test_before and head(ahead) == ahead_head and not origin_has(ahead, "ai-path-v1.2.4") and git(ahead, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "", aout)
         r = run_tool(ahead, "ai-path", "--bump", "patch")
         aout = r.stdout + r.stderr
-        check("dry-run refuses a tree version ahead of the computed next", r.returncode == 2 and "1.2.9" in aout and "ai-path-v1.2.4" in aout and "ai-path-v1.2.3" in aout and init_text(ahead) == '__version__ = "1.2.9"\n' and (Path(ahead) / "dev-tools/ai-path/tests/test.sh").read_bytes() == ahead_test_before and head(ahead) == ahead_head and not origin_has(ahead, "ai-path-v1.2.4") and git(ahead, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "", aout)
+        check("dry-run refuses a tree version ahead of the computed next", r.returncode == 2 and "1.2.9" in aout and "leg=version-equality" in aout and "ai-path-v1.2.3" in aout and init_text(ahead) == '__version__ = "1.2.9"\n' and (Path(ahead) / "dev-tools/ai-path/tests/test.sh").read_bytes() == ahead_test_before and head(ahead) == ahead_head and not origin_has(ahead, "ai-path-v1.2.4") and git(ahead, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "", aout)
         dirty, _ = base_repo(tmp, "dirty")
         (Path(dirty) / "dirty.txt").write_text("x\n")
         dirty_head = head(dirty)
@@ -233,6 +238,18 @@ def main():
         check("status prints workflow-run with a conclusion", r.returncode == 0 and "workflow-run: completed/success" in r.stdout, r.stdout + r.stderr)
         r = run_tool(swork, "--for-issue", "251", env={**env, "FAKE_GH_MODE": "ok", "FAKE_GH_SHA": head(swork)})
         check("for-issue without the checker script exits 2", r.returncode == 2 and "checker" in (r.stdout + r.stderr), r.stdout + r.stderr)
+        r = run_tool(work, "ai-path", "--bump", "patch", "--preflight")
+        check("release preflight flag passes on a clean fixture and changes nothing", r.returncode == 0 and "OK preflight" in r.stdout and "to:" not in r.stdout, r.stdout + r.stderr)
+        main_remote = git(work, "ls-remote", "origin", "refs/heads/main").stdout.split()
+        check("execute lands the release commit on origin main", bool(main_remote) and main_remote[0] == head(work), r.stdout + r.stderr)
+        pushee, _ = base_repo(tmp, "pushee")
+        other = Path(tmp) / "pushee-other"
+        git(Path(tmp), "clone", "-q", str(Path(tmp) / "pushee-origin.git"), str(other))
+        must(other, "config", "user.email", "t@example.invalid"); must(other, "config", "user.name", "Tester")
+        Path(other, "other.txt").write_text("other\n")
+        must(other, "add", "-A"); must(other, "commit", "-q", "-m", "other work"); must(other, "push", "-q", "origin", "main")
+        r = run_tool(pushee, "ai-path", "--bump", "patch", "--execute")
+        check("a refused branch push exits 2 with no tag created or pushed", r.returncode == 2 and git(pushee, "tag", "--list", "ai-path-v1.2.4").stdout.strip() == "" and not origin_has(pushee, "ai-path-v1.2.4"), r.stdout + r.stderr)
     print(f"{CHECKS[0] - len(FAILURES)} checks passed, {len(FAILURES)} failed")
     return 1 if FAILURES else 0
 if __name__ == "__main__":
