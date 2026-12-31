@@ -105,6 +105,7 @@ contains "specs" "$out" "help lists a kind"
 run docs
 check "docs exits 0" "$code" "0"
 contains "out-of-scope" "$out" "docs lists out-of-scope"
+contains "record-out-of-scope" "$out" "docs names the record-out-of-scope writer"
 contains "plan-pack" "$out" "docs lists a human-read kind"
 contains "glossary" "$out" "docs lists glossary"
 contains "writing-plans" "$out" "docs names a writer"
