@@ -276,7 +276,7 @@ cat > "$tmp/skills/define/spec-to-issue/references/spec-format.md" <<'MD'
 # The spec format
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
-Fallback section list, in order: Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Fallback section list, in order: Intent, Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 MD
 
 cat > "$tmp/skills/ship/finish-branch/SKILL.md" <<'MD'
@@ -305,7 +305,7 @@ cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
 # The spec format
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
-Fallback section list, in order: Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Fallback section list, in order: Intent, Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 MD
 
 cat > "$tmp/skills/plan/architect/SKILL.md" <<'MD'
@@ -387,7 +387,7 @@ cat > "$tmp/skills/define/grill-to-spec/references/spec-format.md" <<'MD'
 # The spec format
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
-Fallback section list, in order: Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Fallback section list, in order: Intent, Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 MD
 
 printf '%s\n' \
@@ -1344,7 +1344,7 @@ cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
 # The spec format
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
-Fallback section list, in order: Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Fallback section list, in order: Intent, Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 
 ```markdown
 ## Problem Statement
@@ -1385,7 +1385,7 @@ Wrong header for $s.
 ## Shared
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
-Fallback section list, in order: Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Fallback section list, in order: Intent, Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 MD
 done
 run_gate; check "different top headers pass" "$code" "0"
