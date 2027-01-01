@@ -522,7 +522,7 @@ def same_tree(main, branch, ref):
     return trees[0] == trees[1]
 
 
-def delete_branch(main, branch, base):
+def delete_branch(main, branch, base, dry_run):
     """Safe delete only. Never forced.
 
     Three ways a branch is provably on base: it is an ancestor of it, a commit
@@ -540,6 +540,8 @@ def delete_branch(main, branch, base):
         return "kept", "no base branch to compare against"
     if git(["merge-base", "--is-ancestor", "refs/heads/" + branch, base],
            main).returncode == 0:
+        if dry_run:
+            return "deleted", branch
         r = git(["branch", "-d", branch], main)
         if r.returncode != 0:
             return "failed", r.stderr.strip()
@@ -554,11 +556,15 @@ def delete_branch(main, branch, base):
             continue
         commit = squash_on_base(main, branch, ref)
         if commit:
+            if dry_run:
+                return "deleted", f"squashed as {commit} on {ref}"
             r = git(["branch", "-D", branch], main)
             if r.returncode != 0:
                 return "failed", r.stderr.strip()
             return "deleted", f"squashed as {commit} on {ref}"
     if same_tree(main, branch, base):
+        if dry_run:
+            return "deleted", f"same tree as {base}"
         r = git(["branch", "-D", branch], main)
         if r.returncode != 0:
             return "failed", r.stderr.strip()
@@ -729,7 +735,7 @@ def main(argv):
 
     if opts["delete_branch"]:
         base = "" if (blocked or refused or uncleared) else base_branch(main_root, opts["base"])
-        state, detail = delete_branch(main_root, branch, base)
+        state, detail = delete_branch(main_root, branch, base, opts["dry_run"])
         prefix = "would be " if opts["dry_run"] and state != "absent" else ""
         print(f"branch    {prefix}{state} ({detail})")
         if state == "failed" and verdict == EXIT_OK:
