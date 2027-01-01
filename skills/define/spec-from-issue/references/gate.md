@@ -16,6 +16,7 @@ Every line must hold before the issue is published for approval.
 - [ ] Every user story is testable. No "and it should feel nice".
 - [ ] Every user story names how it is tested, and that test runs before the merge.
 - [ ] Every functional claim carries a Success Criteria bullet with a stable SC ID and a Proof field.
+- [ ] Every item bullet in User Stories, Implementation Decisions, Seams, Testing Decisions, and Out of Scope carries its section ID.
 - [ ] The Solution names the outcome, including how it is known to have worked.
 - [ ] Seams agreed and named.
 - [ ] No TBD, no "to be decided later", no placeholder in any section.
