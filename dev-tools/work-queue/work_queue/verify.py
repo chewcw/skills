@@ -459,8 +459,10 @@ def cmd_reconcile(args, dry):
         if not dry and artefacts.frontmatter_field(path, "approved"):
             try:
                 artefacts.set_frontmatter_fields(path, {"approved": None})
-            except (OSError, ValueError):
-                print(f"#{issue}: could not clear the approved field in {path}")
+            except (OSError, ValueError) as e:
+                errors.drift(f"could not clear the approved field in {path}: {e}; retry: work-queue reconcile")
+            if artefacts.frontmatter_field(path, "approved"):
+                errors.drift(f"approved field still in {path}; retry: work-queue reconcile")
         message = (
             f"Reconciled: #{issue} has a ready spec at {artefacts.display_artefact(path)} "
             "with no valid human approval. Routed to human:approve."
