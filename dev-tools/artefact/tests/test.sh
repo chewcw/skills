@@ -1092,7 +1092,15 @@ run format --kind intent --check "$tmp/fmt-intent.md"
 check "rendered intent passes check" "$code" "0"
 run format --kind slice --target issue
 check "render slice exits 0" "$code" "0"
-contains "intent/<slug>.md" "$out" "slice render has intent pointer shape"
+contains '`intent/<slug>.md` at revision <N>' "$out" "slice render has short pointer seed"
+case "$out" in
+  *"serves **"*) bad "slice render drops the serves clause" "found serves clause" ;;
+  *) ok "slice render drops the serves clause" ;;
+esac
+case "$out" in
+  *"Do not reopen"*|*"may be stale"*|*"The intent is settled"*) bad "slice render drops the warning wording" "found warning wording" ;;
+  *) ok "slice render drops the warning wording" ;;
+esac
 printf '%s\n' "$out" > "$tmp/fmt-slice.md"
 run format --kind slice --check "$tmp/fmt-slice.md"
 check "rendered slice passes check" "$code" "0"

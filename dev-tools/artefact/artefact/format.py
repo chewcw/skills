@@ -30,7 +30,7 @@ KINDS = {
                     "tables": {},
                     "seeds": {"Boundary": "- Does: <the narrow thing>\n- Does not: <the adjacent thing left out>",
                               "Depends on": "- #<N> <name>",
-                              "Intent": "`intent/<slug>.md` at revision <N> — serves **<section name>**. The intent is settled. Do not reopen it here. If this slice contradicts it, stop and say so. If the file's revision is higher than <N>, the slice may be stale. Report it and stop."},
+                              "Intent": "`intent/<slug>.md` at revision <N>"},
                     "preamble": ""},
     "intent-epic:issue": {"fields": [], "headings": ["Intent", "Epic", "Slices", "Revisions"],
                           "tables": {"Revisions": _INTENT_TABLES["Revisions"]},
