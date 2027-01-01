@@ -74,7 +74,7 @@ Only a spec with `gate: passed` in its frontmatter gets a marker. `publish-spec`
 
 | Field | Value |
 |---|---|
-| Title | `<topic>` when created. Leave an existing title alone |
+| Title | Humanized `<topic>` when created. Hyphens and underscores become spaces. Only the first letter is capitalized. Leave an existing title alone |
 | Labels | publish-spec applies the queue label and fills a missing kind or priority label. Existing labels win. |
 | Body | spec markdown, nothing else (new issue only) |
 | Comment | `<!-- spec: <topic> -->`, blank line, spec markdown (existing issue only) |
