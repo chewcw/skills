@@ -6,7 +6,7 @@ from . import paths
 
 
 _REQUIRED_FIELDS = ("topic", "status", "gate", "repo", "issue", "revision", "base", "touches")
-_REQUIRED_SECTIONS = ("Problem Statement", "Solution", "User Stories", "Success Criteria",
+_REQUIRED_SECTIONS = ("Intent", "Problem Statement", "Solution", "User Stories", "Success Criteria",
                      "Implementation Decisions", "Seams", "Testing Decisions",
                      "Out of Scope", "Further Notes", "Revisions")
 _PLACEHOLDER_RE = re.compile(r"(?<![A-Za-z0-9_])(TBD|TODO|FIXME)(?![A-Za-z0-9_])|\?\?\?")

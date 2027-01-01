@@ -578,8 +578,9 @@ out=$("$hd/pre-commit" 2>&1); code=$?; check "re-sealed plan passes pre-commit" 
 # specs path + spec check
 mkspec() { rm -rf .ai/specs; mkdir -p .ai/specs
   { printf -- '---\ntopic: demo\nstatus: ready\ngate: passed\nrepo: example/repo\nissue: 0\nrevision: 1\nbase: 1234567890abcdef1234567890abcdef12345678\ntouches: []\n---\n'
-    for h in 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
-      printf '\n## %s\n\nbody\n' "$h"
+    for h in Intent 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
+      if [ "$h" = Intent ]; then printf '\n## %s\n\nnone\n' "$h";
+      else printf '\n## %s\n\nbody\n' "$h"; fi
     done; } > .ai/specs/demo.md
     python3 - <<'PY'
 from pathlib import Path
@@ -621,7 +622,7 @@ contains "GATE-PAIR" "$out" "ready with failed gate names GATE-PAIR"
 repo; mkspec; sed -i -e 's/^status: ready/status: draft/' -e 's/^gate: passed/gate: failed — x: y/' .ai/specs/demo.md
 run spec check .ai/specs/demo.md
 check "failed gate without needs-triage exits 1" "$code" "1"
-for h in 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
+for h in Intent 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
   repo; mkspec; sed -i "s/^## $h$/heading removed/" .ai/specs/demo.md
   run spec check .ai/specs/demo.md
   check "missing section $h exits 1" "$code" "1"
@@ -935,6 +936,11 @@ check "rendered spec passes check" "$code" "0"
 run format --kind spec --target issue
 check "render spec issue exits 0" "$code" "0"
 contains "<!-- spec: <topic> -->" "$out" "issue render starts with marker"
+check "spec issue Intent is first heading" "$(printf '%s\n' "$out" | grep '^## ' | head -n 1)" "## Intent"
+contains '`intent/<slug>.md` at revision <N>' "$out" "spec issue Intent seed is the short pointer"
+run format --kind spec --target file
+check "spec file Intent is first heading" "$(printf '%s\n' "$out" | grep '^## ' | head -n 1)" "## Intent"
+printf '%s\n' "$out" > "$tmp/fmt-render.md"
 run format --kind nope --target file
 check "unknown kind exits 2" "$code" "2"
 contains "unknown kind" "$err" "unknown kind names the error"
