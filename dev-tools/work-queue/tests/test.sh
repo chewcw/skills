@@ -5134,5 +5134,15 @@ out=$("$queue" approve-spec --issue 2 --spec .ai/specs/backfill.md 2>&1); check 
 check "build rung backfill wrote the field" "$(grep -c '^approved: chew-test$' .ai/specs/backfill.md)" "1"
 check "still one marker" "$(bcount)" "1"
 
+echo "reject removes the approved field"
+revise_fixture
+awk 'NR>1 && /^---$/{print "approved: chew-test"} {print}' .ai/specs/two.md > "$tmp/two.approved" && cp "$tmp/two.approved" .ai/specs/two.md
+check "fixture spec carries the field" "$(grep -c '^approved: chew-test$' .ai/specs/two.md)" "1"
+out=$("$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" 2>&1); check "revise exits 0" "$?" "0"
+check "field removed by reject" "$(grep -c '^approved:' .ai/specs/two.md)" "0"
+check "status became draft" "$(grep -c '^status: draft$' .ai/specs/two.md)" "1"
+out=$("$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" 2>&1); check "reject retry exits 0" "$?" "0"
+check "field stays removed on retry" "$(grep -c '^approved:' .ai/specs/two.md)" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
