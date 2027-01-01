@@ -290,6 +290,13 @@ cat > "$tmp/skills/define/spec-to-issue/references/spec-format.md" <<'MD'
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
 Fallback section list, in order: Intent, Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Only item sections carry IDs.
+- US-<n>: As an <actor>
+- DEC-<n>: <decision in one line>
+- SM-<n>: <seam in one line>
+- TD-<n>: <testing decision in one line>
+Every bullet carries an OOS ID first.
+- OOS-1: Nothing is excluded.
 MD
 
 cat > "$tmp/skills/ship/finish-branch/SKILL.md" <<'MD'
@@ -319,6 +326,13 @@ cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
 Fallback section list, in order: Intent, Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Only item sections carry IDs.
+- US-<n>: As an <actor>
+- DEC-<n>: <decision in one line>
+- SM-<n>: <seam in one line>
+- TD-<n>: <testing decision in one line>
+Every bullet carries an OOS ID first.
+- OOS-1: Nothing is excluded.
 MD
 
 cat > "$tmp/skills/plan/architect/SKILL.md" <<'MD'
@@ -401,6 +415,13 @@ cat > "$tmp/skills/define/grill-to-spec/references/spec-format.md" <<'MD'
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
 Fallback section list, in order: Intent, Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Only item sections carry IDs.
+- US-<n>: As an <actor>
+- DEC-<n>: <decision in one line>
+- SM-<n>: <seam in one line>
+- TD-<n>: <testing decision in one line>
+Every bullet carries an OOS ID first.
+- OOS-1: Nothing is excluded.
 MD
 
 printf '%s\n' \
@@ -1153,6 +1174,49 @@ check_contains "the refusal names the spec-from-issue item token" "$out" "Every 
 reset_gate
 restore
 run_gate; check "restored tree passes after the spec-from-issue item case" "$code" "0"
+drop_needle define/grill-to-spec/references/spec-format.md "Only item sections carry IDs"
+run_gate; check "a lost grill spec-format item IDs needle exits 1" "$code" "1"
+check_contains "the refusal names the grill spec-format file" "$out" "define/grill-to-spec/references/spec-format.md"
+check_contains "the refusal names the item IDs token" "$out" "Only item sections carry IDs"
+reset_gate
+restore
+run_gate; check "restored tree passes after the grill spec-format item IDs case" "$code" "0"
+drop_needle define/grill-to-spec/references/spec-format.md "- US-<n>: As an <actor>"
+run_gate; check "a lost grill spec-format US shape needle exits 1" "$code" "1"
+check_contains "the refusal names the US shape token" "$out" "- US-<n>: As an <actor>"
+reset_gate
+restore
+run_gate; check "restored tree passes after the grill spec-format US case" "$code" "0"
+drop_needle define/grill-to-spec/references/spec-format.md "- DEC-<n>: <decision in one line>"
+run_gate; check "a lost grill spec-format DEC shape needle exits 1" "$code" "1"
+check_contains "the refusal names the DEC shape token" "$out" "- DEC-<n>: <decision in one line>"
+reset_gate
+restore
+run_gate; check "restored tree passes after the grill spec-format DEC case" "$code" "0"
+drop_needle define/grill-to-spec/references/spec-format.md "- SM-<n>: <seam in one line>"
+run_gate; check "a lost grill spec-format SM shape needle exits 1" "$code" "1"
+check_contains "the refusal names the SM shape token" "$out" "- SM-<n>: <seam in one line>"
+reset_gate
+restore
+run_gate; check "restored tree passes after the grill spec-format SM case" "$code" "0"
+drop_needle define/grill-to-spec/references/spec-format.md "- TD-<n>: <testing decision in one line>"
+run_gate; check "a lost grill spec-format TD shape needle exits 1" "$code" "1"
+check_contains "the refusal names the TD shape token" "$out" "- TD-<n>: <testing decision in one line>"
+reset_gate
+restore
+run_gate; check "restored tree passes after the grill spec-format TD case" "$code" "0"
+drop_needle define/grill-to-spec/references/spec-format.md "Every bullet carries an OOS ID first"
+run_gate; check "a lost grill spec-format OOS form needle exits 1" "$code" "1"
+check_contains "the refusal names the OOS form token" "$out" "Every bullet carries an OOS ID first"
+reset_gate
+restore
+run_gate; check "restored tree passes after the grill spec-format OOS form case" "$code" "0"
+drop_needle define/grill-to-spec/references/spec-format.md "- OOS-1: Nothing is excluded."
+run_gate; check "a lost grill spec-format OOS nothing needle exits 1" "$code" "1"
+check_contains "the refusal names the OOS nothing token" "$out" "- OOS-1: Nothing is excluded."
+reset_gate
+restore
+run_gate; check "restored tree passes after the grill spec-format OOS nothing case" "$code" "0"
 drop_needle review/verify-completion/SKILL.md "proof run --spec <spec-file>"
 run_gate; check "a lost verify-completion proof needle exits 1" "$code" "1"
 check_contains "the refusal names the verify-completion skill" "$out" "review/verify-completion/SKILL.md"
@@ -1424,6 +1488,13 @@ Wrong header for $s.
 
 Fallback list, for a run with no tool: topic, status, gate, repo, issue, revision, base, touches.
 Fallback section list, in order: Intent, Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Only item sections carry IDs.
+- US-<n>: As an <actor>
+- DEC-<n>: <decision in one line>
+- SM-<n>: <seam in one line>
+- TD-<n>: <testing decision in one line>
+Every bullet carries an OOS ID first.
+- OOS-1: Nothing is excluded.
 MD
 done
 run_gate; check "different top headers pass" "$code" "0"

@@ -984,7 +984,7 @@ def _never_entries(text):
         concept = concept.strip()
         reason = reason.strip()
         if not sep or not concept or not reason or not slug_of(concept):
-            errors.die(f"malformed never: bullet at line {lineno}: needs 'never: <concept> — <reason>' with both sides filled")
+            errors.die(f"malformed never: bullet at line {lineno}: needs 'OOS-<n>: never: <concept> — <reason>' with both sides filled")
         entries.append((concept, reason))
     return entries
 
