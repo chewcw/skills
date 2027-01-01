@@ -5223,6 +5223,27 @@ jq '.issues[1].labels = ["agent:spec","kind:feature","priority:normal"]' "$FAKEG
 has "agent:plan" "$(labels_of_issue 2)" "valid approval routes to plan"
 check "valid path keeps one field" "$(grep -c '^approved: chew-test$' .ai/specs/reconclear.md)" "1"
 
+echo "reconcile refuses a failed approved-field clear"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: reconfail\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/reconfail.md
+marker_on 2 '<!-- spec: reconfail -->
+
+
+## Problem Statement
+x
+
+## Success Criteria
+x
+'
+awk 'NR>1 && /^---$/{print "approved: chew-test"} {print}' .ai/specs/reconfail.md > "$tmp/reconfail.tmp" && cp "$tmp/reconfail.tmp" .ai/specs/reconfail.md
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+chmod 444 .ai/specs/reconfail.md
+out=$("$queue" reconcile 2>&1); check "failed clear exits 3" "$?" "3"
+contains "could not clear the approved field" "$out" "failed clear named"
+has "agent:plan" "$(labels_of_issue 2)" "failed clear does not demote"
+check "failed clear posts no comment" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "1"
+chmod 644 .ai/specs/reconfail.md
+
 echo "approval-hash prints the marker hash and writes nothing"
 newrepo; seed; "$queue" init >/dev/null
 printf -- '---\ntopic: hashcheck\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/hashcheck.md
