@@ -1556,6 +1556,10 @@ def cmd_edit_body(args, dry) -> int:
     return 0
 
 
+def _marked_text(topic, body):
+    return f"{gates.SPEC_MARK} {topic} -->\n\n" + body
+
+
 def _marked_spec(path, outside_reason):
     """Build the marked spec text for `path`, or say why it cannot be built.
 
@@ -1587,7 +1591,7 @@ def _marked_spec(path, outside_reason):
     body = _normalize_spec_for_sync(artefacts.body_without_frontmatter(path), int(issue))
     if not artefacts.first_heading(body):
         return issue, spec_in, marked, f"spec body has no heading: {path}"
-    marked = "<!-- spec: " + topic + " -->\n\n" + body
+    marked = _marked_text(topic, body)
     if len(marked.encode()) > 65536:
         return issue, spec_in, marked, f"marked spec is {len(marked.encode())} bytes; the limit is 65536 bytes: {path}"
     return issue, spec_in, marked, ""
@@ -1889,6 +1893,7 @@ def cmd_approval_hash(args, dry) -> int:
         errors.die("--issue N must be a number")
     if not Path(path).is_file():
         errors.die(f"no such spec file: {path}")
+    gates.gate_spec_location(path, outside_reason)
     owned = artefacts.frontmatter_field(path, "issue")
     if owned != n:
         errors.die(f"{path} names issue {owned or 'none'}, not #{n}")
@@ -1898,7 +1903,9 @@ def cmd_approval_hash(args, dry) -> int:
     body = _normalize_spec_for_sync(artefacts.body_without_frontmatter(path), int(n))
     if not artefacts.first_heading(body):
         errors.die(f"spec body has no heading: {path}")
-    marked = f"{gates.SPEC_MARK} {topic} -->\n\n" + body
+    marked = _marked_text(topic, body)
+    if len(marked.encode()) > 65536:
+        errors.die(f"marked spec is {len(marked.encode())} bytes; the limit is 65536 bytes: {path}")
     print(f"sha256:{_approval_hash(marked, n)}")
     return 0
 
