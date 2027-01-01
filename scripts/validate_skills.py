@@ -738,6 +738,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "record-out-of-scope --spec <spec-file>",
             "through the `capture` skill",
             "Every functional claim carries a Success Criteria bullet",
+            "Every item bullet in User Stories",
         ],
     },
     "spec-revalidate": {
@@ -773,6 +774,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "record-out-of-scope --spec <spec-file>",
             "through the `capture` skill",
             "Every functional claim carries a Success Criteria bullet",
+            "Every item bullet in User Stories",
         ],
     },
     "test-driven-development": {
