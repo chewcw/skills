@@ -11,6 +11,11 @@ _SPEC_SEED_MAP = {"topic": "<topic>", "status": "draft", "gate": "passed",
 _SPEC_FIELDS = [(name, _SPEC_SEED_MAP[name]) for name in _REQUIRED_FIELDS]
 _SPEC_TABLES = {"Revisions": (["Rev", "Date", "Base", "What changed"], 0, -1)}
 _SPEC_SEEDS = {"Intent": "`intent/<slug>.md` at revision <N>",
+              "User Stories": "- US-1: As a <actor>, I want a <feature>, so that <benefit>.",
+              "Implementation Decisions": "- DEC-1: <decision in one line>",
+              "Seams": "- SM-1: <seam in one line>",
+              "Testing Decisions": "- TD-1: <testing decision in one line>",
+              "Out of Scope": "- OOS-1: <boundary in one line>",
               "Revisions": "| Rev | Date | Base | What changed |\n| --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | <sha> | first gate |",
               "Success Criteria": "- SC-1: <claim in one line>. Proof: `<exact command>`"}
 _INTENT_TABLES = {"Revisions": (["Rev", "Date", "What changed", "Why", "Affected"], 0, -1)}
