@@ -184,7 +184,7 @@ def findings():
                 and labels.kind_in(snapshot_labels)
                 and labels.priority_in(snapshot_labels)
             )
-            fix = "work-queue reconcile" if can_reconcile else f"remove the approved field from {path} by hand"
+            fix = "work-queue reconcile" if can_reconcile else f"remove the approved field from {artefacts.display_artefact(path)} by hand"
             out.append(("V20", issue, f"spec {path} approved field names {field} but tracker approval is missing or invalid; fix: {fix}"))
 
     for issue, path, status in artefacts.spec_index():
