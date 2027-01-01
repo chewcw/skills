@@ -197,6 +197,8 @@ def findings(plan_dir: Path) -> list[str]:
                         out.append(f"{site}: CRITERIA-UNDEFINED {cid} is not defined in {spec_path_str}")
             for cid in sorted(defined - set(cited)):
                 out.append(f"{paths.PLAN_INDEX}:0: CRITERIA-UNCITED {cid} is cited by no task")
+            if "**Derived criteria:**" not in index.read_text():
+                out.append(f"{paths.PLAN_INDEX}:0: CRITERIA-DERIVED no Derived criteria line in the plan index")
 
     if len(task_files) > 12:
         print(f"warning: {len(task_files)} tasks; more than 12 is a scope signal")

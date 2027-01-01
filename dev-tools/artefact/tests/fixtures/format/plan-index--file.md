@@ -9,6 +9,8 @@ stage: plan
 
 **Goal:** <one sentence>
 
+**Derived criteria:** none
+
 ## Global Constraints
 
 ## Conventions

@@ -185,6 +185,7 @@ base: abc1234
 ---
 # Demo plan
 **Detail level:** full
+**Derived criteria:** none
 ## Tasks
 | # | File | Deliverable | Depends on |
 |---|---|---|---|
@@ -202,6 +203,10 @@ mkplan_sc; printf '# Task 1: one\n\n**Acceptance:** SC-1\n' > .ai/plans/p/01-one
 run plan check .ai/plans/p
 check "uncited criterion exits 1" "$code" "1"
 contains "CRITERIA-UNCITED" "$out" "uncited criterion names CRITERIA-UNCITED"
+mkplan_sc; sed -i '/Derived criteria/d' .ai/plans/p/00-index.md; printf '# Task 1: one\n\n**Acceptance:** SC-1, SC-2\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "missing derived criteria exits 1" "$code" "1"
+contains "CRITERIA-DERIVED" "$out" "missing derived criteria names CRITERIA-DERIVED"
 mkplan_sc; sed -i 's|.ai/specs/s.md|.ai/specs/gone.md|' .ai/plans/p/00-index.md; printf '# Task 1: one\n\n**Acceptance:** SC-1\n' > .ai/plans/p/01-one.md
 run plan check .ai/plans/p
 check "missing spec exits 1" "$code" "1"
@@ -1201,6 +1206,11 @@ grep -v '^## Tasks' "$tmp/fmt-index.md" > "$tmp/fmt-index-drift.md"
 run format --kind plan-index --check "$tmp/fmt-index-drift.md"
 check "index missing section exits 1" "$code" "1"
 contains "SECTION-MISSING Tasks" "$out" "index drift names SECTION-MISSING"
+grep -v 'Derived criteria' "$tmp/fmt-index.md" > "$tmp/fmt-index-noderived.md"
+run format --kind plan-index --check "$tmp/fmt-index-noderived.md"
+check "index missing derived criteria exits 1" "$code" "1"
+contains "CONTAINS-MISSING" "$out" "index drift names CONTAINS-MISSING"
+contains "**Derived criteria:**" "$out" "index drift names the line"
 
 repo
 run format --kind brainstorm --target file
