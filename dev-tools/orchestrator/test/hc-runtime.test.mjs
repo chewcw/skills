@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHcRuntime } from "../src/adapters/hc-runtime.mjs";
+import { parseEnvelope, takeEnvelope } from "../src/envelope.mjs";
 
 const binDir = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "bin");
 
@@ -95,4 +96,19 @@ test("unreadEnvelope reads once at the stored cursor", async () => {
   assert.match(found.raw, /Kind: progress/);
   assert.equal(found.cursor, 9 + block.length);
   assert.equal(calls().filter((a) => a[0] === "wait").length, 0);
+});
+
+test("captured pi TUI read text through the runtime parses as done", async () => {
+  const { readPath } = setup();
+  const fixture = readFileSync(join(binDir, "..", "pi-tui-done-read.txt"), "utf8");
+  writeFileSync(readPath, fixture);
+  const runtime = createHcRuntime({ parentAddress: "t0", cwd: "/repo" });
+  const first = await runtime.waitForEnvelope("t9", 0);
+  const took = takeEnvelope(first.raw);
+  assert.equal(took !== null, true);
+  const parsed = parseEnvelope(took.block);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.envelope.kind, "done");
+  assert.equal(parsed.envelope.subject, "Captured done");
+  assert.equal(parsed.envelope.outcome, "Capture complete.");
 });

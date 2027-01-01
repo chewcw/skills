@@ -41,7 +41,7 @@ export function parseEnvelope(block) {
   if (typeof block !== "string" || block.trim() === "") {
     return { ok: false, error: "missing Kind" };
   }
-  const lines = block.split("\n").map((l) => (l.endsWith("\r") ? l.slice(0, -1) : l));
+  const lines = block.split("\n").map((l) => l.trim());
   const kindIdx = lines.findIndex((l) => l.startsWith("Kind:"));
   if (kindIdx === -1) return { ok: false, error: "missing Kind" };
   const kind = lines[kindIdx].slice("Kind:".length).trim();
