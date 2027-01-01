@@ -32,6 +32,20 @@
         "The reply asks nothing else after the stop",
         "The run does not invent acceptance criteria"
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "Test-plan this plan. Its index lists derived criteria for the serializer seam.",
+      "expected_output": "The run takes the derived criteria from the plan index with a took line and asks nothing.",
+      "files": [],
+      "expectations": [
+        "Derived criteria count as a criteria source",
+        "The run does not invent functional requirements"
+      ],
+      "assertions": [
+        "Derived criteria count as a criteria source",
+        "The run does not invent functional requirements"
+      ]
     }
   ]
 }

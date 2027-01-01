@@ -483,6 +483,14 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "lands in neither as planned work",
             "**Acceptance:**",
             "criterion no task cites",
+            "**Derived criteria:**",
+            "a floor, not a ceiling",
+        ],
+    },
+    "test-plan": {
+        "SKILL.md": [
+            "Derived criteria",
+            "no derived-criteria line",
         ],
     },
     "spec-to-issue": {
