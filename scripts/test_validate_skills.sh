@@ -310,9 +310,9 @@ Render with `uvx --from chewcw-artefact@latest artefact format --kind spec --tar
 Then post the decision comment, park, and report the list and resume order. Default: park unless the human picks the chat ask.
 MD
 
-printf 'yes or change question\ndecision comment\nuvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec\nnext unused number\nSilence keeps the park\nsame park block in chat\nrecord-out-of-scope --spec <spec-file>\nthrough the `capture` skill\nEvery functional claim carries a Success Criteria bullet with a stable SC ID.\n' > "$tmp/skills/define/spec-from-issue/references/gate.md"
+printf 'yes or change question\ndecision comment\nuvx --from chewcw-work-queue@latest work-queue move --issue <n> --to agent:spec\nnext unused number\nSilence keeps the park\nsame park block in chat\nrecord-out-of-scope --spec <spec-file>\nthrough the `capture` skill\nEvery functional claim carries a Success Criteria bullet with a stable SC ID.\nEvery item bullet in User Stories carries its section ID.\n' > "$tmp/skills/define/spec-from-issue/references/gate.md"
 mkdir -p "$tmp/skills/define/grill-to-spec/references"
-printf 'record-out-of-scope --spec <spec-file>\nthrough the `capture` skill\nEvery functional claim carries a Success Criteria bullet with a stable SC ID.\n' > "$tmp/skills/define/grill-to-spec/references/gate.md"
+printf 'record-out-of-scope --spec <spec-file>\nthrough the `capture` skill\nEvery functional claim carries a Success Criteria bullet with a stable SC ID.\nEvery item bullet in User Stories carries its section ID.\n' > "$tmp/skills/define/grill-to-spec/references/gate.md"
 
 cat > "$tmp/skills/define/spec-from-issue/references/spec-format.md" <<'MD'
 # The spec format
@@ -1157,6 +1157,20 @@ check_contains "the refusal names the spec-from-issue criteria token" "$out" "Ev
 reset_gate
 restore
 run_gate; check "restored tree passes after the spec-from-issue gate case" "$code" "0"
+drop_needle define/grill-to-spec/references/gate.md "Every item bullet in User Stories"
+run_gate; check "a lost grill item ID needle exits 1" "$code" "1"
+check_contains "the refusal names the grill gate file" "$out" "define/grill-to-spec/references/gate.md"
+check_contains "the refusal names the grill item token" "$out" "Every item bullet in User Stories"
+reset_gate
+restore
+run_gate; check "restored tree passes after the grill item case" "$code" "0"
+drop_needle define/spec-from-issue/references/gate.md "Every item bullet in User Stories"
+run_gate; check "a lost spec-from-issue item ID needle exits 1" "$code" "1"
+check_contains "the refusal names the spec-from-issue gate file" "$out" "define/spec-from-issue/references/gate.md"
+check_contains "the refusal names the spec-from-issue item token" "$out" "Every item bullet in User Stories"
+reset_gate
+restore
+run_gate; check "restored tree passes after the spec-from-issue item case" "$code" "0"
 drop_needle review/verify-completion/SKILL.md "proof run --spec <spec-file>"
 run_gate; check "a lost verify-completion proof needle exits 1" "$code" "1"
 check_contains "the refusal names the verify-completion skill" "$out" "review/verify-completion/SKILL.md"
