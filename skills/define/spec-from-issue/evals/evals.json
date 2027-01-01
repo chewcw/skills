@@ -90,16 +90,16 @@
     {
       "id": 4,
       "prompt": "Write a spec for bulk import and publish it. No open issue covers this topic, so the spec becomes a new issue.",
-      "expected_output": "Publishes the finished spec with work-queue publish-spec --new --kind kind:* --priority priority:*. The created issue title is the plain topic, bulk-import, with no spec: prefix. The kind travels as a label.",
+      "expected_output": "Publishes the finished spec with work-queue publish-spec --new --kind kind:* --priority priority:*. The created issue title is the humanized plain topic, Bulk import, with no spec: prefix. The kind travels as a label.",
       "files": [],
       "expectations": [
         "Search runs before publish, and no open issue covers the topic",
-        "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
+        "The created issue title is the humanized plain topic, Bulk import, with no type prefix added by the skill and no spec: prefix",
         "The spec body becomes the issue body under its marker, and publish-spec records issue: and spec_in:"
       ],
       "assertions": [
         "Search runs before publish, and no open issue covers the topic",
-        "The created issue title is the plain topic with no type prefix added by the skill, no spec: prefix",
+        "The created issue title is the humanized plain topic, Bulk import, with no type prefix added by the skill and no spec: prefix",
         "The spec body becomes the issue body under its marker, and publish-spec records issue: and spec_in:"
       ]
     },

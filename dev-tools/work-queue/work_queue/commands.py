@@ -938,6 +938,13 @@ def slug_of(title):
     return text.strip("-")
 
 
+def _humanized_title(topic):
+    text = " ".join((topic or "").replace("-", " ").replace("_", " ").split())
+    if not text:
+        return ""
+    return text[0].upper() + text[1:]
+
+
 def append_rejection(citation, slug, note, dry):
     path = Path(artefacts.resolved("out-of-scope", ".ai/out-of-scope")) / f"{slug}.md"
     if dry:
@@ -2137,6 +2144,11 @@ def cmd_publish_spec(args, dry) -> int:
     topic = topic or artefacts.frontmatter_field(path, "topic")
     if not topic:
         errors.die(f"spec has no 'topic': {path}")
+    title = ""
+    if new:
+        title = _humanized_title(topic)
+        if not title:
+            errors.die(f"topic produces no title: {topic}: {path}")
     status = artefacts.frontmatter_field(path, "status")
     if status != "ready":
         errors.die(f"spec status is '{status or 'missing'}', not 'ready': {path}")
@@ -2306,7 +2318,7 @@ def cmd_publish_spec(args, dry) -> int:
 
             try:
                 num = create_issue(
-                    topic, marked, kind, route_name, extra_labels, False, priority,
+                    title, marked, kind, route_name, extra_labels, False, priority,
                     on_created=record,
                 )
             except SystemExit:

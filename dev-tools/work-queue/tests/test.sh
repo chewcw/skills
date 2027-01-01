@@ -1474,7 +1474,7 @@ printf -- '---\ntopic: fresh\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## P
 "$queue" publish-spec --spec .ai/specs/fresh.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
 check "new spec issue exits 0" "$?" "0"
 contains "<!-- spec: fresh -->" "$(field 20 body)" "the spec is the issue body, under its marker"
-check "the title is the plain topic, with no prefix" "$(field 20 title)" "fresh"
+check "the title is the capitalized topic, with no prefix" "$(field 20 title)" "Fresh"
 contains "## Problem Statement" "$(field 20 body)" "the spec text is there"
 has "human:approve" "$(labels_of_issue 20)" "the new issue carries the rung"
 has "kind:feature" "$(labels_of_issue 20)" "the new issue carries the kind"
@@ -1483,6 +1483,41 @@ check "the file now names the new issue" "$(grep -c '^issue: 20$' .ai/specs/fres
 check "and records the body shape" "$(grep -c '^spec_in: body$' .ai/specs/fresh.md)" "1"
 "$queue" approve-spec --issue 20 --spec .ai/specs/fresh.md >/dev/null 2>&1
 check "a body-published spec passes the gate" "$?" "0"
+
+echo "T42g publish-spec --new humanizes the title and keeps the raw marker"
+
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: two-transports\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/two.md
+"$queue" publish-spec --spec .ai/specs/two.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
+check "slug topic publish exits 0" "$?" "0"
+check "the title is humanized" "$(field 20 title)" "Two transports"
+check "the marker keeps the raw topic" "$(field 20 body | head -1)" "<!-- spec: two-transports -->"
+
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: use_GL-transports\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/caps.md
+"$queue" publish-spec --spec .ai/specs/caps.md --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
+check "caps topic publish exits 0" "$?" "0"
+check "underscores become spaces and capitals survive" "$(field 20 title)" "Use GL transports"
+check "the marker keeps the caps topic" "$(field 20 body | head -1)" "<!-- spec: use_GL-transports -->"
+
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: plain-topic\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/flag.md
+"$queue" publish-spec --spec .ai/specs/flag.md --topic flag-topic_x --new --kind kind:feature --priority priority:normal >/dev/null 2>&1
+check "flag topic publish exits 0" "$?" "0"
+check "the flag topic is humanized" "$(field 20 title)" "Flag topic x"
+check "the marker keeps the flag topic" "$(field 20 body | head -1)" "<!-- spec: flag-topic_x -->"
+
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: ---___\nstatus: ready\ngate: passed\nissue: 0\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/sep.md
+before=$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")
+out=$("$queue" publish-spec --spec .ai/specs/sep.md --new --kind kind:feature --priority priority:normal 2>&1); rc=$?
+check "a separator-only topic exits 1" "$rc" "1"
+contains "---___" "$out" "the refusal names the topic"
+check "no issue was created for a separator topic" "$(jq '[.issues[] | select(.number >= 20)] | length' "$FAKEGH_STATE")" "$before"
+check "the spec file still names no issue" "$(grep -c '^issue: 0$' .ai/specs/sep.md)" "1"
+out=$("$queue" publish-spec --spec .ai/specs/sep.md --new --kind kind:feature --priority priority:normal --dry-run 2>&1); rc=$?
+check "a dry run of a separator topic exits 1" "$rc" "1"
+contains "---___" "$out" "the dry run refusal names the topic"
 
 echo "T42e publish-spec --new refuses a bad file before creating anything"
 newrepo; seed; "$queue" init >/dev/null
@@ -2625,6 +2660,7 @@ check "a spec comment landed" "$(jq -r '.issues[] | select(.number==2) | [.comme
 check "the triage marker landed once" "$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- triage:"))] | length' "$FAKEGH_STATE")" "1"
 check "frontmatter issue" "$(grep -c '^issue: 2$' .ai/specs/two.md)" "1"
 check "frontmatter shape" "$(grep -c '^spec_in: comment$' .ai/specs/two.md)" "1"
+check "publishing onto an existing issue keeps its title" "$(field 2 title)" "scope: two transports"
 
 echo "T62 search --match regex reads the query as a pattern"
 newrepo; seed; "$queue" init >/dev/null
