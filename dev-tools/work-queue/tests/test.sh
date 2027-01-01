@@ -5060,5 +5060,27 @@ printf -- '---\ntopic: appr\nstatus: ready\ngate: passed\nissue: 2\nspec_in: com
 out=$("$queue" claim --stage agent:build --issue 2 2>&1); check "stale approval claim exits 1" "$?" "1"
 out=$("$queue" verify 2>&1); contains "V19 #2" "$out" "verify reports V19 at the build rung"
 
+echo "approval comment shows one visible line"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: visline\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/visline.md
+marker_on 2 '<!-- spec: visline -->
+
+
+## Problem Statement
+x
+
+## Success Criteria
+x
+'
+"$queue" move --issue 2 --to human:approve --reason "test approval" >/dev/null 2>&1
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/visline.md 2>&1); check "approve exits 0" "$?" "0"
+body=$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- approve:"))] | last | .body' "$FAKEGH_STATE")
+first=$(printf '%s\n' "$body" | sed -n 1p)
+second=$(printf '%s\n' "$body" | sed -n 2p)
+check "visible line names the approver only" "$second" "Approved by chew-test."
+check "comment has two lines" "$(printf '%s\n' "$body" | wc -l | tr -d ' ')" "2"
+contains "<!-- approve: rev=1 spec=visline.md sha256:" "$first" "marker line keeps its fields"
+case "$second" in *sha256*|*visline*|*rev=*) bad "visible line repeats no hash topic or revision" "$second" ;; *) ok "visible line repeats no hash topic or revision" ;; esac
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
