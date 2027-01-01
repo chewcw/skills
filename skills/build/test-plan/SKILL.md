@@ -28,6 +28,7 @@ and one mutation decision. It fits in the plan task file, and it is the thing
 - If the chat has no acceptance criteria, no spec section, and no plan task ref, stop. Name the missing criteria and ask nothing else. Do not move on until you get it. Default: stop. End the run.
 
 One criteria source takes no ask. State the took line with its evidence.
+Derived criteria in a plan index count as a criteria source.
 - Do not search the repo for specs or plans to test-plan.
 
 ## When
@@ -47,7 +48,7 @@ plan for a typo fix is the overhead this skill exists to prevent.
 
 ## Step 1 — One level per behaviour
 
-For each acceptance criterion, name the level and the reason. Not every criterion
+For each acceptance criterion and derived criterion, name the level and the reason. Not every criterion
 gets a test. The ones that do not are Step 2.
 
 | Level | Use it when | Cost |
@@ -157,13 +158,14 @@ behaviours catch the shallow-assertion pattern without a tool.
   coverage.
 - A surviving mutant triaged as "probably equivalent" with nobody recording it.
 - `None` for a criterion with no reason written down.
-- Tests planned for behaviour the spec does not require.
+- A test with no SC and no derived-criteria line behind it.
 
 ## Verification
 
 Before the plan is handed to `executing-plans`:
 
 - [ ] Every acceptance criterion has a level, or a `None` with a reason.
+- [ ] Derived criteria have a level, or a `None` with a reason.
 - [ ] Every integration risk has a test that crosses the seam.
 - [ ] The list of criteria no test can reach is written, with what checks each.
 - [ ] The mutation decision is one of the four, with its reason.

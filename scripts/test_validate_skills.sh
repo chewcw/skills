@@ -23,6 +23,7 @@ check_contains() {
 mkdir -p "$tmp/scripts" \
   "$tmp/skills/plan/writing-plans" \
   "$tmp/skills/build/subagent-driven-development" \
+  "$tmp/skills/build/test-plan" \
   "$tmp/skills/build/executing-plans" \
   "$tmp/skills/build/git-worktrees" \
   "$tmp/skills/define/intent-to-scopes" \
@@ -88,6 +89,18 @@ Root form: `cd "$(git rev-parse --show-toplevel)"`. Never an absolute checkout p
 Every exclusion lands in neither as planned work.
 Acceptance: every task carries an `**Acceptance:**` line naming the SC IDs it covers.
 Plan check fails on a criterion no task cites.
+`**Derived criteria:**` sits in the header.
+Derived criteria. The SC list is a floor, not a ceiling.
+MD
+
+cat > "$tmp/skills/build/test-plan/SKILL.md" <<'MD'
+---
+name: test-plan
+description: decides what to test
+---
+
+Derived criteria in a plan index count as a criteria source.
+- A test with no SC and no derived-criteria line behind it.
 MD
 
 cat > "$tmp/skills/build/subagent-driven-development/SKILL.md" <<'MD'
@@ -485,7 +498,7 @@ restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "27 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "28 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -1147,6 +1160,17 @@ check_contains "the refusal names the pr-format token" "$out" "One line per crit
 reset_gate
 restore
 run_gate; check "restored tree passes after the pr-format case" "$code" "0"
+drop_needle plan/writing-plans/SKILL.md "**Derived criteria:**"
+run_gate; check "a lost Derived criteria needle exits 1" "$code" "1"
+check_contains "the refusal names the writing-plans skill" "$out" "plan/writing-plans/SKILL.md"
+reset_gate
+restore
+drop_needle build/test-plan/SKILL.md "no derived-criteria line"
+run_gate; check "a lost derived-criteria source needle exits 1" "$code" "1"
+check_contains "the refusal names the test-plan skill" "$out" "build/test-plan/SKILL.md"
+reset_gate
+restore
+run_gate; check "restored tree passes after the derived cases" "$code" "0"
 
 # Architect and arena closing-command needles fail when lost.
 echo "architect and arena closing commands"
