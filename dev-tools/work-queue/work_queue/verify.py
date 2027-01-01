@@ -447,6 +447,11 @@ def cmd_reconcile(args, dry):
         snapshot_labels = label_text_by_number.get(int(issue), "")
         if not labels.kind_in(snapshot_labels) or not labels.priority_in(snapshot_labels):
             continue
+        if not dry and artefacts.frontmatter_field(path, "approved"):
+            try:
+                artefacts.set_frontmatter_fields(path, {"approved": None})
+            except (OSError, ValueError):
+                print(f"#{issue}: could not clear the approved field in {path}")
         message = (
             f"Reconciled: #{issue} has a ready spec at {artefacts.display_artefact(path)} "
             "with no valid human approval. Routed to human:approve."

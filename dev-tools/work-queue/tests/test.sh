@@ -5189,5 +5189,32 @@ out=$("$queue" verify 2>&1); contains "V20 #2" "$out" "false field reported"
 contains "approved field names chew-test but tracker approval is missing or invalid" "$out" "false field named"
 contains "fix: work-queue reconcile" "$out" "false field names its fix"
 
+echo "reconcile clears the approved field only on demote"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: reconclear\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/reconclear.md
+marker_on 2 '<!-- spec: reconclear -->
+
+
+## Problem Statement
+x
+
+## Success Criteria
+x
+'
+awk 'NR>1 && /^---$/{print "approved: chew-test"} {print}' .ai/specs/reconclear.md > "$tmp/reconclear.tmp" && cp "$tmp/reconclear.tmp" .ai/specs/reconclear.md
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+"$queue" reconcile --dry-run >/dev/null 2>&1
+check "dry reconcile keeps the field" "$(grep -c '^approved:' .ai/specs/reconclear.md)" "1"
+"$queue" reconcile >/dev/null 2>&1
+has "human:approve" "$(labels_of_issue 2)" "reconcile demoted the false approval"
+check "demote removed the field" "$(grep -c '^approved:' .ai/specs/reconclear.md)" "0"
+check "spec stays ready" "$(grep -c '^status: ready$' .ai/specs/reconclear.md)" "1"
+
+approval_on 2 .ai/specs/reconclear.md
+jq '.issues[1].labels = ["agent:spec","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+"$queue" reconcile >/dev/null 2>&1
+has "agent:plan" "$(labels_of_issue 2)" "valid approval routes to plan"
+check "valid path keeps one field" "$(grep -c '^approved: chew-test$' .ai/specs/reconclear.md)" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
