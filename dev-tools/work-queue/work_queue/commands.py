@@ -1688,6 +1688,22 @@ def approval_state(path, n):
     return True, f"approved by {by} at rev={rev} sha256:{sha}"
 
 
+def approval_login(n):
+    """The by login of the newest approval marker on #n, or "" when none parses."""
+    bodies = tracker.get().comment_bodies(n)
+    if bodies is None:
+        errors.envfail(f"could not read the comments of #{n}")
+    newest = ""
+    for text in bodies:
+        if str(text).startswith(gates.APPROVE_MARK):
+            newest = str(text)
+    if not newest:
+        return ""
+    lines = newest.splitlines()
+    match = APPROVE_RE.match(lines[0] if lines else "")
+    return match.group(4) if match else ""
+
+
 def _gate_build_approval(n):
     path = artefacts.spec_path_for(n)
     if not path:
@@ -1835,6 +1851,13 @@ def cmd_approve_spec(args, dry) -> int:
     read_ok, read_detail = approval_state(path, n)
     if not read_ok:
         errors.drift(f"approval marker on #{n} is invalid: {read_detail}; retry: {retry}")
+    approver = approval_login(n) or login
+    try:
+        artefacts.set_frontmatter_fields(path, {"approved": approver})
+    except (OSError, ValueError) as e:
+        errors.drift(f"could not write the approved field to {path}: {e}; retry: {retry}")
+    if artefacts.frontmatter_field(path, "approved") != approver:
+        errors.drift(f"approved field did not land in {path}; retry: {retry}")
     print(f"issue: #{n}")
     print(f"spec: {path}")
     print("route: agent:plan")
