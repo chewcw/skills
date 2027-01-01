@@ -1,11 +1,17 @@
-**Intent file**  
-`<intent-slug>.md`
+## Intent
 
-**Epic**  
+`intent/<slug>.md` at revision <N>
+
+## Epic
+
 #<n> — <title>
 
-**Slices**  
+## Slices
+
 - #<n> <name>
 
-**Pick up next**  
-<next skill and slice name>
+## Revisions
+
+| Rev | Date | What changed | Why | Affected |
+| --- | --- | --- | --- | --- |
+| 1 | YYYY-MM-DD | intent created | — | all slices |

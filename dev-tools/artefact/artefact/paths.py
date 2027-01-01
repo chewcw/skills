@@ -5,7 +5,8 @@ PLAN_INDEX = "00-index.md"
 _KEYS = {"plans": ("QUEUE_PLANS_DIR", ".ai/plans", True),
          "sdd": ("AI_SDD_DIR", ".ai/sdd", True),
          "seal": ("QUEUE_SEAL_FILE", "SEAL.sha256", False),
-         "specs": ("QUEUE_SPECS_DIR", ".ai/specs", True)}
+         "specs": ("QUEUE_SPECS_DIR", ".ai/specs", True),
+         "intent": ("AI_INTENT_DIR", ".ai/intent", True)}
 class Refused(Exception):
     pass
 def _git_root():
@@ -56,6 +57,8 @@ def plans_dir():
     return Path(_value("plans"))
 def specs_dir():
     return Path(_value("specs"))
+def intent_dir():
+    return Path(_value("intent"))
 def sdd_dir(name=""):
     base = Path(_value("sdd"))
     if name and ("/" in name or name in (".", "..")):

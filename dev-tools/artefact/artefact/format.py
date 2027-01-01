@@ -10,7 +10,8 @@ _SPEC_SEED_MAP = {"topic": "<topic>", "status": "draft", "gate": "passed",
                   "base": "<sha>", "touches": "[]"}
 _SPEC_FIELDS = [(name, _SPEC_SEED_MAP[name]) for name in _REQUIRED_FIELDS]
 _SPEC_TABLES = {"Revisions": (["Rev", "Date", "Base", "What changed"], 0, -1)}
-_SPEC_SEEDS = {"Revisions": "| Rev | Date | Base | What changed |\n| --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | <sha> | first gate |",
+_SPEC_SEEDS = {"Intent": "`intent/<slug>.md` at revision <N>",
+              "Revisions": "| Rev | Date | Base | What changed |\n| --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | <sha> | first gate |",
               "Success Criteria": "- SC-1: <claim in one line>. Proof: `<exact command>`"}
 _INTENT_TABLES = {"Revisions": (["Rev", "Date", "What changed", "Why", "Affected"], 0, -1)}
 _INTENT_SEEDS = {"Revisions": "| Rev | Date | What changed | Why | Affected |\n| --- | --- | --- | --- | --- |\n| 1 | YYYY-MM-DD | intent created | — | all slices |",
@@ -30,11 +31,15 @@ KINDS = {
                     "tables": {},
                     "seeds": {"Boundary": "- Does: <the narrow thing>\n- Does not: <the adjacent thing left out>",
                               "Depends on": "- #<N> <name>",
-                              "Intent": "`intent/<slug>.md` at revision <N> — serves **<section name>**. The intent is settled. Do not reopen it here. If this slice contradicts it, stop and say so. If the file's revision is higher than <N>, the slice may be stale. Report it and stop."},
+                              "Intent": "`intent/<slug>.md` at revision <N>"},
                     "preamble": ""},
-    "intent-epic:issue": {"fields": [], "headings": [], "tables": {}, "seeds": {},
-                          "contains": ["**Intent file**", "**Epic**", "**Slices**", "**Pick up next**"],
-                          "preamble": "**Intent file**  \n`<intent-slug>.md`\n\n**Epic**  \n#<n> — <title>\n\n**Slices**  \n- #<n> <name>\n\n**Pick up next**  \n<next skill and slice name>"},
+    "intent-epic:issue": {"fields": [], "headings": ["Intent", "Epic", "Slices", "Revisions"],
+                          "tables": {"Revisions": _INTENT_TABLES["Revisions"]},
+                          "seeds": {"Intent": "`intent/<slug>.md` at revision <N>",
+                                    "Epic": "#<n> — <title>",
+                                    "Slices": "- #<n> <name>",
+                                    "Revisions": _INTENT_SEEDS["Revisions"]},
+                          "preamble": ""},
     "plan-index:file": {"fields": [("issue", "0"), ("stage", "plan")],
                         "headings": ["Global Constraints", "Conventions", "Tasks"],
                         "tables": {}, "seeds": {},

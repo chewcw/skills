@@ -9,6 +9,10 @@ base: <sha>
 touches: []
 ---
 
+## Intent
+
+`intent/<slug>.md` at revision <N>
+
 ## Problem Statement
 
 ## Solution

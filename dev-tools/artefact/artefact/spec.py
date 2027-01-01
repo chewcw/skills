@@ -6,10 +6,12 @@ from . import paths
 
 
 _REQUIRED_FIELDS = ("topic", "status", "gate", "repo", "issue", "revision", "base", "touches")
-_REQUIRED_SECTIONS = ("Problem Statement", "Solution", "User Stories", "Success Criteria",
+_REQUIRED_SECTIONS = ("Intent", "Problem Statement", "Solution", "User Stories", "Success Criteria",
                      "Implementation Decisions", "Seams", "Testing Decisions",
                      "Out of Scope", "Further Notes", "Revisions")
 _PLACEHOLDER_RE = re.compile(r"(?<![A-Za-z0-9_])(TBD|TODO|FIXME)(?![A-Za-z0-9_])|\?\?\?")
+_INTENT_POINTER_RE = re.compile(r"^`intent/([a-z0-9][a-z0-9-]*)\.md` at revision ([1-9][0-9]*)$")
+_INTENT_FM_RE = re.compile(r"^([a-z0-9][a-z0-9-]*)@([1-9][0-9]*)$")
 
 
 def parse_frontmatter(text: str) -> tuple[dict, int]:
@@ -101,6 +103,54 @@ def _field_line(lines: list[str], name: str) -> int:
     return 1
 
 
+def _intent_finding_lines(display, lines, fm):
+    findings = []
+    heading_line = None
+    body_line = None
+    body_text = ""
+    for i, line in enumerate(lines):
+        if re.match(r"##\s+Intent\s*$", line):
+            heading_line = i + 1
+            for j in range(i + 1, len(lines)):
+                if re.match(r"##\s+", lines[j]):
+                    break
+                if lines[j].strip():
+                    body_line = j + 1
+                    body_text = lines[j].strip()
+                    break
+            break
+    if heading_line is None:
+        return findings
+    if body_line is None:
+        findings.append(f"{display}:{heading_line}: INTENT-MISMATCH Intent section is empty; write none or the short pointer")
+        return findings
+    intent_line = _field_line(lines, "intent") if "intent" in fm else heading_line
+    raw = fm.get("intent", "")
+    if not raw:
+        if body_text != "none":
+            findings.append(f"{display}:{body_line}: INTENT-MISMATCH no frontmatter intent needs an Intent body of none")
+        return findings
+    m = _INTENT_FM_RE.match(raw) if isinstance(raw, str) else None
+    if not m:
+        findings.append(f"{display}:{intent_line}: INTENT-MISMATCH frontmatter intent must be <slug>@<revision>")
+        return findings
+    slug, rev = m.group(1), m.group(2)
+    pm = _INTENT_POINTER_RE.match(body_text)
+    if not pm or pm.group(1) != slug or pm.group(2) != rev:
+        findings.append(f"{display}:{body_line}: INTENT-MISMATCH Intent body must be `intent/{slug}.md` at revision {rev}")
+        return findings
+    intent_path = paths.intent_dir() / f"{slug}.md"
+    if not intent_path.is_file():
+        findings.append(f"{display}:{intent_line}: INTENT-FILE-MISSING intent file not found: {intent_path}")
+        return findings
+    ifm, _ = parse_frontmatter(intent_path.read_text())
+    if str(ifm.get("revision", "")) != rev:
+        findings.append(f"{display}:{intent_line}: INTENT-REVISION intent file revision is not {rev}: {intent_path}")
+    if ifm.get("triage") == "open":
+        findings.append(f"{display}:{intent_line}: INTENT-TRIAGE-OPEN intent file triage is open: {intent_path}")
+    return findings
+
+
 def cmd_spec_check(args) -> int:
     path_str = args.file
     p = Path(path_str)
@@ -171,6 +221,7 @@ def cmd_spec_check(args) -> int:
     for h in _REQUIRED_SECTIONS:
         if h not in headings_present:
             findings.append(f"{display}:1: SECTION-MISSING {h}")
+    findings.extend(_intent_finding_lines(display, lines, fm))
 
     # out of scope content and tags
     if "Out of Scope" in headings_present:

@@ -576,10 +576,11 @@ run plan seal .ai/plans/p
 out=$("$hd/pre-commit" 2>&1); code=$?; check "re-sealed plan passes pre-commit" "$code" "0"
 
 # specs path + spec check
-mkspec() { rm -rf .ai/specs; mkdir -p .ai/specs
+mkspec() { local h; rm -rf .ai/specs; mkdir -p .ai/specs
   { printf -- '---\ntopic: demo\nstatus: ready\ngate: passed\nrepo: example/repo\nissue: 0\nrevision: 1\nbase: 1234567890abcdef1234567890abcdef12345678\ntouches: []\n---\n'
-    for h in 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
-      printf '\n## %s\n\nbody\n' "$h"
+    for h in Intent 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
+      if [ "$h" = Intent ]; then printf '\n## %s\n\nnone\n' "$h";
+      else printf '\n## %s\n\nbody\n' "$h"; fi
     done; } > .ai/specs/demo.md
     python3 - <<'PY'
 from pathlib import Path
@@ -621,7 +622,7 @@ contains "GATE-PAIR" "$out" "ready with failed gate names GATE-PAIR"
 repo; mkspec; sed -i -e 's/^status: ready/status: draft/' -e 's/^gate: passed/gate: failed — x: y/' .ai/specs/demo.md
 run spec check .ai/specs/demo.md
 check "failed gate without needs-triage exits 1" "$code" "1"
-for h in 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
+for h in Intent 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
   repo; mkspec; sed -i "s/^## $h$/heading removed/" .ai/specs/demo.md
   run spec check .ai/specs/demo.md
   check "missing section $h exits 1" "$code" "1"
@@ -742,6 +743,53 @@ repo; mkspec; rewrite_sc "- SC-1: demo claim. Proof: manual"
 run spec check .ai/specs/demo.md
 check "empty manual Proof exits 1" "$code" "1"
 contains "SUCCESS-CRITERIA-PROOF" "$out" "empty manual names SUCCESS-CRITERIA-PROOF"
+
+repo; mkspec
+run spec check .ai/specs/demo.md
+check "no intent with none body exits 0" "$code" "0"
+check "no intent with none body prints nothing" "$out" ""
+repo; mkspec; sed -i 's/^none$/`intent\/demo.md` at revision 2/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "body pointer with no frontmatter intent exits 1" "$code" "1"
+contains "INTENT-MISMATCH" "$out" "pointer without frontmatter names INTENT-MISMATCH"
+repo; mkspec; sed -i 's/^touches: \[\]$/touches: []\nintent: demo@2/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "none body with frontmatter intent exits 1" "$code" "1"
+contains "INTENT-MISMATCH" "$out" "none with frontmatter names INTENT-MISMATCH"
+repo; mkspec; sed -i -e 's/^touches: \[\]$/touches: []\nintent: demo@2/' -e 's/^none$/`intent\/demo.md` at revision 1/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "body revision differs from frontmatter exits 1" "$code" "1"
+contains "INTENT-MISMATCH" "$out" "body revision mismatch names INTENT-MISMATCH"
+repo; mkspec; sed -i -e 's/^touches: \[\]$/touches: []\nintent: demo@2/' -e 's/^none$/`intent\/other.md` at revision 2/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "body slug differs from frontmatter exits 1" "$code" "1"
+contains "INTENT-MISMATCH" "$out" "body slug mismatch names INTENT-MISMATCH"
+repo; mkspec; sed -i 's/^touches: \[\]$/touches: []\nintent: demo/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "malformed frontmatter intent exits 1" "$code" "1"
+contains "INTENT-MISMATCH" "$out" "malformed frontmatter names INTENT-MISMATCH"
+repo; mkspec; sed -i '/^## Intent$/,/^## Problem Statement$/s/^none$//' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "empty Intent section exits 1" "$code" "1"
+contains "INTENT-MISMATCH" "$out" "empty Intent section names INTENT-MISMATCH"
+mkintent() { mkdir -p .ai/intent; printf -- '---\nslug: demo\nrevision: %s\nupdated: 2026-01-01\nepic: 0\ntriage: %s\n---\n\n# Demo\n' "$1" "$2" > .ai/intent/demo.md; }
+agreeing() { sed -i -e 's/^touches: \[\]$/touches: []\nintent: demo@2/' -e 's/^none$/`intent\/demo.md` at revision 2/' .ai/specs/demo.md; }
+repo; mkspec; mkintent 2 done; agreeing
+run spec check .ai/specs/demo.md
+check "agreeing intent file exits 0" "$code" "0"
+check "agreeing intent file prints nothing" "$out" ""
+repo; mkspec; agreeing
+run spec check .ai/specs/demo.md
+check "missing intent file exits 1" "$code" "1"
+contains "INTENT-FILE-MISSING" "$out" "missing intent file names INTENT-FILE-MISSING"
+repo; mkspec; mkintent 1 done; agreeing
+run spec check .ai/specs/demo.md
+check "intent file revision differs exits 1" "$code" "1"
+contains "INTENT-REVISION" "$out" "revision mismatch names INTENT-REVISION"
+repo; mkspec; mkintent 2 open; agreeing
+run spec check .ai/specs/demo.md
+check "intent file triage open exits 1" "$code" "1"
+contains "INTENT-TRIAGE-OPEN" "$out" "triage open names INTENT-TRIAGE-OPEN"
 
 # spec drift
 driftrepo() { repo
@@ -935,6 +983,11 @@ check "rendered spec passes check" "$code" "0"
 run format --kind spec --target issue
 check "render spec issue exits 0" "$code" "0"
 contains "<!-- spec: <topic> -->" "$out" "issue render starts with marker"
+check "spec issue Intent is first heading" "$(printf '%s\n' "$out" | grep '^## ' | head -n 1)" "## Intent"
+contains '`intent/<slug>.md` at revision <N>' "$out" "spec issue Intent seed is the short pointer"
+run format --kind spec --target file
+check "spec file Intent is first heading" "$(printf '%s\n' "$out" | grep '^## ' | head -n 1)" "## Intent"
+printf '%s\n' "$out" > "$tmp/fmt-render.md"
 run format --kind nope --target file
 check "unknown kind exits 2" "$code" "2"
 contains "unknown kind" "$err" "unknown kind names the error"
@@ -1092,19 +1145,38 @@ run format --kind intent --check "$tmp/fmt-intent.md"
 check "rendered intent passes check" "$code" "0"
 run format --kind slice --target issue
 check "render slice exits 0" "$code" "0"
-contains "intent/<slug>.md" "$out" "slice render has intent pointer shape"
+contains '`intent/<slug>.md` at revision <N>' "$out" "slice render has short pointer seed"
+case "$out" in
+  *"serves **"*) bad "slice render drops the serves clause" "found serves clause" ;;
+  *) ok "slice render drops the serves clause" ;;
+esac
+case "$out" in
+  *"Do not reopen"*|*"may be stale"*|*"The intent is settled"*) bad "slice render drops the warning wording" "found warning wording" ;;
+  *) ok "slice render drops the warning wording" ;;
+esac
 printf '%s\n' "$out" > "$tmp/fmt-slice.md"
 run format --kind slice --check "$tmp/fmt-slice.md"
 check "rendered slice passes check" "$code" "0"
 run format --kind intent-epic --target issue
 check "render epic exits 0" "$code" "0"
 printf '%s\n' "$out" > "$tmp/fmt-epic.md"
+check "epic headings in order" "$(grep '^## ' "$tmp/fmt-epic.md" | tr '\n' ';')" "## Intent;## Epic;## Slices;## Revisions;"
+contains '| Rev | Date | What changed | Why | Affected |' "$out" "epic render has intent revisions columns"
+contains '`intent/<slug>.md` at revision <N>' "$out" "epic render has short pointer seed"
+case "$out" in
+  *"**Pick up next**"*) bad "epic render has no Pick up next block" "found Pick up next" ;;
+  *) ok "epic render has no Pick up next block" ;;
+esac
+case "$out" in
+  *"**Intent file**"*) bad "epic render has no bold preamble" "found bold preamble" ;;
+  *) ok "epic render has no bold preamble" ;;
+esac
 run format --kind intent-epic --check "$tmp/fmt-epic.md"
 check "rendered epic passes check" "$code" "0"
-grep -v 'Slices' "$tmp/fmt-epic.md" > "$tmp/fmt-epic-drift.md"
+grep -v '^## Slices$' "$tmp/fmt-epic.md" > "$tmp/fmt-epic-drift.md"
 run format --kind intent-epic --check "$tmp/fmt-epic-drift.md"
-check "epic missing block exits 1" "$code" "1"
-contains "CONTAINS-MISSING" "$out" "epic drift names CONTAINS-MISSING"
+check "epic missing heading exits 1" "$code" "1"
+contains "SECTION-MISSING" "$out" "epic drift names SECTION-MISSING"
 
 # dev-tools/artefact/tests/test.sh
 repo

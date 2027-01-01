@@ -36,7 +36,7 @@ The plan index records the pair it was planned from, so a later spec bump is a c
 ## Body
 
 The render command prints the section skeleton in order. Fill each section from the writing rules below.
-Fallback section list, in order: Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
+Fallback section list, in order: Intent, Problem Statement, Solution, User Stories, Success Criteria, Implementation Decisions, Seams, Testing Decisions, Out of Scope, Further Notes, Revisions.
 The Revisions table columns are Rev, Date, Base, What changed. Rows stay newest first.
 
 ## Writing rules
