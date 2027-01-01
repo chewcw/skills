@@ -64,12 +64,15 @@ _ITEM_SECTIONS = {
     "Implementation Decisions": ("DEC", "IMPLEMENTATION-DECISIONS"),
     "Seams": ("SM", "SEAMS"),
     "Testing Decisions": ("TD", "TESTING-DECISIONS"),
+    "Out of Scope": ("OOS", "OUT-OF-SCOPE"),
 }
 
 
 def _item_findings(display, lines, headings_present):
     findings = []
     for heading, (prefix, slug) in _ITEM_SECTIONS.items():
+        if heading == "Out of Scope":
+            continue
         if heading not in headings_present:
             continue
         section_start = None
@@ -275,6 +278,7 @@ def cmd_spec_check(args) -> int:
                 break
         if section_start is not None:
             has_content = False
+            seen_oos = set()
             for j in range(section_start + 1, len(lines)):
                 line = lines[j]
                 if re.match(r"##\s+", line):
@@ -284,6 +288,16 @@ def cmd_spec_check(args) -> int:
                     continue
                 has_content = True
                 bullet = stripped[2:].strip() if stripped.startswith("- ") else ""
+                id_match = re.match(r"^OOS-[0-9]+:\s+", bullet)
+                if id_match:
+                    item_id = bullet[:id_match.end()].strip().rstrip(":")
+                    bullet = bullet[id_match.end():].strip()
+                    if item_id in seen_oos:
+                        findings.append(f"{display}:{j + 1}: OUT-OF-SCOPE-DUP duplicate {item_id}")
+                    seen_oos.add(item_id)
+                elif bullet:
+                    findings.append(f"{display}:{j + 1}: OUT-OF-SCOPE-ID an Out of Scope bullet needs an OOS ID")
+                    continue
                 if bullet.startswith(("never:", "later:")):
                     rest = bullet.split(":", 1)[1]
                     concept, sep, reason = rest.partition(" — ")
