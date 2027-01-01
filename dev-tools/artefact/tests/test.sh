@@ -604,6 +604,8 @@ for line in lines:
         out.append("- SM-1: demo seam")
     if line.strip() == "## Testing Decisions":
         out.append("- TD-1: demo testing decision")
+    if line.strip() == "## Out of Scope":
+        out.append("- OOS-1: demo boundary")
 p.write_text("\n".join(out) + "\n")
 PY
 }
@@ -691,23 +693,41 @@ repo; mkspec; rewrite_oos "- "
 run spec check .ai/specs/demo.md
 check "empty bullet alone exits 1" "$code" "1"
 contains "OUT-OF-SCOPE-EMPTY" "$out" "empty bullet names OUT-OF-SCOPE-EMPTY"
-repo; mkspec; rewrite_oos "- Nothing is excluded."
+repo; mkspec; rewrite_oos "- OOS-1: Nothing is excluded."
 run spec check .ai/specs/demo.md
 check "nothing-excluded line exits 0" "$code" "0"
-repo; mkspec; rewrite_oos "- some boundary"
+repo; mkspec; rewrite_oos "- OOS-1: some boundary"
 run spec check .ai/specs/demo.md
 check "untagged bullet exits 0" "$code" "0"
-repo; mkspec; rewrite_oos "- never: some concept"
+repo; mkspec; rewrite_oos "- OOS-1: never: some concept"
 run spec check .ai/specs/demo.md
 check "never bullet with no reason exits 1" "$code" "1"
 contains "OUT-OF-SCOPE-TAG" "$out" "malformed never bullet names OUT-OF-SCOPE-TAG"
-repo; mkspec; rewrite_oos "- later: some concept —"
+repo; mkspec; rewrite_oos "- OOS-1: later: some concept —"
 run spec check .ai/specs/demo.md
 check "later bullet with empty reason exits 1" "$code" "1"
 contains "OUT-OF-SCOPE-TAG" "$out" "malformed later bullet names OUT-OF-SCOPE-TAG"
-repo; mkspec; rewrite_oos "- never: some concept — some reason"
+repo; mkspec; rewrite_oos "- OOS-1: never: some concept — some reason"
 run spec check .ai/specs/demo.md
 check "tagged bullet with reason exits 0" "$code" "0"
+repo; mkspec; rewrite_oos "- Nothing is excluded."
+run spec check .ai/specs/demo.md
+check "old nothing excluded form exits 1" "$code" "1"
+contains "OUT-OF-SCOPE-ID" "$out" "old nothing form names OUT-OF-SCOPE-ID"
+
+repo; mkspec; rewrite_oos "- never: some concept — some reason"
+run spec check .ai/specs/demo.md
+check "old tagged form exits 1" "$code" "1"
+contains "OUT-OF-SCOPE-ID" "$out" "old tagged form names OUT-OF-SCOPE-ID"
+
+repo; mkspec; rewrite_oos "- OOS-1: never: some concept — some reason"$'\n'"- OOS-1: never: other concept — other reason"
+run spec check .ai/specs/demo.md
+check "duplicate OOS ID exits 1" "$code" "1"
+contains "OUT-OF-SCOPE-DUP" "$out" "duplicate OOS names OUT-OF-SCOPE-DUP"
+
+repo; mkspec; rewrite_oos "- OOS-1: later: some concept — some reason"
+run spec check .ai/specs/demo.md
+check "later bullet with ID exits 0" "$code" "0"
 repo; mkspec
 rewrite_sc() { python3 - "$1" <<'PY'
 import sys
