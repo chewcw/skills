@@ -1878,6 +1878,31 @@ def cmd_approve_spec(args, dry) -> int:
     return 0
 
 
+def cmd_approval_hash(args, dry) -> int:
+    n = _opt(args, "--issue")
+    path = _opt(args, "--spec")
+    outside_reason = _opt(args, "--outside-reason")
+    _unknown(args, {"--issue", n, "--spec", path, "--outside-reason", outside_reason})
+    if not n or not path:
+        errors.die("usage: work-queue approval-hash --issue N --spec F [--outside-reason TEXT]")
+    if not n.isdigit():
+        errors.die("--issue N must be a number")
+    if not Path(path).is_file():
+        errors.die(f"no such spec file: {path}")
+    owned = artefacts.frontmatter_field(path, "issue")
+    if owned != n:
+        errors.die(f"{path} names issue {owned or 'none'}, not #{n}")
+    topic = artefacts.frontmatter_field(path, "topic")
+    if not topic:
+        errors.die(f"spec has no 'topic': {path}")
+    body = _normalize_spec_for_sync(artefacts.body_without_frontmatter(path), int(n))
+    if not artefacts.first_heading(body):
+        errors.die(f"spec body has no heading: {path}")
+    marked = f"{gates.SPEC_MARK} {topic} -->\n\n" + body
+    print(f"sha256:{_approval_hash(marked, n)}")
+    return 0
+
+
 def cmd_verify_slice(args, dry) -> int:
     n = _opt(args, "--issue")
     spec = _opt(args, "--spec")

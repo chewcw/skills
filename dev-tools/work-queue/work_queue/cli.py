@@ -53,6 +53,7 @@ USAGE = {
     "verify-slice": "verify-slice --issue N --spec F --plan <dir>/00-index.md --branch B [--base REF] [--outside-reason TEXT]",
     "publish-spec": "publish-spec --spec F (--new --kind K --priority P | --issue N [--kind K] [--priority P]) [--topic T] [--label L] [--outside-reason TEXT]",
     "approve-spec": "approve-spec --issue N --spec F [--outside-reason TEXT]",
+    "approval-hash": "approval-hash --issue N --spec F [--outside-reason TEXT]",
     "recover-spec": "recover-spec --issue N [--write]",
     "revise-spec": "revise-spec --issue N --spec PATH --reason TEXT",
     "icebox": "icebox",
@@ -125,6 +126,7 @@ DISPATCH["verify-spec-sync"] = commands.cmd_verify_spec_sync
 DISPATCH["verify-slice"] = commands.cmd_verify_slice
 DISPATCH["publish-spec"] = commands.cmd_publish_spec
 DISPATCH["approve-spec"] = commands.cmd_approve_spec
+DISPATCH["approval-hash"] = commands.cmd_approval_hash
 DISPATCH["recover-spec"] = commands.cmd_recover_spec
 DISPATCH["move"] = commands.cmd_move
 DISPATCH["revise-spec"] = commands.cmd_revise_spec
