@@ -1824,8 +1824,17 @@ def cmd_approve_spec(args, dry) -> int:
         errors.die(f"login {login} is a bot; a human must approve #{n}")
     current_labels = " ".join(snapshot["labels"])
     approved, _detail = approval_state(path, n)
-    if approved and labels.has_label(current_labels, "agent:plan"):
-        print(f"already approved: #{n} spec {path} sha256:{approve_hash} by {login}")
+    if approved and (labels.has_label(current_labels, "agent:plan") or labels.has_label(current_labels, "agent:build")):
+        approver = approval_login(n) or login
+        if not dry and artefacts.frontmatter_field(path, "approved") != approver:
+            retry = f"work-queue approve-spec --issue {n} --spec {path}"
+            try:
+                artefacts.set_frontmatter_fields(path, {"approved": approver})
+            except (OSError, ValueError) as e:
+                errors.drift(f"could not write the approved field to {path}: {e}; retry: {retry}")
+            if artefacts.frontmatter_field(path, "approved") != approver:
+                errors.drift(f"approved field did not land in {path}; retry: {retry}")
+        print(f"already approved: #{n} spec {path} sha256:{approve_hash} by {approver}")
         return 0
     if not labels.has_label(current_labels, "human:approve"):
         errors.die(f"#{n} is not at human:approve; publish the spec first: work-queue publish-spec --spec {path} --issue {n}")
