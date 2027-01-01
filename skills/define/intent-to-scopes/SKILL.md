@@ -127,7 +127,7 @@ Read project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossar
 
 If that intent file has `triage: open` in its frontmatter, stop. Run Phase D first. Do not slice against a revision whose effects are still unresolved.
 
-Then inspect the archive. Compare the newest revision comment on the epic with the file's `revision:` frontmatter. Equal: say nothing. File higher: revisions were bumped and never posted. Post the file as one comment for its current revision, and say in one line which numbers have no copy. Never edit or backfill an older comment.
+Then inspect the archive. The newest revision comment sits last in the thread. Read its revision from the first row of its Revisions table. Compare that number with the file's `revision:` frontmatter. Equal: say nothing. File higher: revisions were bumped and never posted. Post the file as one comment for its current revision, and say in one line which numbers have no copy. Never edit or backfill an older comment.
 
 With no intent file, skip this step.
 
@@ -281,7 +281,7 @@ Write no implementation code and no spec. Phase C resumes the draft.
 
 1. On an intent-sourced run, **resume the draft intent file** from Step 6. Update it in place with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Never a second copy. A doc-sourced run renders only the intent-epic and slice shapes. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). The file carries an `updated` field and Hard limits. Each slice states Why this slice exists. Keep it under about 150 lines. A revision bump passes `--force`.
 2. **Write the epic body** as an index only. See the issue contract.
-3. Create one parent with `kind:epic` and no queue label. **Create the epic issue.** Post revision 1 as a comment on it. Then create the child `agent:spec` tickets. Add the blocking edges in a second pass after every slice issue exists.
+3. Create one parent with `kind:epic` and no queue label. **Create the epic issue.** Post revision 1 as a comment on it with the pipeline in the Revision comment section. Then create the child `agent:spec` tickets. Add the blocking edges in a second pass after every slice issue exists.
 Run the pass after the parent links land and before the publish report. An oversize work package source follows `references/oversize-source.md` for parent adoption. It creates no new epic when adoption holds.
 For each edge from Phase B, link the blocked slice to its blocker.
 Then rewrite the slice body file with the real issue numbers.
@@ -301,25 +301,20 @@ An unblocked line ends with `blocked by nothing`.
 
 If `$asd-ste100` is available, apply Strict mode to the intent constraints and refusals. Preserve facts, conditions, values, paths, and commands.
 
-### Revision comment template
+### Revision comment
 
 This section binds only when an intent file exists. One comment per revision, posted on the epic, never edited after that.
 
-````markdown
-## Intent revision <N> — <YYYY-MM-DD>
-
-Why: <the Revisions row's "What changed" cell, copied verbatim>
-
-<the whole intent file, verbatim, frontmatter included>
-````
-
-Post it from a file, not a heredoc:
+The tool builds the body. Nothing posts until the render succeeds:
 
 ```bash
+uvx --from chewcw-artefact@latest artefact format --kind intent --target issue --from-file <intent-file> > /tmp/revision-<N>.md
 uvx --from chewcw-work-queue@latest work-queue comment --issue <epic> --body-file /tmp/revision-<N>.md
 ```
 
-A snapshot, never a diff. Find one with `grep -n '^## Intent revision'` over the thread.
+If the render exits non-zero, it prints findings and nothing posts. Never assemble the comment by hand.
+
+A snapshot, never a diff.
 
 A doc-sourced run posts each published split as one comment on the parent. That comment is the source record on the parent for later re-verdicts. Never edit a posted split comment.
 
@@ -363,6 +358,7 @@ uvx --from chewcw-work-queue@latest work-queue init          # creates kind:epic
 uvx --from chewcw-work-queue@latest work-queue create --title '<name>' --body-file /tmp/epic.md --label kind:epic
 
 # archive revision 1 in the epic thread
+uvx --from chewcw-artefact@latest artefact format --kind intent --target issue --from-file <intent-file> > /tmp/revision-1.md
 uvx --from chewcw-work-queue@latest work-queue comment --issue <epic> --body-file /tmp/revision-1.md
 
 uvx --from chewcw-work-queue@latest work-queue create --title '<name>' --body-file /tmp/slice-<name>.md \
@@ -457,7 +453,7 @@ Never archive a file with an `open` or `routed` entry.
 
 Write the row as the first row under the header and bump `revision` in the same edit. Run `uvx --from chewcw-artefact@latest artefact format --kind intent --write <intent-file>` and `uvx --from chewcw-artefact@latest artefact format --kind intent --check <intent-file>` before you post the revision comment. Name what it touches: "affects tag search, ingest" beats "various".
 
-Post the bumped file to the epic thread as one comment, using the revision comment template. Do it before triage.
+Post the bumped file to the epic thread as one comment, using the pipeline in the Revision comment section. Do it before triage.
 
 ```markdown
 | Rev | Date | What changed | Why | Affected |
