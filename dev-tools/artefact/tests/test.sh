@@ -772,9 +772,24 @@ repo; mkspec; sed -i '/^## Intent$/,/^## Problem Statement$/s/^none$//' .ai/spec
 run spec check .ai/specs/demo.md
 check "empty Intent section exits 1" "$code" "1"
 contains "INTENT-MISMATCH" "$out" "empty Intent section names INTENT-MISMATCH"
-repo; mkspec; sed -i -e 's/^touches: \[\]$/touches: []\nintent: demo@2/' -e 's/^none$/`intent\/demo.md` at revision 2/' .ai/specs/demo.md
+mkintent() { mkdir -p .ai/intent; printf -- '---\nslug: demo\nrevision: %s\nupdated: 2026-01-01\nepic: 0\ntriage: %s\n---\n\n# Demo\n' "$1" "$2" > .ai/intent/demo.md; }
+agreeing() { sed -i -e 's/^touches: \[\]$/touches: []\nintent: demo@2/' -e 's/^none$/`intent\/demo.md` at revision 2/' .ai/specs/demo.md; }
+repo; mkspec; mkintent 2 done; agreeing
 run spec check .ai/specs/demo.md
-check "matching pointer passes before intent file lookup" "$code" "0"
+check "agreeing intent file exits 0" "$code" "0"
+check "agreeing intent file prints nothing" "$out" ""
+repo; mkspec; agreeing
+run spec check .ai/specs/demo.md
+check "missing intent file exits 1" "$code" "1"
+contains "INTENT-FILE-MISSING" "$out" "missing intent file names INTENT-FILE-MISSING"
+repo; mkspec; mkintent 1 done; agreeing
+run spec check .ai/specs/demo.md
+check "intent file revision differs exits 1" "$code" "1"
+contains "INTENT-REVISION" "$out" "revision mismatch names INTENT-REVISION"
+repo; mkspec; mkintent 2 open; agreeing
+run spec check .ai/specs/demo.md
+check "intent file triage open exits 1" "$code" "1"
+contains "INTENT-TRIAGE-OPEN" "$out" "triage open names INTENT-TRIAGE-OPEN"
 
 # spec drift
 driftrepo() { repo
