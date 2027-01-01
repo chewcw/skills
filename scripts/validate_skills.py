@@ -645,6 +645,7 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "Tracked as sub-issues of this epic",
             "include that version in your report",
             "uvx --from chewcw-artefact@latest artefact format --kind intent --target file",
+            "uvx --from chewcw-artefact@latest artefact format --kind intent --target issue --from-file <intent-file>",
             "uvx --from chewcw-artefact@latest artefact format --kind slice --target issue",
             "uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue",
             "name the source shape",
@@ -842,6 +843,12 @@ FORBIDDEN: dict[str, dict[str, list[str]]] = {
             "work-queue close",
             "artefact spec drift",
             "git diff --shortstat <base-branch>..HEAD",
+        ],
+    },
+    "intent-to-scopes": {
+        "SKILL.md": [
+            "the whole intent file, verbatim, frontmatter included",
+            "## Intent revision <N>",
         ],
     },
 }
