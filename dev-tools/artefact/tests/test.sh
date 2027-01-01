@@ -1184,6 +1184,8 @@ run format --kind intent --target issue --from-file "$tmp/fmt-convert.md" --chec
 check "convert with check exits 2" "$code" "2"
 run format --kind intent --target issue --from-file "$tmp/fmt-convert.md" --body-only
 check "convert with body-only exits 2" "$code" "2"
+run format --kind intent --target issue --from-file "$tmp/fmt-convert.md" --write "$tmp/fmt-convert.md"
+check "convert with write exits 2" "$code" "2"
 run format --kind intent --target issue
 check "render intent issue exits 0" "$code" "0"
 contains "slug: <slug>" "$out" "render intent issue shows the file skeleton"

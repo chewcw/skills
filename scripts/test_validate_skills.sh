@@ -979,6 +979,10 @@ printf '%s\n' "Injected the whole intent file, verbatim, frontmatter included" >
 run_gate; check "a manual assembly token exits 1" "$code" "1"
 check_contains "the refusal names the forbidden token" "$out" "frontmatter included"
 restore
+printf '%s\n' "## Intent revision <N>" >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+run_gate; check "a revision heading token exits 1" "$code" "1"
+check_contains "the refusal names the heading token" "$out" "Intent revision"
+restore
 run_gate; check "restored revision render fixtures pass" "$code" "0"
 
 # Format command contracts: a lost render command needle fails the gate.

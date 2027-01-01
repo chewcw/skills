@@ -303,12 +303,12 @@ If `$asd-ste100` is available, apply Strict mode to the intent constraints and r
 
 ### Revision comment
 
-This section binds only when an intent file exists. One comment per revision, posted on the epic, never edited after that.
+This section binds only when an intent file exists. One comment per revision, posted on the epic, never edited.
 
 The tool builds the body. Nothing posts until the render succeeds:
 
 ```bash
-uvx --from chewcw-artefact@latest artefact format --kind intent --target issue --from-file <intent-file> > /tmp/revision-<N>.md
+uvx --from chewcw-artefact@latest artefact format --kind intent --target issue --from-file <intent-file> > /tmp/revision-<N>.md &&
 uvx --from chewcw-work-queue@latest work-queue comment --issue <epic> --body-file /tmp/revision-<N>.md
 ```
 
@@ -358,7 +358,7 @@ uvx --from chewcw-work-queue@latest work-queue init          # creates kind:epic
 uvx --from chewcw-work-queue@latest work-queue create --title '<name>' --body-file /tmp/epic.md --label kind:epic
 
 # archive revision 1 in the epic thread
-uvx --from chewcw-artefact@latest artefact format --kind intent --target issue --from-file <intent-file> > /tmp/revision-1.md
+uvx --from chewcw-artefact@latest artefact format --kind intent --target issue --from-file <intent-file> > /tmp/revision-1.md &&
 uvx --from chewcw-work-queue@latest work-queue comment --issue <epic> --body-file /tmp/revision-1.md
 
 uvx --from chewcw-work-queue@latest work-queue create --title '<name>' --body-file /tmp/slice-<name>.md \
