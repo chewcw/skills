@@ -5103,5 +5103,36 @@ check "approved field names the approver" "$(grep -c '^approved: chew-test$' .ai
 out=$("$queue" approve-spec --issue 2 --spec .ai/specs/localfield.md 2>&1); check "repeat approve exits 0" "$?" "0"
 contains "already approved" "$out" "frontmatter write kept the marker valid"
 
+echo "repeat approve backfills the approved field"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: backfill\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/backfill.md
+marker_on 2 '<!-- spec: backfill -->
+
+
+## Problem Statement
+x
+
+## Success Criteria
+x
+'
+approval_on 2 .ai/specs/backfill.md
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+bcount() { jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- approve:"))] | length' "$FAKEGH_STATE"; }
+check "seeded approval has no field yet" "$(grep -c '^approved:' .ai/specs/backfill.md)" "0"
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/backfill.md --dry-run 2>&1); check "dry repeat exits 0" "$?" "0"
+check "dry repeat writes no field" "$(grep -c '^approved:' .ai/specs/backfill.md)" "0"
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/backfill.md 2>&1); check "repeat approve exits 0" "$?" "0"
+contains "already approved" "$out" "repeat approve names the no-op"
+check "backfill wrote the marker login" "$(grep -c '^approved: chew-test$' .ai/specs/backfill.md)" "1"
+check "backfill posted no second marker" "$(bcount)" "1"
+sed -i 's/^approved: chew-test$/approved: someone-else/' .ai/specs/backfill.md
+"$queue" approve-spec --issue 2 --spec .ai/specs/backfill.md >/dev/null 2>&1
+check "wrong field corrected to marker login" "$(grep -c '^approved: chew-test$' .ai/specs/backfill.md)" "1"
+jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+grep -v '^approved:' .ai/specs/backfill.md > "$tmp/backfill.tmp" && cp "$tmp/backfill.tmp" .ai/specs/backfill.md
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/backfill.md 2>&1); check "build rung repeat exits 0" "$?" "0"
+check "build rung backfill wrote the field" "$(grep -c '^approved: chew-test$' .ai/specs/backfill.md)" "1"
+check "still one marker" "$(bcount)" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
