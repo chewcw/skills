@@ -136,6 +136,7 @@ KINDS["gate:issue"] = {
     "preamble": ""}
 KINDS["scope:file"] = KINDS["scope:issue"]
 KINDS["gate:file"] = KINDS["gate:issue"]
+KINDS["intent:issue"] = KINDS["intent:file"]
 _KEY_RE = re.compile(r"^([A-Za-z0-9_-]+):")
 _HEAD_RE = re.compile(r"^##\s+(.+?)\s*$")
 _FIXABLE = {"FIELD-ORDER", "SECTION-ORDER", "TABLE-ORDER"}
@@ -554,6 +555,25 @@ def _dict_seed(defn, name):
     return ""
 
 
+def intent_issue_body(text: str) -> tuple[list[tuple[int, str, str]], str]:
+    lines = text.splitlines()
+    blocks, body_lines = _fm_blocks(lines)
+    if blocks is None:
+        return [(1, "FRONTMATTER-MISSING", "no frontmatter block")], ""
+    found = findings(text, KINDS["intent:file"])
+    if found:
+        return found, ""
+    start = len(lines) - len(body_lines)
+    offset = 0
+    while offset < len(body_lines) and not body_lines[offset].strip():
+        offset += 1
+    if offset == len(body_lines) or re.match(r"^#\s+\S", body_lines[offset]) is None:
+        line_no = start + offset + 1 if offset < len(body_lines) else 1
+        return [(line_no, "BODY-HEADING-MISSING", "body does not start with a level one heading")], ""
+    body = "\n".join(body_lines[offset:]) + "\n"
+    return [], body
+
+
 def cmd_format(args):
     body_only = getattr(args, "body_only", False)
     check = getattr(args, "check", "") or ""
@@ -565,6 +585,10 @@ def cmd_format(args):
     if body_only and (check or write):
         print("error: --body-only cannot be used with --check or --write", file=sys.stderr)
         return 2
+    from_file = getattr(args, "from_file", "") or ""
+    if from_file and (check or write or body_only):
+        print("error: --from-file cannot be used with --check, --write or --body-only", file=sys.stderr)
+        return 2
     key = f"{args.kind}:{args.target}"
     if key not in KINDS:
         kind_exists = any(k.startswith(f"{args.kind}:") for k in KINDS)
@@ -574,6 +598,21 @@ def cmd_format(args):
             print(f"error: unknown kind: {args.kind} (target {args.target})", file=sys.stderr)
         return 2
     defn = KINDS[key]
+    if from_file:
+        if key != "intent:issue":
+            print("error: --from-file requires --kind intent --target issue", file=sys.stderr)
+            return 2
+        path = Path(from_file)
+        if not path.is_file():
+            print(f"error: file not found: {from_file}", file=sys.stderr)
+            return 2
+        found, body = intent_issue_body(path.read_text())
+        if found:
+            for line, code, message in found:
+                print(f"{from_file}:{line}: {code} {message}")
+            return 1
+        sys.stdout.write(body)
+        return 0
     if check:
         path = Path(check)
         if not path.is_file():
