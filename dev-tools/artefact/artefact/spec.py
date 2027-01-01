@@ -141,8 +141,10 @@ def parse_criteria(text: str) -> list[dict]:
     return criteria
 
 
-_ITEM_ID_RE = re.compile(r"^(US|DEC|SM|TD|OOS)-([0-9]+):\s+")
-_ITEM_HEADINGS = {"User Stories", "Implementation Decisions", "Seams", "Testing Decisions", "Out of Scope"}
+_ITEM_PREFIXES = tuple(prefix for prefix, _slug in _ITEM_SECTIONS.values())
+_ITEM_ID_RE = re.compile(r"^(" + "|".join(_ITEM_PREFIXES) + r")-([0-9]+):\s+")
+_ITEM_HEADINGS = set(_ITEM_SECTIONS)
+CITED_ID_RE = re.compile(r"(?:SC|" + "|".join(_ITEM_PREFIXES) + r")-[0-9]+")
 
 
 def parse_item_ids(text: str) -> set[str]:
@@ -300,7 +302,6 @@ def cmd_spec_check(args) -> int:
                 section_start = idx
                 break
         if section_start is not None:
-            has_content = False
             seen_oos = set()
             for j in range(section_start + 1, len(lines)):
                 line = lines[j]
@@ -309,9 +310,10 @@ def cmd_spec_check(args) -> int:
                 stripped = line.strip()
                 if not stripped or stripped == "-":
                     continue
-                has_content = True
                 bullet = stripped[2:].strip() if stripped.startswith("- ") else ""
-                id_match = re.match(r"^OOS-[0-9]+:\s+", bullet)
+                id_match = _ITEM_ID_RE.match(bullet)
+                if id_match and id_match.group(1) != _ITEM_SECTIONS["Out of Scope"][0]:
+                    id_match = None
                 if id_match:
                     item_id = bullet[:id_match.end()].strip().rstrip(":")
                     bullet = bullet[id_match.end():].strip()
@@ -326,8 +328,8 @@ def cmd_spec_check(args) -> int:
                     concept, sep, reason = rest.partition(" — ")
                     if not sep or not concept.strip() or not reason.strip():
                         findings.append(f"{display}:{j + 1}: OUT-OF-SCOPE-TAG a never: or later: bullet needs '<concept> — <reason>' with both sides filled")
-            if not has_content:
-                findings.append(f"{display}:{section_start + 1}: OUT-OF-SCOPE-EMPTY the Out of Scope section holds no content; add a bullet or one nothing-excluded line")
+            if not seen_oos:
+                findings.append(f"{display}:{section_start + 1}: OUT-OF-SCOPE-EMPTY the Out of Scope section holds no ID bullet; add an OOS bullet or one nothing-excluded line")
 
     if "Success Criteria" in headings_present:
         section_start = None

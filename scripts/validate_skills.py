@@ -777,6 +777,15 @@ CONTRACTS: dict[str, dict[str, list[str]]] = {
             "Every functional claim carries a Success Criteria bullet",
             "Every item bullet in User Stories",
         ],
+        "references/spec-format.md": [
+            "Only item sections carry IDs",
+            "- US-<n>: As an <actor>",
+            "- DEC-<n>: <decision in one line>",
+            "- SM-<n>: <seam in one line>",
+            "- TD-<n>: <testing decision in one line>",
+            "Every bullet carries an OOS ID first",
+            "- OOS-1: Nothing is excluded.",
+        ],
     },
     "test-driven-development": {
         "SKILL.md": [

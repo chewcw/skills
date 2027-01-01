@@ -749,6 +749,10 @@ contains "OUT-OF-SCOPE-DUP" "$out" "duplicate OOS names OUT-OF-SCOPE-DUP"
 repo; mkspec; rewrite_oos "- OOS-1: later: some concept — some reason"
 run spec check .ai/specs/demo.md
 check "later bullet with ID exits 0" "$code" "0"
+repo; mkspec; rewrite_oos "Nothing is excluded here."
+run spec check .ai/specs/demo.md
+check "prose only out of scope exits 1" "$code" "1"
+contains "OUT-OF-SCOPE-EMPTY" "$out" "prose only section names OUT-OF-SCOPE-EMPTY"
 repo; mkspec
 rewrite_sc() { python3 - "$1" <<'PY'
 import sys
@@ -842,6 +846,46 @@ repo; mkspec; rewrite_section "Testing Decisions" "- a testing decision with no 
 run spec check .ai/specs/demo.md
 check "TD bullet with no ID exits 1" "$code" "1"
 contains "TESTING-DECISIONS-ID" "$out" "no TD ID names TESTING-DECISIONS-ID"
+
+repo; mkspec; rewrite_section "Implementation Decisions" "- a decision with no ID"
+run spec check .ai/specs/demo.md
+check "DEC bullet with no ID exits 1" "$code" "1"
+contains "IMPLEMENTATION-DECISIONS-ID" "$out" "no DEC ID names IMPLEMENTATION-DECISIONS-ID"
+
+repo; mkspec; rewrite_section "Seams" "- a seam with no ID"
+run spec check .ai/specs/demo.md
+check "SM bullet with no ID exits 1" "$code" "1"
+contains "SEAMS-ID" "$out" "no SM ID names SEAMS-ID"
+
+repo; mkspec; rewrite_section "User Stories" "- US-1: one story"$'\n'"- US-1: a second story"
+run spec check .ai/specs/demo.md
+check "duplicate US ID exits 1" "$code" "1"
+contains "USER-STORIES-DUP" "$out" "duplicate US names USER-STORIES-DUP"
+
+repo; mkspec; rewrite_section "Seams" "- SM-1: one seam"$'\n'"- SM-1: a second seam"
+run spec check .ai/specs/demo.md
+check "duplicate SM ID exits 1" "$code" "1"
+contains "SEAMS-DUP" "$out" "duplicate SM names SEAMS-DUP"
+
+repo; mkspec; rewrite_section "Testing Decisions" "- TD-1: one decision"$'\n'"- TD-1: a second decision"
+run spec check .ai/specs/demo.md
+check "duplicate TD ID exits 1" "$code" "1"
+contains "TESTING-DECISIONS-DUP" "$out" "duplicate TD names TESTING-DECISIONS-DUP"
+
+repo; mkspec; rewrite_section "User Stories" ""
+run spec check .ai/specs/demo.md
+check "US section with no bullet exits 1" "$code" "1"
+contains "USER-STORIES-EMPTY" "$out" "empty US names USER-STORIES-EMPTY"
+
+repo; mkspec; rewrite_section "Implementation Decisions" ""
+run spec check .ai/specs/demo.md
+check "DEC section with no bullet exits 1" "$code" "1"
+contains "IMPLEMENTATION-DECISIONS-EMPTY" "$out" "empty DEC names IMPLEMENTATION-DECISIONS-EMPTY"
+
+repo; mkspec; rewrite_section "Testing Decisions" ""
+run spec check .ai/specs/demo.md
+check "TD section with no bullet exits 1" "$code" "1"
+contains "TESTING-DECISIONS-EMPTY" "$out" "empty TD names TESTING-DECISIONS-EMPTY"
 
 repo; mkspec
 run spec check .ai/specs/demo.md

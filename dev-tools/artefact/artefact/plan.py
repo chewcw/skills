@@ -6,7 +6,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from . import paths
-from .spec import parse_criteria, parse_item_ids
+from .spec import CITED_ID_RE, parse_criteria, parse_item_ids
 
 
 def create(name: str, issue: int = 0, now: str | None = None) -> int:
@@ -191,7 +191,7 @@ def findings(plan_dir: Path) -> list[str]:
             for p in task_files:
                 for i, line in enumerate(p.read_text().splitlines(), 1):
                     if "**Acceptance:**" in line:
-                        for cid in re.findall(r"(?:SC|US|DEC|SM|TD|OOS)-[0-9]+", line.split("**Acceptance:**", 1)[1]):
+                        for cid in CITED_ID_RE.findall(line.split("**Acceptance:**", 1)[1]):
                             cited.setdefault(cid, []).append(f"{p.name}:{i}")
             for cid, sites in cited.items():
                 if cid not in defined:

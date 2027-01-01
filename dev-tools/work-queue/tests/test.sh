@@ -654,10 +654,15 @@ check "two entries in the shared file" "$(grep -c '^- #' .ai/out-of-scope/widget
 printf '%s\n' '---' 'topic: route-test-bad' 'issue: 421' '---' '' '## Out of Scope' '' '- OOS-1: never: Broken Concept' > .ai/specs/route-test-bad.md
 out=$("$queue" record-out-of-scope --spec .ai/specs/route-test-bad.md 2>&1); check "malformed never exits 1" "$?" "1"
 contains "malformed never:" "$out" "the refusal names the malformed bullet"
+contains "OOS-<n>: never:" "$out" "the refusal names the OOS form"
 check "malformed never writes no file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "1"
 printf '%s\n' '---' 'topic: route-test-none' 'issue: none' '---' '' '## Out of Scope' '' '- OOS-1: never: Orphan Concept — no ticket owns it' > .ai/specs/route-test-none.md
 "$queue" record-out-of-scope --spec .ai/specs/route-test-none.md >/dev/null 2>&1; check "issue none spec exits 0" "$?" "0"
 contains "- route-test-none.md:" "$(cat .ai/out-of-scope/orphan-concept.md)" "issue none cites the file name"
+printf '%s\n' '---' 'topic: route-test-old' 'issue: 422' '---' '' '## Out of Scope' '' '- never: Old Form Concept — a settled reason' > .ai/specs/route-test-old.md
+out=$("$queue" record-out-of-scope --spec .ai/specs/route-test-old.md 2>&1); check "old form never exits 1" "$?" "1"
+contains "OOS-<n>: never:" "$out" "the old form refusal names the OOS form"
+check "old form never writes no file" "$(ls .ai/out-of-scope | wc -l | tr -d ' ')" "2"
 
 echo "T19 deferred leaves a label that the icebox lists"
 newrepo; seed; "$queue" init >/dev/null
