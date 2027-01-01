@@ -24,19 +24,32 @@ function machineOf(address) {
   return slash > 0 ? address.slice(0, slash) : "local";
 }
 
+function extractAt(text, cursor) {
+  const start = Number.isFinite(cursor) ? cursor : 0;
+  const unseen = text.slice(start);
+  if (!takeEnvelope(unseen)) return null;
+  const lines = unseen.split("\n");
+  let offset = start;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    offset += line.length + (i < lines.length - 1 ? 1 : 0);
+    if (line.trim() === SENTINEL) return { raw: unseen.slice(0, offset - start), cursor: offset };
+  }
+  return null;
+}
+
 /**
  * @param {{ parentAddress: string, cwd: string }} options
  */
 export function createHcRuntime(options) {
-  const cursors = new Map();
-
   async function startWorker(spec) {
     const parentAddress = spec.parentAddress || options.parentAddress;
+    const cwd = spec.folder || options.cwd;
     let result = await runHcJson([
       "run", "--bg", "--json",
       "--parent", parentAddress,
       "--label", `run=${spec.runLabel}`,
-      "--cwd", options.cwd,
+      "--cwd", cwd,
       "--",
       "pi",
       "--model", spec.model,
@@ -47,13 +60,13 @@ export function createHcRuntime(options) {
       spec.taskText,
     ]);
     let address = result.address;
-    let cwd = result.cwd;
-    if ((!address || !cwd) && address) {
+    let startedCwd = result.cwd;
+    if ((!address || !startedCwd) && address) {
       const got = await runHcJson(["get", address, "--json"]);
       address = got.address ?? address;
-      cwd = got.cwd ?? cwd;
+      startedCwd = got.cwd ?? startedCwd;
     }
-    return { machine: machineOf(address), address, folder: cwd };
+    return { machine: machineOf(address), address, folder: startedCwd };
   }
 
   async function send(address, text) {
@@ -65,33 +78,34 @@ export function createHcRuntime(options) {
     return typeof result.text === "string" ? result.text : "";
   }
 
-  function extractUnseen(address, text) {
-    const cursor = cursors.get(address) ?? 0;
-    const unseen = text.slice(cursor);
-    if (!takeEnvelope(unseen)) return null;
-    const lines = unseen.split("\n");
-    let offset = cursor;
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      offset += line.length + (i < lines.length - 1 ? 1 : 0);
-      if (line.trim() === SENTINEL) {
-        cursors.set(address, offset);
-        return unseen.slice(0, offset - cursor);
-      }
+  async function workerFacts(address) {
+    try {
+      const parsed = await runHcJson(["get", address, "--json"]);
+      return {
+        live: parsed.finished_ms == null,
+        state: typeof parsed.state === "string" ? parsed.state : null,
+        turn: Number.isFinite(parsed.turn) ? parsed.turn : null,
+      };
+    } catch {
+      return { live: false, state: null, turn: null };
     }
-    return null;
   }
 
-  async function waitForEnvelope(address) {
+  async function unreadEnvelope(address, cursor) {
+    return extractAt(await readText(address), cursor);
+  }
+
+  async function waitForEnvelope(address, cursor) {
+    const start = Number.isFinite(cursor) ? cursor : 0;
     for (let round = 0; round < 3; round++) {
-      const found = extractUnseen(address, await readText(address));
+      const found = extractAt(await readText(address), start);
       if (found !== null) return found;
       await runHc(["wait", address, "--output", SENTINEL, "--json"]);
     }
-    const found = extractUnseen(address, await readText(address));
+    const found = extractAt(await readText(address), start);
     if (found !== null) return found;
     throw new Error(`no envelope from ${address} after 3 rounds`);
   }
 
-  return { startWorker, send, waitForEnvelope };
+  return { startWorker, send, workerFacts, unreadEnvelope, waitForEnvelope };
 }

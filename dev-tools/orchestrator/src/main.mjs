@@ -11,7 +11,7 @@ import { createHcRuntime } from "./adapters/hc-runtime.mjs";
 import { createGhLabelReader } from "./adapters/gh-labels.mjs";
 
 const execFileAsync = promisify(execFile);
-const KNOWN_FLAGS = new Set(["--store", "--model", "--thinking", "--cap", "--parent"]);
+const KNOWN_FLAGS = new Set(["--store", "--model", "--thinking", "--cap", "--parent", "--probe-interval"]);
 
 function oneLine(message) {
   return String(message).split("\n")[0].trim();
@@ -32,6 +32,14 @@ function parseFlags(argv) {
     flags[name.slice(2)] = value;
   }
   return flags;
+}
+
+export function probeIntervalMsFor(value) {
+  if (value === undefined) return 180000;
+  if (!/^\d+$/.test(value)) return null;
+  const seconds = Number(value);
+  if (!Number.isSafeInteger(seconds) || seconds < 1) return null;
+  return seconds * 1000;
 }
 
 async function resolveParentAddress(flags) {
@@ -59,6 +67,8 @@ async function main() {
     if (!Number.isSafeInteger(cap) || cap < 1) fail(`invalid --cap ${flags.cap}`, 2);
   }
   const thinking = flags.thinking ?? "high";
+  const probeIntervalMs = probeIntervalMsFor(flags["probe-interval"]);
+  if (probeIntervalMs === null) fail(`invalid --probe-interval ${flags["probe-interval"]}`, 2);
   const parentAddress = await resolveParentAddress(flags);
 
   const storePath = resolve(flags.store);
@@ -74,16 +84,21 @@ async function main() {
     cap,
     model: flags.model,
     thinking,
+    probeIntervalMs,
     parentAddress,
     createId: () => `run-${randomUUID().replaceAll("-", "").slice(0, 12)}`,
     sessionDirFor: (runId) => join(dirname(storePath), "sessions", runId),
   });
 
-  const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const readLine = {
+    [Symbol.asyncIterator]() {
+      return createInterface({ input: process.stdin, crlfDelay: Infinity })[Symbol.asyncIterator]();
+    },
+  };
   const loop = createLoop({
     core,
     humanChannel,
-    readLine: rl,
+    readLine,
     writeLine,
     plansDir: join(process.cwd(), ".ai", "plans"),
     sddDir: join(process.cwd(), ".ai", "sdd"),

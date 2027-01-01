@@ -6,7 +6,18 @@ import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite
 const context = BACKGROUND_CONTEXT;
 const RunEntry = defineEntry("orchestrator.run");
 const QuestionEntry = defineEntry("orchestrator.question");
+const ProbeEntry = defineEntry("orchestrator.probe");
 const PAGE_SIZE = 100;
+
+function suffixOf(id, marker) {
+  const match = new RegExp(`${marker}(\\d+)$`).exec(id);
+  return match ? Number(match[1]) : 0;
+}
+
+function probeOrder(a, b) {
+  if (a.runId !== b.runId) return a.runId < b.runId ? -1 : 1;
+  return suffixOf(a.id, "-p") - suffixOf(b.id, "-p");
+}
 
 function nextPageCursor(page) {
   return page.nextCursor ?? page.next;
@@ -100,6 +111,11 @@ export async function createDurableStore(storagePath) {
     await appendSnapshot(conversationId, QuestionEntry, record);
   }
 
+  async function appendProbe(record) {
+    const conversationId = await conversationForRun(record.runId);
+    await appendSnapshot(conversationId, ProbeEntry, record);
+  }
+
   async function getRun(id) {
     if (!conversationByRun.has(id)) await rebuildConversationMap();
     const conversationId = conversationByRun.get(id);
@@ -129,9 +145,22 @@ export async function createDurableStore(storagePath) {
     return [...byId.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
 
+  async function listProbes() {
+    const byId = new Map();
+    for (const conversation of await listConversations()) {
+      const entries = await listEntries(conversation.id);
+      for (const entry of entries) {
+        if (entry.kind !== ProbeEntry.kind) continue;
+        const record = recordOf(entry);
+        if (record?.id && !byId.has(record.id)) byId.set(record.id, record);
+      }
+    }
+    return [...byId.values()].sort(probeOrder);
+  }
+
   async function close() {
     await harness.close(context);
   }
 
-  return { createRun, saveRun, appendQuestion, getRun, listRuns, listQuestions, close };
+  return { createRun, saveRun, appendQuestion, appendProbe, getRun, listRuns, listQuestions, listProbes, close };
 }

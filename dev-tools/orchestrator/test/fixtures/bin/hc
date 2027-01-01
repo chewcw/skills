@@ -9,8 +9,18 @@ if (process.env.HC_FAKE_LOG) {
 
 const [command] = argv;
 
-if (command === "run" || command === "get") {
-  process.stdout.write(JSON.stringify({ address: "t9", cwd: "/repo", state: "running" }) + "\n");
+if (command === "run") {
+  const cwdIndex = argv.indexOf("--cwd");
+  const cwd = cwdIndex === -1 ? "/repo" : argv[cwdIndex + 1];
+  process.stdout.write(JSON.stringify({ address: "t9", cwd, state: "running" }) + "\n");
+} else if (command === "get") {
+  if (process.env.HC_FAKE_GET_FAIL) {
+    process.stderr.write("not found\n");
+    process.exit(1);
+  }
+  const body = process.env.HC_FAKE_GET_JSON
+    ?? JSON.stringify({ address: "t9", cwd: "/repo", state: "running", finished_ms: null, turn: 2 });
+  process.stdout.write(body + "\n");
 } else if (command === "read") {
   let text = "";
   if (process.env.HC_FAKE_READ) {

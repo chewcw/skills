@@ -38,6 +38,7 @@ export class StdinHumanChannel {
 
 export function createLoop({ core, humanChannel, readLine, writeLine, plansDir, sddDir }) {
   async function start() {
+    if (typeof core.reconcile === "function") await core.reconcile();
     try {
       for await (const line of readLine) {
         if (typeof line !== "string" || line.trim() === "") continue;

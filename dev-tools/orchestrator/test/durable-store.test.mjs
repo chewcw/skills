@@ -44,3 +44,19 @@ test("latest snapshot wins for a repeated question id", async () => {
   assert.equal(questions[0].answer, "Unblocked.");
   await store.close();
 });
+
+test("store round trips probe records and keeps probe order after reopen", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "orch-store-"));
+  const path = join(dir, "runs.sqlite");
+  const first = await createDurableStore(path);
+  await first.createRun(runRecord);
+  await first.appendProbe({ id: "run-1-p1", runId: "run-1", workerAddress: "t9", fact: "live|running|1", changed: true, possiblyStuck: false, at: 1000 });
+  await first.close();
+  const second = await createDurableStore(path);
+  const probes = await second.listProbes();
+  assert.deepEqual(probes.map((p) => p.id), ["run-1-p1"]);
+  assert.equal(probes[0].fact, "live|running|1");
+  await second.appendProbe({ id: "run-1-p3", runId: "run-1", workerAddress: "t9", fact: "live|running|1", changed: false, possiblyStuck: true, at: 3000 });
+  assert.deepEqual((await second.listProbes()).map((p) => p.id), ["run-1-p1", "run-1-p3"]);
+  await second.close();
+});
