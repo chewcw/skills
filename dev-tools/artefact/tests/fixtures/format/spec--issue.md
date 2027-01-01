@@ -10,17 +10,27 @@
 
 ## User Stories
 
+- US-1: As a <actor>, I want a <feature>, so that <benefit>.
+
 ## Success Criteria
 
 - SC-1: <claim in one line>. Proof: `<exact command>`
 
 ## Implementation Decisions
 
+- DEC-1: <decision in one line>
+
 ## Seams
+
+- SM-1: <seam in one line>
 
 ## Testing Decisions
 
+- TD-1: <testing decision in one line>
+
 ## Out of Scope
+
+- OOS-1: <boundary in one line>
 
 ## Further Notes
 
