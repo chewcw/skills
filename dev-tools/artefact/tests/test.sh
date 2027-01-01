@@ -576,7 +576,7 @@ run plan seal .ai/plans/p
 out=$("$hd/pre-commit" 2>&1); code=$?; check "re-sealed plan passes pre-commit" "$code" "0"
 
 # specs path + spec check
-mkspec() { rm -rf .ai/specs; mkdir -p .ai/specs
+mkspec() { local h; rm -rf .ai/specs; mkdir -p .ai/specs
   { printf -- '---\ntopic: demo\nstatus: ready\ngate: passed\nrepo: example/repo\nissue: 0\nrevision: 1\nbase: 1234567890abcdef1234567890abcdef12345678\ntouches: []\n---\n'
     for h in Intent 'Problem Statement' Solution 'User Stories' 'Success Criteria' 'Implementation Decisions' Seams 'Testing Decisions' 'Out of Scope' 'Further Notes' Revisions; do
       if [ "$h" = Intent ]; then printf '\n## %s\n\nnone\n' "$h";
