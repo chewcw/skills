@@ -744,6 +744,38 @@ run spec check .ai/specs/demo.md
 check "empty manual Proof exits 1" "$code" "1"
 contains "SUCCESS-CRITERIA-PROOF" "$out" "empty manual names SUCCESS-CRITERIA-PROOF"
 
+repo; mkspec
+run spec check .ai/specs/demo.md
+check "no intent with none body exits 0" "$code" "0"
+check "no intent with none body prints nothing" "$out" ""
+repo; mkspec; sed -i 's/^none$/`intent\/demo.md` at revision 2/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "body pointer with no frontmatter intent exits 1" "$code" "1"
+contains "INTENT-MISMATCH" "$out" "pointer without frontmatter names INTENT-MISMATCH"
+repo; mkspec; sed -i 's/^touches: \[\]$/touches: []\nintent: demo@2/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "none body with frontmatter intent exits 1" "$code" "1"
+contains "INTENT-MISMATCH" "$out" "none with frontmatter names INTENT-MISMATCH"
+repo; mkspec; sed -i -e 's/^touches: \[\]$/touches: []\nintent: demo@2/' -e 's/^none$/`intent\/demo.md` at revision 1/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "body revision differs from frontmatter exits 1" "$code" "1"
+contains "INTENT-MISMATCH" "$out" "body revision mismatch names INTENT-MISMATCH"
+repo; mkspec; sed -i -e 's/^touches: \[\]$/touches: []\nintent: demo@2/' -e 's/^none$/`intent\/other.md` at revision 2/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "body slug differs from frontmatter exits 1" "$code" "1"
+contains "INTENT-MISMATCH" "$out" "body slug mismatch names INTENT-MISMATCH"
+repo; mkspec; sed -i 's/^touches: \[\]$/touches: []\nintent: demo/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "malformed frontmatter intent exits 1" "$code" "1"
+contains "INTENT-MISMATCH" "$out" "malformed frontmatter names INTENT-MISMATCH"
+repo; mkspec; sed -i '/^## Intent$/,/^## Problem Statement$/s/^none$//' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "empty Intent section exits 1" "$code" "1"
+contains "INTENT-MISMATCH" "$out" "empty Intent section names INTENT-MISMATCH"
+repo; mkspec; sed -i -e 's/^touches: \[\]$/touches: []\nintent: demo@2/' -e 's/^none$/`intent\/demo.md` at revision 2/' .ai/specs/demo.md
+run spec check .ai/specs/demo.md
+check "matching pointer passes before intent file lookup" "$code" "0"
+
 # spec drift
 driftrepo() { repo
   git config user.email t@example.com; git config user.name t
