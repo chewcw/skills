@@ -36,6 +36,7 @@ Constraints copy the spec verbatim. Conventions once here, never repeated in tas
 Table: dependencies and files, no status column.
 Header: spec, base, intent if present, issue, `**Detail level:**`. Default `full`: complete test and implementation code. Exception `tests-full`: complete test code with interface text only, for routine glue.
 `## Review`: `- **Decision points:** <value or none>` and `- **Risks:** <value or none>`. One line: recommended executor with counts.
+`**Derived criteria:**` sits in the header.
 Index opens with its 30-second summary.
 
 ## Task contract
@@ -59,6 +60,7 @@ Warn past about 200 lines (`full`) or 150 (`tests-full`): split or state a reaso
 ## Checks
 
 Map each spec requirement to a task.
+- Derived criteria. The SC list is a floor, not a ceiling. Before tasks, reconcile the SC list against the touched code. Check callers, seam error paths, and existing tests. Record `**Derived criteria:**` in the index. Write `none` with a reason, or bullets naming the task that tests each one. A derived behaviour that contradicts the spec or widens scope stops for a spec revision.
 - Every spec exclusion lands in the plan index constraints or in a task `Non-goals` block. A `later:` line lands in neither as planned work.
 Run cited read-only commands. Actual must match expected. Fix and rerun on mismatch. Seal after clean rerun only.
 Commits: `Later-class:` with a basis line, never run at plan time.
