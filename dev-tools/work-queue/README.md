@@ -72,6 +72,7 @@ transient failure is visible even when the retry succeeds.
     work-queue promote --file F     turn an inbox capture into an issue
     work-queue publish-spec --spec F (--new --kind K --priority P | --issue N [--kind K] [--priority P]) [--topic T] [--label L] [--outside-reason TEXT]
     work-queue approve-spec --issue N --spec F [--outside-reason TEXT]
+    work-queue approval-hash --issue N --spec F [--outside-reason TEXT]
     work-queue recover-spec --issue N [--write]
     work-queue search --query TEXT [--match keyword|regex] [--state open|closed|all] [--json [FIELDS]]
     work-queue migrate --map FILE   one-shot old->new label mapping
@@ -84,7 +85,7 @@ the same run when all children are closed, and stops at a planned parent.
 
 `move` swaps labels in one combined edit. It prints phase timings to stderr.
 
-publish-spec publishes a ready spec and routes it in one command. A new issue requires --kind and --priority. An existing issue uses its labels. Flags fill a missing label. A conflicting flag is refused. --label accepts extra labels only from the effective repo list. An unlisted label stops the publish before any write. The command posts the triage marker when absent. It moves a first publish to human:approve. `approve-spec` records the approval marker and routes the issue to agent:plan. `move` and `claim` at agent:plan refuse without a valid approval marker. It appends the close-out line. It verifies the result. It prints the report. The build claim refuses work without the published spec marker and a valid seal. The build move refuses work without the published spec marker and a valid seal. A repeat publish is a no-op. A repeat publish never moves an issue back from agent:build. The tool reads dependencies from structured `blocked_by` edges only.
+publish-spec publishes a ready spec and routes it in one command. A new issue requires --kind and --priority. An existing issue uses its labels. Flags fill a missing label. A conflicting flag is refused. --label accepts extra labels only from the effective repo list. An unlisted label stops the publish before any write. The command posts the triage marker when absent. It moves a first publish to human:approve. `approve-spec` records the approval marker and routes the issue to agent:plan. `approval-hash` prints the approval hash for a spec and writes nothing. `move` and `claim` at agent:plan refuse without a valid approval marker. It appends the close-out line. It verifies the result. It prints the report. The build claim refuses work without the published spec marker and a valid seal. The build move refuses work without the published spec marker and a valid seal. A repeat publish is a no-op. A repeat publish never moves an issue back from agent:build. The tool reads dependencies from structured `blocked_by` edges only.
 
 `revise-spec` records a human rejection of a ready spec, posts the reason on the issue, and moves the issue to `agent:spec`. A retry posts no duplicate comment and leaves a new assignee in place.
 
