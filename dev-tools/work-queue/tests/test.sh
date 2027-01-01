@@ -5082,5 +5082,26 @@ check "comment has two lines" "$(printf '%s\n' "$body" | wc -l | tr -d ' ')" "2"
 contains "<!-- approve: rev=1 spec=visline.md sha256:" "$first" "marker line keeps its fields"
 case "$second" in *sha256*|*visline*|*rev=*) bad "visible line repeats no hash topic or revision" "$second" ;; *) ok "visible line repeats no hash topic or revision" ;; esac
 
+echo "approve writes the approved field"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: localfield\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/localfield.md
+marker_on 2 '<!-- spec: localfield -->
+
+
+## Problem Statement
+x
+
+## Success Criteria
+x
+'
+"$queue" move --issue 2 --to human:approve --reason "test approval" >/dev/null 2>&1
+check "unapproved spec has no approved field" "$(grep -c '^approved:' .ai/specs/localfield.md)" "0"
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/localfield.md --dry-run 2>&1); check "dry run exits 0" "$?" "0"
+check "dry run writes no field" "$(grep -c '^approved:' .ai/specs/localfield.md)" "0"
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/localfield.md 2>&1); check "approve exits 0" "$?" "0"
+check "approved field names the approver" "$(grep -c '^approved: chew-test$' .ai/specs/localfield.md)" "1"
+out=$("$queue" approve-spec --issue 2 --spec .ai/specs/localfield.md 2>&1); check "repeat approve exits 0" "$?" "0"
+contains "already approved" "$out" "frontmatter write kept the marker valid"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
