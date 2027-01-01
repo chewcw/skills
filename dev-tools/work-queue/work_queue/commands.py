@@ -848,7 +848,7 @@ def cmd_revise_spec(args, dry):
     bodies = tracker.get().comment_bodies(n)
     if bodies is None:
         errors.envfail(f"could not read the comments of #{n}")
-    need_file = not already_marked
+    need_file = not already_marked or bool(artefacts.frontmatter_field(path, "approved"))
     need_comment = not any(str(text).strip() == body.strip() for text in bodies)
     current = labels.labels_of(n)
     if current is None:
@@ -887,11 +887,13 @@ def cmd_revise_spec(args, dry):
 
     if need_file:
         try:
-            artefacts.set_frontmatter_fields(path, {"status": "draft", "gate": rejection})
+            artefacts.set_frontmatter_fields(path, {"status": "draft", "gate": rejection, "approved": None})
         except (OSError, ValueError) as e:
             _revise_drift(f"could not write {path}: {e}")
         if artefacts.frontmatter_field(path, "status") != "draft" or artefacts.frontmatter_field(path, "gate") != rejection:
             _revise_drift(f"spec rejection did not land in {path}")
+        if artefacts.frontmatter_field(path, "approved"):
+            _revise_drift(f"approved field still in {path}")
     if need_comment:
         try:
             _post_comment(n, body, gates.SPEC_REJECT_MARK, False)

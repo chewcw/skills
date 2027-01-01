@@ -179,6 +179,8 @@ def set_frontmatter_fields(path, values):
     ending. A missing one is appended inside the leading --- block. The file is read
     and written with newline="" so a CRLF file stays CRLF instead of being quietly
     converted to LF line by line. Returns True when the file changed.
+
+    A value of None removes the field line instead of writing it.
     """
     with open(path, newline="") as handle:
         text = handle.read()
@@ -196,18 +198,24 @@ def set_frontmatter_fields(path, values):
     # The block's own ending is what a line added to it uses.
     sample = lines[0][len(lines[0].rstrip("\r\n")):] or "\n"
     pending = dict(values)
+    dropped = set()
     for i in range(1, end):
         if ":" not in lines[i]:
             continue
         name, _old = lines[i].split(":", 1)
         key = name.strip()
         if key in pending:
+            if pending[key] is None:
+                dropped.add(i)
+                pending.pop(key)
+                continue
             ending = lines[i][len(lines[i].rstrip("\r\n")):] or sample
             lines[i] = f"{key}: {pending.pop(key)}{ending}"
-    added = "".join(f"{key}: {value}{sample}" for key, value in pending.items())
+    added = "".join(f"{key}: {value}{sample}" for key, value in pending.items() if value is not None)
     if not added and not values:
         return False
-    new_text = "".join(lines[:end]) + added + "".join(lines[end:])
+    kept = "".join(line for i, line in enumerate(lines[:end]) if i not in dropped)
+    new_text = kept + added + "".join(lines[end:])
     if new_text == text:
         return False
     with open(path, "w", newline="") as handle:
