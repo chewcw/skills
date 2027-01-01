@@ -5286,6 +5286,7 @@ contains "approved: <login>" "$ref" "pipeline contract names the approved field"
 contains "approval-hash" "$ref" "pipeline doc names approval-hash"
 readme=$(cat "$here/../README.md")
 contains "work-queue approval-hash --issue N --spec F" "$readme" "README usage lists approval-hash"
+contains "reports V1–V20" "$readme" "README verify range names V20"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
