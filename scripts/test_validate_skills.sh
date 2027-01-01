@@ -459,6 +459,7 @@ printf '%s\n' 'Give the fit verdict at intake first.' >> "$tmp/skills/define/int
 printf '%s\n' 'A named tool is a plan decision here.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Delegation is not an answer today.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'The report carries this took line now.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+printf '%s\n' 'Render a revision with `uvx --from chewcw-artefact@latest artefact format --kind intent --target issue --from-file <intent-file>`.' >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
 printf '%s\n' 'Include that version in your report' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 printf '%s\n' 'Run `git diff --shortstat <base-branch>..<feature-branch>`.' >> "$tmp/skills/ship/finish-branch/SKILL.md"
 printf '%s\n' 'Say: "Branch size: <files> files, <lines> changed lines."' >> "$tmp/skills/ship/finish-branch/SKILL.md"
@@ -966,6 +967,23 @@ done
 reset_gate
 restore
 run_gate; check "restored live failure fixtures pass" "$code" "0"
+
+echo "intent revision render contracts"
+reset_gate
+restore
+drop_needle define/intent-to-scopes/SKILL.md "artefact format --kind intent --target issue --from-file <intent-file>"
+run_gate; check "a lost revision render needle exits 1" "$code" "1"
+check_contains "the refusal names the lost render token" "$out" "--from-file <intent-file>"
+restore
+printf '%s\n' "Injected the whole intent file, verbatim, frontmatter included" >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+run_gate; check "a manual assembly token exits 1" "$code" "1"
+check_contains "the refusal names the forbidden token" "$out" "frontmatter included"
+restore
+printf '%s\n' "## Intent revision <N>" >> "$tmp/skills/define/intent-to-scopes/SKILL.md"
+run_gate; check "a revision heading token exits 1" "$code" "1"
+check_contains "the refusal names the heading token" "$out" "Intent revision"
+restore
+run_gate; check "restored revision render fixtures pass" "$code" "0"
 
 # Format command contracts: a lost render command needle fails the gate.
 echo "format command contracts"

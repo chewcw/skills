@@ -1148,6 +1148,53 @@ contains "| Rev | Date | What changed | Why | Affected |" "$out" "intent render 
 contains "- [<name>](<url>): <one line>" "$out" "intent render has slices index shape"
 run format --kind intent --check "$tmp/fmt-intent.md"
 check "rendered intent passes check" "$code" "0"
+sed 's/^# <Name>$/# Demo Intent/' "$tmp/fmt-intent.md" > "$tmp/fmt-convert.md"
+run format --kind intent --target issue --from-file "$tmp/fmt-convert.md"
+check "convert intent exits 0" "$code" "0"
+check "convert first line is the intent heading" "$(printf '%s\n' "$out" | sed -n 1p)" "# Demo Intent"
+case "$out" in
+  *slug:*|*revision:*|*triage:*) bad "convert drops frontmatter lines" "frontmatter line in output" ;;
+  *) ok "convert drops frontmatter lines" ;;
+esac
+contains "## What it is" "$out" "convert keeps the body"
+sed '1,7d' "$tmp/fmt-convert.md" > "$tmp/fmt-convert-nofm.md"
+run format --kind intent --target issue --from-file "$tmp/fmt-convert-nofm.md"
+check "convert without frontmatter exits 1" "$code" "1"
+contains "FRONTMATTER-MISSING" "$out" "convert without frontmatter names FRONTMATTER-MISSING"
+case "$out" in
+  *"## What it is"*) bad "convert refusal prints no body" "body heading in refusal output" ;;
+  *) ok "convert refusal prints no body" ;;
+esac
+grep -v '^# Demo Intent$' "$tmp/fmt-convert.md" > "$tmp/fmt-convert-nohead.md"
+run format --kind intent --target issue --from-file "$tmp/fmt-convert-nohead.md"
+check "convert without heading exits 1" "$code" "1"
+contains "BODY-HEADING-MISSING" "$out" "convert without heading names BODY-HEADING-MISSING"
+sed 's/| 1 | YYYY-MM-DD | intent created | — | all slices |/| 1 | YYYY-MM-DD | intent created | — | all slices |\n| 2 | YYYY-MM-DD | second | — | all slices |/' "$tmp/fmt-convert.md" > "$tmp/fmt-convert-drift.md"
+run format --kind intent --target issue --from-file "$tmp/fmt-convert-drift.md"
+check "convert on format findings exits 1" "$code" "1"
+contains "TABLE-ORDER" "$out" "convert on format findings prints TABLE-ORDER"
+run format --kind intent --target file --from-file "$tmp/fmt-convert.md"
+check "convert with file target exits 2" "$code" "2"
+contains "--kind intent --target issue" "$err" "convert with file target names the required form"
+run format --kind slice --target issue --from-file "$tmp/fmt-convert.md"
+check "convert with slice kind exits 2" "$code" "2"
+run format --kind intent --target issue --from-file "$tmp/no-convert.md"
+check "convert missing file exits 2" "$code" "2"
+run format --kind intent --target issue --from-file "$tmp/fmt-convert.md" --check "$tmp/fmt-convert.md"
+check "convert with check exits 2" "$code" "2"
+run format --kind intent --target issue --from-file "$tmp/fmt-convert.md" --body-only
+check "convert with body-only exits 2" "$code" "2"
+run format --kind intent --target issue --from-file "$tmp/fmt-convert.md" --write "$tmp/fmt-convert.md"
+check "convert with write exits 2" "$code" "2"
+run format --kind intent --target issue
+check "render intent issue exits 0" "$code" "0"
+contains "slug: <slug>" "$out" "render intent issue shows the file skeleton"
+run format --kind intent --target issue --body-only
+check "render intent issue body-only exits 0" "$code" "0"
+case "$out" in
+  *slug:*) bad "intent issue body-only has no frontmatter" "slug line in body-only render" ;;
+  *) ok "intent issue body-only has no frontmatter" ;;
+esac
 run format --kind slice --target issue
 check "render slice exits 0" "$code" "0"
 contains '`intent/<slug>.md` at revision <N>' "$out" "slice render has short pointer seed"
