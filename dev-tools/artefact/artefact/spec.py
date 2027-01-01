@@ -141,6 +141,29 @@ def parse_criteria(text: str) -> list[dict]:
     return criteria
 
 
+_ITEM_ID_RE = re.compile(r"^(US|DEC|SM|TD|OOS)-([0-9]+):\s+")
+_ITEM_HEADINGS = {"User Stories", "Implementation Decisions", "Seams", "Testing Decisions", "Out of Scope"}
+
+
+def parse_item_ids(text: str) -> set[str]:
+    defined = set()
+    in_section = False
+    for line in text.splitlines():
+        if re.match(r"##\s+", line):
+            heading = re.sub(r"^##\s+", "", line).strip()
+            in_section = heading in _ITEM_HEADINGS
+            continue
+        if not in_section:
+            continue
+        stripped = line.strip()
+        if not stripped.startswith("- "):
+            continue
+        m = _ITEM_ID_RE.match(stripped[2:].strip())
+        if m:
+            defined.add(f"{m.group(1)}-{m.group(2)}")
+    return defined
+
+
 def _field_line(lines: list[str], name: str) -> int:
     for i, line in enumerate(lines, 1):
         stripped = line.lstrip()
