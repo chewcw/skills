@@ -738,6 +738,123 @@ def a_link_to_another_dir_is_refused(root, repo):
     check("blocked link named", "blocked  .ai" in result.stdout, result.stdout)
 
 
+@repo_case
+def a_dry_run_on_a_merged_branch_would_be_deleted(root, repo):
+    wt = add_worktree(repo, "feat/dry-m")
+    write(wt / "src" / "b.js", "export const b = 2;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "b")
+    git(repo, "merge", "-q", "--ff-only", "feat/dry-m")
+    write_sealed_plan(wt, "x", "plan\n")
+    result = run("--dry-run", "--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("would be deleted",
+          "branch    would be deleted (feat/dry-m)" in result.stdout, result.stdout)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch still exists", "feat/dry-m" in branches, str(branches))
+    check("worktree kept", wt.exists())
+    check("nothing copied", not (repo / ".ai" / "plans").exists())
+
+@repo_case
+def a_dry_run_on_a_squash_merged_branch_would_be_deleted(root, repo):
+    wt = add_worktree(repo, "feat/dry-s")
+    write(wt / "src" / "s.js", "export const s = 1;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "s")
+    git(repo, "merge", "--squash", "-q", "feat/dry-s")
+    commit_on(repo, "squashed feat/dry-s")
+    result = run("--dry-run", "--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("would be deleted, squashed as",
+          "branch    would be deleted (squashed as" in result.stdout, result.stdout)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch still exists", "feat/dry-s" in branches, str(branches))
+    check("worktree kept", wt.exists())
+
+@repo_case
+def a_dry_run_on_a_rebased_branch_would_be_deleted_same_tree(root, repo):
+    wt = add_worktree(repo, "feat/dry-rb")
+    write(wt / "src" / "rb1.js", "export const rb1 = 1;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "rb1")
+    write(wt / "src" / "rb2.js", "export const rb2 = 2;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "rb2")
+    write(repo / "src" / "rb1.js", "export const rb1 = 1;\n")
+    git(repo, "add", ".")
+    commit_on(repo, "rb1 rebased")
+    write(repo / "src" / "rb2.js", "export const rb2 = 2;\n")
+    git(repo, "add", ".")
+    commit_on(repo, "rb2 rebased")
+    ancestry = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", "feat/dry-rb", "main"],
+        cwd=str(repo), capture_output=True).returncode
+    check("ancestry alone refuses", ancestry != 0, "ancestry unexpectedly passed")
+    result = run("--dry-run", "--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("would be deleted, same tree",
+          "branch    would be deleted (same tree as main)" in result.stdout, result.stdout)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch still exists", "feat/dry-rb" in branches, str(branches))
+    check("worktree kept", wt.exists())
+
+@repo_case
+def a_dry_run_on_an_unmerged_branch_is_kept(root, repo):
+    wt = add_worktree(repo, "feat/dry-u")
+    write(wt / "src" / "u.js", "export const u = 3;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "u")
+    result = run("--dry-run", "--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("would be kept with the reason",
+          "branch    would be kept (content not on main)" in result.stdout, result.stdout)
+    check("no failed delete reported",
+          "would be failed" not in result.stdout and "branch    failed" not in result.stdout,
+          result.stdout)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch still exists", "feat/dry-u" in branches, str(branches))
+
+@repo_case
+def a_dry_run_on_a_remote_squash_would_be_deleted(root, repo):
+    wt = add_worktree(repo, "feat/dry-remote")
+    write(wt / "src" / "r.js", "export const r = 1;\n")
+    git(wt, "add", ".")
+    commit_on(wt, "r")
+    git(repo, "merge", "--squash", "-q", "feat/dry-remote")
+    commit_on(repo, "squashed feat/dry-remote")
+    git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    git(repo, "reset", "--hard", "-q", "HEAD~1")
+    result = run("--dry-run", "--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("would be deleted, squashed as",
+          "branch    would be deleted (squashed as" in result.stdout, result.stdout)
+    check("names the remote ref", "on origin/main" in result.stdout, result.stdout)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch still exists", "feat/dry-remote" in branches, str(branches))
+
+@repo_case
+def a_dry_run_on_a_detached_worktree_is_kept(root, repo):
+    wt = repo / ".worktrees" / "detached"
+    git(repo, "worktree", "add", "-q", "--detach", str(wt))
+    result = run("--dry-run", "--delete-branch", str(wt), cwd=repo)
+    check("exit 0", result.returncode == 0, result.stdout + result.stderr)
+    check("would be kept, detached",
+          "branch    would be kept (detached HEAD)" in result.stdout, result.stdout)
+    check("worktree kept", wt.exists())
+
+@repo_case
+def a_dry_run_with_blocked_content_keeps_the_branch(root, repo):
+    wt = add_worktree(repo, "feat/dry-blocked")
+    write(wt / "src" / "new.js", "export const n = 1;\n")
+    result = run("--dry-run", "--delete-branch", str(wt), cwd=repo)
+    check("exit 4", result.returncode == 4, result.stdout + result.stderr)
+    check("worktree kept", wt.exists())
+    check("would be kept, no base",
+          "branch    would be kept (no base branch to compare against)" in result.stdout,
+          result.stdout)
+    branches = git(repo, "branch", "--format=%(refname:short)").stdout.split()
+    check("branch still exists", "feat/dry-blocked" in branches, str(branches))
+
 def main():
     for case_fn in [copies_ignored_state_and_removes_the_worktree,
                     study_is_swept_because_it_is_never_shared,
@@ -770,6 +887,13 @@ def main():
                     a_squash_on_the_remote_with_a_stale_local_base_is_deleted,
                     a_branch_merged_nowhere_with_a_stale_base_is_told_to_pull,
                     an_unmerged_branch_is_kept,
+                    a_dry_run_on_a_merged_branch_would_be_deleted,
+                    a_dry_run_on_a_squash_merged_branch_would_be_deleted,
+                    a_dry_run_on_a_rebased_branch_would_be_deleted_same_tree,
+                    a_dry_run_on_an_unmerged_branch_is_kept,
+                    a_dry_run_on_a_remote_squash_would_be_deleted,
+                    a_dry_run_on_a_detached_worktree_is_kept,
+                    a_dry_run_with_blocked_content_keeps_the_branch,
                     a_unique_spec_refuses_removal,
                     the_run_after_a_refusal_clears_as_identical,
                     a_published_spec_clears_the_guard,
