@@ -6,7 +6,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from . import paths
-from .spec import parse_criteria
+from .spec import parse_criteria, parse_item_ids
 
 
 def create(name: str, issue: int = 0, now: str | None = None) -> int:
@@ -184,18 +184,20 @@ def findings(plan_dir: Path) -> list[str]:
         if not spec_path.is_file():
             out.append(f"{paths.PLAN_INDEX}:0: CRITERIA-SPEC spec file not found: {spec_path_str}")
         else:
-            defined = {item["id"] for item in parse_criteria(spec_path.read_text()) if item["id"]}
+            spec_text = spec_path.read_text()
+            defined_sc = {item["id"] for item in parse_criteria(spec_text) if item["id"]}
+            defined = defined_sc | parse_item_ids(spec_text)
             cited: dict[str, list[str]] = {}
             for p in task_files:
                 for i, line in enumerate(p.read_text().splitlines(), 1):
                     if "**Acceptance:**" in line:
-                        for cid in re.findall(r"SC-[0-9]+", line.split("**Acceptance:**", 1)[1]):
+                        for cid in re.findall(r"(?:SC|US|DEC|SM|TD|OOS)-[0-9]+", line.split("**Acceptance:**", 1)[1]):
                             cited.setdefault(cid, []).append(f"{p.name}:{i}")
             for cid, sites in cited.items():
                 if cid not in defined:
                     for site in sites:
                         out.append(f"{site}: CRITERIA-UNDEFINED {cid} is not defined in {spec_path_str}")
-            for cid in sorted(defined - set(cited)):
+            for cid in sorted(defined_sc - set(cited)):
                 out.append(f"{paths.PLAN_INDEX}:0: CRITERIA-UNCITED {cid} is cited by no task")
             if "**Derived criteria:**" not in index.read_text():
                 out.append(f"{paths.PLAN_INDEX}:0: CRITERIA-DERIVED no Derived criteria line in the plan index")

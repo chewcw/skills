@@ -175,6 +175,10 @@ x
 ## Success Criteria
 - SC-1: first claim. Proof: `true`
 - SC-2: second claim. Proof: `true`
+## Implementation Decisions
+- DEC-1: first decision
+## User Stories
+- US-1: first story
 MD
 mkplan_sc() { cat > .ai/plans/p/00-index.md <<'MD'
 ---
@@ -211,6 +215,23 @@ mkplan_sc; sed -i 's|.ai/specs/s.md|.ai/specs/gone.md|' .ai/plans/p/00-index.md;
 run plan check .ai/plans/p
 check "missing spec exits 1" "$code" "1"
 contains "CRITERIA-SPEC" "$out" "missing spec names CRITERIA-SPEC"
+mkplan_sc; printf '# Task 1: one\n\n**Acceptance:** DEC-99\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "undefined DEC citation exits 1" "$code" "1"
+contains "CRITERIA-UNDEFINED" "$out" "undefined DEC names CRITERIA-UNDEFINED"
+
+mkplan_sc; printf '# Task 1: one\n\n**Acceptance:** US-99\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "undefined US citation exits 1" "$code" "1"
+contains "CRITERIA-UNDEFINED" "$out" "undefined US names CRITERIA-UNDEFINED"
+
+mkplan_sc; printf '# Task 1: one\n\n**Acceptance:** SC-1, SC-2, DEC-1\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "defined DEC citation exits 0" "$code" "0"
+
+mkplan_sc; printf '# Task 1: one\n\n**Acceptance:** SC-1, SC-2\n' > .ai/plans/p/01-one.md
+run plan check .ai/plans/p
+check "uncited DEC exits 0" "$code" "0"
 repo; mkdir -p .ai/plans/p
 { printf '%s\n' '---' 'issue: 0' 'stage: plan' '---' '# Plan' '**Detail level:** tests-full' '## Tasks' '| # | File | Deliverable | Depends on |' '|---|---|---|---|'; for n in $(seq -w 1 13); do echo "| $n | $n-t.md | t | none |"; printf '# T\n' > ".ai/plans/p/$n-t.md"; done; } > .ai/plans/p/00-index.md
 run plan check .ai/plans/p
