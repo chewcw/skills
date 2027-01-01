@@ -1822,8 +1822,7 @@ def cmd_approve_spec(args, dry) -> int:
         marker = f"{gates.APPROVE_MARK} rev={revision} spec={Path(path).name} sha256:{approve_hash} by={login} topic={topic} -->"
         marker_body = (
             marker + "\n"
-            f"Approved by {login}: topic {topic} rev {revision} sha256:{approve_hash}.\n"
-            f"Human approval for {Path(path).name} topic={topic} rev={revision} sha256:{approve_hash}; route to agent:plan."
+            f"Approved by {login}."
         )
         _post_comment(n, marker_body, gates.APPROVE_MARK, False)
     labels.apply_queue_label(n, "agent:plan", False, known_labels=snapshot["labels"])
