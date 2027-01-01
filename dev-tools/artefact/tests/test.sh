@@ -1099,12 +1099,23 @@ check "rendered slice passes check" "$code" "0"
 run format --kind intent-epic --target issue
 check "render epic exits 0" "$code" "0"
 printf '%s\n' "$out" > "$tmp/fmt-epic.md"
+check "epic headings in order" "$(grep '^## ' "$tmp/fmt-epic.md" | tr '\n' ';')" "## Intent;## Epic;## Slices;## Revisions;"
+contains '| Rev | Date | What changed | Why | Affected |' "$out" "epic render has intent revisions columns"
+contains '`intent/<slug>.md` at revision <N>' "$out" "epic render has short pointer seed"
+case "$out" in
+  *"**Pick up next**"*) bad "epic render has no Pick up next block" "found Pick up next" ;;
+  *) ok "epic render has no Pick up next block" ;;
+esac
+case "$out" in
+  *"**Intent file**"*) bad "epic render has no bold preamble" "found bold preamble" ;;
+  *) ok "epic render has no bold preamble" ;;
+esac
 run format --kind intent-epic --check "$tmp/fmt-epic.md"
 check "rendered epic passes check" "$code" "0"
-grep -v 'Slices' "$tmp/fmt-epic.md" > "$tmp/fmt-epic-drift.md"
+grep -v '^## Slices$' "$tmp/fmt-epic.md" > "$tmp/fmt-epic-drift.md"
 run format --kind intent-epic --check "$tmp/fmt-epic-drift.md"
-check "epic missing block exits 1" "$code" "1"
-contains "CONTAINS-MISSING" "$out" "epic drift names CONTAINS-MISSING"
+check "epic missing heading exits 1" "$code" "1"
+contains "SECTION-MISSING" "$out" "epic drift names SECTION-MISSING"
 
 # dev-tools/artefact/tests/test.sh
 repo
