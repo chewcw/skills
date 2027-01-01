@@ -59,6 +59,49 @@ def parse_frontmatter(text: str) -> tuple[dict, int]:
 
 _CRITERION_RE = re.compile(r"^SC-([0-9]+):\s+(.+?)\s+Proof:\s+(.+?)\s*$")
 _CRITERION_ID_RE = re.compile(r"^SC-([0-9]+):\s+(.+?)\s*$")
+_ITEM_SECTIONS = {
+    "User Stories": ("US", "USER-STORIES"),
+    "Implementation Decisions": ("DEC", "IMPLEMENTATION-DECISIONS"),
+    "Seams": ("SM", "SEAMS"),
+    "Testing Decisions": ("TD", "TESTING-DECISIONS"),
+}
+
+
+def _item_findings(display, lines, headings_present):
+    findings = []
+    for heading, (prefix, slug) in _ITEM_SECTIONS.items():
+        if heading not in headings_present:
+            continue
+        section_start = None
+        for idx, line in enumerate(lines):
+            if re.match(rf"##\s+{re.escape(heading)}\s*$", line):
+                section_start = idx
+                break
+        if section_start is None:
+            continue
+        seen = set()
+        found = 0
+        pattern = re.compile(rf"^{prefix}-([0-9]+):\s+")
+        for j in range(section_start + 1, len(lines)):
+            line = lines[j]
+            if re.match(r"##\s+", line):
+                break
+            stripped = line.strip()
+            if not stripped.startswith("- "):
+                continue
+            bullet = stripped[2:].strip()
+            m = pattern.match(bullet)
+            if not m:
+                findings.append(f"{display}:{j + 1}: {slug}-ID a {heading} bullet needs a {prefix} ID")
+                continue
+            found += 1
+            item_id = f"{prefix}-{m.group(1)}"
+            if item_id in seen:
+                findings.append(f"{display}:{j + 1}: {slug}-DUP duplicate {item_id}")
+            seen.add(item_id)
+        if found == 0:
+            findings.append(f"{display}:{section_start + 1}: {slug}-EMPTY the {heading} section holds no ID bullet")
+    return findings
 
 
 def parse_criteria(text: str) -> list[dict]:
@@ -272,6 +315,8 @@ def cmd_spec_check(args) -> int:
                     findings.append(f"{display}:{item['line']}: SUCCESS-CRITERIA-PROOF a manual Proof needs what was checked and where it is recorded")
             elif not item["command"]:
                 findings.append(f"{display}:{item['line']}: SUCCESS-CRITERIA-PROOF a criterion needs a Proof field with one exact command in backticks, or the manual form")
+
+    findings.extend(_item_findings(display, lines, headings_present))
 
     # placeholders outside fences
     fence = False

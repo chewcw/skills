@@ -596,6 +596,14 @@ for line in lines:
     out.append(line)
     if line.strip() == "## Success Criteria":
         out.append("- SC-1: demo claim. Proof: `true`")
+    if line.strip() == "## User Stories":
+        out.append("- US-1: demo story")
+    if line.strip() == "## Implementation Decisions":
+        out.append("- DEC-1: demo decision")
+    if line.strip() == "## Seams":
+        out.append("- SM-1: demo seam")
+    if line.strip() == "## Testing Decisions":
+        out.append("- TD-1: demo testing decision")
 p.write_text("\n".join(out) + "\n")
 PY
 }
@@ -748,6 +756,51 @@ repo; mkspec; rewrite_sc "- SC-1: demo claim. Proof: manual"
 run spec check .ai/specs/demo.md
 check "empty manual Proof exits 1" "$code" "1"
 contains "SUCCESS-CRITERIA-PROOF" "$out" "empty manual names SUCCESS-CRITERIA-PROOF"
+cat > /tmp/rewrite_section.py <<'PY'
+import sys
+from pathlib import Path
+heading, body = sys.argv[1], sys.argv[2]
+p = Path(".ai/specs/demo.md")
+lines = p.read_text().splitlines()
+out = []
+i = 0
+while i < len(lines):
+    out.append(lines[i])
+    if lines[i].strip() == f"## {heading}":
+        i += 1
+        while i < len(lines) and not lines[i].startswith("## "):
+            i += 1
+        if body:
+            out.append(body)
+        continue
+    i += 1
+p.write_text("\n".join(out) + "\n")
+PY
+rewrite_section() { python3 /tmp/rewrite_section.py "$1" "$2"; }
+
+repo; mkspec
+run spec check .ai/specs/demo.md
+check "spec with unique item IDs exits 0" "$code" "0"
+
+repo; mkspec; rewrite_section "User Stories" "- a story with no ID"
+run spec check .ai/specs/demo.md
+check "story bullet with no ID exits 1" "$code" "1"
+contains "USER-STORIES-ID" "$out" "no US ID names USER-STORIES-ID"
+
+repo; mkspec; rewrite_section "Implementation Decisions" "- DEC-1: one decision"$'\n'"- DEC-1: a second decision"
+run spec check .ai/specs/demo.md
+check "duplicate DEC ID exits 1" "$code" "1"
+contains "IMPLEMENTATION-DECISIONS-DUP" "$out" "duplicate DEC names IMPLEMENTATION-DECISIONS-DUP"
+
+repo; mkspec; rewrite_section "Seams" ""
+run spec check .ai/specs/demo.md
+check "seams section with no bullet exits 1" "$code" "1"
+contains "SEAMS-EMPTY" "$out" "empty seams names SEAMS-EMPTY"
+
+repo; mkspec; rewrite_section "Testing Decisions" "- a testing decision with no ID"$'\n'"- TD-2: a real one"
+run spec check .ai/specs/demo.md
+check "TD bullet with no ID exits 1" "$code" "1"
+contains "TESTING-DECISIONS-ID" "$out" "no TD ID names TESTING-DECISIONS-ID"
 
 repo; mkspec
 run spec check .ai/specs/demo.md
