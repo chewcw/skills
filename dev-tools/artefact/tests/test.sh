@@ -1538,5 +1538,18 @@ else:
   fi
 done
 
+echo "approved is an optional spec field"
+repo
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-appr.md"
+awk '/^touches:/{print; print "approved: chew-test"; next}1' "$tmp/fmt-appr.md" > "$tmp/fmt-appr-field.md"
+run format --kind spec --check "$tmp/fmt-appr-field.md"
+check "spec with approved passes check" "$code" "0"
+check "no findings for approved" "$out" ""
+awk '/^touches:/{print; print "approvedd: chew-test"; next}1' "$tmp/fmt-appr.md" > "$tmp/fmt-appr-bogus.md"
+run format --kind spec --check "$tmp/fmt-appr-bogus.md"
+check "unknown lookalike field exits 1" "$code" "1"
+contains "FIELD-UNKNOWN approvedd" "$out" "unknown lookalike names FIELD-UNKNOWN"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

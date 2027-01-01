@@ -20,7 +20,7 @@ _RETRO_FIELDS = [("proposals", "[]")]
 KINDS = {
     "spec:file": {"fields": _SPEC_FIELDS, "headings": list(_REQUIRED_SECTIONS),
                   "tables": _SPEC_TABLES, "seeds": _SPEC_SEEDS, "preamble": "",
-                  "optional_fields": ["intent", "spec_in", "superseded-by"]},
+                  "optional_fields": ["intent", "spec_in", "superseded-by", "approved"]},
     "spec:issue": {"fields": [], "headings": list(_REQUIRED_SECTIONS),
                    "tables": _SPEC_TABLES, "seeds": _SPEC_SEEDS, "preamble": "<!-- spec: <topic> -->"},
     "intent:file": {"fields": [("slug", "<slug>"), ("revision", "1"), ("updated", "YYYY-MM-DD"), ("epic", "0"), ("triage", "done")],
