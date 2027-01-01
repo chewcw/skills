@@ -164,6 +164,25 @@ def findings():
             continue
         if int(issue) not in open_numbers:
             continue
+        if int(issue) not in at_plan and int(issue) not in at_build:
+            continue
+        if not gates.gate_passed(path):
+            continue
+        field = artefacts.frontmatter_field(path, "approved")
+        if commands.approval_state(path, int(issue))[0]:
+            marker_login = commands.approval_login(int(issue))
+            if not field:
+                out.append(("V20", issue, f"spec {path} has a valid approval by {marker_login} but no approved field; fix: work-queue approve-spec --issue {issue} --spec {artefacts.display_artefact(path)}"))
+            elif marker_login and field != marker_login:
+                out.append(("V20", issue, f"spec {path} approved field names {field} but the tracker approval names {marker_login}; fix: work-queue approve-spec --issue {issue} --spec {artefacts.display_artefact(path)}"))
+        elif field:
+            out.append(("V20", issue, f"spec {path} approved field names {field} but tracker approval is missing or invalid; fix: work-queue reconcile"))
+
+    for issue, path, status in artefacts.spec_index():
+        if status != "ready":
+            continue
+        if int(issue) not in open_numbers:
+            continue
         if not gates.gate_passed(path):
             recorded = artefacts.frontmatter_field(path, "gate")
             if recorded.startswith("failed"):

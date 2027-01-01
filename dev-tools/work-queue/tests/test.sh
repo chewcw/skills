@@ -110,6 +110,7 @@ for i in d["issues"]:
         marker = f"<!-- approve: rev={revision} spec={Path(spec_path).name} sha256:{sha} by=chew-test topic={topic} -->"
         d["next_comment"] = d.get("next_comment", 0) + 1
         i.setdefault("comments", []).append({"id": d["next_comment"], "body": marker + "\nApproved.\nHuman approval.", "author": "chew-test"})
+        artefacts.set_frontmatter_fields(spec_path, {"approved": "chew-test"})
 json.dump(d, open(state_path, "w"), indent=1)
 PY
 }
@@ -2702,6 +2703,8 @@ out=$("$queue" reconcile 2>&1); check "reconcile exits 0" "$?" "0"
 has "agent:plan" "$(labels_of_issue 2)" "the rung stayed"
 contains "spec file recovered" "$out" "the comment names the recovery"
 check "a file exists again" "$(ls .ai/specs/*.md | wc -l | tr -d ' ')" "1"
+recovered=$(ls .ai/specs/*.md)
+awk 'NR>1 && /^---$/{print "approved: chew-test"} {print}' "$recovered" > "$tmp/recovered.tmp" && cp "$tmp/recovered.tmp" "$recovered"
 check "verify is clean" "$("$queue" verify >/dev/null 2>&1; echo $?)" "0"
 
 echo "T66b nothing recoverable still parks for a human"
@@ -2883,8 +2886,8 @@ marker_on 2 '<!-- spec: dry -->
 
 ## Problem Statement
 x'
-cp .ai/specs/dry.md "$tmp/dry-before.md"
 approval_on 2 .ai/specs/dry.md
+cp .ai/specs/dry.md "$tmp/dry-before.md"
 "$queue" move --issue 2 --to agent:plan --spec .ai/specs/dry.md --dry-run >/dev/null 2>&1
 check "dry move exits 0" "$?" "0"
 cmp -s .ai/specs/dry.md "$tmp/dry-before.md" && ok "dry move left the spec file" || bad "dry move left the spec file"
@@ -5116,6 +5119,7 @@ x
 x
 '
 approval_on 2 .ai/specs/backfill.md
+grep -v '^approved:' .ai/specs/backfill.md > "$tmp/backfill.tmp" && cp "$tmp/backfill.tmp" .ai/specs/backfill.md
 jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
 bcount() { jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- approve:"))] | length' "$FAKEGH_STATE"; }
 check "seeded approval has no field yet" "$(grep -c '^approved:' .ai/specs/backfill.md)" "0"
@@ -5136,6 +5140,7 @@ check "still one marker" "$(bcount)" "1"
 
 echo "reject removes the approved field"
 revise_fixture
+grep -v '^approved:' .ai/specs/two.md > "$tmp/two.noapproved" && cp "$tmp/two.noapproved" .ai/specs/two.md
 awk 'NR>1 && /^---$/{print "approved: chew-test"} {print}' .ai/specs/two.md > "$tmp/two.approved" && cp "$tmp/two.approved" .ai/specs/two.md
 check "fixture spec carries the field" "$(grep -c '^approved: chew-test$' .ai/specs/two.md)" "1"
 out=$("$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" 2>&1); check "revise exits 0" "$?" "0"
@@ -5143,6 +5148,46 @@ check "field removed by reject" "$(grep -c '^approved:' .ai/specs/two.md)" "0"
 check "status became draft" "$(grep -c '^status: draft$' .ai/specs/two.md)" "1"
 out=$("$queue" revise-spec --issue 2 --spec .ai/specs/two.md --reason "the input moved" 2>&1); check "reject retry exits 0" "$?" "0"
 check "field stays removed on retry" "$(grep -c '^approved:' .ai/specs/two.md)" "0"
+
+echo "verify reports an approved field mismatch"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: vfield\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/vfield.md
+marker_on 2 '<!-- spec: vfield -->
+
+
+## Problem Statement
+x
+
+## Success Criteria
+x
+'
+approval_on 2 .ai/specs/vfield.md
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+case "$("$queue" verify 2>&1)" in *"V20 #2"*) bad "matching field gives no V20" "" ;; *) ok "matching field gives no V20" ;; esac
+grep -v '^approved:' .ai/specs/vfield.md > "$tmp/vfield.tmp" && cp "$tmp/vfield.tmp" .ai/specs/vfield.md
+out=$("$queue" verify 2>&1); contains "V20 #2" "$out" "missing field reported"
+contains "no approved field" "$out" "missing field named"
+contains "fix: work-queue approve-spec --issue 2 --spec .ai/specs/vfield.md" "$out" "missing field names its fix"
+sed -i 's/^gate: passed$/gate: passed\napproved: someone-else/' .ai/specs/vfield.md
+out=$("$queue" verify 2>&1); contains "V20 #2" "$out" "wrong login reported"
+contains "approved field names someone-else" "$out" "wrong login named"
+
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: vfalse\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/vfalse.md
+marker_on 2 '<!-- spec: vfalse -->
+
+
+## Problem Statement
+x
+
+## Success Criteria
+x
+'
+awk 'NR>1 && /^---$/{print "approved: chew-test"} {print}' .ai/specs/vfalse.md > "$tmp/vfalse.tmp" && cp "$tmp/vfalse.tmp" .ai/specs/vfalse.md
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" verify 2>&1); contains "V20 #2" "$out" "false field reported"
+contains "approved field names chew-test but tracker approval is missing or invalid" "$out" "false field named"
+contains "fix: work-queue reconcile" "$out" "false field names its fix"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
