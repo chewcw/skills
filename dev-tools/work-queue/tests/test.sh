@@ -5188,6 +5188,13 @@ jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"]' "$FAKEG
 out=$("$queue" verify 2>&1); contains "V20 #2" "$out" "false field reported"
 contains "approved field names chew-test but tracker approval is missing or invalid" "$out" "false field named"
 contains "fix: work-queue reconcile" "$out" "false field names its fix"
+jq '.issues[1].labels = ["agent:build","kind:feature","priority:normal"]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" verify 2>&1); contains "fix: remove the approved field from .ai/specs/vfalse.md by hand" "$out" "false field at build names manual removal"
+hasnt "fix: work-queue reconcile" "$out" "false field at build does not name reconcile"
+jq '.issues[1].labels = ["agent:plan","kind:feature","priority:normal"] | .issues[1].blocked_by = [3]' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" verify 2>&1); contains "fix: remove the approved field" "$out" "blocked false field names manual removal"
+jq '.issues[1].labels = ["agent:plan"] | .issues[1].blocked_by = []' "$FAKEGH_STATE" > "$tmp/state.edit" && cp "$tmp/state.edit" "$FAKEGH_STATE"
+out=$("$queue" verify 2>&1); contains "fix: remove the approved field" "$out" "kind-less false field names manual removal"
 
 echo "reconcile clears the approved field only on demote"
 newrepo; seed; "$queue" init >/dev/null

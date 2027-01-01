@@ -159,6 +159,7 @@ def findings():
         if not commands.approval_state(path, int(issue))[0]:
             out.append(("V19", issue, f"spec {path} is ready at agent:plan or agent:build with no valid approval"))
 
+    label_text_by_number = {i["number"]: " ".join(_names(i)) for i in all_issues}
     for issue, path, status in artefacts.spec_index():
         if status != "ready":
             continue
@@ -176,7 +177,15 @@ def findings():
             elif marker_login and field != marker_login:
                 out.append(("V20", issue, f"spec {path} approved field names {field} but the tracker approval names {marker_login}; fix: work-queue approve-spec --issue {issue} --spec {artefacts.display_artefact(path)}"))
         elif field:
-            out.append(("V20", issue, f"spec {path} approved field names {field} but tracker approval is missing or invalid; fix: work-queue reconcile"))
+            snapshot_labels = label_text_by_number.get(int(issue), "")
+            can_reconcile = (
+                int(issue) not in at_build
+                and not gates.open_blockers(int(issue))
+                and labels.kind_in(snapshot_labels)
+                and labels.priority_in(snapshot_labels)
+            )
+            fix = "work-queue reconcile" if can_reconcile else f"remove the approved field from {path} by hand"
+            out.append(("V20", issue, f"spec {path} approved field names {field} but tracker approval is missing or invalid; fix: {fix}"))
 
     for issue, path, status in artefacts.spec_index():
         if status != "ready":
