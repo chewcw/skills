@@ -5255,6 +5255,14 @@ cmp -s "$tmp/hash-before.md" .ai/specs/hashcheck.md; check "hash run wrote no fi
 check "hash run posted no comment" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
 out=$("$queue" approval-hash --issue 3 --spec .ai/specs/hashcheck.md 2>&1); check "wrong issue exits 1" "$?" "1"
 contains "names issue 2, not #3" "$out" "wrong issue named"
+cp .ai/specs/hashcheck.md outside.md
+out=$("$queue" approval-hash --issue 2 --spec outside.md 2>&1); check "outside spec exits 1" "$?" "1"
+contains "outside the specs directory" "$out" "outside spec named"
+out=$("$queue" approval-hash --issue 2 --spec outside.md --outside-reason "test fixture" 2>&1); contains "sha256:" "$out" "outside reason honoured"
+printf -- '---\ntopic: bighash\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/bighash.md
+head -c 70000 /dev/zero | tr '\0' 'x' >> .ai/specs/bighash.md
+out=$("$queue" approval-hash --issue 2 --spec .ai/specs/bighash.md 2>&1); check "oversize hash exits 1" "$?" "1"
+contains "65536" "$out" "oversize limit named"
 printf -- '---\ntopic: hashcheck\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/hashcheck.md
 marker_on 2 '<!-- spec: hashcheck -->
 
