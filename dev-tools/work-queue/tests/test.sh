@@ -5216,5 +5216,33 @@ jq '.issues[1].labels = ["agent:spec","kind:feature","priority:normal"]' "$FAKEG
 has "agent:plan" "$(labels_of_issue 2)" "valid approval routes to plan"
 check "valid path keeps one field" "$(grep -c '^approved: chew-test$' .ai/specs/reconclear.md)" "1"
 
+echo "approval-hash prints the marker hash and writes nothing"
+newrepo; seed; "$queue" init >/dev/null
+printf -- '---\ntopic: hashcheck\nstatus: ready\ngate: passed\nissue: 2\nrevision: 1\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/hashcheck.md
+cp .ai/specs/hashcheck.md "$tmp/hash-before.md"
+out=$("$queue" approval-hash --issue 2 --spec .ai/specs/hashcheck.md 2>&1); check "unpublished hash exits 0" "$?" "0"
+check "hash line length" "${#out}" "71"
+case "$out" in sha256:*) ok "hash prefix" ;; *) bad "hash prefix" "$out" ;; esac
+cmp -s "$tmp/hash-before.md" .ai/specs/hashcheck.md; check "hash run wrote no file" "$?" "0"
+check "hash run posted no comment" "$(jq -r '.issues[] | select(.number==2) | .comments | length' "$FAKEGH_STATE")" "0"
+out=$("$queue" approval-hash --issue 3 --spec .ai/specs/hashcheck.md 2>&1); check "wrong issue exits 1" "$?" "1"
+contains "names issue 2, not #3" "$out" "wrong issue named"
+printf -- '---\ntopic: hashcheck\nstatus: ready\ngate: passed\nissue: 2\nspec_in: comment\nrevision: 1\n---\n\n## Problem Statement\nx\n\n## Success Criteria\nx\n' > .ai/specs/hashcheck.md
+marker_on 2 '<!-- spec: hashcheck -->
+
+
+## Problem Statement
+x
+
+## Success Criteria
+x
+'
+"$queue" move --issue 2 --to human:approve --reason "test approval" >/dev/null 2>&1
+before=$("$queue" approval-hash --issue 2 --spec .ai/specs/hashcheck.md)
+"$queue" approve-spec --issue 2 --spec .ai/specs/hashcheck.md >/dev/null 2>&1
+marker_hash=$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.body | startswith("<!-- approve:"))] | last | .body' "$FAKEGH_STATE" | grep -o 'sha256:[0-9a-f]*' | head -n 1)
+check "printed hash equals marker hash" "$before" "$marker_hash"
+out=$("$queue" --help 2>&1); contains "approval-hash --issue N --spec F" "$out" "help lists approval-hash"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
