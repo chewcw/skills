@@ -8,24 +8,23 @@ compatibility: Requires work-queue and ai-path via uvx. Run with uvx --from chew
 
 ## Defaults
 
-Every question here names one default, marked `[default]` on one option.
-Silence takes it. So does a run with no human present.
+Every question here names one `[default]` option.
+Silence takes it, as does a run with no human present.
 Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-`test-driven-development` owns how a single test is written: the red run, the
-green run, the refactor. It does not ask **which behaviours get a test at all**,
-or **at what level**, or **whether the suite would notice a bug**. That is this
-skill, and it runs before the first test is written.
+`test-driven-development` owns how one test is written: red, green,
+refactor. It does not ask **which behaviours get a test at all**,
+or **at what level**, or **whether the suite would notice a bug**. That is
+this skill, run before the first test.
 
-The output is short: a level per behaviour, the criteria that no test can reach,
-and one mutation decision. It fits in the plan task file, and it is the thing
-`executing-plans` reads.
+The output is short: a level per behaviour, criteria no test can reach, and
+one mutation decision. It fits in the plan task file for `executing-plans`.
 
 ## Entry gate
 
-- If the chat has no acceptance criteria, no spec section, and no plan task ref, stop. Name the missing criteria and ask nothing else. Do not move on until you get it. Default: stop. End the run.
+- If the chat has no acceptance criteria, spec section, or plan task ref, stop. Name the missing criteria and ask nothing else. Do not move on until you get it. Default: stop. End the run.
 
 One criteria source takes no ask. State the took line with its evidence.
 Derived criteria in a plan index count as a criteria source.
@@ -36,15 +35,15 @@ Derived criteria in a plan index count as a criteria source.
 - A spec or plan task is about to be implemented, and its acceptance criteria
   have no stated test level.
 - A suite is green and someone does not believe it.
-- **An agent wrote most of the tests.** This is the strongest trigger. An agent
-  raises coverage cheaply with shallow assertions. Only the mutation score drops when
+- **An agent wrote most of the tests.** This is the strongest trigger. Agents
+  raise coverage cheaply with shallow assertions. Only the mutation score drops when
   an assertion is deleted. See `references/mutation-testing.md`.
 - A bug reached production past a green suite. The post-mortem question is
   "which test should have caught it", and this skill answers it.
 - Someone proposes a coverage target as the quality gate.
 
 Skip it for a one-line change with an obvious assertion. Say so and move on: a
-plan for a typo fix is the overhead this skill exists to prevent.
+plan for a typo fix is overhead prevented.
 
 ## Step 1 — One level per behaviour
 
@@ -60,22 +59,22 @@ gets a test. The ones that do not are Step 2.
 | **None, not worth testing** | the behaviour is trivial or already covered by the language | say which, do not leave it blank |
 
 The rule that decides most cases: **test at the lowest level that can fail for
-the right reason.** A unit test that mocks the thing the bug would be in is the
-mock proving itself. If the risk is the seam, the test has to cross the seam.
+the right reason.** A unit test that mocks where the bug would be proves only
+the mock. If the risk is the seam, the test must cross it.
 
 ## Step 2 — The criteria no test can reach
 
 List them explicitly. Silence reads as coverage.
 
 - **Visual or layout** — needs a screenshot diff or a human. Choose one, name it.
-- **Performance** — needs a benchmark with a budget, not an assertion. If the
+- **Performance** — needs a budgeted benchmark, not an assertion. If the
   criterion is "under 200ms", that is a benchmark, and this skill says so.
 - **Concurrency or ordering** — needs a deterministic harness or it is a flake.
-  If there is none, the criterion is untested and that is a finding.
+  If there is none, the criterion is untested, a finding.
 - **A non-functional requirement** ("accessible", "secure", "observable") —
   belongs to `security-review` or a dedicated audit, not to a unit test.
-- **A one-off data correction** — verified by the query you ran and its output,
-  recorded, not by a test that would have to recreate production state.
+- **A one-off data correction** — verified by the query you ran, recorded,
+  not by a test recreating production state.
 
 Each one gets a line: criterion, why no test, what checks it instead.
 
@@ -83,8 +82,8 @@ Each one gets a line: criterion, why no test, what checks it instead.
 
 Mutation testing asks the question coverage cannot: **would the suite notice if
 the behaviour were wrong?** Coverage counts lines that ran. Delete an assertion
-and coverage does not move. The mutation score drops. That property is why it
-matters most here, in a repo where agents write both the code and the tests.
+and coverage does not move. The mutation score drops. That property matters
+most where agents write code and tests.
 
 Write one of these four, with the reason:
 
@@ -95,12 +94,12 @@ Write one of these four, with the reason:
 | **Off** | glue, config, generated code, UI layout, or a suite under 50% line coverage — a mutant run there measures nothing |
 | **Off, no tool** | no mutation runner for this stack. Say so once rather than pretending |
 
-If it is on, scope it: **diff-aware only**, on the changed files, and treat a
-surviving mutant as a failure to triage rather than a warning to ignore.
+If on, scope it: **diff-aware only**, on changed files, and treat a surviving
+mutant as a failure to triage, not a warning to ignore.
 
-Thresholds, tools per language, and the equivalent-mutant problem are in
+Thresholds, per-language tools, and equivalent mutants are in
 `references/mutation-testing.md`. Read it before the first run, not after a
-surviving mutant has confused someone.
+surviving mutant confuses someone.
 
 ## Step 4 — Write it where the executor reads it
 
@@ -118,8 +117,8 @@ Into the plan task file, or the spec's testing section, in this shape:
 **Suite before starting:** <command> — <current result>
 ```
 
-The last line matters: a mutation run or a coverage question on an unknown
-baseline produces an argument instead of a number.
+The last line matters: mutation or coverage questions on an unknown baseline
+produce an argument, not a number.
 
 ## Rules that keep this honest
 
