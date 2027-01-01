@@ -967,9 +967,19 @@ def _never_entries(text):
         if re.match(r"##\s+", stripped):
             in_scope = stripped == "## Out of Scope"
             continue
-        if not in_scope or not stripped.startswith("- never:"):
+        if not in_scope:
             continue
-        rest = stripped[len("- never:"):]
+        bullet = stripped[2:] if stripped.startswith("- ") else ""
+        id_match = re.match(r"OOS-[0-9]+:\s+", bullet)
+        if id_match:
+            bullet = bullet[id_match.end():].strip()
+            if not bullet.startswith("never:"):
+                continue
+        elif bullet.startswith("never:"):
+            errors.die(f"malformed never: bullet at line {lineno}: needs 'OOS-<n>: never: <concept> — <reason>' with both sides filled")
+        else:
+            continue
+        rest = bullet[len("never:"):]
         concept, sep, reason = rest.partition(" — ")
         concept = concept.strip()
         reason = reason.strip()
