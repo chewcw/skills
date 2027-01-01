@@ -5244,5 +5244,12 @@ marker_hash=$(jq -r '.issues[] | select(.number==2) | [.comments[] | select(.bod
 check "printed hash equals marker hash" "$before" "$marker_hash"
 out=$("$queue" --help 2>&1); contains "approval-hash --issue N --spec F" "$out" "help lists approval-hash"
 
+echo "docs name the approved field and approval-hash"
+ref=$("$queue" docs)
+contains "approved: <login>" "$ref" "pipeline contract names the approved field"
+contains "approval-hash" "$ref" "pipeline doc names approval-hash"
+readme=$(cat "$here/../README.md")
+contains "work-queue approval-hash --issue N --spec F" "$readme" "README usage lists approval-hash"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

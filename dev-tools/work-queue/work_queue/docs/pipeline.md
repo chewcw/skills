@@ -169,7 +169,7 @@ An edge between two issues goes through it as well:
   refuses when that issue already has a spec file, so one issue keeps one recovered file.
 - **Where the spec lives.** `publish-spec` posts or places the marked spec and completes the route in the same command. `--new` puts the spec in the issue body and `--issue` posts it as a comment. `move --to agent:plan` accepts either form.
 - publish-spec publishes a ready spec, records issue: and spec_in:, posts the triage marker, moves to human:approve, and appends the close-out line.
-- approve-spec records the approval marker on the issue and moves it to agent:plan. `move` and `claim` at `agent:plan` refuse without a valid approval marker.
+- approve-spec records the approval marker on the issue and moves it to agent:plan. `move` and `claim` at `agent:plan` refuse without a valid approval marker. The visible approval text is one line naming the approver. A successful approve also writes `approved: <login>` into the spec frontmatter. `approval-hash` prints the hash `approve-spec` will place in the marker and writes nothing.
 - sync-spec rewrites the issue body from a body-published spec file. For a comment-published spec it posts one new marked comment when the newest marked comment differs. It changes no label or rung. A matching shape is a no-op success.
 - verify-spec-sync --spec F [--outside-reason TEXT] hashes the local spec against the published text. It prints both SHA-256 hashes and exits 0 only when they match. It exits 1 on drift, on an unpublished spec, and on a missing marker. It writes nothing. A drift refusal names sync-spec as the fix.
 - verify-slice --issue N --spec F --plan <dir>/00-index.md --branch B [--base REF] [--outside-reason TEXT] aggregates slice acceptance. It runs marker, seal, bump, sync-clean, and slice-commits predicates. It prints one pass or fail line per predicate and exits 0 only when all five pass. It writes nothing. An unreadable tracker read exits 2.
@@ -193,7 +193,7 @@ The label is a cache of the artefacts. `verify` reads these fields, so both skil
 
 | File | Fields |
 |---|---|
-| `.ai/specs/*.md` | `topic`, `status: ready`, `gate: passed`, `issue: <n>`, `intent: <slug>@<rev>` when an intent file exists |
+| `.ai/specs/*.md` | `topic`, `status: ready`, `gate: passed`, `issue: <n>`, `intent: <slug>@<rev>` when an intent file exists, `approved: <login>` when the tracker approval marker is valid |
 | `.ai/plans/*/00-index.md` | `issue: <n>`, `spec: <topic>` and `intent: <slug>@<rev>` when the upstream artefacts exist |
 
 Missing or wrong frontmatter is not a style issue: `verify` reports V3/V4 and `reconcile` demotes the issue to `human:triage`, naming what it could not find.
