@@ -12,7 +12,7 @@ sizing belongs to later planning, and a number in the pack reads as if it were a
 ```bash
 python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.1                    # findings, exit 1 on any
 python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.1 --emit             # findings + pack.json
-python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.1 --seal --seal-root  # refuse if findings, else seal
+python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.1 --seal --seal-root <plan-pack-dir>/<dir>  # refuse if findings, else seal
 python3 scripts/test_validate.py                                          # 141 checks
 ```
 
@@ -92,6 +92,38 @@ and a token claimed twice in the seven documents is `DUPLICATE_ID`.
 | `ROLLBACK_UNDECLARED` | `04 § Release and rollback` names no reversal | say how the change is taken out, even when the answer is that it cannot be |
 | `DIAGRAM_MISSING` | a section whose parts have arrows has no picture. The bar is two or more components in `03 § Context`, or a scenario that crosses a boundary in `03 § Runtime`. It also covers two or more environments in `03 § Deployment`, two or more named parties in `03 § Auth`, and two or more steps in `04 § Flows`. It also covers two or more states in `04 § States`, and two or more dependent packages in `05 § Sequence` | add a mermaid block, or state in one line that the shape carries nothing a picture adds |
 | `DIAGRAM_DRIFT` | the picture and the prose disagree, in either direction. Examples are a component or package missing from the block, and a `WP-` in the block that no row holds. Another is a box, participant, or state the document's prose never names | redraw from the record, and name every drawn thing in the text |
+| `UNREADABLE_DOC` | a document is not valid UTF-8 | rewrite the file as UTF-8 |
+| `SEAL_INSIDE_FOLDER` | a seal file sits inside a version folder | move the seal to the initiative root as `<version>.sha256` |
+| `SEAL_ROOT_REQUIRED` | `--seal` was given without `--seal-root <initiative-root>` | pass the initiative root beside the version folder |
+| `SEALED_WITH_FINDINGS` | sealing was refused because findings stand | fix the findings, then seal again |
+| `FORCE_REJECTED` | a force flag asked the gate to seal past findings | fix the findings. There is no override |
+| `CURRENT_MISSING` | the highest sealed version has no `CURRENT` at the initiative root | seal the version, which writes `CURRENT` |
+| `CURRENT_MISMATCH` | `CURRENT` is unparseable, names a missing folder, or its seal digest differs from the root seal | rewrite `CURRENT` from the root seal for that version |
+| `STALE_CURRENT` | `CURRENT` names an older sealed version than the folder being checked | point `CURRENT` at the newest sealed version |
+| `VERSION_MISMATCH` | the frontmatter `version` differs from the version folder name | set `version` to match the folder |
+| `STATUS_UNKNOWN` | `status` is not `draft`, `ready`, or `handed-off` | set one of the three statuses in `00-index.md` |
+| `VERSION_UNSEALED` | a version folder older than the newest sealed version has no root seal | seal it, or delete the stale draft folder |
+| `CHANGELOG_MISSING` | more than one sealed version exists and `CHANGELOG.md` is absent at the initiative root | write the changelog for the newest sealed version |
+| `CHANGELOG_DIFF_MISSING` | more than one sealed version exists and `CHANGELOG.diff` is absent at the initiative root | write the mechanical diff between the last two sealed versions |
+| `CHANGELOG_DIFF_STALE` | `CHANGELOG.diff` does not name both the previous and current sealed version folders | regenerate the diff so both folder names appear |
+| `HANDOFF_NOT_SEALED` | handoff was asked of a pack that is not handed-off or has no root seal | set `status: handed-off`, seal at the root, then hand off |
+| `PROVENANCE_MISSING` | a provenance frontmatter field is absent | add `roadmap`, `release`, `roadmap_revision`, `source_artifacts`, and in handoff `id_map` |
+| `PROVENANCE_MISMATCH` | a source artifact hash differs, or the roadmap slug, revision, release heading, or a mapped source token does not resolve | fix the header or the artifact, then rerun handoff |
+| `SOURCE_ARTIFACTS_UNSTRUCTURED` | `source_artifacts` is not a list of entries with `path` and `sha256` | list each artifact with its path and hash |
+| `RULE_VERSION_MISSING` | the pack records no `rules_version` | set `rules_version: 1` in the frontmatter |
+| `RULE_VERSION_MISMATCH` | the recorded `rules_version` differs from the rules named at handoff | reseal under the current rules in a new version |
+| `SEALED_UNDER_OLD_RULES` | the pack was sealed under missing or older rules than handoff requires | open a new version under the current rules and seal it |
+| `UNTRACED_REQUIREMENT` | an `R#` in `02` has no `id_map` target | add an `id_map` entry, or declare the requirement new with source `new` |
+| `PACK_RECORD_MISSING_REGISTER` | a Delegated, Open, or Assumptions table lacks the Status, Superseded by, or Reopened by column | add the three lifecycle columns to that table |
+| `PACK_RESOLVED_ITEM_ACTIVE` | a register row carries a resolved status but stays in an active table | move the resolved row out of the active register |
+| `PACK_SUPERSESSION_DANGLING` | a Superseded by or Reopened by token resolves in no register | point the token at a real `D#`, `O#`, or `A#`, or clear the cell |
+| `PHASE_MEMBERSHIP` | a phase `Includes` cell names a work package whose `Phase` cell differs | fix the `Phase` cell or delete the package from `Includes` |
+| `WP_OVERSIZE` | a work package holds more than one item in Produces, Acceptance, Owner, or Spec at handoff fit | slice the package so each fit cell holds one item |
+| `TRACKER_OLD_VERSION_OPEN` | an open tracker issue carries a pack marker for an older version | close or update the old issue before handoff or resume |
+| `TRACKER_AMBIGUOUS_OPEN` | several open issues claim one epic or story, or an open pack marker carries no slug and version | keep one open match and give every marker its slug and version |
+| `MULTIPLE_INITIATIVES` | resume found more than one pack initiative in the project | choose one initiative and delete the others |
+| `NO_INITIATIVE` | resume found no pack initiative in the project | create the pack initiative, or run resume inside the right project |
+| `UNSEALED_DRAFT_VERSION` | a version folder has no root seal at resume | seal the draft version, or keep working on it as a draft |
 
 `WP_MISSING_FIELD` on `Acceptance` is the one most often waived and the one that costs most. A work package nobody can accept never finishes.
 
@@ -189,7 +221,7 @@ If any `O#` blocks a phase-1 work package, the readiness question is not asked. 
 
 ```bash
 cd <plan-pack-dir>/<dir>
-python3 .../validate_pack.py v1.0 --seal --seal-root
+python3 .../validate_pack.py v1.0 --seal --seal-root <plan-pack-dir>/<dir>
 ```
 
 The seal covers the numbered documents of one version folder, and it is written **at the initiative root**, not inside the folder. Paths inside it are relative to the root, so the whole check is one command from the initiative folder:
@@ -202,7 +234,7 @@ cd <plan-pack-dir>/<dir> && sha256sum -c v1.1.sha256 --quiet && echo verified
 
 **Why the seal sits at the root.** A sealed folder that is copied to start the next version carries its own seal with it. Every hash still matches. So a folder that was never approved reads as validly sealed. With the seal one level up, a copy has no seal by construction.
 
-**Why there is no path argument.** A seal can live beside the folder or inside it, and both places can be verified. `--seal-root` picks between them, and nothing else is configurable. A seal at the root names its version (`v1.1/00-index.md`). A seal inside the folder uses bare names. Copying `v1.0.sha256` to `v1.1.sha256` therefore fails as `SEAL_MISMATCH` instead of silently attesting the wrong files.
+**Why the seal lives only at the root.** `--seal-root` must name the initiative root beside the version folder. Nothing else is configurable. A root seal names its version (`v1.1/00-index.md`). Copying `v1.0.sha256` to `v1.1.sha256` therefore fails as `SEAL_MISMATCH` instead of silently attesting the wrong files. A seal inside a folder is `SEAL_INSIDE_FOLDER`, because a copied folder would carry it with the text.
 
 Set `version` and `status: handed-off` in `00-index.md` **before** sealing, or the seal covers a stale header.
 

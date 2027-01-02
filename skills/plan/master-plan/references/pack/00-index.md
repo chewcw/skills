@@ -4,7 +4,7 @@ Render the pack index skeleton with `uvx --from chewcw-artefact@latest artefact 
 
 ## Frontmatter and title
 
-Set pack, title, status, version, date, requester, tech_lead, source_artifacts, and questions_asked.
+Set pack, title, status, version, date, requester, tech_lead, source_artifacts, questions_asked, roadmap, release, roadmap_revision, rules_version, and id_map.
 Write the summary in three sentences.
 State what this pack is and what it is not.
 

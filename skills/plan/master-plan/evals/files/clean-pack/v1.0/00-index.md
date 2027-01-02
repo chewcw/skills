@@ -6,8 +6,31 @@ version: 1.0
 date: 2026-11-25
 requester: Dana Reyes
 tech_lead: Sam Okafor
+roadmap: payload
+release: REL-1
+roadmap_revision: 1
+rules_version: 1
 source_artifacts:
-  - PRD v3 sections 2 and 5
+  - path: source-prd.md
+    sha256: 727cc9e707c7fc34b94bae1edffa8307d19ff78a3c189dc4a110b0016285345b
+    kind: prd
+id_map:
+  - source: RQ-01
+    target: R1
+  - source: RQ-02
+    target: R2
+  - source: RQ-03
+    target: R3
+  - source: RQ-04
+    target: R4
+  - source: RQ-05
+    target: R5
+  - source: RQ-06
+    target: R20
+  - source: RQ-07
+    target: R21
+  - source: RQ-08
+    target: R22
 questions_asked: 6
 ---
 

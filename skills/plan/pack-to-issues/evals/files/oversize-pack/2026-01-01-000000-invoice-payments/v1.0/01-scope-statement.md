@@ -50,10 +50,10 @@ headcount is not one: the builder plans its own delivery.
 
 ## Assumptions
 
-| ID | Assumption | If wrong | Lands in |
+| ID | Assumption | If wrong | Lands in | Status | Superseded by | Reopened by |
 |---|---|---|---|
-| A1 | Provider supports idempotent charge keys | retry logic needs a local dedupe table | WP-1.2.1 |
-| A2 | Partner volume stays under 50 rps | caching layer becomes required scope | WP-1.1.1 |
+| A1 | Provider supports idempotent charge keys | retry logic needs a local dedupe table | WP-1.2.1 | active | - | - |
+| A2 | Partner volume stays under 50 rps | caching layer becomes required scope | WP-1.1.1 | active | - | - |
 
 ## Authority
 

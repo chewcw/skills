@@ -8,6 +8,10 @@ that break fires. The clean cases assert zero findings.
     python3 test_validate_roadmap.py
 """
 
+import hashlib
+import json
+import re
+import subprocess
 import sys
 import tempfile
 import traceback
@@ -46,14 +50,14 @@ Pallet status and stop reasons for the pilot line.
 | Two in-house IT people | slow |
 
 ## Assumptions
-| Id | Assumption | Owner | Confirm by |
-|---|---|---|---|
-| A-1 | A pilot line can be chosen | plant manager | REL-1 |
+| Id | Assumption | Owner | Confirm by | Status | Superseded by | Reopened by |
+|---|---|---|---|---|---|---|
+| A-1 | A pilot line can be chosen | plant manager | REL-1 | - | - | - |
 
 ## Open questions
-| Id | Question | Owner | By |
-|---|---|---|---|
-| O-1 | Which plant is the pilot? | director | REL-1 |
+| Id | Question | Owner | By | Status | Superseded by | Reopened by |
+|---|---|---|---|---|---|---|
+| O-1 | Which plant is the pilot? | director | REL-1 | - | - | - |
 """
 
 REQUIREMENTS = """# Requirements
@@ -121,14 +125,14 @@ First approval.
 DECISIONS = """# Decisions
 
 ## Deferred
-| Id | Decision | Owner | Settle by | Constraint carried |
-|---|---|---|---|---|
-| D-1 | Build or buy a commercial product | steering group | REL-1 | Custom is assumed |
+| Id | Decision | Owner | Settle by | Constraint carried | Status | Superseded by | Reopened by |
+|---|---|---|---|---|---|---|---|
+| D-1 | Build or buy a commercial product | steering group | REL-1 | Custom is assumed | - | - | - |
 
 ## Settled
-| Id | Decision | Date | Source |
-|---|---|---|---|
-| — | SAP stays the master | — | project definition |
+| Id | Decision | Date | Source | Status | Superseded by | Reopened by |
+|---|---|---|---|---|---|---|
+| — | SAP stays the master | — | project definition | - | - | - |
 """
 
 CLOSED_ROADMAP = """# Roadmap
@@ -202,6 +206,19 @@ def sync(files):
 
 
 def run(files):
+    files = dict(files)
+    explicit = "history/snapshots.sha256" in files
+    hash_text = files.pop("history/snapshots.sha256", None)
+    rev_names = sorted(
+        name.split("/", 1)[1] for name in files
+        if name.startswith("history/rev-") and name.endswith(".md"))
+    if not explicit and rev_names:
+        lines = []
+        for rev_name in rev_names:
+            digest = hashlib.sha256(
+                files[f"history/{rev_name}"].encode("utf-8")).hexdigest()
+            lines.append(f"{digest}  {rev_name}")
+        hash_text = "\n".join(lines) + "\n"
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "payload"
         root.mkdir()
@@ -209,6 +226,10 @@ def run(files):
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
+        if hash_text is not None:
+            hash_path = root / "history" / "snapshots.sha256"
+            hash_path.parent.mkdir(parents=True, exist_ok=True)
+            hash_path.write_text(hash_text, encoding="utf-8")
         _, findings = validate(root)
         return {f.code for f in findings}, findings
 
@@ -307,11 +328,11 @@ def section_unexpected_in_decisions():
 
 @case
 def missing_column():
-    files = mutate("PROJECT.md", "| Id | Assumption | Owner | Confirm by |",
-                   "| Id | Assumption | Confirm by |")
+    files = mutate("PROJECT.md", "| Id | Assumption | Owner | Confirm by | Status | Superseded by | Reopened by |",
+                   "| Id | Assumption | Confirm by | Status | Superseded by | Reopened by |")
     files["PROJECT.md"] = files["PROJECT.md"].replace(
-        "| A-1 | A pilot line can be chosen | plant manager | REL-1 |",
-        "| A-1 | A pilot line can be chosen | REL-1 |")
+        "| A-1 | A pilot line can be chosen | plant manager | REL-1 | - | - | - |",
+        "| A-1 | A pilot line can be chosen | REL-1 | - | - | - |")
     return files, {"MISSING_COLUMN"}
 
 
@@ -680,6 +701,316 @@ def no_release_column_places_nothing():
     return files, {"REQ_UNPLACED"}
 
 
+# ---------------------------------------------------------------- leakage
+
+@case
+def estimate_in_pack():
+    return mutate("PROJECT.md", "Pallet status and stop reasons for the pilot line.",
+                  "Pallet status and stop reasons for the pilot line. It needs 3 dev-days of effort."), \
+        {"ESTIMATE_IN_PACK"}
+
+
+@case
+def cost_in_pack():
+    return mutate("PROJECT.md", "Pallet status and stop reasons for the pilot line.",
+                  "Pallet status and stop reasons for the pilot line. The budget covers the pilot."), \
+        {"ESTIMATE_IN_PACK"}
+
+
+@case
+def date_as_size_in_pack():
+    return mutate("ROADMAP.md", "REL-1 first because the undocumented registers are the one real unknown.",
+                  "REL-1 first because the undocumented registers are the one real unknown. It ships in March 2027."), \
+        {"ESTIMATE_IN_PACK"}
+
+
+@case
+def stack_in_pack():
+    return mutate("ROADMAP.md", "REL-1 first because the undocumented registers are the one real unknown.",
+                  "REL-1 first because the undocumented registers are the one real unknown. PostgreSQL holds the state."), \
+        {"ESTIMATE_IN_PACK"}
+
+
+@case
+def headcount_in_pack():
+    return mutate("PROJECT.md", "Pallet status and stop reasons for the pilot line.",
+                  "Pallet status and stop reasons for the pilot line. It is staffed by 3 engineers."), \
+        {"ESTIMATE_IN_PACK"}
+
+
+# ---------------------------------------------------------------- snapshot hash
+
+@case
+def snapshot_hash_mismatch():
+    files = closed()
+    files["history/snapshots.sha256"] = "0" * 64 + "  rev-01.md\n"
+    return files, {"SNAPSHOT_HASH_MISMATCH"}
+
+
+@case
+def snapshot_hash_missing():
+    files = closed()
+    files["history/snapshots.sha256"] = None
+    return files, {"SNAPSHOT_HASH_MISSING"}
+
+
+# ---------------------------------------------------------------- supersession
+
+@case
+def decision_duplicate_across_tables():
+    return mutate("DECISIONS.md", "| — | SAP stays the master | — | project definition | - | - | - |",
+                  "| D-1 | SAP stays the master | — | project definition | - | - | - |"), \
+        {"DECISION_DUPLICATE"}
+
+
+@case
+def resolved_item_in_active_table():
+    return mutate("PROJECT.md", "| plant manager | REL-1 | - | - | - |",
+                  "| plant manager | REL-1 | confirmed | - | - |"), \
+        {"RESOLVED_ITEM_IN_ACTIVE_TABLE"}
+
+
+@case
+def supersession_dangling():
+    return mutate("PROJECT.md", "| director | REL-1 | - | - | - |",
+                  "| director | REL-1 | - | D-9 | - |"), \
+        {"SUPERSESSION_DANGLING"}
+
+
+@case
+def superseded_in_settled_is_clean():
+    return mutate("DECISIONS.md", "| project definition | - | - | - |",
+                  "| project definition | superseded | D-1 | - |"), set()
+
+
+@case
+def resolved_section_is_allowed():
+    files = base()
+    files["DECISIONS.md"] = DECISIONS + "\n## Resolved\n| Id | Decision | Status | Superseded by |\n|---|---|---|---|\n| D-2 | Old choice | superseded | D-1 |\n"
+    return files, set()
+
+
+# ---------------------------------------------------------------- CLI modes
+
+VALIDATOR = Path(__file__).resolve().parent / "validate_roadmap.py"
+SKILL_DIR = Path(__file__).resolve().parent.parent
+CLI_ASSERTED = {"HANDOFF_NO_RELEASE", "HANDOFF_DANGLING", "MANIFEST_INVALID",
+                "MANIFEST_STALE", "NO_ROADMAP", "MULTIPLE_ROADMAPS"}
+
+
+def write_files(root, files):
+    root.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        if text is None:
+            continue
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+
+def cli_run(args):
+    return subprocess.run([sys.executable, str(VALIDATOR), *args],
+                          capture_output=True, text=True)
+
+
+def hash_lines(root):
+    lines = []
+    for path in sorted((root / "history").glob("rev-*.md")):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        lines.append(f"{digest}  {path.name}")
+    return "\n".join(lines) + "\n"
+
+
+def cli_checks():
+    failures = 0
+
+    def check(name, cond, detail=""):
+        nonlocal failures
+        if cond:
+            print(f"ok   cli_{name}")
+        else:
+            failures += 1
+            print(f"FAIL cli_{name}  {detail}")
+
+    proc = cli_run(["--help"])
+    check("help", proc.returncode == 0 and "usage" in proc.stdout.lower(),
+          f"exit {proc.returncode} {proc.stdout} {proc.stderr}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        slug = Path(tmp) / "payload"
+        write_files(slug, closed())
+        proc = cli_run([str(slug), "--write-snapshot-hash"])
+        hash_path = slug / "history" / "snapshots.sha256"
+        check("write_snapshot_hash", proc.returncode == 0 and hash_path.is_file()
+              and hash_path.read_text(encoding="utf-8") == hash_lines(slug),
+              f"exit {proc.returncode} {proc.stdout} {proc.stderr}")
+        with open(slug / "history" / "rev-01.md", "a", encoding="utf-8") as fh:
+            fh.write("tampered\n")
+        proc = cli_run([str(slug)])
+        check("snapshot_hash_tamper_cli", proc.returncode == 1
+              and "SNAPSHOT_HASH_MISMATCH" in proc.stdout,
+              f"exit {proc.returncode} {proc.stdout}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        slug = Path(tmp) / "payload"
+        write_files(slug, base())
+        proc = cli_run([str(slug), "--write-snapshot-hash"])
+        check("write_snapshot_hash_no_history", proc.returncode == 2,
+              f"exit {proc.returncode} {proc.stdout} {proc.stderr}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        slug = Path(tmp) / "payload"
+        write_files(slug, base())
+        out = Path(tmp) / "manifest.json"
+        proc = cli_run([str(slug), "--handoff", "REL-1", "--out", str(out)])
+        ok = proc.returncode == 0 and out.is_file()
+        data = json.loads(out.read_text(encoding="utf-8")) if ok else {}
+        entries = {(e["source"], e["kind"]): e for e in data.get("id_map", {}).get("entries", [])}
+        ok = ok and data.get("schema") == 1 and data.get("slug") == "payload"
+        ok = ok and data.get("revision") == 1 and data.get("rel_id") == "REL-1"
+        ok = ok and [r["id"] for r in data.get("rq", [])] == ["RQ-01", "RQ-02"]
+        ok = ok and [r["id"] for r in data.get("n", [])] == ["N-01"]
+        ok = ok and [r["id"] for r in data.get("c", [])] == ["C-01", "C-02"]
+        ok = ok and [r["id"] for r in data.get("f", [])] == ["F-01"]
+        ok = ok and [r["id"] for r in data.get("a", [])] == ["A-1"]
+        ok = ok and [r["id"] for r in data.get("o", [])] == ["O-1"]
+        ok = ok and [r["id"] for r in data.get("d", [])] == ["D-1"]
+        ok = ok and "Reporting" in data.get("not_in_release", "")
+        ok = ok and any("RQ-04" in line for line in data.get("out_of_scope", []))
+        ok = ok and any("Machine control" in line for line in data.get("refusals", []))
+        ok = ok and any("slow" in line for line in data.get("constraints", []))
+        ok = ok and set(data.get("sources", {})) == {"PROJECT.md", "REQUIREMENTS.md", "ROADMAP.md", "DECISIONS.md"}
+        ok = ok and data.get("id_map", {}).get("mapping", {}).get("requirement") == "R#"
+        ok = ok and entries.get(("C-01", "capability"), {}).get("target") == "C-01"
+        ok = ok and entries.get(("RQ-01", "requirement"), {}).get("target", "").startswith("R")
+        ok = ok and data.get("rel_block", "").startswith("## REL-1")
+        ok = ok and out.read_text(encoding="utf-8").endswith("\n")
+        check("handoff_write", ok, f"exit {proc.returncode} {proc.stdout} {proc.stderr}")
+        proc = cli_run([str(slug), "--handoff", "REL-1", "--out", str(out), "--check"])
+        check("handoff_check_clean", proc.returncode == 0,
+              f"exit {proc.returncode} {proc.stdout} {proc.stderr}")
+        data["slug"] = "other"
+        out.write_text(json.dumps(data, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        proc = cli_run([str(slug), "--handoff", "REL-1", "--out", str(out), "--check"])
+        check("handoff_stale", proc.returncode == 1 and "MANIFEST_STALE" in proc.stdout,
+              f"exit {proc.returncode} {proc.stdout}")
+        out.write_text("not json\n", encoding="utf-8")
+        proc = cli_run([str(slug), "--handoff", "REL-1", "--out", str(out), "--check"])
+        check("handoff_invalid", proc.returncode == 1 and "MANIFEST_INVALID" in proc.stdout,
+              f"exit {proc.returncode} {proc.stdout}")
+        out.write_text('{"schema": 1}\n', encoding="utf-8")
+        proc = cli_run([str(slug), "--handoff", "REL-1", "--out", str(out), "--check"])
+        check("handoff_missing_fields", proc.returncode == 1 and "MANIFEST_INVALID" in proc.stdout,
+              f"exit {proc.returncode} {proc.stdout}")
+        missing_out = Path(tmp) / "none.json"
+        proc = cli_run([str(slug), "--handoff", "REL-9", "--out", str(missing_out)])
+        check("handoff_no_release", proc.returncode == 1
+              and "HANDOFF_NO_RELEASE" in proc.stdout and not missing_out.exists(),
+              f"exit {proc.returncode} {proc.stdout}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        slug = Path(tmp) / "payload"
+        files = base()
+        files["ROADMAP.md"] = ROADMAP.replace("**Delivers** C-03.", "**Delivers** C-09.")
+        write_files(slug, files)
+        proc = cli_run([str(slug), "--handoff", "REL-2", "--out", str(Path(tmp) / "m.json")])
+        check("handoff_dangling", proc.returncode == 1 and "HANDOFF_DANGLING" in proc.stdout,
+              f"exit {proc.returncode} {proc.stdout}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        slug = Path(tmp) / "payload"
+        files = base()
+        files["history/rev-01.md"] = ROADMAP
+        files["history/snapshots.sha256"] = hashlib.sha256(ROADMAP.encode("utf-8")).hexdigest() + "  rev-01.md\n"
+        write_files(slug, files)
+        args = [str(slug), "--record-shipped", "REL-1", "--as-built", "2026-01-12 the board shipped.", "--disposition", "C-02=re-homed:REL-2"]
+        proc = cli_run(args)
+        roadmap_text = (slug / "ROADMAP.md").read_text(encoding="utf-8")
+        _, findings = validate(slug)
+        ok = proc.returncode == 0 and not findings
+        ok = ok and "**As built** 2026-01-12" in roadmap_text
+        ok = ok and "**Disposition** C-02 — re-homed to REL-2" in roadmap_text
+        ok = ok and "revision: 2" in roadmap_text
+        ok = ok and "### Revision 2 — shipped REL-1" in roadmap_text
+        rev2 = slug / "history" / "rev-02.md"
+        ok = ok and rev2.is_file() and rev2.read_text(encoding="utf-8") == roadmap_text
+        hash_path = slug / "history" / "snapshots.sha256"
+        ok = ok and hash_path.is_file() and hash_path.read_text(encoding="utf-8") == hash_lines(slug)
+        check("record_shipped", ok, f"exit {proc.returncode} {proc.stdout} {proc.stderr} {findings}")
+        before = roadmap_text
+        proc = cli_run(args)
+        check("record_shipped_closed", proc.returncode == 1
+              and "CLOSED_RELEASE_EDITED" in proc.stdout
+              and (slug / "ROADMAP.md").read_text(encoding="utf-8") == before,
+              f"exit {proc.returncode} {proc.stdout} {proc.stderr}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        slug = Path(tmp) / "payload"
+        write_files(slug, base())
+        proc = cli_run([str(slug), "--record-shipped", "REL-1"])
+        check("record_shipped_needs_as_built", proc.returncode == 2,
+              f"exit {proc.returncode} {proc.stdout} {proc.stderr}")
+        proc = cli_run([str(slug), "--record-shipped", "REL-1", "--as-built", "x", "--disposition", "C-01=dropped", "--disposition", "C-01=dropped"])
+        check("record_shipped_duplicate_item", proc.returncode == 2,
+              f"exit {proc.returncode} {proc.stdout} {proc.stderr}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "proj"
+        slug = root / "docs" / "roadmap" / "payload"
+        write_files(slug, base())
+        proc = cli_run(["--resume", str(root)])
+        check("resume_draft", proc.returncode == 0 and "next_action: project-roadmap" in proc.stdout,
+              f"exit {proc.returncode} {proc.stdout} {proc.stderr}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "proj"
+        slug = root / "docs" / "roadmap" / "payload"
+        files = base()
+        files["ROADMAP.md"] = ROADMAP.replace("status: draft", "status: approved")
+        files["history/rev-01.md"] = files["ROADMAP.md"]
+        write_files(slug, files)
+        proc = cli_run([str(slug), "--write-snapshot-hash"])
+        write_ok = proc.returncode == 0
+        proc = cli_run(["--resume", str(root)])
+        check("resume_approved", write_ok and proc.returncode == 0 and "next_action: master-plan" in proc.stdout,
+              f"exit {proc.returncode} {proc.stdout} {proc.stderr}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "proj"
+        root.mkdir()
+        proc = cli_run(["--resume", str(root)])
+        check("resume_none", proc.returncode == 1 and "NO_ROADMAP" in proc.stdout,
+              f"exit {proc.returncode} {proc.stdout}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "proj"
+        write_files(root / "docs" / "roadmap" / "alpha", base())
+        write_files(root / "docs" / "roadmap" / "beta", base())
+        proc = cli_run(["--resume", str(root)])
+        check("resume_multiple", proc.returncode == 1 and "MULTIPLE_ROADMAPS" in proc.stdout
+              and "alpha" in proc.stdout and "beta" in proc.stdout,
+              f"exit {proc.returncode} {proc.stdout}")
+    return failures
+
+
+def spec_parity():
+    failures = []
+    text = (SKILL_DIR / "references" / "validate.md").read_text(encoding="utf-8")
+    declared = set(re.findall(r"^\|\s*`([A-Z][A-Z_]+)`\s*\|", text, re.M))
+    asserted = set()
+    for fn in CASES:
+        _, expected = fn()
+        asserted.update(expected)
+    allowed = asserted | CLI_ASSERTED
+    if declared != allowed:
+        failures.append(f"declared differs from asserted. only declared {sorted(declared - allowed)}. only asserted {sorted(allowed - declared)}")
+    source = VALIDATOR.read_text(encoding="utf-8")
+    for code in sorted(declared):
+        if code not in source:
+            failures.append(f"{code} is declared but absent from the validator source")
+    return failures
+
+
 def main():
     failures = 0
     for fn in CASES:
@@ -703,8 +1034,12 @@ def main():
             failures += 1
             print(f"FAIL {fn.__name__}  raised")
             traceback.print_exc()
+    failures += cli_checks()
+    for line in spec_parity():
+        failures += 1
+        print(f"FAIL spec_parity  {line}")
     print()
-    print(f"{len(CASES) - failures} of {len(CASES)} passed")
+    print(f"{len(CASES)} cases run with {failures} failures")
     return 1 if failures else 0
 
 
