@@ -25,7 +25,7 @@ Exception for this skill only: silence pushes and opens a PR.
 
 ## Entry gate
 
-- If the tree is clean, has no commits, and the chat names no finished work, stop. Ask: "What should I finish? There is nothing new here." Do not merge or clean up on a guess. Default: stop. Name what is missing. End the run.
+- If the tree is clean, has no commits, and the chat names no finished work, stop. Ask: "What should I finish? There is nothing new here." Do not merge or clean up. Default: stop. Name what is missing.
 
 ## Step 1: Verify Tests
 
@@ -57,15 +57,13 @@ Determines the menu:
 Derive the base branch from repo facts. Sources in order: plan (plan frontmatter or plan text), chat, branch upstream.
 Read upstream with `git rev-parse --abbrev-ref --symbolic-full-name @{upstream}`.
 Run a fork-point test on every candidate with `git merge-base --is-ancestor <candidate> <branch>`.
-Passing candidates survive.
 Zero or several surviving candidates stop the run with a report naming the candidates and survivors.
 Take one surviving candidate. State: `Took base <base> because <source and fork check>. Reply <other base> to change it.`
 With no human, that line stays in the final summary.
-Verify before merging.
 
 ## Step 4a: Take no demo capture
 
-Take no demo capture. The capture never gates. Continue to Step 4b, Step 4 (`Q4`).
+Take no demo capture. The capture never gates.
 
 Say: `Took no demo capture because the capture never gates. Reply Q4a A to capture before the PR opens.`
 
@@ -75,7 +73,7 @@ Say: `Took no demo capture because the capture never gates. Reply Q4a A to captu
 - **If `demo-evidence` is not installed**, name it and go to the menu. Do not
   substitute a screenshot.
 
-The bundle lands in the ignored `uvx --from chewcw-ai-path@latest ai-path evidence` directory in the main checkout. It outlives the worktree. This step writes no git. `ship` attaches a bundle that matches this branch and head commit.
+The bundle lands in the ignored `uvx --from chewcw-ai-path@latest ai-path evidence` directory in the main checkout. This step writes no git. `ship` attaches a bundle that matches this branch and head commit.
 ## Step 4b: Merge strategy
 
 The table decides before Step 4 passes `merge_strategy` to chain start.
@@ -135,8 +133,6 @@ A failed chain command stops the run naming the state path. No fallback prose ex
 
 Discard only when your human partner asks for it. See "If your human partner asks to discard the work".
 
-The default is the push and PR choice in both maps.
-
 ## Step 5: Execute Choice
 
 ### Keep As-Is (`Q4` option C, or `Q4` option B on a detached HEAD)
@@ -182,7 +178,6 @@ Report the merge result and hand cleanup to the `branch-cleanup` skill. If branc
 Before the push, count the branch. Run `git diff --shortstat <base-branch>..<feature-branch>`.
 Say: "Branch size: <files> files, <lines> changed lines."
 Silence takes no split.
-The single PR path continues below.
 Above 10 files or 400 lines, run `stacked-prs` with `<base-branch>` first.
 `stacked-prs` owns the split and `ship` handoff on yes.
 On no, push below. With no `stacked-prs` skill, say the recommendation and name the skill.
@@ -192,7 +187,7 @@ git push -u origin <feature-branch>
 # git push origin HEAD:refs/heads/<new-branch>
 ```
 
-Hand PR creation to `ship` sections 1 and 1b. It builds the body from repo evidence.
+Hand PR creation to `ship` sections 1 and 1b.
 
 Pass `merge_strategy`, `branch_size`, and `drift_result` to `ship`.
 Report `Merge strategy: <merge_strategy>.` in the report line.
@@ -202,13 +197,11 @@ If `ship` is not installed, build the body by hand. Use `--attach` for images an
 
 Run `gh pr create --help` and `gh --version` first. Report the URL.
 
-Keep the worktree — your human partner iterates on PR feedback.
-
 ### If your human partner asks to discard the work
 
 Discard waits for a confirmation after a human ask.
 
-This path needs an explicit request to throw the work away. Verify in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-discard`, passing `name`, `commit_list`, and `path`.
+Verify in the reply with `uvx --from chewcw-skill-msg@latest skill-msg render finish-branch-discard`, passing `name`, `commit_list`, and `path`.
 
 Wait for confirmation. When it arrives:
 
@@ -225,7 +218,7 @@ git branch -D <feature-branch>
 
 ## Retrospective hook
 
-Once per branch, after the merge or PR choice. Run the retrospective skill. It stores one file with `uvx --from chewcw-ai-path@latest ai-path put retros`. Link parked findings and the fix-round count. Skip it for one-file changes.
+Once per branch, after the merge or PR choice. Run the retrospective skill. It stores one file with `uvx --from chewcw-ai-path@latest ai-path put retros`. Link parked findings and the fix-round count. Skip it for one-file changes. The retro record carries `roadmap`, `release`, and `pack_ref` when the work came from a pack.
 
 ## Report
 
@@ -264,3 +257,5 @@ On a detached HEAD, the push choice is `Q4` option A and the keep choice is `Q4`
 - On a `Q4a A` reply, before the PR opens: `demo-evidence` - pass the current branch and head commit.
 - If the human chooses a pull request: `ship` - hand it PR creation, sections 1 and 1b, with the branch name.
 - After a merge: pass the merge result to `branch-cleanup`. It owns post-merge verification, queue close-out, and cleanup. If branch-cleanup is not installed, leave the worktree in place and report that cleanup needs it.
+- If a shipped release needs a roadmap record, `project-roadmap` Phase 7b records shipped dispositions. Phase 7a takes a proposal that needs a revision.
+- If the `project-roadmap` skill is not installed, write the local record with roadmap, release, and pack_ref filled. Hand it to the human and stop.

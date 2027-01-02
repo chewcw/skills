@@ -16,13 +16,13 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The AFK half of the spec rung. `grill-to-spec` interviews a human. This skill reads the ticket. Same spec format, same readiness gate, different input.
+The AFK half of the spec rung. `grill-to-spec` interviews a human. This skill reads the ticket.
 
 Nobody answers by default. The design constraint: **cite it or park it.**
 
 ## Entry gate
 
-- If the chat has no issue number and no scope ticket / triaged report pasted, stop and ask: "Which issue should I spec? Give me the issue number." Do not move on until you get it. Default: stop. Name what is missing and end the run.
+- If the chat has no issue number and no scope ticket / triaged report pasted, stop and ask: "Which issue should I spec? Give me the issue number." Do not move on until you get it. Default: stop. Name what is missing.
 - Do not search the tracker for `agent:spec` items to pick one.
 
 ## Read first
@@ -46,7 +46,6 @@ use what it prints:
 
 Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
 `specs`, `plans`, `sdd`, `inbox`, `intent`, `retros`, `out-of-scope`, and `scratch`.
-`uvx --from chewcw-ai-path@latest ai-path docs` prints the map.
 
 ## Steps
 
@@ -54,7 +53,7 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
 
    Before any claim, scan for a rejected draft. Find a spec file that names this issue in `uvx --from chewcw-ai-path@latest ai-path specs` or the issue thread.
    Read the `gate:` line first. If it starts `failed — rejected by human:`, report the path and stop. Make no claim.
-   Name the revise entry in `grill-to-spec`. A human runs that entry.
+   A human runs the `grill-to-spec` revise entry.
 
    ```bash
    uvx --from chewcw-work-queue@latest work-queue claim --stage agent:spec --issue <n>
@@ -64,19 +63,19 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
 
 2. **Recover the material.** Whichever is present:
    - **Scope ticket** — `## Outcome`, `## Boundary`, `## Depends on`, plus the intent file it links.
-   - **Triaged report** — the `<!-- triage: … -->` comment and the original body. The triage comment is the settled part. The report is context.
+   - **Triaged report** — the `<!-- triage: … -->` comment and the original body. The triage comment is settled. The report is context.
    - **An existing spec file** naming this issue, in `uvx --from chewcw-ai-path@latest ai-path specs` or in the thread. Read its `status:` and `gate:` before the body:
-     - `status: ready` with `gate: passed`, or with no `gate:` (a spec written before the field existed) — the rung is done. Report the path and stop.
+     - `status: ready` with `gate: passed`, or with no `gate:` — the rung is done. Report the path and stop.
      If the material says a human rejected this spec, do not re-interview or publish.
      - anything else — a draft or a failed run. Input, not a settled spec. Go to *Re-entering a draft* before anything else.
 
    Nothing usable in any of these is a V9 finding, not a prompt to invent: park it.
 
-3. **Ground it in the repo.** Read the code the spec touches. Resolve real seams, test commands, and patterns. The template omits paths. *Seams* and *Testing Decisions* need real names. Read ADRs touching this work in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints. Ticket material can support a Proposed ADR draft through `documentation-and-adrs`. This skill cannot accept an ADR. Without that skill, write an ADR needed line. A gate line that needs an Accepted ADR fails. The park reason names the ADR id or its absence.
+3. **Ground it in the repo.** Read the code the spec touches. Resolve seams, test commands, and patterns. The template omits paths. *Seams* and *Testing Decisions* need names. Read ADRs touching this work in the directory `uvx --from chewcw-ai-path@latest ai-path decisions` prints. Ticket material can support a Proposed ADR draft through `documentation-and-adrs`. This skill cannot accept an ADR. Without that skill, write an ADR needed line. A gate line that needs an Accepted ADR fails. The park reason names the ADR id.
 
    Read the project glossary with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in the spec. Report any new term you name. If the glossary skill is not installed, read `docs/glossary/GLOSSARY.md` and continue. Do not write the glossary.
 
-4. **Write the spec.** Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`, fill it, and write it to `/tmp/<topic>-design.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. Store it after the gate verdict. Run `uvx --from chewcw-artefact@latest artefact format --kind spec --write /tmp/<topic>-design.md` before the verdict.
+4. **Write the spec.** Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`, fill it, and write it to `/tmp/<topic>-design.md`. Set frontmatter `topic`, `status: draft`, `issue: <n>`, `repo: <owner/name>`, `intent: <slug>@<rev>` when an intent exists. Set `pack:` and `work_package:` when the work comes from a pack. Store it after the gate verdict. Run `uvx --from chewcw-artefact@latest artefact format --kind spec --write /tmp/<topic>-design.md` before the verdict.
 
 5. **Self-review.** Placeholders, contradictions, scope too wide for one plan, anything a stranger could read two ways.
 
@@ -107,7 +106,7 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
    spec=$(uvx --from chewcw-ai-path@latest ai-path put specs --name YYYY-MM-DD-HHMMSS-<topic>-design.md < /tmp/<topic>-design.md)
    ```
 
-   `put` refuses a stored name, which a second run hits. Pass `--force`, so the stored spec is the one this run built. Name it in the claim:
+   `put` refuses a stored name. Pass `--force`, so the stored spec is the one this run built. Name it in the claim:
 
    ```bash
    uvx --from chewcw-work-queue@latest work-queue record --issue <n> --artefact "$spec"
@@ -135,15 +134,13 @@ Confirm with `uvx --from chewcw-ai-path@latest ai-path --version`. The kinds are
 
 ## Re-entering a draft
 
-The most likely input on a second run is a draft the first run left behind. A parked issue comes back, and so does an interrupted run. The file's `gate:` line is the reason it stopped, the first thing this run must answer.
+The most likely input on a second run is a draft the first run left behind. The file's `gate:` line is the reason it stopped, the first thing this run must answer.
 
 1. **The body is the previous run's best work, not a settled spec.** Read and reuse it. Treat none of it as gate evidence. The material is evidence.
 2. **Answer the recorded line first.** The returning triage comment must answer *that* line. If it does not, park with the same reason. A second run does not lower the line.
 3. **Re-run every line, not only that one.** A triage round unblocking one line can break another. A requirement can push the scope past one plan.
 4. **Fix the body against the new material.** Change what the triage comment contradicts. Leave what it confirms. Do not rewrite settled sections.
-5. **Write one verdict.** `gate: passed` and `status: ready` together, or `gate: failed — …` and `status: needs-triage` together. `move` and `reconcile` refuse a `failed` gate under a `ready` status. That exact pair makes a failed draft look finished.
-
-A restart is not a fresh spec.
+5. **Write one verdict.** `gate: passed` and `status: ready` together, or `gate: failed — …` and `status: needs-triage` together. `move` and `reconcile` refuse a `failed` gate under a `ready` status. 
 
 ## When a line fails
 
@@ -156,8 +153,6 @@ Set `status: needs-triage` and `gate: failed — <line>: <what is missing>` in t
 
 When the failed line is `scope fits one plan`, the park question offers a slicing route. Option A [default] runs `intent-to-scopes` with this issue as source. It slices the work into new tickets. Option B asks the human to comment a size citation that the work fits one plan. The resume order names both paths. The first path runs `intent-to-scopes`. The second path comments the size citation. Then the human moves this issue to `agent:spec` with `work-queue move` and runs this skill. If `intent-to-scopes` is not installed, the park keeps the generic resume order below.
 
-First the human comments answers. Then move to `agent:spec`. Then run this skill again.
-
 ## What this skill must not do
 
 - **Ask a question.** If no material answers it, park it. Default: park unless the human picks the chat ask.
@@ -169,3 +164,5 @@ First the human comments answers. Then move to `agent:spec`. Then run this skill
 ## Next skill
 
 - If publishing succeeds: human approval, then writing-plans. Pass the spec file path. A recorded approval plus a small basis line may continue here in this session. Otherwise stop.
+- If the pack or roadmap is wrong, name `pack@version` as `slug@version`, the `REL-` release, and the affected ids. Route a wrong pack to `master-plan` Phase 7. Route a wrong roadmap to `project-roadmap` Phase 7a.
+- If the `master-plan` skill is not installed and the `project-roadmap` skill is not installed, record the finding in the current work artefact. Park it for the human through `capture` if installed, else stop and hand it over.

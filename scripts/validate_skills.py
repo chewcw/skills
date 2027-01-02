@@ -22,6 +22,10 @@ A skill is one folder containing SKILL.md. Copying that folder alone to
      sentence is a parse hazard. Uses the `ste-lint` tool source in
      `dev-tools/ste-lint/` and a per-file baseline that may only go down.
      See STE_BASELINE below.
+  7. Connected-skill routes: each required route names its target skill in
+     its `## Next skill` section and carries a not-installed fallback there.
+     Every skill named in a Next skill section must exist in the roster.
+     See REQUIRED_ROUTES below.
 
 Stdlib only: python3 scripts/validate_skills.py [--skill <name>]
 
@@ -433,11 +437,15 @@ REQUIRED_SCRIPT_COPIES: dict[str, tuple[str, ...]] = {
     "scripts/test_cleanup_worktree.py": (
         "skills/ship/branch-cleanup/scripts/test_cleanup_worktree.py",
     ),
+    "scripts/markers.py": (
+        "skills/plan/pack-to-issues/scripts/markers.py",
+        "skills/define/intent-to-scopes/scripts/markers.py",
+    ),
 }
 
 
 def required_script_copies_check() -> list[str]:
-    """`branch-cleanup` ships both files as the single home."""
+    """Each declared script copy exists and matches its sibling copies."""
     errors = []
     for label, rels in sorted(REQUIRED_SCRIPT_COPIES.items()):
         for rel in rels:
@@ -447,6 +455,133 @@ def required_script_copies_check() -> list[str]:
         if len({body_after_header(p) for p in present}) > 1:
             errors.append(
                 f"required script copies differ ({label}): {', '.join(rels)}")
+    return errors
+
+
+# Connected-skill routes (point 7). A route names another skill in prose,
+# never by a file path into that skill, and carries a not-installed fallback
+# in the same section. A route entry names one or more target skills. Every
+# target in the entry must appear in the section. One fallback sentence must
+# cover the entry: a sentence that says a target is not installed, or a
+# neither-installed sentence for a multi-target entry. A skill name in a
+# `## Next skill` section is a backticked lowercase token. The validity
+# sweep checks every such token against the roster. `scripts/test_validate_skills.sh`
+# proves each check can fail.
+NEXT_SKILL_HEADING = "## Next skill"
+RETURN_ROUTE_TARGETS = ("master-plan", "project-roadmap")
+REQUIRED_ROUTES: dict[str, tuple[tuple[str, ...], ...]] = {
+    "capture": (("project-roadmap",),),
+    "executing-plans": (RETURN_ROUTE_TARGETS,),
+    "finish-branch": (("project-roadmap",),),
+    "grill-to-spec": (RETURN_ROUTE_TARGETS,),
+    "idea-refine": (("project-roadmap",),),
+    "master-plan": (("pack-to-issues",),),
+    "release": (("project-roadmap",),),
+    "research-and-report": (("project-roadmap",),),
+    "retrospective": (("project-roadmap",),),
+    "ship": (("project-roadmap",),),
+    "spec-from-issue": (RETURN_ROUTE_TARGETS,),
+    "spec-to-issue": (RETURN_ROUTE_TARGETS,),
+    "subagent-driven-development": (RETURN_ROUTE_TARGETS,),
+    "triage": (("project-roadmap",),),
+    "writing-plans": (RETURN_ROUTE_TARGETS,),
+}
+# The pack-to-issues route to master-plan sits at its entry gate, not in its
+# Next skill section, so the check searches the whole SKILL.md for it.
+ROUTE_ANYWHERE: dict[str, tuple[tuple[str, ...], ...]] = {
+    "pack-to-issues": (("master-plan",),),
+}
+SKILL_TOKEN_RE = re.compile(r"[a-z][a-z0-9-]*")
+
+
+def _next_skill_lines(text: str) -> list[tuple[int, str]]:
+    """Lines of the `## Next skill` section with their line numbers."""
+    out: list[tuple[int, str]] = []
+    in_section = False
+    for i, line in enumerate(text.splitlines(), 1):
+        if line.strip() == NEXT_SKILL_HEADING:
+            in_section = True
+            continue
+        if in_section and line.startswith("## "):
+            break
+        if in_section:
+            out.append((i, line))
+    return out
+
+
+def _route_token_present(text: str, target: str) -> bool:
+    return re.search(
+        rf"(?<![A-Za-z0-9-]){re.escape(target)}(?![A-Za-z0-9-])", text) is not None
+
+
+def _route_fallback_present(text: str, targets: tuple[str, ...]) -> bool:
+    """True when one sentence names a target as not installed, or says neither."""
+    flat = " ".join(text.split())
+    for chunk in re.split(r"(?<=[.!?])\s+", flat):
+        if "not installed" not in chunk:
+            continue
+        if "neither" in chunk:
+            return True
+        if any(_route_token_present(chunk, target) for target in targets):
+            return True
+    return False
+
+
+def routing_check(skill: Path, roster: set[str]) -> list[str]:
+    """Fail on a missing required route, a missing fallback, or a bad target."""
+    path = skill / "SKILL.md"
+    rel = path.relative_to(REPO).as_posix()
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    errors: list[str] = []
+    name = skill.name
+    section_lines = _next_skill_lines(text)
+    section_text = "\n".join(line for _, line in section_lines)
+    for line_no, line in section_lines:
+        for token in BACKTICK_RE.findall(line):
+            token = token.strip()
+            if not SKILL_TOKEN_RE.fullmatch(token):
+                continue
+            if token not in roster:
+                errors.append(
+                    f"{rel}:{line_no}: Next skill names `{token}`, which is "
+                    f"not a skill in the roster")
+    if NEXT_SKILL_HEADING not in text:
+        for targets in REQUIRED_ROUTES.get(name, ()):
+            errors.append(
+                f"{rel}: required route `{name}` -> `{targets[0]}` has no "
+                f"{NEXT_SKILL_HEADING} section")
+    else:
+        for targets in REQUIRED_ROUTES.get(name, ()):
+            for target in targets:
+                if target not in roster:
+                    errors.append(
+                        f"{rel}: required route `{name}` -> `{target}` names "
+                        f"a skill outside the roster")
+                elif not _route_token_present(section_text, target):
+                    errors.append(
+                        f"{rel}: required route `{name}` -> `{target}` missing "
+                        f"from {NEXT_SKILL_HEADING}")
+            if not _route_fallback_present(section_text, targets):
+                errors.append(
+                    f"{rel}: required route `{name}` -> `{targets[0]}` has no "
+                    f"not-installed fallback sentence in {NEXT_SKILL_HEADING}")
+    for targets in ROUTE_ANYWHERE.get(name, ()):
+        for target in targets:
+            if target not in roster:
+                errors.append(
+                    f"{rel}: required route `{name}` -> `{target}` names "
+                    f"a skill outside the roster")
+            elif not _route_token_present(text, target):
+                errors.append(
+                    f"{rel}: required route `{name}` -> `{target}` missing "
+                    f"from SKILL.md")
+        if not _route_fallback_present(text, targets):
+            errors.append(
+                f"{rel}: required route `{name}` -> `{targets[0]}` has no "
+                f"not-installed fallback sentence in SKILL.md")
     return errors
 
 
@@ -1443,10 +1578,12 @@ def main(argv: list[str]) -> int:
             print(f"no skill named {only!r}")
             return 2
 
+    roster = {s.name for s in all_skills}
     failures = 0
     for skill in skills:
         name = skill.relative_to(REPO).as_posix()
         errs = check_skill(skill)
+        errs += routing_check(skill, roster)
         errs += frontmatter_check(skill)
         errs += contract_check(skill)
         errs += identity_phrase_check(skill)

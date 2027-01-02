@@ -54,7 +54,7 @@ A feature-shaped input names one outcome and boundary. Give the fit verdict at i
 
 ## Step 2 — Fit verdict, three counts
 
-The fit verdict comes first and can route the run out. Cut no slice before it.
+The fit verdict comes first and can route out. Cut no slice before it.
 Vague runs give it after the Phase A intent yes. Settled runs give it after intake.
 The exact line is: `FIT VERDICT: <source> — outcomes <n>, size <n> tasks or <n> decision clusters, bounded <n> pieces`.
 The verdict line cites all three counts. A verdict with no count fails.
@@ -277,12 +277,12 @@ Render the slice set in the reply with `uvx --from chewcw-skill-msg@latest skill
 
 ## Phase C — Publish
 
-Write no implementation code and no spec. Phase C resumes the draft.
+Phase C resumes the draft.
 
-1. On an intent-sourced run, **resume the draft intent file** from Step 6. Update it in place with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Never a second copy. A doc-sourced run renders only the intent-epic and slice shapes. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). The file carries an `updated` field and Hard limits. Each slice states Why this slice exists. Keep it under about 150 lines. A revision bump passes `--force`.
+1. On an intent-sourced run, **resume the draft intent file** from Step 6. Update it in place with `uvx --from chewcw-ai-path@latest ai-path put intent --name <slug>.md`. Never a second copy. A doc-sourced run renders only the intent-epic and slice shapes. Render the shapes first: `uvx --from chewcw-artefact@latest artefact format --kind intent --target file` (intent), `uvx --from chewcw-artefact@latest artefact format --kind intent-epic --target issue` (epic body), `uvx --from chewcw-artefact@latest artefact format --kind slice --target issue` (each slice). The file carries an `updated` field and Hard limits. Each slice states Why this slice exists. Keep it under 150 lines. A revision bump passes `--force`.
 2. **Write the epic body** as an index only. See the issue contract.
 3. Create one parent with `kind:epic` and no queue label. **Create the epic issue.** Post revision 1 as a comment on it with the pipeline in the Revision comment section. Then create the child `agent:spec` tickets. Add the blocking edges in a second pass after every slice issue exists.
-Run the pass after the parent links land and before the publish report. An oversize work package source follows `references/oversize-source.md` for parent adoption. It creates no new epic when adoption holds.
+Run the pass after the parent links land and before the publish report. An oversize work package source follows `references/oversize-source.md` for parent adoption. It creates no new epic when adoption holds. The vendored `scripts/markers.py` copy evaluates the three adoption conditions.
 For each edge from Phase B, link the blocked slice to its blocker.
 Then rewrite the slice body file with the real issue numbers.
 The Depends on section names each blocker by number and name.

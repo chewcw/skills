@@ -27,12 +27,13 @@ No new fact comes from an interview in this run.
 ## Parent adoption test
 
 Find the parent of the source ticket.
-Adoption holds only when both facts hold:
+Adoption holds only when all three conditions hold:
 
 - The parent carries `kind:epic` and no queue label.
 - The parent thread carries a `pack-epic:` marker comment.
 - The source ticket carries a `pack:` marker comment.
 
+The vendored `../scripts/markers.py` copy evaluates the three conditions.
 The two marker comments form the pack marker trail.
 A parent with no trail is not adoptable.
 Current Phase C behaviour then applies unchanged.

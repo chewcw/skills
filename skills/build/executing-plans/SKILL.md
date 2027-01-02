@@ -18,29 +18,27 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 ## Overview
 
-Load plan index and one task file at a time. Choose workspace. Execute all tasks. Report when complete.
+Load plan index and one task file at a time. Execute tasks. Report when complete.
 
 **Announce at start:** "I'm using executing-plans skill to implement this plan."
 
-Read glossary once at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in reports. If glossary skill is not installed, read `docs/glossary/GLOSSARY.md` directly and continue. Do not write glossary here.
+Read glossary at start with `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`. Use its terms in reports. If glossary skill is not installed, read `docs/glossary/GLOSSARY.md` and continue. Do not write glossary.
 
 ## Entry gate
 
 - Search session and repo first for plan dir (`00-index.md`) or issue number at `agent:build`. Read session aim, claim output, or single plan dir naming issue.
-- With an input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report. State it for the plan pick too.
+- With an input or one candidate, use it with no ask. State an inferred input in one line: `Took <input> because <evidence>. Reply <other input> to change it.` With no human, put that line in the report.
 - With zero or several candidates, stop and ask: "Which plan should I run? Give me plan dir or the issue number." Do not move on until you get it. Do not pick one.
 
 ## Claim first
 
-Queue is `work-queue` command. `claim` prints artefact you are about to work from, and
-`next:` names skill to run after this one. Never apply a label by hand.
+Queue is `work-queue` command. `claim` prints the artefact, and
+`next:` names the next skill. Never apply a label by hand.
 
 Run it with uvx first. Check it with
 `uvx --from chewcw-work-queue@latest work-queue --version`:
 
     uvx --from chewcw-work-queue@latest work-queue docs
-
-The labels, gates and drift rules are printed by `uvx --from chewcw-work-queue@latest work-queue docs`.
 
 The rung is the promise: `agent:plan` means a spec exists, `agent:build` means the plan is sealed.
 `claim` exits 0 when the artefact is missing, so read its `artefact:` line. That line,
@@ -49,7 +47,7 @@ parked, never fixed in this branch.
 
 ### Plan facts
 
-Plan states facts about repo. Another branch can spend number or delete file before Task 1. Re-read them.
+Plan states facts. Another branch can spend a number or delete a file. Re-read them.
 
 Four questions, one command each. Compare answers with plan.
 
@@ -71,13 +69,11 @@ A mismatch splits two ways.
 
 - Mechanical: renamed file or moved path. Amend task brief. Record one ledger line
   that names command and its output.
-- Semantic: symbol or interface plan assumes is gone. Stop and report. That
-  amendment is a design change, so it belongs to a plan revision.
+- Semantic: symbol or interface plan assumes is gone. Stop and report.
 
 A spent number is neither. Stop and report it. Never retag, delete a tag, or republish. Do not reuse a spent number.
 
 A release task repeats the remote checks at cut time.
-Executing-plans runs that recheck in its own session.
 With the `release` skill installed, run that skill checker.
 Without that skill, repeat the same remote reads by hand.
 Stop on a spent number or an unlanded commit.
@@ -119,8 +115,7 @@ uvx --from chewcw-work-queue@latest work-queue close --issue <n> --reason done
 
 That comments, closes, strips the queue label.
 
-**A finding outside the plan** never goes into the branch. Record it and park it, so it
-is not lost and the task you claimed does not widen. `/skill:capture` does this when
+**A finding outside the plan** never goes into the branch. Record it and park it. `/skill:capture` does this when
 installed. When it is not, do it:
 
 ```bash
@@ -129,7 +124,6 @@ uvx --from chewcw-work-queue@latest work-queue park --issue <N> --to human:triag
 ```
 
 `kind:bug` when something is wrong, `kind:feature` when the finding names a wanted change.
-The title says what you saw. The label says its kind.
 
 The body says what you saw, where, why it is not fixed. Do not write `## Outcome` or `## Boundary`. Those headings make an issue look scoped.
 
@@ -396,3 +390,6 @@ Run these after all tasks complete:
 2. `code-review` - pass the whole-branch diff range and the plan index. Its findings settle before the finish step.
 3. `finish-branch` - announce it, then follow it. It presents the options and executes the choice.
 4. `retrospective` - after the finish step, once per plan. Pass the finished plan.
+
+- If the pack or roadmap is wrong, name `pack@version` as `slug@version`, the `REL-` release, and the affected ids. Route a wrong pack to `master-plan` Phase 7. Route a wrong roadmap to `project-roadmap` Phase 7a.
+- If the `master-plan` skill is not installed and the `project-roadmap` skill is not installed, record the finding in the current work artefact. Park it for the human through `capture` if installed, else stop and hand it over.

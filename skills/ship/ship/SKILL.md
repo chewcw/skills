@@ -150,7 +150,7 @@ Only if the repo keeps one (`CHANGELOG.md` or `changelog/`):
 
 ## 3. Release Notes (only on explicit human request)
 
-On a release request, draft notes from the changelog range and merged PRs since the last tag. Show the draft. The human cuts the tag and publishes.
+On a release request, draft notes from the changelog range and merged PRs since the last tag. Show the draft. The human cuts the tag and publishes. The release record carries `roadmap`, `release`, and `pack_ref` when the work came from a pack.
 
 ## Release Contract (optional)
 A project may supply a release contract.
@@ -185,3 +185,5 @@ A hit stops the push. Delete the secret, clean history for that file, and scan.
 ## Next skill
 
 - If the human asks for release: `release` - say you switch to that skill. It owns version, tag, publish, and deploy.
+- If a shipped release needs a roadmap record, `project-roadmap` Phase 7b records shipped dispositions. Phase 7a takes a proposal that needs a revision.
+- If the `project-roadmap` skill is not installed, write the local record with roadmap, release, and pack_ref filled. Hand it to the human and stop.

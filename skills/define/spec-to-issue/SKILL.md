@@ -16,7 +16,7 @@ Say which default you took, and why, in one line.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-The last step of the spec rung. `spec-from-issue` turns a ticket into a spec. `grill-to-spec` ends at a spec file. This skill gives that file a ticket. When the spec was settled in chat and no file exists, it writes the file too.
+The last step of the spec rung. This skill gives a ready spec file a ticket.
 
 **Announce at start:** "I'm using the spec-to-issue skill to publish this spec and move it to human:approve."
 
@@ -85,6 +85,7 @@ State: `Took <pick> because <reason>. Reply <other option> to change it.` With n
 - Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`, then fill it. Render the issue body with `uvx --from chewcw-artefact@latest artefact format --kind spec --target issue`.
 - The directory is what `uvx --from chewcw-ai-path@latest ai-path specs` prints. The name follows `references/spec-format.md`.
 - The frontmatter records `status: ready`, `gate: passed`, `revision: 1`, `base: $(git rev-parse HEAD)`, and `touches: []` unless the chat named real files.
+- A pack-sourced spec also carries `pack:` and `work_package:`.
 - The body holds words the user said.
 
 - **A spec the user named wins.** A path, a file name, a topic. Read it.
@@ -95,11 +96,10 @@ State: `Took <pick> because <reason>. Reply <other option> to change it.` With n
   ```
 
   Each line names one ready spec with no issue. One candidate: take it and say which.
-  Several: list them, one line each, and ask which. Never publish one the user did not
+  Several: list them and ask which. Never publish one the user did not
   resolve.
 
-  Do not re-derive the list by reading frontmatter. `V13` is the same rule
-  `verify` enforces, so a missing spec is not a candidate.
+  Do not re-derive the list by reading frontmatter.
 
 - **None found.** Say so in one line and stop. Nothing to publish. The chat path above is the only case this skill writes a spec.
 
@@ -107,7 +107,7 @@ State: `Took <pick> because <reason>. Reply <other option> to change it.` With n
 
 On the chat path the fields are right, because step 1 wrote them from the six checks. The table below checks a file from elsewhere.
 
-Read the frontmatter and stop on the first miss. Each refusal names what is missing.
+Read the frontmatter and stop on the first miss.
 
 | Field | Must be | If not |
 |---|---|---|
@@ -116,7 +116,7 @@ Read the frontmatter and stop on the first miss. Each refusal names what is miss
 | `gate:` | `passed`, or `passed — <note>` | `gate: failed — …` is a refused spec: name the failing line and stop. A spec with no `gate:` line never ran the gate: route to `grill-to-spec` and stop |
 | `issue:` | absent, `0`, or `none` | the spec has a ticket. Report the number, and whether that issue is open. One revision exception applies. A ready spec may publish onto the issue it names when the user says it is a revision. Without that statement, this refusal stands |
 
-A spec that names an issue is published work. Report the number. Approved: `writing-plans`. Do not publish a second time, except the revision path above.
+Report the number. Approved: `writing-plans`. Do not publish a second time, except the revision path above.
 
 A body with no `## Problem Statement` heading or no `## Success Criteria` heading is not a spec this queue can move (`move` refuses it). Say which section is missing and stop.
 
@@ -142,7 +142,7 @@ Default: no new issue and no pick. On silence, stop and wait for the pick.
 
 ### 4. Decide the kind, once
 
-On the chat path, step 1 named the kind. The table below is for a file with no kind.
+On the chat path, step 1 named the kind.
 
 `--new` requires exactly one `kind:`. It is a claim about the work, so read it from the spec rather than the first value that fits:
 
@@ -152,7 +152,7 @@ On the chat path, step 1 named the kind. The table below is for a file with no k
 | changing what a user sees or can do | `kind:feature` |
 | internal work with no visible behaviour change | `kind:task` |
 
-If two fit equally, ask one question with the two options and their consequence. A wrong kind travels with the issue.
+If two fit equally, ask one question with the two options and their consequence.
 
 An existing issue has its kind. Do not pass `--kind` with `--issue`.
 
@@ -194,9 +194,9 @@ uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --issu
 uvx --from chewcw-work-queue@latest work-queue publish-spec --spec <file> --issue <n>
 ```
 
-The command checks the spec and labels before a write. It publishes, records `issue:` and `spec_in:`, fills missing labels, and posts the triage marker `<!-- triage: route=human:approve | reject=- -->` when absent. It moves to `human:approve`, appends the close-out line, and checks the finished route.
+The command checks the spec and labels. It publishes, records `issue:` and `spec_in:`, fills missing labels, and posts the triage marker `<!-- triage: route=human:approve | reject=- -->` when absent. It moves to `human:approve` and appends the close-out line.
 
-Exit 3 names the missing step and the retry command. Run it. A rerun adopts the open same-body issue, posting no duplicates.
+Exit 3 names the missing step and the retry command. Run it. A rerun adopts the open same-body issue.
 
 ### 7. Report and stop
 
@@ -211,7 +211,6 @@ Changed text ends the old approval, so stop again.
 Unapproved or uncertain size also stops here.
 Small means one task, one test cycle, at most four touched files, one deliverable, and one gate.
 The spec must carry the basis line in Implementation Decisions.
-`writing-plans` verifies size again at mapping.
 If every check holds, continue here into `writing-plans`.
 It claims `agent:plan`, seals one plan, and moves to `agent:build`.
 Publishing still lands at `human:approve` always.
@@ -225,7 +224,7 @@ No agent exception records approval.
 gh auth status
 ```
 
-Say which of the four is missing. Write nothing pretending otherwise. The spec file keeps `issue: 0` and stays valid input for a later run.
+Say which of the four is missing. Write nothing. The spec file keeps `issue: 0` and stays valid input for a later run.
 
 ## What this skill must not do
 
@@ -251,3 +250,5 @@ Say which of the four is missing. Write nothing pretending otherwise. The spec f
 ## Next skill
 
 - After approval: `writing-plans`, pass the spec file path. It reads the file, not the issue thread. Do not start either in this turn unless Step 7 holds.
+- If the pack or roadmap is wrong, name `pack@version` as `slug@version`, the `REL-` release, and the affected ids. Route a wrong pack to `master-plan` Phase 7. Route a wrong roadmap to `project-roadmap` Phase 7a.
+- If the `master-plan` skill is not installed and the `project-roadmap` skill is not installed, record the finding in the current work artefact. Park it for the human through `capture` if installed, else stop and hand it over.

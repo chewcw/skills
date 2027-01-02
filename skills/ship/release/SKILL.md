@@ -23,8 +23,6 @@ because an agent noticed work was finished. Someone says to release. If you find
 yourself without that sentence in this session, stop and ask.
 
 Default: stop. No release runs without the request in this session.
-No request sentence stops the run before version work.
-Default is stop. A release needs the request in this session.
 
 ## The order that does not change
 
@@ -51,8 +49,7 @@ Stop on the first failure. Do not proceed on a warning.
 - **`ship`'s text is written**, or there is no changelog. If there is no
   user-facing surface, say so and skip.
 - **A security pass ran** if the release touches auth, money, secrets, or a
-  dependency. `security-review` on the range, or a human says it ran. A release
-  is the last place a Critical finding is cheap to catch.
+  dependency. `security-review` on the range, or a human says it ran.
 - **The target environment is named.** "Staging" and "production" differ.
   Never infer it from the branch name.
 - **You are on the right commit.** The tag target must equal HEAD before the push.
@@ -110,8 +107,7 @@ The artefact, to its registry. Bothered only if the project has one.
 
 - Read the publish config before running it. Do not recall the command.
 - Dry-run where supported, and read the dry-run output, not just the exit code.
-- One artefact per release. Two publishes of the same version is a re-tag, and
-  most registries refuse it — so the version was wrong at step 3.
+- One artefact per release. Two publishes of the same version is a re-tag.
 
 ## 5. Deploy and roll out
 
@@ -139,8 +135,7 @@ Watch the metric this release could move, not a dashboard.
   surface.
 - Logs and errors for the window, read, not assumed.
 
-A deploy that "completed successfully" and a deploy that works are different
-claims. Only the second is a release.
+A completed deploy is not a working deploy.
 
 ## 7. Record
 
@@ -150,9 +145,7 @@ Requires `uvx --from chewcw-artefact@latest artefact`.
 
 Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind release-notes --target file`. Fill it. Its headings are Rollback plan, What shipped, Observation window, and Surprises. The rollback table comes from Step 2 in the skeleton. Store the filled file where this step stores it today.
 
-The file carries version, tag, target environment, and commit. What shipped, one line per user-visible change. The rollback plan from Step 2, verbatim. The observation window and what the metrics did.
-
-The file opens with version, tag, environment, and commit lines.
+The file carries version, tag, target environment, and commit. It also carries `roadmap`, `release`, and `pack_ref` when the release came from a pack. What shipped, one line per user-visible change. The rollback plan from Step 2, verbatim. The observation window and what the metrics did.
 
 Where it goes is the repo's decision. `ship` resolves the changelog. If
 there is no changelog, store the note with
@@ -203,3 +196,5 @@ Before reporting the release done:
 ## Next skill
 
 - If the release went badly: `retrospective` - pass the release record.
+- If a shipped release needs a roadmap record, `project-roadmap` Phase 7b records shipped dispositions. Phase 7a takes a proposal that needs a revision.
+- If the `project-roadmap` skill is not installed, write the local record with roadmap, release, and pack_ref filled. Hand it to the human and stop.

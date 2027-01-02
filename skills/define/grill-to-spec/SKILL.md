@@ -20,8 +20,6 @@ A default never publishes, deletes, tags, merges, or rewrites shared history.
 
 **Announce at start:** "I'm using the grill-to-spec skill. Intent interview, then design frontier, then a spec file. The spec-to-issue skill files it."
 
-Three skills in one pipeline. This file overrides each source skill it contradicts.
-
 | Phase | Shape taken from | What it produces |
 |---|---|---|
 | A. Intent | `interview-me` (now `references/interview.md`) | A settled statement of intent |
@@ -41,7 +39,7 @@ Three skills in one pipeline. This file overrides each source skill it contradic
 
 ## Fit test — your first output
 
-The argument is a subject, not an order. A slash command does not raise the rung of the request inside it.
+The argument is a subject, not an order.
 
 | Shape | Tell | Rung |
 |---|---|---|
@@ -71,7 +69,6 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 - A feature ask with no spec and no plan: "add X", "make Y faster", "build me Z".
 - The ask is too big for one spec → `intent-to-scopes` first. It gives the fit verdict. This skill turns ONE scope ticket into a spec.
 - The user invokes: "grill me", "interview me", "stress-test my thinking", "are we sure?".
-- The user wants a spec that another agent will pick up from a GitHub issue.
 
 **When NOT to use** — say the route in one line, then stop. Do not run it.
 
@@ -87,7 +84,7 @@ If the shape is ambiguous, one fit question replaces the first interview questio
 
 0. **This skill never writes code or a plan. It never runs the skill that does.** Its writes are the spec file in Phase C, and one park when a gate line misses. When the request belongs at another rung, name that rung in one line, give the exact command, and stop. Naming a rung does not make it yours to run.
 
-1. **Phase A asks one question at a time. Phase B asks a numbered frontier.** Never mix the shapes. Batching early invites skim-reading. One-at-a-time late wastes rounds on already-unblocked questions.
+1. **Phase A asks one question at a time. Phase B asks a numbered frontier.** Never mix the shapes.
 2. **Facts are yours. Decisions are theirs.** Filesystem, tools, docs, repo state: look it up or dispatch a sub-agent. Never ask the user for something you can find. Never decide something that is their call.
 3. **Two gates, both explicit.** No Phase B before the intent yes. No Phase C before the design go. "Sounds good", "whatever you think", and silence are not yes. Default: no, so a missing answer holds the phase.
 4. **Nothing is silently assumed.** Name the decision in one line. Let them fix it.
@@ -95,9 +92,9 @@ If the shape is ambiguous, one fit question replaces the first interview questio
    - the user's last answer was **explicit** — not "ok", "sure", "sounds good", "whatever you think", or silence.
    - your **confidence in your reading of that answer is stated as a number and is above 0.8.**
 
-   Below 0.8, do not advance. Ask one clarifying question about the part you cannot pin down, then state the number. In Phase A, an answer you had to guess at is not an answer. Building the next question on a guess is how a whole round goes wrong.
+   Below 0.8, do not advance. Ask one clarifying question about the part you cannot pin down, then state the number. In Phase A, an answer you had to guess at is not an answer.
 
-   State the number each time: `CONFIDENCE: ~85% — the retry policy is still unclear, but the trigger is fixed.` A number you would not defend is worse than no number.
+   State the number each time: `CONFIDENCE: ~85% — the retry policy is still unclear, but the trigger is fixed.`
 
 6. **In Phase A, a reply is not an answer.** The question stays open until the user states a position on *that* question. Sort every reply before advancing:
 
@@ -110,13 +107,13 @@ If the shape is ambiguous, one fit question replaces the first interview questio
    | "ok", "sure", "go on", "whatever you think" | **Not an answer** | In Phase A, name the guess you would otherwise take, and ask for a yes or a correction on it |
    | Challenges the premise ("the issue isn't X") | A better answer than the one you asked for | Take it, drop the question, recompute the frontier |
 
-   No question closes because the user replied. It closes when the user answers it. If their message ends in a question mark, you owe them an answer to *that* question plus the same question asked again. In Phase A, silence, "ok", and a question-back are all still-open states.
+   If their message ends in a question mark, you owe them an answer to *that* question plus the same question asked again. In Phase A, silence, "ok", and a question-back are all still-open states.
 
    Keep one line per open question — `Q3 | answered: "…"` or `Q3 | open` — and never move a line to answered. In Phase A, only the user's words do that. A Phase B item closes when the user answers it or the guess is taken on a vague or silent reply.
 
 ## Asking So the User Can Decide
 
-Every question exists for one reason: the user has to make a call that is theirs, not yours. They may never have opened this repo, and they will not open it to answer you. So the question carries what the answer depends on, written for someone who has never seen the code.
+Every question exists for one reason: the user has to make a call that is theirs, not yours. So the question carries what the answer depends on, written for someone who has never seen the code.
 
 A question with room for it carries these, as blocks:
 
@@ -388,7 +385,7 @@ Write no implementation code in this phase.
 2. **Check the seams with the user** in one round. Existing seam before new seam. Highest seam that works. Fewest seams wins. The number is one. If this changes anything from Phase B, say so.
 3. **Write the spec.** Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --kind spec --target file`. Fill it from `references/spec-format.md`, which holds the writing rules.
 4. **Self-review, then fix inline.** Placeholders and TBDs. Sections that contradict. Scope too wide for one plan. Any requirement a stranger could read two ways. Names that only make sense to someone who sat in this conversation: no "Option C", no reusing the repo's reserved words for your sequencing.
-5. **Write the file** into the directory `uvx --from chewcw-ai-path@latest ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Never gitignore ai-path dirs. The user decides on commits.
+5. **Write the file** into the directory `uvx --from chewcw-ai-path@latest ai-path specs` prints, named `YYYY-MM-DD-HHMMSS-<topic>-design.md`, with the frontmatter that file describes, `status: draft`. Set `intent: <slug>@<rev>` from the intent file loaded in Phase A when the work has one. Omit the field only when no intent file exists. Set `pack:` and `work_package:` when the work comes from a pack. Never gitignore ai-path dirs. The user decides on commits.
 6. **Run the gate** in `references/gate.md`. Every line, with the answer it came from. A miss is a park, not a shrug. Write the verdict into the frontmatter: `gate: passed` with `status: ready`, or `gate: failed — <line>: <what is missing>` with `status: needs-triage`. On a pass, set any backing draft ADR status to Accepted. On a fail, leave that ADR status at Proposed.
 
    On a pass, pass each settled term to the `glossary` skill. If the glossary skill is not installed, add the row to `docs/glossary/GLOSSARY.md` and say so.
@@ -518,3 +515,5 @@ The `## Further Notes` close-out command runs `move --to agent:build` with the s
 
 - If the gate passes with `status: ready` and `gate: passed`: `spec-to-issue` - pass the spec file path. It publishes the file and moves the rung.
 - If any gate line fails: stop. Fix the line in this skill. Do not hand off a draft.
+- If the pack or roadmap is wrong, name `pack@version` as `slug@version`, the `REL-` release, and the affected ids. Route a wrong pack to `master-plan` Phase 7. Route a wrong roadmap to `project-roadmap` Phase 7a.
+- If the `master-plan` skill is not installed and the `project-roadmap` skill is not installed, record the finding in the current work artefact. Park it for the human through `capture` if installed, else stop and hand it over.
