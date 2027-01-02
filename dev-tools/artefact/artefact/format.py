@@ -25,7 +25,7 @@ _RETRO_FIELDS = [("proposals", "[]")]
 KINDS = {
     "spec:file": {"fields": _SPEC_FIELDS, "headings": list(_REQUIRED_SECTIONS),
                   "tables": _SPEC_TABLES, "seeds": _SPEC_SEEDS, "preamble": "",
-                  "optional_fields": ["intent", "spec_in", "superseded-by", "approved"]},
+                  "optional_fields": ["intent", "spec_in", "superseded-by", "approved", "pack", "work_package"]},
     "spec:issue": {"fields": [], "headings": list(_REQUIRED_SECTIONS),
                    "tables": _SPEC_TABLES, "seeds": _SPEC_SEEDS, "preamble": "<!-- spec: <topic> -->"},
     "intent:file": {"fields": [("slug", "<slug>"), ("revision", "1"), ("updated", "YYYY-MM-DD"), ("epic", "0"), ("triage", "done")],
@@ -61,9 +61,11 @@ KINDS = {
                                    "Plan": "- Plan: `<plan-dir>/00-index.md`\n- Verify: `artefact plan verify <plan-dir>`"},
                          "preamble": ""},
     "retro-incident:file": {"fields": _RETRO_FIELDS, "headings": [], "tables": {}, "seeds": {},
+                          "optional_fields": ["roadmap", "release", "pack_ref"],
                           "contains": ["**What broke**", "**Root cause**", "**How it got in**", "**Guardrail proposal**"],
                           "preamble": "- **What broke** — <the observable failure>\n- **Root cause** — <one sentence, plus misdirections>\n- **How it got in** — <the stage that missed it>\n- **Guardrail proposal** — <the smallest change>"},
     "retro-cycle:file": {"fields": _RETRO_FIELDS, "headings": [], "tables": {}, "seeds": {},
+                       "optional_fields": ["roadmap", "release", "pack_ref"],
                        "contains": ["**Went well**", "**Went wrong**", "**Root pattern**", "**Proposals**"],
                        "preamble": "- **Went well** — <stages with no rework>\n- **Went wrong** — <each friction with evidence>\n- **Root pattern** — <the common cause, or none found>\n- **Proposals** — <zero to three items>"},
     "adr:file": {"fields": [], "headings": ["Status", "Date", "Context", "Decision", "Alternatives Considered", "Consequences"],
@@ -71,6 +73,7 @@ KINDS = {
                 "seeds": {"Status": "Proposed", "Date": "YYYY-MM-DD"},
                 "preamble": "# ADR-001: <title>"},
     "release-notes:file": {"fields": [], "headings": ["Rollback plan", "What shipped", "Observation window", "Surprises"],
+                          "optional_fields": ["roadmap", "release", "pack_ref"],
                           "tables": {"Rollback plan": (["Question", "Answer"], 99, -1)},
                           "seeds": {"Rollback plan": "| Question | Answer |\n| --- | --- |\n| How do we undo this? | <exact command> |\n| What version do we return to? | <previous tag> |\n| Who can run it, right now? | <named person or role> |"},
                           "preamble": "- Version: <version>\n- Tag: <tag>\n- Environment: <target>\n- Commit: <sha>"},
@@ -472,11 +475,12 @@ def normalize(text, defn):
     out_blocks = []
     if defn.get("fields") or defn.get("optional_fields"):
         if blocks is None:
-            fm_out = ["---"]
-            for name, seed in defn["fields"]:
-                fm_out.append(f"{name}: {seed}")
-            fm_out.append("---")
-            out_blocks.append(fm_out)
+            if defn["fields"]:
+                fm_out = ["---"]
+                for name, seed in defn["fields"]:
+                    fm_out.append(f"{name}: {seed}")
+                fm_out.append("---")
+                out_blocks.append(fm_out)
         else:
             groups = {}
             order = []

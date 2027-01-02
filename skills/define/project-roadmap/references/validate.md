@@ -70,7 +70,7 @@ release places nothing, and the requirement is reported.
 | Code | Catches |
 |---|---|
 | `RELEASE_PLAN_IN_PROJECT` | a release column in a `PROJECT.md` table, or "from release 3" in prose. Table rows are exempt from the phrase check. `Binding constraints` is exempt entirely, because a constraint that cuts a release is a fact |
-| `ESTIMATE_IN_PACK` | sizing, cost, headcount, a date used as a size, or stack detail in any document. Table separator lines are skipped |
+| `ESTIMATE_IN_ROADMAP` | sizing, cost, headcount, a date used as a size, or stack detail in any document. Table separator lines are skipped |
 
 ## History — 8 codes
 

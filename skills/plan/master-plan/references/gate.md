@@ -101,8 +101,8 @@ and a token claimed twice in the seven documents is `DUPLICATE_ID`.
 | `STATUS_UNKNOWN` | `status` is not `draft`, `ready`, or `handed-off` | set one of the three statuses in `00-index.md` |
 | `VERSION_UNSEALED` | a version folder older than the newest sealed version has no root seal | seal it, or delete the stale draft folder |
 | `CHANGELOG_MISSING` | more than one sealed version exists and `CHANGELOG.md` is absent at the initiative root | write the changelog for the newest sealed version |
-| `CHANGELOG_DIFF_MISSING` | more than one sealed version exists and `CHANGELOG.diff` is absent at the initiative root | write the mechanical diff between the last two sealed versions |
-| `CHANGELOG_DIFF_STALE` | `CHANGELOG.diff` does not name both the previous and current sealed version folders | regenerate it with `diff -ruN -x pack.json vOld vNew` |
+| `CHANGELOG_DIFF_MISSING` | more than one sealed version exists and `CHANGELOG.diff` is absent at the initiative root | seal the newest version, which writes the diff |
+| `CHANGELOG_DIFF_STALE` | `CHANGELOG.diff` does not match the recomputed diff between the sealed folders | reseal, which regenerates the diff from the two sealed folders |
 | `HANDOFF_NOT_SEALED` | handoff was asked of a pack that is not handed-off or has no root seal | set `status: handed-off`, seal at the root, then hand off |
 | `PROVENANCE_MISSING` | a provenance frontmatter field is absent | add `roadmap`, `release`, `roadmap_revision`, `source_artifacts`, and in handoff `id_map` |
 | `PROVENANCE_MISMATCH` | a source artifact hash differs, or the roadmap slug, revision, release heading, or a mapped source token does not resolve | fix the header or the artifact, then rerun handoff |
@@ -242,9 +242,10 @@ After the seal, the version folder is read-only:
 - No document is edited. Not by the skill, not by the requester, not to fix a typo.
 - A change opens the next version folder. Copy only `[0-9][0-9]-*.md` — never `cp -r`.
 - Edit, run the validator, ask the seal question with the ids the change touches, seal `<version>.sha256`.
-- Write `CHANGELOG.md` and `CHANGELOG.diff` at the initiative root through `references/pack/changelog.md`.
-- Seal with `--seal --seal-root`. That command updates `CURRENT`.
-- The diff is mandatory. It shows the changelog listed every change: `diff -ruN -x pack.json vOld vNew > CHANGELOG.diff`.
+- Write `CHANGELOG.md` at the initiative root through `references/pack/changelog.md`.
+- Seal with `--seal --seal-root`. That command updates `CURRENT` and writes `CHANGELOG.diff`.
+- The seal generates the diff from the two sealed folders.
+- The validator recomputes that diff and compares it.
 - `VERSION_NO_DIFF` catches the copy-and-forget mistake, and the case where a version was opened for nothing.
 
 Default: no seal. A missing answer leaves the new version unsealed.

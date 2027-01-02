@@ -2,9 +2,7 @@
 """Spec-conformance suite for validate_pack.py.
 
 Each case mutates a clean pack and asserts the exact set of findings, by code and
-by count, plus the exit code. A case marked `xfail` encodes the behaviour the spec
-asks for but the validator does not deliver yet. An xfail that starts passing is
-reported as a failure, so the mark cannot outlive the bug it documents.
+by count, plus the exit code.
 
 USAGE
     python3 scripts/test_validate.py        exit 0 when every case passes
@@ -51,7 +49,7 @@ FINDING_RE = re.compile(r"^(?P<path>[^\s:][^:]*):(?P<line>\d+): (?P<code>[A-Z][A
 CHECK_RE = re.compile(r"^\| `([A-Z][A-Z_]+)` \|", re.M)
 
 CHECKS = []
-ASSERTED = Counter()      # codes asserted by a case that is not xfail
+ASSERTED = Counter()      # codes asserted by a passing case
 FREE_TEXT_ASSERTED = set()  # codes asserted as prose, e.g. FROZEN on stderr
 
 
@@ -163,21 +161,20 @@ def line_of(path, needle):
     raise AssertionError(f"fixture drift: no line starts with {needle!r}")
 
 
-def check(name, xfail=None, asserts=None):
+def check(name, asserts=None):
     """A check that asserts inline; `asserts` declares the codes it expects."""
-    if asserts and not xfail:
+    if asserts:
         ASSERTED.update(asserts)
 
     def wrap(fn):
-        CHECKS.append((name, xfail, fn))
+        CHECKS.append((name, fn))
         return fn
     return wrap
 
 
-def case(name, expect, exit_code=1, xfail=None):
+def case(name, expect, exit_code=1):
     """Assert exact finding counts and exit code after a mutation."""
-    if not xfail:
-        ASSERTED.update(expect)
+    ASSERTED.update(expect)
 
     def wrap(fn):
         def runner(tmp):
@@ -190,19 +187,12 @@ def case(name, expect, exit_code=1, xfail=None):
             if ok:
                 return True, ""
             return False, detail + "\n" + out.strip()
-        CHECKS.append((name, xfail, runner))
+        CHECKS.append((name, runner))
         return fn
     return wrap
 
 
-def report(name, ok, detail, xfail):
-    if xfail:
-        if ok:
-            print(f"FAIL  {name}")
-            print(f"      marked xfail ({xfail}) but it passes now: drop the mark")
-            return 1
-        print(f"xfail {name}  [{xfail}]")
-        return 0
+def report(name, ok, detail):
     if ok:
         print(f"PASS  {name}")
         return 0
@@ -1728,6 +1718,7 @@ def _(tmp):
 def _(tmp):
     pack = two_sealed(tmp)
     root = pack.parent
+    (root / "CHANGELOG.diff").unlink(missing_ok=True)
     digest = hashlib.sha256((root / "v1.0.sha256").read_bytes()).hexdigest()
     (root / "CURRENT").write_text(f"current: v1.0\nseal: {digest}\n", encoding="utf-8")
     code, out = run(pack)
@@ -1744,6 +1735,43 @@ def _(tmp):
     (root / "CHANGELOG.diff").write_text("diff for v1.0 only\n", encoding="utf-8")
     code, out = run(pack)
     return (code == 1 and counts(out) == Counter({"CHANGELOG_DIFF_STALE": 1})), f"exit={code}\n{out.strip()}"
+
+
+@check("a one-line diff naming both versions is stale",
+       asserts={"CHANGELOG_DIFF_STALE": 1})
+def _(tmp):
+    pack = two_sealed(tmp)
+    root = pack.parent
+    (root / "CHANGELOG.md").write_text("Changed the screen wording.\n", encoding="utf-8")
+    (root / "CHANGELOG.diff").write_text("v1.0 v1.1\n", encoding="utf-8")
+    code, out = run(pack)
+    return (code == 1 and counts(out) == Counter({"CHANGELOG_DIFF_STALE": 1})), f"exit={code}\n{out.strip()}"
+
+
+@check("sealing a second version writes a diff that validates clean")
+def _(tmp):
+    pack = two_sealed(tmp)
+    root = pack.parent
+    (root / "CHANGELOG.md").write_text("Changed the screen wording.\n", encoding="utf-8")
+    code, out = run(pack)
+    ok = (code == 0 and (root / "CHANGELOG.diff").exists())
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("the sealed diff shows the changed line")
+def _(tmp):
+    pack = two_sealed(tmp)
+    text = (pack.parent / "CHANGELOG.diff").read_text(encoding="utf-8")
+    return "A new screen." in text, repr(text[:400])
+
+
+@check("a first-version seal writes no diff and still validates")
+def _(tmp):
+    root, pack = sealed_pack(tmp)
+    seal_pack(root, pack)
+    code, out = run(pack)
+    ok = code == 0 and not (root / "CHANGELOG.diff").exists()
+    return ok, f"exit={code}\n{out.strip()}"
 
 
 @check("frontmatter version differing from the folder", asserts={"VERSION_MISMATCH": 1})
@@ -1945,6 +1973,32 @@ def _(tmp):
     return ok, f"exit={code} actions={actions}\n{out.strip()}"
 
 
+@check("tracker markers do not capture provenance tokens as targets")
+def _(tmp):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("validate_pack", VALIDATOR)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    markers = module.tracker_markers([
+        {"number": 10, "state": "open", "body": "pack-epic: invoice-rework@v1.0 roadmap:payload release:REL-1"},
+        {"number": 11, "state": "open", "body": "pack: invoice-rework@v1.0 WP-1.1.1 roadmap:payload release:REL-1"},
+    ])
+    ok = (len(markers) == 2 and markers[0]["target"] is None
+          and markers[1]["target"] == "WP-1.1.1")
+    return ok, repr(markers)
+
+
+@check("handoff adopts an open epic with a full provenance marker")
+def _(tmp):
+    _proj, ini = handoff_setup(tmp)
+    tracker = write_tracker(tmp, [
+        {"number": 10, "state": "open", "body": "pack-epic: invoice-rework@v1.0 roadmap:payload release:REL-1"},
+    ])
+    code, out = run_args(ini, "--handoff", "--tracker", str(tracker))
+    actions = report_of(out, "handoff_report").get("actions", [])
+    return (code == 0 and "adopt-epic #10" in actions), f"exit={code} actions={actions}\n{out.strip()}"
+
+
 @check("handoff reports a closed epic instead of recreating it")
 def _(tmp):
     _proj, ini = handoff_setup(tmp)
@@ -2081,32 +2135,32 @@ def spec_parity():
     never_asserted = sorted(declared - set(ASSERTED) - set(FREE_TEXT_ASSERTED))
     checks.append(("every declared code is asserted by a passing case",
                    not never_asserted,
-                   f"no non-xfail expectation or passing free-text check contains: {never_asserted}"))
+                   f"no passing expectation or free-text check contains: {never_asserted}"))
     return checks
 
 
 def main():
     failures = 0
     with tempfile.TemporaryDirectory() as tmp:
-        for i, (name, xfail, fn) in enumerate(CHECKS):
+        for i, (name, fn) in enumerate(CHECKS):
             sub = Path(tmp) / f"check{i}"
             sub.mkdir()
             try:
                 result = fn(sub)
             except AssertionError as exc:
-                failures += report(name, False, f"setup failed: {exc}", xfail)
+                failures += report(name, False, f"setup failed: {exc}")
                 continue
             except Exception as exc:  # a crashing check is a defect in the suite
-                failures += report(name, False, f"crashed: {exc!r}", xfail)
+                failures += report(name, False, f"crashed: {exc!r}")
                 continue
             if isinstance(result, tuple):
                 result = [(name, result[0], result[1])]
             for label, ok, detail in result:
-                failures += report(label, ok, detail, xfail)
+                failures += report(label, ok, detail)
 
     parity = spec_parity()
     for name, ok, detail in parity:
-        failures += report(name, ok, detail, None)
+        failures += report(name, ok, detail)
 
     print(f"\n{failures} failure(s) across {len(CHECKS)} check(s) + {len(parity)} parity check(s)")
     return 1 if failures else 0
