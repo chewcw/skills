@@ -11,8 +11,16 @@ A roadmap can pass this gate and still be a bad roadmap.
 
 ```bash
 python3 scripts/validate_roadmap.py <roadmap-dir>/<slug>   # 0 clean, 1 findings, 2 usage
+python3 scripts/validate_roadmap.py <slug> --write-snapshot-hash
+python3 scripts/validate_roadmap.py <slug> --handoff REL-1 --out manifest.json
+python3 scripts/validate_roadmap.py <slug> --handoff REL-1 --out manifest.json --check
+python3 scripts/validate_roadmap.py <slug> --record-shipped REL-1 --as-built "..." --disposition "C-02=re-homed:REL-2"
+python3 scripts/validate_roadmap.py --resume <project-root>
+python3 scripts/validate_roadmap.py --help
 python3 scripts/test_validate_roadmap.py                  # the gate's own tests
 ```
+
+`--record-shipped` runs the full gate on a temporary copy first. It writes nothing when that copy fails.
 
 Findings print as `path:line: CODE message`. Fix what it reports, then run it again.
 
@@ -57,13 +65,14 @@ release places nothing, and the requirement is reported.
 | `REL_ORDER` | `Depends on` names a release that is not earlier |
 | `REL_NO_FIELD` | a release block missing one of its five labels. The labels may share a line |
 
-## Leakage — 1 code
+## Leakage — 2 codes
 
 | Code | Catches |
 |---|---|
 | `RELEASE_PLAN_IN_PROJECT` | a release column in a `PROJECT.md` table, or "from release 3" in prose. Table rows are exempt from the phrase check. `Binding constraints` is exempt entirely, because a constraint that cuts a release is a fact |
+| `ESTIMATE_IN_PACK` | sizing, cost, headcount, a date used as a size, or stack detail in any document. Table separator lines are skipped |
 
-## History — 5 codes
+## History — 8 codes
 
 | Code | Catches |
 |---|---|
@@ -72,6 +81,32 @@ release places nothing, and the requirement is reported.
 | `SNAPSHOT_LABEL` | a file whose own header disagrees with its number |
 | `SNAPSHOT_GAP` | a hole in the snapshot run |
 | `CHANGELOG_NO_ENTRY` | revision 2 or later with no `### Revision N` entry |
+| `CHANGELOG_ORDER` | changelog revision entries are not newest first |
+| `SNAPSHOT_HASH_MISSING` | history snapshots exist but `history/snapshots.sha256` is absent |
+| `SNAPSHOT_HASH_MISMATCH` | a listed hash differs, a listed file is missing, or a snapshot file has no entry |
+
+## Supersession — 3 codes
+
+Assumptions, open questions, deferred and settled tables carry `Status`, `Superseded by` and `Reopened by`.
+`D-`, `O-` and `A-` ids are unique across those tables.
+A `## Resolved` or `## History` section in `DECISIONS.md` is allowed. Rows there are not active.
+
+| Code | Catches |
+|---|---|
+| `DECISION_DUPLICATE` | one `D-`, `O-` or `A-` id defined twice across the supersession tables |
+| `RESOLVED_ITEM_IN_ACTIVE_TABLE` | a terminal `Status` in an assumptions, open questions or deferred table |
+| `SUPERSESSION_DANGLING` | a `Superseded by` or `Reopened by` name that resolves in no supersession table |
+
+## Handoff and resume — 6 codes
+
+| Code | Catches |
+|---|---|
+| `HANDOFF_NO_RELEASE` | the named release is not in `ROADMAP.md` |
+| `HANDOFF_DANGLING` | a `Delivers` or `Depends on` id in the handoff resolves nowhere |
+| `MANIFEST_INVALID` | a `--check` manifest is unreadable or lacks a required field |
+| `MANIFEST_STALE` | a `--check` manifest differs from a freshly built manifest |
+| `NO_ROADMAP` | `--resume` finds no folder holding `ROADMAP.md` |
+| `MULTIPLE_ROADMAPS` | `--resume` finds more than one roadmap folder |
 
 ## Drift — 4 codes
 

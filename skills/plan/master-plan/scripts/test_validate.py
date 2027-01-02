@@ -34,6 +34,11 @@ HERE = Path(__file__).resolve().parent
 VALIDATOR = HERE / "validate_pack.py"
 GATE = HERE.parent / "references" / "gate.md"
 FIXTURE = HERE.parent / "evals" / "files" / "clean-pack" / "v1.0"
+INI_FIXTURE = HERE.parent / "evals" / "files" / "clean-pack"
+MINI_ROOT = (HERE.parent.parent / "pack-to-issues" / "evals" / "files" / "mini-pack"
+             / "2026-01-01-000000-invoice-payments")
+OVERSIZE_ROOT = (HERE.parent.parent / "pack-to-issues" / "evals" / "files" / "oversize-pack"
+                 / "2026-01-01-000000-invoice-payments")
 
 DOCS = [
     "00-index.md", "01-scope-statement.md", "02-requirements.md",
@@ -74,6 +79,59 @@ def fresh(tmp):
     pack = Path(tmp) / "pack"
     shutil.copytree(FIXTURE, pack)
     return pack
+
+
+def run_args(*args):
+    proc = subprocess.run([sys.executable, str(VALIDATOR), *[str(a) for a in args]],
+                          capture_output=True, text=True)
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def sealed_pack(tmp):
+    """(initiative root, v1.0 folder) copied from the clean fixture, not yet sealed."""
+    root = Path(tmp) / "ini"
+    pack = root / "v1.0"
+    shutil.copytree(FIXTURE, pack)
+    return root, pack
+
+
+def seal_pack(root, pack):
+    code, out = run(pack, "--seal", "--seal-root", str(root))
+    assert code == 0, out
+    return code, out
+
+
+def two_sealed(tmp):
+    """v1.0 and v1.1 both sealed at one initiative root. Returns the v1.1 folder."""
+    root, v10 = sealed_pack(tmp)
+    seal_pack(root, v10)
+    v11 = root / "v1.1"
+    shutil.copytree(v10, v11)
+    edit(v11, "00-index.md", "version: 1.0", "version: 1.1")
+    edit(v11, "04-design.md", "## Screens", "## Screens\n\nA new screen.")
+    seal_pack(root, v11)
+    return v11
+
+
+def handoff_setup(tmp, source=MINI_ROOT):
+    """Project with one initiative and a payload roadmap holding every RQ token."""
+    proj = Path(tmp) / "proj"
+    ini = proj / "docs" / "plan" / "ini"
+    shutil.copytree(source, ini)
+    road = proj / "docs" / "roadmap" / "payload"
+    road.mkdir(parents=True)
+    tokens = " ".join(f"RQ-0{n}" for n in range(1, 9))
+    (road / "ROADMAP.md").write_text(
+        "slug: payload\nrevision: 1\n\n## REL-1 Invoice payments\n\n" + tokens + "\n",
+        encoding="utf-8")
+    return proj, ini
+
+
+def report_of(out, name):
+    for line in out.splitlines():
+        if line.startswith(name + ": "):
+            return json.loads(line[len(name) + 2:])
+    raise AssertionError(f"no {name} line in output:\n{out}")
 
 
 def edit(pack, name, old, new):
@@ -449,13 +507,13 @@ def _(pack):
     return pack
 
 
-@case("phase cell that is not a P#", {"WP_NO_PHASE": 1})
+@case("phase cell that is not a P#", {"WP_NO_PHASE": 1, "PHASE_MEMBERSHIP": 1})
 def _(pack):
     edit(pack, "05-phases-wbs.md", "| WP-1.2.1 | P1 |", "| WP-1.2.1 | Phase 1 |")
     return pack
 
 
-@case("phase cell that names no phase row", {"WP_NO_PHASE": 1})
+@case("phase cell that names no phase row", {"WP_NO_PHASE": 1, "PHASE_MEMBERSHIP": 1})
 def _(pack):
     edit(pack, "05-phases-wbs.md", "| WP-1.2.1 | P1 |", "| WP-1.2.1 | P9 |")
     return pack
@@ -1024,9 +1082,9 @@ def _(pack):
 @case("ready pack that delegates nothing", {"NO_DELEGATED": 1})
 def _(pack):
     edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |\n"
-         "| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase |",
-         "| — | — | — | — | — | — |")
+         "| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase | active | - | - |\n"
+         "| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase | active | - | - |",
+         "| — | — | — | — | — | — | — | — | — |")
     unattach(pack, "D1")
     return pack
 
@@ -1035,9 +1093,9 @@ def _(pack):
 def _(pack):
     edit(pack, "00-index.md", "status: ready", "status: handed-off")
     edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |\n"
-         "| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase |",
-         "| — | — | — | — | — | — |")
+         "| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase | active | - | - |\n"
+         "| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase | active | - | - |",
+         "| — | — | — | — | — | — | — | — | — |")
     unattach(pack, "D1")
     return pack
 
@@ -1046,9 +1104,9 @@ def _(pack):
 def _(pack):
     edit(pack, "00-index.md", "status: ready", "status: draft")
     edit(pack, "06-delegated-and-open.md",
-         "| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |\n"
-         "| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase |",
-         "| — | — | — | — | — | — |")
+         "| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase | active | - | - |\n"
+         "| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase | active | - | - |",
+         "| — | — | — | — | — | — | — | — | — |")
     unattach(pack, "D1")
     return pack
 
@@ -1138,12 +1196,14 @@ def _(tmp):
 
 
 @check("a document that is not utf-8 is reported, not crashed on",
-       xfail="UnicodeDecodeError escapes as a traceback on exit 1, indistinguishable from findings")
+       asserts={"UNREADABLE_DOC": 1})
 def _(tmp):
     pack = fresh(tmp)
     (pack / "04-design.md").write_bytes(b"# Design\n\ncaf\xe9\n")
     code, out = run(pack)
-    return ("Traceback" not in out and code == 1), f"exit={code}\n{out.strip()}"
+    ok = ("Traceback" not in out and code == 1
+          and counts(out) == Counter({"UNREADABLE_DOC": 1}))
+    return ok, f"exit={code}\n{out.strip()}"
 
 
 @check("a duplicate requirement id is reported", asserts={"DUPLICATE_ID": 1})
@@ -1164,40 +1224,77 @@ def _(tmp):
 @case("--seal refuses while findings stand", {"ESTIMATE_IN_PACK": 1}, 1)
 def _(pack):
     estimate_defect(pack)
-    _code, out = run(pack, "--seal")
+    _code, out = run(pack, "--seal", "--seal-root", str(pack.parent))
     assert "refusing to seal" in out, out
-    assert not (pack / "SEAL.sha256").exists(), "seal written despite findings"
+    assert not (pack.parent / "pack.sha256").exists(), "seal written despite findings"
+    assert not pack.joinpath("SEAL.sha256").exists(), "inside seal written"
     return pack
 
 
-@check("--seal --force seals anyway",
-       xfail="--force is unreachable: the `--emit not in flags` return fires first, so only --seal --force --emit seals")
+@check("sealing with findings adds SEALED_WITH_FINDINGS and writes nothing",
+       asserts={"SEALED_WITH_FINDINGS": 1})
 def _(tmp):
-    pack = fresh(tmp)
+    root, pack = sealed_pack(tmp)
     estimate_defect(pack)
-    code, out = run(pack, "--seal", "--force")
-    return ((pack / "SEAL.sha256").exists() and code == 1), f"exit={code}\n{out.strip()}"
+    code, out = run(pack, "--seal", "--seal-root", str(root))
+    ok = (code == 1 and counts(out) == Counter({"ESTIMATE_IN_PACK": 1, "SEALED_WITH_FINDINGS": 1})
+          and not (root / "v1.0.sha256").exists() and not (root / "CURRENT").exists())
+    return ok, f"exit={code}\n{out.strip()}"
 
 
-@check("--seal writes a bare-name seal that sha256sum verifies")
+@check("--force is rejected and writes nothing", asserts={"FORCE_REJECTED": 1})
 def _(tmp):
-    pack = fresh(tmp)
+    root, pack = sealed_pack(tmp)
+    code, out = run(pack, "--seal", "--seal-root", str(root), "--force")
+    ok = (code == 1 and counts(out) == Counter({"FORCE_REJECTED": 1})
+          and not (root / "v1.0.sha256").exists() and not (root / "CURRENT").exists())
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("--seal without --seal-root is rejected", asserts={"SEAL_ROOT_REQUIRED": 1})
+def _(tmp):
+    root, pack = sealed_pack(tmp)
     code, out = run(pack, "--seal")
-    seal = pack / "SEAL.sha256"
+    ok = (code == 1 and counts(out) == Counter({"SEAL_ROOT_REQUIRED": 1})
+          and not (root / "v1.0.sha256").exists())
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("--seal-root away from the initiative root is a mismatch",
+       asserts={"SEAL_MISMATCH": 1})
+def _(tmp):
+    root, pack = sealed_pack(tmp)
+    other = Path(tmp) / "other"
+    code, out = run(pack, "--seal", "--seal-root", str(other))
+    ok = (code == 1 and counts(out) == Counter({"SEAL_MISMATCH": 1})
+          and not (other / "v1.0.sha256").exists())
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("--seal writes a root seal and CURRENT that sha256sum verifies")
+def _(tmp):
+    root, pack = sealed_pack(tmp)
+    code, out = run(pack, "--seal", "--seal-root", str(root))
+    seal = root / "v1.0.sha256"
     verify = subprocess.run(["sha256sum", "-c", seal.name, "--quiet"],
-                            cwd=pack, capture_output=True, text=True)
+                            cwd=root, capture_output=True, text=True)
     names = [l.split("  ", 1)[1] for l in seal.read_text().splitlines()]
-    ok = (code == 0 and verify.returncode == 0
-          and all("/" not in n for n in names)
-          and "pack.json" not in names)
-    return ok, f"exit={code} entries={names}\n{out}{verify.stderr}"
+    current = (root / "CURRENT").read_text(encoding="utf-8").splitlines() if (root / "CURRENT").exists() else []
+    digest = hashlib.sha256(seal.read_bytes()).hexdigest() if seal.exists() else ""
+    inside = [p.name for p in pack.glob("*.sha256")]
+    ok = (code == 0 and verify.returncode == 0 and seal.exists()
+          and all(n.startswith("v1.0/") for n in names)
+          and "pack.json" not in names
+          and current[:2] == ["current: v1.0", f"seal: {digest}"]
+          and not inside)
+    return ok, f"exit={code} entries={names} current={current}\n{out}{verify.stderr}"
 
 
 @check("an edit to a sealed pack is stale, not a usage error",
        asserts={"SEAL_STALE": 1})
 def _(tmp):
-    pack = fresh(tmp)
-    run(pack, "--seal")
+    root, pack = sealed_pack(tmp)
+    seal_pack(root, pack)
     (pack / "04-design.md").write_text(
         (pack / "04-design.md").read_text(encoding="utf-8") + "\nEdited after seal.\n",
         encoding="utf-8")
@@ -1208,40 +1305,53 @@ def _(tmp):
 
 @check("sealed pack refuses a re-seal")
 def _(tmp):
-    pack = fresh(tmp)
-    run(pack, "--seal")
+    root, pack = sealed_pack(tmp)
+    seal_pack(root, pack)
     (pack / "05-phases-wbs.md").write_text(
         (pack / "05-phases-wbs.md").read_text(encoding="utf-8") + "\nEdited after seal.\n",
         encoding="utf-8")
-    code, out = run(pack, "--seal")
+    code, out = run(pack, "--seal", "--seal-root", str(root))
     ok = code == 3 and "SEAL_STALE" in out and "FROZEN" in out
     if ok:
         FREE_TEXT_ASSERTED.add("FROZEN")
     return ok, f"exit={code}\n{out.strip()}"
 
 
-@check("a bare-name seal carrying a directory prefix is a mismatch",
+@check("a root seal with bare names is a mismatch",
        asserts={"SEAL_MISMATCH": len(DOCS)})
 def _(tmp):
-    pack = fresh(tmp)
-    run(pack, "--seal")
-    seal = pack / "SEAL.sha256"
-    seal.write_text("".join(f"{d}  pack/{n}\n" for d, n in
+    root, pack = sealed_pack(tmp)
+    seal_pack(root, pack)
+    seal = root / "v1.0.sha256"
+    seal.write_text("".join(f"{d}  {n[len('v1.0/'):]}\n" for d, n in
                             (l.split("  ", 1) for l in seal.read_text().splitlines())),
                     encoding="utf-8")
+    digest = hashlib.sha256(seal.read_bytes()).hexdigest()
+    (root / "CURRENT").write_text(f"current: v1.0\nseal: {digest}\n", encoding="utf-8")
     code, out = run(pack)
     return (code == 1 and counts(out) == Counter({"SEAL_MISMATCH": len(DOCS)})), \
         f"exit={code}\n{out.strip()}"
 
 
-@check("a file added to a sealed pack is caught",
-       xfail="the seal lists documents; adding one is invisible to verify_seal")
+@check("a file added to a sealed pack is a seal mismatch",
+       asserts={"SEAL_MISMATCH": 1})
 def _(tmp):
-    pack = fresh(tmp)
-    run(pack, "--seal")
+    root, pack = sealed_pack(tmp)
+    seal_pack(root, pack)
     (pack / "07-extra.md").write_text("# Extra\n", encoding="utf-8")
     code, out = run(pack)
-    return (code == 1 and "SEAL_STALE" in out), f"exit={code}\n{out.strip()}"
+    return (code == 1 and counts(out) == Counter({"SEAL_MISMATCH": 1})), \
+        f"exit={code}\n{out.strip()}"
+
+
+@check("a seal inside the version folder is rejected",
+       asserts={"SEAL_INSIDE_FOLDER": 1})
+def _(tmp):
+    root, pack = sealed_pack(tmp)
+    (pack / "SEAL.sha256").write_text("0" * 64 + "  00-index.md\n", encoding="utf-8")
+    code, out = run(pack)
+    return (code == 1 and counts(out) == Counter({"SEAL_INSIDE_FOLDER": 1})), \
+        f"exit={code}\n{out.strip()}"
 
 
 @check("--emit writes pack.json and nothing else")
@@ -1284,6 +1394,20 @@ def _(tmp):
         bad("docs", sorted(d["file"] for d in data["docs"]), sorted(DOCS)),
         bad("index version", data["version"], "1.0"),
         bad("work packages carry no estimate", [w for w in data["work_packages"] if "estimate" in w], []),
+        bad("provenance roadmap", data.get("provenance", {}).get("roadmap"), "payload"),
+        bad("provenance release", data.get("provenance", {}).get("release"), "REL-1"),
+        bad("provenance revision", data.get("provenance", {}).get("roadmap_revision"), "1"),
+        bad("provenance rules", data.get("provenance", {}).get("rules_version"), "1"),
+        bad("provenance sources", [s.get("path") for s in data.get("provenance", {}).get("source_artifacts", [])],
+            ["source-prd.md"]),
+        bad("provenance id_map targets", [e.get("target") for e in data.get("provenance", {}).get("id_map", [])],
+            ["R1", "R2", "R3", "R4", "R5", "R20", "R21", "R22"]),
+        bad("delegated register", [(d["id"], d.get("status")) for d in data.get("delegated", [])],
+            [("D1", "active"), ("D2", "active")]),
+        bad("open register", [(o["id"], o.get("status")) for o in data.get("open", [])],
+            [("O1", "active")]),
+        bad("assumptions register", [(a["id"], a.get("status")) for a in data.get("assumptions", [])],
+            [("A1", "active"), ("A2", "active")]),
     ]
     for doc in data["docs"]:
         digest = hashlib.sha256((pack / doc["file"]).read_bytes()).hexdigest()
@@ -1310,10 +1434,11 @@ def two_versions(tmp, mutate=None):
     root.mkdir()
     v10 = root / "v1.0"
     shutil.copytree(FIXTURE, v10)
-    code, out = run(v10, "--seal", "--seal-root")
+    code, out = run(v10, "--seal", "--seal-root", str(root))
     assert code == 0, out
     v11 = root / "v1.1"
     shutil.copytree(v10, v11)
+    edit(v11, "00-index.md", "version: 1.0", "version: 1.1")
     if mutate:
         mutate(v11)
     return v11
@@ -1348,6 +1473,7 @@ def _(tmp):
     v11 = two_versions(tmp, lambda p: drop_requirement(p, "R3"))
     v12 = root / "v1.2"
     shutil.copytree(v11, v12)
+    edit(v12, "00-index.md", "version: 1.1", "version: 1.2")
     edit(v12, "04-design.md", "## Screens", "## Screens\n\nA new screen.")
     code, out = run(v12)
     ok = (code == 1 and counts(out) == Counter({"REQ_DROPPED": 1})
@@ -1394,10 +1520,11 @@ def _(tmp):
 
     root = Path(tmp) / "ini"
     v11 = two_versions(tmp, mutate)
-    code, out = run(v11, "--seal", "--seal-root")
+    code, out = run(v11, "--seal", "--seal-root", str(root))
     assert code == 0, out
     v12 = root / "v1.2"
     shutil.copytree(v11, v12)
+    edit(v12, "00-index.md", "version: 1.1", "version: 1.2")
     edit(v12, "04-design.md", "## Screens", "## Screens\n\nA new screen.")
     code, out = run(v12)
     return code == 0, f"exit={code}\n{out.strip()}"
@@ -1504,7 +1631,7 @@ def _(tmp):
     root.mkdir()
     v10 = root / "v1.0"
     shutil.copytree(FIXTURE, v10)
-    code, out = run(v10, "--seal", "--seal-root")
+    code, out = run(v10, "--seal", "--seal-root", str(root))
     results.append(("version seals to a root seal",
                     code == 0 and (root / "v1.0.sha256").exists()
                     and not (v10 / "SEAL.sha256").exists()
@@ -1539,7 +1666,9 @@ def _(tmp):
             '  A --> C["WP-1.2.1"]',
             '  A --> C["WP-1.2.1"]\n  A --> F["WP-3.1.1"]'),
         encoding="utf-8")
-    code, out = run(v11, "--seal", "--seal-root")
+    edit(v11, "00-index.md", "questions_asked: 6",
+         "  - source: RQ-09\n    target: R99\nquestions_asked: 6")
+    code, out = run(v11, "--seal", "--seal-root", str(root))
     results.append(("changed version validates and seals clean",
                     code == 0 and (root / "v1.1.sha256").exists(), out))
 
@@ -1567,11 +1696,361 @@ def _(tmp):
     shutil.copytree(v12, v13)
     edit(v13, "00-index.md", "version: 1.1", "version: 1.3")
     edit(v13, "04-design.md", "## Screens", "## Screens\n\nA third screen.")
-    code, out = run(v13, "--seal", "--seal-root")
+    code, out = run(v13, "--seal", "--seal-root", str(root))
     results.append(("a fresh version carries no inherited seal",
                     code == 0 and (root / "v1.3.sha256").exists()
                     and not (v13 / "SEAL.sha256").exists(), out))
     return [(label, ok, detail) for label, ok, detail in results]
+
+
+# ---------------------------------------------------------------- lifecycle and CURRENT
+
+@check("missing CURRENT on the highest sealed version", asserts={"CURRENT_MISSING": 1})
+def _(tmp):
+    root, pack = sealed_pack(tmp)
+    seal_pack(root, pack)
+    (root / "CURRENT").unlink()
+    code, out = run(pack)
+    return (code == 1 and counts(out) == Counter({"CURRENT_MISSING": 1})), f"exit={code}\n{out.strip()}"
+
+
+@check("CURRENT naming a seal digest that does not hold", asserts={"CURRENT_MISMATCH": 1})
+def _(tmp):
+    root, pack = sealed_pack(tmp)
+    seal_pack(root, pack)
+    (root / "CURRENT").write_text("current: v1.0\nseal: " + "0" * 64 + "\n", encoding="utf-8")
+    code, out = run(pack)
+    return (code == 1 and counts(out) == Counter({"CURRENT_MISMATCH": 1})), f"exit={code}\n{out.strip()}"
+
+
+@check("CURRENT pointing at an older sealed version is stale",
+       asserts={"STALE_CURRENT": 1, "CHANGELOG_MISSING": 1, "CHANGELOG_DIFF_MISSING": 1})
+def _(tmp):
+    pack = two_sealed(tmp)
+    root = pack.parent
+    digest = hashlib.sha256((root / "v1.0.sha256").read_bytes()).hexdigest()
+    (root / "CURRENT").write_text(f"current: v1.0\nseal: {digest}\n", encoding="utf-8")
+    code, out = run(pack)
+    want = Counter({"STALE_CURRENT": 1, "CHANGELOG_MISSING": 1, "CHANGELOG_DIFF_MISSING": 1})
+    return (code == 1 and counts(out) == want), f"exit={code}\n{out.strip()}"
+
+
+@check("a diff that never names both sealed versions is stale",
+       asserts={"CHANGELOG_DIFF_STALE": 1})
+def _(tmp):
+    pack = two_sealed(tmp)
+    root = pack.parent
+    (root / "CHANGELOG.md").write_text("Changed the screen wording.\n", encoding="utf-8")
+    (root / "CHANGELOG.diff").write_text("diff for v1.0 only\n", encoding="utf-8")
+    code, out = run(pack)
+    return (code == 1 and counts(out) == Counter({"CHANGELOG_DIFF_STALE": 1})), f"exit={code}\n{out.strip()}"
+
+
+@check("frontmatter version differing from the folder", asserts={"VERSION_MISMATCH": 1})
+def _(tmp):
+    root = Path(tmp) / "ini"
+    pack = root / "v1.1"
+    shutil.copytree(FIXTURE, pack)
+    code, out = run(pack)
+    return (code == 1 and counts(out) == Counter({"VERSION_MISMATCH": 1})), f"exit={code}\n{out.strip()}"
+
+
+@case("unknown status", {"STATUS_UNKNOWN": 1})
+def _(pack):
+    edit(pack, "00-index.md", "status: ready", "status: pending")
+    return pack
+
+
+@check("an older version folder with no seal beside a newer sealed one",
+       asserts={"VERSION_UNSEALED": 1})
+def _(tmp):
+    root = Path(tmp) / "ini"
+    root.mkdir()
+    v11 = root / "v1.1"
+    shutil.copytree(FIXTURE, v11)
+    edit(v11, "00-index.md", "version: 1.0", "version: 1.1")
+    seal_pack(root, v11)
+    v10 = root / "v1.0"
+    shutil.copytree(FIXTURE, v10)
+    code, out = run(v10)
+    return (code == 1 and counts(out) == Counter({"VERSION_UNSEALED": 1})), f"exit={code}\n{out.strip()}"
+
+
+# ---------------------------------------------------------------- provenance and registers
+
+@case("missing roadmap field", {"PROVENANCE_MISSING": 1})
+def _(pack):
+    edit(pack, "00-index.md", "roadmap: payload\n", "")
+    return pack
+
+
+@case("unstructured source artifacts", {"SOURCE_ARTIFACTS_UNSTRUCTURED": 1})
+def _(pack):
+    path = pack / "00-index.md"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    start = lines.index("source_artifacts:")
+    end = lines.index("id_map:")
+    lines[start:end] = ["source_artifacts:", "  - PRD v3 sections 2 and 5"]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return pack
+
+
+@case("missing rules version", {"RULE_VERSION_MISSING": 1})
+def _(pack):
+    edit(pack, "00-index.md", "rules_version: 1\n", "")
+    return pack
+
+
+@case("a requirement missing from the id map", {"UNTRACED_REQUIREMENT": 1})
+def _(pack):
+    edit(pack, "00-index.md", "  - source: RQ-04\n    target: R4\n", "")
+    return pack
+
+
+@case("a register table missing its lifecycle columns", {"PACK_RECORD_MISSING_REGISTER": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md", "| Status | Superseded by | Reopened by |", "|")
+    return pack
+
+
+@case("a resolved row still active in a register", {"PACK_RESOLVED_ITEM_ACTIVE": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md", "| active | - | - |", "| superseded | - | - |")
+    return pack
+
+
+@case("a superseded-by token that resolves nowhere", {"PACK_SUPERSESSION_DANGLING": 1})
+def _(pack):
+    edit(pack, "06-delegated-and-open.md", "| active | - | - |", "| active | D9 | - |")
+    return pack
+
+
+@case("a phase including a work package from another phase", {"PHASE_MEMBERSHIP": 1})
+def _(pack):
+    edit(pack, "05-phases-wbs.md", "| WP-1.1.1, WP-1.2.1, WP-1.2.2 |",
+         "| WP-1.1.1, WP-1.2.1, WP-1.2.2, WP-2.1.1 |")
+    return pack
+
+
+# ---------------------------------------------------------------- handoff
+
+def write_tracker(tmp, issues):
+    path = Path(tmp) / "tracker.json"
+    path.write_text(json.dumps(issues), encoding="utf-8")
+    return path
+
+
+@check("handoff of a clean handed-off pack passes with fit and actions")
+def _(tmp):
+    _proj, ini = handoff_setup(tmp)
+    code, out = run_args(ini, "--handoff")
+    fit = report_of(out, "fit_report")
+    report = report_of(out, "handoff_report")
+    actions = report.get("actions", [])
+    ok = (code == 0 and report.get("version") == "v1.0"
+          and report.get("status") == "handed-off"
+          and "create-epic" in actions
+          and "create-story WP-1.1.1" in actions
+          and "create-proof P1" in actions and "create-proof P2" in actions
+          and all(w.get("park_reason") is None for w in fit.get("work_packages", [])))
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("handoff without a root seal is unsealed and not handed off",
+       asserts={"VERSION_UNSEALED": 1, "HANDOFF_NOT_SEALED": 1, "CURRENT_MISMATCH": 1})
+def _(tmp):
+    _proj, ini = handoff_setup(tmp)
+    (ini / "v1.0.sha256").unlink()
+    code, out = run_args(ini, "--handoff")
+    got = counts(out)
+    ok = code == 1 and got.get("VERSION_UNSEALED") == 1 and got.get("HANDOFF_NOT_SEALED") == 1
+    return ok, f"exit={code} findings={dict(got)}\n{out.strip()}"
+
+
+@check("handoff of a ready pack is not handed off", asserts={"HANDOFF_NOT_SEALED": 1})
+def _(tmp):
+    _proj, ini = handoff_setup(tmp)
+    pack = ini / "v1.0"
+    edit(pack, "00-index.md", "status: handed-off", "status: ready")
+    (ini / "v1.0.sha256").unlink()
+    seal_pack(ini, pack)
+    code, out = run_args(ini, "--handoff")
+    return (code == 1 and counts(out) == Counter({"HANDOFF_NOT_SEALED": 1})), f"exit={code}\n{out.strip()}"
+
+
+@check("handoff catches a source artifact whose hash moved",
+       asserts={"PROVENANCE_MISMATCH": 1})
+def _(tmp):
+    _proj, ini = handoff_setup(tmp)
+    (ini / "source-prd.md").write_text("Changed after the pack was written.\n", encoding="utf-8")
+    code, out = run_args(ini, "--handoff")
+    return (code == 1 and counts(out) == Counter({"PROVENANCE_MISMATCH": 1})), f"exit={code}\n{out.strip()}"
+
+
+@check("handoff catches a roadmap that cannot be found",
+       asserts={"PROVENANCE_MISMATCH": 1})
+def _(tmp):
+    proj, ini = handoff_setup(tmp)
+    shutil.rmtree(proj / "docs" / "roadmap")
+    code, out = run_args(ini, "--handoff")
+    return (code == 1 and counts(out) == Counter({"PROVENANCE_MISMATCH": 1})), f"exit={code}\n{out.strip()}"
+
+
+@check("handoff without an id map misses provenance", asserts={"PROVENANCE_MISSING": 1})
+def _(tmp):
+    _proj, ini = handoff_setup(tmp)
+    pack = ini / "v1.0"
+    path = pack / "00-index.md"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    start = lines.index("id_map:")
+    end = lines.index("questions_asked: 6")
+    del lines[start:end]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    code, out = run_args(ini, "--handoff")
+    got = counts(out)
+    return (code == 1 and got.get("PROVENANCE_MISSING", 0) >= 1), f"exit={code} findings={dict(got)}\n{out.strip()}"
+
+
+@check("handoff under newer rules than the pack records",
+       asserts={"RULE_VERSION_MISMATCH": 1, "SEALED_UNDER_OLD_RULES": 1})
+def _(tmp):
+    _proj, ini = handoff_setup(tmp)
+    code, out = run_args(ini, "--handoff", "--rules-version", "2")
+    want = Counter({"RULE_VERSION_MISMATCH": 1, "SEALED_UNDER_OLD_RULES": 1})
+    return (code == 1 and counts(out) == want), f"exit={code}\n{out.strip()}"
+
+
+@check("fit parks an oversize work package with the slicing reason",
+       asserts={"WP_OVERSIZE": 1})
+def _(tmp):
+    _proj, ini = handoff_setup(tmp, OVERSIZE_ROOT)
+    code, out = run_args(ini, "--handoff")
+    ok = (code == 1 and counts(out) == Counter({"WP_OVERSIZE": 1})
+          and "too big for one spec: WP-1.1.1 needs slicing" in out)
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("handoff adopts open epic and story markers from the tracker")
+def _(tmp):
+    _proj, ini = handoff_setup(tmp)
+    tracker = write_tracker(tmp, [
+        {"number": 10, "state": "open", "body": "pack-epic: invoice-rework@v1.0"},
+        {"number": 11, "state": "open", "body": "pack: invoice-rework@v1.0 WP-1.1.1"},
+    ])
+    code, out = run_args(ini, "--handoff", "--tracker", str(tracker))
+    actions = report_of(out, "handoff_report").get("actions", [])
+    ok = (code == 0 and "adopt-epic #10" in actions
+          and "adopt-story WP-1.1.1 #11" in actions
+          and "create-story WP-1.1.2" in actions)
+    return ok, f"exit={code} actions={actions}\n{out.strip()}"
+
+
+@check("handoff reports a closed epic instead of recreating it")
+def _(tmp):
+    _proj, ini = handoff_setup(tmp)
+    tracker = write_tracker(tmp, [
+        {"number": 9, "state": "closed", "body": "pack-epic: invoice-rework@v1.0"},
+    ])
+    code, out = run_args(ini, "--handoff", "--tracker", str(tracker))
+    actions = report_of(out, "handoff_report").get("actions", [])
+    return (code == 0 and "report-closed-epic" in actions), f"exit={code} actions={actions}\n{out.strip()}"
+
+
+@check("an open epic for an older version blocks handoff",
+       asserts={"TRACKER_OLD_VERSION_OPEN": 1})
+def _(tmp):
+    _proj, ini = handoff_setup(tmp)
+    tracker = write_tracker(tmp, [
+        {"number": 10, "state": "open", "body": "pack-epic: invoice-rework@v0.9"},
+    ])
+    code, out = run_args(ini, "--handoff", "--tracker", str(tracker))
+    return (code == 1 and counts(out).get("TRACKER_OLD_VERSION_OPEN") == 1), f"exit={code}\n{out.strip()}"
+
+
+@check("two open epics for the current version are ambiguous",
+       asserts={"TRACKER_AMBIGUOUS_OPEN": 1})
+def _(tmp):
+    _proj, ini = handoff_setup(tmp)
+    tracker = write_tracker(tmp, [
+        {"number": 10, "state": "open", "body": "pack-epic: invoice-rework@v1.0"},
+        {"number": 12, "state": "open", "body": "pack-epic: invoice-rework@v1.0"},
+    ])
+    code, out = run_args(ini, "--handoff", "--tracker", str(tracker))
+    return (code == 1 and counts(out).get("TRACKER_AMBIGUOUS_OPEN") == 1), f"exit={code}\n{out.strip()}"
+
+
+@check("an open pack marker with no version provenance is ambiguous",
+       asserts={"TRACKER_AMBIGUOUS_OPEN": 1})
+def _(tmp):
+    _proj, ini = handoff_setup(tmp)
+    tracker = write_tracker(tmp, [
+        {"number": 13, "state": "open", "body": "pack: invoice-rework"},
+    ])
+    code, out = run_args(ini, "--handoff", "--tracker", str(tracker))
+    return (code == 1 and counts(out).get("TRACKER_AMBIGUOUS_OPEN") == 1), f"exit={code}\n{out.strip()}"
+
+
+# ---------------------------------------------------------------- resume
+
+def resume_setup(tmp, source=None):
+    proj = Path(tmp) / "proj"
+    ini = proj / "docs" / "plan" / "ini"
+    shutil.copytree(source or MINI_ROOT, ini)
+    return proj, ini
+
+
+@check("resume of a handed-off sealed pack points at pack-to-issues")
+def _(tmp):
+    proj, _ini = resume_setup(tmp)
+    code, out = run_args("--resume", str(proj))
+    return (code == 0 and "next_action: pack-to-issues" in out), f"exit={code}\n{out.strip()}"
+
+
+@check("resume of a ready pack points at master-plan phases")
+def _(tmp):
+    proj, _ini = resume_setup(tmp, INI_FIXTURE)
+    code, out = run_args("--resume", str(proj))
+    return (code == 0 and "next_action: master-plan Phase 5/6" in out), f"exit={code}\n{out.strip()}"
+
+
+@check("resume with no initiative stops", asserts={"NO_INITIATIVE": 1})
+def _(tmp):
+    proj = Path(tmp) / "proj"
+    proj.mkdir()
+    code, out = run_args("--resume", str(proj))
+    ok = code == 1 and "NO_INITIATIVE" in out and "next_action: stop" in out
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("resume with two initiatives stops", asserts={"MULTIPLE_INITIATIVES": 1})
+def _(tmp):
+    proj, _ini = resume_setup(tmp)
+    shutil.copytree(MINI_ROOT, proj / "docs" / "plan" / "other")
+    code, out = run_args("--resume", str(proj))
+    ok = code == 1 and "MULTIPLE_INITIATIVES" in out and "next_action: stop" in out
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("resume names an unsealed draft version", asserts={"UNSEALED_DRAFT_VERSION": 1})
+def _(tmp):
+    proj, ini = resume_setup(tmp)
+    shutil.copytree(ini / "v1.0", ini / "v1.1")
+    code, out = run_args("--resume", str(proj))
+    ok = (code == 1 and counts(out).get("UNSEALED_DRAFT_VERSION") == 1
+          and "next_action: master-plan Phase 5/6" in out)
+    return ok, f"exit={code}\n{out.strip()}"
+
+
+@check("resume lists tracker epics and flags an old open epic",
+       asserts={"TRACKER_OLD_VERSION_OPEN": 1})
+def _(tmp):
+    proj, _ini = resume_setup(tmp)
+    tracker = write_tracker(tmp, [
+        {"number": 21, "state": "open", "body": "pack-epic: invoice-rework@v0.9"},
+    ])
+    code, out = run_args("--resume", str(proj), "--tracker", str(tracker))
+    ok = (code == 1 and counts(out).get("TRACKER_OLD_VERSION_OPEN") == 1 and "21" in out)
+    return ok, f"exit={code}\n{out.strip()}"
 
 
 # ---------------------------------------------------------------- spec parity

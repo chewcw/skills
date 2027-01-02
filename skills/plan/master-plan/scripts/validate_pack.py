@@ -3,7 +3,7 @@
 
 PURPOSE
     Parse the seven documents of a master-plan pack, check the mechanical rules
-    from references/gate.md, and optionally emit pack.json or write SEAL.sha256.
+    from references/gate.md, and optionally emit pack.json or write a root seal.
 
     The pack is a technical handoff, not a project plan: it says what must exist
     and how it is checked, never how long it takes, what it costs, or who works
@@ -13,17 +13,16 @@ PURPOSE
 USAGE
     python3 validate_pack.py <pack-dir>                  findings only, exit 1 on any
     python3 validate_pack.py <pack-dir> --emit           findings + write pack.json
-    python3 validate_pack.py <pack-dir> --seal           refuse on findings, else seal inside the folder
-    python3 validate_pack.py <pack-dir> --seal --force   seal despite findings
-    python3 validate_pack.py <pack-dir> --seal --seal-root
-                                                        seal to <initiative>/<version>.sha256, one
-                                                        level up, where a copied folder cannot inherit it
+    python3 validate_pack.py <pack-dir> --seal --seal-root <initiative-root>
+                                                        refuse on findings, else seal at the root
     python3 validate_pack.py <pack-dir> --quiet          no summary line
+    python3 validate_pack.py <initiative-root> --handoff [--tracker <file>] [--rules-version <v>]
+    python3 validate_pack.py --resume <project-root> [--tracker <file>]
 
 VERSION DIRS
-    A pack may sit in a version folder <initiative>/v1.0/, v1.1/. Seal with --seal-root so the
-    seal lives beside the folder, never inside it. No path argument: the destination is the
-    one place the validator can verify, so it is not configurable.
+    A pack may sit in a version folder <initiative>/v1.0/, v1.1/. The seal lives at the
+    initiative root as <version>.sha256, beside the folder and never inside it. Sealing also
+    writes CURRENT at that root. A copied folder cannot inherit a root seal.
 
 EXIT CODES
     0  clean            1  findings            2  usage or missing dir
@@ -94,7 +93,6 @@ SIZING_HEADING = re.compile(
 # What a cell says when it holds nothing. Shared, because an id cell and an id list must
 # read `—` the same way or one of them reports a defect where the author wrote "none".
 NO_VALUE = {"—", "-", "–", "none"}
-SEAL_NAME = "SEAL.sha256"
 # One id, one meaning across the whole pack. Every prefix belongs to exactly one registry, so
 # a token of one shape found in another registry's table is a defect on that row, not a second
 # spelling: an id is unique across all seven documents, and the gate says so on the row.
@@ -163,17 +161,64 @@ def read(path):
     return path.read_text(encoding="utf-8").splitlines()
 
 
+def read_safe(path):
+    """Lines of a UTF-8 file, or None when it cannot be read as UTF-8."""
+    try:
+        return path.read_text(encoding="utf-8").splitlines()
+    except (UnicodeDecodeError, OSError):
+        return None
+
+
+def read_blank(path):
+    lines = read_safe(path)
+    return lines if lines is not None else []
+
+
+LIST_KEYS = {"source_artifacts", "id_map"}
+
+
 def frontmatter(lines):
-    """Scalar-only YAML subset: `key: value`. Nested lists are skipped."""
+    """Scalar keys plus the two nested list keys the provenance header uses.
+
+    A list entry starts with `- ` and continues on indented `key: value` lines.
+    A plain entry with no colon becomes a one-field dict, so a structured-list
+    check can tell it from a path and sha256 entry.
+    """
     if not lines or lines[0].strip() != "---":
         return {}
     out = {}
+    list_key = None
+    entry = None
     for raw in lines[1:]:
         if raw.strip() == "---":
             break
+        stripped = raw.strip()
+        if list_key is not None and stripped.startswith("- "):
+            entry = {}
+            out[list_key].append(entry)
+            body = stripped[2:].strip()
+            if ":" in body:
+                key, _, val = body.partition(":")
+                entry[key.strip()] = val.strip().strip('"').strip("'")
+            elif body:
+                entry["value"] = body
+            continue
+        if list_key is not None and entry is not None and raw[:1] in (" ", "\t") and ":" in stripped:
+            key, _, val = stripped.partition(":")
+            entry[key.strip()] = val.strip().strip('"').strip("'")
+            continue
         if ":" in raw and not raw.startswith((" ", "-", "\t")):
             key, _, val = raw.partition(":")
-            out[key.strip()] = val.strip().strip('"').strip("'")
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if key in LIST_KEYS and not val:
+                out[key] = []
+                list_key = key
+                entry = None
+            else:
+                out[key] = val
+                list_key = None
+                entry = None
     return out
 
 
@@ -387,11 +432,15 @@ def parse_version(directory):
     are parsed into a discard list, because only the current run reports."""
     discard = []
     try:
-        reqs, nfr = parse_requirements(read(directory / "02-requirements.md"))
-        wps = parse_work_packages(read(directory / "05-phases-wbs.md"))
-        design = read(directory / "04-design.md")
-    except FileNotFoundError:
+        req_lines = read_safe(directory / "02-requirements.md")
+        wp_lines = read_safe(directory / "05-phases-wbs.md")
+        design = read_safe(directory / "04-design.md")
+    except (UnicodeDecodeError, OSError):
         return {}, {}, {}, {}
+    if req_lines is None or wp_lines is None or design is None:
+        return {}, {}, {}, {}
+    reqs, nfr = parse_requirements(req_lines)
+    wps = parse_work_packages(wp_lines)
     flows, _a = parse_flow_ids(design, discard)
     edges, _b = parse_edge_ids(design, discard)
     stidx, stbody = section(design, r"^\s*#+\s*states\s*$")
@@ -457,43 +506,85 @@ def sha256(path):
 
 
 def seal_files(pack_dir):
-    """Seals this version can carry: inside the folder, or <version>.sha256 one level up."""
-    found = []
-    inside = pack_dir / SEAL_NAME
-    if inside.exists():
-        found.append(inside)
+    """The one seal place: <version>.sha256 at the initiative root."""
     root = pack_dir.parent / f"{pack_dir.name}.sha256"
-    if root.exists() and root != inside:
-        found.append(root)
-    return found
+    return [root] if root.exists() else []
 
 
 def verify_seal(pack_dir):
-    """Return (seal file, code, document) for every seal that does not hold.
+    """Return (seal file, code, document) for every entry that does not hold.
 
-    A seal only attests the folder it sits next to: at the initiative root its entries must
-    name this version (`v1.1/00-index.md`), inside the folder they must be bare names. That
-    rule is what stops a seal copied from the previous version from looking valid.
+    The root seal must list exactly the numbered documents in the folder.
+    An entry with a wrong prefix or a document missing from the seal is a
+    mismatch. A changed or missing attested file is stale.
     """
     bad = []
     for seal in seal_files(pack_dir):
-        at_root = seal.parent.resolve() == pack_dir.resolve().parent
-        prefix = f"{pack_dir.name}/" if at_root else ""
-        for line in seal.read_text(encoding="utf-8").splitlines():
+        lines = read_safe(seal)
+        if lines is None:
+            bad.append((seal.name, "SEAL_MISMATCH", seal.name))
+            continue
+        prefix = f"{pack_dir.name}/"
+        entries = {}
+        misnamed = set()
+        for line in lines:
             if not line.strip():
                 continue
             digest, _, name = line.partition("  ")
-            name = name.strip()
-            wrong_place = (at_root and not name.startswith(prefix)) or \
-                          (not at_root and "/" in name)
-            if wrong_place:
+            name = name.strip().lstrip("*")
+            if not name.startswith(prefix):
                 bad.append((seal.name, "SEAL_MISMATCH", name))
+                misnamed.add(name.rsplit("/", 1)[-1])
                 continue
-            rel = name[len(prefix):] if at_root else name
+            entries[name[len(prefix):]] = digest.strip().lower()
+        try:
+            actual = sorted(p.name for p in pack_dir.glob("[0-9][0-9]-*.md"))
+        except OSError:
+            actual = []
+        for name in actual:
+            if name not in entries and name not in misnamed:
+                bad.append((seal.name, "SEAL_MISMATCH", name))
+        for rel, digest in entries.items():
             target = pack_dir / rel
-            if not target.exists() or sha256(target) != digest.strip():
+            if not target.exists():
                 bad.append((seal.name, "SEAL_STALE", rel))
+            else:
+                try:
+                    held = sha256(target)
+                except OSError:
+                    held = ""
+                if held != digest:
+                    bad.append((seal.name, "SEAL_STALE", rel))
     return bad
+
+
+def version_tuple(name):
+    m = VERSION_RE.match(name or "")
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+
+
+def parse_current(root):
+    """(version, seal hex, state) from the CURRENT file at an initiative root.
+
+    State is one of missing, unparseable, or ok. Extra lines are ignored.
+    """
+    path = root / 'CURRENT'
+    lines = read_safe(path)
+    if lines is None:
+        return None, None, "missing" if not path.exists() else "unparseable"
+    version = None
+    seal_hex = None
+    for line in lines:
+        key, sep, val = line.partition(":")
+        if not sep:
+            continue
+        if key.strip() == "current" and version is None:
+            version = val.strip()
+        elif key.strip() == "seal" and seal_hex is None:
+            seal_hex = val.strip().lower()
+    if not version or not seal_hex or not VERSION_RE.match(version):
+        return version, seal_hex, "unparseable"
+    return version, seal_hex, "ok"
 
 
 def sibling_versions(pack_dir):
@@ -513,8 +604,14 @@ def sibling_versions(pack_dir):
 def normalize_docs(directory):
     """Numbered documents as text, minus the header lines that must change per version."""
     docs = {}
-    for p in sorted(directory.glob("[0-9][0-9]-*.md")):
-        lines = p.read_text(encoding="utf-8").splitlines()
+    try:
+        paths = sorted(directory.glob("[0-9][0-9]-*.md"))
+    except OSError:
+        return docs
+    for p in paths:
+        lines = read_safe(p)
+        if lines is None:
+            continue
         if p.name == "00-index.md":
             lines = [l for l in lines if not re.match(r"^\s*(version|date):", l)]
         docs[p.name] = lines
@@ -717,16 +814,50 @@ def parse_edge_ids(lines, findings):
 def check(pack_dir):
     findings = []
     texts = {}
+    unreadable = False
     for name in DOCS:
         p = pack_dir / name
         if p.exists():
-            texts[name] = read(p)
+            lines = read_safe(p)
+            if lines is None:
+                unreadable = True
+                texts[name] = []
+                findings.append(Finding(name, 0, "UNREADABLE_DOC", "document is not valid UTF-8"))
+            else:
+                texts[name] = lines
         else:
             texts[name] = []
             findings.append(Finding(name, 0, "MISSING_DOC", "document is absent"))
+    if unreadable:
+        return findings, {
+            "index": {}, "requirements": {}, "nfr": [],
+            "work_packages": {}, "phases": {}, "delegated": [], "open": [],
+            "assumptions": [], "pinned": 0, "risks": [], "proofs": [],
+        }
 
     index = frontmatter(texts["00-index.md"])
     status = (index.get("status") or "").lower()
+    if status not in {"draft", "ready", "handed-off"}:
+        findings.append(Finding(
+            "00-index.md", 0, "STATUS_UNKNOWN",
+            f"status `{index.get('status', '')}` is not draft, ready, or handed-off"))
+    for field in ("roadmap", "release", "roadmap_revision", "source_artifacts"):
+        value = index.get(field)
+        if value is None or value == "" or value == []:
+            findings.append(Finding(
+                "00-index.md", 0, "PROVENANCE_MISSING", f"missing frontmatter field {field}"))
+    if not index.get("rules_version"):
+        findings.append(Finding(
+            "00-index.md", 0, "RULE_VERSION_MISSING",
+            "missing frontmatter field rules_version"))
+    arts = index.get("source_artifacts")
+    if arts not in (None, "", []):
+        structured = (isinstance(arts, list) and bool(arts) and all(
+            isinstance(a, dict) and a.get("path") and a.get("sha256") for a in arts))
+        if not structured:
+            findings.append(Finding(
+                "00-index.md", 0, "SOURCE_ARTIFACTS_UNSTRUCTURED",
+                "source_artifacts must be a list of entries with path and sha256"))
 
     reqs, nfr = parse_requirements(texts["02-requirements.md"], findings)
     wps = parse_work_packages(texts["05-phases-wbs.md"], findings)
@@ -786,6 +917,16 @@ def check(pack_dir):
                 "02-requirements.md", r["_line"], "NO_VERIFICATION",
                 f"{rid} names no `Verification`; say test, inspection, analysis, or demo, because a "
                 "requirement nobody can check is a wish"))
+
+    id_map = index.get("id_map")
+    if isinstance(id_map, list) and id_map:
+        targets = {e.get("target") for e in id_map if isinstance(e, dict)}
+        for rid in list(reqs) + [r["id"] for r in nfr]:
+            if rid not in targets:
+                row = reqs.get(rid) or next(r for r in nfr if r["id"] == rid)
+                findings.append(Finding(
+                    "02-requirements.md", row["_line"], "UNTRACED_REQUIREMENT",
+                    f"{rid} has no id_map target and no entry declaring it new"))
 
     # Silence about a quality category reads the same as never considering it. A target or a
     # stated reason is the difference, and a stated reason is one line to write.
@@ -1030,6 +1171,11 @@ def check(pack_dir):
             findings.append(Finding(
                 "05-phases-wbs.md", p["line"], "PHASE_NO_EXIT",
                 f"{pid} has no checkable exit criteria"))
+        for wid in split_ids(p["includes"].replace(";", ",")):
+            if WP_RE.match(wid) and wid in wps and wps[wid]["phase"] != pid:
+                findings.append(Finding(
+                    "05-phases-wbs.md", p["line"], "PHASE_MEMBERSHIP",
+                    f"{pid} includes {wid}, whose Phase cell is {wps[wid]['phase']}"))
 
     idx, body = section(texts["01-scope-statement.md"], r"^\s*#+\s*out of scope")
     rows = [r for _l, _h, trows in tables(body) for r in trows]
@@ -1326,6 +1472,59 @@ def check(pack_dir):
     arows = IdRegistry(findings, "01-scope-statement.md", ASSUME_RE, "A", "A1",
                        aoffset).table(abody, ("id",), "assumption")
     assumptions = {key for _where, key, _row, _idx in arows}
+    assumptions_list = [
+        {"id": key, "_line": where,
+         "status": cell(row, pick(index, "status")),
+         "superseded_by": cell(row, pick(index, "superseded by")),
+         "reopened_by": cell(row, pick(index, "reopened by")),
+         "cols": {name: cell(row, pos) for name, pos in index.items()}}
+        for where, key, row, index in arows]
+
+    register_specs = [
+        ("06-delegated-and-open.md", delegated, r"^\s*#+\s*delegated", "decision"),
+        ("06-delegated-and-open.md", opens, r"^\s*#+\s*open", "question"),
+        ("01-scope-statement.md", assumptions_list, r"^\s*#+\s*assumptions", "assumption"),
+    ]
+    known_register_ids = ({key for _l, key, _c in delegated}
+                          | {key for _l, key, _c in opens} | assumptions)
+    resolved_status = {"superseded", "resolved", "closed", "dropped", "answered", "confirmed"}
+    for doc_name, rows_in, scope_re, table_key in register_specs:
+        _sidx, sbody = section(texts[doc_name], scope_re)
+        found_tables = [(hdr) for _ln, hdr, _r in tables(sbody)
+                        if any("id" in h.lower() for h in hdr)
+                        and any(table_key in h.lower() for h in hdr)]
+        if not found_tables:
+            findings.append(Finding(
+                doc_name, 0, "PACK_RECORD_MISSING_REGISTER",
+                "register table is absent, so its lifecycle columns cannot be checked"))
+            continue
+        for hdr in found_tables:
+            low = [h.lower() for h in hdr]
+            missing_cols = [c for c in ("status", "superseded by", "reopened by")
+                            if not any(c in h for h in low)]
+            if missing_cols:
+                findings.append(Finding(
+                    doc_name, 0, "PACK_RECORD_MISSING_REGISTER",
+                    "register table lacks " + ", ".join(missing_cols) + " columns"))
+    register_rows = []
+    for _l, key, cols in delegated:
+        register_rows.append(("06-delegated-and-open.md", _l, key, cols))
+    for _l, key, cols in opens:
+        register_rows.append(("06-delegated-and-open.md", _l, key, cols))
+    for item in assumptions_list:
+        register_rows.append(("01-scope-statement.md", item["_line"], item["id"], item["cols"]))
+    for doc_name, where, key, cols in register_rows:
+        status_val = (cols.get("status") or "").strip().lower()
+        if status_val in resolved_status:
+            findings.append(Finding(
+                doc_name, where, "PACK_RESOLVED_ITEM_ACTIVE",
+                f"{key} has status {status_val} but stays in an active register"))
+        for col in ("superseded by", "reopened by"):
+            for token in re.findall(r"\b[DOA][1-9]\d*\b", cols.get(col) or ""):
+                if token not in known_register_ids:
+                    findings.append(Finding(
+                        doc_name, where, "PACK_SUPERSESSION_DANGLING",
+                        f"{key} {col} names {token}, which is in no register"))
 
     # One id, one meaning across the whole pack. Each registry guards its own table, but two
     # registries claiming one token would hand the builder a number that points at different
@@ -1372,7 +1571,12 @@ def check(pack_dir):
     known = (set(live) | set(wps) | set(phases) | assumptions
              | {o for _l, o, _c in opens} | {d for _l, d, _c in delegated}
              | flow_ids | edge_ids | state_ids | screen_ids)
-    index_lines = texts["00-index.md"]
+    index_lines = list(texts["00-index.md"])
+    if index_lines and index_lines[0].strip() == "---":
+        for fm_end in range(1, len(index_lines)):
+            if index_lines[fm_end].strip() == "---":
+                index_lines = [""] * (fm_end + 1) + index_lines[fm_end + 1:]
+                break
     for token in sorted(set(re.findall(r"\b(?:R|A|O|D|P|F|ST|SC|E)\d+\b|WP-\d+(?:\.\d+)*",
                                        "\n".join(index_lines)))):
         if token not in known:
@@ -1384,7 +1588,7 @@ def check(pack_dir):
     if current is not None and current == max(v for v, _p in siblings):
         root = pack_dir.parent
         for change in sorted(root.glob("CHANGELOG*.md")):
-            lines = read(change)
+            lines = read_blank(change)
             text = "\n".join(lines)
             for token in sorted(set(re.findall(r"\bR\d+\b", text))):
                 if token not in live:
@@ -1402,6 +1606,76 @@ def check(pack_dir):
                         change.name, token_line(lines, token), "CHANGELOG_DANGLING",
                         f"cites {token}, which resolves in no document of {pack_dir.name}"))
 
+    try:
+        inside_seals = sorted(pack_dir.glob("*.sha256"))
+    except OSError:
+        inside_seals = []
+    for inside in inside_seals:
+        findings.append(Finding(
+            inside.name, 0, "SEAL_INSIDE_FOLDER",
+            "seals belong at the initiative root, not inside a version folder"))
+
+    if VERSION_RE.match(pack_dir.name):
+        root_dir = pack_dir.parent
+        sealed_list = [(v, p) for v, p in siblings
+                       if (root_dir / f"{p.name}.sha256").exists()]
+        highest_sealed = sealed_list[-1] if sealed_list else None
+        is_highest_sealed = bool(highest_sealed and highest_sealed[1] == pack_dir.resolve())
+        fm_version = (index.get("version") or "").strip().lstrip("v")
+        if fm_version != pack_dir.name[1:]:
+            findings.append(Finding(
+                "00-index.md", 0, "VERSION_MISMATCH",
+                f"frontmatter version {index.get('version', '')!r} differs from folder {pack_dir.name}"))
+        cur_version, cur_seal, cur_state = parse_current(root_dir)
+        if cur_state == "missing":
+            if is_highest_sealed:
+                findings.append(Finding(
+                    'CURRENT', 0, "CURRENT_MISSING",
+                    "the highest sealed version has no CURRENT file at the initiative root"))
+        elif cur_state == "unparseable":
+            findings.append(Finding(
+                'CURRENT', 0, "CURRENT_MISMATCH", "CURRENT does not name a version and seal digest"))
+        else:
+            cur_folder = root_dir / cur_version
+            cur_seal_file = root_dir / f"{cur_version}.sha256"
+            held = None
+            if cur_seal_file.exists():
+                try:
+                    held = sha256(cur_seal_file)
+                except OSError:
+                    held = None
+            if not cur_folder.is_dir() or held is None or cur_seal != held:
+                findings.append(Finding(
+                    'CURRENT', 0, "CURRENT_MISMATCH",
+                    "CURRENT names a missing folder or a seal digest that does not hold"))
+            elif is_highest_sealed and version_tuple(cur_version) < version_tuple(pack_dir.name):
+                findings.append(Finding(
+                    'CURRENT', 0, "STALE_CURRENT",
+                    f"CURRENT names {cur_version} while this sealed folder is {pack_dir.name}"))
+        if (sealed_list and not (root_dir / f"{pack_dir.name}.sha256").exists()
+                and version_tuple(pack_dir.name) < version_tuple(sealed_list[-1][1].name)):
+            findings.append(Finding(
+                pack_dir.name, 0, "VERSION_UNSEALED",
+                f"{pack_dir.name} is older than sealed {sealed_list[-1][1].name} and has no root seal"))
+        if is_highest_sealed and len(sealed_list) > 1:
+            prev_name = sealed_list[-2][1].name
+            cur_name = sealed_list[-1][1].name
+            changelog = root_dir / 'CHANGELOG.md'
+            if not changelog.exists() or not any(l.strip() for l in read_blank(changelog)):
+                findings.append(Finding(
+                    'CHANGELOG.md', 0, "CHANGELOG_MISSING",
+                    "more than one sealed version exists and the changelog is absent"))
+            diff_file = root_dir / 'CHANGELOG.diff'
+            diff_lines = read_blank(diff_file) if diff_file.exists() else []
+            if not diff_file.exists() or not any(l.strip() for l in diff_lines):
+                findings.append(Finding(
+                    'CHANGELOG.diff', 0, "CHANGELOG_DIFF_MISSING",
+                    "more than one sealed version exists and the diff is absent"))
+            elif prev_name not in "\n".join(diff_lines) or cur_name not in "\n".join(diff_lines):
+                findings.append(Finding(
+                    'CHANGELOG.diff', 0, "CHANGELOG_DIFF_STALE",
+                    f"diff does not name {prev_name} and {cur_name}"))
+
     for seal_name, code, name in verify_seal(pack_dir):
         if code == "SEAL_MISMATCH":
             findings.append(Finding(
@@ -1416,8 +1690,8 @@ def check(pack_dir):
     return findings, {
         "index": index, "requirements": reqs, "nfr": nfr,
         "work_packages": wps, "phases": phases,
-        "delegated": delegated, "open": opens, "pinned": pinned,
-        "risks": risks, "proofs": proofs,
+        "delegated": delegated, "open": opens, "assumptions": assumptions_list,
+        "pinned": pinned, "risks": risks, "proofs": proofs,
     }
 
 
@@ -1456,33 +1730,416 @@ def emit(pack_dir, parsed):
         "proof_of_handoff": [{"id": p["id"], "exercise": p["exercise"],
                               "passes_when": p["passes"], "owner": p["owner"]}
                              for p in parsed.get("proofs", [])],
+        "provenance": {
+            "roadmap": parsed["index"].get("roadmap", ""),
+            "release": parsed["index"].get("release", ""),
+            "roadmap_revision": parsed["index"].get("roadmap_revision", ""),
+            "rules_version": parsed["index"].get("rules_version", ""),
+            "source_artifacts": parsed["index"].get("source_artifacts", []),
+            "id_map": parsed["index"].get("id_map", []),
+        },
+        "delegated": [{"id": key,
+                       "status": cols.get("status", ""),
+                       "superseded_by": cols.get("superseded by", ""),
+                       "reopened_by": cols.get("reopened by", ""),
+                       **{k: v for k, v in cols.items()
+                          if k not in ("status", "superseded by", "reopened by")}}
+                      for _l, key, cols in parsed.get("delegated", [])],
+        "open": [{"id": key,
+                  "status": cols.get("status", ""),
+                  "superseded_by": cols.get("superseded by", ""),
+                  "reopened_by": cols.get("reopened by", ""),
+                  **{k: v for k, v in cols.items()
+                     if k not in ("status", "superseded by", "reopened by")}}
+                 for _l, key, cols in parsed.get("open", [])],
+        "assumptions": [{"id": a["id"], "status": a.get("status", ""),
+                          "superseded_by": a.get("superseded_by", ""),
+                          "reopened_by": a.get("reopened_by", ""),
+                          **a.get("cols", {})}
+                        for a in parsed.get("assumptions", [])],
     }
     target = pack_dir / "pack.json"
     target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return target
 
 
-def seal(pack_dir, root=False):
-    """Write a seal. Paths inside it are relative to where the seal file sits."""
+def seal(pack_dir, seal_root):
+    """Write the root seal and CURRENT. Entries are relative to the seal root."""
     docs = sorted(p for p in pack_dir.glob("[0-9][0-9]-*.md"))
-    existing = seal_files(pack_dir)
-    if root or (existing and existing[0].parent.resolve() == pack_dir.resolve().parent):
-        target = pack_dir.parent / f"{pack_dir.name}.sha256"
-    else:
-        target = pack_dir / SEAL_NAME
-    prefix = f"{pack_dir.name}/" if target.parent != pack_dir else ""
-    lines = [f"{sha256(p)}  {prefix}{p.name}" for p in docs]
+    target = seal_root / f"{pack_dir.name}.sha256"
+    lines = [f"{sha256(p)}  {pack_dir.name}/{p.name}" for p in docs]
     target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    current = seal_root / 'CURRENT'
+    current.write_text(f"current: {pack_dir.name}\nseal: {sha256(target)}\n", encoding="utf-8")
     return len(docs), target
+
+
+MARKER_RE = re.compile(
+    r"\b(pack-epic|pack-proof|pack):\s*([A-Za-z0-9._-]+)@(v?[0-9]+\.[0-9]+)"
+    r"(?:\s+([A-Za-z0-9.-]+))?")
+
+
+def marker_version(value):
+    return (value or "").lstrip("v")
+
+
+def load_tracker(path):
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(data, dict) and isinstance(data.get("issues"), list):
+        return data["issues"]
+    if isinstance(data, list):
+        return data
+    raise ValueError("tracker must be a list or an object with issues")
+
+
+def tracker_markers(issues):
+    out = []
+    for issue in issues:
+        if not isinstance(issue, dict):
+            continue
+        body = str(issue.get("body", ""))
+        found = list(MARKER_RE.finditer(body))
+        malformed = (str(issue.get("state", "")) == "open"
+                     and re.search(r"pack(?:-epic|-proof)?:", body) is not None
+                     and not found)
+        for m in found:
+            out.append({"issue": issue.get("number"), "state": str(issue.get("state", "")),
+                        "kind": m.group(1), "slug": m.group(2),
+                        "version": m.group(3), "target": m.group(4)})
+        if malformed:
+            out.append({"issue": issue.get("number"), "state": str(issue.get("state", "")),
+                        "kind": "malformed", "slug": None, "version": None, "target": None})
+    return out
+
+
+def roadmap_header(lines):
+    out = {}
+    for line in lines:
+        if line.startswith("## "):
+            break
+        m = re.match(r"^([a-zA-Z_]+):\s*(.+?)\s*$", line)
+        if m:
+            out[m.group(1).lower()] = m.group(2).strip()
+    return out
+
+
+def find_roadmap(root, slug):
+    for base in [root] + list(root.parents):
+        cand = base / "docs" / "roadmap" / slug
+        if cand.is_dir() and (cand / "ROADMAP.md").is_file():
+            return cand
+    return None
+
+
+def fit_report_for(wps):
+    report = []
+    findings = []
+    for wid, w in wps.items():
+        counts = {}
+        for key in ("produces", "acceptance", "owner", "spec"):
+            raw = (w.get(key) or "").strip()
+            if not raw or raw.lower() in NO_VALUE:
+                counts[key] = 0
+            else:
+                counts[key] = len([x for x in raw.split(";") if x.strip()])
+        oversize = any(v > 1 for v in counts.values())
+        reason = f"too big for one spec: {wid} needs slicing" if oversize else None
+        report.append({"id": wid, "wp": wid, "counts": counts,
+                       "fit": "fail" if oversize else "pass", "park_reason": reason})
+        if oversize:
+            findings.append(Finding(
+                "05-phases-wbs.md", w.get("line", 0), "WP_OVERSIZE",
+                f"{wid} holds more than one item in a fit cell and needs slicing"))
+    return report, findings
+
+
+def run_handoff(root, tracker_path, rules_version_arg):
+    findings = []
+    cur_version, cur_seal, cur_state = parse_current(root)
+    folder = None
+    status = ""
+    index = {}
+    if cur_state == "missing":
+        findings.append(Finding('CURRENT', 0, "CURRENT_MISSING", "no CURRENT file at the initiative root"))
+    elif cur_state == "unparseable":
+        findings.append(Finding('CURRENT', 0, "CURRENT_MISMATCH", "CURRENT does not name a version and seal digest"))
+    else:
+        folder = root / cur_version
+        seal_file = root / f"{cur_version}.sha256"
+        sealed_versions = [p.name for p in sorted(root.glob("v*"))
+                           if p.is_dir() and VERSION_RE.match(p.name)
+                           and (root / f"{p.name}.sha256").exists()]
+        if any(version_tuple(n) > version_tuple(cur_version) for n in sealed_versions):
+            findings.append(Finding('CURRENT', 0, "STALE_CURRENT", f"CURRENT names {cur_version} but a newer version is sealed"))
+        if not folder.is_dir():
+            findings.append(Finding('CURRENT', 0, "CURRENT_MISMATCH", f"CURRENT names missing folder {cur_version}"))
+            folder = None
+        else:
+            held = None
+            if seal_file.exists():
+                try:
+                    held = sha256(seal_file)
+                except OSError:
+                    held = None
+            if held is None or cur_seal != held:
+                findings.append(Finding('CURRENT', 0, "CURRENT_MISMATCH", "CURRENT seal digest does not match the root seal"))
+    parsed = {"work_packages": {}, "phases": {}, "index": {}}
+    if folder is not None and folder.is_dir():
+        check_findings, parsed = check(folder)
+        handled = {"CURRENT_MISSING", "CURRENT_MISMATCH", "STALE_CURRENT", "VERSION_UNSEALED"}
+        check_findings = [f for f in check_findings if f.code not in handled]
+        findings = check_findings + findings
+        index = parsed.get("index", {})
+        status = (index.get("status") or "").lower()
+        seal_file = root / f"{cur_version}.sha256"
+        has_seal = seal_file.exists()
+        if not has_seal:
+            findings.append(Finding('00-index.md', 0, "VERSION_UNSEALED", f"{cur_version} has no root seal"))
+        if status != "handed-off" or not has_seal:
+            findings.append(Finding('00-index.md', 0, "HANDOFF_NOT_SEALED", "handoff needs handed-off status and a root seal"))
+        if not index.get("id_map"):
+            findings.append(Finding('00-index.md', 0, "PROVENANCE_MISSING", "missing frontmatter field id_map"))
+        arts = index.get("source_artifacts")
+        if isinstance(arts, list):
+            for entry in arts:
+                if not isinstance(entry, dict) or not entry.get("path") or not entry.get("sha256"):
+                    continue
+                target = root / entry["path"]
+                held = None
+                if target.is_file():
+                    try:
+                        held = sha256(target)
+                    except OSError:
+                        held = None
+                if held is None or held.lower() != str(entry["sha256"]).lower():
+                    findings.append(Finding('00-index.md', 0, "PROVENANCE_MISMATCH", f"source artifact {entry['path']} is missing or its hash differs"))
+        slug = (index.get("roadmap") or "").strip()
+        if slug and slug != "none":
+            road_dir = find_roadmap(root, slug)
+            if road_dir is None:
+                findings.append(Finding('00-index.md', 0, "PROVENANCE_MISMATCH", f"roadmap {slug} was not found"))
+            else:
+                road_lines = read_blank(road_dir / "ROADMAP.md")
+                header = roadmap_header(road_lines)
+                if header.get("slug") != slug:
+                    findings.append(Finding('00-index.md', 0, "PROVENANCE_MISMATCH", "roadmap slug differs from the pack header"))
+                if str(header.get("revision", "")).strip() != str(index.get("roadmap_revision", "")).strip():
+                    findings.append(Finding('00-index.md', 0, "PROVENANCE_MISMATCH", "roadmap revision differs from the pack header"))
+                release = (index.get("release") or "").strip()
+                road_text = "\n".join(road_lines)
+                if release and release != "none" and not re.search(r"^\s*#.*\b" + re.escape(release) + r"\b", road_text, re.M):
+                    findings.append(Finding('00-index.md', 0, "PROVENANCE_MISMATCH", f"release {release} has no heading in the roadmap"))
+                corpus = []
+                for md in sorted(road_dir.glob("*.md")):
+                    corpus.extend(read_blank(md))
+                corpus_text = "\n".join(corpus)
+                id_map = index.get("id_map")
+                if isinstance(id_map, list):
+                    for entry in id_map:
+                        if not isinstance(entry, dict):
+                            continue
+                        token = entry.get("source")
+                        if token and token != "new" and token not in corpus_text:
+                            findings.append(Finding('00-index.md', 0, "PROVENANCE_MISMATCH", f"id_map source {token} is absent from the roadmap"))
+        if rules_version_arg is not None:
+            pack_rules = index.get("rules_version")
+            if not pack_rules:
+                findings.append(Finding('00-index.md', 0, "SEALED_UNDER_OLD_RULES", "pack records no rules version"))
+            elif str(pack_rules) != str(rules_version_arg):
+                findings.append(Finding('00-index.md', 0, "SEALED_UNDER_OLD_RULES", "pack was sealed under older rules"))
+                findings.append(Finding('00-index.md', 0, "RULE_VERSION_MISMATCH", f"rules_version {pack_rules} differs from {rules_version_arg}"))
+    fit_report, fit_findings = fit_report_for(parsed.get("work_packages", {}))
+    findings.extend(fit_findings)
+    actions = []
+    slug_pack = (index.get("pack") or "").strip()
+    current_norm = marker_version(cur_version)
+    if tracker_path is not None:
+        try:
+            issues = load_tracker(tracker_path)
+        except (OSError, ValueError) as exc:
+            print(f"validate_pack: cannot read tracker: {exc}", file=sys.stderr)
+            return 2
+        markers = tracker_markers(issues)
+        for m in markers:
+            if m["kind"] == "malformed":
+                findings.append(Finding(str(tracker_path), 0, "TRACKER_AMBIGUOUS_OPEN", f"open issue #{m['issue']} carries a pack marker with no slug and version"))
+            elif m["slug"] == slug_pack and m["state"] == "open" and marker_version(m["version"]) != current_norm:
+                findings.append(Finding(str(tracker_path), 0, "TRACKER_OLD_VERSION_OPEN", f"open issue #{m['issue']} is for {m['slug']}@{m['version']} while CURRENT is {cur_version}"))
+        own = [m for m in markers if m["slug"] == slug_pack]
+        open_epics = [m for m in own if m["kind"] == "pack-epic" and m["state"] == "open" and marker_version(m["version"]) == current_norm]
+        closed_epics = [m for m in own if m["kind"] == "pack-epic" and m["state"] != "open" and marker_version(m["version"]) == current_norm]
+        old_epics = [m for m in own if m["kind"] == "pack-epic" and m["state"] == "open" and marker_version(m["version"]) != current_norm]
+        if len(open_epics) > 1:
+            findings.append(Finding(str(tracker_path), 0, "TRACKER_AMBIGUOUS_OPEN", "more than one open epic for the current version"))
+            actions.append("stop")
+        elif old_epics:
+            actions.append("stop")
+        elif len(open_epics) == 1:
+            actions.append(f"adopt-epic #{open_epics[0]['issue']}")
+        elif closed_epics:
+            actions.append("report-closed-epic")
+        else:
+            actions.append("create-epic")
+        for wid in parsed.get("work_packages", {}):
+            mine = [m for m in own if m["kind"] == "pack" and m["target"] == wid]
+            open_cur = [m for m in mine if m["state"] == "open" and marker_version(m["version"]) == current_norm]
+            open_old = [m for m in mine if m["state"] == "open" and marker_version(m["version"]) != current_norm]
+            closed_cur = [m for m in mine if m["state"] != "open" and marker_version(m["version"]) == current_norm]
+            if len(open_cur) > 1:
+                findings.append(Finding(str(tracker_path), 0, "TRACKER_AMBIGUOUS_OPEN", f"more than one open story for {wid}"))
+                actions.append("stop")
+            elif open_old:
+                actions.append("stop")
+            elif len(open_cur) == 1:
+                actions.append(f"adopt-story {wid} #{open_cur[0]['issue']}")
+            elif closed_cur:
+                actions.append(f"report-closed-story {wid}")
+            else:
+                actions.append(f"create-story {wid}")
+        for pid in parsed.get("phases", {}):
+            proofs = [m for m in own if m["kind"] == "pack-proof" and m["target"] == pid and marker_version(m["version"]) == current_norm]
+            if not proofs:
+                actions.append(f"create-proof {pid}")
+    else:
+        actions.append("create-epic")
+        for wid in parsed.get("work_packages", {}):
+            actions.append(f"create-story {wid}")
+        for pid in parsed.get("phases", {}):
+            actions.append(f"create-proof {pid}")
+    for f in findings:
+        print(f)
+    print("fit_report: " + json.dumps({"work_packages": fit_report}, sort_keys=True))
+    print("handoff_report: " + json.dumps({"version": cur_version, "status": status, "actions": actions}, sort_keys=True))
+    if findings and "--quiet" not in sys.argv:
+        print(f"\n{len(findings)} finding(s). The pack is not handoff-ready.", file=sys.stderr)
+    return 1 if findings else 0
+
+
+def discover_initiatives(project_root):
+    found = {}
+    def has_packish(d):
+        if (d / 'CURRENT').exists():
+            return True
+        try:
+            return any(p.is_dir() and VERSION_RE.match(p.name) for p in d.iterdir())
+        except OSError:
+            return False
+    bases = []
+    plan_base = project_root / "docs" / "plan"
+    if plan_base.is_dir():
+        bases.append(plan_base)
+    bases.append(project_root)
+    for base in bases:
+        try:
+            children = sorted(base.iterdir())
+        except OSError:
+            continue
+        for child in children:
+            if child.is_dir() and has_packish(child):
+                found[child.resolve()] = child
+    return [found[k] for k in sorted(found)]
+
+
+def run_resume(project_root, tracker_path):
+    findings = []
+    initiatives = discover_initiatives(project_root)
+    if len(initiatives) > 1:
+        findings.append(Finding(str(project_root), 0, "MULTIPLE_INITIATIVES", "more than one pack initiative was found"))
+        for f in findings:
+            print(f)
+        print("next_action: stop")
+        return 1
+    if not initiatives:
+        findings.append(Finding(str(project_root), 0, "NO_INITIATIVE", "no pack initiative was found"))
+        for f in findings:
+            print(f)
+        print("next_action: stop")
+        return 1
+    ini = initiatives[0]
+    cur_version, _cur_seal, cur_state = parse_current(ini)
+    if cur_state == "missing":
+        findings.append(Finding('CURRENT', 0, "CURRENT_MISSING", "no CURRENT file at the initiative root"))
+    version_folders = []
+    try:
+        version_folders = [p for p in sorted(ini.iterdir()) if p.is_dir() and VERSION_RE.match(p.name)]
+    except OSError:
+        version_folders = []
+    sealed_names = {p.name for p in version_folders if (ini / f"{p.name}.sha256").exists()}
+    draft_versions = [p.name for p in version_folders if p.name not in sealed_names]
+    for name in draft_versions:
+        findings.append(Finding(name, 0, "UNSEALED_DRAFT_VERSION", f"{name} has no root seal"))
+    status = ""
+    status_folder = None
+    if cur_version and (ini / cur_version).is_dir():
+        status_folder = ini / cur_version
+    elif sealed_names:
+        status_folder = ini / sorted(sealed_names, key=version_tuple)[-1]
+    elif version_folders:
+        status_folder = version_folders[-1]
+    if status_folder is not None:
+        status = (frontmatter(read_blank(status_folder / "00-index.md")).get("status") or "").lower()
+    if tracker_path is not None:
+        try:
+            issues = load_tracker(tracker_path)
+        except (OSError, ValueError) as exc:
+            print(f"validate_pack: cannot read tracker: {exc}", file=sys.stderr)
+            return 2
+        markers = tracker_markers(issues)
+        open_epics = [m for m in markers if m["kind"] == "pack-epic" and m["state"] == "open"]
+        print("tracker_open_epics: " + json.dumps([m["issue"] for m in open_epics]))
+        if cur_version:
+            for m in open_epics:
+                if marker_version(m["version"]) != marker_version(cur_version):
+                    findings.append(Finding(str(tracker_path), 0, "TRACKER_OLD_VERSION_OPEN", f"open epic #{m['issue']} is for {m['version']} while CURRENT is {cur_version}"))
+    for f in findings:
+        print(f)
+    sealed_current = bool(cur_version and cur_version in sealed_names)
+    if status == "handed-off" and sealed_current and not findings:
+        print("next_action: pack-to-issues")
+    elif status in ("draft", "ready") or draft_versions:
+        print("next_action: master-plan Phase 5/6")
+    else:
+        print("next_action: stop")
+    return 1 if findings else 0
 
 
 def main(argv):
     rest = argv[1:]
-    flags = {a for a in rest if a.startswith("--")}
-    args = [a for a in rest if not a.startswith("--")]
+    value_flags = {"--seal-root", "--tracker", "--rules-version", "--resume"}
+    values = {}
+    flags = set()
+    args = []
+    i = 0
+    while i < len(rest):
+        token = rest[i]
+        if token in value_flags:
+            if i + 1 < len(rest) and not rest[i + 1].startswith("--"):
+                values[token] = rest[i + 1]
+                i += 2
+            else:
+                values[token] = None
+                flags.add(token)
+                i += 1
+            continue
+        if token.startswith("--"):
+            flags.add(token)
+        else:
+            args.append(token)
+        i += 1
+
+    if "--resume" in values:
+        if values["--resume"] is None:
+            print("usage: validate_pack.py --resume <project-root> [--tracker <file>]")
+            return 2
+        project_root = Path(values["--resume"])
+        if not project_root.is_dir():
+            print(f"validate_pack: not a directory: {project_root}")
+            return 2
+        return run_resume(project_root, values.get("--tracker"))
+
     if not args:
-        print("usage: validate_pack.py <pack-dir> [--emit] [--seal] [--seal-root] "
-              "[--force] [--quiet]")
+        print("usage: validate_pack.py <pack-dir> [--emit] [--seal] "
+              "[--seal-root <initiative-root>] [--quiet]")
         return 2
 
     pack_dir = Path(args[0])
@@ -1490,28 +2147,60 @@ def main(argv):
         print(f"validate_pack: not a directory: {pack_dir}")
         return 2
 
+    if "--handoff" in flags:
+        return run_handoff(pack_dir, values.get("--tracker"), values.get("--rules-version"))
+
+    seal_mode = "--seal" in flags
     findings, parsed = check(pack_dir)
+    if seal_mode:
+        lifecycle_only = {"CURRENT_MISSING", "CURRENT_MISMATCH", "STALE_CURRENT",
+                          "CHANGELOG_MISSING", "CHANGELOG_DIFF_MISSING", "CHANGELOG_DIFF_STALE"}
+        findings = [f for f in findings if f.code not in lifecycle_only]
     for f in findings:
         print(f)
 
-    if any(f.code in {"SEAL_STALE", "SEAL_MISMATCH"} for f in findings) and "--seal" in flags:
+    if "--force" in flags:
+        print(Finding(pack_dir.name, 0, "FORCE_REJECTED", "sealing never overrides findings"))
+        if "--quiet" not in flags:
+            print("\n1 finding(s). The pack is not handoff-ready.", file=sys.stderr)
+        return 1
+
+    if seal_mode and any(f.code in {"SEAL_STALE", "SEAL_MISMATCH"} for f in findings):
         print(f"\nFROZEN: {pack_dir} is sealed and its contents changed.", file=sys.stderr)
         print("Open the next version folder; never re-seal an edit of a sealed one.",
               file=sys.stderr)
         return 3
 
+    if seal_mode:
+        seal_root_value = values.get("--seal-root")
+        if seal_root_value is None:
+            print(Finding(pack_dir.name, 0, "SEAL_ROOT_REQUIRED",
+                          "--seal needs --seal-root <initiative-root>"))
+            return 1
+        seal_root = Path(seal_root_value).resolve()
+        if seal_root != pack_dir.resolve().parent:
+            print(Finding(pack_dir.name, 0, "SEAL_MISMATCH",
+                          "--seal-root must be the folder beside this version folder"))
+            return 1
+        if findings:
+            extra = Finding(pack_dir.name, 0, "SEALED_WITH_FINDINGS",
+                            "sealing was refused while findings stand")
+            print(extra)
+            if "--quiet" not in flags:
+                print(f"\n{len(findings) + 1} finding(s). The pack is not handoff-ready.", file=sys.stderr)
+            print("refusing to seal with findings", file=sys.stderr)
+            return 1
+        n, target = seal(pack_dir, seal_root)
+        print(f"sealed {n} document(s) -> {target}")
+        if "--emit" in flags:
+            print(f"wrote {emit(pack_dir, parsed)}")
+        return 0
+
     if findings:
         if "--quiet" not in flags:
             print(f"\n{len(findings)} finding(s). The pack is not handoff-ready.", file=sys.stderr)
-        if "--seal" in flags and "--force" not in flags:
-            print("refusing to seal with findings; fix them or pass --force", file=sys.stderr)
-            return 1
         if "--emit" not in flags:
             return 1
-
-    if "--seal" in flags:
-        n, target = seal(pack_dir, "--seal-root" in flags)
-        print(f"sealed {n} document(s) -> {target}")
 
     if "--emit" in flags:
         print(f"wrote {emit(pack_dir, parsed)}")

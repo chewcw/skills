@@ -27,6 +27,7 @@ Run `uvx --from chewcw-ai-path@latest ai-path plan-pack`. It prints the pack dir
 | `references/templates.md` | Epic, story, and proof ticket bodies and marker comments |
 | `references/mapping-rules.md` | Kind, priority, park reason, and blocked-by mapping |
 
+- Run `python3 scripts/markers.py <file>` to parse pack markers before any tracker search.
 Read file `00` for status and version. Read file `05` for phases and work packages. Read file `06` for open questions.
 
 ## Entry gate

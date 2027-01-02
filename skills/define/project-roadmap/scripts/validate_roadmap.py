@@ -11,8 +11,13 @@ Exit 0 clean, 1 findings, 2 usage or missing folder.
 Stdlib only. Reads the folder it is given and nothing above it.
 """
 
+import hashlib
+import json
+import os
 import re
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 DOCS = ("PROJECT.md", "REQUIREMENTS.md", "ROADMAP.md", "DECISIONS.md")
@@ -56,15 +61,67 @@ REQUIRED = {
 
 # Columns a named table must carry.
 COLUMNS = {
-    "assumptions": ("id", "assumption", "owner", "confirm"),
-    "open questions": ("id", "question", "owner", "by"),
+    "assumptions": ("id", "assumption", "owner", "confirm", "status", "superseded by", "reopened by"),
+    "open questions": ("id", "question", "owner", "by", "status", "superseded by", "reopened by"),
     "functional": ("id", "requirement", "acceptance", "source"),
     "non-functional": ("id", "target", "value"),
     "capability map": ("id", "capability", "makes possible", "requirements"),
     "foundations": ("id", "foundation", "unblocks", "home"),
-    "deferred": ("id", "decision", "owner", "settle", "constraint"),
-    "settled": ("id", "decision", "date", "source"),
+    "deferred": ("id", "decision", "owner", "settle", "constraint", "status", "superseded by", "reopened by"),
+    "settled": ("id", "decision", "date", "source", "status", "superseded by", "reopened by"),
 }
+
+# Sizing and stack detail belongs to later planning, not to a roadmap.
+# The first three patterns come from the master-plan pack gate.
+# Names only in places where a plain word carries no sizing meaning.
+SIZING_HEADER = re.compile(
+    r"\b(?:estimate[sd]?|effort|sizing|dev[- ]?days?|man[- ]?days?|"
+    r"person[- ]?days?|story[- ]?points?|man[- ]?months?|person[- ]?months?|"
+    r"headcount|staffing|ftes?)\b", re.I)
+SIZING_TEXT = re.compile(
+    r"\b(?:dev|developer|engineer|engineering|man|person)[- ]?(?:days?|weeks?|hours?)\b"
+    r"|\b(?:story|function)[- ]?points?\b"
+    r"|\b(?:man|person)[- ]?months?\b"
+    r"|\bFTEs?\b", re.I)
+SIZING_HEADING = re.compile(
+    r"\b(?:estimat\w*|effort|sizing|day[- ]rate|dev[- ]days?|man[- ]days?|"
+    r"person[- ]days?|story[- ]points?)\b", re.I)
+MONTH_NAMES = ("January|February|March|April|May|June|July|August|September|October|November|December")
+DATE_AS_SIZE = re.compile(
+    rf"\b(?:{MONTH_NAMES})\s+(?:\d{{4}}|\d{{1,2}},?\s+\d{{4}})\b"
+    rf"|\b(?:\d{{1,2}}\s+)?(?:{MONTH_NAMES})\s+\d{{4}}\b"
+    r"|\bQ[1-4]\s*(?:19|20)\d{2}\b|\bdeadline\b", re.I)
+COST_TEXT = re.compile(
+    r"\$\s*\d|\b(?:USD|EUR|GBP|dollars?|budget|costs?|pricing|price|fees?)\b"
+    r"|\b\d+(?:\.\d+)?\s*[kKmM]\b", re.I)
+HEADCOUNT_TEXT = re.compile(
+    r"\bheadcount\b|\b(?:hire|hiring|staffing|roster|team\s+of)\b"
+    r"|\b\d+\s+(?:engineers?|developers?|people|staff|heads?)\b", re.I)
+NUMERIC_DURATION = re.compile(
+    r"\b\d+(?:\.\d+)?\s*(?:weeks?|months?|sprints?|dev[- ]?days?|man[- ]?days?|person[- ]?days?|story[- ]?points?)\b", re.I)
+TECH_TERMS = [
+    "PostgreSQL", "Postgres", "MySQL", "MongoDB", "SQL Server", "Oracle", "Redis",
+    "Kafka", "React", "Vue", "Angular", "TypeScript", "JavaScript", "Node.js",
+    "Java", "Spring", "Python", "Django", "Flask", "Rust", "Kotlin", "Swift",
+    "Kubernetes", "Docker", "Terraform", "Ansible", "AWS", "Azure", "GCP",
+    "Google Cloud", "GraphQL", "REST", "microservice", "microservices",
+]
+STACK_TEXT = re.compile(
+    r"(?<![A-Za-z0-9])(?:" + "|".join(re.escape(term) for term in TECH_TERMS) + r")(?![A-Za-z0-9])", re.I)
+ESTIMATE_IN_PACK_RE = re.compile(
+    "|".join([
+        f"(?:{SIZING_HEADER.pattern})",
+        f"(?:{SIZING_TEXT.pattern})",
+        f"(?:{SIZING_HEADING.pattern})",
+        f"(?:{DATE_AS_SIZE.pattern})",
+        f"(?:{COST_TEXT.pattern})",
+        f"(?:{HEADCOUNT_TEXT.pattern})",
+        f"(?:{NUMERIC_DURATION.pattern})",
+        f"(?:{STACK_TEXT.pattern})",
+    ]), re.I)
+TERMINAL_STATUS = {"superseded", "resolved", "closed", "dropped", "answered", "confirmed"}
+SUPERSESSION_KINDS = ("assumptions", "open questions", "deferred", "settled")
+ACTIVE_KINDS = ("assumptions", "open questions", "deferred")
 
 REL_LABELS = ("objective", "delivers", "depends on", "exit criteria",
               "not in this release")
@@ -230,6 +287,8 @@ def check_sections(doc, lines, findings):
                         "sequence"})
     elif doc != "DECISIONS.md":
         return secs
+    if doc == "DECISIONS.md":
+        allowed.update({"resolved", "history"})
     for title, _, _ in secs:
         low = title.lower()
         if low.endswith("(extension)") or REL_HEADING.match(f"## {title}"):
@@ -316,9 +375,10 @@ def check_ids(doc, secs, lines, findings, known):
                             "zero-padded, like `RQ-01`"))
                 if CANONICAL.match(cell):
                     if cell in seen:
-                        findings.append(Finding(
-                            doc, line_no, "DUPLICATE_ID",
-                            f"{cell} also at line {seen[cell]}"))
+                        if cell[0] not in "DOA":
+                            findings.append(Finding(
+                                doc, line_no, "DUPLICATE_ID",
+                                f"{cell} also at line {seen[cell]}"))
                     else:
                         seen[cell] = line_no
     return seen
@@ -419,6 +479,74 @@ def check_leakage(project_lines, findings):
                     "release placement lives in ROADMAP.md"))
 
 
+def check_pack_leakage(docs, findings):
+    for name in DOCS:
+        lines = docs.get(name)
+        if not lines:
+            continue
+        for i, text in enumerate(lines):
+            if TABLE_SEP.match(text.strip()):
+                continue
+            hit = ESTIMATE_IN_PACK_RE.search(text)
+            if hit:
+                findings.append(Finding(
+                    name, i + 1, "ESTIMATE_IN_PACK",
+                    f"sizing or stack detail belongs in later planning. Found `{hit.group(0)}`"))
+
+
+def check_supersession(docs, findings):
+    collected = []
+    defined = set()
+    for name in DOCS:
+        lines = docs.get(name)
+        if not lines:
+            continue
+        for title, lo, hi in sections(lines):
+            low = title.lower()
+            kind = section_kind(title)
+            in_archive = name == "DECISIONS.md" and ("resolved" in low or "history" in low)
+            if kind not in SUPERSESSION_KINDS and not in_archive:
+                continue
+            active = kind in ACTIVE_KINDS and "resolved" not in low and "history" not in low
+            for _, headers, rows in tables_in(lines, lo, hi):
+                id_idx = column_index(headers, "id")
+                if id_idx is None:
+                    continue
+                status_idx = column_index(headers, "status")
+                sup_idx = column_index(headers, "superseded by")
+                reo_idx = column_index(headers, "reopened by")
+                for line_no, cells in rows:
+                    if id_idx >= len(cells):
+                        continue
+                    rid = cells[id_idx].strip()
+                    if not re.fullmatch(r"[DOA]-\d+", rid):
+                        continue
+                    collected.append((name, line_no, rid, active, cells, status_idx, sup_idx, reo_idx))
+                    defined.add(rid)
+    seen = {}
+    for doc, line_no, rid, active, cells, status_idx, sup_idx, reo_idx in collected:
+        if rid in seen:
+            findings.append(Finding(
+                doc, line_no, "DECISION_DUPLICATE", f"{rid} also defined at {seen[rid]}"))
+        else:
+            seen[rid] = f"{doc}:{line_no}"
+    for doc, line_no, rid, active, cells, status_idx, sup_idx, reo_idx in collected:
+        if active and status_idx is not None and status_idx < len(cells):
+            value = cells[status_idx].strip().lower()
+            if value in TERMINAL_STATUS:
+                findings.append(Finding(
+                    doc, line_no, "RESOLVED_ITEM_IN_ACTIVE_TABLE",
+                    f"{rid} has terminal status `{value}` in an active table"))
+        for idx in (sup_idx, reo_idx):
+            if idx is None or idx >= len(cells):
+                continue
+            for token in sorted(set(ID_TOKEN.findall(cells[idx]))):
+                if token[0] in "DOA" and token not in defined:
+                    findings.append(Finding(
+                        doc, line_no, "SUPERSESSION_DANGLING",
+                        f"{rid} names {token}, which is defined in no supersession table"))
+
+
 # ---------------------------------------------------------------- history
 
 def snapshots(folder):
@@ -430,6 +558,74 @@ def snapshots(folder):
             if m and p.is_file():
                 out[int(m.group(1))] = p
     return out
+
+
+def sha256_file(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def atomic_write(path, text):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.parent / f".{path.name}.tmp"
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def snapshot_hash_text(folder):
+    lines = []
+    for path in sorted(snapshots(folder).values(), key=lambda p: p.name):
+        lines.append(f"{sha256_file(path)}  {path.name}")
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
+def write_snapshot_hash(folder):
+    folder = Path(folder)
+    path = folder / "history" / "snapshots.sha256"
+    atomic_write(path, snapshot_hash_text(folder))
+    return path
+
+
+def check_snapshot_hash(folder, findings):
+    folder = Path(folder)
+    hist = folder / "history"
+    if not hist.is_dir():
+        return
+    snaps = snapshots(folder)
+    hash_path = hist / "snapshots.sha256"
+    if not hash_path.is_file():
+        if snaps:
+            findings.append(Finding(
+                "history/snapshots.sha256", 0, "SNAPSHOT_HASH_MISSING",
+                "history has snapshots but no `snapshots.sha256`"))
+        return
+    listed = {}
+    for i, text in enumerate(read(hash_path), 1):
+        stripped = text.strip()
+        if not stripped:
+            continue
+        parts = stripped.split()
+        if len(parts) != 2 or not re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+            findings.append(Finding(
+                "history/snapshots.sha256", i, "SNAPSHOT_HASH_MISMATCH",
+                "bad hash line. Expected `<sha256>  rev-<NN>.md`"))
+            continue
+        digest, name = parts[0].lower(), parts[1].lstrip("*")
+        listed[Path(name).name] = digest
+        target = hist / Path(name).name
+        if not target.is_file():
+            findings.append(Finding(
+                "history/snapshots.sha256", i, "SNAPSHOT_HASH_MISMATCH",
+                f"{name} is listed but missing from history"))
+        elif sha256_file(target) != digest:
+            findings.append(Finding(
+                "history/snapshots.sha256", i, "SNAPSHOT_HASH_MISMATCH",
+                f"{name} does not match its recorded hash"))
+    for path in sorted(snaps.values(), key=lambda p: p.name):
+        if path.name not in listed:
+            findings.append(Finding(
+                path.name, 0, "SNAPSHOT_HASH_MISMATCH",
+                f"{path.name} has no entry in `history/snapshots.sha256`"))
 
 
 def promise(block):
@@ -851,6 +1047,367 @@ def check_placement(docs, blocks, findings):
                     f"REL-{rid} carries a disposition with no `**As built**` line"))
 
 
+# ---------------------------------------------------------------- handoff
+
+def norm_header(header):
+    return header.strip().lower().replace(" ", "_")
+
+
+def row_to_dict(headers, cells):
+    out = {}
+    for i, header in enumerate(headers):
+        out[norm_header(header)] = cells[i].strip() if i < len(cells) else ""
+    if "acceptance_criterion" in out:
+        out["acceptance"] = out["acceptance_criterion"]
+    return out
+
+
+def kind_rows(lines, kind):
+    out = []
+    for title, lo, hi in sections(lines):
+        if section_kind(title) != kind:
+            continue
+        for _, headers, rows in tables_in(lines, lo, hi):
+            for line_no, cells in rows:
+                out.append((line_no, headers, cells))
+    return out
+
+
+def rows_by_id(lines, kind):
+    out = {}
+    for _, headers, cells in kind_rows(lines, kind):
+        row = row_to_dict(headers, cells)
+        rid = row.get("id", "")
+        if rid:
+            out[rid] = row
+    return out
+
+
+def id_sort_key(token):
+    return int(token.split("-")[1])
+
+
+def section_line_values(lines, needles):
+    for title, lo, hi in sections(lines):
+        if not title_matches(title, needles):
+            continue
+        out = []
+        for i in range(lo, hi):
+            text = lines[i].strip()
+            if not text or TABLE_SEP.match(text):
+                continue
+            if text.startswith("- "):
+                text = text[2:].strip()
+            if text:
+                out.append(text)
+        return out
+    return []
+
+
+def names_release(cell, rel_n):
+    text = cell or ""
+    if re.search(rf"\bREL-{rel_n}\b", text):
+        return True
+    return bool(re.fullmatch(rf"\s*{rel_n}\s*", text))
+
+
+def build_handoff(folder, rel_n):
+    folder = Path(folder)
+    findings = []
+    docs = {}
+    for name in DOCS:
+        docs[name] = read(folder / name)
+    blocks = rel_blocks(docs["ROADMAP.md"])
+    rel_id = f"REL-{rel_n}"
+    if rel_n not in blocks:
+        return None, [Finding("ROADMAP.md", 1, "HANDOFF_NO_RELEASE", f"{rel_id} is not in the roadmap")]
+    blk = blocks[rel_n]
+    line_no = blk["line"]
+    delivers = ids_in(blk["labels"].get("delivers", ""))
+    depends = ids_in(blk["labels"].get("depends on", ""))
+    rq_all = rows_by_id(docs["REQUIREMENTS.md"], "functional")
+    n_all = rows_by_id(docs["REQUIREMENTS.md"], "non-functional")
+    cap_all = rows_by_id(docs["REQUIREMENTS.md"], "capability map")
+    fdn_all = rows_by_id(docs["ROADMAP.md"], "foundations")
+    if not fdn_all:
+        fdn_all = rows_by_id(docs["REQUIREMENTS.md"], "foundations")
+    assump_all = rows_by_id(docs["PROJECT.md"], "assumptions")
+    open_all = rows_by_id(docs["PROJECT.md"], "open questions")
+    deferred_all = rows_by_id(docs["DECISIONS.md"], "deferred")
+    c_ids = sorted({t for t in delivers if CAP.match(t)}, key=id_sort_key)
+    f_ids = sorted({t for t in delivers if FDN.match(t)}, key=id_sort_key)
+    for token in sorted(delivers):
+        known = True
+        known = known and not (CAP.match(token) and token not in cap_all)
+        known = known and not (FDN.match(token) and token not in fdn_all)
+        known = known and not (RQ.match(token) and token not in rq_all)
+        if not known:
+            findings.append(Finding("ROADMAP.md", line_no, "HANDOFF_DANGLING", f"{rel_id} delivers unknown {token}"))
+    for token in sorted(depends):
+        known = True
+        known = known and not (token.startswith("A-") and token not in assump_all)
+        known = known and not (token.startswith("O-") and token not in open_all)
+        known = known and not (token.startswith("C-") and token not in cap_all)
+        known = known and not (token.startswith("F-") and token not in fdn_all)
+        known = known and not (token.startswith("REL-") and int(token.split("-")[1]) not in blocks)
+        if not known:
+            findings.append(Finding("ROADMAP.md", line_no, "HANDOFF_DANGLING", f"{rel_id} depends on unknown {token}"))
+    if findings:
+        return None, findings
+    caps_map = read_capabilities(docs["REQUIREMENTS.md"])
+    stated = read_release_column(docs["REQUIREMENTS.md"])
+    rq_selected = []
+    for rq_id in sorted(rq_all, key=id_sort_key):
+        direct = names_release(stated.get(rq_id, ""), rel_n) or names_release(rq_all[rq_id].get("release", ""), rel_n)
+        via_cap = any(rq_id in caps_map.get(cid, []) for cid in c_ids)
+        if direct or via_cap:
+            row = dict(rq_all[rq_id])
+            row["selection"] = "release-or-capability"
+            rq_selected.append(row)
+    n_rows = []
+    for nid in sorted(n_all, key=id_sort_key):
+        row = dict(n_all[nid])
+        row["selection"] = "all-global"
+        n_rows.append(row)
+    c_rows = [dict(cap_all[cid]) for cid in c_ids if cid in cap_all]
+    f_rows = [dict(fdn_all[fid]) for fid in f_ids if fid in fdn_all]
+    a_ids = sorted({t for t in depends if t.startswith("A-")}, key=id_sort_key)
+    o_ids = sorted({t for t in depends if t.startswith("O-")}, key=id_sort_key)
+    a_rows = [dict(assump_all[aid]) for aid in a_ids if aid in assump_all]
+    o_rows = [dict(open_all[oid]) for oid in o_ids if oid in open_all]
+    d_rows = []
+    for did in sorted(deferred_all, key=id_sort_key):
+        if names_release(deferred_all[did].get("settle_by", ""), rel_n):
+            d_rows.append(dict(deferred_all[did]))
+    sources = {}
+    for name in DOCS:
+        path = folder / name
+        if path.is_file():
+            sources[name] = {"path": name, "sha256": sha256_file(path)}
+    for path in sorted(snapshots(folder).values(), key=lambda p: p.name):
+        rel = f"history/{path.name}"
+        sources[rel] = {"path": rel, "sha256": sha256_file(path)}
+    mapping = {
+        "requirement": "R#",
+        "non_functional": "R#",
+        "delegated_decision": "D#",
+        "open_question": "O#",
+        "assumption": "A#",
+        "capability": "roadmap-local",
+        "foundation": "roadmap-local",
+        "release": "roadmap-local",
+    }
+    entries = []
+    counters = {"R": 0, "D": 0, "O": 0, "A": 0}
+
+    def assigned(shape, source, kind):
+        counters[shape] += 1
+        return {"source": source, "kind": kind, "target": f"{shape}{counters[shape]}", "target_shape": f"{shape}#"}
+
+    for row in rq_selected:
+        entries.append(assigned("R", row["id"], "requirement"))
+    for row in n_rows:
+        entries.append(assigned("R", row["id"], "non_functional"))
+    for row in d_rows:
+        entries.append(assigned("D", row["id"], "delegated_decision"))
+    for row in o_rows:
+        entries.append(assigned("O", row["id"], "open_question"))
+    for row in a_rows:
+        entries.append(assigned("A", row["id"], "assumption"))
+    for token in sorted(set(c_ids + f_ids + [rel_id])):
+        kind = "release" if token.startswith("REL-") else ("capability" if token.startswith("C-") else "foundation")
+        entries.append({"source": token, "kind": kind, "target": token, "target_shape": "roadmap-local"})
+    revision_raw = header_value(docs["ROADMAP.md"], "revision") or ""
+    manifest = {
+        "schema": 1,
+        "slug": header_value(docs["ROADMAP.md"], "slug") or folder.name,
+        "revision": int(revision_raw) if revision_raw.isdigit() else revision_raw,
+        "rel_id": rel_id,
+        "rel_block": "\n".join(blk["raw"]),
+        "rq": rq_selected,
+        "n": n_rows,
+        "c": c_rows,
+        "f": f_rows,
+        "a": a_rows,
+        "o": o_rows,
+        "d": d_rows,
+        "constraints": section_line_values(docs["PROJECT.md"], ("binding constraint",)),
+        "refusals": section_line_values(docs["PROJECT.md"], ("never", "refusal")),
+        "out_of_scope": section_line_values(docs["PROJECT.md"], ("out of scope",)),
+        "not_in_release": blk["labels"].get("not in this release", "").strip(),
+        "sources": sources,
+        "id_map": {"schema": 1, "mapping": mapping, "entries": entries},
+    }
+    return manifest, findings
+
+
+MANIFEST_FIELDS = ("schema", "slug", "revision", "rel_id", "rel_block", "rq", "n", "c", "f", "a", "o", "d", "constraints", "refusals", "out_of_scope", "not_in_release", "sources", "id_map")
+
+
+def check_handoff_file(folder, rel_n, out_path):
+    manifest, findings = build_handoff(folder, rel_n)
+    if findings:
+        return findings
+    try:
+        data = json.loads(Path(out_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [Finding(str(out_path), 1, "MANIFEST_INVALID", str(exc))]
+    if not isinstance(data, dict) or any(field not in data for field in MANIFEST_FIELDS):
+        return [Finding(str(out_path), 1, "MANIFEST_INVALID", "manifest is missing required fields")]
+    if data != manifest:
+        return [Finding(str(out_path), 1, "MANIFEST_STALE", "manifest differs from the current roadmap documents")]
+    return []
+
+
+# ---------------------------------------------------------------- record shipped
+
+def parse_disposition(spec):
+    if "=" not in spec:
+        return None
+    item, value = spec.split("=", 1)
+    item = item.strip()
+    value = value.strip()
+    if not item or not value:
+        return None
+    if value.startswith("re-homed:"):
+        target = value.split(":", 1)[1].strip()
+        if not re.fullmatch(r"REL-\d+", target):
+            return None
+        return item, f"re-homed to {target}"
+    if value.startswith("merged:"):
+        target = value.split(":", 1)[1].strip()
+        if not re.fullmatch(r"C-\d+", target):
+            return None
+        return item, f"merged into {target}"
+    if value == "dropped":
+        return item, "dropped"
+    if value.startswith("parked:"):
+        target = value.split(":", 1)[1].strip()
+        if not re.fullmatch(r"O-\d+", target):
+            return None
+        return item, f"parked as {target}"
+    return None
+
+
+def apply_record_shipped(root, rel_n, as_built, dispositions):
+    root = Path(root)
+    lines = read(root / "ROADMAP.md")
+    new_rev = None
+    for i, text in enumerate(lines[:15]):
+        m = re.match(r"^(revision:\s*)(\d+)(.*)$", text)
+        if m:
+            new_rev = int(m.group(2)) + 1
+            lines[i] = f"{m.group(1)}{new_rev}{m.group(3)}"
+            break
+    if new_rev is None:
+        raise ValueError("no numeric revision header to bump")
+    log = next((s for s in sections(lines) if "changelog" in s[0].lower()), None)
+    if log:
+        lines.insert(log[1], f"### Revision {new_rev} — shipped REL-{rel_n}")
+    target = None
+    for title, lo, hi in sections(lines):
+        m = REL_HEADING.match(f"## {title}")
+        if m and int(m.group(1)) == rel_n:
+            target = (lo, hi)
+            break
+    if target is None:
+        raise ValueError(f"REL-{rel_n} block not found")
+    lo, hi = target
+    pos = hi
+    while pos > lo and not lines[pos - 1].strip():
+        pos -= 1
+    inserts = [f"**As built** {as_built}"]
+    for item, phrase in dispositions:
+        inserts.append(f"**Disposition** {item} — {phrase}")
+    lines[pos:pos] = inserts
+    text = "\n".join(lines) + "\n"
+    atomic_write(root / "ROADMAP.md", text)
+    hist = root / "history"
+    hist.mkdir(parents=True, exist_ok=True)
+    atomic_write(hist / f"rev-{new_rev:02d}.md", text)
+    write_snapshot_hash(root)
+    return new_rev
+
+
+def print_findings(findings):
+    for f in sorted(findings, key=lambda f: (f.doc, f.line, f.code)):
+        print(f)
+
+
+def record_shipped_cli(folder, rel_n, as_built, dispositions):
+    folder = Path(folder)
+    roadmap_lines = read(folder / "ROADMAP.md")
+    blocks = rel_blocks(roadmap_lines)
+    already = rel_n in blocks and "as built" in blocks[rel_n]["labels"]
+    with tempfile.TemporaryDirectory() as tmp:
+        copy_root = Path(tmp) / "slug"
+        shutil.copytree(folder, copy_root)
+        try:
+            apply_record_shipped(copy_root, rel_n, as_built, dispositions)
+        except (OSError, ValueError) as exc:
+            print_findings([Finding("ROADMAP.md", 0, "HANDOFF_NO_RELEASE", str(exc))])
+            return 1
+        _, findings = validate(copy_root)
+    if already and not any(f.code == "CLOSED_RELEASE_EDITED" for f in findings):
+        line_no = blocks[rel_n]["line"] if rel_n in blocks else 0
+        findings.append(Finding("ROADMAP.md", line_no, "CLOSED_RELEASE_EDITED", f"REL-{rel_n} already has an As built line"))
+    if findings:
+        print_findings(findings)
+        return 1
+    apply_record_shipped(folder, rel_n, as_built, dispositions)
+    return 0
+
+
+# ---------------------------------------------------------------- resume
+
+def discover_roadmaps(root):
+    root = Path(root)
+    found = []
+    seen = set()
+    search = []
+    nested = root / "docs" / "roadmap"
+    if nested.is_dir():
+        search.extend(p for p in sorted(nested.iterdir()) if p.is_dir())
+    if root.is_dir():
+        search.extend(p for p in sorted(root.iterdir()) if p.is_dir())
+    for candidate in search:
+        if not (candidate / "ROADMAP.md").is_file():
+            continue
+        try:
+            key = str(candidate.resolve())
+        except OSError:
+            key = str(candidate)
+        if key in seen:
+            continue
+        seen.add(key)
+        found.append(candidate)
+    return sorted(found, key=lambda p: str(p))
+
+
+def resume_cli(root):
+    root = Path(root)
+    if not root.is_dir():
+        print(f"{root}: not a folder", file=sys.stderr)
+        return 2
+    found = discover_roadmaps(root)
+    if not found:
+        print_findings([Finding(str(root), 0, "NO_ROADMAP", "no folder containing ROADMAP.md was found")])
+        return 1
+    if len(found) > 1:
+        slugs = ", ".join(sorted(p.name for p in found))
+        print_findings([Finding(str(root), 0, "MULTIPLE_ROADMAPS", f"multiple roadmap folders found. {slugs}")])
+        return 1
+    docs, findings = validate(found[0])
+    if findings:
+        print_findings(findings)
+        return 1
+    status = ""
+    if docs and "ROADMAP.md" in docs:
+        status = (header_value(docs["ROADMAP.md"], "status") or "").lower()
+    print("next_action: master-plan" if status == "approved" else "next_action: project-roadmap")
+    return 0
+
+
 # ---------------------------------------------------------------- main
 
 def validate(folder):
@@ -868,6 +1425,10 @@ def validate(folder):
         known = set(COLUMNS)
         ids = check_ids(name, secs, lines, findings, known)
         check_gaps(name, set(ids), folder, findings)
+
+    check_pack_leakage(docs, findings)
+    check_supersession(docs, findings)
+    check_snapshot_hash(folder, findings)
 
     if "PROJECT.md" in docs:
         check_leakage(docs["PROJECT.md"], findings)
@@ -889,16 +1450,131 @@ def validate(folder):
     return docs, findings
 
 
+USAGE = ("usage: validate_roadmap.py <roadmap-dir> [--write-snapshot-hash] "
+         "[--handoff REL-<n> --out <file> [--check]] "
+         "[--record-shipped REL-<n> --as-built <text> [--disposition <spec>]...] "
+         "| --resume <project-root> | --help")
+
+
+def parse_rel(value):
+    m = re.fullmatch(r"(?:REL-)?(\d+)", value or "")
+    return int(m.group(1)) if m else None
+
+
+def usage_error():
+    print(USAGE, file=sys.stderr)
+    return 2
+
+
 def main(argv):
-    if len(argv) != 2:
-        print("usage: validate_roadmap.py <roadmap-dir>/slug", file=sys.stderr)
-        return 2
-    docs, findings = validate(argv[1])
+    args = list(argv[1:])
+    if any(a in ("-h", "--help") for a in args):
+        print(USAGE)
+        return 0
+    if not args:
+        return usage_error()
+    if "--resume" in args:
+        if len(args) != 2 or args[0] != "--resume":
+            return usage_error()
+        return resume_cli(Path(args[1]))
+    positional = []
+    handoff = None
+    out = None
+    record = None
+    as_built = None
+    dispositions = []
+    write_hash = False
+    check = False
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--write-snapshot-hash":
+            write_hash = True
+            i += 1
+        elif arg == "--check":
+            check = True
+            i += 1
+        elif arg in ("--handoff", "--out", "--record-shipped", "--as-built", "--disposition"):
+            if i + 1 >= len(args):
+                return usage_error()
+            value = args[i + 1]
+            if arg == "--handoff":
+                handoff = value
+            elif arg == "--out":
+                out = value
+            elif arg == "--record-shipped":
+                record = value
+            elif arg == "--as-built":
+                as_built = value
+            else:
+                dispositions.append(value)
+            i += 2
+        elif arg.startswith("--"):
+            return usage_error()
+        else:
+            positional.append(arg)
+            i += 1
+    if len(positional) != 1:
+        return usage_error()
+    folder = Path(positional[0])
+    modes = sum([bool(write_hash), handoff is not None, record is not None])
+    if modes > 1:
+        return usage_error()
+    if write_hash:
+        if (check or handoff is not None or record is not None or out is not None
+                or as_built is not None or dispositions):
+            return usage_error()
+        if not folder.is_dir() or not (folder / "history").is_dir():
+            print(f"{folder}: no history folder", file=sys.stderr)
+            return 2
+        print(write_snapshot_hash(folder))
+        return 0
+    if handoff is not None:
+        rel_n = parse_rel(handoff)
+        if rel_n is None or out is None or as_built is not None or dispositions:
+            return usage_error()
+        if not folder.is_dir():
+            print(f"{folder}: not a folder", file=sys.stderr)
+            return 2
+        if check:
+            findings = check_handoff_file(folder, rel_n, Path(out))
+            print_findings(findings)
+            return 1 if findings else 0
+        manifest, findings = build_handoff(folder, rel_n)
+        if findings:
+            print_findings(findings)
+            return 1
+        atomic_write(Path(out), json.dumps(manifest, sort_keys=True, indent=2) + "\n")
+        print(out)
+        return 0
+    if check or out is not None:
+        return usage_error()
+    if record is not None:
+        rel_n = parse_rel(record)
+        if rel_n is None or as_built is None:
+            return usage_error()
+        parsed = []
+        seen_items = set()
+        for spec in dispositions:
+            item = parse_disposition(spec)
+            if item is None:
+                return usage_error()
+            if item[0] in seen_items:
+                print("duplicate disposition item", file=sys.stderr)
+                return usage_error()
+            seen_items.add(item[0])
+            parsed.append(item)
+        if not folder.is_dir():
+            print(f"{folder}: not a folder", file=sys.stderr)
+            return 2
+        return record_shipped_cli(folder, rel_n, as_built, parsed)
+    if as_built is not None or dispositions:
+        return usage_error()
+    docs, findings = validate(folder)
     if docs is None:
-        print(f"{argv[1]}: not a folder", file=sys.stderr)
+        print(f"{folder}: not a folder", file=sys.stderr)
         return 2
-    for f in sorted(findings, key=lambda f: (f.doc, f.line, f.code)):
-        print(f)
+    print_findings(findings)
     return 1 if findings else 0
 
 

@@ -7,11 +7,11 @@
   "docs": [
     {
       "file": "00-index.md",
-      "sha256": "b611ea9bc934bc21bd4e5b669a5d65c6010ffdccb0cc9361add7aee8f7fdd782"
+      "sha256": "bb41bc0eda68bb86673e7016c7b72b187bdef9504c22a1189127c400ffed639c"
     },
     {
       "file": "01-scope-statement.md",
-      "sha256": "5bd2f8be6dec6885402bbbeab7dc94415d3347a009eb70d08197aafaff040c49"
+      "sha256": "24afe320fb4e178cbd96036bcf1feb9a106689d5c79e022070a2e37683d6e127"
     },
     {
       "file": "02-requirements.md",
@@ -31,7 +31,7 @@
     },
     {
       "file": "06-delegated-and-open.md",
-      "sha256": "b909116c8568396b838b716ba7ba0ae4c9d2d6bbdcb29c5982ec210220b20ba0"
+      "sha256": "16bdfb5adde4c92940ebafd5db5c71c2bc82ac8a560407f5849aa67eeebb777d"
     }
   ],
   "requirements": [
@@ -273,6 +273,113 @@
       "exercise": "answer one partner question from the pack alone",
       "passes_when": "the answer cites a section of `02` or `04`, and no one had to ask the requester",
       "owner": "builder support owner"
+    }
+  ],
+  "provenance": {
+    "roadmap": "payload",
+    "release": "REL-1",
+    "roadmap_revision": "1",
+    "rules_version": "1",
+    "source_artifacts": [
+      {
+        "path": "source-prd.md",
+        "sha256": "727cc9e707c7fc34b94bae1edffa8307d19ff78a3c189dc4a110b0016285345b",
+        "kind": "prd"
+      }
+    ],
+    "id_map": [
+      {
+        "source": "RQ-01",
+        "target": "R1"
+      },
+      {
+        "source": "RQ-02",
+        "target": "R2"
+      },
+      {
+        "source": "RQ-03",
+        "target": "R3"
+      },
+      {
+        "source": "RQ-04",
+        "target": "R4"
+      },
+      {
+        "source": "RQ-05",
+        "target": "R5"
+      },
+      {
+        "source": "RQ-06",
+        "target": "R20"
+      },
+      {
+        "source": "RQ-07",
+        "target": "R21"
+      },
+      {
+        "source": "RQ-08",
+        "target": "R22"
+      }
+    ]
+  },
+  "delegated": [
+    {
+      "id": "D1",
+      "status": "active",
+      "superseded_by": "-",
+      "reopened_by": "-",
+      "decision": "module and file layout",
+      "decides": "builder architect",
+      "why delegated": "internal, cheap to change",
+      "by phase": "P1",
+      "impact if wrong": "contained in one phase"
+    },
+    {
+      "id": "D2",
+      "status": "active",
+      "superseded_by": "-",
+      "reopened_by": "-",
+      "decision": "test strategy, fixtures, and coverage floor",
+      "decides": "builder QA lead",
+      "why delegated": "their quality bar and their CI",
+      "by phase": "P1",
+      "impact if wrong": "contained in one phase"
+    }
+  ],
+  "open": [
+    {
+      "id": "O1",
+      "status": "active",
+      "superseded_by": "-",
+      "reopened_by": "-",
+      "question": "is the sandbox rate limit 10 or 50 rps?",
+      "owner": "Dana Reyes",
+      "needed by": "2026-12-01",
+      "blocks": "WP-1.2.1 throttle and retry policy"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A1",
+      "status": "active",
+      "superseded_by": "-",
+      "reopened_by": "-",
+      "assumption": "Provider supports idempotent charge keys",
+      "if wrong": "retry logic needs a local dedupe table",
+      "lands in": "WP-1.2.1",
+      "superseded by": "-",
+      "reopened by": "-"
+    },
+    {
+      "id": "A2",
+      "status": "active",
+      "superseded_by": "-",
+      "reopened_by": "-",
+      "assumption": "Partner volume stays under 50 rps",
+      "if wrong": "caching layer becomes required scope",
+      "lands in": "WP-1.1.1",
+      "superseded by": "-",
+      "reopened by": "-"
     }
   ]
 }

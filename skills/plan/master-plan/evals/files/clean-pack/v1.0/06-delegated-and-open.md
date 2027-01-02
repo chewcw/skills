@@ -2,16 +2,16 @@
 
 ## Delegated
 
-| ID | Decision | Decides | Why delegated | By phase | Impact if wrong |
+| ID | Decision | Decides | Why delegated | By phase | Impact if wrong | Status | Superseded by | Reopened by |
 |---|---|---|---|---|---|
-| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |
-| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase |
+| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase | active | - | - |
+| D2 | test strategy, fixtures, and coverage floor | builder QA lead | their quality bar and their CI | P1 | contained in one phase | active | - | - |
 
 ## Open
 
-| ID | Question | Owner | Needed by | Blocks |
+| ID | Question | Owner | Needed by | Blocks | Status | Superseded by | Reopened by |
 |---|---|---|---|---|
-| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 throttle and retry policy |
+| O1 | is the sandbox rate limit 10 or 50 rps? | Dana Reyes | 2026-12-01 | WP-1.2.1 throttle and retry policy | active | - | - |
 
 ## External dependencies
 
