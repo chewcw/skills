@@ -108,7 +108,7 @@ TECH_TERMS = [
 ]
 STACK_TEXT = re.compile(
     r"(?<![A-Za-z0-9])(?:" + "|".join(re.escape(term) for term in TECH_TERMS) + r")(?![A-Za-z0-9])", re.I)
-ESTIMATE_IN_PACK_RE = re.compile(
+ESTIMATE_IN_ROADMAP_RE = re.compile(
     "|".join([
         f"(?:{SIZING_HEADER.pattern})",
         f"(?:{SIZING_TEXT.pattern})",
@@ -487,10 +487,10 @@ def check_pack_leakage(docs, findings):
         for i, text in enumerate(lines):
             if TABLE_SEP.match(text.strip()):
                 continue
-            hit = ESTIMATE_IN_PACK_RE.search(text)
+            hit = ESTIMATE_IN_ROADMAP_RE.search(text)
             if hit:
                 findings.append(Finding(
-                    name, i + 1, "ESTIMATE_IN_PACK",
+                    name, i + 1, "ESTIMATE_IN_ROADMAP",
                     f"sizing or stack detail belongs in later planning. Found `{hit.group(0)}`"))
 
 

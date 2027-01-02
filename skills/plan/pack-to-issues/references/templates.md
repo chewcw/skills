@@ -87,7 +87,7 @@ Does not do: <pack out-of-scope line that binds this work package>
 
 - Pack path: <pack path>
 - Pack version: <pack version>
-- pack: <slug>@<version> <work package id>
+- pack: <slug>@<version>#<work package id>
 - work_package: <work package id>
 - Phase: <phase id>
 - Owner role: <owner role>

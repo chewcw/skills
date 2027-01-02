@@ -462,10 +462,11 @@ def required_script_copies_check() -> list[str]:
 # never by a file path into that skill, and carries a not-installed fallback
 # in the same section. A route entry names one or more target skills. Every
 # target in the entry must appear in the section. One fallback sentence must
-# cover the entry: a sentence that says a target is not installed, or a
-# neither-installed sentence for a multi-target entry. A skill name in a
-# `## Next skill` section is a backticked lowercase token. The validity
-# sweep checks every such token against the roster. `scripts/test_validate_skills.sh`
+# cover the entry: a sentence that says a target is not installed and names
+# that target. A skill name in a `## Next skill` section is a backticked
+# token. The validity sweep checks every such token against the roster after
+# stripping a trailing `@version`, lowercasing, and mapping `_` to `-`.
+# `scripts/test_validate_skills.sh`
 # proves each check can fail.
 NEXT_SKILL_HEADING = "## Next skill"
 RETURN_ROUTE_TARGETS = ("master-plan", "project-roadmap")
@@ -515,16 +516,33 @@ def _route_token_present(text: str, target: str) -> bool:
 
 
 def _route_fallback_present(text: str, targets: tuple[str, ...]) -> bool:
-    """True when one sentence names a target as not installed, or says neither."""
+    """True when one sentence names a target as not installed."""
     flat = " ".join(text.split())
     for chunk in re.split(r"(?<=[.!?])\s+", flat):
         if "not installed" not in chunk:
             continue
-        if "neither" in chunk:
-            return True
         if any(_route_token_present(chunk, target) for target in targets):
             return True
     return False
+
+
+def _next_skill_token(token: str) -> str | None:
+    """Normalised roster token for a backticked token, or None to skip it."""
+    base = token.strip()
+    versioned = False
+    if "@" in base:
+        base, suffix = base.split("@", 1)
+        if not re.fullmatch(r"v?[0-9]+(?:\.[0-9]+)*", suffix):
+            return None
+        versioned = True
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", base):
+        return None
+    if base.endswith(("-", "_")):
+        return None
+    if not (versioned or SKILL_TOKEN_RE.fullmatch(base)
+            or "-" in base or "_" in base):
+        return None
+    return base.lower().replace("_", "-")
 
 
 def routing_check(skill: Path, roster: set[str]) -> list[str]:
@@ -541,12 +559,12 @@ def routing_check(skill: Path, roster: set[str]) -> list[str]:
     section_text = "\n".join(line for _, line in section_lines)
     for line_no, line in section_lines:
         for token in BACKTICK_RE.findall(line):
-            token = token.strip()
-            if not SKILL_TOKEN_RE.fullmatch(token):
+            normalised = _next_skill_token(token)
+            if normalised is None:
                 continue
-            if token not in roster:
+            if normalised not in roster:
                 errors.append(
-                    f"{rel}:{line_no}: Next skill names `{token}`, which is "
+                    f"{rel}:{line_no}: Next skill names `{normalised}`, which is "
                     f"not a skill in the roster")
     if NEXT_SKILL_HEADING not in text:
         for targets in REQUIRED_ROUTES.get(name, ()):

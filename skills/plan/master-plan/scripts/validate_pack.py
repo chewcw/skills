@@ -40,6 +40,7 @@ ID STABILITY
     numbers may not be dropped or handed to a different requirement.
 """
 
+import difflib
 import hashlib
 import json
 import re
@@ -1671,10 +1672,18 @@ def check(pack_dir):
                 findings.append(Finding(
                     'CHANGELOG.diff', 0, "CHANGELOG_DIFF_MISSING",
                     "more than one sealed version exists and the diff is absent"))
-            elif prev_name not in "\n".join(diff_lines) or cur_name not in "\n".join(diff_lines):
-                findings.append(Finding(
-                    'CHANGELOG.diff', 0, "CHANGELOG_DIFF_STALE",
-                    f"diff does not name {prev_name} and {cur_name}"))
+            else:
+                expected = changelog_diff_text(sealed_list[-2][1], sealed_list[-1][1])
+                try:
+                    actual = diff_file.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError):
+                    actual = ""
+                def strip_one(text):
+                    return text[:-1] if text.endswith("\n") else text
+                if strip_one(actual) != strip_one(expected):
+                    findings.append(Finding(
+                        'CHANGELOG.diff', 0, "CHANGELOG_DIFF_STALE",
+                        f"diff does not match the sealed {prev_name} to {cur_name} folders"))
 
     for seal_name, code, name in verify_seal(pack_dir):
         if code == "SEAL_MISMATCH":
@@ -1755,7 +1764,8 @@ def emit(pack_dir, parsed):
         "assumptions": [{"id": a["id"], "status": a.get("status", ""),
                           "superseded_by": a.get("superseded_by", ""),
                           "reopened_by": a.get("reopened_by", ""),
-                          **a.get("cols", {})}
+                          **{k: v for k, v in a.get("cols", {}).items()
+                             if k not in ("status", "superseded by", "reopened by")}}
                         for a in parsed.get("assumptions", [])],
     }
     target = pack_dir / "pack.json"
@@ -1763,20 +1773,58 @@ def emit(pack_dir, parsed):
     return target
 
 
+def _diff_lines(path):
+    try:
+        return path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return []
+
+
+def changelog_diff_text(prev_dir, new_dir):
+    def rel_files(directory):
+        try:
+            return {p.relative_to(directory).as_posix()
+                    for p in directory.rglob("*") if p.is_file()}
+        except OSError:
+            return set()
+    names = sorted((rel_files(prev_dir) | rel_files(new_dir)) - {"pack.json"})
+    out = []
+    for rel in names:
+        old = _diff_lines(prev_dir / rel)
+        new = _diff_lines(new_dir / rel)
+        if old == new:
+            continue
+        out.extend(difflib.unified_diff(
+            old, new, fromfile=f"{prev_dir.name}/{rel}",
+            tofile=f"{new_dir.name}/{rel}", lineterm=""))
+    return "\n".join(out) + ("\n" if out else "")
+
+
 def seal(pack_dir, seal_root):
     """Write the root seal and CURRENT. Entries are relative to the seal root."""
+    prev_version, _prev_seal, _prev_state = parse_current(seal_root)
+    prev_dir = None
+    if (prev_version and prev_version != pack_dir.name
+            and (seal_root / f"{prev_version}.sha256").exists()):
+        candidate = seal_root / prev_version
+        if candidate.is_dir():
+            prev_dir = candidate
     docs = sorted(p for p in pack_dir.glob("[0-9][0-9]-*.md"))
     target = seal_root / f"{pack_dir.name}.sha256"
     lines = [f"{sha256(p)}  {pack_dir.name}/{p.name}" for p in docs]
     target.write_text("\n".join(lines) + "\n", encoding="utf-8")
     current = seal_root / 'CURRENT'
     current.write_text(f"current: {pack_dir.name}\nseal: {sha256(target)}\n", encoding="utf-8")
+    if prev_dir is not None:
+        tmp = seal_root / "CHANGELOG.diff.tmp"
+        tmp.write_text(changelog_diff_text(prev_dir, pack_dir), encoding="utf-8")
+        tmp.replace(seal_root / "CHANGELOG.diff")
     return len(docs), target
 
 
 MARKER_RE = re.compile(
     r"\b(pack-epic|pack-proof|pack):\s*([A-Za-z0-9._-]+)@(v?[0-9]+\.[0-9]+)"
-    r"(?:\s+([A-Za-z0-9.-]+))?")
+    r"(?:\s+(?!(?:roadmap|release):)([A-Za-z0-9.-]+))?")
 
 
 def marker_version(value):

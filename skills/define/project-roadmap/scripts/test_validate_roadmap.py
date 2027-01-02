@@ -704,38 +704,38 @@ def no_release_column_places_nothing():
 # ---------------------------------------------------------------- leakage
 
 @case
-def estimate_in_pack():
+def estimate_in_roadmap():
     return mutate("PROJECT.md", "Pallet status and stop reasons for the pilot line.",
                   "Pallet status and stop reasons for the pilot line. It needs 3 dev-days of effort."), \
-        {"ESTIMATE_IN_PACK"}
+        {"ESTIMATE_IN_ROADMAP"}
 
 
 @case
-def cost_in_pack():
+def cost_in_roadmap():
     return mutate("PROJECT.md", "Pallet status and stop reasons for the pilot line.",
                   "Pallet status and stop reasons for the pilot line. The budget covers the pilot."), \
-        {"ESTIMATE_IN_PACK"}
+        {"ESTIMATE_IN_ROADMAP"}
 
 
 @case
-def date_as_size_in_pack():
+def date_as_size_in_roadmap():
     return mutate("ROADMAP.md", "REL-1 first because the undocumented registers are the one real unknown.",
                   "REL-1 first because the undocumented registers are the one real unknown. It ships in March 2027."), \
-        {"ESTIMATE_IN_PACK"}
+        {"ESTIMATE_IN_ROADMAP"}
 
 
 @case
-def stack_in_pack():
+def stack_in_roadmap():
     return mutate("ROADMAP.md", "REL-1 first because the undocumented registers are the one real unknown.",
                   "REL-1 first because the undocumented registers are the one real unknown. PostgreSQL holds the state."), \
-        {"ESTIMATE_IN_PACK"}
+        {"ESTIMATE_IN_ROADMAP"}
 
 
 @case
-def headcount_in_pack():
+def headcount_in_roadmap():
     return mutate("PROJECT.md", "Pallet status and stop reasons for the pilot line.",
                   "Pallet status and stop reasons for the pilot line. It is staffed by 3 engineers."), \
-        {"ESTIMATE_IN_PACK"}
+        {"ESTIMATE_IN_ROADMAP"}
 
 
 # ---------------------------------------------------------------- snapshot hash

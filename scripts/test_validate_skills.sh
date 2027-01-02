@@ -1619,6 +1619,21 @@ printf '%s\n' '- `pack-to-issuez` publishes this sealed pack to the tracker.' \
 run_gate; check "a nonexistent Next skill target fails the gate" "$code" "1"
 check_contains "the refusal names the nonexistent target" "$out" "pack-to-issuez"
 restore
+grep -v "not installed" "$pristine/skills/plan/writing-plans/SKILL.md" \
+  > "$tmp/skills/plan/writing-plans/SKILL.md"
+printf '%s\n' '- If neither option is not installed, stop and hand it over.' \
+  >> "$tmp/skills/plan/writing-plans/SKILL.md"
+run_gate; check "a neither-only fallback naming no target fails the gate" "$code" "1"
+check_contains "the refusal names the fallback" "$out" "fallback"
+check_contains "the refusal names the fallback route target" "$out" "master-plan"
+restore
+printf '%s\n' '- `no-such-skill@v2` and `Imaginary-Skill` and `missing_skill` also publish this sealed pack.' \
+  >> "$tmp/skills/plan/master-plan/SKILL.md"
+run_gate; check "exotic Next skill tokens fail the gate" "$code" "1"
+check_contains "the refusal names the versioned token" "$out" "no-such-skill"
+check_contains "the refusal names the capitalised token" "$out" "imaginary-skill"
+check_contains "the refusal names the underscored token" "$out" "missing-skill"
+restore
 run_gate; check "restored tree passes after the routing cases" "$code" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"

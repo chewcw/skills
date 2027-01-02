@@ -1736,5 +1736,40 @@ run format --kind spec --check "$tmp/fmt-appr-bogus.md"
 check "unknown lookalike field exits 1" "$code" "1"
 contains "FIELD-UNKNOWN approvedd" "$out" "unknown lookalike names FIELD-UNKNOWN"
 
+# loop fields are optional frontmatter fields
+repo
+run format --kind spec --target file
+printf '%s\n' "$out" > "$tmp/fmt-loop.md"
+awk '/^touches:/{print; print "pack: invoice-rework@v1.0#WP-1.1.1"; print "work_package: WP-1.1.1"; next}1' "$tmp/fmt-loop.md" > "$tmp/fmt-loop-spec.md"
+run format --kind spec --check "$tmp/fmt-loop-spec.md"
+check "spec with pack fields passes check" "$code" "0"
+run format --kind spec --write "$tmp/fmt-loop-spec.md"
+check "spec with pack fields write exits 0" "$code" "0"
+contains "pack: invoice-rework@v1.0#WP-1.1.1" "$(cat "$tmp/fmt-loop-spec.md")" "spec pack field survives write"
+contains "work_package: WP-1.1.1" "$(cat "$tmp/fmt-loop-spec.md")" "spec work_package field survives write"
+awk '/^touches:/{print; print "packs: invoice-rework@v1.0#WP-1.1.1"; next}1' "$tmp/fmt-loop.md" > "$tmp/fmt-loop-bogus.md"
+run format --kind spec --check "$tmp/fmt-loop-bogus.md"
+check "spec with packs lookalike exits 1" "$code" "1"
+contains "FIELD-UNKNOWN packs" "$out" "spec packs lookalike names FIELD-UNKNOWN"
+for retro_kind in retro-cycle retro-incident; do
+  run format --kind "$retro_kind" --target file
+  printf '%s\n' "$out" > "$tmp/fmt-loop-retro.md"
+  awk '/^proposals:/{print; print "roadmap: payload"; print "release: REL-1"; print "pack_ref: invoice-rework@v1.0#WP-1.1.1"; next}1' "$tmp/fmt-loop-retro.md" > "$tmp/fmt-loop-retro-field.md"
+  run format --kind "$retro_kind" --check "$tmp/fmt-loop-retro-field.md"
+  check "$retro_kind with loop fields passes check" "$code" "0"
+done
+run format --kind release-notes --target file
+printf '%s\n' "$out" > "$tmp/fmt-loop-rel.md"
+{ printf '%s\n' "---" "roadmap: payload" "release: REL-1" "pack_ref: invoice-rework@v1.0#WP-1.1.1" "---"; cat "$tmp/fmt-loop-rel.md"; } > "$tmp/fmt-loop-rel-field.md"
+run format --kind release-notes --check "$tmp/fmt-loop-rel-field.md"
+check "release-notes with loop fields passes check" "$code" "0"
+run format --kind release-notes --write "$tmp/fmt-loop-rel-field.md"
+check "release-notes with loop fields write exits 0" "$code" "0"
+contains "roadmap: payload" "$(cat "$tmp/fmt-loop-rel-field.md")" "release-notes roadmap survives write"
+contains "release: REL-1" "$(cat "$tmp/fmt-loop-rel-field.md")" "release-notes release survives write"
+contains "pack_ref: invoice-rework@v1.0#WP-1.1.1" "$(cat "$tmp/fmt-loop-rel-field.md")" "release-notes pack_ref survives write"
+run format --kind release-notes --check "$tmp/fmt-loop-rel.md"
+check "release-notes with no frontmatter passes check" "$code" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

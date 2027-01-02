@@ -181,15 +181,11 @@ cd <plan-pack-dir>/<dir> && sha256sum -c v1.0.sha256 --quiet && echo verified
 **Phase 7 — Later change.** A sealed version folder is never edited.
 Create `vN+1` from the numbered documents only.
 Edit there, then update the root changelog through `references/pack/changelog.md`.
-Write `CHANGELOG.diff` with:
-
-```bash
-diff -ruN -x pack.json vOld vNew > CHANGELOG.diff
-```
-
-Name both version folders in that diff.
 Revalidate the new version.
-Reseal only through `--seal --seal-root`, which updates `CURRENT`.
+Seal only through `--seal --seal-root`.
+That command updates `CURRENT`.
+It also writes `CHANGELOG.diff` from the previous sealed folder to the new one.
+Do not write `CHANGELOG.diff` by hand.
 An old sealed version stays immutable under its recorded `rules_version`.
 A new version carries any migration to current rules.
 Resolve draft and next action with `--resume <project-root>`.
