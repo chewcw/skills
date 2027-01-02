@@ -40,6 +40,7 @@ The frontmatter carries one proposals entry for the guardrail proposal.
 The entry has `status: open` and `issue: 0`.
 An entry for a process change carries `doc:` with the owning path instead of `issue:`.
 The file frontmatter also carries `roadmap`, `release`, and `pack_ref` when the retroed work came from a pack.
+Put `roadmap`, `release`, and `pack_ref` after `proposals` in the frontmatter.
 
 - **What broke** — the observable failure and its user-visible cost.
 - **Root cause** — the one sentence from Phase 3 of the investigation, plus
