@@ -177,3 +177,8 @@ until they do.
 - An absolute path or a line number written as a promise.
 - Filing before searching open issues.
 - A second issue for a defect that is already filed.
+
+## Next skill
+
+- If the finding needs a roadmap revision: `project-roadmap` - pass the finding. Phase 7a owns the revision.
+- If the `project-roadmap` skill is not installed, keep the finding parked at `human:triage`.

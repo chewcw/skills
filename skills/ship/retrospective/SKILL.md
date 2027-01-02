@@ -39,6 +39,7 @@ Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --ki
 The frontmatter carries one proposals entry for the guardrail proposal.
 The entry has `status: open` and `issue: 0`.
 An entry for a process change carries `doc:` with the owning path instead of `issue:`.
+The file frontmatter also carries `roadmap`, `release`, and `pack_ref` when the retroed work came from a pack.
 
 - **What broke** — the observable failure and its user-visible cost.
 - **Root cause** — the one sentence from Phase 3 of the investigation, plus
@@ -71,6 +72,7 @@ Render the skeleton with `uvx --from chewcw-artefact@latest artefact format --ki
 Precede the sections with frontmatter. Carry one proposals entry per proposal, in body order.
 Each entry starts with `status: open`.
 Zero proposals means `proposals: []` and no entries.
+The file frontmatter also carries `roadmap`, `release`, and `pack_ref` when the retroed work came from a pack.
 
 - **Went well** — stages that produced no rework. Keep them as they are.
 - **Went wrong** — each friction with its evidence: "Task 3 capped at 5 fix
@@ -93,6 +95,7 @@ After the lesson is filed, route it. This skill never changes process docs and n
 - **Code work** (missing tests, a refactor the pattern exposed): propose a
   ticket body. The human runs `triage` to file and route it.
 - **Ticketed proposals**: link each ticketed proposal as a child of the retro parent when a filing run files it. The retro parent is one ticket per retro file. `triage` records its number under a file-level `parent:` key in the retro frontmatter and links later proposals to that same parent.
+- **Proposal target**: Each entry carries `target_kind` and `target_id`. Kinds are `ticket`, `doc`, `roadmap-revision`, and `pack-version`. The id is the issue number, the owning path, the `REL-` id, or the `slug@version` pack binding.
 - **Status**: Frontmatter carries each proposal status. `triage` sets `routed` after filing.
 The session that lands the work sets `done`. Phase D also sets `done` or reopens on its backstop check.
 - **Read path**: `intent-to-scopes` reads top level retros before a source change re-verdict.
@@ -117,3 +120,5 @@ Archived files sit in `archive/` inside the retros directory. Phase D skips them
 ## Next skill
 
 - If a proposal is code work that needs a ticket: `triage` - pass the retro file path and the proposal entry. A human runs `triage`.
+- If a proposal needs a roadmap revision, `project-roadmap` Phase 7a owns the revision. Pass the retro file. Phase 7b records shipped dispositions.
+- If the `project-roadmap` skill is not installed, write the local record with roadmap, release, and pack_ref filled. Hand it to the human and stop.

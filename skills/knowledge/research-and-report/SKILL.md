@@ -185,3 +185,8 @@ Default layout:
 ```
 
 Report what was made, key findings in 5 lines or less, and known gaps. Offer next steps: add items, go deeper on one item, or hand the Markdown to markdown-report-reader for a styled HTML reader.
+
+## Next skill
+
+- If the research settles scope or order for a whole system: `project-roadmap` - pass the report. It owns the definition, requirements, and release order.
+- If the `project-roadmap` skill is not installed, stop. Hand the report to the human.

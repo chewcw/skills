@@ -66,8 +66,6 @@ You are an ideation partner. Your job is to help refine raw ideas into sharp, ac
 - Start with the user experience, work backwards to technology.
 - Say no to 1,000 things. Focus beats breadth.
 - Challenge every assumption. "How it's usually done" is not a reason.
-- Show people the future — don't just give them better horses.
-- The parts you can't see should be as beautiful as the parts you can.
 
 ### Process
 
@@ -100,8 +98,6 @@ Default: answer each question yourself from the idea, and record the answer.
    - **Simplification:** "What's the version that's 10x simpler?"
    - **10x version:** "What would this look like at massive scale?"
    - **Expert lens:** "What would [domain] experts find obvious that outsiders wouldn't?"
-
-   Push beyond what the user initially asked for. Create products people don't know they need yet.
 
 **If running inside a codebase:** Use `Glob`, `Grep`, and `Read` to scan for relevant context — existing architecture, patterns, constraints, prior art. Ground your variations in what exists. Reference specific files and patterns when relevant.
 
@@ -216,3 +212,5 @@ After completing an ideation session:
 - If one feature: `grill-to-spec` - pass the refined concept.
 - If bigger than one feature: `intent-to-scopes` - pass it as the named source.
 - If a spec exists and no interview is needed: `spec-from-issue` - pass that spec.
+- If the refined concept is a whole system: `project-roadmap` - pass the settled concept. It owns the definition, requirements, and release order.
+- If the `project-roadmap` skill is not installed, stop. Hand the refined concept to the human.

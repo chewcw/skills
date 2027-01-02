@@ -30,12 +30,7 @@ One skill, three entries:
 | B. Issue already filed | human names an issue number or URL | no |
 | C. Landed change reverted | a merged commit was reverted, or a human says "revert this" | no, it reopens the item |
 
-All three end the same way: one queue label and a triage marker. A and B run the first three steps. C reopens the item, then runs them.
-
-Two ideas come from Matt Pocock's `/triage`:
-
-- Verify before you brief. Reproduce the bug or check the code.
-- Recommend, then wait. Nothing moves until the human says yes.
+All three end the same way: one queue label and a triage marker. C reopens the item, then runs them.
 
 The routing table, the moves, the marker shape and the needs-info format live in `references/routes.md`. Read that. This file adds the two entry shapes and the rules.
 
@@ -50,13 +45,13 @@ The routing table, the moves, the marker shape and the needs-info format live in
 ## Finding the script
 
 `work-queue` owns the label writer. Run it through uvx.
-Do not vendor a copy, because two copies of the label vocabulary drift apart.
+Do not vendor a copy.
 
     uvx --from chewcw-work-queue@latest work-queue --version
 
 Do not write a label by hand.
 
-Run it with uvx — no local install needed. Confirm with
+Run it with uvx. Confirm with
 `uvx --from chewcw-work-queue@latest work-queue --version`, and print that version in
 your report:
 
@@ -128,8 +123,6 @@ Keep it light. This is not a grill. Raise two or three questions max in the brie
 - **Prior no:** read what `uvx --from chewcw-ai-path@latest ai-path list out-of-scope` names, by concept, with `uvx --from chewcw-ai-path@latest ai-path get out-of-scope --name <file>`. A hit shows the old decision in the brief. The prior no stands as the default, with no separate round. Do not re-argue it.
 - **Prior decision:** search what `uvx --from chewcw-ai-path@latest ai-path list decisions` names, by concept, with `uvx --from chewcw-ai-path@latest ai-path get decisions --name <file>`. A hit goes in the brief, quoted or linked. A report that contradicts an Accepted ADR parks with the ADR id named. List the contradiction as an open point in the brief. Do not re-argue it. Change no ADR status here. Route to `agent:spec` only after a human answers that the decision no longer holds. With no human answer, the default keeps it at `human:triage`.
 - **Question:** nothing to verify, because no answer exists yet. Check one thing: does the repo answer it? `uvx --from chewcw-work-queue@latest work-queue search`, the docs, the out-of-scope files. A hit means give the answer and close, not park it. Never answer the question yourself as if it were settled.
-
-A confirmed reproduction makes a stronger brief than a guess.
 
 ### 3. Recommend and stop
 
@@ -344,3 +337,5 @@ Render the report in the reply with `uvx --from chewcw-skill-msg@latest skill-ms
 - If the route goes to the spec rung with a human interview: `grill-to-spec` - pass the issue number and URL.
 - If the route cuts a product idea into slices: `intent-to-scopes` - pass the issue number and URL.
 - If a spec already exists: `writing-plans` - pass the spec file path.
+- If the item is a whole-system concept or needs a roadmap revision: `project-roadmap` - pass the item. Phase 7a takes a finding that needs a revision.
+- If the `project-roadmap` skill is not installed, keep the item parked where it is.

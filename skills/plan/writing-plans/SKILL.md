@@ -80,3 +80,8 @@ No review page in any run. The sealed Markdown plan is the review surface.
 No human: no question. The execution skill owns that ask.
 Subagent-Driven unless small, safe, and checkpoint-free.
 `Took <pick> because <evidence>. Reply <other option> to change it.` Pass the index path onward.
+
+## Next skill
+
+- If the pack or roadmap is wrong, name `pack@version` as `slug@version`, the `REL-` release, and the affected ids. Route a wrong pack to `master-plan` Phase 7. Route a wrong roadmap to `project-roadmap` Phase 7a.
+- If the `master-plan` skill is not installed and the `project-roadmap` skill is not installed, record the finding in the current work artefact. Park it for the human through `capture` if installed, else stop and hand it over.

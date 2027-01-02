@@ -515,12 +515,63 @@ printf '%s\n' \
   'Lines: **Summary (30 seconds):**, **This pack is:**, **This pack is not:**.' \
   >> "$tmp/skills/plan/master-plan/SKILL.md"
 
+# Connected-skill route fixtures: every required source present in this fake
+# tree carries its route. project-roadmap is a stub target only. The markers
+# copies satisfy the required script copies check for both skills.
+mkdir -p "$tmp/skills/define/project-roadmap"
+printf '%s\n' '---' 'name: project-roadmap' 'description: fake project-roadmap' '---' > "$tmp/skills/define/project-roadmap/SKILL.md"
+mkdir -p "$tmp/skills/plan/pack-to-issues/scripts" "$tmp/skills/define/intent-to-scopes/scripts"
+cp "$here/../skills/plan/pack-to-issues/scripts/markers.py" "$tmp/skills/plan/pack-to-issues/scripts/markers.py"
+cp "$here/../skills/plan/pack-to-issues/scripts/markers.py" "$tmp/skills/define/intent-to-scopes/scripts/markers.py"
+printf '%s\n' \
+  '' \
+  '## Next skill' \
+  '' \
+  '- `pack-to-issues` publishes this sealed pack to the tracker.' \
+  '- If `pack-to-issues` is not installed, stop after sealing and say so.' \
+  >> "$tmp/skills/plan/master-plan/SKILL.md"
+printf '%s\n' \
+  'The `master-plan` skill seals the pack. If the `master-plan` skill is not installed, stop. Do not publish from an unverified pack.' \
+  >> "$tmp/skills/plan/pack-to-issues/SKILL.md"
+for spec in define/grill-to-spec define/spec-from-issue define/spec-to-issue plan/writing-plans build/executing-plans build/subagent-driven-development; do
+printf '%s\n' \
+  '' \
+  '## Next skill' \
+  '' \
+  '- If the pack or roadmap is wrong, name `pack@version` as `slug@version`, the `REL-` release, and the affected ids. Route a wrong pack to `master-plan` Phase 7. Route a wrong roadmap to `project-roadmap` Phase 7a.' \
+  '- If the `master-plan` skill is not installed and the `project-roadmap` skill is not installed, record the finding in the current work artefact. Park it for the human through `capture` if installed, else stop and hand it over.' \
+  >> "$tmp/skills/$spec/SKILL.md"
+done
+for spec in ship/ship ship/release ship/finish-branch ship/retrospective; do
+printf '%s\n' \
+  '' \
+  '## Next skill' \
+  '' \
+  '- If a shipped release needs a roadmap record, `project-roadmap` Phase 7b records shipped dispositions. Phase 7a takes a proposal that needs a revision.' \
+  '- If the `project-roadmap` skill is not installed, write the local record with roadmap, release, and pack_ref filled. Hand it to the human and stop.' \
+  >> "$tmp/skills/$spec/SKILL.md"
+done
+printf '%s\n' \
+  '' \
+  '## Next skill' \
+  '' \
+  '- If the item needs a roadmap revision: `project-roadmap` Phase 7a owns the revision.' \
+  '- If the `project-roadmap` skill is not installed, keep the item parked where it is.' \
+  >> "$tmp/skills/intake/triage/SKILL.md"
+printf '%s\n' \
+  '' \
+  '## Next skill' \
+  '' \
+  '- If the finding needs a roadmap revision: `project-roadmap` Phase 7a owns the revision.' \
+  '- If the `project-roadmap` skill is not installed, keep the finding parked at `human:triage`.' \
+  >> "$tmp/skills/intake/capture/SKILL.md"
+
 cp -R "$tmp/skills" "$pristine/skills"
 restore() { rm -rf "$tmp/skills"; cp -R "$pristine/skills" "$tmp/skills"; }
 run_gate() { out=$(python3 "$tmp/scripts/validate_skills.py" "$@" 2>&1); code=$?; }
 
 run_gate; check "clean tree passes" "$code" "0"
-check_contains "clean tree reports all fake skills" "$out" "28 skills pass"
+check_contains "clean tree reports all fake skills" "$out" "29 skills pass"
 
 run_gate --skill writing-plans
 check "--skill filter passes clean tree" "$code" "0"
@@ -1494,6 +1545,13 @@ Render with `uvx --from chewcw-artefact@latest artefact format --kind spec --tar
 include that version in your report
 MD
 add_msg define/grill-to-spec grill-to-spec-design-question grill-to-spec-spec-gate grill-to-spec-design-closed
+printf '%s\n' \
+  '' \
+  '## Next skill' \
+  '' \
+  '- If the pack or roadmap is wrong, name `pack@version` as `slug@version`, the `REL-` release, and the affected ids. Route a wrong pack to `master-plan` Phase 7. Route a wrong roadmap to `project-roadmap` Phase 7a.' \
+  '- If the `master-plan` skill is not installed and the `project-roadmap` skill is not installed, record the finding in the current work artefact. Park it for the human through `capture` if installed, else stop and hand it over.' \
+  >> "$tmp/skills/define/grill-to-spec/SKILL.md"
 for s in define/grill-to-spec define/spec-from-issue define/spec-to-issue; do
   cat > "$tmp/skills/$s/references/spec-format.md" <<MD
 <!-- provenance for $s -->
@@ -1537,6 +1595,31 @@ run_gate; check "banned identity phrase split across lines fails the gate" "$cod
 check_contains "the wrapped failure names the banned phrase rule" "$out" "banned identity phrase"
 cp "$tmp/master-plan-skill.bak" "$tmp/skills/plan/master-plan/SKILL.md"
 run_gate; check "restored master-plan passes after the identity case" "$code" "0"
+
+# Connected-skill routing: a deleted route, a deleted fallback, and a
+# nonexistent Next skill target each fail the gate naming the route.
+echo "connected-skill routing"
+grep -v "pack-to-issues" "$pristine/skills/plan/master-plan/SKILL.md" \
+  > "$tmp/skills/plan/master-plan/SKILL.md"
+run_gate; check "a deleted master-plan route fails the gate" "$code" "1"
+check_contains "the refusal names the lost route source" "$out" "master-plan"
+check_contains "the refusal names the lost route target" "$out" "pack-to-issues"
+check_contains "the refusal names the route" "$out" "required route"
+restore
+grep -v "not installed" "$pristine/skills/plan/master-plan/SKILL.md" \
+  > "$tmp/skills/plan/master-plan/SKILL.md"
+run_gate; check "a deleted route fallback fails the gate" "$code" "1"
+check_contains "the refusal names the fallback" "$out" "fallback"
+check_contains "the refusal names the fallback route target" "$out" "pack-to-issues"
+restore
+grep -v "publishes this sealed pack" "$pristine/skills/plan/master-plan/SKILL.md" \
+  > "$tmp/skills/plan/master-plan/SKILL.md"
+printf '%s\n' '- `pack-to-issuez` publishes this sealed pack to the tracker.' \
+  >> "$tmp/skills/plan/master-plan/SKILL.md"
+run_gate; check "a nonexistent Next skill target fails the gate" "$code" "1"
+check_contains "the refusal names the nonexistent target" "$out" "pack-to-issuez"
+restore
+run_gate; check "restored tree passes after the routing cases" "$code" "0"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
