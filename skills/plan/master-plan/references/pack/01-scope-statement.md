@@ -50,9 +50,9 @@ a flow needs to know which current behaviours must survive, or the builder rebui
 
 ## Assumptions
 
-| ID | Assumption | If wrong | Lands in |
-|---|---|---|---|
-| A1 | <statement> | <what breaks: scope, contract, design, a phase> | WP-2.1, §Constraints |
+| ID | Assumption | If wrong | Lands in | Status | Superseded by | Reopened by |
+|---|---|---|---|---|---|---|
+| A1 | <statement> | <what breaks: scope, contract, design, a phase> | WP-2.1, §Constraints | active | - | - |
 
 ## Authority
 

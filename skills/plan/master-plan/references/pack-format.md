@@ -44,39 +44,75 @@ Every section whose parts have arrows between them carries the pair, at a low ba
 
 In every one of these, the bullets come first and the block second. The text reader and the picture reader then finish with the same facts. The exception is stated, not silent. A section with a single part, or nothing to draw, writes one line saying so. The validator accepts that line in place of the block.
 
+## Provenance in 00 frontmatter
+
+The `00` frontmatter is the pack contract header.
+It carries these fields:
+
+- `roadmap` names the roadmap slug.
+- `release` names the `REL-<n>` block.
+- `roadmap_revision` names the approved roadmap revision.
+- `rules_version` names the rules this version was sealed under.
+- `source_artifacts` lists nested `path` and `sha256` entries.
+- `id_map` lists nested `source` and `target` entries.
+- Source `new` in `id_map` declares a new requirement.
+
+The current `rules_version` is `1`.
+State it here once.
+Templates and fixtures repeat the value in frontmatter only.
+Status is one of `draft`, `ready`, or `handed-off`.
+Registers in `01` and `06` carry `Status`, `Superseded by`, and `Reopened by`.
+Resolved rows leave the active tables.
+A supersession target must resolve in some register.
+
 ## Layout
 
-The index page shape comes from `uvx --from chewcw-artefact@latest artefact format --kind pack-index --target file`. The other six pages keep their shapes in their page files under `references/pack/`. The pack validator still checks the whole version folder.
+The index page shape comes from `uvx --from chewcw-artefact@latest artefact format --kind pack-index --target file`.
+The other six pages keep their shapes in their page files under `references/pack/`.
+The pack validator still checks the whole version folder.
 
 ```
 <plan-pack-dir>/<YYYY-MM-DD-HHMMSS>-<initiative>/
-  CURRENT                      the live version, its seal hash, who approved it
+  CURRENT                      live version and seal digest, written by the seal command
   v1.0/                        00…06 + pack.json — sealed and read-only
   v1.0.sha256
   v1.1/                        next approved state, edited copy
   v1.1.sha256
   CHANGELOG.md                 was → now, reason, ids and phases touched
-  CHANGELOG.diff               diff -ruN -x pack.json v1.0 v1.1
-  handoff-briefing.html        optional one-page briefing, unsealed, rebuilt freely
+  CHANGELOG.diff               diff -ruN -x pack.json vOld vNew, written at the root
 ```
 
-The version folder is the pack. The validator is given the version folder, never the initiative root. `CURRENT`, `CHANGELOG*`, `handoff-briefing.html` and the `.sha256` files sit outside it and are never sealed.
+The version folder is the pack.
+The validator is given the version folder for normal checks.
+It is given the initiative root for handoff and resume checks.
+`CURRENT`, `CHANGELOG.md`, `CHANGELOG.diff`, and root `.sha256` files sit outside the version folder.
+None of them is sealed.
 
-The briefing is a picture of the pack, never a source of it. It carries no fact the numbered documents do not, so a stale briefing is a nuisance and not a correctness fault. Rebuild it when `CURRENT` changes, or delete it. Do not cite it, do not seal it, and do not let a reader treat it as the record.
-
-`CURRENT` is the only file a newcomer needs to read first:
+Seal only with `--seal --seal-root <initiative-root>`.
+That command writes the root `<version>.sha256` file.
+It also writes `CURRENT` with two lines:
 
 ```
 current: v1.1
-sealed: 2026-12-11
-approved by: J. Wu
-seal: <sha256 of v1.1.sha256>
-
-previous (audit / diffs):
-  v1.0  sealed 2026-12-03  v1.0.sha256  see CHANGELOG.diff
+seal: <sha256 of the seal file bytes>
 ```
 
-Copy a version with `cp v1.0/[0-9][0-9]-*.md v1.1/`, never `cp -r`. Folder names are not sorted, and `CURRENT` is authoritative (`v1.9` sorts after `v1.10` as text). Keep the `version:` field in `00-index.md` equal to the folder name, and set it before sealing.
+`CURRENT` has those two lines only.
+No hand-written root state exists.
+Copy a version with `cp v1.0/[0-9][0-9]-*.md v1.1/`, never `cp -r`.
+Keep the `version:` field in `00-index.md` equal to the folder name.
+Set `version` and `status: handed-off` before sealing.
+An old sealed version stays immutable under its recorded `rules_version`.
+A new version carries any migration to current rules.
+
+## Changelog relationships
+
+`CHANGELOG.md` at the root describes the newest version transition.
+It is rewritten at each transition.
+`CHANGELOG.diff` is the mechanical diff between the two sealed version folders.
+The changelog entry names the revision that caused the change.
+It names the finding or pack link that caused it too.
+The diff proves the changelog listed every changed file.
 
 ## The pages
 

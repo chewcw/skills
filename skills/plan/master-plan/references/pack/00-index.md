@@ -4,7 +4,13 @@ Render the pack index skeleton with `uvx --from chewcw-artefact@latest artefact 
 
 ## Frontmatter and title
 
-Set pack, title, status, version, date, requester, tech_lead, source_artifacts, questions_asked, roadmap, release, roadmap_revision, rules_version, and id_map.
+Set pack, title, status, version, date, requester, and tech_lead in frontmatter.
+Set roadmap, release, and roadmap_revision from the handoff manifest.
+Set rules_version to the current value in `pack-format.md`.
+Set source_artifacts as nested entries with `path` and `sha256`.
+Set id_map as nested entries with `source` and `target`.
+Source `new` in id_map declares a new requirement.
+Set questions_asked to twelve or fewer.
 Write the summary in three sentences.
 State what this pack is and what it is not.
 
@@ -72,6 +78,20 @@ List each phase with its outcome and work packages.
 ## Trace summary
 
 Report counts for requirements, work packages, assumptions, open questions, and delegated decisions.
+
+## Excluded boundary
+
+Name what this pack excludes in plain lines.
+Copy the binding out-of-scope lines from `01` here.
+A read-back reader answers the exclusion question from `00` alone.
+An empty line here fails the read-back test.
+
+## First work package
+
+Name the first `WP-` by id.
+State its acceptance proof in one line.
+Copy that proof from `05` without changing its meaning.
+A reader proves the first step done from `00` alone.
 
 ## Start here
 

@@ -13,16 +13,13 @@ sizing belongs to later planning, and a number in the pack reads as if it were a
 python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.1                    # findings, exit 1 on any
 python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.1 --emit             # findings + pack.json
 python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.1 --seal --seal-root <plan-pack-dir>/<dir>  # refuse if findings, else seal
-python3 scripts/test_validate.py                                          # 141 checks
+python3 scripts/test_validate.py                                          # gate tests
 ```
 
 Exit codes: `0` clean, `1` findings, `2` usage or missing files, `3` sealed and refusing to re-seal.
 
-The test suite doubles as a bug ledger. A case marked `xfail` states the behaviour this table
-asks for and the validator does not deliver yet. The runner prints the reason in brackets. When
-such a case starts passing the suite fails and tells you to drop the mark, so a fixed bug cannot
-stay marked as broken. Every code in the table below must be asserted by a passing case, and
-every code the validator emits must appear in the table below.
+Every code in the table below must be asserted by a passing case in `scripts/test_validate.py`.
+Every code the validator emits must appear in the table below.
 
 Findings print as `path:line: CODE message`, so a reader can jump straight to the cell.
 
@@ -98,19 +95,19 @@ and a token claimed twice in the seven documents is `DUPLICATE_ID`.
 | `SEALED_WITH_FINDINGS` | sealing was refused because findings stand | fix the findings, then seal again |
 | `FORCE_REJECTED` | a force flag asked the gate to seal past findings | fix the findings. There is no override |
 | `CURRENT_MISSING` | the highest sealed version has no `CURRENT` at the initiative root | seal the version, which writes `CURRENT` |
-| `CURRENT_MISMATCH` | `CURRENT` is unparseable, names a missing folder, or its seal digest differs from the root seal | rewrite `CURRENT` from the root seal for that version |
-| `STALE_CURRENT` | `CURRENT` names an older sealed version than the folder being checked | point `CURRENT` at the newest sealed version |
+| `CURRENT_MISMATCH` | `CURRENT` is unparseable, names a missing folder, or its seal digest differs from the root seal | seal the version again, which rewrites `CURRENT` from the root seal |
+| `STALE_CURRENT` | `CURRENT` names an older sealed version than the folder being checked | seal the newest version, which rewrites `CURRENT` |
 | `VERSION_MISMATCH` | the frontmatter `version` differs from the version folder name | set `version` to match the folder |
 | `STATUS_UNKNOWN` | `status` is not `draft`, `ready`, or `handed-off` | set one of the three statuses in `00-index.md` |
 | `VERSION_UNSEALED` | a version folder older than the newest sealed version has no root seal | seal it, or delete the stale draft folder |
 | `CHANGELOG_MISSING` | more than one sealed version exists and `CHANGELOG.md` is absent at the initiative root | write the changelog for the newest sealed version |
 | `CHANGELOG_DIFF_MISSING` | more than one sealed version exists and `CHANGELOG.diff` is absent at the initiative root | write the mechanical diff between the last two sealed versions |
-| `CHANGELOG_DIFF_STALE` | `CHANGELOG.diff` does not name both the previous and current sealed version folders | regenerate the diff so both folder names appear |
+| `CHANGELOG_DIFF_STALE` | `CHANGELOG.diff` does not name both the previous and current sealed version folders | regenerate it with `diff -ruN -x pack.json vOld vNew` |
 | `HANDOFF_NOT_SEALED` | handoff was asked of a pack that is not handed-off or has no root seal | set `status: handed-off`, seal at the root, then hand off |
 | `PROVENANCE_MISSING` | a provenance frontmatter field is absent | add `roadmap`, `release`, `roadmap_revision`, `source_artifacts`, and in handoff `id_map` |
 | `PROVENANCE_MISMATCH` | a source artifact hash differs, or the roadmap slug, revision, release heading, or a mapped source token does not resolve | fix the header or the artifact, then rerun handoff |
 | `SOURCE_ARTIFACTS_UNSTRUCTURED` | `source_artifacts` is not a list of entries with `path` and `sha256` | list each artifact with its path and hash |
-| `RULE_VERSION_MISSING` | the pack records no `rules_version` | set `rules_version: 1` in the frontmatter |
+| `RULE_VERSION_MISSING` | the pack records no `rules_version` | set `rules_version` to the current value in `pack-format.md` |
 | `RULE_VERSION_MISMATCH` | the recorded `rules_version` differs from the rules named at handoff | reseal under the current rules in a new version |
 | `SEALED_UNDER_OLD_RULES` | the pack was sealed under missing or older rules than handoff requires | open a new version under the current rules and seal it |
 | `UNTRACED_REQUIREMENT` | an `R#` in `02` has no `id_map` target | add an `id_map` entry, or declare the requirement new with source `new` |
@@ -210,7 +207,7 @@ questions remain, none blocking a phase-1 work package. The change since v1.0 to
 - B) keep it draft — Cost: the builder works from a moving document that can still change
       under them.
 
-Default: A.
+Default: B. Silence holds the seal.
 ```
 
 A gap the read-back found is closed by an edit, or it becomes an `O#` with an owner and a date. It is never closed by asking the human to read more carefully. The reader hit a defect in the pack, and the pack is what changes.
@@ -245,8 +242,9 @@ After the seal, the version folder is read-only:
 - No document is edited. Not by the skill, not by the requester, not to fix a typo.
 - A change opens the next version folder. Copy only `[0-9][0-9]-*.md` — never `cp -r`.
 - Edit, run the validator, ask the seal question with the ids the change touches, seal `<version>.sha256`.
-- Write `CHANGELOG.md` (human-readable) and `CHANGELOG.diff` (mechanical proof) at the initiative root, then update `CURRENT`.
-- The diff is mandatory. It is the only thing that shows the changelog listed every change: `diff -ruN -x pack.json v1.0 v1.1`.
+- Write `CHANGELOG.md` and `CHANGELOG.diff` at the initiative root through `references/pack/changelog.md`.
+- Seal with `--seal --seal-root`. That command updates `CURRENT`.
+- The diff is mandatory. It shows the changelog listed every change: `diff -ruN -x pack.json vOld vNew > CHANGELOG.diff`.
 - `VERSION_NO_DIFF` catches the copy-and-forget mistake, and the case where a version was opened for nothing.
 
 Default: no seal. A missing answer leaves the new version unsealed.
@@ -291,6 +289,6 @@ They need no access to your git history, your tracker, or you:
 
 1. `sha256sum -c v1.1.sha256` proves this version is the one that was sealed — and `v1.0.sha256` proves what they were first given.
 2. `validate_pack.py` proves coverage and completeness of the version they are reading.
-3. `CURRENT` names the live version, its seal hash, who approved it, and the changelog diff since the previous version.
+3. `CURRENT` names the live version and its seal digest in two lines.
 
 That is the whole handoff contract.

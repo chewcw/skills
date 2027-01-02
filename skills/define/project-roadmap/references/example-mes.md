@@ -48,16 +48,16 @@ Why: two masters produce two truths, and the reconciliation becomes the product.
 - Operations director expects a demo in spring. [This cuts REL-1; it does not date REL-2.]
 
 ## Assumptions
-| Id | Assumption | Owner | Confirm by |
-|---|---|---|---|
-| A-1 | A pilot line can be chosen without a works council decision | plant manager | before REL-1 build |
-| A-2 | SAP read access via an existing interface suffices for orders | IT lead | REL-2 |
+| Id | Assumption | Owner | Confirm by | Status | Superseded by | Reopened by |
+|---|---|---|---|---|---|---|
+| A-1 | A pilot line can be chosen without a works council decision | plant manager | before REL-1 build | - | - | - |
+| A-2 | SAP read access via an existing interface suffices for orders | IT lead | REL-2 | - | - | - |
 
 ## Open questions
-| Id | Question | Owner | By |
-|---|---|---|---|
-| O-1 | Which plant and line is the pilot? | operations director | REL-1 definition |
-| O-2 | Build or buy a commercial MES? | steering group | before REL-1 build |
+| Id | Question | Owner | By | Status | Superseded by | Reopened by |
+|---|---|---|---|---|---|---|
+| O-1 | Which plant and line is the pilot? | operations director | REL-1 definition | - | - | - |
+| O-2 | Build or buy a commercial MES? | steering group | before REL-1 build | - | - | - |
 ```
 
 ## `docs/roadmap/mes/REQUIREMENTS.md`
@@ -171,9 +171,9 @@ REL-3.
 
 ## The same roadmap at revision 4, after REL-1 shipped
 
-Three months on, REL-1 went out. Two exit criteria passed and the third did not. This is
-everything a shipped release may gain: an `As built` line and one `Disposition` per item that
-shipped short. Every other line below is the line that was approved.
+Three months on, REL-1 went out. Two exit criteria passed and the third did not.
+Record it with `--record-shipped`, never by hand. The command writes one `As built` line
+and one `Disposition` per item that shipped short. Every other line below is the line that was approved.
 
 ```
 docs/roadmap/mes/history/
@@ -208,10 +208,10 @@ reason, entered at the line.
 replace the spreadsheet.
 ```
 
-`history/rev-04.md` is a copy of that file, changelog and all. The two appended lines are the
-only difference inside the block that was approved, and the reason they are appended rather than
-worked in is that the next release order is decided by what actually happened, not by what the
-block now says happened.
+`history/rev-04.md` is a copy of that file, changelog and all.
+`history/snapshots.sha256` carries its hash line.
+The command writes the two appended lines. It writes no other change inside the approved block.
+The next release order follows what actually happened. It does not follow a rewritten block.
 
 ```markdown
 ## Changelog
@@ -226,18 +226,18 @@ REL-1 shipped without exit criterion 3. C-02 re-homed to REL-2. Affects REL-1, R
 # Decisions
 
 ## Deferred
-| Id | Decision | Owner | Settle by | Constraint carried |
-|---|---|---|---|---|
-| D-1 | Build or buy a commercial MES | steering group | before REL-1 build | Custom is assumed, not decided |
-| D-2 | Signal acquisition: edge gateway per line, or a plant historian | IT lead | REL-1 build | Must read OPC-UA and Modbus |
-| D-3 | History store and retention implementation | technical owner | REL-2 build | N-02, N-04 |
-| D-4 | Shop-floor device and its operating environment | plant manager | REL-1 build | N-05, three taps |
-| D-5 | Hosting inside the OT network or a segmented cloud account | IT lead | REL-1 build | No cloud contract today |
+| Id | Decision | Owner | Settle by | Constraint carried | Status | Superseded by | Reopened by |
+|---|---|---|---|---|---|---|---|
+| D-1 | Build or buy a commercial MES | steering group | before REL-1 build | Custom is assumed, not decided | - | - | - |
+| D-2 | Signal acquisition: edge gateway per line, or a plant historian | IT lead | REL-1 build | Must read OPC-UA and Modbus | - | - | - |
+| D-3 | History store and retention implementation | technical owner | REL-2 build | N-02, N-04 | - | - | - |
+| D-4 | Shop-floor device and its operating environment | plant manager | REL-1 build | N-05, three taps | - | - | - |
+| D-5 | Hosting inside the OT network or a segmented cloud account | IT lead | REL-1 build | No cloud contract today | - | - | - |
 
 ## Settled
-| Id | Decision | Date | Source |
-|---|---|---|---|
-| — | SAP stays the master for orders and materials | — | project definition, Never |
+| Id | Decision | Date | Source | Status | Superseded by | Reopened by |
+|---|---|---|---|---|---|---|
+| — | SAP stays the master for orders and materials | — | project definition, Never | - | - | - |
 ```
 
 ## What this example deliberately lacks

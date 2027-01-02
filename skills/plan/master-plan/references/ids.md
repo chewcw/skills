@@ -17,6 +17,19 @@ Every statement a builder might act on gets an ID. IDs are the reason a pack can
 | `SC#` | `04-design.md` | a screen row in `§ Screens` | purpose, status |
 | `E#` | `04-design.md` | an edge-case bullet in `§ Edge cases` | expected behaviour |
 
+## Namespace map from the roadmap
+
+| Roadmap id | Pack id | Notes |
+|---|---|---|
+| `RQ-` and `N-` | `R#` | mapped in the `00` frontmatter `id_map` |
+| `D-` | `D#` | deferred decisions keep their meaning |
+| `O-` | `O#` | open questions keep their meaning |
+| `A-` | `A#` | assumptions keep their meaning |
+| `C-` and `REL-` | roadmap-local | no pack form exists |
+
+Source `new` in `id_map` declares a new requirement.
+It has no roadmap source row.
+
 ## Numbering rules
 
 - The shape is a pattern, not a style: `R1`, `A3`, `WP-1.2.1`. Never `R-1`, never `R01`. `R01`
