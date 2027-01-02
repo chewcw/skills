@@ -24,7 +24,7 @@ Q: <the question, in words the user would use>
 A. <option> — gets you <x>, costs <y>
 B. <option> — gets you <x>, costs <y>
 ```
-Default: the guess, recorded as an assumption.
+Silence records `A-` for a guessable fact. Silence records `O-` for a fact that must be named. That includes authority. Status stays draft. Silence never approves.
 
 Ask about a choice with a cost attached to each side. An option with an upside and no cost is
 a pitch, and the user will pick it and later blame the plan.
@@ -38,7 +38,7 @@ Discovery first, and it is five questions, not fifty.
 
 Batch discovery questions by branch in one message.
 Attach a guess and a cost to each question in the batch.
-A vague or silent reply takes the guess. Say the guess taken and why in one line.
+A vague or silent reply takes the defaults rule. Say the default taken and why in one line.
 
 1. **Problem and today.** What is done today, by hand or in the old tool? Ask for the workflow,
    not for a feature list. The workflow tells you what a capability has to replace. The wish
@@ -77,14 +77,14 @@ Then the capability pass:
   Ask for the constraint instead: "how many hours a week is realistic?"
 - **Architecture.** Component, protocol, schema and vendor choices belong to `master-plan`,
   where they are pinned against one release and can be defended.
-- **A long form.** Past about ten questions the interview is a survey. Everything unanswered
-  becomes `O-` with an owner, and the roadmap proceeds.
+- **A long form.** Past about ten questions the interview is a survey. Unanswered facts take
+  the defaults rule with an owner, and the roadmap proceeds as a draft.
 
 ## Reading the answer
 
 - **"Whatever you think is best"** at the restate or a gate is not a yes and not an answer.
-  Offer two concrete shapes and ask which one loses less. In discovery, a vague reply
-  like this takes the guess.
+  Offer two concrete shapes and ask which one loses less. In discovery, silence records
+  `A-` for a guessable fact and `O-` for a fact that must be named.
 - **"Sounds good"** gets "anything you would change?" before anything is written.
 - **A buzzword as a goal** ("scalable", "modern", "proper") is a should-want. Probe once:
   "if nobody had to be convinced, what would you actually want?" Then write down the concrete

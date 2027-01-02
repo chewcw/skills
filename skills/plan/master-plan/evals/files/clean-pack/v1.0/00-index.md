@@ -110,6 +110,16 @@ Do not touch 01 §Out of scope. Stop and ask if a fact you need is in neither 03
 - Work packages: 4 · enablers: 1
 - Assumptions: 2 · Open questions: 1 · Delegated decisions: 1
 
+## Excluded boundary
+
+This pack excludes a self-serve refund UI, multi-currency, and historical PDF backfill.
+Those lines are the binding out-of-scope rows in 01.
+
+## First work package
+
+WP-1.1.1 comes first.
+Its proof is a month of lines returning with a stable cursor on 10k rows.
+
 ## Start here
 
 Read 01, then 05, then own the sizing: this pack carries no estimate.

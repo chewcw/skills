@@ -87,12 +87,14 @@ Does not do: <pack out-of-scope line that binds this work package>
 
 - Pack path: <pack path>
 - Pack version: <pack version>
-- Work package id: <work package id>
+- pack: <slug>@<version> <work package id>
+- work_package: <work package id>
 - Phase: <phase id>
 - Owner role: <owner role>
 - Spec section: <spec section>
 - Consumes: <consumes>
 - Produces: <produces>
+- Fit verdict: <fit verdict from the handoff fit_report>
 ```
 
 ## Proof template
@@ -154,11 +156,12 @@ Copy the question text in full from pack file 06.
 ## Marker comment templates
 
 Post one marker comment on each ticket.
+The binding is `slug@version#WP` in prose. The marker line keeps the slug, version, and target as space-separated tokens for `scripts/markers.py`.
 
 Epic marker comment:
 
 ```text
-pack-epic: <slug>@<version>
+pack-epic: <slug>@<version> roadmap:<roadmap slug> release:REL-<n>
 This epic tracks the sealed pack for <initiative title>.
 Pack: <pack path> version <pack version>.
 ```
@@ -166,7 +169,7 @@ Pack: <pack path> version <pack version>.
 Story marker comment:
 
 ```text
-pack: <slug>@<version> <WP-id>
+pack: <slug>@<version> <WP-id> roadmap:<roadmap slug> release:REL-<n>
 This story covers work package <WP-id> <work package title>.
 Pack: <pack path> version <pack version>.
 ```
@@ -174,7 +177,7 @@ Pack: <pack path> version <pack version>.
 Proof marker comment:
 
 ```text
-pack-proof: <slug>@<version> <P-id>
+pack-proof: <slug>@<version> <P-id> roadmap:<roadmap slug> release:REL-<n>
 This proof task checks the exit criteria for phase <phase id>.
 Pack: <pack path> version <pack version>.
 ```

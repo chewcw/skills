@@ -2,7 +2,7 @@
 
 Five facts cannot be inferred from any artifact. Everything else is read from the material or drafted and marked.
 
-**Cap: twelve questions for the whole run, all phases.** Question thirteen does not get asked, it becomes an `A#` with the impact written down. The cap is what stops a master plan from turning into a form the human abandons halfway.
+**Cap: twelve questions for the whole run, all phases.** Keep `questions_asked` at twelve or fewer. Question thirteen is not asked. It takes the defaults rule below instead. The cap stops a master plan becoming a form the human abandons halfway.
 
 **There is no question about effort.** Not a delivery date, not a budget, not a headcount, not "how long did something like this take". Those answers belong to the people who will do the work. Asking for them would put a number in the pack that the person who owns it did not produce. When the requester volunteers one, do not record it in the pack. Say plainly that sizing belongs to later planning, and put the technical facts the builder needs in `01`, `03`, `04`, and `05` instead. If they insist on a boundary date, that is a scope conversation. Narrow the scope, not the number.
 
@@ -25,7 +25,14 @@ Default: <letter>, because <one line>.
 ```
 Every question carries its Default line. A question without one is not ready to send.
 
-Vague reply (`ok`, `yes`, `sure`) resolves to the default. Name the resolution in one line and continue. Never ask the same question twice.
+Silence records `A#` for a guessable fact.
+Silence records `O#` for a fact that must be named.
+That includes authority.
+Require an explicit authority, or record an `O#` when no name exists.
+Name the resolution in one line and continue.
+Never ask the same question twice.
+Status stays `draft`.
+Silence never seals.
 
 ## Q1 — Boundary
 
@@ -158,7 +165,14 @@ If no technical owner is reachable: write `03` from the repo and the material. M
 
 ## When there is no human
 
-AFK runs do not use this skill. The `O#`-everything path exists only so a human can review a draft later. Mark the five facts as `O#` with the requester as owner. Produce the pack as `status: draft`, run the validator, and never seal it. A sealed pack with the boundary unknown is the worst artifact this skill can make.
+Apply the defaults rule to each unanswered fact.
+Guessable facts become `A#` with the impact written down.
+Facts that must be named become `O#` with an owner.
+Authority with no name becomes `O#`.
+Produce the pack as `status: draft`.
+Run the validator.
+Never seal it.
+A sealed pack with the boundary unknown is the worst artifact this skill can make.
 
 ## Question log
 

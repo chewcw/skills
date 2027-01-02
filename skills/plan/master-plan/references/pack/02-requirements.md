@@ -6,9 +6,9 @@
 
 Priority: `M` must, `S` should, `C` could, `W` won't (this delivery).
 
-| ID | Requirement | Priority | Acceptance criterion | Source |
-|---|---|---|---|---|
-| R1 | <the system does X for Y> | M | <observable check a tester can run> | PRD §2.1 |
+| ID | Requirement | Priority | Acceptance criterion | Source | Verification |
+|---|---|---|---|---|---|
+| R1 | <the system does X for Y> | M | <observable check a tester can run> | PRD §2.1 | test |
 
 ## Non-functional targets
 

@@ -8,15 +8,15 @@
 
 <Decisions this pack deliberately does not make. Named owner, and the phase by which it must be decided.>
 
-| ID | Decision | Decides | Why delegated | By phase | Impact if wrong |
-|---|---|---|---|---|---|
-| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase |
+| ID | Decision | Decides | Why delegated | By phase | Impact if wrong | Status | Superseded by | Reopened by |
+|---|---|---|---|---|---|---|---|---|
+| D1 | module and file layout | builder architect | internal, cheap to change | P1 | contained in one phase | active | - | - |
 
 ## Open
 
-| ID | Question | Owner | Needed by | Blocks |
-|---|---|---|---|---|
-| O1 | is vendor rate limit 10 or 50 rps? | requester | 2026-12-01 | WP-1.2.1 throttle and retry policy |
+| ID | Question | Owner | Needed by | Blocks | Status | Superseded by | Reopened by |
+|---|---|---|---|---|---|---|---|
+| O1 | is vendor rate limit 10 or 50 rps? | requester | 2026-12-01 | WP-1.2.1 throttle and retry policy | active | - | - |
 
 ## External dependencies
 

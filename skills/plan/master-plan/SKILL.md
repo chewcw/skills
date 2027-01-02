@@ -10,17 +10,22 @@ compatibility: Requires ai-path and artefact via uvx. Run with uvx --from chewcw
 ## Defaults
 
 Every question names one default, marked `[default]` on one option.
-Silence takes it. So does a run with no human present.
+Silence records `A#` for a guessable fact.
+Silence records `O#` for a fact that must be named.
+That includes authority.
+Require an explicit authority, or record an `O#` when no name exists.
 Say which default you took, and why, in one line.
-Vague fact replies take the stated default as A#. Material answers facts. Silence never seals the pack.
+Status stays `draft`.
+Silence never seals.
 A gate that decides whether work proceeds defaults to no.
 A default never publishes, deletes, tags, merges, or rewrites shared history.
 
-This skill is the handoff exit. It never writes to the execution-plans directory (`uvx --from chewcw-ai-path@latest ai-path plans` names it) and never moves a queue label.
+This skill is the handoff exit. It never moves a queue label.
 
 **Announce at start:** "I'm using the master-plan skill. Intake, five questions, draft the pack, correction pass, read-back, gate, seal."
 
-One requirement in, one sealed handoff pack out. Builder means whoever specs and builds from the pack later: the requester, another person, a team, or an agent. This skill stops.
+One requirement in, one sealed handoff pack out.
+This skill stops at the seal.
 
 ```
 requirement (paragraph | PRD | ticket | repo)
@@ -28,13 +33,8 @@ requirement (paragraph | PRD | ticket | repo)
   → seven documents + pack.json in v1.0/
   → read-back by a reader who did not write it
   → validate_pack.py
-  → v1.0.sha256 at the initiative root
-  → builder's spec → execution plan → build
-
-later change:
-  → copy numbered docs to v1.1/
-  → edit, validate, approve, seal v1.1.sha256
-  → CHANGELOG.md + CHANGELOG.diff at the root
+  → root <version>.sha256 + CURRENT
+  → pack-to-issues
 ```
 
 ## When to use
@@ -44,167 +44,188 @@ later change:
 
 **When NOT to use:**
 
-- The spec is settled and the work needs task files instead of a pack. Use `writing-plans`, which writes an execution plan with tasks.
+- The spec is settled and the work needs task files. Use `writing-plans`.
 - The input is too big for one spec with no fit verdict. Use `intent-to-scopes` first.
-- You are asked what the work will cost, how long it will take, or who should do it. Sizing belongs to the people who do the work. This skill produces the technical scope they size from. A number written would be yours, not theirs.
+- You are asked for cost, duration, or staffing. Sizing belongs to later planning.
 - One file, fix, no handoff.
 
-**Do not write into the execution-plans directory (`uvx --from chewcw-ai-path@latest ai-path plans` names it).** That directory belongs to execution plans and is parsed by `writing-plans`, `subagent-driven-development`, and `work-queue`. A master plan there is read as an executable plan by three tools.
+**Do not write into the execution-plans directory.** `uvx --from chewcw-ai-path@latest ai-path plans` names it.
 
 ## Read first
 
 | File | For |
 |---|---|
-| `references/pack-format.md` | the shared pack rules: no sizing, capacity vs design input, picture pairing, layout, sealing |
-| `references/pack/` | one file per page: the template and column contracts for `00` through `06` and the changelog |
-| `references/ids.md` | `R#`, `WP-`, `A#`, `O#`, `D#`, `P#` rules and trace syntax |
-| `references/questions.md` | the five questions, their shape, the twelve cap, and why there is no effort question |
+| `references/pack-format.md` | pack rules, provenance, seal layout, CURRENT format |
+| `references/pack/` | one template file per page, `00` through `06` and the changelog |
+| `references/ids.md` | id namespaces, the roadmap map, and trace syntax |
+| `references/questions.md` | the five questions, their shape, and the twelve cap |
 | `references/depth-line.md` | what to pin, what to delegate, and the test between them |
-| `references/wbs-rules.md` | decomposition rules, when to split, dictionary fields, why there is no estimate |
-| `references/gate.md` | finding codes, seal, version folders, freeze, changelog rules |
-| `evals/files/clean-pack/v1.0/` | a pack — read `00`, `03`, and `05` before drafting your first one |
+| `references/wbs-rules.md` | decomposition and splitting rules |
+| `references/gate.md` | finding codes, seal, versions, and freeze |
+| `evals/files/clean-pack/v1.0/` | a clean pack. Read `00`, `03`, and `05` before drafting |
 
 **Where the pack directory comes from.** Run `uvx --from chewcw-ai-path@latest ai-path plan-pack`.
 
 ## The pack
 
-Written to `<plan-pack-dir>/<YYYY-MM-DD-HHMMSS>-<initiative>/v1.0/` in the target project. Dated folder per initiative, version folder per approved state.
+Written to `<plan-pack-dir>/<YYYY-MM-DD-HHMMSS>-<initiative>/v1.0/` in the target project.
 
 | File | Holds |
 |---|---|
-| `00-index.md` | title, status, and version. A **role work map** (what each reader decides and must not decide), **decisions the reader owns**, **load-bearing assumptions**, and a **vocabulary**. A **paste-able agent brief**, phase summary, trace summary, and what the builder owes back |
-| `01-scope-statement.md` | problem, **current state**, in scope, out of scope, deferred, constraints, assumptions `A#`, authority |
-| `02-requirements.md` | `R#` registry with priority, acceptance criterion, source, and **`Verification`**. It holds the NFR targets, plus a reason for every quality category left without one |
-| `03-architecture.md` | components and a **context picture**, external contracts, data ownership with an existing/new flag, auth, and NFR numbers. It holds a **runtime view**, a **deployment view**, **alternatives considered**, **cross-cutting concepts**, **known limitations**, and pinned decisions with sources |
-| `04-design.md` | flows, states, permissions, rules, failure states, **migration**, **release and rollback**, **edge cases**, and screens or a stated `[N/A]`. It needs a **picture** for a branched flow or a cyclic state set. It needs **ids on every citable list**: flows `F#`, states `ST#`, screens `SC#`, edge cases `E#` |
-| `05-phases-wbs.md` | `P#` phases, `WP-` tree, WBS dictionary with **`Spec`, `Consumes`, and `Produces` columns**, a **dependency picture** — no estimate column, ever |
-| `06-delegated-and-open.md` | `D#` decisions handed away, `O#` open questions, **external dependencies to get**, a **risk table**, change control, handoff acceptance, **`PROOF-` exercises the builder runs before they accept** |
-| `pack.json` | generated by the validator, never hand-edited |
-| `<version>.sha256` | the seal, written last, at the initiative root — never inside the version folder |
+| `00-index.md` | frontmatter provenance, role map, decisions, excluded boundary, first work package proof |
+| `01-scope-statement.md` | problem, current state, in scope, out of scope, constraints, assumptions `A#`, authority |
+| `02-requirements.md` | `R#` registry with priority, acceptance criterion, source, and `Verification` |
+| `03-architecture.md` | components, contracts, data ownership, auth, NFR numbers |
+| `04-design.md` | flows, states, permissions, migration, edge cases |
+| `05-phases-wbs.md` | `P#` phases, `WP-` tree, WBS dictionary. No estimate column, ever |
+| `06-delegated-and-open.md` | `D#`, `O#`, external dependencies, risks, change control, proof exercises |
+| `pack.json` | generated by the validator. Never hand-edit it |
 
-Read the project glossary before writing pack vocabulary. Run `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md` and reuse its terms. If the glossary skill is not installed, read that file. Do not write the glossary.
+The seal command writes the root seal files and `CURRENT`.
 
-Pictures are `mermaid` blocks inside the documents, never separate files. The seal covers the picture and the changelog diff shows it. `references/pack-format.md` says which sections need one. The validator compares each picture against the table beside it and against the prose. It reports `DIAGRAM_MISSING` or `DIAGRAM_DRIFT`.
-
-Wire text follows the same rule. Route contracts live in `04 § Interfaces`. Error catalogues live in `04 § Errors`. Schemas and seed fixtures live as fenced `json` blocks in `04 § Data shapes`. All of it stays inside the pack. Never open a second normative folder beside the pack. A side folder is unsealed and a second truth. Binary test media are builder-owned. The pack states the caps, and `06` verifies them.
-
-**Every section is text first, picture second.** The prose is what the seal attests. The block is for human reading. Every box, participant, and state drawn must be named in the prose beside it.
-
-At the initiative root, beside the version folders: `CURRENT` (which version is live and its seal hash). `CHANGELOG.md` and `CHANGELOG.diff` when there is a later change, and optionally `handoff-briefing.html`. None of them are pack documents. The validator ignores them.
+Pictures are `mermaid` blocks inside the documents.
+The text beside a picture names every drawn thing.
+Wire text and schemas live inside `04`.
+Read the project glossary before writing vocabulary.
+Run `uvx --from chewcw-ai-path@latest ai-path get glossary --name GLOSSARY.md`.
+If the glossary skill is not installed, read that file.
+Do not write the glossary.
 
 ## Runtime
 
-**Phase 0 — Intake.** No questions. Read what arrived: pasted text, file paths, links, a PRD, a ticket, the repo. Print one screen: *known · will guess · must ask*. Nothing else.
+**Phase 0 — Intake.** No questions.
+Read what arrived.
+Print one screen: *known · will guess · must ask*.
+Resume a project with `--resume <project-root>` on `scripts/validate_pack.py`.
+Use its `next_action` line.
 
 **Phase 1 — Five facts.** Send the five facts as one numbered message.
 Attach a default to each fact question.
-Silence takes the default. Say the default taken in one line.
-Twelve questions cap the whole run. Past twelve becomes A#.
-Boundary first. Never ask for a delivery date, a budget, a headcount, or how long the work takes. Sizing belongs to later planning, and `references/questions.md` says why.
+Twelve questions cap the whole run.
+Keep `questions_asked` at twelve or fewer in `00` frontmatter.
+Question thirteen takes the defaults rule instead of being asked.
+Boundary first.
+Never ask for a delivery date, a budget, a headcount, or a duration.
+`references/questions.md` says why.
 
-**Phase 2 — Draft.** Seven documents. Every guess carries `[ASSUMPTION A#]`, every gap carries `OPEN O#` with an owner and a date, every handed-away decision carries `[DELEGATED D#]`. Every `WP-` names its `Spec` section. Each graph-shaped section carries its `mermaid` block, drawn from the text rather than from memory. Nothing states an effort: no dev-days, no range, no total, no "roughly three weeks". Capacity stays: `2.1M rows`, `50 rps`, and a 90-day window. A blank section is a defect. A sized one is a different defect.
+**Phase 2 — Draft.** Write seven documents from the `references/pack/` templates.
+Every guess carries `[ASSUMPTION A#]`.
+Every gap carries `OPEN O#` with an owner and a date.
+Every handed-away decision carries `[DELEGATED D#]`.
+Every `WP-` names its `Spec` section.
+Nothing states an effort.
+Capacity stays: `2.1M rows`, `50 rps`, and a 90-day window.
 
-Render the index skeleton with `uvx --from chewcw-artefact@latest artefact format --kind pack-index --target file`. Fill it from `references/pack-format.md` and the index page template rules.
-Sections in order: Read this if you are, Decisions, Load-bearing assumptions, Vocabulary, Where things live.
-Then: Changed since the last seal, Hand this to an agent, Phases, Trace summary, Start here, What you owe back.
-Lines: **Summary (30 seconds):**, **This pack is:**, **This pack is not:**. Tables: Read this if you are, Decisions, Vocabulary, Phases.
-Frontmatter: pack, title, status, version, date, requester, tech_lead, source_artifacts, questions_asked.
+Render the index with `uvx --from chewcw-artefact@latest artefact format --kind pack-index --target file`.
+Fill it from `references/pack-format.md`.
 
-**Phase 3 — Correction pass.** Name the three to five draft claims with the highest downstream impact and ask about those only. Everything unflagged stands unless the human volunteers a change.
+**Phase 3 — Correction pass.** Name the three to five highest-impact draft claims.
+Ask about those only.
 
-**Phase 4 — Technical pass.** Separate round, separate person allowed. If no technical owner is available, the section becomes `[DELEGATED D#]`. Never invent an architecture to fill the space.
+**Phase 4 — Technical pass.** Separate round, separate person allowed.
+If no technical owner is available, the section becomes `[DELEGATED D#]`.
 
-**Phase 4.5 — Read-back.** A reader who did not write the draft reads two files. One is `00-index.md`. The other is the one document their role needs. For an interface-heavy delivery that document is `04`, which carries the wire contract in its `§ Interfaces`. They open nothing else, and answer four questions:
+**Phase 4.5 — Read-back.** A reader who did not write the draft reads `00-index.md` plus one role document.
+`00` carries the excluded boundary and the first `WP-` acceptance proof.
+They answer four questions:
 
 1. What is excluded?
 2. Which work package comes first, and what proves it done?
 3. What do you decide, and what must you leave alone?
 4. Which fact did you need that is not in those two files?
 
-A "don't know" on 1–3, or any answer to 4, sends you back to Phase 2. The result lives in the run, never in the pack: a read-back note is not a document and is never sealed.
+A "don't know" on 1–3, or any answer to 4, sends you back to Phase 2.
+The result lives in the run only.
+No read-back artifact is persisted or sealed.
 
-An agent session is the cheaper reader and the closer one — it is the reader the pack will have. Give it the two paths and nothing else. Handing it the whole folder, or this conversation, makes the test prove nothing.
-
-**Phase 5 — Gate.** Run the validator. List findings. The read-back must be clean: every gap it found is closed or turned into an `O#` with an owner and a date. Ask the readiness question only after both.
-Default: not ready. A missing answer holds the seal.
+**Phase 5 — Gate.** Run the validator and list its findings.
 
 ```bash
-python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.0            # findings, exit 1
-python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.0 --emit     # findings + pack.json
-python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.0 --seal --seal-root   # seal beside the folder
+python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.0
+python3 scripts/validate_pack.py <plan-pack-dir>/<dir>/v1.0 --emit
 ```
 
-## The optional briefing
-
-When the pack goes to a human who will not read seven documents, build one page beside the version folders, at `<initiative>/handoff-briefing.html`. It is a briefing, not a record. No fact in it may be absent from the numbered documents. It is never sealed, and rebuilding it is always allowed.
-
-Read the shapes from `03`, `04`, and `05` in their sealed version. Do not add a component, a step, or a state that is not in the table. The tool is the reader's choice. This skill names none, and the page is a convenience rather than a deliverable.
-
-Rebuild it when `CURRENT` changes. A briefing that is a version behind is a nuisance. Nothing downstream depends on it being right, which is why it belongs outside the seal.
+The read-back must be clean.
+Every gap it found is closed or turned into an `O#` with an owner and a date.
+Ask the readiness question only after both.
+Default: not ready.
+A missing answer holds the seal.
 
 ## Scripts
 
 | Script | Purpose |
 |---|---|
-| `scripts/validate_pack.py` | the gate: findings as `path:line: CODE`, `--emit` writes `pack.json`, `--seal --seal-root` writes `<initiative>/<version>.sha256` |
-| `scripts/test_validate.py` | 127 checks over the parser, the freeze, version folders, id allocation, and id stability. They cover the no-estimate rule, picture pairing, drift in both directions, consume resolution, NFR coverage, and spec parity. Run it after changing the validator or any table header |
+| `scripts/validate_pack.py` | findings, `--emit`, `--seal --seal-root`, `--handoff`, `--resume` |
+| `scripts/test_validate.py` | gate tests over parsing, freeze, versions, ids, and parity |
 
-**Phase 6 — Handoff.** Set `version` and `status: handed-off` **before** sealing. Seal to the initiative root, write `CURRENT`, commit, then tell the builder:
+Run `scripts/test_validate.py` after changing the validator or any table header.
+
+**Phase 6 — Handoff.** Set `version` and `status: handed-off` before sealing.
+Sealing is one command only:
+
+```bash
+python3 scripts/validate_pack.py <pack-dir> --seal --seal-root <initiative-root>
+```
+
+The seal command writes the root `<version>.sha256` file.
+It also writes `CURRENT` with two lines.
+The lines are `current: v<n>` and `seal: <digest>`.
+Findings block sealing.
+There is no override flag.
+Then tell the builder to check the seal from the initiative root:
 
 ```bash
 cd <plan-pack-dir>/<dir> && sha256sum -c v1.0.sha256 --quiet && echo verified
 ```
 
-**Phase 7 — Later change.** A sealed version folder is never edited. Copy only `[0-9][0-9]-*.md` into the next version folder. Never use `cp -r`, which would drag the seal. Edit there and run the validator. Ask the seal question with the ids the change touches. Seal the new `<version>.sha256`. Write `CHANGELOG.md` and `diff -ruN -x pack.json v1.0 v1.1` at the root. Then update `CURRENT`.
-Default: no seal. The version folder stays open and unsealed.
+**Phase 7 — Later change.** A sealed version folder is never edited.
+Create `vN+1` from the numbered documents only.
+Edit there, then update the root changelog through `references/pack/changelog.md`.
+Write `CHANGELOG.diff` with:
+
+```bash
+diff -ruN -x pack.json vOld vNew > CHANGELOG.diff
+```
+
+Name both version folders in that diff.
+Revalidate the new version.
+Reseal only through `--seal --seal-root`, which updates `CURRENT`.
+An old sealed version stays immutable under its recorded `rules_version`.
+A new version carries any migration to current rules.
+Resolve draft and next action with `--resume <project-root>`.
+Default: no seal.
+The version folder stays open and unsealed.
 
 ## Hard rules
 
-1. **Twelve questions, maximum.** The cap is what keeps this from becoming a form.
-2. **Never ask what an artifact already answers.** Asking something present in the PRD is a defect in the run.
-3. **No estimate, no delivery date, no budget, no headcount.** Not a column, not a total, not one sentence. The pack holds scope, design, and technical facts. Sizing, dates, budget, and headcount belong to later planning. `ESTIMATE_IN_PACK` enforces the mechanical half of this rule.
-4. **No blank sections.** Unknown is `OPEN O#` with an owner and a date. Assumed is `A#`. Handed away is `D#`. Empty is not allowed.
-5. **An unsourced pinned decision is an assumption.** If no document or person said it, it is `A#`, never a fact.
-6. **Pin only what is expensive to reverse.** The test and the worked examples are in `references/depth-line.md`.
-7. **A work package states an acceptance criterion and one owner role**, or it is not a work package.
-8. **A sealed version folder is read-only.** A change is a new version folder, sealed at the root, plus `CHANGELOG.md` and its mechanical diff. Never edit a sealed folder, never re-seal one, never `cp -r` a sealed folder into the next version.
-9. **Every `WP-` names its `Spec` section.** A builder who cannot find the design invents one. The column is checked, not suggested.
-10. **A picture never replaces a row, and never adds one.** The table is the record. The block is how a reader gets the shape. Every box, participant, and state in a block is named in the prose beside it. The validator says so in both directions: `DIAGRAM_DRIFT` when the block lost a row, and when the prose never mentions a name the block draws.
-11. **A briefing is not a pack document.** An optional `handoff-briefing.html` at the initiative root may be rebuilt at any time. It is never sealed, cited, or handed over as the record.
-12. **Capacity stays, effort does not.** A volume, a rate, a latency target, a window, or a retention period is a design input. It belongs in the pack. A duration, a cost, or a headcount does not belong in the pack.
-13. **Every `R#` names how it is checked, and every quality category is answered.** `Verification` is test, inspection, analysis, or demo. A category with no target carries `[no target — reason]`, because silence cannot be told apart from never having considered it.
-14. **A risk names its mitigation and the phase that absorbs it.** No probability score, no severity maths. A mitigation landing in no phase is a worry rather than a risk, and belongs in `O#`.
-15. **A pack marked `ready` carries proof of handoff.** The builder builds, deploys, diagnoses, restores, and rotates before they accept. Documents received is not control accepted.
-16. **A received behaviour is written before it is replaced.** `01 § Current state` says who uses what today and what must keep working. Without it, the builder rebuilds the wrong half.
-17. **A defect the builder inherits is stated.** `03 § Known limitations` names the existing defects and debt in the area being changed. `§ Risks` looks forward. This looks back.
-18. **A package states what it consumes and what it produces.** Order is not a contract. Two packages that must agree on a payload write the agreement.
-19. **A dependency that someone else has to hand over is not an `O#`.** `06 § External dependencies` names it, an owner, and the phase it must land by.
-20. **The pack is the normative source.** Exact wire text, error catalogues, payload schemas, and seed fixtures live inside the seven documents. They never live in a side folder. A side folder is unsealed and a second truth. An unsealed version folder may be edited in place. Seal before handoff, and after sealing a change is a new version folder.
+1. **Twelve questions, maximum.** `questions_asked` never exceeds twelve.
+2. **Never ask what an artifact already answers.**
+3. **No estimate, date, budget, or headcount.** Sizing belongs to later planning.
+4. **No blank sections.** Unknown is `OPEN O#`. Assumed is `A#`. Handed away is `D#`.
+5. **An unsourced pinned decision is an assumption.** It is `A#`, never a fact.
+6. **Pin only what is expensive to reverse.** See `references/depth-line.md`.
+7. **A work package states an acceptance criterion and one owner role.**
+8. **A sealed version folder is read-only.** A change is a new version folder, sealed at the root.
+9. **Every `WP-` names its `Spec` section.** The column is checked, not suggested.
+10. **A picture never replaces a row, and never adds one.** Every drawn thing is named in the prose beside it.
+11. **Capacity stays, effort does not.** A volume, a rate, a target, or a retention period is a design input.
+12. **Every `R#` names how it is checked.** `Verification` is test, inspection, analysis, or demo.
+13. **A risk names its mitigation and phase.** No probability score, no severity maths.
+14. **A handed-over dependency is not an `O#`.** `06` names owner and landing phase.
+15. **The pack is the normative source.** Contracts and schemas live inside the seven documents.
 
 ## Common failures
 
-- Decomposing into activities ("write code", "run tests") instead of deliverables. See `references/wbs-rules.md`.
-- Producing twelve pages of prose the builder skims, with the boundary buried in paragraph four.
-- Guessing the technical shape because the tech lead was not available, then presenting it as settled.
-- Writing "4 dev-days" into a work package, or a "12 days total" line in `00`. The number is someone else's to give. It reads as agreed once sealed, and its author cannot defend it. The same holds for a deadline, a weekly capacity, or a team roster.
-- Splitting a package because it "feels big" instead of because it holds two deliverables. That is an estimate with the number filed off.
+- Decomposing into activities instead of deliverables. See `references/wbs-rules.md`.
+- Writing an effort figure into a work package or into `00`.
 - Leaving the out-of-scope list empty, which reads as "nothing is excluded".
-- Sealing a pack with `O#` items that block phase one.
-- Writing one unknown twice, as an `O#` with an owner and a date and again as an `A#` the
-  pack assumes. `references/ids.md § Namespaces` says which one owns it.
-- Editing a sealed version folder instead of opening the next version. The seal lives at the initiative root for this reason: a copied folder cannot inherit it.
-- Handing over a pack whose `00` does not say what the builder decides. They read all seven documents to find out, or they read none and ask you.
-- A picture that draws the system the author wishes existed: three boxes, no `[ASSUMPTION A#]`, no open question. The reader never returns to the section that holds the caveats. If the diagram cannot carry the caveat, the prose beside it must carry it.
-- Filling every section because the template has one. `[N/A — reason]` is a body for `00`, `01`, `03`, and `04`. Padding them with invented content costs more than a blank.
-- Deleting `2.1M rows` or `50 rps` to stay clear of the no-estimate rule. That is the number the builder sizes from, and a pack without it hands the builder scope with nothing to measure it against.
-- Pinning a provider, a schema, or a pagination style without recording what lost. The builder rebuilds the rejected option, and the reason it lost is gone.
-- Moving stored data with no `04 § Migration`, or releasing with no `04 § Release and rollback`. The builder meets both in production, on data the builder cannot put back.
-- Adding a node to a `mermaid` block and not to the prose. The human reads the picture, the agent reads the paragraph, and they finish with different facts.
-- Listing nine quality categories with a target each because the list exists. Six `[no target — reason]` lines say more than nine invented targets, at less cost.
-- A risk table with probability and impact columns. Nobody measured either number. A reader treats the score as data. Trigger, mitigation, phase says what the builder can act on.
-- Reading proof of handoff as a formality. If they never built from a clean checkout or rolled back, they received documents, not a system. The first test is then production.
-- Letting `03 § Data` mark every entity `new` to stay clear of `MIGRATION_UNDECLARED`. Existing rows are the migration, and the flag is a fact about the data rather than a checkbox.
-- Writing a vocabulary of thirty terms. It is a glossary for words whose meaning narrows inside this initiative, ten at most.
-- Filling `§ Current state` with the history of the problem. Three bullets: who uses it, what exists, what must not break.
-- Recording a dependency as an `O#`. "Is the sandbox ready?" reads as an unknown. "Sandbox account, Sam, P1" reads as a thing to chase, and the phase it blocks is visible.
-- Skipping the read-back because the author is the reader. Then the pack was never read the way its builder will read it, and the first reader is the one who quotes from it.
+- Editing a sealed version folder instead of opening the next version.
+- A picture that draws boxes the prose never names.
+- Deleting capacity numbers such as `2.1M rows` to stay clear of the no-estimate rule.
+- Skipping the read-back because the author is the reader.
+
+## Next skill
+
+- `pack-to-issues` publishes this sealed pack to the tracker.
+- If `pack-to-issues` is not installed, stop after sealing and say so.
+- Hand the initiative root and the `CURRENT` version to the human in that case.
